@@ -8,8 +8,12 @@ You are working on **Command & Independent Thought**, an original browser RTS (H
 
 **Originality (hard rule)**
 - The game is an original take on classic base-building RTS play. Never add, restore or reference EA / Westwood / Command & Conquer assets, file formats (MIX, SHP, PAL, AUD), names, factions, units, music or text.
-- Use the project's own faction, resource and unit names from `docs/work-queue/names.md` (created by J02). If that file doesn't exist yet, use neutral placeholders (`factionA`, `factionB`, `ore`) and say so in the PR.
+- Use the project's own faction, resource and unit names from the faction identity sheets (`docs/design-system`, row DS02). Until those exist, use the placeholder ids (`factionA`, `factionB`, `resource`, role ids such as `main-tank`).
 - Art is original: procedural or vector sprites made in code, or files you created. No sprites ripped from other games or sites.
+- No final graphics before the design system sign-off (row DS-OK). Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).
+
+**Decisions**
+- Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. If a decision the job lists is unanswered, stop and ask instead of guessing.
 
 **Build and checks (every PR)**
 - `npm ci`, then `npm run build` must pass.
@@ -23,5 +27,5 @@ You are working on **Command & Independent Thought**, an original browser RTS (H
 - Wire features into the real game entry (`src/index.js` / the game scene), not into standalone demo or test HTML pages.
 
 **When to stop and ask**
-- Any step 0 question in the job, any force-push or history rewrite, deleting more than the job names, or a design choice the job doesn't settle: stop, write the options with evidence in the PR description or a comment, and ask Markus.
+- Any unanswered decision the job lists, any force-push or history rewrite, deleting more than the job names, or a design choice the job doesn't settle: stop, write the options with evidence in the PR description or a comment, and ask Markus.
 - If the job's gate can't be met, open the PR as a draft and say exactly what fails.

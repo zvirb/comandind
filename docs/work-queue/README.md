@@ -1,28 +1,29 @@
 # Work queue
 
-Every outstanding job from the 7 Dec 2026 repo review, as paste-ready agent prompts.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 358 rows.
 
 | File | What it is |
 |---|---|
-| `house-rules.md` | Rules block pasted above every job prompt (branching, originality, checks, when to stop). |
-| `jobs.md` | One prompt per job (J01–J18), with group, area, size, dependencies and open questions. Edit jobs here. |
-| `seed.py` | Rebuilds `tasks.json` from `house-rules.md` + `jobs.md`, and sets the queue order. Run `python3 seed.py`. |
-| `tasks.json` | Generated data the tracker reads. Don't edit by hand. |
-| `tracker.html` | Tracker page: status per job and a one-click "Copy prompt" (house rules + job). Serve the folder (e.g. `npx vite docs/work-queue` or `python3 -m http.server`) and open `tracker.html`. Statuses only persist in the hosted copy. |
+| `queue_data.py` | Source of truth. Every row: questions, jobs, design system, per-unit graphics and stats rows. Edit rows here. |
+| `seed.py` | Checks ids and dependencies, orders rows by dependency, writes `jobs.md` and `tasks.json`. Run `python3 seed.py`. |
+| `house-rules.md` | Rules block pasted above every job prompt. |
+| `jobs.md` | Generated: every row as readable markdown, grouped. |
+| `tasks.json` | Generated: data the tracker reads. |
+| `tracker.html` | Tracker: answer question rows, copy prompts (house rules + your answers + job), set status. Serve this folder and open it; answers only persist in the hosted copy. |
 
-## Queue order
+## Row types
 
-Foundation: J01 boot fix → J02 original names + remove EA files → J03 purge EA files from git history (needs Markus's go-ahead) → J18 prune clutter → J17 tests + CI.
+- **Questions (Q01-Q52):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
+- **Design system (DS01-DS26, DS-OK):** small steps covering look, UI/UX, gameplay feel, unit and building art specs, effects, audio language and balance framework. `DS-OK` is the sign-off: every graphics row and interface row waits on it.
+- **Graphics rows (GA-*, GB-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction, plus terrain, effects and UI art.
+- **Stats rows (SA-*, SB-*):** data only, one row per unit and per building per faction.
+- **System jobs:** Foundation, Engine, Map, Unit behaviour, Combat, Economy, Base building, Game modes, Interface, Fog of war, AI opponent, Audio, Performance, Quality, Ollama advisor, Unit learning (ML), Multiplayer, Release.
 
-Vertical slice: J04 placeholder art → J05 generated map → J06 select and move → J09 combat → J07 economy → J08 base building → J10 scripted opponent + win/lose (slice complete).
+## Review notes behind the queue (7 Dec 2026)
 
-After the slice: J11 fog of war → J13 veterancy → J12 Ollama advisor → J15 deterministic sim → J16 multiplayer → J14 learning unit AI.
-
-## Open questions (stop points)
-
-- J02: faction, resource and unit names.
-- J03: approval to force-push the rewritten history.
-- J04: art style.
-- J12: Ollama model and host.
-- J14: offline-trained vs live learning.
-- J16: lockstep vs server-authoritative.
+- `npm run build` fails (missing `/manual-texture-test.js`); New Game shows a test scene.
+- The map generator runs headless in Node and produces maps, but the game never calls it.
+- Economy, building placement, Ollama advisor and TensorFlow code exist but are not wired into the game.
+- All 9 jest suites fail (64 of 223 tests), mostly calling methods that no longer exist.
+- 166 `Math.random` calls in source: the simulation must move to a seeded RNG before multiplayer.
+- The public repo contains EA's original MIX/SHP files and sprites converted from them (F02, F03).

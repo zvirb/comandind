@@ -1,46 +1,98 @@
 #!/usr/bin/env python3
-"""Parse jobs.md + house-rules.md into tasks.json for the tracker page.
+"""Build jobs.md and tasks.json from queue_data.py + house-rules.md.
 
-Usage: python3 seed.py            (writes tasks.json next to this file)
+Usage: python3 seed.py
 """
-import json, re, pathlib
+import heapq, json, pathlib, sys
 
 here = pathlib.Path(__file__).resolve().parent
-rules = (here / "house-rules.md").read_text(encoding="utf-8").strip()
-text = (here / "jobs.md").read_text(encoding="utf-8")
+sys.path.insert(0, str(here))
+from queue_data import ROWS  # noqa: E402
 
-ORDER = ["J01", "J02", "J03", "J18", "J17", "J04", "J05", "J06", "J09", "J07",
-         "J08", "J10", "J11", "J13", "J12", "J15", "J16", "J14"]
+GROUP_RANK = ["Questions", "Foundation", "Design system", "Engine", "Map", "Unit behaviour", "Combat", "Economy",
+              "Base building", "Game modes", "Interface", "Fog of war", "AI opponent", "Graphics: shared",
+              "Graphics: Faction A units", "Graphics: Faction A buildings", "Graphics: Faction B units",
+              "Graphics: Faction B buildings", "Stats: Faction A units", "Stats: Faction A buildings",
+              "Stats: Faction B units", "Stats: Faction B buildings", "Stats milestone", "Audio", "Performance",
+              "Quality", "Ollama advisor", "Unit learning (ML)", "Multiplayer", "Release"]
+
+ids = {r["id"]: r for r in ROWS}
+assert len(ids) == len(ROWS), "duplicate ids"
+for r in ROWS:
+    for d in r["deps"]:
+        assert d in ids, f"{r['id']} depends on unknown {d}"
+    assert r["group"] in GROUP_RANK, r["group"]
+
+# topological order, preferring earlier groups, then definition order
+pos = {r["id"]: i for i, r in enumerate(ROWS)}
+indeg = {r["id"]: len(set(r["deps"])) for r in ROWS}
+children = {r["id"]: [] for r in ROWS}
+for r in ROWS:
+    for d in set(r["deps"]):
+        children[d].append(r["id"])
+key = lambda i: (GROUP_RANK.index(ids[i]["group"]), pos[i], i)
+heap = [key(i) for i in ids if indeg[i] == 0]
+heapq.heapify(heap)
+order = []
+while heap:
+    *_, i = heapq.heappop(heap)
+    order.append(i)
+    for c in children[i]:
+        indeg[c] -= 1
+        if indeg[c] == 0:
+            heapq.heappush(heap, key(c))
+assert len(order) == len(ROWS), "dependency cycle: " + ", ".join(i for i in ids if indeg[i] > 0)
+
+
+def prompt(r):
+    if r["kind"] == "question":
+        lines = [f"## {r['id']} | {r['title']}", ""]
+        for n, o in enumerate(r["options"]):
+            lines.append(f"{chr(65 + n)}. {o}" + ("  (recommended)" if n == r["recommended"] else ""))
+        if r.get("why"):
+            lines += ["", f"Why the recommendation: {r['why']}"]
+        return "\n".join(lines)
+    out = [f"## {r['id']} | {r['title']}", "", f"**Goal:** {r['goal']}"]
+    if r["decisions"]:
+        out += ["", "**Decisions this job follows:** " + ", ".join(r["decisions"]) +
+                " (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask)."]
+    if r["read"]:
+        out += ["", "**Read first:** " + "; ".join(f"`{x}`" if "/" in x and " " not in x else x for x in r["read"])]
+    if r["do"]:
+        out += ["", "**Do:**"] + [f"{n}. {s}" for n, s in enumerate(r["do"], 1)]
+    if r["gate"]:
+        out += ["", f"**Gate:** {r['gate']}"]
+    deps = [d for d in r["deps"] if not d.startswith("Q")]
+    if deps:
+        out += ["", "**Starts after:** " + ", ".join(deps)]
+    return "\n".join(out)
+
 
 tasks = []
-for block in re.split(r"^## ", text, flags=re.M)[1:]:
-    head, _, rest = block.partition("\n")
-    jid, _, title = head.partition("|")
-    jid, title = jid.strip(), title.strip()
-    meta, body = {}, []
-    for line in rest.strip().splitlines():
-        m = re.match(r"^- (group|area|size|depends|question): (.*)$", line)
-        if m and not body:
-            meta[m.group(1)] = m.group(2).strip()
-        else:
-            body.append(line)
-    deps = [] if meta.get("depends", "none") == "none" else [d.strip() for d in meta["depends"].split(",")]
-    q = meta.get("question", "none")
-    tasks.append({
-        "id": jid,
-        "order": ORDER.index(jid) + 1 if jid in ORDER else 99,
-        "title": title,
-        "group": meta.get("group", ""),
-        "area": meta.get("area", ""),
-        "size": meta.get("size", ""),
-        "dependsOn": deps,
-        "openQuestion": "" if q == "none" else q,
-        "prompt": f"## {jid} | {title}\n\n" + "\n".join(body).strip(),
-        "status": "Prompt ready",
-        "note": "",
-    })
+for n, i in enumerate(order, 1):
+    r = ids[i]
+    t = {"id": i, "order": n, "kind": r["kind"], "title": r["title"], "group": r["group"], "area": r["area"],
+         "size": r["size"], "dependsOn": sorted(set(r["deps"]), key=lambda d: pos[d]), "prompt": prompt(r)}
+    if r["kind"] == "question":
+        t["options"] = r["options"]; t["recommended"] = r["recommended"]
+    else:
+        t["decisions"] = r["decisions"]
+    tasks.append(t)
 
-tasks.sort(key=lambda t: t["order"])
-out = {"rules": rules, "tasks": tasks}
-(here / "tasks.json").write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
-print(f"{len(tasks)} tasks written")
+rules = (here / "house-rules.md").read_text(encoding="utf-8").strip()
+(here / "tasks.json").write_text(json.dumps({"rules": rules, "tasks": tasks}, indent=1, ensure_ascii=False), encoding="utf-8")
+
+md = ["# Work queue: all rows", "",
+      "Generated by `seed.py` from `queue_data.py`. Do not edit by hand. Paste `house-rules.md` above any job prompt.", ""]
+cur = None
+for t in sorted(tasks, key=lambda t: (GROUP_RANK.index(t["group"]), t["order"])):
+    if t["group"] != cur:
+        cur = t["group"]; md += [f"# {cur}", ""]
+    md += [t["prompt"].replace("## ", "## ", 1), "", f"_Queue position {t['order']} · size {t['size']} · area {t['area']}_", ""]
+(here / "jobs.md").write_text("\n".join(md), encoding="utf-8")
+
+from collections import Counter
+c = Counter(t["group"] for t in tasks)
+print(len(tasks), "rows;", sum(1 for t in tasks if t["kind"] == "question"), "questions")
+for g in GROUP_RANK:
+    if c[g]: print(f"  {c[g]:3d}  {g}")
