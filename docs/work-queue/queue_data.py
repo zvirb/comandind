@@ -1,0 +1,487 @@
+"""Source of truth for the work queue.
+
+Every row is defined here. Run `python3 seed.py` to regenerate jobs.md and tasks.json.
+Row kinds:
+  question  - one decision for Markus, multiple choice (options + recommended index)
+  job       - a paste-ready agent prompt
+"""
+
+ROWS = []
+
+
+def Q(id, title, options, rec=0, why="", deps=(), group="Questions", area="decision"):
+    ROWS.append(dict(id=id, kind="question", group=group, title=title, area=area,
+                     size="-", deps=list(deps), options=list(options), recommended=rec, why=why))
+
+
+def J(id, title, group, area, size, deps=(), goal="", read=(), do=(), gate="", decisions=()):
+    ROWS.append(dict(id=id, kind="job", group=group, title=title, area=area, size=size,
+                     deps=list(deps) + [d for d in decisions if d not in deps],
+                     goal=goal, read=list(read), do=list(do), gate=gate, decisions=list(decisions)))
+
+
+# ---------------------------------------------------------------- Questions
+Q("Q01", "What setting should the game have?",
+  ["Near-future military (2040s, realistic hardware)", "Far-future sci-fi (energy weapons, hover units)",
+   "Alternate-history dieselpunk (1950s tech gone wild)", "Post-collapse salvage world"],
+  0, "Near-future reads instantly to RTS players and keeps unit roles obvious.")
+Q("Q02", "How different should the two factions play?",
+  ["Shared core roster, 3-4 unique units each", "Fully asymmetric rosters and mechanics",
+   "Mirrored rosters, cosmetic differences only"],
+  0, "Shared core keeps balance and art workload manageable; unique units give identity.")
+Q("Q03", "How many factions at launch?", ["Two", "Three"], 0, "Two halves the art and balance work for the first release.")
+Q("Q04", "What identity should Faction A have?",
+  ["Heavy armour and fortification: slow, tough, expensive", "High-tech precision: fragile, long range, shields",
+   "Mass and numbers: cheap swarms, fast production"], 0)
+Q("Q05", "What identity should Faction B have?",
+  ["Speed and stealth: raiders, hit-and-run, cloaking", "Mass and numbers: cheap swarms, fast production",
+   "High-tech precision: fragile, long range, shields"], 0)
+Q("Q06", "How should faction, unit and building names be picked?",
+  ["Claude proposes 3 name sets after setting and identities are chosen; I pick", "I'll write the names myself",
+   "Keep role names (e.g. Light Tank) and only name the factions"], 0, deps=["Q01", "Q04", "Q05"])
+Q("Q07", "What is the harvestable resource?",
+  ["Glowing crystal fields", "Ore / mineral deposits", "Energy wells (fixed points)", "Salvage scrap fields"], 1,
+  "Ore is the clearest read and avoids looking like the classic glowing crystal.")
+Q("Q08", "Should resource fields regrow?",
+  ["Yes, slowly, from seed nodes", "No, finite fields push expansion", "Both: some fields regrow, rich ones don't"], 2)
+Q("Q09", "Which camera view?", ["Top-down (straight down)", "Three-quarter oblique (classic RTS)", "Isometric diamond"], 1,
+  "Three-quarter view shows unit silhouettes best and works with rotation-based facings.")
+Q("Q10", "Which art style?",
+  ["Clean painted hi-res 2D", "Chunky pixel art", "Flat vector with bold shapes", "Pre-rendered low-poly 3D to sprites"], 0,
+  deps=["Q09"])
+Q("Q11", "Where should the command interface sit?",
+  ["Classic right-hand sidebar with build tabs", "Bottom command card (modern RTS)", "Minimal: floating build wheel"], 0)
+Q("Q12", "Should there be air units?", ["No air units at launch", "Limited air: a few aircraft from an airfield", "Full air layer with AA counters"], 1)
+Q("Q13", "Should there be naval units?", ["No", "Later, after launch"], 0)
+Q("Q14", "Should there be superweapons?", ["No", "One per faction, toggle in skirmish setup", "One per faction, always on"], 1)
+Q("Q15", "Can vehicles crush infantry?", ["Yes", "No"], 0)
+Q("Q16", "Should there be a power system?", ["Yes: low power slows production and disables defences", "No power system"], 0)
+Q("Q17", "How deep is the tech tree?", ["Three tiers", "Two tiers", "Four tiers"], 0)
+Q("Q18", "Is there a unit cap?", ["No cap", "Hard population cap", "Soft cap: upkeep reduces income"], 2)
+Q("Q19", "What map sizes?", ["Small 64, medium 96, large 128 tiles", "Medium 96 and large 160 only", "One size per player count"], 0)
+Q("Q20", "Where do maps come from?", ["Generated only", "Generated plus a hand-made map editor", "Hand-made only"], 1)
+Q("Q21", "Which map biomes at launch?", ["Temperate only", "Temperate and desert", "Temperate, desert and winter"], 1)
+Q("Q22", "How many players per match?", ["1v1 only", "Up to 4", "Up to 8"], 1)
+Q("Q23", "Teams and alliances?", ["Free-for-all only", "Teams set in the lobby", "Teams plus in-game alliances"], 1)
+Q("Q24", "What wins a match?", ["Destroy all enemy buildings", "Destroy everything", "Destroy the enemy HQ", "Pick per match"], 3)
+Q("Q25", "How many AI difficulty levels?", ["Easy / Normal / Hard", "Easy / Normal / Hard / Brutal (cheats)", "One adaptive level"], 1)
+Q("Q26", "Default game speed?", ["Classic pace (slow)", "Medium", "Fast", "Adjustable in setup, medium default"], 3)
+Q("Q27", "Unit veterancy?", ["Three ranks", "Five ranks", "None"], 0)
+Q("Q28", "How should unit learning (ML) work?",
+  ["Offline-trained models shipped with the game", "Live learning during a match", "Offline base plus light live adaptation"], 2,
+  "Offline keeps CPU cost and multiplayer determinism under control; live adaptation adds the 'units get smarter' feel.")
+Q("Q29", "How should players see that units have learned?",
+  ["Rank badge only", "Badge plus a small 'learned' glow and per-unit stats tooltip", "Hidden, felt in behaviour only"], 1)
+Q("Q30", "What can the Ollama advisor do?",
+  ["Advice text only", "Advice plus one-click 'do it' build orders", "Also drives the AI opponent's strategy"], 1)
+Q("Q31", "Where does Ollama run?", ["On the player's machine (localhost)", "On a project server", "Either, configurable"], 2)
+Q("Q32", "Multiplayer netcode model?", ["Deterministic lockstep", "Server-authoritative state sync"], 0,
+  "Lockstep sends only commands, so hundreds of units cost almost no bandwidth.")
+Q("Q33", "How is multiplayer hosted?", ["Self-hosted Node/Colyseus server", "Managed cloud (e.g. Colyseus Cloud, Fly.io)", "Peer-to-peer WebRTC with a small signalling server"], 1)
+Q("Q34", "How do players find matches?", ["Lobby codes only", "Public lobby list", "Lobby list now, ranked matchmaking later"], 2)
+Q("Q35", "Do players need accounts?", ["No, guest names", "Optional sign-in (GitHub/Google)", "Required accounts"], 0)
+Q("Q36", "Which platforms?", ["Desktop browsers only", "Desktop plus tablet touch", "Desktop plus a packaged desktop app"], 0)
+Q("Q37", "Where does music come from?", ["Commissioned original tracks", "Royalty-free licensed tracks", "AI-generated with a clear licence", "Procedural / adaptive"], 1)
+Q("Q38", "Unit voice acknowledgements?", ["Recorded voice lines", "Text-to-speech generated lines", "No voices, sound effects only"], 1)
+Q("Q39", "How is the game released?", ["Free and open source", "Free, closed source", "Paid"], 0)
+Q("Q40", "Where is it hosted for players?", ["GitHub Pages", "itch.io", "Own domain"], 1)
+Q("Q41", "Fog of war style?", ["Black shroud for unexplored plus grey fog for out of sight", "Grey fog only (map layout visible)"], 0)
+Q("Q42", "Can I force-push the repo to purge EA files from history?", ["Yes, go ahead", "No, leave history as is", "Make a fresh repo instead"], 0, deps=["F02"])
+Q("Q43", "Unit movement extras?", ["Waypoints (shift-queue) only", "Formations only", "Both"], 2)
+Q("Q44", "Languages?", ["English only", "English, with text ready for translation"], 1)
+Q("Q45", "Tutorial?", ["None", "Short interactive tutorial skirmish", "Tooltips and hints only"], 1)
+Q("Q46", "How do repairs work?", ["Repair button on buildings", "Engineer unit repairs", "Both, plus a repair bay for vehicles"], 2)
+Q("Q47", "Can engineers capture enemy buildings?", ["Yes", "No"], 0)
+Q("Q48", "Neutral tech buildings on maps (capturable bonuses)?", ["Yes", "No"], 0)
+Q("Q49", "Roster size per faction?", ["About 12 units and 12 buildings", "About 8 and 8", "About 16 and 14"], 0)
+Q("Q50", "Which agent runs the jobs?", ["Claude Code", "Jules", "Mix: Claude Code for code, Jules for batch jobs"], 0)
+Q("Q51", "Interface colour theme?", ["Dark military console", "Clean light HUD", "Faction-coloured: each faction skins the HUD"], 2, deps=["Q04", "Q05"])
+Q("Q52", "How many facing directions for units?", ["8", "16", "32"], 1, deps=["Q09", "Q10"])
+
+# ---------------------------------------------------------------- Foundation
+J("F01", "Fix the build and boot to an empty game scene", "Foundation", "index.html, src/index.js", "S",
+  goal="`npm run build` passes and New Game opens a clean, empty game scene instead of the rotating test squares.",
+  read=["index.html (inline module script near line 200)", "src/index.js", "src/rendering/TestSprites.js"],
+  do=["Remove the dynamic import of `/manual-texture-test.js` from index.html.",
+      "Remove TestSprites, the 1/2/0 stress keys and `createCnCTestUnits()` from src/index.js; keep world, systems, camera, input, menu.",
+      "Hide the Navigation Settings panel and Secure Error badge unless `?debug=1`.",
+      "Clamp wheel zoom to sensible min/max.", "Make `npm run build` and `npm run preview` work."],
+  gate="Build passes; New Game shows an empty scene with no console errors; screenshot in PR.")
+J("F02", "Remove EA files and C&C names from the tree (placeholder ids)", "Foundation", "public/assets, src", "M", ["F01"],
+  goal="Nothing in the current tree is EA / C&C material. Factions become `factionA`/`factionB`, the resource `resource`, units use role ids, so real names can drop in later from config.",
+  do=["Delete public/assets/cnc-extracted, sprites/cnc-shp-files, sprites/cnc-png, sprites/cnc-converted, assets/extracted, src/utils/MixFileExtractor.js and the *_SUCCESS / extraction guide markdown files.",
+      "Replace public/assets/cnc-data/*.json with public/assets/data/ placeholders keyed by role id (see roster rows).",
+      "Rename CnCAssetLoader to GameDataLoader; remove gdi/nod/tiberium/mammoth/obelisk/orca/mcv strings everywhere.",
+      "Remove OpenRA map extraction code paths.", "Render units/buildings as coloured placeholder shapes until graphics rows land."],
+  gate="`grep -riE \"gdi|\\bnod\\b|tiberi|mammoth|obelisk|orca|mcv|westwood\" src public` returns nothing; build passes; PR lists deleted paths. No history rewrite here.")
+J("F03", "Purge EA files from git history", "Foundation", "git history", "S", ["F02"], decisions=["Q42"],
+  goal="EA files are gone from every commit of the public repo.",
+  do=["Fresh mirror clone; `git filter-repo --invert-paths` with the F02 path list.", "Verify `git log --all -- <paths>` is empty; record size before/after.",
+      "Force-push all branches and tags; list branches that need rebasing."],
+  gate="No purged path in any commit; master builds.")
+J("F04", "Prune repo clutter", "Foundation", "repo root, docs, tests", "S", ["F02"],
+  goal="The repo holds the game, its tests and docs only.",
+  do=["Delete evidence-collection (21 MB), quick-evidence, jules-scratch, UnifiedWorkflow, generated docs/evidence|validation|reports, demo-map-generation.html, standalone HTML test pages, unused src/test frameworks and src/examples.",
+      "Remove unused deps (matter-js, puppeteer, adm-zip, node-fetch if unused).", "Rewrite README: what it is, run, controls, status, link to this queue."],
+  gate="Build and tests pass; tracked file count before/after in PR.")
+J("F05", "Fix or delete the failing test suites", "Foundation", "tests, src/**/__tests__", "S", ["F01"],
+  goal="`npx jest` is green. Today all 9 suites fail (64 of 223 tests), mostly tests calling methods that no longer exist (e.g. `gameLoop.tick`, `calculator.updateRewardHistory`).",
+  do=["Per suite: fix if it covers code the game uses, delete if the code is dead; list each decision.", "Use fake timers so the GameLoop suite stops taking 60 s."],
+  gate="`npx jest` green in under 60 s.")
+J("F06", "CI on every PR", "Foundation", ".github/workflows", "S", ["F05"],
+  goal="GitHub Action runs install, lint, build and tests on every PR.",
+  do=["Node 20, `npm ci` with browser downloads skipped, `npm run lint`, `npm run build`, `npx jest`.", "Fix or narrow lint so it passes."],
+  gate="CI green on the PR.")
+J("F07", "Scene manager: menu, setup, game, results", "Foundation", "src/core, src/ui/MainMenu.js", "M", ["F01"],
+  goal="One scene manager switches between Main menu, Skirmish setup, Loading, Game and Results, cleaning up each scene's objects and listeners.",
+  do=["Scene interface: enter(params), update(dt), exit().", "Move game init out of src/index.js into GameScene.", "Leak check: entering/leaving the game 10 times keeps memory flat."],
+  gate="Unit test for scene transitions; memory check in PR.")
+J("F08", "Data-driven config with schema validation", "Foundation", "public/assets/data, src/data", "M", ["F02"],
+  goal="Units, buildings, weapons, armour and factions load from JSON validated against schemas, so balance changes never need code changes.",
+  do=["JSON schemas for unit, building, weapon, armour, faction, rules.", "Loader that validates at startup and shows a readable error.", "Hot reload of data files in dev."],
+  gate="Tests: valid data loads, each broken field gives a clear error.")
+J("F09", "Sprite pipeline: source art to packed atlases", "Foundation", "scripts, src/rendering/TextureAtlasManager.js", "M", ["F02"],
+  goal="Art in `art/` (layered sources or PNG frames) is packed into atlases with JSON frame data by one command, and TextureAtlasManager loads them by unit/building id.",
+  do=["`npm run atlas` packs frames per sprite id (facings x animations).", "Team-colour mask channel supported.", "Missing art falls back to a visible placeholder with the id written on it."],
+  gate="Test atlas of 2 placeholder units loads and animates; build size reported.")
+J("F10", "Remove debug overlays and noisy logging from the default build", "Foundation", "src/utils, index.html", "S", ["F01"],
+  goal="Players see no developer overlays; developers get them with `?debug=1`.",
+  do=["Gate SecureErrorDisplay, navigation panel, performance HUD behind debug.", "Replace console spam with a leveled logger."],
+  gate="Clean console on a normal boot.")
+J("F11", "Developer cheat console", "Foundation", "src/dev", "S", ["F07"],
+  goal="Backtick opens a console in debug builds: spawn unit, add credits, reveal map, instant build, set speed, win/lose.",
+  gate="Each command has a test or a GIF in the PR.")
+
+# ---------------------------------------------------------------- Engine
+J("E01", "Fixed-tick deterministic simulation loop", "Engine", "src/core/GameLoop.js, src/ecs", "L", ["F07"],
+  goal="Simulation runs on fixed ticks (e.g. 15 Hz) separated from 60 FPS interpolated rendering, so the same commands always give the same result. Needed early so every later system is written deterministically.",
+  do=["Sim tick vs render interpolation.", "Ban Date.now/performance.now in sim code (lint rule).", "Integer or fixed-point positions in sim."],
+  gate="Same seed + commands gives the same state hash over 3 runs.")
+J("E02", "Seeded random number generator everywhere", "Engine", "src", "M", ["E01"],
+  goal="Replace all 166 `Math.random` calls in sim code with one seeded RNG per match.", gate="Lint rule blocks Math.random in src/ecs, src/ai, src/mapgen.")
+J("E03", "Command system for all player actions", "Engine", "src/core", "M", ["E01"],
+  goal="Every player action (select is local; move, attack, build, sell...) becomes a serialisable command scheduled for a tick.",
+  gate="Commands round-trip through JSON; tests per command type.")
+J("E04", "Spatial index for units and buildings", "Engine", "src/utils/QuadTree.js", "S", ["E01"],
+  goal="Range queries (targeting, selection, separation) use one grid or quadtree updated per tick.", gate="Benchmark: 500 units range queries under 2 ms per tick.")
+J("E05", "Entity lifecycle and object pooling", "Engine", "src/ecs", "S", ["E01"],
+  goal="Spawning and destroying entities (projectiles, effects) reuses pooled objects; no leaks.", gate="10-minute AI vs AI sim keeps memory flat.")
+J("E06", "Save and load a match", "Engine", "src/core", "M", ["E03"],
+  goal="Serialise full sim state to JSON and restore it exactly.", gate="Save at tick N, load, continue: same hash as uninterrupted run.")
+J("E07", "Replay recording and playback", "Engine", "src/core", "M", ["E03"],
+  goal="Record seed + command log; replay a match with speed controls.", gate="Replay ends with the same hash as the live match.")
+J("E08", "Game speed and pause", "Engine", "src/core", "S", ["E01"], decisions=["Q26"],
+  goal="Speeds from setup, pause/resume in skirmish.", gate="Tests for tick rate per speed.")
+
+# ---------------------------------------------------------------- Map
+J("M01", "Tile map model with passability layers", "Map", "src/map", "M", ["E01"],
+  goal="Map grid with terrain type, height/cliff, passability per movement class (infantry, wheeled, tracked, air, naval) and occupancy.", gate="Unit tests for passability queries.")
+J("M02", "Chunked terrain renderer", "Map", "src/rendering", "M", ["M01", "DS-OK"],
+  goal="Terrain renders in cached chunks (render textures), only visible chunks drawn.", gate="160x160 map at 60 FPS while panning.")
+J("M03", "Autotiling and terrain transitions", "Map", "src/mapgen/AutoTiler.js", "M", ["M02", "GT01"],
+  goal="Shores, cliffs and biome edges pick the right transition tiles.", gate="Visual test map with every transition.")
+J("M04", "Hook the map generator into New Game", "Map", "src/mapgen", "M", ["M01"], decisions=["Q19", "Q21"],
+  goal="Skirmish setup generates a map from a seed with createCompetitiveGenerator. The generator already runs headless in Node (checked 7 Dec 2026), so this is wiring and trimming, not rewriting.",
+  do=["Drop ML/OpenRA paths from the default path; keep optional.", "Show and reuse the seed."],
+  gate="10 seeds valid via MapValidator; generation under 2 s for large maps.")
+J("M05", "Resource field placement and depletion data", "Map", "src/mapgen/ResourcePlacer.js", "S", ["M04"], decisions=["Q07", "Q08"],
+  goal="Fields placed fairly per start position with amounts and regrowth settings.", gate="Fairness test: each start has equal resource value within 5%.")
+J("M06", "Start positions for 2 to N players", "Map", "src/mapgen/SymmetricGenerator.js", "S", ["M04"], decisions=["Q22"],
+  goal="Symmetric start positions for every supported player count.", gate="Distance and resource fairness tests per player count.")
+J("M07", "Minimap", "Map", "src/ui", "M", ["M02", "DS09"],
+  goal="Minimap shows terrain, units by team colour, camera box; click/drag moves camera; right-click issues move.", gate="GIF in PR.")
+J("M08", "Camera bounds, zoom levels and edge scroll feel", "Map", "src/core/Camera.js", "S", ["M02", "DS19"],
+  goal="Camera clamps to map, 3 zoom levels with smooth steps, edge scroll and keyboard speeds per DS19.", gate="Settings-controlled scroll speed works.")
+J("M09", "Map file format and loader", "Map", "src/map", "S", ["M01"],
+  goal="Versioned JSON map format (tiles, resources, starts, props, neutral buildings).", gate="Round-trip test.")
+J("M10", "Map editor", "Map", "src/editor", "L", ["M09", "M03"], decisions=["Q20"],
+  goal="In-browser editor: paint terrain, place resources, starts, props; save/load map files.", gate="Make and play a map in a GIF.")
+J("M11", "Map pool and map picker", "Map", "src/ui", "S", ["M09", "UI08"],
+  goal="Skirmish setup lists hand-made maps and 'Random (seed)' with previews.", gate="Screenshot.")
+J("M12", "Props and decorations", "Map", "src/rendering", "S", ["M02", "GT04"],
+  goal="Trees, rocks, ruins placed by the generator; some block movement, some are cosmetic.", gate="Screenshot of a generated map with props.")
+J("M13", "Neutral tech buildings", "Map", "src/ecs", "M", ["M04", "U12"], decisions=["Q48"],
+  goal="Capturable neutral buildings give bonuses (income, vision, healing).", gate="Capture test.")
+
+# ---------------------------------------------------------------- Units (behaviour)
+U = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Unit behaviour", "src/ecs", size, deps, goal=goal, gate=gate, decisions=decisions)
+U("U01", "Selection: click, shift, box, double-click by type", "M", ["M01", "DS11"],
+  "Select own units the standard ways; one SelectionSystem (delete the duplicate OptimizedSelectionSystem or the other).", "Hit-test unit tests; GIF.")
+U("U02", "Control groups and camera jump", "S", ["U01"], "Ctrl+1-9 assign, 1-9 select, double-tap centres camera.", "Tests.")
+U("U03", "Pathfinding: A* for single units, flow fields for groups", "L", ["M01", "E04"],
+  "Units path around obstacles per movement class; large groups share a flow field.", "100 units cross the map without jams in a benchmark.")
+U("U04", "Group movement and formations", "M", ["U03"], "Groups arrive spread out; optional formation drag.", "GIF.", ["Q43"])
+U("U05", "Waypoints and command queueing", "S", ["U03", "E03"], "Shift-click queues move/attack/build orders with visible waypoint lines.", "Tests.", ["Q43"])
+U("U06", "Unit separation and collision", "M", ["U03"], "Units don't overlap; blocked units wait or repath.", "Stress test 200 units.")
+U("U07", "Stances: aggressive, guard, hold, return fire", "S", ["C03"], "Per-unit stance changes auto-targeting and chasing.", "Tests per stance.")
+U("U08", "Attack-move and force-fire", "S", ["C03"], "A-click attack-moves; Ctrl-click forces fire on ground or ally.", "Tests.")
+U("U09", "Transports: load and unload", "M", ["U03"], "Infantry board transports and unload at a point.", "Test and GIF.")
+U("U10", "Deploy: builder vehicle into HQ and back", "S", ["U03"], "Builder deploys into the HQ on valid ground; HQ can pack up.", "Tests.")
+U("U11", "Infantry crushing", "S", ["U06"], "Tracked vehicles crush enemy infantry they drive over.", "Test.", ["Q15"])
+U("U12", "Engineers: capture and repair", "M", ["U03", "C07"], "Engineer enters building: capture enemy or repair own.", "Tests.", ["Q46", "Q47"])
+U("U13", "Air movement layer", "L", ["U03"], "Aircraft fly over terrain, return to airfield to rearm.", "Tests.", ["Q12"])
+U("U14", "Stealth and detection", "M", ["FW01"], "Cloaked units hidden unless near a detector.", "Tests.")
+U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
+U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
+
+# ---------------------------------------------------------------- Combat
+C = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Combat", "src/ecs/combat", size, deps, goal=goal, gate=gate, decisions=decisions)
+C("C01", "Weapon data model", "S", ["F08"], "Weapons from data: damage, rate, range, min range, projectile, splash, targets ground/air.", "Schema tests.")
+C("C02", "Armour classes and damage matrix", "S", ["C01", "DS20"], "Damage = weapon vs armour multiplier from data, as a pure function.", "Matrix tests.")
+C("C03", "Target acquisition and auto-targeting", "M", ["C02", "E04"], "Units pick targets by threat/priority within range; buildings too.", "Tests.")
+C("C04", "Projectiles: instant, ballistic, homing", "M", ["C03"], "Projectile types travel and hit per data; pooled.", "Tests.")
+C("C05", "Splash damage and friendly fire rules", "S", ["C04"], "Area damage with falloff; friendly fire per rules.", "Tests.")
+C("C06", "Death, wrecks and debris", "S", ["C04", "GV05"], "Units die with effect, vehicles leave timed wrecks.", "GIF.")
+C("C07", "Building damage states and destruction", "S", ["C04", "GV04"], "Buildings show damaged states, burn, explode and leave rubble.", "GIF.")
+C("C08", "Repair", "S", ["C07"], "Repair per Q46: button, engineer, repair bay.", "Tests.", ["Q46"])
+C("C09", "Anti-air rules", "S", ["C03", "U13"], "Air units only hit by AA-capable weapons.", "Tests.", ["Q12"])
+C("C10", "Superweapons", "M", ["C05", "B02"], "Charge timer, warning to all players, targeting UI, effect.", "Tests and GIF.", ["Q14"])
+
+# ---------------------------------------------------------------- Economy
+E = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Economy", "src/ecs/economy", size, deps, goal=goal, gate=gate, decisions=decisions)
+E("EC01", "Resource fields: harvest, deplete, regrow", "S", ["M05"], "Fields hold amounts; harvesting reduces them; regrowth per Q08.", "Tests.", ["Q07", "Q08"])
+E("EC02", "Harvester behaviour loop", "M", ["EC01", "U03"], "Wire the existing HarvesterAISystem: find field, gather, return, unload, repeat; handle lost refinery/field.", "3-minute sim income within expected range.")
+E("EC03", "Refinery docking and unload queue", "S", ["EC02"], "Harvesters queue at the dock; unload animation time.", "Tests.")
+E("EC04", "Credits, storage and spending", "S", ["EC02"], "Credits balance; spending is deducted progressively as things build.", "Tests.")
+E("EC05", "Power system", "M", ["EC04"], "Power produced/consumed; low power slows production and disables some defences.", "Tests.", ["Q16"])
+E("EC06", "Sell buildings", "S", ["EC04"], "Sell refunds half, with sell animation.", "Test.")
+E("EC07", "Upkeep or population cap", "S", ["EC04"], "Per Q18.", "Tests.", ["Q18"])
+
+# ---------------------------------------------------------------- Base building
+B = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Base building", "src/ecs/building, src/ui", size, deps, goal=goal, gate=gate, decisions=decisions)
+B("B01", "Tech tree and prerequisites from data", "S", ["F08"], "Build options unlock by owned buildings and tier.", "Tests.", ["Q17"])
+B("B02", "Placement rules and ghost", "M", ["M01", "DS12"], "Footprint ghost green/red; must be near own buildings, on clear passable ground.", "Tests.")
+B("B03", "Construction progress and animation", "S", ["B02"], "Buildings build up in stages over build time.", "GIF.")
+B("B04", "Production queues", "M", ["EC04"], "Queue up to 5 per factory; extra factories speed up production.", "Tests.")
+B("B05", "Rally points", "S", ["B04"], "Produced units go to the factory's rally point.", "Test.")
+B("B06", "Walls and gates", "S", ["B02"], "Drag-place wall segments; gates open for own units.", "Tests.")
+B("B07", "Base defences", "S", ["C03", "EC05"], "Turrets target per weapon data; need power.", "Tests.")
+B("B08", "Radar unlocks minimap", "S", ["M07", "EC05"], "Minimap needs a powered radar building.", "Test.")
+
+# ---------------------------------------------------------------- Fog
+FW = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Fog of war", "src/fog", size, deps, goal=goal, gate=gate, decisions=decisions)
+FW("FW01", "Visibility grid with reference counting", "M", ["M01", "E01"], "Per-player visibility counts updated when units cross tiles.", "Tests.")
+FW("FW02", "Shroud and fog rendering", "M", ["FW01", "DS15"], "Unexplored/out-of-sight rendering per Q41, smoothed.", "Screenshot; 60 FPS with 200 units.", ["Q41"])
+FW("FW03", "Last-seen enemy buildings", "S", ["FW02"], "Enemy buildings remembered as last seen.", "Test.")
+FW("FW04", "Fog on minimap and hidden enemy units", "S", ["FW02", "M07"], "Minimap and selection respect visibility.", "Test.")
+
+# ---------------------------------------------------------------- UI implementation
+UI = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Interface", "src/ui", size, deps + ["DS-OK"], goal=goal, gate=gate, decisions=decisions)
+UI("UI01", "Resource and power bar", "S", ["EC04"], "Credits, power, unit count per DS09.", "Screenshot.")
+UI("UI02", "Sidebar / command card with build tabs", "M", ["B04"], "Build and unit tabs, cameos with progress, queue counts, disabled states per DS10.", "GIF.", ["Q11"])
+UI("UI03", "Selection panel", "S", ["U01"], "Selected unit portraits, health, rank; multi-select grid.", "Screenshot.")
+UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, cost, build time, role, strong/weak against.", "Screenshot.")
+UI("UI05", "Alerts and announcer messages", "S", ["AU05"], "Base under attack, unit lost, building complete... with minimap ping and sound.", "Tests for alert throttling.")
+UI("UI06", "Main menu", "S", ["F07"], "Skirmish, Multiplayer, Map editor, Settings, Credits, Quit per DS22.", "Screenshot.")
+UI("UI07", "Loading screen with real progress", "S", ["F07"], "Shows asset and map generation progress and a tip.", "Screenshot.")
+UI("UI08", "Skirmish setup screen", "M", ["F07"], "Players, factions, colours, teams, AI difficulty, map, start credits, speed, win condition.", "Screenshot.")
+UI("UI09", "Settings: graphics, audio, controls", "M", ["F07"], "Volume sliders, scroll speed, UI scale, key rebinding saved locally.", "Tests for persistence.")
+UI("UI10", "Pause menu", "S", ["E08"], "Resume, settings, save, surrender, quit.", "Screenshot.")
+UI("UI11", "Victory/defeat and match stats", "S", ["GM02"], "Outcome, time, units built/lost, income graph.", "Screenshot.")
+UI("UI12", "Hotkeys and hotkey reference", "S", ["UI02"], "Every command has a default key; overlay lists them.", "Test.")
+UI("UI13", "Cursors in the game", "S", ["GU-CURSORS"], "Context cursors (move, attack, cannot, sell, repair, deploy, capture).", "GIF.")
+UI("UI14", "Tutorial skirmish", "M", ["GM02"], "Step-by-step scripted tutorial.", "Play-through GIF.", ["Q45"])
+UI("UI15", "Text ready for translation", "S", ["UI06"], "All UI strings from a strings file.", "Lint rule for raw strings.", ["Q44"])
+UI("UI16", "Touch controls", "M", ["U01"], "Tap select, drag box, two-finger pan/zoom.", "Tablet test.", ["Q36"])
+UI("UI17", "Credits and licences screen", "S", ["UI06"], "Credits for code, art, music, fonts.", "Screenshot.", ["Q39"])
+
+# ---------------------------------------------------------------- Game modes
+J("GM01", "Skirmish rules: start credits, tech level, units", "Game modes", "src/game", "S", ["UI08"], goal="Setup options applied at match start.", gate="Tests.")
+J("GM02", "Win and lose conditions", "Game modes", "src/game", "S", ["C07"], decisions=["Q24"], goal="Detect defeat per chosen condition; surrender.", gate="Tests.")
+J("GM03", "Free-for-all and teams", "Game modes", "src/game", "S", ["GM02"], decisions=["Q22", "Q23"], goal="Team colours, shared vision for allies, team victory.", gate="Tests.")
+
+# ---------------------------------------------------------------- AI opponent
+A = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "AI opponent", "src/ai", size, deps, goal=goal, gate=gate, decisions=decisions)
+A("AI01", "AI framework: behaviour trees and blackboard", "M", ["E03"], "Opponent issues the same commands as a player via behaviour trees (src/ai/behaviorTree exists).", "Tests.")
+A("AI02", "Build orders per faction", "S", ["AI01", "B04"], "Data-driven openings per faction.", "AI reaches tier 2 in a target time.")
+A("AI03", "Economy management", "S", ["AI02", "EC02"], "Keeps harvesters busy, expands to new fields, balances power.", "Sim test.")
+A("AI04", "Army composition and counters", "M", ["AI02"], "Builds counters to what it has seen.", "Sim test.")
+A("AI05", "Attack waves and target choice", "M", ["AI04"], "Gathers, attacks weak points, retreats when losing.", "Sim test.")
+A("AI06", "Base defence response", "S", ["AI05"], "Pulls units home when the base is attacked.", "Sim test.")
+A("AI07", "Difficulty levels", "S", ["AI06"], "Levels per Q25 differ in reaction time, efficiency and (Brutal) bonuses.", "Win-rate ladder test.", ["Q25"])
+A("AI08", "Headless AI vs AI harness", "M", ["AI01"], "Runs matches headless at max speed and reports winner, length, stats.", "3 seeds finish within 20 game minutes.")
+A("AI09", "Scripted micro: focus fire, retreat, kiting", "M", ["AI05"], "Unit-level tactics for the AI side.", "Sim test.")
+
+# ---------------------------------------------------------------- ML
+ML = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Unit learning (ML)", "src/ai (TensorFlow)", size, deps, goal=goal, gate=gate, decisions=decisions)
+ML("ML01", "Decision doc for learning approach", "S", ["AI08"], "One page on CPU cost, determinism and player experience for the Q28 choice.", "Markus signs off.", ["Q28"])
+ML("ML02", "Observation and action interface", "M", ["ML01"], "Unit state vector and action set connected to TensorFlowManager.", "Tests.")
+ML("ML03", "Reward functions", "S", ["ML02"], "Use src/ai/rewards; fix its failing tests.", "Tests.")
+ML("ML04", "Training harness", "M", ["ML03", "AI08"], "Train models on headless matches; save model files.", "Training run report.")
+ML("ML05", "Inference off the main thread", "M", ["ML04"], "Worker or batched every N ticks; under 2 ms per frame.", "Benchmark.")
+ML("ML06", "Live adaptation within a match", "M", ["ML05"], "Light adaptation per Q28, deterministic in multiplayer.", "Hash test in lockstep.", ["Q28"])
+ML("ML07", "Visual indicators for learned units", "S", ["ML06", "GU-UI-ICONS"], "Per Q29.", "Screenshot.", ["Q29"])
+ML("ML08", "Evaluation against scripted micro", "S", ["ML05"], "ML side wins more often over 20 matches.", "Report.")
+
+# ---------------------------------------------------------------- LLM advisor
+LL = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Ollama advisor", "src/ai/Ollama*", size, deps, goal=goal, gate=gate, decisions=decisions)
+LL("LL01", "Ollama client and settings", "S", ["UI09"], "URL and model settings; health check; never blocks the game.", "Mocked tests.", ["Q31"])
+LL("LL02", "Game state summariser", "S", ["LL01", "EC04"], "Compact text summary of the player's situation.", "Snapshot tests.")
+LL("LL03", "Advisor panel", "S", ["LL02"], "1-3 suggestions every 30 s or on request.", "Screenshot.", ["Q30"])
+LL("LL04", "One-click 'do it' build orders", "M", ["LL03", "E03"], "Suggestions map to real commands the player can confirm.", "Tests.", ["Q30"])
+LL("LL05", "Offline fallback", "S", ["LL03"], "Advisor offline state; game unaffected.", "Test with Ollama off.")
+LL("LL06", "LLM strategy for the AI opponent", "M", ["LL02", "AI05"], "Optional: the AI asks Ollama for strategy shifts.", "Sim test with mock.", ["Q30"])
+
+# ---------------------------------------------------------------- Audio
+AU = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Audio", "src/audio", size, deps, goal=goal, gate=gate, decisions=decisions)
+AU("AU01", "Audio engine and mixer", "S", ["F07"], "Howler with buses: music, effects, voice, UI; volume settings.", "Tests.")
+AU("AU02", "UI sounds", "S", ["AU01", "DS18"], "Clicks, build start/complete, errors.", "Demo.")
+AU("AU03", "Weapon and explosion sounds", "M", ["AU01", "DS18"], "One set per weapon class, limited concurrency.", "Demo.")
+AU("AU04", "Unit voice lines", "M", ["AU01", "DS18"], "Select/move/attack lines per unit class per faction.", "Demo.", ["Q38"])
+AU("AU05", "Announcer voice", "S", ["AU01", "DS18"], "Original announcer lines for alerts.", "Demo.", ["Q38"])
+AU("AU06", "Music system", "M", ["AU01", "DS18"], "Menu, calm, combat states with crossfade.", "Demo.", ["Q37"])
+AU("AU07", "Positional audio and voice limits", "S", ["AU03"], "Pan/attenuate by screen position; cap simultaneous sounds.", "Test.")
+
+# ---------------------------------------------------------------- Multiplayer
+MP = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Multiplayer", "game-server, src/net", size, deps, goal=goal, gate=gate, decisions=decisions)
+MP("MP01", "Desync detection", "S", ["E07"], "State hash exchange every N ticks; desync report dump.", "Test.")
+MP("MP02", "Server rooms", "M", ["E03"], "Replace the 52-line Colyseus stub with lobby and match rooms.", "Tests.", ["Q32", "Q33"])
+MP("MP03", "Lobby UI", "M", ["MP02", "UI08"], "Create/join, ready, faction/colour/team, chat.", "Two-browser test.", ["Q34"])
+MP("MP04", "Lockstep command transport", "L", ["MP02", "MP01"], "Command batches per tick; advance when all inputs arrive.", "Two headless clients finish a match.", ["Q32"])
+MP("MP05", "Latency handling", "M", ["MP04"], "Adaptive input delay; smooth under 150 ms.", "Simulated latency test.")
+MP("MP06", "Disconnect and reconnect", "M", ["MP04"], "Pause, reconnect within 60 s, else forfeit.", "Test.")
+MP("MP07", "In-game chat and pings", "S", ["MP04"], "All/team chat and map pings.", "Test.")
+MP("MP08", "Spectator mode", "S", ["MP04"], "Watch live with full vision.", "Test.")
+MP("MP09", "Player identity", "S", ["MP03"], "Per Q35.", "Test.", ["Q35"])
+MP("MP10", "Server deployment", "M", ["MP04"], "Deploy per Q33 with health checks.", "Live test.", ["Q33"])
+
+# ---------------------------------------------------------------- Performance & QA
+J("P01", "Performance budget and benchmark scene", "Performance", "src/dev", "S", ["F11"], goal="Benchmark: 300 units fighting on a large map, records FPS, sim ms, memory.", gate="Numbers in PR; CI stores them.")
+J("P02", "Rendering optimisation pass", "Performance", "src/rendering", "M", ["P01", "M02"], goal="Atlases, batching, culling meet 60 FPS in the benchmark.", gate="Benchmark result.")
+J("P03", "Simulation optimisation pass", "Performance", "src/ecs", "M", ["P01", "U03"], goal="Sim tick under 8 ms with 300 units.", gate="Benchmark result.")
+J("P04", "Low-end mode", "Performance", "src/rendering", "S", ["P02"], goal="Reduced effects and resolution option.", gate="Benchmark on throttled CPU.")
+J("QA01", "End-to-end smoke test", "Quality", "tests/e2e", "S", ["GM02", "F06"], goal="Playwright: boot, start skirmish, issue orders, force win via cheat, back to menu.", gate="Runs in CI.")
+J("QA02", "Simulation regression suite", "Quality", "tests/sim", "S", ["AI08"], goal="Fixed-seed AI vs AI matches must match recorded hashes.", gate="Runs in CI.")
+J("QA03", "Balance report", "Quality", "tests/balance", "M", ["AI08", "ST-ALL"], goal="Automated matchups: each unit vs each at equal cost; faction win rates across 50 AI matches.", gate="Report in PR; flags outliers.")
+J("QA04", "Browser compatibility", "Quality", "tests", "S", ["QA01"], goal="Chrome, Firefox, Safari, Edge smoke runs.", gate="Results table.")
+J("QA05", "Playtest round", "Quality", "docs", "S", ["R01"], goal="Feedback form and a 5-person playtest; findings become new rows.", gate="Findings doc.")
+
+# ---------------------------------------------------------------- Release
+J("R01", "Production build and hosting", "Release", "deployment", "S", ["F06"], decisions=["Q40"], goal="Deploy on merge to master.", gate="Live URL.")
+J("R02", "Versioning and changelog", "Release", "repo", "S", ["F06"], goal="Semver tags and a changelog from PR titles.", gate="First tag.")
+J("R03", "Licence and attribution", "Release", "repo", "S", ["F02"], decisions=["Q39"], goal="LICENSE file, third-party notices.", gate="Review.")
+J("R04", "Landing page", "Release", "site", "S", ["R01", "DS26"], goal="Landing page with screenshots, play button, controls.", gate="Live.")
+J("R05", "Crash and error reporting (opt-in)", "Release", "src", "S", ["R01"], goal="Opt-in error reports without personal data.", gate="Test report.")
+
+# ---------------------------------------------------------------- Design system
+DS = lambda id, title, size, deps, goal, do=(), decisions=(): J(id, title, "Design system", "docs/design-system, src/theme", size, deps, goal=goal, do=do, decisions=decisions,
+                                                               gate="Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.")
+DS("DS01", "Mood board and visual pillars", "S", [], "One page: 3 visual pillars, 12-20 reference images (described, not copied), what the game must never look like.", decisions=["Q01", "Q09", "Q10"])
+DS("DS02", "Faction identity sheets", "S", ["DS01"], "Per faction: silhouette language, shape motifs, materials, colour, strengths and weaknesses, sample names.", decisions=["Q02", "Q04", "Q05", "Q06"])
+DS("DS03", "Colour tokens", "S", ["DS02"], "UI palette, faction primaries, 8 team colours, status colours (health, power, credits), all checked for colour-blind safety.", decisions=["Q51"])
+DS("DS04", "Typography", "S", ["DS01"], "Display and UI fonts (open licence), size scale, numerals for counters.")
+DS("DS05", "Spacing, borders, radius, elevation tokens", "S", ["DS03"], "Token set for panels and controls.")
+DS("DS06", "Icon style and base icon set", "M", ["DS03"], "Grid, stroke, fill rules; icons for move, attack, stop, guard, sell, repair, power, credits, deploy, capture.")
+DS("DS07", "Cursor style", "S", ["DS06"], "Cursor rules and the full cursor list.")
+DS("DS08", "Buttons and controls", "S", ["DS05"], "Primary, secondary, tab, toggle, slider, dropdown with hover/pressed/disabled/focus.")
+DS("DS09", "HUD layout", "M", ["DS08"], "Resource bar, minimap, sidebar/command card, selection panel, alerts at 1280, 1920 and ultrawide.", decisions=["Q11"])
+DS("DS10", "Build cameo and production tile", "S", ["DS09"], "Cameo size, progress overlay, queue count, ready, disabled, low power, hotkey label.")
+DS("DS11", "Selection and health visuals", "S", ["DS03"], "Selection rings by size class, health bars, group numbers, rank pips, hover.")
+DS("DS12", "World feedback visuals", "S", ["DS11"], "Move/attack markers, waypoint and rally lines, placement ghost, range circles.")
+DS("DS13", "Unit art spec", "M", ["DS02", "DS03"], "Pixels per tile, camera angle, facings, light direction, outline, shadow, team-colour mask, silhouette per class, idle/move/fire/death animations and frame counts.", decisions=["Q09", "Q10", "Q52"])
+DS("DS14", "Building art spec", "M", ["DS13"], "Footprint grid, build-up stages, damage states, active animations, team colour, cameo framing.")
+DS("DS15", "Terrain art spec", "M", ["DS13"], "Tile size, autotile rules, biomes, resource field look, cliffs, water, shroud look.", decisions=["Q07", "Q21", "Q41"])
+DS("DS16", "Effects language", "S", ["DS13"], "Muzzle flashes, projectiles, explosion sizes, smoke, fire, debris, colour coding by weapon class.")
+DS("DS17", "Motion and animation timing", "S", ["DS08"], "UI transition timings, easing, build/sell animation lengths.")
+DS("DS18", "Audio language", "S", ["DS02"], "UI sound palette, voice tone per faction, alert priorities, music moods.", decisions=["Q37", "Q38"])
+DS("DS19", "Gameplay feel targets", "S", ["DS01"], "Input-to-acknowledgement under 100 ms, unit acceleration and turn feel, camera speeds, zoom steps, game speeds.", decisions=["Q26"])
+DS("DS20", "Unit roles and balance framework", "M", ["DS02"], "Armour and weapon classes, damage matrix, cost/time curves, DPS-per-cost targets, counter chart.", decisions=["Q49", "Q15", "Q16", "Q18"])
+DS("DS21", "Screen flows and wireframes", "M", ["DS09"], "Main menu, skirmish setup, lobby, settings, loading, pause, results.")
+DS("DS22", "Accessibility rules", "S", ["DS03"], "Contrast, colour-blind modes, UI scale, remappable keys, reduced motion.")
+DS("DS23", "Logo and title screen art direction", "S", ["DS02"], "Wordmark direction and title screen composition.")
+DS("DS24", "Theme tokens in code", "S", ["DS05", "DS17"], "src/theme exports tokens for DOM and PixiJS.")
+DS("DS25", "Component gallery (?debug=ui)", "S", ["DS24", "DS10", "DS11", "DS12"], "Every component and state in one debug page.")
+DS("DS26", "Design system docs site", "S", ["DS25"], "docs/design-system published with the build.")
+J("DS-OK", "Design system sign-off", "Design system", "milestone", "-",
+  ["DS%02d" % i for i in range(1, 27)],
+  goal="Markus reviews DS01-DS26 and marks this Merged. Every graphics row and interface row depends on this.",
+  gate="All DS rows approved.")
+
+# ---------------------------------------------------------------- Roster (graphics + stats rows per unit/building)
+UNITS = [
+    ("builder", "Builder vehicle (deploys into HQ)", "vehicle"),
+    ("harvester", "Harvester", "vehicle"),
+    ("rifle", "Rifle infantry", "infantry"),
+    ("rocket", "Anti-armour infantry", "infantry"),
+    ("engineer", "Engineer", "infantry"),
+    ("scout", "Scout vehicle", "vehicle"),
+    ("apc", "Armoured transport", "vehicle"),
+    ("light-tank", "Light tank", "vehicle"),
+    ("main-tank", "Main battle tank", "vehicle"),
+    ("artillery", "Artillery", "vehicle"),
+    ("aa", "Anti-air vehicle", "vehicle"),
+    ("special-1", "Signature unit 1 (faction unique)", "vehicle"),
+    ("special-2", "Signature unit 2 (faction unique)", "infantry or vehicle"),
+    ("air", "Attack aircraft", "air"),
+]
+BUILDINGS = [
+    ("hq", "Headquarters / construction yard"), ("power", "Power plant"), ("power-adv", "Advanced power plant"),
+    ("refinery", "Refinery"), ("barracks", "Barracks"), ("factory", "Vehicle factory"), ("radar", "Radar / command centre"),
+    ("repair", "Repair bay"), ("tech", "Tech centre"), ("turret", "Ground defence turret"), ("aa-site", "Anti-air defence"),
+    ("wall", "Wall segment and gate"), ("airfield", "Airfield"), ("superweapon", "Superweapon"),
+]
+FACTIONS = [("A", "Faction A"), ("B", "Faction B")]
+GFX_IDS, STAT_IDS = [], []
+
+for fk, fname in FACTIONS:
+    for i, (uid, uname, cls) in enumerate(UNITS, 1):
+        extra = ["Q12"] if uid == "air" else []
+        gid, sid = f"G{fk}-U{i:02d}", f"S{fk}-U{i:02d}"
+        GFX_IDS.append(gid); STAT_IDS.append(sid)
+        J(gid, f"{fname} graphics: {uname}", f"Graphics: {fname} units", f"art/{fk.lower()}/units/{uid}", "M",
+          ["DS-OK", "F09"], decisions=extra,
+          goal=f"Original sprite art for {fname}'s {uname.lower()} ({cls}), graphics only, following DS13 and the {fname} identity sheet (DS02).",
+          do=["Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).",
+              "Team-colour mask layer; shadow; consistent scale vs other units.",
+              "Production cameo icon per DS10.", f"Register frames under sprite id `{fk.lower()}-{uid}` via the F09 pipeline."],
+          gate=f"`?debug=roster` shows it beside the other {fname} units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.")
+        J(sid, f"{fname} stats and config: {uname}", f"Stats: {fname} units", "public/assets/data/units.json", "S",
+          ["DS20", "F08", "C02"], decisions=["Q49"] + extra,
+          goal=f"Data entry for {fname}'s {uname.lower()}: no art.",
+          do=["Cost, build time, prerequisites, tier.", "HP, armour class, speed, turn rate, sight, movement class.",
+              "Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).",
+              "Veterancy bonuses; voice set id; sprite id.", "One-line role and strong/weak-against text for the tooltip."],
+          gate="Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.")
+    for i, (bid, bname) in enumerate(BUILDINGS, 1):
+        extra = {"airfield": ["Q12"], "superweapon": ["Q14"], "power-adv": ["Q16"], "power": ["Q16"], "repair": ["Q46"]}.get(bid, [])
+        gid, sid = f"G{fk}-B{i:02d}", f"S{fk}-B{i:02d}"
+        GFX_IDS.append(gid); STAT_IDS.append(sid)
+        J(gid, f"{fname} graphics: {bname}", f"Graphics: {fname} buildings", f"art/{fk.lower()}/buildings/{bid}", "M",
+          ["DS-OK", "F09"], decisions=extra,
+          goal=f"Original building art for {fname}'s {bname.lower()}, graphics only, per DS14 and DS02.",
+          do=["Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.",
+              "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Sprite id `{fk.lower()}-{bid}`."],
+          gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
+        J(sid, f"{fname} stats and config: {bname}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
+          ["DS20", "F08", "B01"], decisions=["Q49"] + extra,
+          goal=f"Data entry for {fname}'s {bname.lower()}: no art.",
+          do=["Cost, build time, prerequisites, tier, footprint.", "HP, armour, power use/output, sight.",
+              "Production lists (what it builds), weapons for defences, special effects (radar, repair, superweapon charge).", "Tooltip text."],
+          gate="Schema valid; tests check prerequisites and production lists.")
+
+# shared graphics
+GSH = [
+    ("GT01", "Terrain tiles: temperate biome", "Every base tile and transition per DS15.", ["Q21"]),
+    ("GT02", "Terrain tiles: desert biome", "Second biome per Q21.", ["Q21"]),
+    ("GT03", "Terrain tiles: winter biome", "Third biome if chosen in Q21.", ["Q21"]),
+    ("GT04", "Props: trees, rocks, ruins, civilian structures", "Blocking and cosmetic props per biome.", []),
+    ("GT05", "Resource field and resource node art", "Growth stages and depletion per Q07/Q08.", ["Q07", "Q08"]),
+    ("GT06", "Neutral tech buildings", "Capturable neutral buildings.", ["Q48"]),
+    ("GV01", "Effects: muzzle flashes", "Per weapon class, per facing where needed.", []),
+    ("GV02", "Effects: projectiles and trails", "Bullets, shells, rockets, missiles, energy if Q01 needs it.", []),
+    ("GV03", "Effects: explosions small/medium/large", "Ground and air variants.", []),
+    ("GV04", "Effects: smoke, fire and building damage", "Loops for damaged buildings.", []),
+    ("GV05", "Effects: wrecks and debris", "Vehicle wrecks, infantry deaths, rubble.", []),
+    ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06.", []),
+    ("GU-CURSORS", "Cursor set", "Every cursor from DS07 at 1x and 2x.", []),
+    ("GU-HUD", "HUD frame art", "Sidebar/command card frame, minimap frame, bars per DS09.", ["Q11", "Q51"]),
+    ("GU-LOGO", "Logo and title screen", "Per DS23.", []),
+]
+for gid, title, goal, dec in GSH:
+    GFX_IDS.append(gid)
+    J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"], decisions=dec,
+      goal=goal + " Graphics only, original, following the design system.",
+      gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
+
+J("ST-ALL", "Roster complete: all stats rows merged", "Stats milestone", "milestone", "-", STAT_IDS,
+  goal="All unit and building stats rows done; triggers the balance report (QA03).", gate="All S* rows merged.")

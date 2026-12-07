@@ -1,0 +1,29 @@
+# Work queue
+
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 358 rows.
+
+| File | What it is |
+|---|---|
+| `queue_data.py` | Source of truth. Every row: questions, jobs, design system, per-unit graphics and stats rows. Edit rows here. |
+| `seed.py` | Checks ids and dependencies, orders rows by dependency, writes `jobs.md` and `tasks.json`. Run `python3 seed.py`. |
+| `house-rules.md` | Rules block pasted above every job prompt. |
+| `jobs.md` | Generated: every row as readable markdown, grouped. |
+| `tasks.json` | Generated: data the tracker reads. |
+| `tracker.html` | Tracker: answer question rows, copy prompts (house rules + your answers + job), set status. Serve this folder and open it; answers only persist in the hosted copy. |
+
+## Row types
+
+- **Questions (Q01-Q52):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
+- **Design system (DS01-DS26, DS-OK):** small steps covering look, UI/UX, gameplay feel, unit and building art specs, effects, audio language and balance framework. `DS-OK` is the sign-off: every graphics row and interface row waits on it.
+- **Graphics rows (GA-*, GB-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction, plus terrain, effects and UI art.
+- **Stats rows (SA-*, SB-*):** data only, one row per unit and per building per faction.
+- **System jobs:** Foundation, Engine, Map, Unit behaviour, Combat, Economy, Base building, Game modes, Interface, Fog of war, AI opponent, Audio, Performance, Quality, Ollama advisor, Unit learning (ML), Multiplayer, Release.
+
+## Review notes behind the queue (7 Dec 2026)
+
+- `npm run build` fails (missing `/manual-texture-test.js`); New Game shows a test scene.
+- The map generator runs headless in Node and produces maps, but the game never calls it.
+- Economy, building placement, Ollama advisor and TensorFlow code exist but are not wired into the game.
+- All 9 jest suites fail (64 of 223 tests), mostly calling methods that no longer exist.
+- 166 `Math.random` calls in source: the simulation must move to a seeded RNG before multiplayer.
+- The public repo contains EA's original MIX/SHP files and sprites converted from them (F02, F03).
