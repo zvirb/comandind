@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTS Work Queue</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a production queue Markus runs agents from
+   IDEA an RTS build queue: numbered slots, status lights, copy a prompt straight out of the row
+   PICTURE the status strip and proportion bar on top, then the queue itself as the working surface
+   COLOUR cobalt title strip, white, black, status greens/ambers; night #0a0d18
+   TYPE Space Grotesk 700 + Inter
+   LAYOUT strip with counts, filter chips, one full-width row per job; rows stack on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mute:light-dark(#596075,#9aa3b8);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d6dcef,#262f4d);--cob:#1240e0;--cobt:light-dark(#1240e0,#8fa8ff);--s0:light-dark(#8a93ab,#6b7591);--s1:light-dark(#1d6bff,#5b93ff);--s2:light-dark(#b36b00,#ffb547);--s3:light-dark(#7a3fd1,#b48cff);--s4:light-dark(#0a8f4a,#3ddc84)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.strip{background:var(--cob);color:#fff}
+h1{font:700 clamp(28px,4vw,42px)/1.05 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.strip p{margin:0 0 18px;max-width:70ch}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-bottom:12px}
+.counts div{background:rgba(255,255,255,.12);border-radius:6px;padding:8px 12px}
+.counts b{display:block;font:700 28px/1.1 "Space Grotesk",sans-serif}
+.counts span{font-size:13px}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.18)}
+.bar i{display:block;height:100%}
+.how{font-size:14px;color:var(--mute);margin:0 0 14px;max-width:80ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--cob);border-color:var(--cob);color:#fff}
+.msg{border-left:4px solid var(--s2);background:var(--zone);padding:10px 14px;margin-bottom:14px;border-radius:0 6px 6px 0;display:none}
+.row{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:var(--bg)}
+.top{display:grid;grid-template-columns:56px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 12px}
+.id{font:700 18px/1 "Space Grotesk",sans-serif;color:#fff;background:var(--cob);border-radius:4px;height:44px;display:grid;place-items:center}
+.ttl{font-weight:600;line-height:1.3}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:13px}
+.tag{border:1px solid var(--line);border-radius:4px;padding:1px 7px;color:var(--mute)}
+.tag.q{border-color:var(--s2);color:var(--s2)}
+.tag.d{border-color:var(--s1);color:var(--s1)}
+button.copy,.tog{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--cobt);background:transparent;color:var(--cobt);cursor:pointer;white-space:nowrap}
+button.copy.done{background:var(--s4);border-color:var(--s4);color:#fff}
+select{font:15px Inter,sans-serif;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px}
+select:disabled,textarea:disabled{opacity:.6}
+.st{display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;padding:8px 12px;font-size:14px;color:var(--mute);min-height:40px;display:flex;align-items:center}
+.body{padding:4px 12px 14px;display:grid;gap:10px}
+.kv{font-size:14px}
+.kv b{color:var(--mute);font-weight:600}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--zone);border-radius:6px;padding:12px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0;max-height:420px;overflow:auto}
+textarea{width:100%;min-height:70px;font:16px Inter,sans-serif;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+@media(max-width:700px){.top{grid-template-columns:48px minmax(0,1fr)}.top .act{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.top .act select{flex:1}}
+</style>
+</head>
+<body>
+<header class="band strip"><div class="wrap">
+<h1>RTS work queue</h1>
+<p>Every outstanding job from the 7 Dec 2026 repo review, as paste-ready agent prompts. Jobs 1 to 12 in queue order make the playable skirmish slice.</p>
+<div class="counts" id="counts"></div>
+<div class="bar" id="bar" aria-label="Status proportions"></div>
+</div></header>
+<main class="band"><div class="wrap">
+<p class="how">How to use this sheet: press <b>Copy prompt</b> on a row to copy the house rules plus that job, paste it into your agent, then set the status. Rows marked "Question open" stop at a step 0 for your answer. Notes save when you click away.</p>
+<div class="msg" id="msg"></div>
+<div class="chips" id="chips"></div>
+<div id="list"><p class="how">Loading jobs…</p></div>
+</div></main>
+<script>
+{
+const STATUSES=["Prompt ready","In progress","Waiting on Markus","PR open","Merged"];
+const COLORS=["--s0","--s1","--s2","--s3","--s4"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let tasks=[],rules="",filter="All",db=null,canWrite=true,live={};
+const $=id=>document.getElementById(id);
+function say(t){const m=$("msg");m.textContent=t;m.style.display=t?"block":"none"}
+
+function render(){
+  const groups=["All",...new Set(tasks.map(t=>t.group))];
+  $("chips").innerHTML=groups.map(g=>`<button class="chip" data-g="${esc(g)}" aria-pressed="${g===filter}">${esc(g)}</button>`).join("");
+  const n=tasks.length||1;
+  const per=STATUSES.map(s=>tasks.filter(t=>t.status===s).length);
+  $("counts").innerHTML=STATUSES.map((s,i)=>`<div><b>${per[i]}</b><span>${esc(s)}</span></div>`).join("");
+  $("bar").innerHTML=STATUSES.map((s,i)=>per[i]?`<i title="${esc(s)}: ${per[i]}" style="width:${per[i]/n*100}%;background:var(${COLORS[i]})"></i>`:"").join("");
+  const shown=tasks.filter(t=>filter==="All"||t.group===filter);
+  $("list").innerHTML=shown.map(t=>{
+    const si=Math.max(0,STATUSES.indexOf(t.status));
+    const dep=(t.dependsOn||[]).join(", ");
+    return `<div class="row" data-id="${esc(t.id)}">
+<div class="top"><div class="id">${esc(t.id)}</div>
+<div><div class="ttl">${esc(t.order)}. ${esc(t.title)}</div>
+<div class="tags"><span class="tag">${esc(t.group)}</span><span class="tag">Size ${esc(t.size)}</span>${t.openQuestion?'<span class="tag q">Question open</span>':''}${dep?`<span class="tag d">Depends ${esc(dep)}</span>`:''}</div></div>
+<div class="act"><button class="copy" data-copy="${esc(t.id)}">Copy prompt</button></div>
+<div class="act st"><i class="dot" style="background:var(${COLORS[si]})"></i><select aria-label="Status of ${esc(t.id)}" data-st="${esc(t.id)}" ${canWrite?"":"disabled"}>${STATUSES.map(s=>`<option${s===t.status?" selected":""}>${esc(s)}</option>`).join("")}</select></div>
+</div>
+<details><summary>Details and prompt</summary><div class="body">
+<div class="kv"><b>Area:</b> ${esc(t.area)}</div>
+<div class="kv"><b>Depends on:</b> ${esc(dep||"nothing")}</div>
+${t.openQuestion?`<div class="kv"><b>Open question:</b> ${esc(t.openQuestion)}</div>`:""}
+<pre>${esc(t.prompt)}</pre>
+<label class="kv" for="n-${esc(t.id)}"><b>Notes</b></label>
+<textarea id="n-${esc(t.id)}" data-note="${esc(t.id)}" ${canWrite?"":"disabled"}>${esc(t.note)}</textarea>
+</div></details></div>`}).join("")||'<p class="how">No jobs in this group.</p>';
+}
+
+async function copyText(txt,btn,row){
+  let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  if(!ok){try{const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ok=document.execCommand("copy");ta.remove()}catch(e){}}
+  if(ok){btn.textContent="Copied";btn.classList.add("done");setTimeout(()=>{btn.textContent="Copy prompt";btn.classList.remove("done")},1800)}
+  else{const d=row.querySelector("details");d.open=true;say("Your browser blocked copying. The prompt is shown in the row: select it and copy by hand (the house rules are in house-rules.md).")}
+}
+
+async function save(id,fields){
+  const t=tasks.find(x=>x.id===id);Object.assign(t,fields);render();
+  if(!db||!canWrite)return;
+  try{await db.doc("tasks/"+id).update(fields)}
+  catch(e){canWrite=false;say("This sheet is read-only for you, so changes are not saved.");render()}
+}
+
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-g]");if(c){filter=c.dataset.g;render();return}
+  const b=e.target.closest("[data-copy]");if(b){const t=tasks.find(x=>x.id===b.dataset.copy);copyText(rules+"\n\n---\n\n"+t.prompt,b,b.closest(".row"))}
+});
+document.addEventListener("change",e=>{const s=e.target.closest("[data-st]");if(s)save(s.dataset.st,{status:s.value})});
+document.addEventListener("focusout",e=>{const n=e.target.closest("[data-note]");if(!n)return;const t=tasks.find(x=>x.id===n.dataset.note);if(t&&t.note!==n.value)save(t.id,{note:n.value})});
+
+async function loadFile(){
+  try{const r=await fetch("tasks.json");const j=await r.json();rules=j.rules;if(!tasks.length){tasks=j.tasks;render()}}catch(e){if(!tasks.length)$("list").innerHTML='<p class="how">Could not load jobs.</p>'}
+}
+
+async function start(){
+  await loadFile();
+  const cl=window.claude;
+  if(!cl||!cl.use){if(tasks.length)say("Opened outside Claude: statuses and notes are not saved.");return}
+  const timer=setTimeout(()=>say("Saved statuses are taking a while to load; showing the file copy."),10000);
+  try{
+    db=await cl.use("db");
+    const user=await cl.use("user");
+    if(user){const c=await user.can("data.write");if(c===false)canWrite=false}
+    if(!db){clearTimeout(timer);say("Statuses and notes can't be saved in this view.");canWrite=false;render();return}
+    const rd=await db.doc("meta/rules").get().catch(()=>null);
+    const rv=rd&&(rd.data?rd.data():rd);if(rv&&rv.text)rules=rv.text;
+    db.collection("tasks").onSnapshot(snap=>{
+      clearTimeout(timer);
+      const rows=(snap.docs||snap).map(d=>d.data?d.data():d).filter(Boolean);
+      if(rows.length){tasks=rows.sort((a,b)=>a.order-b.order);if(!canWrite)say("This sheet is read-only for you, so changes are not saved.");render()}
+    },()=>{clearTimeout(timer);say("Could not load saved statuses; showing the file copy.")});
+  }catch(e){clearTimeout(timer);say("Could not load saved statuses; showing the file copy.")}
+}
+start();
+}
+</script>
+</body>
+</html>

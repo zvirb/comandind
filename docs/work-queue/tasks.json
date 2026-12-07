@@ -1,0 +1,276 @@
+{
+ "rules": "# House rules (paste above every job prompt)\n\nYou are working on **Command & Independent Thought**, an original browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.\n\n**Where work lands**\n- Branch from latest `master` as `job/<JOB-ID>-<short-name>`, one job per branch, one PR per job into `master`.\n- PR title starts with the job ID, e.g. `J05: Render a generated map`. PR body: what changed, how you checked it, a screenshot or GIF for anything visible, and anything you left undone.\n\n**Originality (hard rule)**\n- The game is an original take on classic base-building RTS play. Never add, restore or reference EA / Westwood / Command & Conquer assets, file formats (MIX, SHP, PAL, AUD), names, factions, units, music or text.\n- Use the project's own faction, resource and unit names from `docs/work-queue/names.md` (created by J02). If that file doesn't exist yet, use neutral placeholders (`factionA`, `factionB`, `ore`) and say so in the PR.\n- Art is original: procedural or vector sprites made in code, or files you created. No sprites ripped from other games or sites.\n\n**Build and checks (every PR)**\n- `npm ci`, then `npm run build` must pass.\n- `npx jest` must not get worse than on `master`. Add or update tests for the logic you touch (pure logic in plain functions so it can be unit tested without WebGL).\n- Run the game (`npm run dev`) and check the change in a browser. For visible changes attach a screenshot. Headless Chromium with `--use-gl=swiftshader` works for this.\n- No new console errors on boot or during the feature.\n\n**Keep the repo lean**\n- Don't commit generated reports, evidence logs, `*_SUCCESS.md` style summaries, screenshots, or scratch files. Screenshots go in the PR, not the repo.\n- Don't add new dependencies without saying why in the PR. Prefer code that already exists in `src/` over rewriting it, but delete dead code you replace.\n- Wire features into the real game entry (`src/index.js` / the game scene), not into standalone demo or test HTML pages.\n\n**When to stop and ask**\n- Any step 0 question in the job, any force-push or history rewrite, deleting more than the job names, or a design choice the job doesn't settle: stop, write the options with evidence in the PR description or a comment, and ask Markus.\n- If the job's gate can't be met, open the PR as a draft and say exactly what fails.",
+ "tasks": [
+  {
+   "id": "J01",
+   "order": 1,
+   "title": "Fix the build and boot to an empty game scene",
+   "group": "Foundation",
+   "area": "index.html, src/index.js, src/rendering/TestSprites.js",
+   "size": "S",
+   "dependsOn": [],
+   "openQuestion": "",
+   "prompt": "## J01 | Fix the build and boot to an empty game scene\n\n**Goal:** `npm run build` passes and New Game opens a clean, empty game scene instead of the rotating test squares.\n\n**Read first:** `index.html` (the inline module script around line 200), `src/index.js`, `src/rendering/TestSprites.js`, `vite.config.js`.\n\n**Do:**\n1. Remove the dynamic import of `/manual-texture-test.js` from `index.html` (the file lives in `tests/validation/` and is not part of the game).\n2. Remove the test-sprite scene from `src/index.js`: the 100 rotating squares, the 1/2/0 stress-test keys and `createCnCTestUnits()`. Keep the ECS world, systems, camera, input and main menu.\n3. Remove the \"Navigation Settings\" debug panel and the \"Secure Error Handling Active\" badge from the default view (keep them behind a `?debug=1` query flag if they are useful).\n4. New Game should show an empty dark map area with the camera working (pan with WASD/edges, wheel zoom clamped so the view can't zoom to nothing).\n5. Make `npm run build` and `npm run preview` work.\n\n**Gate:** `npm run build` passes; New Game shows an empty scene with no console errors; zoom stays within sensible min/max; screenshot in the PR.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J02",
+   "order": 2,
+   "title": "Rename factions, resource and units to original names; remove EA files from the tree",
+   "group": "Foundation",
+   "area": "public/assets, src/ecs, src/rendering/CnCAssetLoader.js, public/assets/cnc-data",
+   "size": "M",
+   "dependsOn": [
+    "J01"
+   ],
+   "openQuestion": "Faction, resource and unit names need Markus's pick (Step 0).",
+   "prompt": "## J02 | Rename factions, resource and units to original names; remove EA files from the tree\n\n**Goal:** Nothing in the current tree is EA / C&C material. The game has two original factions, its own resource and its own unit roster.\n\n**Step 0 (blocking):** Propose names in `docs/work-queue/names.md`: two factions (each with a one-line identity and a colour), the harvestable resource, and a roster of about 6 units and 6 buildings per faction mapped to roles (builder vehicle, harvester, light infantry, anti-armour infantry, light vehicle, main tank, artillery, base defence, power, refinery, barracks, factory). Give two or three options for faction and resource names. Open the PR as a draft and stop for Markus to choose. Check each name with a web search so it isn't another game's trademark.\n\n**Do (after names are chosen):**\n1. Delete `public/assets/cnc-extracted/`, `public/assets/sprites/cnc-shp-files/`, `public/assets/sprites/cnc-png/`, `public/assets/sprites/cnc-converted/`, `public/assets/extracted/` and `src/utils/MixFileExtractor.js`, plus `EXTRACTION_SUCCESS.md`, `SPRITES_CONVERTED_SUCCESS.md`, `SPRITE_EXTRACTION_GUIDE.md`.\n2. Replace `public/assets/cnc-data/*.json` with `public/assets/data/units.json`, `buildings.json`, `rules.json` using the new roster. Rebalance stats as first-pass numbers of your own (don't copy the originals).\n3. Rename `CnCAssetLoader` to `GameDataLoader` and update imports. Replace `gdi`/`nod`/`tiberium` keys and strings everywhere in `src/` (`grep -riE \"gdi|\\bnod\\b|tiberi|mammoth|obelisk|orca|mcv|westwood\"` must return nothing outside git history).\n4. Units and buildings render as simple coloured placeholder shapes until J04 lands; don't leave broken texture lookups.\n5. Also check `src/mapgen/OpenRAMapExtractor.js` and `openra-integration-example.js`: remove anything that reads original game maps.\n\n**Gate:** the grep above returns nothing; `npm run build` passes; game boots; PR lists every deleted path. Do not rewrite git history in this job (that is J03).",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J03",
+   "order": 3,
+   "title": "Purge EA files from git history",
+   "group": "Foundation",
+   "area": "git history",
+   "size": "S",
+   "dependsOn": [
+    "J02"
+   ],
+   "openQuestion": "Needs Markus's go-ahead: this force-pushes the public repo and rewrites every commit hash.",
+   "prompt": "## J03 | Purge EA files from git history\n\n**Goal:** The EA files deleted in J02 are gone from every commit, so the public repo no longer distributes them.\n\n**Step 0 (blocking):** Post the exact list of paths to purge, the repo size before, and what a force-push changes (all commit hashes, open branches and PRs need rebasing, forks keep old copies). Stop until Markus approves in writing.\n\n**Do (after approval):**\n1. Use `git filter-repo --invert-paths` with the path list from J02 on a fresh mirror clone.\n2. Check `git log --all -- <paths>` returns nothing; record the new repo size.\n3. Force-push all branches and tags; tell Markus which open branches must be rebased.\n4. Suggest he asks GitHub Support to clear cached views if needed.\n\n**Gate:** no purged path in any commit; build still passes on `master`; before/after size in the PR or handover note.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J18",
+   "order": 4,
+   "title": "Prune repo clutter",
+   "group": "Housekeeping",
+   "area": "repo root, docs, evidence-collection, tests, src/test, src/examples",
+   "size": "S",
+   "dependsOn": [
+    "J02"
+   ],
+   "openQuestion": "",
+   "prompt": "## J18 | Prune repo clutter\n\n**Goal:** The repo holds the game, its tests and its docs, not generated reports and one-off test pages.\n\n**Do:**\n1. Delete `evidence-collection/` (21 MB), `quick-evidence/`, `jules-scratch/`, `UnifiedWorkflow/`, generated `docs/evidence`, `docs/validation`, `docs/reports` summaries, `demo-map-generation.html`, the standalone HTML test pages in `tests/integration`, `tests/diagnostics`, `tests/validation`, and unused `src/test/*` frameworks and `src/examples/`.\n2. Keep `docs/webstrike-*.md` design docs and this work queue. Move anything worth keeping into `docs/`.\n3. Remove unused dependencies (`matter-js`, `puppeteer`, `adm-zip`, `node-fetch` if unused) from `package.json`.\n4. Update `README.md`: what the game is, how to run it, controls, current status, link to this queue.\n\n**Gate:** build and tests still pass; PR lists deleted paths and tracked file count before/after.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J17",
+   "order": 5,
+   "title": "Fix or delete failing tests and add CI",
+   "group": "Housekeeping",
+   "area": "jest.config.json, tests, src/**/__tests__, .github/workflows",
+   "size": "S",
+   "dependsOn": [
+    "J01"
+   ],
+   "openQuestion": "",
+   "prompt": "## J17 | Fix or delete failing tests and add CI\n\n**Goal:** `npx jest` passes on `master`, and a GitHub Action runs build and tests on every PR.\n\n**Do:**\n1. For each of the 9 failing suites: fix if it tests code the game uses; delete if it tests dead code. List each decision in the PR.\n2. Cut the GameLoop test's 60-second runtime (use fake timers).\n3. Add `.github/workflows/ci.yml`: Node 20, `npm ci`, `npm run build`, `npx jest`. Skip Puppeteer/Playwright browser downloads in CI.\n\n**Gate:** CI green on the PR.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J04",
+   "order": 6,
+   "title": "Original placeholder art for both factions",
+   "group": "Slice",
+   "area": "src/rendering, public/assets/sprites",
+   "size": "M",
+   "dependsOn": [
+    "J02"
+   ],
+   "openQuestion": "Art style: Markus may want to pick between a few looks (Step 0).",
+   "prompt": "## J04 | Original placeholder art for both factions\n\n**Goal:** Every unit, building and terrain type in the roster is visible, readable at a glance, faction-coloured and clearly original.\n\n**Step 0:** Render a single comparison image of one tank, one infantry and one building in three styles (flat vector top-down, chunky pixel-art 3/4 view, clean low-poly-style shading) and stop for Markus to pick. Keep the files in the PR only.\n\n**Do:**\n1. Generate sprites in code (PixiJS Graphics rendered to textures at load, or a Node script that writes PNGs into `public/assets/sprites/<faction>/`). Units need 8 or 16 facing directions (rotation of a top-down sprite is fine), buildings need a built state and a damaged tint.\n2. Terrain: grass/dirt/rock/water/cliff tiles and a resource-field tile, tileable.\n3. Hook `TextureAtlasManager` to the new sprites so `EntityFactory.createUnit/createBuilding` work with the J02 keys. Delete the old atlas config files.\n4. Team colour comes from the faction colour in `names.md`.\n\n**Gate:** a debug scene (`?debug=roster`) shows every unit and building for both factions with no missing textures; screenshot in PR.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J05",
+   "order": 7,
+   "title": "Render a generated map",
+   "group": "Slice",
+   "area": "src/mapgen, src/index.js, src/rendering",
+   "size": "M",
+   "dependsOn": [
+    "J01",
+    "J04"
+   ],
+   "openQuestion": "",
+   "prompt": "## J05 | Render a generated map\n\n**Goal:** New Game generates a 2-player skirmish map and renders it as terrain, with resource fields and two start positions.\n\n**Read first:** `src/mapgen/README.md`, `src/mapgen/index.js` (`createCompetitiveGenerator`), `AdvancedMapGenerator.js`, `AutoTiler.js`, `ResourcePlacer.js`, `MapValidator.js`.\n\n**Do:**\n1. Call `createCompetitiveGenerator(2)` with a seed (shown in the UI so a map can be replayed).\n2. Render the tile grid in a terrain layer under units, batched (one container or a render texture, not one sprite per tile per frame).\n3. Expose a shared grid (`world.map`) with passability per tile for pathfinding (J06) and fog (J11).\n4. Clamp the camera to map bounds. Add a minimap in a corner showing terrain and the camera rectangle.\n5. Remove ML/OpenRA-only code paths from the default generator path if they slow startup; keep them optional.\n\n**Gate:** 10 different seeds all produce valid, symmetric maps (unit test using `MapValidator`); render stays at 60 FPS on a 128x128 map in Chromium; screenshot.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J06",
+   "order": 8,
+   "title": "Select and move units end to end",
+   "group": "Slice",
+   "area": "src/ecs/SelectionSystem.js, src/ecs/PathfindingSystem.js, src/ui/SelectionRenderer.js",
+   "size": "M",
+   "dependsOn": [
+    "J05"
+   ],
+   "openQuestion": "",
+   "prompt": "## J06 | Select and move units end to end\n\n**Goal:** You can click or box-select your own units, see them selected, right-click a spot and watch them path around obstacles to it.\n\n**Read first:** `src/ecs/SelectionSystem.js`, `OptimizedSelectionSystem.js` (pick one and delete the other), `PathfindingSystem.js`, `PathfindingSystemExtensions.js`, `src/pathfinding/`, `src/ui/SelectionRenderer.js`.\n\n**Do:**\n1. Spawn a starting force for the local player at their start position (builder vehicle + 3 units).\n2. Click select, shift-add, box select, double-click selects all of type on screen, control groups 1–9.\n3. Selection ring and health bar on selected units.\n4. Right-click ground: path with A* on `world.map` passability; groups move in a formation spread, not all onto one tile. Move marker on the ground.\n5. Units avoid overlapping (simple separation steering).\n\n**Gate:** unit tests for box-select hit testing and pathing around a wall; manual check recorded as a short GIF in the PR.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J09",
+   "order": 9,
+   "title": "Combat and destruction",
+   "group": "Slice",
+   "area": "src/ecs/System.js (CombatSystem), src/ecs/Component.js",
+   "size": "M",
+   "dependsOn": [
+    "J06"
+   ],
+   "openQuestion": "",
+   "prompt": "## J09 | Combat and destruction\n\n**Goal:** Units and defences attack enemies in range, projectiles and hits are visible, damage depends on weapon vs armour, and things die and leave wreckage.\n\n**Do:**\n1. Attack-move (A + click), attack a target (right-click enemy), stop (S), guard on idle (auto-acquire in range).\n2. Weapon vs armour damage table in `rules.json`, as a pure function with tests.\n3. Simple procedural effects: muzzle flash, projectile, explosion, smoke on damaged buildings. Original, made in code.\n4. Death removes the entity; buildings leave rubble; infantry can be crushed by tanks.\n5. Move `CombatSystem` out of the catch-all `System.js` into its own file.\n\n**Gate:** damage table tests; headless test where 3 tanks beat 1 tank; GIF of a fight.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J07",
+   "order": 10,
+   "title": "Economy: harvesting, refinery, credits and power",
+   "group": "Slice",
+   "area": "src/ecs/HarvesterAISystem.js, src/ecs/ResourceComponents.js, src/ui/ResourceEconomyUI.js",
+   "size": "L",
+   "dependsOn": [
+    "J06"
+   ],
+   "openQuestion": "",
+   "prompt": "## J07 | Economy: harvesting, refinery, credits and power\n\n**Goal:** Harvesters gather the resource from fields, unload at a refinery and credits go up; power plants supply power and low power slows production.\n\n**Read first:** `HarvesterAISystem.js`, `ResourceComponents.js`, `BackendSystemIntegrator.js`, `ResourceEconomyUI.js`, `src/test/ResourceEconomyTester.js`.\n\n**Do:**\n1. Add `HarvesterAISystem` to the world. Harvester cycle: find nearest field, gather, return to nearest refinery, unload, repeat; handle depleted fields and a destroyed refinery.\n2. Fields deplete and slowly regrow.\n3. Credits and power shown in a slim top bar (trim `ResourceEconomyUI` to what is needed).\n4. Pure functions for income rate and power balance with unit tests.\n\n**Gate:** in a 3-minute headless sim with 2 harvesters and 1 refinery, credits rise at the expected rate (test asserts a range); screenshot of the bar.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J08",
+   "order": 11,
+   "title": "Base building and production",
+   "group": "Slice",
+   "area": "src/ui/BuildingPlacementUI.js, src/ui/UIManager.js, src/ecs",
+   "size": "L",
+   "dependsOn": [
+    "J07"
+   ],
+   "openQuestion": "",
+   "prompt": "## J08 | Base building and production\n\n**Goal:** From the builder vehicle you deploy a base, build structures from a sidebar, place them on valid ground, and produce units from barracks and factory.\n\n**Read first:** `BuildingPlacementUI.js`, `UIManager.js`, `VisualFeedbackSystem.js`, buildings data from J02.\n\n**Do:**\n1. Builder vehicle deploys into the main base building.\n2. Sidebar with build and unit tabs, costs, build progress, prerequisites (tech tree from `buildings.json`), queueing up to 5.\n3. Placement ghost: green/red footprint, must be near existing buildings and on passable non-resource tiles.\n4. Produced units exit the production building and move to a rally point (right-click with building selected sets it).\n5. Selling a building refunds half.\n\n**Gate:** tests for placement validity and prerequisite checks; GIF of deploy, build power + refinery + barracks, train an infantry.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J10",
+   "order": 12,
+   "title": "Scripted skirmish opponent and win/lose",
+   "group": "Slice",
+   "area": "src/ai/systems/AISystem.js, src/ai/behaviorTree",
+   "size": "L",
+   "dependsOn": [
+    "J08",
+    "J09"
+   ],
+   "openQuestion": "",
+   "prompt": "## J10 | Scripted skirmish opponent and win/lose\n\n**Goal:** A playable skirmish against a computer opponent that builds a base, harvests, trains an army and attacks; destroying all enemy buildings wins.\n\n**Read first:** `src/ai/behaviorTree/`, `src/ai/systems/AISystem.js`. Use behaviour trees or a simple build-order script, no ML in this job.\n\n**Do:**\n1. Opponent build order from data (easy / normal difficulty).\n2. Harvests with the same rules as the player (no cheating on normal).\n3. Gathers an attack group and attacks the player's base in waves; defends its base when attacked.\n4. Victory / defeat screen with match time and units built/lost; back to menu.\n5. Skirmish setup screen: pick faction, opponent difficulty, map seed.\n\n**Gate:** headless AI vs AI match finishes with a winner within 20 minutes of game time on 3 seeds; Markus can play a full match (GIF of first minutes + victory screen). **This completes the vertical slice.**",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J11",
+   "order": 13,
+   "title": "Fog of war",
+   "group": "After slice",
+   "area": "src/rendering, src/ecs",
+   "size": "M",
+   "dependsOn": [
+    "J06"
+   ],
+   "openQuestion": "",
+   "prompt": "## J11 | Fog of war\n\n**Goal:** Each player only sees what their units and buildings can see; explored areas stay dimmed, unexplored are black.\n\n**Do:**\n1. Grid visibility with reference counting per player (increment on enter, decrement on leave), updated only when a unit crosses a tile.\n2. Render as a low-res texture over the terrain, smoothed, plus the minimap.\n3. Enemy units hidden outside vision; enemy buildings remembered as last seen.\n4. AI opponent uses the same visibility (no map hack on normal).\n\n**Gate:** unit tests for the reference counting; 200 moving units keep 60 FPS; screenshot.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J13",
+   "order": 14,
+   "title": "Veterancy ranks",
+   "group": "After slice",
+   "area": "src/ecs",
+   "size": "S",
+   "dependsOn": [
+    "J09"
+   ],
+   "openQuestion": "",
+   "prompt": "## J13 | Veterancy ranks\n\n**Goal:** Units gain experience from kills and damage dealt, rank up three times, and show a rank badge; ranks boost damage, armour and heal rate a little.\n\n**Gate:** tests for XP thresholds; badge visible in a screenshot.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J12",
+   "order": 15,
+   "title": "Ollama base-building advisor panel",
+   "group": "After slice",
+   "area": "src/ai/OllamaStrategicAdvisor.js, src/ai/OllamaClient.js, src/ui",
+   "size": "M",
+   "dependsOn": [
+    "J08"
+   ],
+   "openQuestion": "Which Ollama model and where it runs (local machine vs server) – default to localhost and a small model, and make it configurable.",
+   "prompt": "## J12 | Ollama base-building advisor panel\n\n**Goal:** An optional side panel that gives short base-building advice from a local Ollama model, based on the live game state.\n\n**Do:**\n1. Summarise game state into a compact prompt (credits, power, buildings, army, known enemy).\n2. Ask every 30 seconds or on button press; show 1–3 short suggestions; never blocks the game loop.\n3. Works without Ollama: the panel shows \"advisor offline\" and the game runs normally.\n4. Settings: Ollama URL and model name, saved in localStorage.\n\n**Gate:** tests with a mocked Ollama client; game runs with Ollama off; screenshot with real or mocked advice.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J15",
+   "order": 16,
+   "title": "Deterministic simulation",
+   "group": "Multiplayer",
+   "area": "src/core/GameLoop.js, src/ecs",
+   "size": "L",
+   "dependsOn": [
+    "J10"
+   ],
+   "openQuestion": "",
+   "prompt": "## J15 | Deterministic simulation\n\n**Goal:** The game simulation runs on fixed ticks with seeded randomness and integer or fixed-point maths, so the same inputs always give the same result – the base for multiplayer and replays.\n\n**Do:**\n1. Separate simulation tick (e.g. 15 Hz) from rendering (interpolated at 60 FPS).\n2. All randomness from one seeded RNG; no `Math.random`, no `Date.now` in the sim.\n3. Player actions become command objects queued for a future tick.\n4. State hash every N ticks; record/replay a match from its command log.\n\n**Gate:** a recorded AI vs AI match replays to the same state hash on 3 runs.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J16",
+   "order": 17,
+   "title": "Multiplayer over Colyseus",
+   "group": "Multiplayer",
+   "area": "game-server, src (new src/net)",
+   "size": "L",
+   "dependsOn": [
+    "J15"
+   ],
+   "openQuestion": "Lockstep (send commands) vs server-authoritative state. Default to lockstep, since J15 makes the sim deterministic; confirm with Markus.",
+   "prompt": "## J16 | Multiplayer over Colyseus\n\n**Goal:** Two players can create and join a skirmish lobby in the browser and play a full match.\n\n**Read first:** `game-server/index.js`, `game-server/rooms/GameRoom.js` (a starter stub), `docs/webstrike-multiplayer-architecture.md`.\n\n**Do:**\n1. Lobby room: create/join by code, pick faction, ready up, host starts with a seed.\n2. Match room relays command batches per tick; clients advance only with all inputs (lockstep) and compare state hashes to detect desync.\n3. Handle disconnect (pause, then forfeit after 60 s).\n4. WebRTC is out of scope here; note it as a later option.\n\n**Gate:** two headless browsers finish a match with no desync; latency under 150 ms feels playable in a manual test.",
+   "status": "Prompt ready",
+   "note": ""
+  },
+  {
+   "id": "J14",
+   "order": 18,
+   "title": "Learning unit behaviour (TensorFlow.js)",
+   "group": "After slice",
+   "area": "src/ai (TensorFlowManager, networks, rewards, training)",
+   "size": "L",
+   "dependsOn": [
+    "J10",
+    "J13"
+   ],
+   "openQuestion": "Scope: decide first whether learning happens offline (pre-trained models shipped with the game) or live during a match. Step 0.",
+   "prompt": "## J14 | Learning unit behaviour (TensorFlow.js)\n\n**Goal:** Units make smarter micro decisions (target choice, retreat when hurt, kiting) driven by a small model, with visible improvement during or across matches.\n\n**Step 0 (blocking):** Write a one-page decision doc comparing offline-trained vs live learning (CPU cost per frame, determinism impact on multiplayer, what the player sees). Stop for Markus to choose.\n\n**Do (after choice):** connect `TensorFlowManager` to real unit state via an observation vector and action set; run inference off the main frame budget (worker or batched every N ticks); fall back to the scripted behaviour if the model is missing. Fix or delete the failing AI test suites.\n\n**Gate:** with learning on, the ML side wins more often than scripted against the same opponent over 20 headless matches; frame time cost under 2 ms.",
+   "status": "Prompt ready",
+   "note": ""
+  }
+ ]
+}
