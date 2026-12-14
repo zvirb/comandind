@@ -435,11 +435,12 @@ export class VisualFeedbackSystem {
             obj.alpha = 1 - progress;
             break;
                 
-        case "pulse_fade":
+        case "pulse_fade": {
             const pulse = Math.sin(progress * Math.PI * 4);
             obj.scale.set(1 + pulse * 0.2);
             obj.alpha = 1 - progress;
             break;
+        }
                 
         case "float_up":
             obj.y = effect.startY - (progress * 50);
@@ -454,16 +455,18 @@ export class VisualFeedbackSystem {
             }
             break;
                 
-        case "pulse_once":
+        case "pulse_once": {
             const oncePulse = Math.sin(progress * Math.PI);
             obj.scale.set(1 + oncePulse * 0.5);
             obj.alpha = 1 - Math.pow(progress, 3);
             break;
+        }
                 
-        case "warning_pulse":
+        case "warning_pulse": {
             const warningPulse = Math.sin(progress * Math.PI * 8) * 0.5 + 0.5;
             obj.alpha = warningPulse * (1 - progress);
             break;
+        }
                 
         case "sparkle":
             obj.rotation += 0.2;

@@ -417,44 +417,6 @@ export class WebGLContextManager {
     }
     
     /**
-     * Fallback to Canvas renderer when WebGL fails permanently
-     */
-    fallbackToCanvasRenderer() {
-        console.warn("⚠️ Falling back to Canvas renderer");
-        
-        try {
-            // Create new PIXI app with Canvas renderer
-            const canvasApp = new PIXI.Application({
-                width: this.app.renderer.width,
-                height: this.app.renderer.height,
-                backgroundColor: this.app.renderer.backgroundColor,
-                forceCanvas: true // Force Canvas renderer
-            });
-            
-            // Replace the renderer
-            const oldCanvas = this.app.view;
-            const newCanvas = canvasApp.view;
-            
-            // Transfer DOM position
-            if (oldCanvas.parentNode) {
-                oldCanvas.parentNode.replaceChild(newCanvas, oldCanvas);
-            }
-            
-            // Dispatch fallback event
-            const fallbackEvent = new CustomEvent("webgl-fallback-canvas");
-            if (typeof window !== "undefined") {
-                window.dispatchEvent(fallbackEvent);
-            }
-            
-        } catch (error) {
-            console.error("💀 Canvas fallback failed:", error);
-            
-            // Last resort - show error message
-            this.showWebGLErrorMessage();
-        }
-    }
-    
-    /**
      * Show WebGL error message to user
      */
     showWebGLErrorMessage() {

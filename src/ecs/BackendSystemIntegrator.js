@@ -2,6 +2,7 @@ import { OptimizedSelectionSystem } from "./OptimizedSelectionSystem.js";
 import { HarvesterAISystem } from "./HarvesterAISystem.js";
 import { ResourceNodeComponent, HarvesterComponent, EconomyComponent } from "./ResourceComponents.js";
 import { QuadTree } from "../utils/QuadTree.js";
+import { TransformComponent, SelectableComponent, UnitComponent, BuildingComponent, MovementComponent } from "./Component.js";
 import { PerformanceValidator } from "../utils/PerformanceValidator.js";
 
 /**
@@ -230,9 +231,6 @@ export class BackendSystemIntegrator {
         };
 
         try {
-            // Import required components
-            const { TransformComponent, SelectableComponent, UnitComponent, BuildingComponent, MovementComponent } = require("./Component.js");
-
             // Create resource nodes
             for (let i = 0; i < 10; i++) {
                 const resourceEntity = this.world.createEntity();

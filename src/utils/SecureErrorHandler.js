@@ -11,8 +11,8 @@ class SecureErrorHandler {
         this.maxErrorsPerWindow = 20;
         this.errorCounts = new Map(); // Track errors per time window
         this.sensitivePatterns = [
-            /\/home\/[^\/]+/g, // Home directory paths
-            /\/Users\/[^\/]+/g, // macOS user paths
+            /\/home\/[^/]+/g, // Home directory paths
+            /\/Users\/[^/]+/g, // macOS user paths
             /C:\\Users\\[^\\]+/g, // Windows user paths
             /password[=:]\s*['"]\w+['"]/gi, // Password fields
             /token[=:]\s*['"]\w+['"]/gi, // Token fields
@@ -151,7 +151,7 @@ class SecureErrorHandler {
         let sanitized = this.sanitizeText(filename);
         
         // Keep only the filename, not the full path
-        const parts = sanitized.split(/[\/\\]/);
+        const parts = sanitized.split(/[/\\]/);
         const justFilename = parts[parts.length - 1];
         
         // If it's a URL, keep the last part

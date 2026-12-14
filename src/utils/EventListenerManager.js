@@ -42,7 +42,7 @@ export class EventListenerManager {
         }
         
         // Auto-detect passive events for better performance
-        if (this.passiveEvents.has(eventType) && !options.hasOwnProperty("passive")) {
+        if (this.passiveEvents.has(eventType) && !Object.prototype.hasOwnProperty.call(options, "passive")) {
             options.passive = true;
         }
         
