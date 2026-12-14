@@ -4,6 +4,7 @@
  */
 
 import { World } from "../World.js";
+import { Entity } from "../Entity.js";
 
 // Mock Entity and System classes for testing
 class MockEntity {
@@ -86,21 +87,17 @@ class MockSystem {
     }
 }
 
-class MockComponent {
-    constructor(name = "MockComponent") {
-        this.name = name;
-    }
-}
+// World queries match components by class name, so each test component is its own class.
+class TestComponent {}
+class ComponentA {}
+class ComponentB {}
 
 describe("ECS World", () => {
     let world;
 
     beforeEach(() => {
         world = new World();
-    
-        // Mock Entity constructor for World.createEntity()
-        world.Entity = MockEntity;
-    });
+        });
 
     afterEach(() => {
         if (world && !world.destroyed) {
@@ -129,7 +126,7 @@ describe("ECS World", () => {
         test("should create new entity", () => {
             const entity = world.createEntity();
       
-            expect(entity).toBeInstanceOf(MockEntity);
+            expect(entity).toBeInstanceOf(Entity);
             expect(world.entities.has(entity)).toBe(true);
             expect(world.entities.size).toBe(1);
         });
@@ -299,7 +296,9 @@ describe("ECS World", () => {
       
             world.update(16.67);
       
-            expect(world.entitiesToRemove.has(entity)).toBe(true);
+            // update() marks inactive entities and cleans them up in the same pass
+            expect(world.entities.has(entity)).toBe(false);
+            expect(world.entitiesToRemove.size).toBe(0);
         });
 
         test("should clean up entities after update", () => {
@@ -331,8 +330,8 @@ describe("ECS World", () => {
             const entity2 = world.createEntity();
             const entity3 = world.createEntity();
       
-            entity1.addComponent(new MockComponent("TestComponent"));
-            entity2.addComponent(new MockComponent("TestComponent"));
+            entity1.addComponent(new TestComponent());
+            entity2.addComponent(new TestComponent());
       
             const entities = world.getEntitiesWith("TestComponent");
       
@@ -346,9 +345,9 @@ describe("ECS World", () => {
             const entity1 = world.createEntity();
             const entity2 = world.createEntity();
       
-            entity1.addComponent(new MockComponent("ComponentA"));
-            entity1.addComponent(new MockComponent("ComponentB"));
-            entity2.addComponent(new MockComponent("ComponentA"));
+            entity1.addComponent(new ComponentA());
+            entity1.addComponent(new ComponentB());
+            entity2.addComponent(new ComponentA());
       
             const entities = world.getEntitiesWith("ComponentA", "ComponentB");
       
@@ -360,8 +359,8 @@ describe("ECS World", () => {
             const entity1 = world.createEntity();
             const entity2 = world.createEntity();
       
-            entity1.addComponent(new MockComponent("TestComponent"));
-            entity2.addComponent(new MockComponent("TestComponent"));
+            entity1.addComponent(new TestComponent());
+            entity2.addComponent(new TestComponent());
       
             const entity = world.getFirstEntityWith("TestComponent");
       
@@ -378,7 +377,7 @@ describe("ECS World", () => {
             const entity1 = world.createEntity();
             const entity2 = world.createEntity();
       
-            entity1.addComponent(new MockComponent("TestComponent"));
+            entity1.addComponent(new TestComponent());
       
             const entities = world.getEntitiesByComponent("TestComponent");
       
@@ -402,7 +401,7 @@ describe("ECS World", () => {
 
         test("should skip inactive entities in queries", () => {
             const entity = world.createEntity();
-            entity.addComponent(new MockComponent("TestComponent"));
+            entity.addComponent(new TestComponent());
             entity.active = false;
       
             const entities = world.getEntitiesWith("TestComponent");
@@ -412,6 +411,11 @@ describe("ECS World", () => {
     });
 
     describe("Memory Management and Leak Detection", () => {
+        beforeEach(() => {
+            // The check is throttled from world creation; pretend the interval has elapsed.
+            world.memoryLeakDetection.lastCheck = 0;
+        });
+
         test("should detect long-lived entities", () => {
             const entity = world.createEntity();
             entity.creationTime = Date.now() - 400000; // 400 seconds ago
