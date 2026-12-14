@@ -107,3 +107,10 @@ TRACKPAD_*.md
 WEBGL_*.md
 MCP_*.md
 validation_report.md
+# Generated evidence and scratch output (keep out of the repo)
+evidence-collection/
+quick-evidence/
+jules-scratch/
+docs/evidence/
+docs/validation/
+docs/reports/
