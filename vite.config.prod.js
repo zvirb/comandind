@@ -68,7 +68,6 @@ export default defineConfig({
           if (id.includes('node_modules')) {
             if (id.includes('pixi.js')) return 'vendor-pixi';
             if (id.includes('@tensorflow/tfjs')) return 'vendor-ml';
-            if (id.includes('matter-js')) return 'vendor-physics';
             if (id.includes('howler')) return 'vendor-audio';
             if (id.includes('pathfinding')) return 'vendor-pathfinding';
             return 'vendor';
@@ -100,7 +99,6 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       'pixi.js',
-      'matter-js', 
       'howler',
       'pathfinding',
       '@tensorflow/tfjs'

@@ -375,15 +375,6 @@ const tournamentMap = await tournamentGenerator.generateMap();
 
 ## Demo and Testing
 
-### Interactive Demo
-
-A complete interactive demo is available at `/demo-map-generation.html`. Open it in a browser to:
-
-- Generate maps with different algorithms
-- Adjust parameters in real-time
-- Visualize map quality metrics
-- Export maps for use in the game
-
 ### Running Tests
 
 ```bash

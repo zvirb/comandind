@@ -159,7 +159,6 @@ export default defineConfig(async ({ command, mode }) => {
           if (id.includes('node_modules')) {
             if (id.includes('pixi.js')) return 'vendor-pixi';
             if (id.includes('@tensorflow/tfjs') && !id.includes('external')) return 'vendor-ml';
-            if (id.includes('matter-js') && !id.includes('external')) return 'vendor-physics';
             if (id.includes('howler') && !id.includes('external')) return 'vendor-audio';
             if (id.includes('pathfinding') && !id.includes('external')) return 'vendor-pathfinding';
             if (id.includes('colyseus') && !id.includes('external')) return 'vendor-multiplayer';
@@ -210,7 +209,6 @@ export default defineConfig(async ({ command, mode }) => {
     // Pre-bundle these dependencies for faster dev server startup
     include: [
       'pixi.js',
-      'matter-js',
       'howler',
       'pathfinding',
       '@tensorflow/tfjs'

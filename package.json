@@ -11,7 +11,6 @@
     "preview": "vite preview",
     "dev": "vite --host",
     "test": "jest",
-    "test:rts-systems": "node src/test/ComprehensiveTestRunner.js",
     "lint": "eslint src/**/*.js",
     "typecheck": "tsc --noEmit"
   },
@@ -29,12 +28,9 @@
   "dependencies": {
     "@pixi/unsafe-eval": "^7.4.3",
     "@tensorflow/tfjs": "^4.15.0",
-    "adm-zip": "^0.5.12",
     "colyseus": "^0.17.8",
     "colyseus.js": "^0.15.0",
     "howler": "^2.2.4",
-    "matter-js": "^0.19.0",
-    "node-fetch": "^3.3.2",
     "ollama": "^0.5.0",
     "pathfinding": "^0.4.18",
     "pixi.js": "^7.3.3",
