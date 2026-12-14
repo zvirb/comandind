@@ -261,9 +261,10 @@ export class World {
      */
     destroy() {
         if (this.destroyed) return;
-        
-        this.destroyed = true;
+
+        // clear() first: it is a no-op once the world is marked destroyed
         this.clear();
+        this.destroyed = true;
     }
     
     /**

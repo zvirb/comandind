@@ -9,19 +9,15 @@ import { createEventManager } from './utils/EventListenerManager.js';
 import { GameDataLoader } from './rendering/GameDataLoader.js';
 import { TextureAtlasManager } from './rendering/TextureAtlasManager.js';
 import { UIUpdateManager } from './core/UIUpdateManager.js';
-import { MainMenu } from './ui/MainMenu.js';
-import { 
-    World, 
-    EntityFactory,
-    MovementSystem,
-    RenderingSystem,
-    UnitMovementSystem,
-    CombatSystem,
-    AISystem,
-    SelectionSystem
-} from "./ecs/index.js";
-import { PathfindingSystem } from "./ecs/PathfindingSystem.js";
+import { SceneManager, SCENES, DEFAULT_TRANSITIONS } from './core/SceneManager.js';
+import { MainMenuScene, SkirmishSetupScene, LoadingScene, ResultsScene } from './scenes/menuScenes.js';
+import { GameScene } from './scenes/GameScene.js';
 
+/**
+ * Boots the long-lived services (renderer, camera, loop, input, data) once,
+ * then hands control to the SceneManager: menu -> setup -> loading -> game
+ * -> results. Each scene builds and tears down its own objects.
+ */
 class CommandAndIndependentThought {
     constructor() {
         this.application = null;
@@ -31,12 +27,9 @@ class CommandAndIndependentThought {
         this.inputHandler = null;
         this.gameData = null;
         this.textureAtlasManager = null;
-        this.world = null;
-        this.entityFactory = null;
         this.uiUpdateManager = null;
-        this.mainMenu = null;
+        this.sceneManager = null;
         this.isInitialized = false;
-        this.gameStarted = false;
         
         // Create event listener manager for this game instance
         this.eventManager = createEventManager("GameInstance");
@@ -44,7 +37,6 @@ class CommandAndIndependentThought {
 
     async initialize() {
         try {
-            // Update loading progress
             this.updateLoadingProgress(10, "Creating application...");
             
             // Initialize PixiJS application
@@ -61,7 +53,6 @@ class CommandAndIndependentThought {
             await this.application.initialize();
             this.updateLoadingProgress(30, "Setting up camera...");
             
-            // Initialize camera system
             this.camera = new Camera(
                 this.application.stage,
                 window.innerWidth,
@@ -70,7 +61,6 @@ class CommandAndIndependentThought {
             
             this.updateLoadingProgress(50, "Initializing game loop...");
             
-            // Initialize game loop
             this.gameLoop = new GameLoop(
                 this.update.bind(this),
                 this.render.bind(this),
@@ -78,19 +68,13 @@ class CommandAndIndependentThought {
             );
             
             this.updateLoadingProgress(70, "Setting up input handlers...");
-            
-            // Initialize input handler
             this.inputHandler = new InputHandler(this.application.view);
             
-            this.updateLoadingProgress(85, "Starting performance monitor...");
-            
-            // Initialize performance monitor
+            this.updateLoadingProgress(80, "Starting performance monitor...");
             this.performanceMonitor = new PerformanceMonitor();
-            
-            // Initialize UI update manager with optimized settings
             this.uiUpdateManager = new UIUpdateManager({
                 updateHz: 10, // 10Hz for performance stats
-                enableVirtualDOM: true // Enable virtual DOM for better performance
+                enableVirtualDOM: true
             });
             
             this.updateLoadingProgress(85, "Loading game data...");
@@ -99,59 +83,29 @@ class CommandAndIndependentThought {
             this.gameData = new GameDataLoader();
             await this.gameData.loadGameData();
             
-            this.updateLoadingProgress(86, 'Initializing texture atlas manager...');
-
             // Texture atlases: no art is registered until the graphics rows land (F09),
             // so entities draw as coloured placeholder shapes.
             this.textureAtlasManager = new TextureAtlasManager();
 
-            this.updateLoadingProgress(87, 'Initializing ECS world...');
-            
-            // Initialize ECS World and Systems
-            this.world = new World();
-            this.entityFactory = new EntityFactory(this.world, this.gameData, this.textureAtlasManager);
-            
-            // Add systems to world (order matters for priority)
-            this.world.addSystem(new MovementSystem(this.world));
-            this.pathfindingSystem = new PathfindingSystem(this.world, 2000, 2000);
-            this.world.addSystem(this.pathfindingSystem);
-            this.world.addSystem(new UnitMovementSystem(this.world));
-            this.selectionSystem = new SelectionSystem(
-                this.world, 
-                this.inputHandler, 
-                this.camera, 
-                this.application.stage,
-                this.application.view // Pass canvas element for coordinate transformation
-            );
-            this.world.addSystem(this.selectionSystem);
-            this.world.addSystem(new CombatSystem(this.world));
-            this.world.addSystem(new AISystem(this.world));
-            // Pass the Application instance so the RenderingSystem can place
-            // sprites into the correct rendering layers instead of directly on
-            // the root stage. This ensures buildings, units and UI render with
-            // proper z-order.
-            this.world.addSystem(new RenderingSystem(this.world, this.application));
+            this.updateLoadingProgress(90, "Preparing scenes...");
+            this.sceneManager = this.createSceneManager();
             
             this.updateLoadingProgress(95, "Finalizing...");
             
-            // Setup window resize handler using event manager
             this.eventManager.addEventListener(window, "resize", this.handleResize.bind(this));
-            
-            // Setup cleanup handler
-            window.addEventListener('beforeunload', this.cleanup.bind(this));
-
-            // Create Main Menu
-            this.mainMenu = new MainMenu(this.application, this.application.layers.ui, this.startGame.bind(this));
             
             // Hide loading screen and show main menu
             setTimeout(() => {
                 if (this.application && this.application.view && this.gameLoop) {
                     console.log('🎮 All systems ready - hiding loading screen');
                     document.getElementById('loading-screen').classList.add('hidden');
+                    document.getElementById('performance-monitor').classList.add('hidden');
                     this.isInitialized = true;
                     this.gameLoop.start();
                     this.uiUpdateManager.start();
-                    this.showMainMenu();
+                    this.sceneManager.change(SCENES.MENU).catch((error) => {
+                        console.error('❌ Failed to open main menu:', error);
+                    });
                 } else {
                     console.error('❌ Cannot start game - critical systems not initialized');
                     document.getElementById('loading-text').textContent = 'ERROR: Failed to initialize game systems';
@@ -168,6 +122,27 @@ class CommandAndIndependentThought {
             document.getElementById("loading-text").style.color = "#f00";
         }
     }
+
+    createSceneManager() {
+        const services = {
+            application: this.application,
+            camera: this.camera,
+            inputHandler: this.inputHandler,
+            gameData: this.gameData,
+            textureAtlasManager: this.textureAtlasManager,
+            performanceMonitor: this.performanceMonitor,
+            uiUpdateManager: this.uiUpdateManager
+        };
+        const manager = new SceneManager({ transitions: DEFAULT_TRANSITIONS });
+        manager
+            .register(SCENES.MENU, (m) => new MainMenuScene(m, services))
+            .register(SCENES.SETUP, (m) => new SkirmishSetupScene(m, services))
+            .register(SCENES.LOADING, (m) => new LoadingScene(m, services))
+            .register(SCENES.GAME, (m) => new GameScene(m, services))
+            .register(SCENES.RESULTS, (m) => new ResultsScene(m, services));
+        manager.onChange(({ from, to }) => console.log(`🎬 Scene: ${from || 'boot'} -> ${to}`));
+        return manager;
+    }
     
     updateLoadingProgress(percent, message) {
         const progressBar = document.getElementById("loading-progress");
@@ -181,186 +156,15 @@ class CommandAndIndependentThought {
             loadingText.textContent = message;
         }
     }
-    
-    setupInputHandlers() {
-        // Camera controls
-        this.inputHandler.on("mousemove", (event) => {
-            const edgeScrollSpeed = 5;
-            const edgeThreshold = 50;
-            
-            // Edge scrolling
-            if (event.clientX < edgeThreshold) {
-                this.camera.velocity.x = -edgeScrollSpeed;
-            } else if (event.clientX > window.innerWidth - edgeThreshold) {
-                this.camera.velocity.x = edgeScrollSpeed;
-            } else {
-                this.camera.velocity.x = 0;
-            }
-            
-            if (event.clientY < edgeThreshold) {
-                this.camera.velocity.y = -edgeScrollSpeed;
-            } else if (event.clientY > window.innerHeight - edgeThreshold) {
-                this.camera.velocity.y = edgeScrollSpeed;
-            } else {
-                this.camera.velocity.y = 0;
-            }
-        });
-        
-        // Keyboard controls
-        this.inputHandler.on("keydown", (event) => {
-            const scrollSpeed = 10;
-            switch(event.key) {
-            case "ArrowLeft":
-            case "a":
-            case "A":
-                this.camera.velocity.x = -scrollSpeed;
-                break;
-            case "ArrowRight":
-            case "d":
-            case "D":
-                this.camera.velocity.x = scrollSpeed;
-                break;
-            case "ArrowUp":
-            case "w":
-            case "W":
-                this.camera.velocity.y = -scrollSpeed;
-                break;
-            case "ArrowDown":
-            case "s":
-            case "S":
-                this.camera.velocity.y = scrollSpeed;
-                break;
-                // Debug controls
-            case "p":
-            case "P":
-                // Toggle pathfinding debug visualization
-                if (this.pathfindingSystem) {
-                    this.pathfindingSystem.toggleDebugMode(this.application.stage);
-                    console.log("Pathfinding debug mode:", this.pathfindingSystem.debugMode);
-                }
-                break;
-            }
-        });
-        
-        this.inputHandler.on("keyup", (event) => {
-            switch(event.key) {
-            case "ArrowLeft":
-            case "ArrowRight":
-            case "a":
-            case "A":
-            case "d":
-            case "D":
-                this.camera.velocity.x = 0;
-                break;
-            case "ArrowUp":
-            case "ArrowDown":
-            case "w":
-            case "W":
-            case "s":
-            case "S":
-                this.camera.velocity.y = 0;
-                break;
-            }
-        });
-        
-        // Pinch zoom (trackpad/touch)
-        this.inputHandler.on("pinchzoom", (event) => {
-            this.camera.zoomToPoint(
-                this.camera.scale + event.delta,
-                event.clientX,
-                event.clientY
-            );
-        });
-        
-        // Wheel zoom (mouse wheel)
-        this.inputHandler.on("wheelzoom", (event) => {
-            this.camera.zoomToPoint(
-                this.camera.scale + event.delta,
-                event.clientX,
-                event.clientY
-            );
-        });
-        
-        // Trackpad pan (two-finger swipe)
-        this.inputHandler.on("trackpadpan", (event) => {
-            // Move camera based on trackpad pan
-            this.camera.targetX += event.deltaX;
-            this.camera.targetY += event.deltaY;
-        });
-        
-        // Legacy wheel event for backwards compatibility
-        this.inputHandler.on("wheel", (event) => {
-            // Handled by the new events above
-        });
-    }
-    
-    showMainMenu() {
-        this.mainMenu.show();
-        document.getElementById('performance-monitor').classList.add('hidden');
-    }
-
-    startGame() {
-        this.mainMenu.hide();
-        this.gameStarted = true;
-        this.setupInputHandlers(); // Setup game controls only when game starts
-        document.getElementById('performance-monitor').classList.remove('hidden');
-        console.log('✅ Game is now running!');
-    }
 
     update(deltaTime) {
         if (!this.isInitialized) return;
-
-        if (!this.gameStarted) {
-            // Don't update game logic if menu is showing
-            return;
-        }
-        
-        // Update camera
-        this.camera.update(deltaTime);
-        
-        // Update ECS world
-        if (this.world) {
-            this.world.update(deltaTime);
-        }
-        
-        // Update performance monitor
-        this.performanceMonitor.update();
-        
-        // Queue UI updates through UIUpdateManager (throttled at 10Hz)
-        this.updatePerformanceUI();
-    }
-    
-    /**
-     * Update performance UI through UIUpdateManager (optimized DOM updates)
-     */
-    updatePerformanceUI() {
-        if (!this.uiUpdateManager || !this.performanceMonitor) return;
-        
-        const fps = Math.round(this.performanceMonitor.getFPS());
-        const memory = Math.round(this.performanceMonitor.getMemoryUsage());
-        const drawCalls = this.application.renderer.gl?.drawingBufferHeight ? 
-            this.application.renderer.drawCalls || 0 : 0;
-        const sprites = this.application.stage.children.length;
-        const ecsEntities = this.world ? this.world.entities.size : 0;
-        
-        // Queue batched updates through UIUpdateManager
-        this.uiUpdateManager.updatePerformanceStats({
-            fps: fps,
-            drawCalls: drawCalls,
-            spriteCount: `${sprites} (${ecsEntities} ECS)`,
-            memory: memory
-        });
+        this.sceneManager.update(deltaTime);
     }
     
     render(interpolation) {
         if (!this.isInitialized) return;
-        
-        // Render ECS world
-        if (this.world) {
-            this.world.render(interpolation);
-        }
-        
-        // Render with interpolation for smooth visuals
+        this.sceneManager.render(interpolation);
         this.application.render(interpolation);
     }
     
@@ -370,54 +174,38 @@ class CommandAndIndependentThought {
         
         this.application.resize(width, height);
         this.camera.resize(width, height);
+        if (this.sceneManager) this.sceneManager.resize(width, height);
     }
     
     /**
-     * Clean up resources when the game is shutting down
+     * Clean up resources when the page is going away
      */
     cleanup() {
         console.log("🧹 Starting game cleanup...");
         
         try {
-            // Stop UI update manager
-            if (this.uiUpdateManager) {
-                this.uiUpdateManager.stop();
+            if (this.uiUpdateManager) this.uiUpdateManager.stop();
+            if (this.gameLoop) this.gameLoop.stop();
+            if (this.performanceMonitor) this.performanceMonitor.stop();
+
+            // Exit the current scene (tears down the world when in a match)
+            if (this.sceneManager) {
+                this.sceneManager.destroy().catch((error) => {
+                    console.error("❌ Error leaving scene during cleanup:", error);
+                });
             }
             
-            // Stop game loop
-            if (this.gameLoop) {
-                this.gameLoop.stop();
-            }
-            
-            // Stop performance monitor
-            if (this.performanceMonitor) {
-                this.performanceMonitor.stop();
-            }
-            
-            // Clean up ECS world
-            if (this.world) {
-                this.world.cleanup();
-            }
-            
-            // Remove event listeners
             if (this.inputHandler && this.inputHandler.destroy) {
                 this.inputHandler.destroy();
             } else if (this.inputHandler && this.inputHandler.cleanup) {
                 this.inputHandler.cleanup();
             }
             
-            // Destroy event manager (removes all managed listeners)
             if (this.eventManager) {
                 this.eventManager.destroy();
                 this.eventManager = null;
             }
             
-            // Destroy selection system
-            if (this.selectionSystem && this.selectionSystem.destroy) {
-                this.selectionSystem.destroy();
-            }
-            
-            // Destroy PIXI application
             if (this.application) {
                 this.application.destroy();
             }
