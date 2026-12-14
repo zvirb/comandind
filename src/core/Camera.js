@@ -1,4 +1,5 @@
 import * as PIXI from "pixi.js";
+import { clampZoom, zoomAboutPoint, DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from "./cameraMath.js";
 
 export class Camera {
     constructor(stage, screenWidth, screenHeight) {
@@ -18,8 +19,8 @@ export class Camera {
         
         // Zoom level
         this.scale = 1;
-        this.minScale = 0.5;
-        this.maxScale = 2;
+        this.minScale = DEFAULT_MIN_ZOOM;
+        this.maxScale = DEFAULT_MAX_ZOOM;
         
         // Smooth movement parameters
         this.smoothing = 0.1; // Lerp factor for smooth movement
@@ -126,7 +127,7 @@ export class Camera {
     // Set zoom level
     zoom(scale) {
         // Clamp scale to min/max
-        scale = Math.max(this.minScale, Math.min(scale, this.maxScale));
+        scale = clampZoom(scale, this.minScale, this.maxScale, this.scale);
         
         // Calculate zoom center (screen center in world coordinates)
         const centerX = this.x + (this.screenWidth / 2 / this.scale);
@@ -141,6 +142,24 @@ export class Camera {
         this.targetX = this.x;
         this.targetY = this.y;
         
+        this.updateStagePosition();
+    }
+    
+    // Zoom keeping the world point under (screenX, screenY) fixed; scale is clamped
+    zoomToPoint(scale, screenX, screenY) {
+        scale = clampZoom(scale, this.minScale, this.maxScale, this.scale);
+        if (scale === this.scale) return;
+        
+        const pos = zoomAboutPoint(this, scale, screenX, screenY);
+        this.scale = scale;
+        this.x = pos.x;
+        this.y = pos.y;
+        this.targetX = this.x;
+        this.targetY = this.y;
+        
+        if (this.bounds) {
+            this.applyBounds();
+        }
         this.updateStagePosition();
     }
     

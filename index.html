@@ -4,7 +4,6 @@
     <!-- Security Headers -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws: wss:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:;">
     <meta http-equiv="X-Content-Type-Options" content="nosniff">
-    <meta http-equiv="X-Frame-Options" content="DENY">
     <meta http-equiv="X-XSS-Protection" content="1; mode=block">
     <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
     <meta http-equiv="Permissions-Policy" content="geolocation=(), microphone=(), camera=()">
@@ -172,7 +171,7 @@
     </div>
 
     <!-- Security Notice -->
-    <div class="security-notice">
+    <div id="security-notice" class="security-notice hidden">
         🛡️ Secure Error Handling Active
     </div>
     
@@ -206,21 +205,19 @@
         // Import secure error handling
         const { secureErrorHandler } = await import('/src/utils/SecureErrorHandler.js');
         
-        // Import texture atlas test for validation
-        try {
-            await import('/manual-texture-test.js');
-            console.log('✅ Texture atlas test loaded');
-        } catch (testError) {
-            console.warn('⚠️ Texture test not loaded:', testError);
-        }
+        // Debug-only overlays (Navigation Settings panel, Secure Error badge) need ?debug=1
+        const debugMode = new URLSearchParams(window.location.search).get('debug') === '1';
         
         try {
             console.log('Importing game module...');
             await import('/src/index.js');
             console.log('✅ Game module loaded successfully');
             
-            // Setup navigation controls after game loads
-            setupNavigationControls();
+            // Debug overlays only with ?debug=1
+            if (debugMode) {
+                document.getElementById('security-notice').classList.remove('hidden');
+                setupNavigationControls();
+            }
             
         } catch (error) {
             console.error('❌ Failed to load game module:', error);

@@ -6,7 +6,6 @@ import { Camera } from './core/Camera.js';
 import { PerformanceMonitor } from './utils/PerformanceMonitor.js';
 import { InputHandler } from './core/InputHandler.js';
 import { createEventManager } from './utils/EventListenerManager.js';
-import { TestSprites } from './rendering/TestSprites.js';
 import { CnCAssetLoader } from './rendering/CnCAssetLoader.js';
 import { TextureAtlasManager } from './rendering/TextureAtlasManager.js';
 import { UIUpdateManager } from './core/UIUpdateManager.js';
@@ -30,7 +29,6 @@ class CommandAndIndependentThought {
         this.camera = null;
         this.performanceMonitor = null;
         this.inputHandler = null;
-        this.testSprites = null;
         this.cncAssets = null;
         this.textureAtlasManager = null;
         this.world = null;
@@ -131,15 +129,6 @@ class CommandAndIndependentThought {
             this.world.addSystem(new AISystem(this.world));
             this.world.addSystem(new RenderingSystem(this.world, this.application.stage));
             
-            this.updateLoadingProgress(90, "Creating test sprites...");
-            
-            // Create test sprites for demonstration
-            this.testSprites = new TestSprites(this.application);
-            await this.testSprites.createTestSprites(100); // Start with 100 sprites
-            
-            // Add some C&C units for testing
-            await this.createCnCTestUnits();
-            
             this.updateLoadingProgress(95, "Finalizing...");
             
             // Setup window resize handler using event manager
@@ -190,50 +179,6 @@ class CommandAndIndependentThought {
         }
     }
     
-    async createCnCTestUnits() {
-        if (!this.cncAssets || !this.entityFactory) return;
-        
-        console.log("🎮 Creating C&C test units with ECS...");
-        
-        // Create some GDI units using ECS
-        const gdiUnits = this.cncAssets.getUnitsByFaction("gdi").slice(0, 3);
-        for (const [index, unit] of gdiUnits.entries()) {
-            const entity = await this.entityFactory.createUnit(unit.key, 200 + index * 60, 200, "gdi");
-            if (entity) {
-                console.log(`Created GDI unit entity: ${unit.name} (ID: ${entity.id})`);
-            }
-        }
-        
-        // Create some NOD units using ECS
-        const nodUnits = this.cncAssets.getUnitsByFaction("nod").slice(0, 3);
-        for (const [index, unit] of nodUnits.entries()) {
-            const entity = await this.entityFactory.createUnit(unit.key, 200 + index * 60, 300, "nod");
-            if (entity) {
-                console.log(`Created NOD unit entity: ${unit.name} (ID: ${entity.id})`);
-            }
-        }
-        
-        // Create some buildings using ECS
-        const gdiBuildings = this.cncAssets.getBuildingsByFaction("gdi").slice(0, 2);
-        for (const [index, building] of gdiBuildings.entries()) {
-            const entity = await this.entityFactory.createBuilding(building.key, 400 + index * 80, 200, "gdi");
-            if (entity) {
-                console.log(`Created GDI building entity: ${building.name} (ID: ${entity.id})`);
-            }
-        }
-        
-        const nodBuildings = this.cncAssets.getBuildingsByFaction("nod").slice(0, 2);
-        for (const [index, building] of nodBuildings.entries()) {
-            const entity = await this.entityFactory.createBuilding(building.key, 400 + index * 80, 320, "nod");
-            if (entity) {
-                console.log(`Created NOD building entity: ${building.name} (ID: ${entity.id})`);
-            }
-        }
-        
-        // Display ECS world stats
-        console.log("🔧 ECS World Stats:", this.world.getStats());
-    }
-    
     setupInputHandlers() {
         // Camera controls
         this.inputHandler.on("mousemove", (event) => {
@@ -281,20 +226,6 @@ class CommandAndIndependentThought {
             case "s":
             case "S":
                 this.camera.velocity.y = scrollSpeed;
-                break;
-                // Test controls
-            case "1":
-                // Add 100 more sprites
-                this.testSprites.createTestSprites(100);
-                console.log("Added 100 sprites");
-                break;
-            case "2":
-                // Start stress test (1000 sprites)
-                this.testSprites.stressTest(1000);
-                break;
-            case "0":
-                // Clear all sprites
-                this.testSprites.clearSprites();
                 break;
                 // Debug controls
             case "p":
@@ -387,11 +318,6 @@ class CommandAndIndependentThought {
         // Update ECS world
         if (this.world) {
             this.world.update(deltaTime);
-        }
-        
-        // Animate test sprites
-        if (this.testSprites) {
-            this.testSprites.animateSprites(deltaTime);
         }
         
         // Update performance monitor
@@ -584,9 +510,11 @@ if (typeof window !== "undefined") {
         // If no unsaved changes or protection disabled, allow navigation
     });
     
-    // Add unload handler for cleanup
-    window.addEventListener("unload", () => {
-        // Cleanup code when page is actually unloading
+    // Cleanup when the page is really going away ("unload" is blocked by Chromium's
+    // permissions policy and logs a console error; pagehide is the supported event)
+    window.addEventListener("pagehide", (e) => {
+        if (e.persisted) return; // kept in back/forward cache, not unloading
+
         if (window.game && typeof window.game.cleanup === "function") {
             window.game.cleanup();
         }
