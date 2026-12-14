@@ -674,7 +674,7 @@ export class VisualFeedbackSystem {
         const colors = {
             credits: 0xffff00,
             power: 0x00ffff,
-            tiberium: 0x00ff00
+            resource: 0xd4a017
         };
         
         const prefix = resourceType === "credits" ? "$" : "";

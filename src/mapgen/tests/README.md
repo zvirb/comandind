@@ -256,7 +256,7 @@ The test suite generates example maps demonstrating various scenarios:
 
 ### OpenRA Compatibility
 - **Tile IDs**: All tiles match OpenRA tile definitions
-- **Resource Types**: Compatible Tiberium tile types
+- **Resource Types**: Compatible resource tile types
 - **Map Format**: Proper structure for OpenRA map files
 - **Metadata**: Complete map information and settings
 

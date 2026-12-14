@@ -241,7 +241,7 @@ export class BackendSystemIntegrator {
                 const y = 200 + Math.floor(i / 5) * 300;
 
                 resourceEntity.addComponent(new TransformComponent(x, y));
-                resourceEntity.addComponent(new ResourceNodeComponent("tiberium", 1000, 25));
+                resourceEntity.addComponent(new ResourceNodeComponent("resource", 1000, 25));
                 resourceEntity.addComponent(new SelectableComponent());
 
                 entities.resourceNodes.push(resourceEntity);

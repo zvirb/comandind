@@ -78,7 +78,7 @@ class SecureErrorDisplay {
      */
     setupEventListeners() {
         // Listen for new errors
-        window.addEventListener("secureErrorCaptured", (event) => {
+        window.addEventListener("secureErrorRecorded", (event) => {
             this.handleNewError(event.detail);
         });
 

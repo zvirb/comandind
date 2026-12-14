@@ -1,7 +1,7 @@
 /**
  * ResourcePlacer - Intelligent Resource Distribution System
  * 
- * This system provides strategic and balanced placement of resources (Tiberium)
+ * This system provides strategic and balanced placement of resource fields
  * across the map, ensuring fair gameplay while maintaining natural-looking
  * distribution patterns.
  * 

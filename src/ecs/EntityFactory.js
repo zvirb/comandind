@@ -12,53 +12,53 @@ import {
     SelectableComponent,
     CommandComponent
 } from "./Component.js";
+import { FACTION_IDS, RESOURCE_ID, spriteIdFor } from "../data/gameData.js";
 
 /**
- * Entity Factory - Creates common entity types with appropriate components
- * Simplifies entity creation for C&C units, buildings, and other game objects
+ * Entity Factory - Creates common entity types with appropriate components.
+ * Units and buildings are drawn as coloured placeholder shapes until their
+ * graphics rows land; if the TextureAtlasManager has art for the sprite id
+ * (e.g. `a-main-tank`) that is used instead.
  */
 export class EntityFactory {
-    constructor(world, cncAssets, textureAtlasManager) {
+    constructor(world, gameData, textureAtlasManager = null) {
         this.world = world;
-        this.cncAssets = cncAssets;
+        this.gameData = gameData;
         this.textureAtlasManager = textureAtlasManager;
     }
-    
-    /**
-     * Create a C&C unit entity
-     */
-    async createUnit(unitKey, x = 0, y = 0, faction = "gdi") {
-        const unitInfo = this.cncAssets.getUnitInfo(unitKey);
-        if (!unitInfo) {
-            console.warn(`Unit type '${unitKey}' not found`);
-            return null;
-        }
-        
-        // Use TextureAtlasManager to create the sprite
-        const spriteKey = `${faction.toLowerCase()}-${unitKey.toLowerCase().replace(/_/g, "-")}`;
-        const sprite = this.textureAtlasManager.createAnimatedSprite(spriteKey, "move");
 
-        if (!sprite) {
-            console.warn(`Could not create sprite for unit '${unitKey}' with key '${spriteKey}'`);
+    createDisplayObject(kind, id, faction) {
+        const spriteId = spriteIdFor(faction, id);
+        if (this.textureAtlasManager && this.textureAtlasManager.getSpriteConfig?.(spriteId)) {
+            const animated = this.textureAtlasManager.createAnimatedSprite(spriteId, kind === "unit" ? "move" : "idle");
+            if (animated) return animated;
+        }
+        return new PIXI.Sprite(this.gameData.getPlaceholderTexture(kind, id, faction));
+    }
+
+    /**
+     * Create a unit entity from its role id (e.g. `main-tank`).
+     */
+    createUnit(unitId, x = 0, y = 0, faction = FACTION_IDS[0]) {
+        const unitInfo = this.gameData.getUnitInfo(unitId);
+        if (!unitInfo) {
+            console.warn(`Unit type '${unitId}' not found`);
             return null;
         }
-        
-        // Create entity
+
+        const sprite = this.createDisplayObject("unit", unitId, faction);
         const entity = this.world.createEntity();
-        
-        // Add components
+
         entity.addComponent(new TransformComponent(x, y));
         entity.addComponent(new VelocityComponent(0, 0, unitInfo.speed || 50));
-        // Units should render above terrain but below UI, so assign them to the
-        // dedicated "units" layer.
+        // Units render above terrain but below UI.
         entity.addComponent(new SpriteComponent(sprite, { x: 0.5, y: 0.5 }, "units"));
         entity.addComponent(new HealthComponent(unitInfo.health || 100));
-        entity.addComponent(new UnitComponent(unitKey, faction, unitInfo.cost || 0));
+        entity.addComponent(new UnitComponent(unitId, faction, unitInfo.cost || 0));
         entity.addComponent(new MovementComponent());
         entity.addComponent(new SelectableComponent(10)); // Units have higher selection priority
         entity.addComponent(new CommandComponent());
-        
-        // Add combat if unit can attack
+
         if (unitInfo.damage && unitInfo.damage > 0) {
             entity.addComponent(new CombatComponent(
                 unitInfo.damage,
@@ -66,107 +66,81 @@ export class EntityFactory {
                 unitInfo.attackSpeed || 1.0
             ));
         }
-        
-        // Add AI for computer-controlled units
+
         const ai = new AIComponent("guard");
         ai.spawnX = x;
         ai.spawnY = y;
         entity.addComponent(ai);
-        
-        console.log(`Created unit: ${unitInfo.name} at (${x}, ${y})`);
-        return entity;
+
+        return this.world.refreshEntity(entity);
     }
-    
+
     /**
-     * Create a C&C building entity
+     * Create a building entity from its role id (e.g. `hq`).
      */
-    async createBuilding(buildingKey, x = 0, y = 0, faction = "gdi") {
-        const buildingInfo = this.cncAssets.getBuildingInfo(buildingKey);
+    createBuilding(buildingId, x = 0, y = 0, faction = FACTION_IDS[0]) {
+        const buildingInfo = this.gameData.getBuildingInfo(buildingId);
         if (!buildingInfo) {
-            console.warn(`Building type '${buildingKey}' not found`);
+            console.warn(`Building type '${buildingId}' not found`);
             return null;
         }
-        
-        const texture = await this.cncAssets.getTexture(`building_${buildingKey}`);
-        if (!texture) {
-            console.warn(`Texture for building '${buildingKey}' not found`);
-            return null;
-        }
-        
-        // Create entity
+
+        const sprite = this.createDisplayObject("building", buildingId, faction);
         const entity = this.world.createEntity();
-        
-        // Add components
+
         entity.addComponent(new TransformComponent(x, y));
-        // Buildings belong to the "buildings" layer so they render beneath
-        // units but above terrain.
-        entity.addComponent(new SpriteComponent(texture, { x: 0.5, y: 0.5 }, "buildings"));
+        // Buildings render beneath units but above terrain.
+        entity.addComponent(new SpriteComponent(sprite, { x: 0.5, y: 0.5 }, "buildings"));
         entity.addComponent(new HealthComponent(buildingInfo.health || 200));
-        entity.addComponent(new BuildingComponent(buildingKey, faction, buildingInfo.cost || 0));
+        entity.addComponent(new BuildingComponent(buildingId, faction, buildingInfo.cost || 0));
         entity.addComponent(new SelectableComponent(5)); // Buildings have lower selection priority
         entity.addComponent(new CommandComponent());
-        
-        // Add combat for defensive buildings
+
         if (buildingInfo.damage && buildingInfo.damage > 0) {
             entity.addComponent(new CombatComponent(
                 buildingInfo.damage,
                 buildingInfo.range || 150,
                 buildingInfo.attackSpeed || 0.5
             ));
-            
-            // Add AI for defensive structures
             const ai = new AIComponent("guard");
             ai.spawnX = x;
             ai.spawnY = y;
             ai.alertRadius = buildingInfo.range || 150;
             entity.addComponent(ai);
         }
-        
-        console.log(`Created building: ${buildingInfo.name} at (${x}, ${y})`);
-        return entity;
+
+        return this.world.refreshEntity(entity);
     }
-    
+
     /**
      * Create a player-controlled unit (no AI)
      */
-    createPlayerUnit(unitKey, x = 0, y = 0, faction = "gdi") {
-        const entity = this.createUnit(unitKey, x, y, faction);
+    createPlayerUnit(unitId, x = 0, y = 0, faction = FACTION_IDS[0]) {
+        const entity = this.createUnit(unitId, x, y, faction);
         if (entity) {
-            // Remove AI component for player control
             entity.removeComponent(AIComponent);
-            
-            // Mark as player controlled
             const unitComp = entity.getComponent(UnitComponent);
             if (unitComp) {
                 unitComp.playerControlled = true;
             }
+            this.world.refreshEntity(entity);
         }
         return entity;
     }
-    
+
     /**
-     * Create a resource entity (Tiberium)
+     * Create a harvestable resource patch.
      */
-    createTiberium(x = 0, y = 0, amount = 100) {
-        const texture = this.cncAssets.getTexture("tiberium_green");
-        if (!texture) {
-            console.warn("Tiberium texture not found");
-            return null;
-        }
-        
+    createResource(x = 0, y = 0) {
+        const sprite = new PIXI.Sprite(this.gameData.getPlaceholderTexture("resource", RESOURCE_ID));
         const entity = this.world.createEntity();
-        
+
         entity.addComponent(new TransformComponent(x, y));
-        entity.addComponent(new SpriteComponent(texture));
+        entity.addComponent(new SpriteComponent(sprite, { x: 0.5, y: 0.5 }, "terrain"));
         entity.addComponent(new HealthComponent(1)); // Can be depleted
-        
-        // Add resource component (we'll create this later)
-        // entity.addComponent(new ResourceComponent('tiberium', amount));
-        
-        console.log(`Created Tiberium at (${x}, ${y})`);
-        return entity;
+        return this.world.refreshEntity(entity);
     }
-    
+
     /**
      * Create a projectile entity
      */
@@ -211,75 +185,36 @@ export class EntityFactory {
     /**
      * Create a group of units in formation
      */
-    createUnitSquad(unitKey, centerX, centerY, count = 4, faction = "gdi", spacing = 40) {
+    createUnitSquad(unitId, centerX, centerY, count = 4, faction = FACTION_IDS[0], spacing = 40) {
         const units = [];
         const gridSize = Math.ceil(Math.sqrt(count));
-        
+
         for (let i = 0; i < count; i++) {
             const row = Math.floor(i / gridSize);
             const col = i % gridSize;
-            
             const x = centerX + (col - gridSize / 2) * spacing;
             const y = centerY + (row - gridSize / 2) * spacing;
-            
-            const unit = this.createUnit(unitKey, x, y, faction);
-            if (unit) {
-                units.push(unit);
-            }
+            const unit = this.createUnit(unitId, x, y, faction);
+            if (unit) units.push(unit);
         }
-        
-        console.log(`Created squad of ${units.length} ${unitKey} units at (${centerX}, ${centerY})`);
         return units;
     }
-    
+
     /**
-     * Create a base layout with multiple buildings
+     * Create a starter base: headquarters, power plant and barracks.
      */
-    createBase(centerX, centerY, faction = "gdi") {
+    createBase(centerX, centerY, faction = FACTION_IDS[0]) {
+        const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : 24;
+        const layout = [
+            ["hq", 0, 0],
+            ["power", 4 * tile, 0],
+            ["barracks", 0, 4 * tile]
+        ];
         const buildings = [];
-        
-        // Get available buildings for faction
-        const availableBuildings = this.cncAssets.getBuildingsByFaction(faction);
-        
-        if (availableBuildings.length === 0) {
-            console.warn(`No buildings available for faction: ${faction}`);
-            return buildings;
-        }
-        
-        // Create construction yard at center
-        const constructionYard = availableBuildings.find(b => 
-            (b.key || "").toLowerCase().includes("construction") || 
-            (b.key || "").toLowerCase().includes("mcv")
-        );
-        
-        if (constructionYard) {
-            const building = this.createBuilding(constructionYard.key, centerX, centerY, faction);
+        for (const [id, dx, dy] of layout) {
+            const building = this.createBuilding(id, centerX + dx, centerY + dy, faction);
             if (building) buildings.push(building);
         }
-        
-        // Create power plant
-        const powerPlant = availableBuildings.find(b => 
-            (b.key || "").toLowerCase().includes("power") ||
-            (b.key || "").toLowerCase().includes("plant")
-        );
-        
-        if (powerPlant) {
-            const building = this.createBuilding(powerPlant.key, centerX + 80, centerY, faction);
-            if (building) buildings.push(building);
-        }
-        
-        // Create barracks
-        const barracks = availableBuildings.find(b => 
-            (b.key || "").toLowerCase().includes("barracks") ||
-            (b.key || "").toLowerCase().includes("hand")
-        );
-        
-        if (barracks) {
-            const building = this.createBuilding(barracks.key, centerX, centerY + 80, faction);
-            if (building) buildings.push(building);
-        }
-        
-        console.log(`Created ${faction} base with ${buildings.length} buildings at (${centerX}, ${centerY})`);
         return buildings;
     }
 }

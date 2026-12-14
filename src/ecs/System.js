@@ -288,7 +288,7 @@ export class RenderingSystem extends System {
 }
 
 /**
- * Unit Movement System - Handles C&C style unit movement with pathfinding
+ * Unit Movement System - Handles RTS unit movement with pathfinding
  */
 export class UnitMovementSystem extends System {
     constructor(world) {

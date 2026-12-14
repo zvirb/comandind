@@ -203,7 +203,7 @@ export class HealthComponent extends Component {
 }
 
 /**
- * Unit Component - C&C specific unit data
+ * Unit Component - per-unit game data
  */
 export class UnitComponent extends Component {
     constructor(unitType, faction, cost = 0) {
@@ -222,7 +222,7 @@ export class UnitComponent extends Component {
 }
 
 /**
- * Building Component - C&C specific building data
+ * Building Component - per-building game data
  */
 export class BuildingComponent extends Component {
     constructor(buildingType, faction, cost = 0) {

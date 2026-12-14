@@ -37,6 +37,23 @@ export class World {
     }
     
     /**
+     * Re-check which systems an entity belongs to after its components
+     * changed. Systems only match entities when offered, and createEntity()
+     * offers them before any component exists.
+     */
+    refreshEntity(entity) {
+        for (const system of this.systems) {
+            const has = system.entities.has(entity);
+            if (!has) {
+                system.addEntity(entity);
+            } else if (!system.matchesEntity(entity)) {
+                system.removeEntity(entity);
+            }
+        }
+        return entity;
+    }
+    
+    /**
      * Remove an entity from the world
      */
     removeEntity(entity) {

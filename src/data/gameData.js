@@ -1,0 +1,94 @@
+/**
+ * Pure helpers for game data (units, buildings, factions, rules).
+ *
+ * Everything here is plain logic with no PIXI or DOM access so it can be unit
+ * tested in Node. Ids are placeholders until the faction identity sheets land:
+ * factions are `factionA` / `factionB`, the harvestable is `resource`, and
+ * units and buildings use roster role ids such as `main-tank` or `hq`.
+ */
+
+export const FACTION_IDS = Object.freeze(["factionA", "factionB"]);
+export const NEUTRAL_FACTION = "neutral";
+export const RESOURCE_ID = "resource";
+export const DATA_BASE_PATH = "/assets/data";
+export const DATA_FILES = Object.freeze(["units", "buildings", "factions", "rules"]);
+
+const FALLBACK_COLOR = 0x9ca3af;
+
+/**
+ * Turn a raw `{ id: {...} }` JSON object into a Map of definitions.
+ * Keys starting with `_` (notes, metadata) are skipped and each definition
+ * gets its own `id` field.
+ */
+export function normalizeDefinitions(raw) {
+    const defs = new Map();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return defs;
+    for (const [id, value] of Object.entries(raw)) {
+        if (id.startsWith("_") || !value || typeof value !== "object") continue;
+        defs.set(id, { ...value, id });
+    }
+    return defs;
+}
+
+/** Definitions available to a faction (no `factions` list means everyone). */
+export function definitionsForFaction(defs, factionId) {
+    const out = [];
+    for (const def of defs.values()) {
+        if (!Array.isArray(def.factions) || def.factions.includes(factionId)) out.push(def);
+    }
+    return out;
+}
+
+/** `#rrggbb` (or a number) to a PIXI-style 0xRRGGBB number. */
+export function parseColor(value, fallback = FALLBACK_COLOR) {
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    if (typeof value !== "string") return fallback;
+    const match = /^#?([0-9a-f]{6})$/i.exec(value.trim());
+    return match ? parseInt(match[1], 16) : fallback;
+}
+
+/** 0xRRGGBB number to `#rrggbb`. */
+export function colorToHex(color) {
+    return `#${(color >>> 0).toString(16).padStart(6, "0").slice(-6)}`;
+}
+
+/** Sprite id used by the graphics rows: `factionA` + `main-tank` -> `a-main-tank`. */
+export function spriteIdFor(factionId, entityId) {
+    const match = /^faction([A-Z])$/.exec(factionId || "");
+    const prefix = match ? match[1].toLowerCase() : "n";
+    return `${prefix}-${entityId}`;
+}
+
+/**
+ * Describe the coloured placeholder shape drawn for an entity until its
+ * graphics row lands.
+ *
+ * @param {"unit"|"building"|"resource"} kind
+ * @param {object} def - the unit/building definition (may be partial)
+ * @param {number} color - faction colour as 0xRRGGBB
+ * @param {number} tileSize - pixels per map tile (buildings use their footprint)
+ */
+export function placeholderShape(kind, def = {}, color = FALLBACK_COLOR, tileSize = 24) {
+    const label = def.id || kind;
+    if (kind === "building") {
+        const w = Math.max(1, def.width || 1) * tileSize;
+        const h = Math.max(1, def.height || 1) * tileSize;
+        return { shape: "rect", width: w, height: h, color, label };
+    }
+    if (kind === "resource") {
+        return { shape: "diamond", width: tileSize, height: tileSize, color, label };
+    }
+    switch (def.class) {
+        case "infantry":
+            return { shape: "circle", width: 12, height: 12, color, label };
+        case "air":
+            return { shape: "triangle", width: 22, height: 22, color, label };
+        default:
+            return { shape: "rect", width: 22, height: 16, color, label };
+    }
+}
+
+/** Cache key for a placeholder texture. */
+export function placeholderKey(kind, id, factionId) {
+    return `placeholder:${kind}:${id}:${factionId || NEUTRAL_FACTION}`;
+}

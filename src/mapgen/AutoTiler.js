@@ -10,7 +10,7 @@
  * - Support for multiple terrain layers (base, transition, overlay)
  * - Corner handling for complex junction tiles
  * - Weighted tile selection for variation
- * - Compatible with C&C terrain tile sets
+ * - Uses the project terrain tile sets
  */
 
 class AutoTiler {
@@ -442,7 +442,7 @@ class AutoTiler {
     }
 
     /**
-     * Get default tile definitions for C&C terrain
+     * Get default terrain tile definitions
      */
     getDefaultTileDefinitions() {
         return {

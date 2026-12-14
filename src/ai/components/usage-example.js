@@ -15,7 +15,7 @@ export function createQLearningUnit(x, y, unitType) {
     const entity = new Entity();
     
     // Add standard RTS components
-    entity.addComponent(new UnitComponent(unitType, "gdi", 100));
+    entity.addComponent(new UnitComponent(unitType, "factionA", 100));
     entity.addComponent(new AIComponent("ai_qlearning"));
     
     // Add Q-learning component with custom parameters

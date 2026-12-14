@@ -10,7 +10,7 @@
  * - Support for complex adjacency rules
  * - Backtracking for conflict resolution  
  * - Entropy-based tile selection
- * - Compatible with existing C&C tile definitions
+ * - Uses the project tile definitions
  */
 
 class WaveFunctionCollapse {

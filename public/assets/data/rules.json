@@ -1,0 +1,12 @@
+{
+  "_note": "Placeholder values only. Real stats arrive with the S* stats rows (docs/work-queue).",
+  "resource": {
+    "id": "resource",
+    "name": "Resource",
+    "color": "#d4a017",
+    "valuePerLoad": 25,
+    "fieldAmount": 1000
+  },
+  "startingCredits": 5000,
+  "tileSize": 24
+}

@@ -1305,8 +1305,8 @@ class MapGenerationTests {
                 Math.sqrt((pos.x - centerX) ** 2 + (pos.y - centerY) ** 2)
             );
             
-            const avgDistance = distances.reduce((sum, d) => sum + d, 0) / distances.length;
-            const distanceDeviations = distances.map(d => Math.abs(d - avgDistance) / avgDistance);
+            const meanDistance = distances.reduce((sum, d) => sum + d, 0) / distances.length;
+            const distanceDeviations = distances.map(d => Math.abs(d - meanDistance) / meanDistance);
             const maxDistanceDeviation = Math.max(...distanceDeviations);
             
             if (maxDistanceDeviation > 0.15) {
@@ -1385,8 +1385,8 @@ class MapGenerationTests {
             return { balanced: true, deviation: 0 };
         }
         
-        const avgDistance = playerDistances.reduce((sum, d) => sum + d, 0) / playerDistances.length;
-        const deviations = playerDistances.map(d => Math.abs(d - avgDistance) / (avgDistance || 1));
+        const meanDistance = playerDistances.reduce((sum, d) => sum + d, 0) / playerDistances.length;
+        const deviations = playerDistances.map(d => Math.abs(d - meanDistance) / (meanDistance || 1));
         const maxDeviation = Math.max(...deviations);
         
         return {

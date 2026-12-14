@@ -19,7 +19,7 @@ export class TextureAtlasManager {
         this.priorityQueue = new Map(); // Track texture priority for cleanup decisions
         
         // Sprite sheet configurations will be loaded from JSON
-        this.spriteConfigs = null;
+        this.spriteConfigs = {};
     }
 
     async initialize() {
@@ -65,7 +65,7 @@ export class TextureAtlasManager {
             if (categoryName === "resources") {
                 // Handle resources structure
                 for (const [resourceType, resourceData] of Object.entries(categoryData)) {
-                    const key = `tiberium-${resourceType}`;
+                    const key = `resource-${resourceType}`;
                     const url = `${basePath}/resources/${resourceType}.png`;
                     this.spriteConfigs[key] = { url, ...resourceData };
                 }
@@ -74,13 +74,6 @@ export class TextureAtlasManager {
                 for (const [faction, entities] of Object.entries(categoryData)) {
                     for (const [entityName, entityData] of Object.entries(entities)) {
                         const key = `${faction}-${entityName}`;
-                        // Use PNG assets by default. The previous code included a
-                        // hardcoded exception for the GDI medium tank which pointed
-                        // to an SVG placeholder. This prevented the real sprite
-                        // sheet from loading and resulted in a single static red
-                        // square instead of the full directional frames. Removing
-                        // the exception ensures we load the actual PNG sprite sheet
-                        // containing all animation frames.
                         const url = `${basePath}/${categoryName}/${faction}/${entityName}.png`;
                         this.spriteConfigs[key] = { url, ...entityData };
                     }

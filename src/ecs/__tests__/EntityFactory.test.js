@@ -1,0 +1,88 @@
+import * as PIXI from "pixi.js";
+import { World } from "../World.js";
+import { EntityFactory } from "../EntityFactory.js";
+import { SpriteComponent, UnitComponent, BuildingComponent, CombatComponent } from "../Component.js";
+
+function stubGameData() {
+    const units = { "main-tank": { id: "main-tank", class: "vehicle", cost: 900, health: 450, speed: 18, damage: 30, range: 5 } };
+    const buildings = {
+        hq: { id: "hq", width: 3, height: 3, cost: 2500, health: 1000 },
+        power: { id: "power", width: 2, height: 2, cost: 300, health: 400 },
+        barracks: { id: "barracks", width: 2, height: 2, cost: 300, health: 500 }
+    };
+    const requests = [];
+    return {
+        requests,
+        getUnitInfo: (id) => units[id] || null,
+        getBuildingInfo: (id) => buildings[id] || null,
+        getTileSize: () => 24,
+        getPlaceholderTexture: (kind, id, faction) => {
+            requests.push([kind, id, faction]);
+            return PIXI.Texture.EMPTY;
+        }
+    };
+}
+
+describe("EntityFactory placeholders", () => {
+    test("units get a faction-coloured placeholder sprite and role-id component", () => {
+        const data = stubGameData();
+        const factory = new EntityFactory(new World(), data, null);
+        const entity = factory.createUnit("main-tank", 10, 20, "factionB");
+        expect(entity).not.toBeNull();
+        expect(entity.getComponent(SpriteComponent).texture).toBeInstanceOf(PIXI.Sprite);
+        expect(entity.getComponent(UnitComponent).unitType).toBe("main-tank");
+        expect(entity.getComponent(UnitComponent).faction).toBe("factionB");
+        expect(entity.hasComponent(CombatComponent)).toBe(true);
+        expect(data.requests).toEqual([["unit", "main-tank", "factionB"]]);
+    });
+
+    test("unknown ids return null", () => {
+        const factory = new EntityFactory(new World(), stubGameData(), null);
+        jest.spyOn(console, "warn").mockImplementation(() => {});
+        expect(factory.createUnit("nope")).toBeNull();
+        expect(factory.createBuilding("nope")).toBeNull();
+        console.warn.mockRestore();
+    });
+
+    test("createBase places hq, power and barracks for the faction", () => {
+        const factory = new EntityFactory(new World(), stubGameData(), null);
+        const base = factory.createBase(0, 0, "factionA");
+        expect(base.map(e => e.getComponent(BuildingComponent).buildingType)).toEqual(["hq", "power", "barracks"]);
+    });
+
+    test("uses atlas art when the sprite id is registered", () => {
+        const animated = new PIXI.Sprite(PIXI.Texture.EMPTY);
+        const atlas = {
+            getSpriteConfig: (id) => (id === "a-main-tank" ? {} : null),
+            createAnimatedSprite: jest.fn(() => animated)
+        };
+        const data = stubGameData();
+        const factory = new EntityFactory(new World(), data, atlas);
+        const entity = factory.createUnit("main-tank", 0, 0, "factionA");
+        expect(atlas.createAnimatedSprite).toHaveBeenCalledWith("a-main-tank", "move");
+        expect(entity.getComponent(SpriteComponent).texture).toBe(animated);
+        expect(data.requests).toHaveLength(0);
+    });
+});
+
+describe("World.refreshEntity", () => {
+    const { System } = require("../System.js");
+    const { AIComponent } = require("../Component.js");
+
+    class SpriteWatcher extends System {
+        constructor(world) { super(world); this.requiredComponents = [SpriteComponent]; }
+    }
+    class AIWatcher extends System {
+        constructor(world) { super(world); this.requiredComponents = [AIComponent]; }
+    }
+
+    test("factory entities reach systems that need their components", () => {
+        const world = new World();
+        const sprites = world.addSystem(new SpriteWatcher(world));
+        const ai = world.addSystem(new AIWatcher(world));
+        const factory = new EntityFactory(world, stubGameData(), null);
+        const unit = factory.createUnit("main-tank", 0, 0, "factionA");
+        expect(sprites.entities.has(unit)).toBe(true);
+        expect(ai.entities.has(unit)).toBe(true);
+    });
+});

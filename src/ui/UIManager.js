@@ -584,7 +584,7 @@ export class UIManager {
         const updateDebug = () => {
             if (this.isDestroyed || !this.showDebugStats) return;
             
-            this.updateDebugDisplay();
+            this.refreshDebugPanel();
             setTimeout(updateDebug, 500); // Update every 500ms
         };
         
@@ -594,7 +594,7 @@ export class UIManager {
     /**
      * Update debug display
      */
-    updateDebugDisplay() {
+    refreshDebugPanel() {
         if (!this.debugUI) return;
         
         // Performance stats

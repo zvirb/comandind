@@ -1,0 +1,15 @@
+{
+  "_note": "Placeholder faction ids; names and colours come from the faction identity sheets (DS02, DS03).",
+  "factionA": {
+    "name": "Faction A",
+    "color": "#3b82f6"
+  },
+  "factionB": {
+    "name": "Faction B",
+    "color": "#ef4444"
+  },
+  "neutral": {
+    "name": "Neutral",
+    "color": "#9ca3af"
+  }
+}

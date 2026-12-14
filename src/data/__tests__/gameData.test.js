@@ -1,0 +1,145 @@
+import fs from "fs";
+import path from "path";
+import {
+    FACTION_IDS,
+    RESOURCE_ID,
+    DATA_FILES,
+    normalizeDefinitions,
+    definitionsForFaction,
+    parseColor,
+    colorToHex,
+    spriteIdFor,
+    placeholderShape,
+    placeholderKey
+} from "../gameData.js";
+import { GameDataLoader } from "../../rendering/GameDataLoader.js";
+
+const DATA_DIR = path.resolve(__dirname, "../../../public/assets/data");
+const readData = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${name}.json`), "utf8"));
+
+// Roster role ids from docs/work-queue/queue_data.py (UNITS / BUILDINGS).
+const UNIT_ROLES = ["builder", "harvester", "rifle", "rocket", "engineer", "scout", "apc",
+    "light-tank", "main-tank", "artillery", "aa", "special-1", "special-2", "air"];
+const BUILDING_ROLES = ["hq", "power", "power-adv", "refinery", "barracks", "factory", "radar",
+    "repair", "tech", "turret", "aa-site", "wall", "airfield", "superweapon"];
+
+describe("normalizeDefinitions", () => {
+    test("adds ids and skips metadata keys", () => {
+        const defs = normalizeDefinitions({ _note: "x", "main-tank": { cost: 1 }, bad: null });
+        expect([...defs.keys()]).toEqual(["main-tank"]);
+        expect(defs.get("main-tank")).toEqual({ cost: 1, id: "main-tank" });
+    });
+
+    test("returns an empty map for non-objects", () => {
+        expect(normalizeDefinitions(null).size).toBe(0);
+        expect(normalizeDefinitions([1, 2]).size).toBe(0);
+    });
+});
+
+describe("definitionsForFaction", () => {
+    test("filters by factions list; missing list means everyone", () => {
+        const defs = normalizeDefinitions({
+            a: { factions: ["factionA"] },
+            b: { factions: ["factionB"] },
+            shared: {}
+        });
+        expect(definitionsForFaction(defs, "factionA").map(d => d.id)).toEqual(["a", "shared"]);
+        expect(definitionsForFaction(defs, "factionB").map(d => d.id)).toEqual(["b", "shared"]);
+    });
+});
+
+describe("colours and ids", () => {
+    test("parseColor handles hex strings, numbers and junk", () => {
+        expect(parseColor("#3b82f6")).toBe(0x3b82f6);
+        expect(parseColor("ef4444")).toBe(0xef4444);
+        expect(parseColor(0x123456)).toBe(0x123456);
+        expect(parseColor("red", 7)).toBe(7);
+        expect(parseColor(undefined, 7)).toBe(7);
+    });
+
+    test("colorToHex round-trips", () => {
+        expect(colorToHex(0x00ff0a)).toBe("#00ff0a");
+        expect(parseColor(colorToHex(0xabcdef))).toBe(0xabcdef);
+    });
+
+    test("spriteIdFor follows the graphics-row convention", () => {
+        expect(spriteIdFor("factionA", "main-tank")).toBe("a-main-tank");
+        expect(spriteIdFor("factionB", "hq")).toBe("b-hq");
+        expect(spriteIdFor("neutral", RESOURCE_ID)).toBe("n-resource");
+    });
+
+    test("placeholderKey is unique per kind, id and faction", () => {
+        expect(placeholderKey("unit", "apc", "factionA")).not.toBe(placeholderKey("unit", "apc", "factionB"));
+        expect(placeholderKey("resource", RESOURCE_ID)).toBe("placeholder:resource:resource:neutral");
+    });
+});
+
+describe("placeholderShape", () => {
+    test("shape depends on unit class", () => {
+        expect(placeholderShape("unit", { id: "rifle", class: "infantry" }).shape).toBe("circle");
+        expect(placeholderShape("unit", { id: "air", class: "air" }).shape).toBe("triangle");
+        expect(placeholderShape("unit", { id: "main-tank", class: "vehicle" }).shape).toBe("rect");
+        expect(placeholderShape("resource", { id: RESOURCE_ID }).shape).toBe("diamond");
+    });
+
+    test("buildings are sized by footprint and tile size", () => {
+        const s = placeholderShape("building", { id: "hq", width: 3, height: 2 }, 0xff0000, 24);
+        expect(s).toEqual({ shape: "rect", width: 72, height: 48, color: 0xff0000, label: "hq" });
+    });
+
+    test("missing footprint falls back to one tile", () => {
+        const s = placeholderShape("building", { id: "x" }, 0, 10);
+        expect([s.width, s.height]).toEqual([10, 10]);
+    });
+});
+
+describe("public/assets/data placeholder files", () => {
+    test("units are keyed by roster role id", () => {
+        const units = normalizeDefinitions(readData("units"));
+        expect([...units.keys()].sort()).toEqual([...UNIT_ROLES].sort());
+        for (const unit of units.values()) {
+            expect(typeof unit.name).toBe("string");
+            expect(unit.cost).toBeGreaterThan(0);
+            expect(unit.health).toBeGreaterThan(0);
+            expect(["infantry", "vehicle", "air"]).toContain(unit.class);
+        }
+    });
+
+    test("buildings are keyed by roster role id with footprints", () => {
+        const buildings = normalizeDefinitions(readData("buildings"));
+        expect([...buildings.keys()].sort()).toEqual([...BUILDING_ROLES].sort());
+        for (const b of buildings.values()) {
+            expect(b.width).toBeGreaterThanOrEqual(1);
+            expect(b.height).toBeGreaterThanOrEqual(1);
+        }
+    });
+
+    test("factions use placeholder ids and the resource is `resource`", () => {
+        const factions = normalizeDefinitions(readData("factions"));
+        for (const id of FACTION_IDS) expect(factions.has(id)).toBe(true);
+        expect(readData("rules")[RESOURCE_ID].id).toBe(RESOURCE_ID);
+    });
+});
+
+describe("GameDataLoader", () => {
+    const fakeFetch = async (url) => {
+        const name = path.basename(url, ".json");
+        if (!DATA_FILES.includes(name)) return { ok: false, status: 404 };
+        return { ok: true, json: async () => readData(name) };
+    };
+
+    test("loads data files and answers lookups", async () => {
+        const loader = await new GameDataLoader({ fetchFn: fakeFetch }).loadGameData();
+        expect(loader.getUnitInfo("main-tank").id).toBe("main-tank");
+        expect(loader.getBuildingInfo("hq").width).toBe(3);
+        expect(loader.getUnitInfo("nope")).toBeNull();
+        expect(loader.getUnitsByFaction("factionA")).toHaveLength(UNIT_ROLES.length);
+        expect(loader.getFactionColor("factionA")).not.toBe(loader.getFactionColor("factionB"));
+        expect(loader.getResourceInfo().id).toBe(RESOURCE_ID);
+    });
+
+    test("reports a failed data file", async () => {
+        const failing = async () => ({ ok: false, status: 500 });
+        await expect(new GameDataLoader({ fetchFn: failing }).loadGameData()).rejects.toThrow(/HTTP 500/);
+    });
+});

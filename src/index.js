@@ -6,7 +6,7 @@ import { Camera } from './core/Camera.js';
 import { PerformanceMonitor } from './utils/PerformanceMonitor.js';
 import { InputHandler } from './core/InputHandler.js';
 import { createEventManager } from './utils/EventListenerManager.js';
-import { CnCAssetLoader } from './rendering/CnCAssetLoader.js';
+import { GameDataLoader } from './rendering/GameDataLoader.js';
 import { TextureAtlasManager } from './rendering/TextureAtlasManager.js';
 import { UIUpdateManager } from './core/UIUpdateManager.js';
 import { MainMenu } from './ui/MainMenu.js';
@@ -29,7 +29,7 @@ class CommandAndIndependentThought {
         this.camera = null;
         this.performanceMonitor = null;
         this.inputHandler = null;
-        this.cncAssets = null;
+        this.gameData = null;
         this.textureAtlasManager = null;
         this.world = null;
         this.entityFactory = null;
@@ -93,24 +93,23 @@ class CommandAndIndependentThought {
                 enableVirtualDOM: true // Enable virtual DOM for better performance
             });
             
-            this.updateLoadingProgress(85, "Loading C&C assets...");
+            this.updateLoadingProgress(85, "Loading game data...");
             
-            // Initialize C&C asset loader
-            this.cncAssets = new CnCAssetLoader();
-            await this.cncAssets.loadGameData();
+            // Unit, building, faction and rules data (placeholder ids until DS02)
+            this.gameData = new GameDataLoader();
+            await this.gameData.loadGameData();
             
             this.updateLoadingProgress(86, 'Initializing texture atlas manager...');
 
-            // Initialize Texture Atlas Manager and load a test sprite
+            // Texture atlases: no art is registered until the graphics rows land (F09),
+            // so entities draw as coloured placeholder shapes.
             this.textureAtlasManager = new TextureAtlasManager();
-            await this.textureAtlasManager.initialize();
-            await this.textureAtlasManager.loadSpriteSet('gdi-medium-tank');
 
             this.updateLoadingProgress(87, 'Initializing ECS world...');
             
             // Initialize ECS World and Systems
             this.world = new World();
-            this.entityFactory = new EntityFactory(this.world, this.cncAssets, this.textureAtlasManager);
+            this.entityFactory = new EntityFactory(this.world, this.gameData, this.textureAtlasManager);
             
             // Add systems to world (order matters for priority)
             this.world.addSystem(new MovementSystem(this.world));
