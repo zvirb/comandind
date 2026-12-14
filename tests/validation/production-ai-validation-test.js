@@ -106,7 +106,7 @@ async function testAssetAvailability() {
             '/assets/main-CR1sz1cT.js',
             '/assets/game-core-Gk9uxat3.js',
             '/assets/game-ecs-B7h_X-3j.js',
-            '/assets/cnc-data/game-config.json'
+            '/assets/data/units.json'
         ];
         
         let passedAssets = 0;

@@ -214,7 +214,7 @@
             const gameWindow = window.open('/', '_blank');
             
             // Listen for secure error events
-            window.addEventListener('secureErrorCaptured', () => {
+            window.addEventListener('secureErrorRecorded', () => {
                 refreshErrors();
             });
             
@@ -229,7 +229,7 @@
         // Set up own error capture using secure handler
         if (secureErrorHandler) {
             // Errors will be automatically captured by the secure handler
-            window.addEventListener('secureErrorCaptured', refreshErrors);
+            window.addEventListener('secureErrorRecorded', refreshErrors);
         } else {
             // Fallback error capture
             window.addEventListener('error', (e) => {

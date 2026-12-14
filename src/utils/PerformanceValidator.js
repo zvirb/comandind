@@ -364,7 +364,7 @@ export class PerformanceValidator {
 🚀 Performance targets achieved! Backend optimizations successful.");
             console.log("- QuadTree spatial partitioning: Enabled O(log n) selection");
             console.log("- A* pathfinding: Optimized with caching and time-slicing");
-            console.log("- Resource economy: C&C authentic mechanics implemented");
+            console.log("- Resource economy: mechanics implemented");
             console.log("- Harvester AI: Spatial resource lookup functioning");
             console.log("- ECS integration: All components registered and working");
         } else {

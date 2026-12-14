@@ -10,7 +10,7 @@
  * - Customizable generation parameters inspired by Genesis Project
  * - Support for single-player and multiplayer maps
  * - Comprehensive validation and balance checking
- * - Integration with existing C&C tile systems
+ * - Integration with the project tile system
  * - Performance optimization and caching
  */
 
@@ -507,7 +507,7 @@ class AdvancedMapGenerator {
      * Initialize all subsystems
      */
     initializeSubsystems() {
-        // Initialize auto-tiler with C&C compatible tiles
+        // Initialize auto-tiler with the project tile set
         this.autoTiler = new AutoTiler();
         
         // Initialize validator with appropriate thresholds

@@ -17,6 +17,7 @@
  */
 
 import * as PIXI from "pixi.js";
+import { normalizeDefinitions } from "../data/gameData.js";
 
 export class BuildingPlacementUI {
     constructor(app, camera, world, canvasElement = null, options = {}) {
@@ -120,11 +121,11 @@ export class BuildingPlacementUI {
     async loadBuildingData() {
         try {
             // Load building definitions from assets
-            const response = await fetch("/public/assets/cnc-data/buildings.json");
+            const response = await fetch("/assets/data/buildings.json");
             const buildingData = await response.json();
             
             // Process building data
-            for (const [buildingId, data] of Object.entries(buildingData)) {
+            for (const [buildingId, data] of normalizeDefinitions(buildingData)) {
                 this.buildingDatabase.set(buildingId, {
                     id: buildingId,
                     name: data.name || buildingId,
@@ -160,8 +161,8 @@ export class BuildingPlacementUI {
                 spriteFrame: "barracks"
             });
             
-            this.buildingDatabase.set("power-plant", {
-                id: "power-plant",
+            this.buildingDatabase.set("power", {
+                id: "power",
                 name: "Power Plant",
                 width: 2,
                 height: 2,
@@ -169,7 +170,7 @@ export class BuildingPlacementUI {
                 power: 100,
                 terrain: ["clear"],
                 spriteSheet: "buildings",
-                spriteFrame: "power-plant"
+                spriteFrame: "power"
             });
         }
     }

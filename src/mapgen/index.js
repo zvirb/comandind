@@ -2,7 +2,7 @@
  * Advanced Map Generation System - Entry Point
  * 
  * This module exports all the advanced map generation components
- * for easy integration with the Command & Conquer clone project.
+ * for easy integration with the game.
  */
 
 import AdvancedMapGenerator from './AdvancedMapGenerator.js';

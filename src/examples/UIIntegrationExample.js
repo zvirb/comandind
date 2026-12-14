@@ -356,7 +356,7 @@ export class UIIntegratedGame {
         this.gameResources = {
             credits: 5000,
             power: 200,
-            tiberium: 0
+            resource: 0
         };
 
         // Update resource UI periodically

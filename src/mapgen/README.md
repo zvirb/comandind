@@ -1,6 +1,6 @@
 # Advanced Map Generation System
 
-An advanced, modular map generation system for the Command & Conquer clone that provides sophisticated terrain generation, resource placement, and balance validation.
+An advanced, modular map generation system for Command & Independent Thought that provides sophisticated terrain generation, resource placement, and balance validation.
 
 ## Features
 
@@ -20,7 +20,7 @@ An advanced, modular map generation system for the Command & Conquer clone that 
 - Balanced distribution for multiplayer fairness
 - Natural clustering and organic shapes
 - Distance-based balancing algorithms
-- Support for multiple resource types (Tiberium green/blue)
+- Support for multiple resource field types
 
 ### ⚖️ Symmetric Map Generation
 - Support for 2, 4, 6, and 8 player maps
@@ -218,7 +218,7 @@ class MapGenerator {
         
         // Convert to existing format
         this.terrainMap = mapData.terrain;
-        this.tiberiumFields = mapData.resources;
+        this.resourceFields = mapData.resources;
         this.terrainMetadata = mapData.metadata;
         
         return mapData;
@@ -236,7 +236,7 @@ The system uses the same tile IDs as your existing `TerrainGenerator.js`:
 - Shore: SH1-SH6
 - Trees: T01-T09
 - Rocks: ROCK1-ROCK7
-- Tiberium: TI1-TI3 (green), TI10-TI12 (blue)
+- Resource fields: TI1-TI3, TI10-TI12
 
 ## Algorithm Comparison
 
@@ -324,173 +324,6 @@ See individual component files for detailed API documentation:
 - `SymmetricGenerator.js` - Symmetric map generation
 - `MapValidator.js` - Map validation and quality checking
 
-## Complete Workflow Examples
-
-### Running the Complete Workflow
-
-The complete OpenRA extraction to map generation workflow is available in `/examples/complete-workflow.js`:
-
-```bash
-# Navigate to the examples directory
-cd src/mapgen/examples
-
-# Run the complete workflow
-node complete-workflow.js
-```
-
-This will:
-1. Extract OpenRA assets and maps
-2. Train WFC from map patterns
-3. Generate maps using multiple algorithms
-4. Validate and optimize map quality
-5. Export game-ready maps
-
-### Individual Workflow Steps
-
-You can also run individual steps of the workflow:
-
-```javascript
-import { 
-    extractOpenRAAssets,
-    trainWFCFromMaps,
-    generateMapsWithVariousAlgorithms,
-    validateAndOptimizeMaps,
-    exportMapsForGame
-} from './examples/complete-workflow.js';
-
-// Run individual steps
-const extractedMaps = await extractOpenRAAssets();
-const { trainingData } = await trainWFCFromMaps(extractedMaps);
-const generatedMaps = await generateMapsWithVariousAlgorithms(trainingData);
-```
-
-### Integration with Game Systems
-
-#### MapGenerator.js Integration
-
-Add advanced generation to your existing MapGenerator:
-
-```javascript
-import { runCompleteWorkflow } from '../mapgen/examples/complete-workflow.js';
-import { createMapGenerator } from '../mapgen/index.js';
-
-class MapGenerator {
-    constructor(canvas, spriteConfig) {
-        this.canvas = canvas;
-        this.spriteConfig = spriteConfig;
-        // Initialize advanced generator
-        this.advancedGenerator = createMapGenerator({
-            width: 40,
-            height: 30,
-            algorithm: 'hybrid'
-        });
-    }
-    
-    async generateAdvancedMap(config = {}) {
-        const mapData = await this.advancedGenerator.generateMap(config);
-        
-        // Convert to existing format
-        this.convertToExistingFormat(mapData);
-        
-        return mapData;
-    }
-    
-    async runFullWorkflow() {
-        // Run the complete workflow
-        const results = await runCompleteWorkflow();
-        return results.exportedMaps;
-    }
-}
-```
-
-#### Game Integration Example
-
-```javascript
-import { exportMapsForGame } from '../mapgen/examples/complete-workflow.js';
-
-// Load generated maps in your game
-async function loadGeneratedMaps() {
-    const fs = await import('fs');
-    const mapIndex = JSON.parse(fs.readFileSync('./generated-maps/game-ready/map-index.json'));
-    
-    const availableMaps = mapIndex.maps.map(map => ({
-        id: map.id,
-        name: map.name,
-        playerCount: map.playerCount,
-        size: map.size,
-        quality: map.quality
-    }));
-    
-    return availableMaps;
-}
-
-// Load a specific map
-async function loadMap(mapId) {
-    const fs = await import('fs');
-    const mapData = JSON.parse(fs.readFileSync(`./generated-maps/game-ready/${mapId}.json`));
-    
-    return {
-        terrain: mapData.terrain,
-        resources: mapData.resources,
-        startingPositions: mapData.startingPositions,
-        metadata: mapData.metadata
-    };
-}
-```
-
-### Workflow Configuration
-
-Customize the workflow by modifying `WORKFLOW_CONFIG`:
-
-```javascript
-import { WORKFLOW_CONFIG, runCompleteWorkflow } from './examples/complete-workflow.js';
-
-// Customize configuration
-WORKFLOW_CONFIG.generation.mapSizes = [
-    { width: 60, height: 60, name: 'tournament' }
-];
-
-WORKFLOW_CONFIG.validation.qualityThreshold = 85; // Higher quality requirement
-
-// Run with custom config
-const results = await runCompleteWorkflow();
-```
-
-## Sprite Integration
-
-### OpenRA Sprite Extraction
-
-The system integrates with OpenRA sprite extraction:
-
-```bash
-# Extract OpenRA sprites (run from project root)
-node scripts/extraction/download-openra-sprites.js
-
-# Extract specific unit sprites
-node scripts/extraction/extract-sprites-proper.js
-
-# Batch convert sprites to PNG
-./scripts/extraction/batch-convert-to-png.sh
-```
-
-### Using Extracted Sprites
-
-```javascript
-// Load extracted sprites in your map generator
-const spriteConfig = {
-    spritePath: './public/assets/sprites/cnc-converted/',
-    units: ['mammoth-tank', 'medium-tank', 'recon-bike'],
-    buildings: ['barracks', 'power-plant', 'refinery'],
-    terrain: ['sand', 'dirt', 'water', 'trees']
-};
-
-const generator = createMapGenerator({
-    width: 40,
-    height: 30,
-    spriteConfig: spriteConfig
-});
-```
-
 ## Advanced Usage Patterns
 
 ### Campaign Map Generation
@@ -567,28 +400,6 @@ node runTests.js --benchmark
 
 ## Troubleshooting
 
-### Common Workflow Issues
-
-**"No OpenRA maps found"**
-- Check that OpenRA is installed
-- Verify the maps directory path in `WORKFLOW_CONFIG`
-- Fallback to example maps is enabled by default
-
-**"WFC generation fails"**
-- Reduce map size or pattern complexity
-- Check training data quality
-- Increase `maxGenerationAttempts`
-
-**"Low map quality scores"**
-- Adjust validation thresholds
-- Enable map optimization
-- Check resource placement settings
-
-**"Sprite extraction fails"**
-- Verify OpenRA installation
-- Check network connectivity for downloads
-- Use manual sprite extraction method
-
 ### Performance Optimization
 
 **Slow generation times:**
@@ -625,8 +436,7 @@ When extending the system:
 4. Update presets for new features
 5. Add unit tests for critical algorithms
 6. Document workflow integration points
-7. Test with the complete workflow example
 
 ## License
 
-This advanced map generation system is part of the Command & Conquer clone project and follows the same licensing terms.
+This map generation system is part of Command & Independent Thought and follows the same licensing terms.

@@ -1,0 +1,231 @@
+{
+  "_note": "Placeholder values only. Real stats arrive with the S* stats rows (docs/work-queue).",
+  "hq": {
+    "name": "Headquarters",
+    "width": 3,
+    "height": 3,
+    "cost": 2500,
+    "health": 1000,
+    "power": 0,
+    "powerRequired": 0,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ]
+  },
+  "power": {
+    "name": "Power plant",
+    "width": 2,
+    "height": 2,
+    "cost": 300,
+    "health": 400,
+    "power": 100,
+    "powerRequired": 0,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ]
+  },
+  "power-adv": {
+    "name": "Advanced power plant",
+    "width": 2,
+    "height": 3,
+    "cost": 700,
+    "health": 600,
+    "power": 200,
+    "powerRequired": 0,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ]
+  },
+  "refinery": {
+    "name": "Refinery",
+    "width": 3,
+    "height": 3,
+    "cost": 2000,
+    "health": 900,
+    "power": 0,
+    "powerRequired": 40,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ]
+  },
+  "barracks": {
+    "name": "Barracks",
+    "width": 2,
+    "height": 2,
+    "cost": 300,
+    "health": 500,
+    "power": 0,
+    "powerRequired": 20,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ]
+  },
+  "factory": {
+    "name": "Vehicle factory",
+    "width": 3,
+    "height": 3,
+    "cost": 2000,
+    "health": 1000,
+    "power": 0,
+    "powerRequired": 30,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ]
+  },
+  "radar": {
+    "name": "Radar centre",
+    "width": 2,
+    "height": 2,
+    "cost": 1000,
+    "health": 600,
+    "power": 0,
+    "powerRequired": 40,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ]
+  },
+  "repair": {
+    "name": "Repair bay",
+    "width": 3,
+    "height": 3,
+    "cost": 1200,
+    "health": 800,
+    "power": 0,
+    "powerRequired": 30,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ]
+  },
+  "tech": {
+    "name": "Tech centre",
+    "width": 2,
+    "height": 2,
+    "cost": 1500,
+    "health": 600,
+    "power": 0,
+    "powerRequired": 100,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ]
+  },
+  "turret": {
+    "name": "Ground defence turret",
+    "width": 1,
+    "height": 1,
+    "cost": 600,
+    "health": 400,
+    "power": 0,
+    "powerRequired": 20,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ],
+    "damage": 20,
+    "range": 6
+  },
+  "aa-site": {
+    "name": "Anti-air defence",
+    "width": 1,
+    "height": 1,
+    "cost": 750,
+    "health": 350,
+    "power": 0,
+    "powerRequired": 20,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ],
+    "damage": 20,
+    "range": 6
+  },
+  "wall": {
+    "name": "Wall segment",
+    "width": 1,
+    "height": 1,
+    "cost": 50,
+    "health": 200,
+    "power": 0,
+    "powerRequired": 0,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ]
+  },
+  "airfield": {
+    "name": "Airfield",
+    "width": 3,
+    "height": 2,
+    "cost": 2000,
+    "health": 800,
+    "power": 0,
+    "powerRequired": 30,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ]
+  },
+  "superweapon": {
+    "name": "Superweapon",
+    "width": 3,
+    "height": 3,
+    "cost": 5000,
+    "health": 1200,
+    "power": 0,
+    "powerRequired": 150,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB"
+    ]
+  }
+}

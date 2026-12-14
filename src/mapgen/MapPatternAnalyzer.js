@@ -60,7 +60,7 @@ class MapPatternAnalyzer {
     
     /**
      * Analyze a collection of maps to extract patterns
-     * @param {Array} extractedMaps - Maps from OpenRAMapExtractor
+     * @param {Array} extractedMaps - Example maps
      * @returns {Object} Analysis results with patterns and insights
      */
     analyzeMaps(extractedMaps) {

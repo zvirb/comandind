@@ -1,15 +1,15 @@
 import { Component } from "./Component.js";
 
 /**
- * Resource Node Component - Tiberium fields and resource deposits
+ * Resource Node Component - harvestable resource fields
  */
 export class ResourceNodeComponent extends Component {
-    constructor(resourceType = "tiberium", amount = 1000, harvestRate = 25) {
+    constructor(resourceType = "resource", amount = 1000, harvestRate = 25) {
         super();
-        this.resourceType = resourceType; // tiberium, ore, gems
+        this.resourceType = resourceType; // placeholder id until the resource is named (Q07)
         this.maxAmount = amount;
         this.currentAmount = amount;
-        this.harvestRate = harvestRate; // Credits per harvest action (25 for tiberium)
+        this.harvestRate = harvestRate; // Credits per harvest action
         this.harvestTime = 3000; // 3 seconds per harvest
         this.depleted = false;
         this.regenerationRate = 0; // Some nodes regenerate
@@ -109,7 +109,7 @@ export class ResourceNodeComponent extends Component {
 export class HarvesterComponent extends Component {
     constructor(capacity = 700, harvestSpeed = 3000) {
         super();
-        this.maxCapacity = capacity; // 700 credits capacity like C&C
+        this.maxCapacity = capacity; // credits per full load (placeholder)
         this.currentLoad = 0;
         this.harvestSpeed = harvestSpeed; // 3 seconds per harvest
         this.lastHarvestTime = 0;

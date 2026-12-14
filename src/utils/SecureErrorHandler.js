@@ -132,7 +132,7 @@ class SecureErrorHandler {
         }
 
         this.persistErrors();
-        this.notifyErrorCaptured(errorInfo);
+        this.notifyErrorRecorded(errorInfo);
 
         return true;
     }
@@ -400,9 +400,9 @@ class SecureErrorHandler {
     /**
      * Notify that an error was captured (for UI updates)
      */
-    notifyErrorCaptured(errorInfo) {
+    notifyErrorRecorded(errorInfo) {
         // Dispatch custom event for UI components to listen to
-        const event = new CustomEvent("secureErrorCaptured", {
+        const event = new CustomEvent("secureErrorRecorded", {
             detail: {
                 id: errorInfo.id,
                 severity: errorInfo.severity,

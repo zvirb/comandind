@@ -26,7 +26,7 @@ export class TexturePool {
         
         // Texture reference counting
         this.referenceCount = new Map();
-        this.pendingDisposal = new Set();
+        this.disposalQueue = new Set();
         
         // Performance monitoring
         this.stats = {
@@ -222,7 +222,7 @@ export class TexturePool {
         this.referenceCount.set(key, count);
         
         if (count <= 0) {
-            this.pendingDisposal.add(key);
+            this.disposalQueue.add(key);
         }
     }
     
@@ -249,7 +249,7 @@ export class TexturePool {
         this.accessOrder.delete(key);
         this.memoryByTexture.delete(key);
         this.referenceCount.delete(key);
-        this.pendingDisposal.delete(key);
+        this.disposalQueue.delete(key);
     }
     
     /**
@@ -342,7 +342,7 @@ export class TexturePool {
      */
     performMaintenance() {
         // Dispose pending textures
-        const disposalList = Array.from(this.pendingDisposal);
+        const disposalList = Array.from(this.disposalQueue);
         for (const key of disposalList) {
             const refCount = this.referenceCount.get(key) || 0;
             if (refCount <= 0) {
@@ -410,7 +410,7 @@ export class TexturePool {
         this.accessOrder.clear();
         this.memoryByTexture.clear();
         this.referenceCount.clear();
-        this.pendingDisposal.clear();
+        this.disposalQueue.clear();
         this.spritePool = [];
         this.animatedSpritePool = [];
         this.containerPool = [];

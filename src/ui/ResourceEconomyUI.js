@@ -811,7 +811,7 @@ export class ResourceEconomyUI {
         this.updateHarvesterDisplay();
         
         // Update building counts
-        this.updateBuildingDisplay();
+        this.refreshBuildingPanel();
         
         // Update warnings
         this.updateWarningsDisplay();
@@ -918,7 +918,7 @@ export class ResourceEconomyUI {
     /**
      * Update building display
      */
-    updateBuildingDisplay() {
+    refreshBuildingPanel() {
         this.uiUpdateManager.queueTextUpdate("power-plants-count", 
             this.buildings.powerPlants.toString());
         

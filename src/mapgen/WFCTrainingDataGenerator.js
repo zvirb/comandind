@@ -1,7 +1,7 @@
 /**
  * WFC Training Data Generator
  * 
- * Converts extracted OpenRA map data into Wave Function Collapse training datasets.
+ * Converts example map data into Wave Function Collapse training datasets.
  * Analyzes tile patterns and generates adjacency rules, frequency distributions,
  * and constraint sets for the WFC algorithm.
  * 
@@ -66,7 +66,7 @@ class WFCTrainingDataGenerator {
     
     /**
      * Process extracted map data to generate training data
-     * @param {Array} extractedMaps - Array of extracted map data from OpenRAMapExtractor
+     * @param {Array} extractedMaps - Array of example map data
      * @returns {Object} WFC training data with rules and frequencies
      */
     generateTrainingData(extractedMaps) {

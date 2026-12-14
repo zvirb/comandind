@@ -6,7 +6,7 @@ import { SpatialHashGrid } from "../utils/QuadTree.js";
 /**
  * Harvester AI System - Manages autonomous resource gathering behavior
  * Features spatial resource lookup and optimized pathfinding integration
- * Targets: <5ms pathfinding, efficient resource allocation, authentic C&C economics
+ * Targets: <5ms pathfinding, efficient resource allocation, classic RTS economy
  */
 export class HarvesterAISystem extends System {
     constructor(world, economyManager = null) {
