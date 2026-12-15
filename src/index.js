@@ -30,6 +30,7 @@ class CommandAndIndependentThought {
         this.textureAtlasManager = null;
         this.uiUpdateManager = null;
         this.sceneManager = null;
+        this.cheatConsole = null; // ?debug=1 only
         this.isInitialized = false;
         
         // Create event listener manager for this game instance
@@ -92,6 +93,7 @@ class CommandAndIndependentThought {
 
             this.updateLoadingProgress(90, "Preparing scenes...");
             this.sceneManager = this.createSceneManager();
+            if (isDebugMode()) await this.createCheatConsole();
             
             this.updateLoadingProgress(95, "Finalizing...");
             
@@ -137,6 +139,18 @@ class CommandAndIndependentThought {
                 log.info(`♻️ Game data reloaded (${file || "data"} changed)`);
             } else {
                 log.error(`❌ Game data reload rejected, keeping the previous data:\n${result.error.message}`);
+            }
+        });
+    }
+
+    /** Developer cheat console (backtick). A separate chunk, so players never download it. */
+    async createCheatConsole() {
+        const { CheatConsole } = await import("./dev/CheatConsole.js");
+        this.cheatConsole = new CheatConsole({
+            getScene: () => (this.sceneManager.currentName === SCENES.GAME ? this.sceneManager.current : null),
+            stopCamera: () => {
+                this.camera.velocity.x = 0;
+                this.camera.velocity.y = 0;
             }
         });
     }
@@ -205,6 +219,7 @@ class CommandAndIndependentThought {
         try {
             if (this.uiUpdateManager) this.uiUpdateManager.stop();
             if (this.gameLoop) this.gameLoop.stop();
+            if (this.cheatConsole) this.cheatConsole.destroy();
             if (this.performanceMonitor) this.performanceMonitor.stop();
 
             // Exit the current scene (tears down the world when in a match)
