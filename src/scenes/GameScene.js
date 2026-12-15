@@ -12,6 +12,7 @@ import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { SCENES } from "../core/SceneManager.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { keyScroll, edgeScrollVelocity, END_MATCH_KEY } from "./gameInput.js";
+import { createMatchState, takeWorldSteps, stepInterpolation } from "../game/matchState.js";
 import { log } from "../utils/logger.js";
 
 /**
@@ -28,6 +29,7 @@ export class GameScene {
         this.manager = manager;
         this.services = services;
         this.world = null;
+        this.match = null;
         this.entityFactory = null;
         this.pathfindingSystem = null;
         this.selectionSystem = null;
@@ -46,6 +48,7 @@ export class GameScene {
         camera.velocity.y = 0;
         camera.setPosition(0, 0);
 
+        this.match = createMatchState({ startingCredits: gameData.rules.startingCredits });
         this.world = new World();
         this.entityFactory = new EntityFactory(this.world, gameData, textureAtlasManager);
 
@@ -117,6 +120,23 @@ export class GameScene {
         });
     }
 
+    /** Place player-controlled units in a block at the centre of the view. */
+    spawnUnits(unitId, count, faction) {
+        const { camera } = this.services;
+        const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
+        const spacing = 2 * this.services.gameData.getTileSize();
+        const columns = Math.ceil(Math.sqrt(count));
+        const rows = Math.ceil(count / columns);
+        const units = [];
+        for (let i = 0; i < count; i++) {
+            const x = centre.x + ((i % columns) - (columns - 1) / 2) * spacing;
+            const y = centre.y + (Math.floor(i / columns) - (rows - 1) / 2) * spacing;
+            const unit = this.entityFactory.createPlayerUnit(unitId, x, y, faction);
+            if (unit) units.push(unit);
+        }
+        return units;
+    }
+
     endMatch(outcome) {
         if (this.ending) return;
         this.ending = true;
@@ -129,7 +149,10 @@ export class GameScene {
     update(deltaTime) {
         const { camera, performanceMonitor } = this.services;
         camera.update(deltaTime);
-        this.world.update(deltaTime);
+        const steps = takeWorldSteps(this.match);
+        // A step can end the match, which tears the world down
+        for (let i = 0; i < steps && this.world; i++) this.world.update(deltaTime);
+        if (!this.world) return;
         if (this.services.debug) {
             if (performanceMonitor) performanceMonitor.update();
             this.updatePerformanceUI();
@@ -137,7 +160,7 @@ export class GameScene {
     }
 
     render(interpolation) {
-        this.world.render(interpolation);
+        this.world.render(stepInterpolation(this.match, interpolation));
     }
 
     updatePerformanceUI() {
@@ -180,6 +203,7 @@ export class GameScene {
         if (this.world) this.world.destroy();
 
         this.world = null;
+        this.match = null;
         this.entityFactory = null;
         this.pathfindingSystem = null;
         this.selectionSystem = null;

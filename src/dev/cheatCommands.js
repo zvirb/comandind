@@ -1,0 +1,135 @@
+import { FACTION_IDS } from "../data/gameData.js";
+import { addCredits, MIN_SPEED, MAX_SPEED } from "../game/matchState.js";
+
+/**
+ * Commands for the developer cheat console. Pure logic, no DOM.
+ *
+ * Each command gets the running match scene (a GameScene) and its arguments,
+ * and returns the line to print. Wrong input throws a CheatError.
+ */
+
+export const MAX_SPAWN = 50;
+const MAX_CREDITS = 1e9;
+
+export class CheatError extends Error {}
+
+function parseNumber(text, { name, min, max, integer = false }) {
+    const value = text === undefined || text === "" ? NaN : Number(text);
+    if (!Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) {
+        throw new CheatError(`${name} must be a ${integer ? "whole " : ""}number from ${min} to ${max}`);
+    }
+    return value;
+}
+
+/** `a`, `b` or a full faction id; the default is the first faction. */
+function parseFaction(text) {
+    if (text === undefined) return FACTION_IDS[0];
+    const wanted = text.toLowerCase();
+    const id = FACTION_IDS.find((f) => f.toLowerCase() === wanted || f.toLowerCase() === `faction${wanted}`);
+    if (!id) throw new CheatError(`Unknown faction "${text}". Use one of: ${FACTION_IDS.join(", ")}`);
+    return id;
+}
+
+/** `on` / `off`, or flip the current value when left out. */
+function parseSwitch(text, current) {
+    if (text === undefined) return !current;
+    const value = text.toLowerCase();
+    if (value === "on") return true;
+    if (value === "off") return false;
+    throw new CheatError(`Expected "on" or "off", got "${text}"`);
+}
+
+export const COMMANDS = {
+    spawn: {
+        usage: "spawn <unit> [count] [a|b]",
+        help: "Spawn units in the middle of the screen",
+        run(scene, [unitId, count = "1", faction]) {
+            const ids = scene.services.gameData.getAvailableUnits().map((unit) => unit.id);
+            if (!ids.includes(unitId)) {
+                throw new CheatError(`${unitId ? `Unknown unit "${unitId}"` : "Which unit?"}. Units: ${ids.join(", ")}`);
+            }
+            const n = parseNumber(count, { name: "count", min: 1, max: MAX_SPAWN, integer: true });
+            const side = parseFaction(faction);
+            const spawned = scene.spawnUnits(unitId, n, side);
+            return `Spawned ${spawned.length} x ${unitId} for ${side}`;
+        }
+    },
+    credits: {
+        usage: "credits <amount> [a|b]",
+        help: "Add credits (a negative amount takes them away)",
+        run(scene, [amount, faction]) {
+            const value = parseNumber(amount, { name: "amount", min: -MAX_CREDITS, max: MAX_CREDITS, integer: true });
+            const side = parseFaction(faction);
+            return `${side} now has ${addCredits(scene.match, side, value)} credits`;
+        }
+    },
+    reveal: {
+        usage: "reveal [on|off]",
+        help: "Reveal the whole map",
+        run(scene, [state]) {
+            scene.match.revealMap = parseSwitch(state, scene.match.revealMap);
+            return `Reveal map: ${scene.match.revealMap ? "on" : "off"} (no visible effect until fog of war exists)`;
+        }
+    },
+    instant: {
+        usage: "instant [on|off]",
+        help: "Build and train instantly",
+        run(scene, [state]) {
+            scene.match.instantBuild = parseSwitch(state, scene.match.instantBuild);
+            return `Instant build: ${scene.match.instantBuild ? "on" : "off"} (no visible effect until production exists)`;
+        }
+    },
+    speed: {
+        usage: "speed <x>",
+        help: `Set game speed, ${MIN_SPEED} (frozen) to ${MAX_SPEED}; 1 is normal`,
+        run(scene, [speed]) {
+            scene.match.speed = parseNumber(speed, { name: "speed", min: MIN_SPEED, max: MAX_SPEED });
+            return `Game speed: ${scene.match.speed}x`;
+        }
+    },
+    win: {
+        usage: "win",
+        help: "End the match as a win",
+        run(scene) {
+            scene.endMatch("won");
+            return "Match won";
+        }
+    },
+    lose: {
+        usage: "lose",
+        help: "End the match as a loss",
+        run(scene) {
+            scene.endMatch("lost");
+            return "Match lost";
+        }
+    }
+};
+
+export function helpText() {
+    const width = Math.max(...Object.values(COMMANDS).map((c) => c.usage.length));
+    return Object.values(COMMANDS).map((c) => `${c.usage.padEnd(width)}  ${c.help}`).join("\n");
+}
+
+/**
+ * Run one typed line.
+ *
+ * @param {string} line
+ * @param {object|null} scene - the running match, or null outside one
+ * @returns {{ok: boolean, text: string}}
+ */
+export function runCheat(line, scene) {
+    const [name, ...args] = line.trim().split(/\s+/);
+    if (!name) return { ok: true, text: "" };
+    const key = name.toLowerCase();
+    if (key === "help") return { ok: true, text: helpText() };
+    if (!Object.hasOwn(COMMANDS, key)) {
+        return { ok: false, text: `Unknown command "${name}". Type help for the list.` };
+    }
+    if (!scene) return { ok: false, text: "Start a match first." };
+    try {
+        return { ok: true, text: COMMANDS[key].run(scene, args) };
+    } catch (error) {
+        if (!(error instanceof CheatError)) throw error;
+        return { ok: false, text: error.message };
+    }
+}
