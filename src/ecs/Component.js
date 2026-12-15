@@ -1,3 +1,5 @@
+import { log } from "../utils/logger.js";
+
 /**
  * Base Component class
  * Components are pure data containers that represent different aspects of entities
@@ -14,7 +16,7 @@ export class Component {
      */
     destroy() {
         if (this.destroyed) {
-            console.warn(`Component ${this.constructor.name} already destroyed`);
+            log.warn(`Component ${this.constructor.name} already destroyed`);
             return;
         }
         this.destroyed = true;
@@ -139,7 +141,7 @@ export class SpriteComponent extends Component {
                     });
                 }
             } catch (error) {
-                console.error("Error destroying sprite:", error);
+                log.error("Error destroying sprite:", error);
             }
             
             this.sprite = null;
@@ -396,7 +398,7 @@ export class SelectableComponent extends Component {
                     this.selectionBox.destroy({ children: true });
                 }
             } catch (error) {
-                console.error("Error destroying selection box:", error);
+                log.error("Error destroying selection box:", error);
             }
             this.selectionBox = null;
         }
@@ -411,7 +413,7 @@ export class SelectableComponent extends Component {
                     this.healthBar.destroy({ children: true });
                 }
             } catch (error) {
-                console.error("Error destroying health bar:", error);
+                log.error("Error destroying health bar:", error);
             }
             this.healthBar = null;
         }

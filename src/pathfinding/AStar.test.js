@@ -152,12 +152,9 @@ describe("AStar", () => {
         test("should handle start position not walkable", () => {
             grid.addObstacle(1, 1);
       
-            const consoleSpy = jest.spyOn(console, "warn").mockImplementation();
             const path = pathfinder.findPath(32, 32, 160, 160);
       
             expect(path).toEqual([]);
-            expect(consoleSpy).toHaveBeenCalledWith("Start position is not walkable");
-            consoleSpy.mockRestore();
         });
 
         test("should find nearest walkable cell if goal is blocked", () => {

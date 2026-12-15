@@ -12,7 +12,9 @@ export default defineConfig({
     supported: {
       'top-level-await': true
     },
-    drop: ['console', 'debugger'],
+    // Console calls stay: src/utils/logger.js decides what is printed, and
+    // ?debug=1 and real errors must work in production too
+    drop: ['debugger'],
     minify: true
   },
   
@@ -44,9 +46,7 @@ export default defineConfig({
     
     terserOptions: {
       compress: {
-        drop_console: true,
         drop_debugger: true,
-        pure_funcs: ['console.log', 'console.info', 'console.debug'],
         passes: 2
       },
       mangle: {

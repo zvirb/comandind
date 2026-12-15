@@ -277,25 +277,25 @@ describe("AStar Pathfinding", () => {
             expect(path.length).toBeGreaterThan(0);
         });
 
-        test("should warn when start position is not walkable", () => {
+        test("should return no path, quietly, when start position is not walkable", () => {
             const consoleSpy = jest.spyOn(console, "warn").mockImplementation();
             mockGrid.isWalkable.mockImplementation((x, y) => !(x === 0 && y === 0));
       
-            aStar.findPath(0, 0, 64, 64);
+            expect(aStar.findPath(0, 0, 64, 64)).toEqual([]);
       
-            expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("Start position is not walkable"));
+            expect(consoleSpy).not.toHaveBeenCalled();
             consoleSpy.mockRestore();
         });
 
-        test("should warn when no walkable path to goal exists", () => {
+        test("should return no path, quietly, when no walkable path to goal exists", () => {
             const consoleSpy = jest.spyOn(console, "warn").mockImplementation();
       
             // Make goal unreachable and no nearby walkable cells
             mockGrid.isWalkable.mockReturnValue(false);
       
-            aStar.findPath(0, 0, 96, 96);
+            expect(aStar.findPath(0, 0, 96, 96)).toEqual([]);
       
-            expect(consoleSpy).toHaveBeenCalled();
+            expect(consoleSpy).not.toHaveBeenCalled();
             consoleSpy.mockRestore();
         });
     });

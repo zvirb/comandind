@@ -3,6 +3,8 @@
  * Prevents XSS attacks, removes sensitive information, implements rate limiting
  */
 
+import { log } from "./logger.js";
+
 class SecureErrorHandler {
     constructor() {
         this.errors = [];
@@ -37,7 +39,7 @@ class SecureErrorHandler {
         this.setupStorageQuotaManagement();
         this.initialized = true;
 
-        console.log("🛡️ Secure Error Handler initialized");
+        log.debug("🛡️ Secure Error Handler initialized");
     }
 
     /**
@@ -92,7 +94,7 @@ class SecureErrorHandler {
         const currentCount = this.errorCounts.get(windowKey) || 0;
         
         if (currentCount >= this.maxErrorsPerWindow) {
-            console.warn("🚨 Error rate limit exceeded, dropping error");
+            log.warn("🚨 Error rate limit exceeded, dropping error");
             return false;
         }
 
@@ -286,7 +288,7 @@ class SecureErrorHandler {
                     this.cleanupOldErrors();
                 }
             } catch (error) {
-                console.warn("Storage quota check failed:", error);
+                log.warn("Storage quota check failed:", error);
             }
         }, 30000); // Check every 30 seconds
     }
@@ -314,7 +316,7 @@ class SecureErrorHandler {
         
         this.persistErrors();
         
-        console.log(`🧹 Cleaned up ${oldErrorCount - this.errors.length} old errors to free storage space`);
+        log.debug(`🧹 Cleaned up ${oldErrorCount - this.errors.length} old errors to free storage space`);
     }
 
     /**
@@ -340,9 +342,9 @@ class SecureErrorHandler {
         } catch (error) {
             if (error.name === "QuotaExceededError") {
                 this.cleanupOldErrors();
-                console.warn("🚨 Storage quota exceeded, cleaned up old errors");
+                log.warn("🚨 Storage quota exceeded, cleaned up old errors");
             } else {
-                console.warn("Failed to persist errors:", error);
+                log.warn("Failed to persist errors:", error);
             }
         }
     }
@@ -360,7 +362,7 @@ class SecureErrorHandler {
                 }
             }
         } catch (error) {
-            console.warn("Failed to load persisted errors:", error);
+            log.warn("Failed to load persisted errors:", error);
             this.errors = [];
         }
     }
@@ -394,7 +396,7 @@ class SecureErrorHandler {
             localStorage.removeItem(key);
         });
         
-        console.log("🧹 All errors cleared");
+        log.debug("🧹 All errors cleared");
     }
 
     /**

@@ -12,6 +12,8 @@
  * - RequestAnimationFrame integration for smooth UI
  */
 
+import { log } from "../utils/logger.js";
+
 export class UIUpdateManager {
     constructor(options = {}) {
         // Configuration
@@ -46,7 +48,7 @@ export class UIUpdateManager {
         this.update = this.update.bind(this);
         this.rafUpdate = this.rafUpdate.bind(this);
         
-        console.log(`🎨 UIUpdateManager initialized - Update rate: ${this.updateHz}Hz`);
+        log.debug(`🎨 UIUpdateManager initialized - Update rate: ${this.updateHz}Hz`);
     }
     
     /**
@@ -54,7 +56,7 @@ export class UIUpdateManager {
      */
     start() {
         if (this.isRunning) {
-            console.warn("UIUpdateManager already running");
+            log.warn("UIUpdateManager already running");
             return;
         }
         
@@ -62,7 +64,7 @@ export class UIUpdateManager {
         this.lastUpdateTime = performance.now();
         this.rafId = requestAnimationFrame(this.rafUpdate);
         
-        console.log("🎨 UIUpdateManager started");
+        log.debug("🎨 UIUpdateManager started");
     }
     
     /**
@@ -77,7 +79,7 @@ export class UIUpdateManager {
             this.rafId = null;
         }
         
-        console.log("🎨 UIUpdateManager stopped");
+        log.debug("🎨 UIUpdateManager stopped");
     }
     
     /**
@@ -112,13 +114,13 @@ export class UIUpdateManager {
             this.avgUpdateTime = (this.avgUpdateTime * (this.updateCount - 1) + updateTime) / this.updateCount;
             this.maxUpdateTime = Math.max(this.maxUpdateTime, updateTime);
             
-            // Warn if update is taking too long
+            // Note when an update is taking too long
             if (updateTime > 16) { // More than 1 frame at 60fps
-                console.warn(`UIUpdateManager slow update: ${updateTime.toFixed(2)}ms`);
+                log.debug(`UIUpdateManager slow update: ${updateTime.toFixed(2)}ms`);
             }
             
         } catch (error) {
-            console.error("Error in UIUpdateManager update:", error);
+            log.error("Error in UIUpdateManager update:", error);
         }
     }
     
@@ -309,7 +311,7 @@ export class UIUpdateManager {
             if (element) {
                 this.domElements.set(elementId, element);
             } else {
-                console.warn(`Element with id '${elementId}' not found`);
+                log.warn(`Element with id '${elementId}' not found`);
                 return null;
             }
         }
@@ -361,7 +363,7 @@ export class UIUpdateManager {
     setUpdateRate(hz) {
         this.updateHz = hz;
         this.updateInterval = 1000 / hz;
-        console.log(`🎨 UIUpdateManager rate changed to ${hz}Hz`);
+        log.debug(`🎨 UIUpdateManager rate changed to ${hz}Hz`);
     }
     
     /**
@@ -372,6 +374,6 @@ export class UIUpdateManager {
         if (!enabled) {
             this.lastKnownState.clear();
         }
-        console.log(`🎨 Virtual DOM ${enabled ? "enabled" : "disabled"}`);
+        log.debug(`🎨 Virtual DOM ${enabled ? "enabled" : "disabled"}`);
     }
 }

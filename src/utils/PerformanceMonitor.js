@@ -1,3 +1,5 @@
+import { log } from "./logger.js";
+
 export class PerformanceMonitor {
     constructor() {
         this.fps = 0;
@@ -71,6 +73,6 @@ export class PerformanceMonitor {
         this.memoryUsage = 0;
         this.frameTimes.fill(16.67);
         this.frameTimeIndex = 0;
-        console.log("📊 PerformanceMonitor stopped and reset");
+        log.debug("📊 PerformanceMonitor stopped and reset");
     }
 }

@@ -1,3 +1,5 @@
+import { log } from "../utils/logger.js";
+
 export class GameLoop {
     constructor(updateCallback, renderCallback, targetFPS = 60) {
         this.updateCallback = updateCallback;
@@ -30,7 +32,7 @@ export class GameLoop {
     
     start() {
         if (this.isRunning) {
-            console.warn("Game loop is already running");
+            log.warn("Game loop is already running");
             return;
         }
         
@@ -39,13 +41,13 @@ export class GameLoop {
         this.lastFPSUpdate = this.lastTime;
         this.accumulator = 0;
         
-        console.log(`Starting game loop with target ${this.targetFPS} FPS`);
+        log.debug(`Starting game loop with target ${this.targetFPS} FPS`);
         this.rafId = requestAnimationFrame(this.loop);
     }
     
     stop() {
         if (!this.isRunning) {
-            console.warn("Game loop is not running");
+            log.warn("Game loop is not running");
             return;
         }
         
@@ -55,7 +57,7 @@ export class GameLoop {
             this.rafId = null;
         }
         
-        console.log("Game loop stopped");
+        log.debug("Game loop stopped");
     }
     
     loop(timestamp) {
@@ -79,8 +81,8 @@ export class GameLoop {
                     // Call update with fixed delta time
                     this.updateCallback(this.fixedDeltaTime / 1000); // Convert to seconds
                 } catch (updateError) {
-                    console.error("Error in update callback:", updateError);
-                    console.error("Stack trace:", updateError.stack);
+                    log.error("Error in update callback:", updateError);
+                    log.error("Stack trace:", updateError.stack);
                     this.stop();
                     return;
                 }
@@ -89,9 +91,9 @@ export class GameLoop {
                 updateSteps++;
             }
             
-            // Warn if we're falling behind
+            // Note when we're falling behind (debug only: a slow machine hits this every frame)
             if (updateSteps >= this.maxUpdateSteps) {
-                console.warn(`Game loop is falling behind! ${updateSteps} updates in one frame`);
+                log.debug(`Game loop is falling behind! ${updateSteps} updates in one frame`);
                 // Reset accumulator to prevent spiral of death
                 this.accumulator = 0;
             }
@@ -103,8 +105,8 @@ export class GameLoop {
                 // Render with interpolation
                 this.renderCallback(interpolation);
             } catch (renderError) {
-                console.error("Error in render callback:", renderError);
-                console.error("Stack trace:", renderError.stack);
+                log.error("Error in render callback:", renderError);
+                log.error("Stack trace:", renderError.stack);
                 this.stop();
                 return;
             }
@@ -116,8 +118,8 @@ export class GameLoop {
             this.rafId = requestAnimationFrame(this.loop);
             
         } catch (loopError) {
-            console.error("Critical error in game loop:", loopError);
-            console.error("Stack trace:", loopError.stack);
+            log.error("Critical error in game loop:", loopError);
+            log.error("Stack trace:", loopError.stack);
             this.stop();
             
             // Prevent endless error loops
@@ -156,21 +158,21 @@ export class GameLoop {
     setTargetFPS(fps) {
         this.targetFPS = fps;
         this.fixedDeltaTime = 1000 / fps;
-        console.log(`Target FPS changed to ${fps}`);
+        log.debug(`Target FPS changed to ${fps}`);
     }
     
     // Pause/resume functionality
     pause() {
         if (this.isRunning) {
             this.stop();
-            console.log("Game loop paused");
+            log.debug("Game loop paused");
         }
     }
     
     resume() {
         if (!this.isRunning) {
             this.start();
-            console.log("Game loop resumed");
+            log.debug("Game loop resumed");
         }
     }
     

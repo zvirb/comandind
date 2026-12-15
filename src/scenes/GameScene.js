@@ -12,6 +12,7 @@ import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { SCENES } from "../core/SceneManager.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { keyScroll, edgeScrollVelocity, END_MATCH_KEY } from "./gameInput.js";
+import { log } from "../utils/logger.js";
 
 /**
  * The match itself. enter() builds the ECS world, its systems and the game
@@ -20,6 +21,7 @@ import { keyScroll, edgeScrollVelocity, END_MATCH_KEY } from "./gameInput.js";
  * Long-lived services (application, camera, input handler, game data,
  * texture atlases, performance monitor, UI update manager) are created once
  * at boot and passed in as `services`; the scene only borrows them.
+ * `services.debug` (?debug=1) turns on the performance HUD and debug keys.
  */
 export class GameScene {
     constructor(manager, services) {
@@ -68,7 +70,7 @@ export class GameScene {
         if (isSpriteTest()) spawnSpriteTest(this.entityFactory);
 
         this.bindInput();
-        this.setPerformanceMonitorVisible(true);
+        this.setPerformanceMonitorVisible(this.services.debug);
     }
 
     bindInput() {
@@ -90,8 +92,8 @@ export class GameScene {
                 camera.velocity[scroll.axis] = scroll.value;
                 return;
             }
-            if (event.key === "p" || event.key === "P") {
-                // Toggle pathfinding debug visualisation
+            if (this.services.debug && (event.key === "p" || event.key === "P")) {
+                // Toggle pathfinding debug visualisation (?debug=1 only)
                 this.pathfindingSystem.toggleDebugMode(this.services.application.stage);
             } else if (event.key === END_MATCH_KEY) {
                 this.endMatch("ended");
@@ -120,7 +122,7 @@ export class GameScene {
         this.ending = true;
         const durationMs = Date.now() - this.startedAt;
         this.manager.change(SCENES.RESULTS, { outcome, durationMs }).catch((error) => {
-            console.error("Failed to show results:", error);
+            log.error("Failed to show results:", error);
         });
     }
 
@@ -128,8 +130,10 @@ export class GameScene {
         const { camera, performanceMonitor } = this.services;
         camera.update(deltaTime);
         this.world.update(deltaTime);
-        if (performanceMonitor) performanceMonitor.update();
-        this.updatePerformanceUI();
+        if (this.services.debug) {
+            if (performanceMonitor) performanceMonitor.update();
+            this.updatePerformanceUI();
+        }
     }
 
     render(interpolation) {

@@ -1,3 +1,5 @@
+import { log } from "../utils/logger.js";
+
 /**
  * Entity - Unique identifier for game objects
  * Entities are lightweight containers that hold components
@@ -23,7 +25,7 @@ export class Entity {
      */
     addComponent(component) {
         if (this.destroyed) {
-            console.warn(`Attempting to add component to destroyed entity ${this.id}`);
+            log.warn(`Attempting to add component to destroyed entity ${this.id}`);
             return this;
         }
         
@@ -31,7 +33,7 @@ export class Entity {
         
         // Check for duplicate components
         if (this.components.has(componentName)) {
-            console.warn(`Duplicate component ${componentName} detected on entity ${this.id}. Replacing existing component.`);
+            log.warn(`Duplicate component ${componentName} detected on entity ${this.id}. Replacing existing component.`);
             const existingComponent = this.components.get(componentName);
             if (existingComponent && existingComponent.destroy) {
                 existingComponent.destroy();
@@ -79,7 +81,7 @@ export class Entity {
      */
     removeComponent(ComponentType) {
         if (this.destroyed) {
-            console.warn(`Attempting to remove component from destroyed entity ${this.id}`);
+            log.warn(`Attempting to remove component from destroyed entity ${this.id}`);
             return this;
         }
         
@@ -139,7 +141,7 @@ export class Entity {
      */
     destroy() {
         if (this.destroyed) {
-            console.warn(`Entity ${this.id} already destroyed`);
+            log.warn(`Entity ${this.id} already destroyed`);
             return;
         }
         
@@ -154,7 +156,7 @@ export class Entity {
                 try {
                     component.destroy();
                 } catch (error) {
-                    console.error(`Error destroying component ${component.constructor.name} on entity ${this.id}:`, error);
+                    log.error(`Error destroying component ${component.constructor.name} on entity ${this.id}:`, error);
                 }
             }
             // Remove entity reference

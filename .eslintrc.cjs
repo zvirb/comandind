@@ -42,8 +42,40 @@ module.exports = {
         // code that is not wired in yet; dead-code jobs clear them (F06).
         "@typescript-eslint/no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
         // `while (true)` read/trace loops are intentional; constant `if` still errors.
-        "no-constant-condition": ["error", { "checkLoops": false }]
+        "no-constant-condition": ["error", { "checkLoops": false }],
+        // Use `log` from src/utils/logger.js so normal sessions stay quiet (F10).
+        "no-console": ["error", { "allow": ["warn", "error"] }]
     },
+    "overrides": [
+        {
+            // Not loaded by the game yet, or command-line scripts. Take a path off
+            // this list when its job wires it in, and switch it to `log`.
+            "files": [
+                "src/ai/**",
+                "src/mapgen/**",
+                "src/monitoring/**",
+                "src/core/InputBatcher.js",
+                "src/ecs/BackendSystemIntegrator.js",
+                "src/ecs/HarvesterAISystem.js",
+                "src/ecs/OptimizedSelectionSystem.js",
+                "src/rendering/BrowserCompatibilityChecker.js",
+                "src/rendering/SpriteBatcher.js",
+                "src/rendering/TextureUnitManager.js",
+                "src/ui/BuildingPlacementUI.js",
+                "src/ui/ResourceEconomyUI.js",
+                "src/ui/SelectionRenderer.js",
+                "src/ui/UIManager.js",
+                "src/ui/VisualFeedbackSystem.js",
+                "src/utils/GPUMemoryMonitor.js",
+                "src/utils/MemoryLeak*.js",
+                "src/utils/Performance{Benchmark,Validator}.js",
+                "src/utils/PathfindingPerformanceTest.js",
+                "src/utils/UIEventDelegator.js",
+                "src/utils/WebGLDiagnostics.js"
+            ],
+            "rules": { "no-console": "off" }
+        }
+    ],
     "ignorePatterns": ["dist/", "node_modules/", "vite.config.js", "vite.config.prod.js", "mcp_servers/",
         // Unused example with literal \n characters pasted into the source; not imported anywhere.
         "src/mapgen/enhanced-example.js"]

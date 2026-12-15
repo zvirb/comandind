@@ -1,6 +1,7 @@
 import { MainMenu } from "../ui/MainMenu.js";
 import { MenuScreen } from "../ui/MenuScreen.js";
 import { SCENES } from "../core/SceneManager.js";
+import { log } from "../utils/logger.js";
 
 /**
  * Scenes that are a single placeholder screen. Each builds its screen in
@@ -17,7 +18,7 @@ class ScreenScene {
 
     go(name, params) {
         this.manager.change(name, params).catch((error) => {
-            console.error(`Scene change to ${name} failed:`, error);
+            log.error(`Scene change to ${name} failed:`, error);
         });
     }
 

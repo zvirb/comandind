@@ -1,3 +1,4 @@
+import { log } from "../utils/logger.js";
 import * as PIXI from "pixi.js";
 import { 
     TransformComponent, 
@@ -40,7 +41,7 @@ export class System {
         if (this.destroyed) return;
         
         if (!entity || !entity.isValid()) {
-            console.warn(`Attempting to add invalid entity to system ${this.constructor.name}`);
+            log.warn(`Attempting to add invalid entity to system ${this.constructor.name}`);
             return;
         }
         
@@ -244,7 +245,7 @@ export class RenderingSystem extends System {
                     });
                 }
             } catch (error) {
-                console.error(`Error cleaning up sprite for entity ${entity.id}:`, error);
+                log.error(`Error cleaning up sprite for entity ${entity.id}:`, error);
             }
             
             spriteComp.sprite = null;
@@ -281,7 +282,7 @@ export class RenderingSystem extends System {
                     spriteComp.sprite.tint = spriteComp.tint;
                     spriteComp.sprite.visible = true;
                 } catch (error) {
-                    console.error(`Error rendering entity ${entity.id}:`, error);
+                    log.error(`Error rendering entity ${entity.id}:`, error);
                     // Remove broken sprite to prevent further errors
                     if (spriteComp.sprite) {
                         this.onEntityRemoved(entity);
@@ -431,11 +432,11 @@ export class CombatSystem extends System {
         attackerCombat.attack();
         const damage = targetHealth.takeDamage(attackerCombat.damage, attackerCombat.damageType);
         
-        console.log(`Entity ${attacker.id} attacked Entity ${target.id} for ${damage} damage`);
+        log.debug(`Entity ${attacker.id} attacked Entity ${target.id} for ${damage} damage`);
         
         // Check if target died
         if (targetHealth.isDead) {
-            console.log(`Entity ${target.id} was destroyed`);
+            log.debug(`Entity ${target.id} was destroyed`);
             // Target will be cleaned up by the World
         }
     }

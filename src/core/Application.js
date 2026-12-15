@@ -2,6 +2,7 @@
 import "@pixi/unsafe-eval";
 import * as PIXI from "pixi.js";
 import { WebGLContextManager } from "../rendering/WebGLContextManager.js";
+import { log } from "../utils/logger.js";
 
 export class Application {
     constructor(options = {}) {
@@ -46,12 +47,12 @@ export class Application {
         // Check WebGL support with detailed analysis
         const webglResult = this.checkWebGLSupport();
         if (!webglResult.supported) {
-            console.warn("⚠️ WebGL not supported, attempting Canvas fallback");
+            log.warn("⚠️ WebGL not supported, attempting Canvas fallback");
             return this.initializeCanvasFallback(webglResult.reason);
         }
         
         this.webglVersion = webglResult.version;
-        console.log(`🎮 Initializing with WebGL${this.webglVersion}`);
+        log.debug(`🎮 Initializing with WebGL${this.webglVersion}`);
         
         try {
             // Create PixiJS application with enhanced error handling
@@ -66,7 +67,7 @@ export class Application {
             }
             
         } catch (error) {
-            console.error("❌ Failed to create WebGL application:", error);
+            log.error("❌ Failed to create WebGL application:", error);
             return this.initializeCanvasFallback(error.message);
         }
         
@@ -244,7 +245,7 @@ export class Application {
                 
             } catch (error) {
                 attempts++;
-                console.warn(`⚠️ PIXI Application creation attempt ${attempts}/${maxAttempts} failed:`, error.message);
+                log.warn(`⚠️ PIXI Application creation attempt ${attempts}/${maxAttempts} failed:`, error.message);
                 
                 if (attempts < maxAttempts) {
                     // Try with reduced settings on retry
@@ -266,7 +267,7 @@ export class Application {
      * Initialize Canvas fallback when WebGL fails
      */
     async initializeCanvasFallback(reason) {
-        console.log(`🎨 Initializing Canvas fallback (Reason: ${reason})`);
+        log.debug(`🎨 Initializing Canvas fallback (Reason: ${reason})`);
         this.fallbackMode = true;
         
         try {
@@ -277,10 +278,10 @@ export class Application {
                 forceCanvas: true // Force Canvas renderer
             });
             
-            console.warn("⚠️ Running in Canvas mode - performance may be reduced");
+            log.warn("⚠️ Running in Canvas mode - performance may be reduced");
             
         } catch (error) {
-            console.error("💀 Canvas fallback also failed:", error);
+            log.error("💀 Canvas fallback also failed:", error);
             throw new Error(`Both WebGL and Canvas initialization failed. WebGL: ${reason}, Canvas: ${error.message}`);
         }
         
@@ -318,7 +319,7 @@ export class Application {
         // Check for uniform buffer objects
         this.webgl2Features.uniformBuffers = gl instanceof WebGL2RenderingContext;
         
-        console.log("🔧 WebGL2 Features:", this.webgl2Features);
+        log.debug("🔧 WebGL2 Features:", this.webgl2Features);
     }
     
     /**
@@ -357,15 +358,15 @@ export class Application {
     completeInitialization() {
         // CRITICAL FIX: Verify canvas element exists
         if (!this.view) {
-            console.error("PIXI Application view/canvas is null!");
-            console.error("App object:", this.app);
-            console.error("Available properties:", Object.keys(this.app));
+            log.error("PIXI Application view/canvas is null!");
+            log.error("App object:", this.app);
+            log.error("Available properties:", Object.keys(this.app));
             throw new Error("PIXI Application failed to create canvas element");
         }
         
-        console.log("✅ PIXI Application created successfully");
-        console.log("Canvas element:", this.view);
-        console.log("Canvas dimensions:", this.view.width, "x", this.view.height);
+        log.debug("✅ PIXI Application created successfully");
+        log.debug("Canvas element:", this.view);
+        log.debug("Canvas dimensions:", this.view.width, "x", this.view.height);
         
         // Configure renderer for optimal performance
         this.configureRenderer();
@@ -376,13 +377,13 @@ export class Application {
         // Add canvas to DOM
         const container = document.getElementById("game-container");
         if (container) {
-            console.log("Adding canvas to game-container");
+            log.debug("Adding canvas to game-container");
             container.appendChild(this.view);
-            console.log("✅ Canvas successfully added to DOM");
+            log.debug("✅ Canvas successfully added to DOM");
         } else {
-            console.warn("game-container not found, adding to document.body");
+            log.warn("game-container not found, adding to document.body");
             document.body.appendChild(this.view);
-            console.log("✅ Canvas added to document.body");
+            log.debug("✅ Canvas added to document.body");
         }
         
         // Verify canvas is in DOM and visible
@@ -391,7 +392,7 @@ export class Application {
         }
         
         // Log canvas styling for debugging
-        console.log("Canvas computed style:", {
+        log.debug("Canvas computed style:", {
             display: window.getComputedStyle(this.view).display,
             visibility: window.getComputedStyle(this.view).visibility,
             width: window.getComputedStyle(this.view).width,
@@ -447,11 +448,11 @@ export class Application {
                 const maxVertexAttribs = gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
                 const maxVaryingVectors = gl.getParameter(gl.MAX_VARYING_VECTORS);
                 
-                console.log("📊 WebGL Capabilities:");
-                console.log(`   Max texture units: ${maxTextures}`);
-                console.log(`   Max texture size: ${maxTextureSize}px`);
-                console.log(`   Max vertex attributes: ${maxVertexAttribs}`);
-                console.log(`   Max varying vectors: ${maxVaryingVectors}`);
+                log.debug("📊 WebGL Capabilities:");
+                log.debug(`   Max texture units: ${maxTextures}`);
+                log.debug(`   Max texture size: ${maxTextureSize}px`);
+                log.debug(`   Max vertex attributes: ${maxVertexAttribs}`);
+                log.debug(`   Max varying vectors: ${maxVaryingVectors}`);
                 
                 // Check for useful extensions
                 const extensions = [
@@ -461,10 +462,10 @@ export class Application {
                     "WEBGL_compressed_texture_s3tc"
                 ];
                 
-                console.log("   Available extensions:");
+                log.debug("   Available extensions:");
                 extensions.forEach(ext => {
                     const supported = gl.getExtension(ext) !== null;
-                    console.log(`     ${ext}: ${supported ? "✅" : "❌"}`);
+                    log.debug(`     ${ext}: ${supported ? "✅" : "❌"}`);
                 });
                 
                 // Configure WebGL state for optimal performance
@@ -472,18 +473,18 @@ export class Application {
                 
                 // Warn about potential issues
                 if (maxTextures < 8) {
-                    console.warn("⚠️ Low texture unit count - may impact batching performance");
+                    log.warn("⚠️ Low texture unit count - may impact batching performance");
                 }
                 
                 if (maxTextureSize < 2048) {
-                    console.warn("⚠️ Small max texture size - may impact atlas efficiency");
+                    log.warn("⚠️ Small max texture size - may impact atlas efficiency");
                 }
                 
             } catch (error) {
-                console.error("❌ Error querying WebGL capabilities:", error);
+                log.error("❌ Error querying WebGL capabilities:", error);
             }
         } else if (this.fallbackMode) {
-            console.log("🎨 Canvas renderer configured with reduced settings");
+            log.debug("🎨 Canvas renderer configured with reduced settings");
         }
     }
     
@@ -574,7 +575,7 @@ export class Application {
             });
         }
         
-        console.log("🗑️ Application destroyed");
+        log.debug("🗑️ Application destroyed");
     }
     
     // Helper method to add sprites to appropriate layer
@@ -582,7 +583,7 @@ export class Application {
         if (this.layers[layerName]) {
             this.layers[layerName].addChild(displayObject);
         } else {
-            console.warn(`Layer '${layerName}' does not exist`);
+            log.warn(`Layer '${layerName}' does not exist`);
             this.stage.addChild(displayObject);
         }
     }

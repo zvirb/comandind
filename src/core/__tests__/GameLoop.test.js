@@ -164,12 +164,12 @@ describe("GameLoop", () => {
             expect(loop.accumulator).toBeCloseTo(0, 2);
         });
 
-        test("a long stall is capped: at most maxUpdateSteps updates, accumulator reset", () => {
+        test("a long stall is capped: at most maxUpdateSteps updates, accumulator reset, no console noise", () => {
             const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
             loop.loop(1000 + 10000);
             expect(update).toHaveBeenCalledTimes(loop.maxUpdateSteps);
             expect(loop.accumulator).toBe(0);
-            expect(warn).toHaveBeenCalled();
+            expect(warn).not.toHaveBeenCalled();
         });
 
         test("does nothing once stopped", () => {

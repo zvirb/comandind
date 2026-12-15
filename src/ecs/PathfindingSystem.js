@@ -4,6 +4,7 @@ import { MovementComponent, TransformComponent, SelectableComponent, UnitCompone
 import { NavigationGrid } from "../pathfinding/NavigationGrid.js";
 import { AStar } from "../pathfinding/AStar.js";
 import { extendPathfindingSystem } from "./PathfindingSystemExtensions.js";
+import { log } from "../utils/logger.js";
 
 /**
  * Pathfinding System - Manages pathfinding and movement for all entities
@@ -672,7 +673,7 @@ export class PathfindingSystem extends System {
                 // No path found
                 movement.stop();
                 if (this.debugMode) {
-                    console.warn(`No path found for entity ${entity.id}`);
+                    log.debug(`No path found for entity ${entity.id}`);
                 }
             }
         } finally {

@@ -1,3 +1,5 @@
+import { log } from "../utils/logger.js";
+
 /**
  * A* Pathfinding Algorithm
  * Finds optimal paths through the navigation grid
@@ -32,7 +34,7 @@ export class AStar {
         
         // Quick validation
         if (!this.grid.isWalkable(start.x, start.y)) {
-            console.warn("Start position is not walkable");
+            log.debug("Start position is not walkable");
             return [];
         }
         
@@ -40,7 +42,7 @@ export class AStar {
             // Find nearest walkable cell to goal
             const nearestGoal = this.findNearestWalkable(goal.x, goal.y);
             if (!nearestGoal) {
-                console.warn("No walkable path to goal");
+                log.debug("No walkable path to goal");
                 return [];
             }
             goal.x = nearestGoal.x;
