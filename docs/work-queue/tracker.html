@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RTS Work Queue</title>
+<meta name="claude:search" content="Work queue for building a browser RTS game. Lists every job in build order with its status, notes and a prompt to copy, and multiple-choice decisions to answer. A task tracker with counts, filters and search.">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a production queue Markus runs agents from and answers decisions in
@@ -52,6 +53,7 @@ input[type=search]{flex:1 1 200px}
 .tag.ok{border-color:var(--s4);color:var(--s4)}
 button.copy{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--cobt);background:transparent;color:var(--cobt);cursor:pointer;white-space:nowrap}
 button.copy.done{background:var(--s4);border-color:var(--s4);color:#fff}
+[hidden]{display:none!important}
 .st{display:flex;align-items:center;gap:8px}
 .dot{width:12px;height:12px;border-radius:50%;flex:none}
 .opts{display:grid;gap:6px;padding:0 12px 12px 88px}
@@ -108,10 +110,10 @@ let tasks=[],byId={},rules="",state={},view="all",group="",query="",limit=PAGE,d
 function say(t){const m=$("msg");m.textContent=t;m.style.display=t?"block":"none"}
 const st=id=>state[id]||{};
 const isDone=id=>{const t=byId[id];if(!t)return true;return t.kind==="question"?st(id).answer!=null:st(id).status==="Merged"};
-const ready=t=>t.kind==="job"&&!isDone(t.id)&&(st(t.id).status||"Prompt ready")==="Prompt ready"&&t.dependsOn.every(isDone);
+const ready=t=>t.kind==="job"&&!t.notNeeded&&!isDone(t.id)&&(st(t.id).status||"Prompt ready")==="Prompt ready"&&t.dependsOn.every(isDone);
 
 function counts(){
-  const qs=tasks.filter(t=>t.kind==="question"),js=tasks.filter(t=>t.kind==="job");
+  const qs=tasks.filter(t=>t.kind==="question"),js=tasks.filter(t=>t.kind==="job"&&!t.notNeeded);
   const qa=qs.filter(t=>isDone(t.id)).length;
   const per=STATUSES.map(s=>js.filter(t=>(st(t.id).status||"Prompt ready")===s).length);
   $("counts").innerHTML=`<div><b>${qa}/${qs.length}</b><span>Questions answered</span></div><div><b>${js.filter(ready).length}</b><span>Ready to start</span></div>`+
@@ -122,7 +124,7 @@ function counts(){
 
 function rowHtml(t){
   const s=st(t.id),dep=t.dependsOn.filter(d=>!isDone(d));
-  const depTag=dep.length?`<span class="tag d">Waits on ${esc(dep.slice(0,4).join(", "))}${dep.length>4?" +"+(dep.length-4):""}</span>`:(t.kind==="job"&&!isDone(t.id)?'<span class="tag ok">Ready</span>':"");
+  const depTag=t.notNeeded?`<span class="tag">Not needed. ${esc(t.notNeeded)}</span>`:dep.length?`<span class="tag d">Waits on ${esc(dep.slice(0,4).join(", "))}${dep.length>4?" +"+(dep.length-4):""}</span>`:(t.kind==="job"&&!isDone(t.id)?'<span class="tag ok">Ready</span>':"");
   if(t.kind==="question"){
     const a=s.answer;
     return `<div class="row qrow${a!=null?" done":""}" data-id="${esc(t.id)}">
@@ -135,8 +137,8 @@ ${a!=null&&canWrite?`<button class="chip" data-clear="${esc(t.id)}" style="justi
 <div class="top"><div class="id">${esc(t.id)}</div>
 <div><div class="ttl">${esc(t.order)}. ${esc(t.title)}</div>
 <div class="tags"><span class="tag">${esc(t.group)}</span><span class="tag">Size ${esc(t.size)}</span>${depTag}</div></div>
-<div class="act"><button class="copy" data-copy="${esc(t.id)}">Copy prompt</button></div>
-<div class="act st"><i class="dot" style="background:var(${COLORS[si]})"></i><select aria-label="Status of ${esc(t.id)}" data-st="${esc(t.id)}" ${canWrite?"":"disabled"}>${STATUSES.map(x=>`<option${x===STATUSES[si]?" selected":""}>${esc(x)}</option>`).join("")}</select></div>
+<div class="act">${t.notNeeded?"":`<button class="copy" data-copy="${esc(t.id)}">Copy prompt</button>`}</div>
+<div class="act st"${t.notNeeded?" hidden":""}><i class="dot" style="background:var(${COLORS[si]})"></i><select aria-label="Status of ${esc(t.id)}" data-st="${esc(t.id)}" ${canWrite?"":"disabled"}>${STATUSES.map(x=>`<option${x===STATUSES[si]?" selected":""}>${esc(x)}</option>`).join("")}</select></div>
 </div>
 <details data-open="${esc(t.id)}"${openIds.has(t.id)?" open":""}><summary>Details and prompt</summary><div class="body">
 <div class="kv"><b>Area:</b> ${esc(t.area)}</div>
