@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "dev": "vite --host",
     "test": "jest",
-    "lint": "eslint src/**/*.js",
+    "lint": "eslint src --ext .js",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [

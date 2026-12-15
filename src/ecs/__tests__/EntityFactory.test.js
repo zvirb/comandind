@@ -1,7 +1,8 @@
 import * as PIXI from "pixi.js";
 import { World } from "../World.js";
 import { EntityFactory } from "../EntityFactory.js";
-import { SpriteComponent, UnitComponent, BuildingComponent, CombatComponent } from "../Component.js";
+import { SpriteComponent, UnitComponent, BuildingComponent, CombatComponent, AIComponent } from "../Component.js";
+import { System } from "../System.js";
 
 function stubGameData() {
     const units = { "main-tank": { id: "main-tank", class: "vehicle", cost: 900, health: 450, speed: 18, damage: 30, range: 5 } };
@@ -66,8 +67,6 @@ describe("EntityFactory placeholders", () => {
 });
 
 describe("World.refreshEntity", () => {
-    const { System } = require("../System.js");
-    const { AIComponent } = require("../Component.js");
 
     class SpriteWatcher extends System {
         constructor(world) { super(world); this.requiredComponents = [SpriteComponent]; }
