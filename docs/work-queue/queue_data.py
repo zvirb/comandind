@@ -97,6 +97,11 @@ Q("Q49", "Roster size per faction?", ["About 12 units and 12 buildings", "About 
 Q("Q50", "Which agent runs the jobs?", ["Claude Code", "Jules", "Mix: Claude Code for code, Jules for batch jobs"], 0)
 Q("Q51", "Interface colour theme?", ["Dark military console", "Clean light HUD", "Faction-coloured: each faction skins the HUD"], 2, deps=["Q04", "Q05"])
 Q("Q52", "How many facing directions for units?", ["8", "16", "32"], 1, deps=["Q09", "Q10"])
+Q("Q53", "What identity should Faction C have?",
+  ["Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile",
+   "Air power: airships, gunships and paratroops; weak on the ground",
+   "Massed numbers: cheap infantry and light vehicles in waves", "Two factions at launch, add a third later"],
+  0, "Fits the dieselpunk setting and is clearly different from A and B.", deps=["Q03"])
 
 # ---------------------------------------------------------------- Foundation
 J("F01", "Fix the build and boot to an empty game scene", "Foundation", "index.html, src/index.js", "S",
@@ -151,6 +156,9 @@ J("F10", "Remove debug overlays and noisy logging from the default build", "Foun
 J("F11", "Developer cheat console", "Foundation", "src/dev", "S", ["F07"],
   goal="Backtick opens a console in debug builds: spawn unit, add credits, reveal map, instant build, set speed, win/lose.",
   gate="Each command has a test or a GIF in the PR.")
+J("F12", "Add Faction C to the game data", "Foundation", "public/assets/data", "S", ["F08", "F11"], decisions=["Q03", "Q53"],
+  goal="`factionC` exists as a placeholder everywhere `factionA` and `factionB` do: ids, factions.json, schemas, placeholder colour, the cheat console's faction argument.",
+  gate="Schema valid; tests cover three factions; `spawn main-tank 1 c` works in the cheat console.")
 
 # ---------------------------------------------------------------- Engine
 J("E01", "Fixed-tick deterministic simulation loop", "Engine", "src/core/GameLoop.js, src/ecs", "L", ["F07"],
@@ -367,7 +375,7 @@ J("R05", "Crash and error reporting (opt-in)", "Release", "src", "S", ["R01"], g
 DS = lambda id, title, size, deps, goal, do=(), decisions=(): J(id, title, "Design system", "docs/design-system, src/theme", size, deps, goal=goal, do=do, decisions=decisions,
                                                                gate="Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.")
 DS("DS01", "Mood board and visual pillars", "S", [], "One page: 3 visual pillars, 12-20 reference images (described, not copied), what the game must never look like.", decisions=["Q01", "Q09", "Q10"])
-DS("DS02", "Faction identity sheets", "S", ["DS01"], "Per faction: silhouette language, shape motifs, materials, colour, strengths and weaknesses, sample names.", decisions=["Q02", "Q04", "Q05", "Q06"])
+DS("DS02", "Faction identity sheets", "S", ["DS01"], "Per faction: silhouette language, shape motifs, materials, colour, strengths and weaknesses, sample names.", decisions=["Q02", "Q04", "Q05", "Q53", "Q06"])
 DS("DS03", "Colour tokens", "S", ["DS02"], "UI palette, faction primaries, 8 team colours, status colours (health, power, credits), all checked for colour-blind safety.", decisions=["Q51"])
 DS("DS04", "Typography", "S", ["DS01"], "Display and UI fonts (open licence), size scale, numerals for counters.")
 DS("DS05", "Spacing, borders, radius, elevation tokens", "S", ["DS03"], "Token set for panels and controls.")
@@ -420,23 +428,24 @@ BUILDINGS = [
     ("repair", "Repair bay"), ("tech", "Tech centre"), ("turret", "Ground defence turret"), ("aa-site", "Anti-air defence"),
     ("wall", "Wall segment and gate"), ("airfield", "Airfield"), ("superweapon", "Superweapon"),
 ]
-FACTIONS = [("A", "Faction A"), ("B", "Faction B")]
+FACTIONS = [("A", "Faction A"), ("B", "Faction B"), ("C", "Faction C")]
 GFX_IDS, STAT_IDS = [], []
 
 for fk, fname in FACTIONS:
+    fdeps = ["F12"] if fk == "C" else []
     for i, (uid, uname, cls) in enumerate(UNITS, 1):
         extra = ["Q12"] if uid == "air" else []
         gid, sid = f"G{fk}-U{i:02d}", f"S{fk}-U{i:02d}"
         GFX_IDS.append(gid); STAT_IDS.append(sid)
         J(gid, f"{fname} graphics: {uname}", f"Graphics: {fname} units", f"art/{fk.lower()}/units/{uid}", "M",
-          ["DS-OK", "F09"], decisions=extra,
+          ["DS-OK", "F09"] + fdeps, decisions=extra,
           goal=f"Original sprite art for {fname}'s {uname.lower()} ({cls}), graphics only, following DS13 and the {fname} identity sheet (DS02).",
           do=["Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).",
               "Team-colour mask layer; shadow; consistent scale vs other units.",
               "Production cameo icon per DS10.", f"Register frames under sprite id `{fk.lower()}-{uid}` via the F09 pipeline."],
           gate=f"`?debug=roster` shows it beside the other {fname} units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.")
         J(sid, f"{fname} stats and config: {uname}", f"Stats: {fname} units", "public/assets/data/units.json", "S",
-          ["DS20", "F08", "C02"], decisions=["Q49"] + extra,
+          ["DS20", "F08", "C02"] + fdeps, decisions=["Q49"] + extra,
           goal=f"Data entry for {fname}'s {uname.lower()}: no art.",
           do=["Cost, build time, prerequisites, tier.", "HP, armour class, speed, turn rate, sight, movement class.",
               "Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).",
@@ -447,13 +456,13 @@ for fk, fname in FACTIONS:
         gid, sid = f"G{fk}-B{i:02d}", f"S{fk}-B{i:02d}"
         GFX_IDS.append(gid); STAT_IDS.append(sid)
         J(gid, f"{fname} graphics: {bname}", f"Graphics: {fname} buildings", f"art/{fk.lower()}/buildings/{bid}", "M",
-          ["DS-OK", "F09"], decisions=extra,
+          ["DS-OK", "F09"] + fdeps, decisions=extra,
           goal=f"Original building art for {fname}'s {bname.lower()}, graphics only, per DS14 and DS02.",
           do=["Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.",
               "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Sprite id `{fk.lower()}-{bid}`."],
           gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
         J(sid, f"{fname} stats and config: {bname}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
-          ["DS20", "F08", "B01"], decisions=["Q49"] + extra,
+          ["DS20", "F08", "B01"] + fdeps, decisions=["Q49"] + extra,
           goal=f"Data entry for {fname}'s {bname.lower()}: no art.",
           do=["Cost, build time, prerequisites, tier, footprint.", "HP, armour, power use/output, sight.",
               "Production lists (what it builds), weapons for defences, special effects (radar, repair, superweapon charge).", "Tooltip text."],
@@ -485,3 +494,69 @@ for gid, title, goal, dec in GSH:
 
 J("ST-ALL", "Roster complete: all stats rows merged", "Stats milestone", "milestone", "-", STAT_IDS,
   goal="All unit and building stats rows done; triggers the balance report (QA03).", gate="All S* rows merged.")
+
+# ---------------------------------------------------------------- Markus's answers
+# Q01-Q52 copied from the tracker on 15 Dec 2026; Q53 answered in a Claude session the same day. Only Markus changes an answer. The text
+# must match one of the question's options; seed.py checks that.
+ANSWERS = {
+    "Q01": "Alternate-history dieselpunk (1950s tech gone wild)",
+    "Q02": "Fully asymmetric rosters and mechanics",
+    "Q03": "Three",
+    "Q04": "Heavy armour and fortification: slow, tough, expensive",
+    "Q05": "Speed and stealth: raiders, hit-and-run, cloaking",
+    "Q06": "Keep role names (e.g. Light Tank) and only name the factions",
+    "Q07": "Glowing crystal fields",
+    "Q08": "Both: some fields regrow, rich ones don't",
+    "Q09": "Three-quarter oblique (classic RTS)",
+    "Q10": "Pre-rendered low-poly 3D to sprites",
+    "Q11": "Classic right-hand sidebar with build tabs",
+    "Q12": "Full air layer with AA counters",
+    "Q13": "Later, after launch",
+    "Q14": "One per faction, toggle in skirmish setup",
+    "Q15": "Yes",
+    "Q16": "Yes: low power slows production and disables defences",
+    "Q17": "Four tiers",
+    "Q18": "Soft cap: upkeep reduces income",
+    "Q19": "One size per player count",
+    "Q20": "Generated plus a hand-made map editor",
+    "Q21": "Temperate, desert and winter",
+    "Q22": "Up to 8",
+    "Q23": "Teams plus in-game alliances",
+    "Q24": "Pick per match",
+    "Q25": "Easy / Normal / Hard / Brutal (cheats)",
+    "Q26": "Adjustable in setup, medium default",
+    "Q27": "Five ranks",
+    "Q28": "Offline base plus light live adaptation",
+    "Q29": "Badge plus a small 'learned' glow and per-unit stats tooltip",
+    "Q30": "Advice plus one-click 'do it' build orders",
+    "Q31": "Either, configurable",
+    "Q32": "Deterministic lockstep",
+    "Q33": "Self-hosted Node/Colyseus server",
+    "Q34": "Lobby codes only",
+    "Q35": "No, guest names",
+    "Q36": "Desktop browsers only",
+    "Q37": "Procedural / adaptive",
+    "Q38": "Text-to-speech generated lines",
+    "Q39": "Free and open source",
+    "Q40": "GitHub Pages",
+    "Q41": "Black shroud for unexplored plus grey fog for out of sight",
+    "Q42": "No, leave history as is",
+    "Q43": "Both",
+    "Q44": "English only",
+    "Q45": "Short interactive tutorial skirmish",
+    "Q46": "Both, plus a repair bay for vehicles",
+    "Q47": "Yes",
+    "Q48": "Yes",
+    "Q49": "About 16 and 14",
+    "Q50": "Claude Code",
+    "Q51": "Faction-coloured: each faction skins the HUD",
+    "Q52": "16",
+    "Q53": "Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile",
+}
+
+# Jobs his answers rule out. They stay listed but must not be picked up.
+NOT_NEEDED = {
+    "F03": "Q42: leave git history as is.",
+    "UI15": "Q44: English only.",
+    "UI16": "Q36: desktop browsers only.",
+}
