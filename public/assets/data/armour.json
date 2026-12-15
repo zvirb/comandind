@@ -1,0 +1,18 @@
+{
+  "_note": "Placeholder values only. Real stats arrive with the S* stats rows (docs/work-queue). Armour classes are referenced by units, buildings and weapon 'versus' tables.",
+  "infantry": {
+    "name": "Infantry"
+  },
+  "light": {
+    "name": "Light armour"
+  },
+  "heavy": {
+    "name": "Heavy armour"
+  },
+  "aircraft": {
+    "name": "Aircraft"
+  },
+  "structure": {
+    "name": "Structure"
+  }
+}

@@ -6,6 +6,7 @@
     "height": 3,
     "cost": 2500,
     "health": 1000,
+    "armour": "structure",
     "power": 0,
     "powerRequired": 0,
     "terrain": [
@@ -22,6 +23,7 @@
     "height": 2,
     "cost": 300,
     "health": 400,
+    "armour": "structure",
     "power": 100,
     "powerRequired": 0,
     "terrain": [
@@ -38,6 +40,7 @@
     "height": 3,
     "cost": 700,
     "health": 600,
+    "armour": "structure",
     "power": 200,
     "powerRequired": 0,
     "terrain": [
@@ -54,6 +57,7 @@
     "height": 3,
     "cost": 2000,
     "health": 900,
+    "armour": "structure",
     "power": 0,
     "powerRequired": 40,
     "terrain": [
@@ -70,6 +74,7 @@
     "height": 2,
     "cost": 300,
     "health": 500,
+    "armour": "structure",
     "power": 0,
     "powerRequired": 20,
     "terrain": [
@@ -86,6 +91,7 @@
     "height": 3,
     "cost": 2000,
     "health": 1000,
+    "armour": "structure",
     "power": 0,
     "powerRequired": 30,
     "terrain": [
@@ -102,6 +108,7 @@
     "height": 2,
     "cost": 1000,
     "health": 600,
+    "armour": "structure",
     "power": 0,
     "powerRequired": 40,
     "terrain": [
@@ -118,6 +125,7 @@
     "height": 3,
     "cost": 1200,
     "health": 800,
+    "armour": "structure",
     "power": 0,
     "powerRequired": 30,
     "terrain": [
@@ -134,6 +142,7 @@
     "height": 2,
     "cost": 1500,
     "health": 600,
+    "armour": "structure",
     "power": 0,
     "powerRequired": 100,
     "terrain": [
@@ -150,6 +159,8 @@
     "height": 1,
     "cost": 600,
     "health": 400,
+    "armour": "structure",
+    "weapon": "turret-gun",
     "power": 0,
     "powerRequired": 20,
     "terrain": [
@@ -158,9 +169,7 @@
     "factions": [
       "factionA",
       "factionB"
-    ],
-    "damage": 20,
-    "range": 6
+    ]
   },
   "aa-site": {
     "name": "Anti-air defence",
@@ -168,6 +177,8 @@
     "height": 1,
     "cost": 750,
     "health": 350,
+    "armour": "structure",
+    "weapon": "aa-missile",
     "power": 0,
     "powerRequired": 20,
     "terrain": [
@@ -176,9 +187,7 @@
     "factions": [
       "factionA",
       "factionB"
-    ],
-    "damage": 20,
-    "range": 6
+    ]
   },
   "wall": {
     "name": "Wall segment",
@@ -186,6 +195,7 @@
     "height": 1,
     "cost": 50,
     "health": 200,
+    "armour": "structure",
     "power": 0,
     "powerRequired": 0,
     "terrain": [
@@ -202,6 +212,7 @@
     "height": 2,
     "cost": 2000,
     "health": 800,
+    "armour": "structure",
     "power": 0,
     "powerRequired": 30,
     "terrain": [
@@ -218,6 +229,7 @@
     "height": 3,
     "cost": 5000,
     "health": 1200,
+    "armour": "structure",
     "power": 0,
     "powerRequired": 150,
     "terrain": [

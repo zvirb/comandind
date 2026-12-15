@@ -45,6 +45,27 @@ const findAvailablePort = async (startPort, maxAttempts = 20) => {
   return 0; // Let Vite auto-allocate
 };
 
+// Dev only: tell the game when a data file in public/assets/data changes so it
+// can re-validate and swap the data in place (see watchGameData in src/index.js)
+// instead of Vite reloading the whole page.
+const gameDataHotReload = () => {
+  const dataDir = path.resolve(__dirname, 'public/assets/data') + path.sep;
+  return {
+    name: 'game-data-hot-reload',
+    apply: 'serve',
+    handleHotUpdate({ file, server }) {
+      const normalized = path.resolve(file);
+      if (!normalized.startsWith(dataDir) || !normalized.endsWith('.json')) return;
+      server.ws.send({
+        type: 'custom',
+        event: 'game-data:changed',
+        data: { file: path.basename(normalized) }
+      });
+      return [];
+    }
+  };
+};
+
 export default defineConfig(async ({ command, mode }) => {
   const isProduction = mode === 'production';
   const isDevelopment = command === 'serve';
@@ -239,7 +260,7 @@ export default defineConfig(async ({ command, mode }) => {
   },
   
   // Plugin configuration
-  plugins: [],
+  plugins: [gameDataHotReload()],
   
   // CSS configuration
   css: {

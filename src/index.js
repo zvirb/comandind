@@ -82,6 +82,7 @@ class CommandAndIndependentThought {
             // Unit, building, faction and rules data (placeholder ids until DS02)
             this.gameData = new GameDataLoader();
             await this.gameData.loadGameData();
+            this.watchGameData();
             
             // Texture atlases: no art is registered until the graphics rows land (F09),
             // so entities draw as coloured placeholder shapes.
@@ -117,10 +118,25 @@ class CommandAndIndependentThought {
             
         } catch (error) {
             console.error("Failed to initialize Command and Independent Thought:", error);
-            document.getElementById("loading-text").textContent = 
-                "ERROR: Failed to initialize. Check console for details.";
-            document.getElementById("loading-text").style.color = "#f00";
+            showStartupError(error);
         }
+    }
+
+    /**
+     * Dev only: the Vite plugin in vite.config.js sends `game-data:changed`
+     * when a file in public/assets/data changes. Valid data is swapped in
+     * (new entities use it); invalid data is reported and the old data kept.
+     */
+    watchGameData() {
+        if (!import.meta.hot) return;
+        import.meta.hot.on("game-data:changed", async ({ file } = {}) => {
+            const result = await this.gameData.reload();
+            if (result.ok) {
+                console.log(`♻️ Game data reloaded (${file || "data"} changed)`);
+            } else {
+                console.error(`❌ Game data reload rejected, keeping the previous data:\n${result.error.message}`);
+            }
+        });
     }
 
     createSceneManager() {
@@ -342,12 +358,22 @@ async function initGame() {
         console.error("Stack trace:", error.stack);
         gameInitialized = false; // Allow retry
         
-        // Show error to user
-        const loadingText = document.getElementById("loading-text");
-        if (loadingText) {
-            loadingText.textContent = `ERROR: ${error.message}`;
-            loadingText.style.color = "#f00";
-        }
+        showStartupError(error);
+    }
+}
+
+/** Show a startup failure on the loading screen; data errors list every problem. */
+function showStartupError(error) {
+    const loadingText = document.getElementById("loading-text");
+    if (!loadingText) return;
+    loadingText.textContent = `ERROR: ${error && error.message ? error.message : "Failed to initialize. Check console for details."}`;
+    loadingText.style.color = "#f00";
+    if (error && error.name === "DataValidationError") {
+        loadingText.style.whiteSpace = "pre-wrap";
+        loadingText.style.fontSize = "14px";
+        loadingText.style.textAlign = "left";
+        loadingText.style.maxWidth = "90vw";
+        loadingText.style.fontFamily = "monospace";
     }
 }
 
