@@ -1,6 +1,7 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
 import { SelectableComponent, TransformComponent, SpriteComponent, HealthComponent, CommandComponent, MovementComponent } from "./Component.js";
+import { log } from "../utils/logger.js";
 
 /**
  * Selection System - Handles unit selection, box selection, and visual feedback
@@ -96,7 +97,7 @@ export class SelectionSystem extends System {
         this.inputHandler.on("mouseup", mouseupHandler);
         this.inputHandler.on("keydown", keydownHandler);
         
-        console.log("✅ SelectionSystem input handlers setup completed");
+        log.debug("✅ SelectionSystem input handlers setup completed");
     }
     
     /**
@@ -207,9 +208,9 @@ export class SelectionSystem extends System {
                 // Only prevent default if we actually have units to select
                 event.preventDefault();
                 this.selectAllUnits();
-                console.log("🎯 Selected all units with Ctrl+A");
+                log.debug("🎯 Selected all units with Ctrl+A");
             } else if (!isGameFocused) {
-                console.log("🔤 Allowing browser Ctrl+A for text selection");
+                log.debug("🔤 Allowing browser Ctrl+A for text selection");
                 // Let browser handle Ctrl+A for text selection
             }
         }
@@ -520,7 +521,7 @@ export class SelectionSystem extends System {
                 selectable.selectionGroup = groupNumber;
             }
         }
-        console.log(`Created control group ${groupNumber} with ${this.selectedEntities.size} units`);
+        log.debug(`Created control group ${groupNumber} with ${this.selectedEntities.size} units`);
     }
     
     /**
@@ -608,11 +609,11 @@ export class SelectionSystem extends System {
      */
     destroy() {
         if (this.isDestroyed) {
-            console.warn("SelectionSystem already destroyed");
+            log.warn("SelectionSystem already destroyed");
             return;
         }
         
-        console.log("🗑️ Destroying SelectionSystem...");
+        log.debug("🗑️ Destroying SelectionSystem...");
         
         this.isDestroyed = true;
         
@@ -622,7 +623,7 @@ export class SelectionSystem extends System {
                 try {
                     this.inputHandler.off(eventType, handler);
                 } catch (error) {
-                    console.warn(`Failed to remove ${eventType} handler:`, error);
+                    log.warn(`Failed to remove ${eventType} handler:`, error);
                 }
             }
         }
@@ -650,7 +651,7 @@ export class SelectionSystem extends System {
         this.selectionBoxGraphic = null;
         this.hoveredEntity = null;
         
-        console.log("✅ SelectionSystem destroyed successfully");
+        log.debug("✅ SelectionSystem destroyed successfully");
     }
     
     /**

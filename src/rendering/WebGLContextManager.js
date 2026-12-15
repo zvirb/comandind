@@ -6,6 +6,7 @@
  */
 
 import * as PIXI from "pixi.js";
+import { log } from "../utils/logger.js";
 
 export class WebGLContextManager {
     constructor(application) {
@@ -96,14 +97,14 @@ export class WebGLContextManager {
      * Initialize context management
      */
     init() {
-        console.log("🔧 Initializing WebGL Context Manager...");
+        log.debug("🔧 Initializing WebGL Context Manager...");
         
         // Set up context event listeners after application is ready
         if (this.app && this.app.view) {
             this.setupContextListeners();
             this.analyzeWebGLCapabilities();
         } else {
-            console.warn("⚠️ Application not ready, deferring context setup");
+            log.warn("⚠️ Application not ready, deferring context setup");
         }
     }
     
@@ -115,7 +116,7 @@ export class WebGLContextManager {
         this.gl = this.app.renderer.gl;
         
         if (!this.canvas || !this.gl) {
-            console.error("❌ Failed to get canvas or WebGL context");
+            log.error("❌ Failed to get canvas or WebGL context");
             return;
         }
         
@@ -129,7 +130,7 @@ export class WebGLContextManager {
         this.contextLostHandler = (event) => {
             if (this.isDestroyed) return;
             
-            console.error("🚨 WebGL Context Lost!");
+            log.error("🚨 WebGL Context Lost!");
             event.preventDefault(); // Prevent default browser behavior
             
             // Enhanced logging
@@ -141,14 +142,14 @@ export class WebGLContextManager {
                 memoryPressure: this.contextStats.textureMemoryUsed
             };
             
-            console.error("Context loss details:", contextInfo);
+            log.error("Context loss details:", contextInfo);
             this.handleContextLost(contextInfo);
         };
         
         this.contextRestoredHandler = (event) => {
             if (this.isDestroyed) return;
             
-            console.log("✅ WebGL Context Restored");
+            log.debug("✅ WebGL Context Restored");
             const restoreInfo = {
                 timestamp: Date.now(),
                 attempt: this.restoreAttempts,
@@ -168,7 +169,7 @@ export class WebGLContextManager {
         // Setup periodic health checks
         this.startHealthMonitoring();
         
-        console.log("✅ Enhanced WebGL context listeners established");
+        log.debug("✅ Enhanced WebGL context listeners established");
     }
     
     /**
@@ -176,7 +177,7 @@ export class WebGLContextManager {
      */
     analyzeWebGLCapabilities() {
         if (!this.gl) {
-            console.error("❌ No WebGL context available for analysis");
+            log.error("❌ No WebGL context available for analysis");
             return;
         }
         
@@ -195,13 +196,13 @@ export class WebGLContextManager {
         const renderer = gl.getParameter(gl.RENDERER);
         const vendor = gl.getParameter(gl.VENDOR);
         
-        console.log("📊 WebGL Capabilities Analysis:");
-        console.log(`   Version: ${version}`);
-        console.log(`   Renderer: ${renderer}`);
-        console.log(`   Vendor: ${vendor}`);
-        console.log(`   Max Texture Units: ${this.contextStats.maxTextureUnits}`);
-        console.log(`   Max Texture Size: ${this.contextStats.maxTextureSize}px`);
-        console.log(`   Drawing Buffer: ${this.contextStats.drawingBufferSize.width}x${this.contextStats.drawingBufferSize.height}`);
+        log.debug("📊 WebGL Capabilities Analysis:");
+        log.debug(`   Version: ${version}`);
+        log.debug(`   Renderer: ${renderer}`);
+        log.debug(`   Vendor: ${vendor}`);
+        log.debug(`   Max Texture Units: ${this.contextStats.maxTextureUnits}`);
+        log.debug(`   Max Texture Size: ${this.contextStats.maxTextureSize}px`);
+        log.debug(`   Drawing Buffer: ${this.contextStats.drawingBufferSize.width}x${this.contextStats.drawingBufferSize.height}`);
         
         // Check for useful extensions
         const extensions = [
@@ -214,10 +215,10 @@ export class WebGLContextManager {
             "WEBGL_lose_context" // For testing
         ];
         
-        console.log("   Extensions:");
+        log.debug("   Extensions:");
         extensions.forEach(ext => {
             const supported = gl.getExtension(ext) !== null;
-            console.log(`     ${ext}: ${supported ? "✅" : "❌"}`);
+            log.debug(`     ${ext}: ${supported ? "✅" : "❌"}`);
         });
         
         // Check memory info if available
@@ -225,8 +226,8 @@ export class WebGLContextManager {
         if (memoryInfo) {
             const unmaskedRenderer = gl.getParameter(memoryInfo.UNMASKED_RENDERER_WEBGL);
             const unmaskedVendor = gl.getParameter(memoryInfo.UNMASKED_VENDOR_WEBGL);
-            console.log(`   Unmasked Renderer: ${unmaskedRenderer}`);
-            console.log(`   Unmasked Vendor: ${unmaskedVendor}`);
+            log.debug(`   Unmasked Renderer: ${unmaskedRenderer}`);
+            log.debug(`   Unmasked Vendor: ${unmaskedVendor}`);
         }
     }
     
@@ -238,8 +239,8 @@ export class WebGLContextManager {
         this.contextLostTime = Date.now();
         this.restoreAttempts++;
         
-        console.log(`🚨 Context Loss Event #${this.restoreAttempts}`);
-        console.log("Loss details:", contextInfo);
+        log.debug(`🚨 Context Loss Event #${this.restoreAttempts}`);
+        log.debug("Loss details:", contextInfo);
         
         // Show user notification (if in browser environment)
         if (typeof document !== "undefined") {
@@ -279,8 +280,8 @@ export class WebGLContextManager {
      * Handle WebGL context restoration with validation
      */
     async handleContextRestored(restoreInfo = {}) {
-        console.log("✅ WebGL Context Restored Successfully");
-        console.log("Restore info:", restoreInfo);
+        log.debug("✅ WebGL Context Restored Successfully");
+        log.debug("Restore info:", restoreInfo);
         
         // Mark recovery as in progress
         this.recoveryState.isRecovering = true;
@@ -337,10 +338,10 @@ export class WebGLContextManager {
                 window.dispatchEvent(contextRestoredEvent);
             }
             
-            console.log("🎉 Enhanced context restoration complete");
+            log.debug("🎉 Enhanced context restoration complete");
             
         } catch (error) {
-            console.error("❌ Context restoration failed:", error);
+            log.error("❌ Context restoration failed:", error);
             
             // Clear recovery state
             this.recoveryState.isRecovering = false;
@@ -362,7 +363,7 @@ export class WebGLContextManager {
      */
     attemptContextRestore() {
         if (this.restoreAttempts > this.maxRestoreAttempts) {
-            console.error("💪 Max context restore attempts exceeded");
+            log.error("💪 Max context restore attempts exceeded");
             this.updateContextNotification("WebGL restore failed, switching to Canvas mode...", "warning");
             setTimeout(() => this.fallbackToCanvasRenderer(), 2000);
             return;
@@ -370,7 +371,7 @@ export class WebGLContextManager {
         
         const delay = this.retryDelays[this.restoreAttempts - 1] || this.retryDelays[this.retryDelays.length - 1];
         
-        console.log(`🔄 Attempting context restore (${this.restoreAttempts}/${this.maxRestoreAttempts}) in ${delay}ms`);
+        log.debug(`🔄 Attempting context restore (${this.restoreAttempts}/${this.maxRestoreAttempts}) in ${delay}ms`);
         
         // Update user notification
         this.updateContextNotification(
@@ -380,7 +381,7 @@ export class WebGLContextManager {
         
         // Setup timeout for this restoration attempt
         const restoreTimeout = setTimeout(() => {
-            console.warn(`⏰ Restore attempt ${this.restoreAttempts} timed out`);
+            log.warn(`⏰ Restore attempt ${this.restoreAttempts} timed out`);
             
             if (this.restoreAttempts < this.maxRestoreAttempts) {
                 this.restoreAttempts++;
@@ -396,9 +397,9 @@ export class WebGLContextManager {
             if (loseContextExt && loseContextExt.restoreContext) {
                 try {
                     loseContextExt.restoreContext();
-                    console.log(`🔄 Restore context called for attempt ${this.restoreAttempts}`);
+                    log.debug(`🔄 Restore context called for attempt ${this.restoreAttempts}`);
                 } catch (error) {
-                    console.error("Error calling restoreContext:", error);
+                    log.error("Error calling restoreContext:", error);
                     clearTimeout(restoreTimeout);
                     
                     if (this.restoreAttempts < this.maxRestoreAttempts) {
@@ -409,7 +410,7 @@ export class WebGLContextManager {
                     }
                 }
             } else {
-                console.error("WEBGL_lose_context extension not available");
+                log.error("WEBGL_lose_context extension not available");
                 clearTimeout(restoreTimeout);
                 this.fallbackToCanvasRenderer();
             }
@@ -480,7 +481,7 @@ export class WebGLContextManager {
             PIXI.BatchRenderer.defaultBatchSize = 4096;
         }
         
-        console.log("✅ WebGL state reinitialized");
+        log.debug("✅ WebGL state reinitialized");
     }
     
     /**
@@ -502,14 +503,14 @@ export class WebGLContextManager {
             });
         }
         
-        console.log("🗑️ Texture caches cleared");
+        log.debug("🗑️ Texture caches cleared");
     }
     
     /**
      * Reload critical textures after context restoration
      */
     async reloadTextures(progressCallback = null) {
-        console.log("🔄 Reloading textures...");
+        log.debug("🔄 Reloading textures...");
         
         // This would typically reload game-critical textures
         // In a real implementation, you'd maintain a list of essential textures
@@ -539,10 +540,10 @@ export class WebGLContextManager {
                 await new Promise(resolve => setTimeout(resolve, 10));
             }
             
-            console.log("✅ Critical textures reloaded");
+            log.debug("✅ Critical textures reloaded");
             
         } catch (error) {
-            console.error("❌ Failed to reload textures:", error);
+            log.error("❌ Failed to reload textures:", error);
             throw error;
         }
     }
@@ -584,7 +585,7 @@ export class WebGLContextManager {
             }
         }, 30000); // Check every 30 seconds
         
-        console.log("📊 Memory monitoring started");
+        log.debug("📊 Memory monitoring started");
     }
     
     /**
@@ -612,15 +613,15 @@ export class WebGLContextManager {
             
             // Check thresholds
             if (memoryMB > this.memoryThresholds.critical) {
-                console.warn(`🚨 Critical GPU memory usage: ${memoryMB.toFixed(2)}MB`);
+                log.warn(`🚨 Critical GPU memory usage: ${memoryMB.toFixed(2)}MB`);
                 this.handleMemoryPressure("critical");
             } else if (memoryMB > this.memoryThresholds.warning) {
-                console.warn(`⚠️ High GPU memory usage: ${memoryMB.toFixed(2)}MB`);
+                log.warn(`⚠️ High GPU memory usage: ${memoryMB.toFixed(2)}MB`);
                 this.handleMemoryPressure("warning");
             }
             
         } catch (error) {
-            console.error("Error checking memory pressure:", error);
+            log.error("Error checking memory pressure:", error);
         }
     }
     
@@ -628,7 +629,7 @@ export class WebGLContextManager {
      * Handle memory pressure
      */
     handleMemoryPressure(level) {
-        console.log(`🧹 Handling ${level} memory pressure`);
+        log.debug(`🧹 Handling ${level} memory pressure`);
         
         // Trigger texture garbage collection
         if (this.app && this.app.renderer && this.app.renderer.textureGC) {
@@ -671,14 +672,14 @@ export class WebGLContextManager {
             });
         }
         
-        console.log(`🗑️ Cleared ${cleared} unused textures`);
+        log.debug(`🗑️ Cleared ${cleared} unused textures`);
     }
     
     /**
      * Force aggressive texture cleanup
      */
     forceTextureCleanup() {
-        console.log("🧹 Performing aggressive texture cleanup");
+        log.debug("🧹 Performing aggressive texture cleanup");
         
         // Force garbage collection if available
         if (typeof window !== "undefined" && window.gc && typeof window.gc === "function") {
@@ -736,7 +737,7 @@ export class WebGLContextManager {
             const loseContextExt = this.gl.getExtension("WEBGL_lose_context");
             if (loseContextExt) {
                 loseContextExt.loseContext();
-                console.log("🧪 Context loss triggered for testing");
+                log.debug("🧪 Context loss triggered for testing");
             }
         }
     }
@@ -771,10 +772,10 @@ export class WebGLContextManager {
                 dstAlpha: gl.getParameter(gl.BLEND_DST_ALPHA)
             };
             
-            console.log("📸 WebGL context state captured");
+            log.debug("📸 WebGL context state captured");
             
         } catch (error) {
-            console.error("Error capturing context state:", error);
+            log.error("Error capturing context state:", error);
         }
     }
     
@@ -792,7 +793,7 @@ export class WebGLContextManager {
             this.extensions.supported.set(ext, supported);
             
             if (!supported) {
-                console.warn(`⚠️ Required extension ${ext} not supported`);
+                log.warn(`⚠️ Required extension ${ext} not supported`);
             }
         });
         
@@ -802,9 +803,9 @@ export class WebGLContextManager {
             this.extensions.supported.set(ext, supported);
             
             if (supported) {
-                console.log(`✅ Optional extension ${ext} available`);
+                log.debug(`✅ Optional extension ${ext} available`);
             } else {
-                console.log(`ℹ️ Optional extension ${ext} not available - fallback will be used`);
+                log.debug(`ℹ️ Optional extension ${ext} not available - fallback will be used`);
             }
         });
         
@@ -938,7 +939,7 @@ export class WebGLContextManager {
     pauseRenderingOperations() {
         if (this.app && this.app.ticker) {
             this.app.ticker.stop();
-            console.log("⏸️ Rendering operations paused");
+            log.debug("⏸️ Rendering operations paused");
         }
     }
     
@@ -948,7 +949,7 @@ export class WebGLContextManager {
     resumeRenderingOperations() {
         if (this.app && this.app.ticker && !this.app.ticker.started) {
             this.app.ticker.start();
-            console.log("▶️ Rendering operations resumed");
+            log.debug("▶️ Rendering operations resumed");
         }
     }
     
@@ -958,7 +959,7 @@ export class WebGLContextManager {
     preserveGameState() {
         // This would typically save current game state to localStorage
         // or send it to a server. For now, we'll just log it.
-        console.log("💾 Game state preservation (placeholder)");
+        log.debug("💾 Game state preservation (placeholder)");
         
         // Example of what could be preserved:
         const gameState = {
@@ -999,10 +1000,10 @@ export class WebGLContextManager {
                 gl.disable(gl.BLEND);
             }
             
-            console.log("🔄 WebGL context state restored");
+            log.debug("🔄 WebGL context state restored");
             
         } catch (error) {
-            console.error("Error restoring context state:", error);
+            log.error("Error restoring context state:", error);
         }
     }
     
@@ -1080,7 +1081,7 @@ export class WebGLContextManager {
                 return { success: false, reason: "Buffer creation failed" };
             }
             
-            console.log("✅ Rendering capabilities validated");
+            log.debug("✅ Rendering capabilities validated");
             return { success: true };
             
         } catch (error) {
@@ -1095,7 +1096,7 @@ export class WebGLContextManager {
         setInterval(() => {
             const health = this.checkContextHealth();
             if (!health.healthy && !this.contextLost) {
-                console.warn("⚠️ Context health check failed:", health.reason);
+                log.warn("⚠️ Context health check failed:", health.reason);
                 
                 // Dispatch warning event
                 const warningEvent = new CustomEvent("webgl-health-warning", {
@@ -1107,14 +1108,14 @@ export class WebGLContextManager {
             }
         }, 10000); // Check every 10 seconds
         
-        console.log("🏥 WebGL health monitoring started");
+        log.debug("🏥 WebGL health monitoring started");
     }
     
     /**
      * Enhanced Canvas fallback with better integration
      */
     async fallbackToCanvasRenderer() {
-        console.warn("⚠️ Falling back to Canvas renderer");
+        log.warn("⚠️ Falling back to Canvas renderer");
         
         this.updateContextNotification("Switching to Canvas renderer for stability...", "warning");
         
@@ -1179,10 +1180,10 @@ export class WebGLContextManager {
                 window.dispatchEvent(fallbackEvent);
             }
             
-            console.log("✅ Successfully switched to Canvas renderer");
+            log.debug("✅ Successfully switched to Canvas renderer");
             
         } catch (error) {
-            console.error("💀 Canvas fallback failed:", error);
+            log.error("💀 Canvas fallback failed:", error);
             
             // Show critical error
             this.updateContextNotification("Graphics system failure. Please reload the page.", "error");
@@ -1197,11 +1198,11 @@ export class WebGLContextManager {
      */
     destroy() {
         if (this.isDestroyed) {
-            console.warn("WebGLContextManager already destroyed");
+            log.warn("WebGLContextManager already destroyed");
             return;
         }
         
-        console.log("🗑️ Destroying WebGL Context Manager...");
+        log.debug("🗑️ Destroying WebGL Context Manager...");
         
         this.isDestroyed = true;
         
@@ -1243,6 +1244,6 @@ export class WebGLContextManager {
         this.contextLostHandler = null;
         this.contextRestoredHandler = null;
         
-        console.log("✅ WebGL Context Manager destroyed successfully");
+        log.debug("✅ WebGL Context Manager destroyed successfully");
     }
 }

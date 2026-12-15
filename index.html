@@ -184,49 +184,39 @@
         <div class="nav-help">Press F5, Ctrl+R to refresh | Alt+← → for back/forward</div>
     </div>
 
-    <!-- Secure Error Handling System -->
+    <!-- Load the game. The error handler starts first, so it also records errors from loading. -->
     <script type="module">
-        console.log('🛡️ Initializing Secure Error Handling System...');
-        
-        // Import secure error handling modules
         import { secureErrorHandler } from '/src/utils/SecureErrorHandler.js';
-        import { secureErrorDisplay } from '/src/utils/SecureErrorDisplay.js';
-        
-        // Initialize secure components
-        secureErrorDisplay.initialize();
-        
-        console.log('✅ Secure Error Handling System ready');
-    </script>
+        import { log, isDebugMode } from '/src/utils/logger.js';
 
-    <!-- Load game with secure error protection -->
-    <script type="module">
-        console.log('🎮 Loading game module with secure error protection...');
-        
-        // Import secure error handling
-        const { secureErrorHandler } = await import('/src/utils/SecureErrorHandler.js');
-        
-        // Debug-only overlays (Navigation Settings panel, Secure Error badge) need ?debug=1
-        const debugMode = new URLSearchParams(window.location.search).get('debug') === '1';
-        
+        // Developer overlays (error monitor, Secure Error badge, Navigation Settings
+        // panel, performance HUD) need ?debug=1
+        const debugMode = isDebugMode();
+
+        if (debugMode) {
+            const { secureErrorDisplay } = await import('/src/utils/SecureErrorDisplay.js');
+            secureErrorDisplay.initialize();
+        }
+
         try {
-            console.log('Importing game module...');
             await import('/src/index.js');
-            console.log('✅ Game module loaded successfully');
-            
-            // Debug overlays only with ?debug=1
+            log.debug('✅ Game module loaded successfully');
+
             if (debugMode) {
                 document.getElementById('security-notice').classList.remove('hidden');
                 setupNavigationControls();
             }
-            
         } catch (error) {
-            console.error('❌ Failed to load game module:', error);
+            log.error('❌ Failed to load game module:', error);
             secureErrorHandler.captureError(error, 'module_load', {
                 moduleUrl: '/src/index.js',
                 importError: true
             });
+            const loadingText = document.getElementById('loading-text');
+            loadingText.textContent = 'ERROR: The game failed to load. Reload the page to try again.';
+            loadingText.style.color = '#f00';
         }
-        
+
         function setupNavigationControls() {
             // Show navigation controls
             const navControls = document.getElementById('navigation-controls');
@@ -237,7 +227,7 @@
             // Show controls after a delay
             setTimeout(() => {
                 navControls.classList.remove('hidden');
-                console.log('🎛️ Navigation controls activated');
+                log.debug('🎛️ Navigation controls activated');
             }, 2000);
             
             // Setup event listeners
@@ -249,7 +239,7 @@
             });
             
             allowShortcuts.addEventListener('change', (e) => {
-                console.log(`🔧 Browser shortcuts: ${e.target.checked ? 'enabled' : 'disabled'}`);
+                log.debug(`🔧 Browser shortcuts: ${e.target.checked ? 'enabled' : 'disabled'}`);
                 updateNavStatus();
             });
             

@@ -8,6 +8,8 @@
  * - Monitoring event listener health
  */
 
+import { log } from "./logger.js";
+
 export class EventListenerManager {
     constructor(name = "DefaultManager") {
         this.name = name;
@@ -24,7 +26,7 @@ export class EventListenerManager {
             activeListeners: 0
         };
         
-        console.log(`✅ EventListenerManager '${this.name}' initialized`);
+        log.debug(`✅ EventListenerManager '${this.name}' initialized`);
     }
     
     /**
@@ -32,12 +34,12 @@ export class EventListenerManager {
      */
     addEventListener(element, eventType, handler, options = {}) {
         if (this.isDestroyed) {
-            console.warn("EventListenerManager destroyed, ignoring addEventListener");
+            log.warn("EventListenerManager destroyed, ignoring addEventListener");
             return false;
         }
         
         if (!element || typeof handler !== "function") {
-            console.error("Invalid element or handler for addEventListener");
+            log.error("Invalid element or handler for addEventListener");
             return false;
         }
         
@@ -53,7 +55,7 @@ export class EventListenerManager {
                     handler(event);
                 }
             } catch (error) {
-                console.error(`Error in event handler for ${eventType}:`, error);
+                log.error(`Error in event handler for ${eventType}:`, error);
             }
         };
         
@@ -127,12 +129,12 @@ export class EventListenerManager {
      */
     addDelegatedListener(container, selector, eventType, handler, options = {}) {
         if (this.isDestroyed) {
-            console.warn("EventListenerManager destroyed, ignoring addDelegatedListener");
+            log.warn("EventListenerManager destroyed, ignoring addDelegatedListener");
             return false;
         }
         
         if (!container || !selector || typeof handler !== "function") {
-            console.error("Invalid parameters for addDelegatedListener");
+            log.error("Invalid parameters for addDelegatedListener");
             return false;
         }
         
@@ -146,7 +148,7 @@ export class EventListenerManager {
                     handler.call(target, event, target);
                 }
             } catch (error) {
-                console.error(`Error in delegated handler for ${selector}:${eventType}:`, error);
+                log.error(`Error in delegated handler for ${selector}:${eventType}:`, error);
             }
         };
         
@@ -299,8 +301,9 @@ export class EventListenerManager {
     }
     
     /**
-     * Debug: List all managed listeners
+     * Debug: List all managed listeners. Called by hand, so it prints at any log level.
      */
+    /* eslint-disable no-console */
     debugListeners() {
         console.group(`EventListenerManager '${this.name}' Debug Info`);
         
@@ -327,17 +330,18 @@ export class EventListenerManager {
         
         console.groupEnd();
     }
+    /* eslint-enable no-console */
     
     /**
      * Destroy and cleanup all managed listeners
      */
     destroy() {
         if (this.isDestroyed) {
-            console.warn(`EventListenerManager '${this.name}' already destroyed`);
+            log.warn(`EventListenerManager '${this.name}' already destroyed`);
             return;
         }
         
-        console.log(`🗑️ Destroying EventListenerManager '${this.name}'...`);
+        log.debug(`🗑️ Destroying EventListenerManager '${this.name}'...`);
         
         this.isDestroyed = true;
         
@@ -350,7 +354,7 @@ export class EventListenerManager {
         // Clear delegated listeners (they're tracked as regular listeners too)
         this.delegatedListeners.clear();
         
-        console.log(`✅ EventListenerManager '${this.name}' destroyed (removed ${totalRemoved} listeners)`);
+        log.debug(`✅ EventListenerManager '${this.name}' destroyed (removed ${totalRemoved} listeners)`);
     }
 }
 

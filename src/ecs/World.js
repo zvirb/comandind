@@ -1,4 +1,5 @@
 import { Entity } from "./Entity.js";
+import { log } from "../utils/logger.js";
 
 /**
  * World - ECS World manager that handles entities and systems
@@ -83,7 +84,7 @@ export class World {
                     // Cleanup entity
                     entity.destroy();
                 } catch (error) {
-                    console.error(`Error cleaning up entity ${entity.id}:`, error);
+                    log.error(`Error cleaning up entity ${entity.id}:`, error);
                     // Force remove even if cleanup failed
                     this.entities.delete(entity);
                 }
@@ -230,7 +231,7 @@ export class World {
                     system.destroy();
                 }
             } catch (error) {
-                console.error(`Error destroying system ${system.constructor.name}:`, error);
+                log.error(`Error destroying system ${system.constructor.name}:`, error);
             }
         }
         
@@ -239,7 +240,7 @@ export class World {
             try {
                 entity.destroy();
             } catch (error) {
-                console.error(`Error destroying entity ${entity.id}:`, error);
+                log.error(`Error destroying entity ${entity.id}:`, error);
             }
         }
         
@@ -335,8 +336,9 @@ export class World {
     }
     
     /**
-     * Debug: Print world state
+     * Debug: Print world state. Called by hand, so it prints at any log level.
      */
+    /* eslint-disable no-console */
     debugPrint() {
         console.log("=== ECS World Debug ===");
         console.log(`Entities: ${this.entities.size}`);
@@ -390,6 +392,7 @@ export class World {
             }
         }
     }
+    /* eslint-enable no-console */
     
     /**
      * Get comprehensive memory usage information

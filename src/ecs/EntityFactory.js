@@ -13,6 +13,7 @@ import {
     CommandComponent
 } from "./Component.js";
 import { FACTION_IDS, RESOURCE_ID, spriteIdFor } from "../data/gameData.js";
+import { log } from "../utils/logger.js";
 
 /**
  * Entity Factory - Creates common entity types with appropriate components.
@@ -42,7 +43,7 @@ export class EntityFactory {
     createUnit(unitId, x = 0, y = 0, faction = FACTION_IDS[0]) {
         const unitInfo = this.gameData.getUnitInfo(unitId);
         if (!unitInfo) {
-            console.warn(`Unit type '${unitId}' not found`);
+            log.warn(`Unit type '${unitId}' not found`);
             return null;
         }
 
@@ -81,7 +82,7 @@ export class EntityFactory {
     createBuilding(buildingId, x = 0, y = 0, faction = FACTION_IDS[0]) {
         const buildingInfo = this.gameData.getBuildingInfo(buildingId);
         if (!buildingInfo) {
-            console.warn(`Building type '${buildingId}' not found`);
+            log.warn(`Building type '${buildingId}' not found`);
             return null;
         }
 

@@ -12,6 +12,7 @@ import { UIUpdateManager } from './core/UIUpdateManager.js';
 import { SceneManager, SCENES, DEFAULT_TRANSITIONS } from './core/SceneManager.js';
 import { MainMenuScene, SkirmishSetupScene, LoadingScene, ResultsScene } from './scenes/menuScenes.js';
 import { GameScene } from './scenes/GameScene.js';
+import { log, isDebugMode } from "./utils/logger.js";
 
 /**
  * Boots the long-lived services (renderer, camera, loop, input, data) once,
@@ -98,17 +99,17 @@ class CommandAndIndependentThought {
             // Hide loading screen and show main menu
             setTimeout(() => {
                 if (this.application && this.application.view && this.gameLoop) {
-                    console.log('🎮 All systems ready - hiding loading screen');
+                    log.debug('🎮 All systems ready - hiding loading screen');
                     document.getElementById('loading-screen').classList.add('hidden');
                     document.getElementById('performance-monitor').classList.add('hidden');
                     this.isInitialized = true;
                     this.gameLoop.start();
                     this.uiUpdateManager.start();
                     this.sceneManager.change(SCENES.MENU).catch((error) => {
-                        console.error('❌ Failed to open main menu:', error);
+                        log.error('❌ Failed to open main menu:', error);
                     });
                 } else {
-                    console.error('❌ Cannot start game - critical systems not initialized');
+                    log.error('❌ Cannot start game - critical systems not initialized');
                     document.getElementById('loading-text').textContent = 'ERROR: Failed to initialize game systems';
                     document.getElementById('loading-text').style.color = '#f00';
                 }
@@ -117,7 +118,7 @@ class CommandAndIndependentThought {
             this.updateLoadingProgress(100, "Ready!");
             
         } catch (error) {
-            console.error("Failed to initialize Command and Independent Thought:", error);
+            log.error("Failed to initialize Command and Independent Thought:", error);
             showStartupError(error);
         }
     }
@@ -132,9 +133,9 @@ class CommandAndIndependentThought {
         import.meta.hot.on("game-data:changed", async ({ file } = {}) => {
             const result = await this.gameData.reload();
             if (result.ok) {
-                console.log(`♻️ Game data reloaded (${file || "data"} changed)`);
+                log.info(`♻️ Game data reloaded (${file || "data"} changed)`);
             } else {
-                console.error(`❌ Game data reload rejected, keeping the previous data:\n${result.error.message}`);
+                log.error(`❌ Game data reload rejected, keeping the previous data:\n${result.error.message}`);
             }
         });
     }
@@ -147,7 +148,8 @@ class CommandAndIndependentThought {
             gameData: this.gameData,
             textureAtlasManager: this.textureAtlasManager,
             performanceMonitor: this.performanceMonitor,
-            uiUpdateManager: this.uiUpdateManager
+            uiUpdateManager: this.uiUpdateManager,
+            debug: isDebugMode()
         };
         const manager = new SceneManager({ transitions: DEFAULT_TRANSITIONS });
         manager
@@ -156,7 +158,7 @@ class CommandAndIndependentThought {
             .register(SCENES.LOADING, (m) => new LoadingScene(m, services))
             .register(SCENES.GAME, (m) => new GameScene(m, services))
             .register(SCENES.RESULTS, (m) => new ResultsScene(m, services));
-        manager.onChange(({ from, to }) => console.log(`🎬 Scene: ${from || 'boot'} -> ${to}`));
+        manager.onChange(({ from, to }) => log.debug(`🎬 Scene: ${from || 'boot'} -> ${to}`));
         return manager;
     }
     
@@ -197,7 +199,7 @@ class CommandAndIndependentThought {
      * Clean up resources when the page is going away
      */
     cleanup() {
-        console.log("🧹 Starting game cleanup...");
+        log.debug("🧹 Starting game cleanup...");
         
         try {
             if (this.uiUpdateManager) this.uiUpdateManager.stop();
@@ -207,7 +209,7 @@ class CommandAndIndependentThought {
             // Exit the current scene (tears down the world when in a match)
             if (this.sceneManager) {
                 this.sceneManager.destroy().catch((error) => {
-                    console.error("❌ Error leaving scene during cleanup:", error);
+                    log.error("❌ Error leaving scene during cleanup:", error);
                 });
             }
             
@@ -226,9 +228,9 @@ class CommandAndIndependentThought {
                 this.application.destroy();
             }
             
-            console.log("✅ Game cleanup completed");
+            log.debug("✅ Game cleanup completed");
         } catch (error) {
-            console.error("❌ Error during cleanup:", error);
+            log.error("❌ Error during cleanup:", error);
         }
     }
 }
@@ -252,9 +254,9 @@ function logError(error, context = "unknown") {
         }
         
         localStorage.setItem("commandind_errors", JSON.stringify(errors));
-        console.error(`[${context}] Error logged:`, error);
+        log.error(`[${context}] Error logged:`, error);
     } catch (logError) {
-        console.error("Failed to log error:", logError);
+        log.error("Failed to log error:", logError);
     }
 }
 
@@ -269,12 +271,12 @@ let hasUnsavedChanges = false;
 window.navigationUtils = {
     setUnsavedChanges: (hasChanges) => {
         hasUnsavedChanges = hasChanges;
-        console.log(`📝 Unsaved changes: ${hasChanges}`);
+        log.debug(`📝 Unsaved changes: ${hasChanges}`);
     },
     
     setNavigationProtection: (enabled) => {
         navigationProtectionEnabled = enabled;
-        console.log(`🛡️ Navigation protection: ${enabled ? "enabled" : "disabled"}`);
+        log.debug(`🛡️ Navigation protection: ${enabled ? "enabled" : "disabled"}`);
     },
     
     isNavigationProtected: () => navigationProtectionEnabled && hasUnsavedChanges,
@@ -295,15 +297,15 @@ window.navigationUtils = {
 if (typeof window !== "undefined") {
     // Capture all unhandled errors (but allow navigation)
     window.addEventListener("error", (e) => {
-        logError(e, "global_error");
+        logError(e.error || e, "global_error");
         // Don't prevent default - allow browser to handle navigation
-        console.warn("🚨 Error occurred but navigation allowed:", e.message);
+        log.debug("🚨 Error occurred but navigation allowed:", e.message);
     });
 
     window.addEventListener("unhandledrejection", (e) => {
         logError(new Error(`Promise rejection: ${e.reason}`), "promise_rejection");
         // Don't prevent default - allow browser to handle navigation
-        console.warn("🚨 Promise rejection occurred but navigation allowed:", e.reason);
+        log.debug("🚨 Promise rejection occurred but navigation allowed:", e.reason);
     });
     
     // Add proper beforeunload handler for user confirmation
@@ -325,7 +327,7 @@ if (typeof window !== "undefined") {
         if (window.game && typeof window.game.cleanup === "function") {
             window.game.cleanup();
         }
-        console.log("🧹 Page unloaded, cleanup performed");
+        log.debug("🧹 Page unloaded, cleanup performed");
     });
 
     // Initialize game when DOM is ready
@@ -339,23 +341,23 @@ if (typeof window !== "undefined") {
 async function initGame() {
     // Prevent multiple initialization
     if (gameInitialized) {
-        console.warn("Game already initialized, skipping...");
+        log.warn("Game already initialized, skipping...");
         return;
     }
     gameInitialized = true;
     
     try {
-        console.log("🎮 Initializing Command and Independent Thought...");
+        log.debug("🎮 Initializing Command and Independent Thought...");
         const game = new CommandAndIndependentThought();
         window.game = game; // Expose for debugging
         
         await game.initialize();
-        console.log("✅ Game initialized successfully!");
+        log.debug("✅ Game initialized successfully!");
         
     } catch (error) {
         logError(error, "game_initialization");
-        console.error("❌ Failed to initialize game:", error);
-        console.error("Stack trace:", error.stack);
+        log.error("❌ Failed to initialize game:", error);
+        log.error("Stack trace:", error.stack);
         gameInitialized = false; // Allow retry
         
         showStartupError(error);

@@ -4,6 +4,7 @@
  */
 
 import { secureErrorHandler } from "./SecureErrorHandler.js";
+import { log } from "./logger.js";
 
 class SecureErrorDisplay {
     constructor() {
@@ -30,7 +31,7 @@ class SecureErrorDisplay {
         this.setupEventListeners();
         this.setupAutoUpdate();
         
-        console.log("🛡️ Secure Error Display initialized");
+        log.debug("🛡️ Secure Error Display initialized");
     }
 
     /**

@@ -21,9 +21,13 @@ npx jest          # unit tests
 | W A S D or arrow keys | Move the camera |
 | Mouse at the screen edge | Scroll the camera |
 | Mouse wheel or pinch | Zoom |
-| P | Toggle the pathfinding debug view |
+| P | Toggle the pathfinding debug view (`?debug=1` only) |
 
 More controls arrive as the interface jobs land.
+
+## Debugging
+
+Add `?debug=1` to the URL for the developer tools: performance HUD, error monitor, Navigation Settings panel, pathfinding view and full console logging. `?log=error|warn|info|debug` sets only the logging level. In code, log through `log` from `src/utils/logger.js`, not `console.log`.
 
 ## Status
 

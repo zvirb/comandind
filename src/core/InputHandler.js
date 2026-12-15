@@ -1,4 +1,5 @@
 import { inputConfig } from "./InputConfig.js";
+import { log } from "../utils/logger.js";
 
 export class InputHandler {
     constructor(element) {
@@ -35,7 +36,7 @@ export class InputHandler {
             
             // Allow browser navigation shortcuts
             if (this.isNavigationKey(e)) {
-                console.log(`🔑 Allowing navigation key: ${e.key} ${e.ctrlKey ? "+ Ctrl" : ""} ${e.metaKey ? "+ Meta" : ""}`);
+                log.debug(`🔑 Allowing navigation key: ${e.key} ${e.ctrlKey ? "+ Ctrl" : ""} ${e.metaKey ? "+ Meta" : ""}`);
                 return; // Don't prevent default or emit for navigation keys
             }
             
@@ -105,9 +106,9 @@ export class InputHandler {
             
             if (isCanvasElement) {
                 e.preventDefault(); // Prevent context menu on game elements
-                console.log("🚫 Context menu prevented on game canvas");
+                log.debug("🚫 Context menu prevented on game canvas");
             } else {
-                console.log("📋 Allowing context menu on non-game element");
+                log.debug("📋 Allowing context menu on non-game element");
             }
         };
         
@@ -146,7 +147,7 @@ export class InputHandler {
         // Context menu prevention (for right-click commands)
         this.element.addEventListener("contextmenu", contextmenuHandler);
         
-        console.log("✅ InputHandler event listeners setup completed");
+        log.debug("✅ InputHandler event listeners setup completed");
     }
     
     on(event, callback) {
@@ -255,7 +256,7 @@ export class InputHandler {
             e.preventDefault();
         } else {
             // Allow normal browser scrolling for page navigation
-            console.log("🔄 Allowing browser scroll event");
+            log.debug("🔄 Allowing browser scroll event");
         }
         
         // Update trackpad detection
@@ -483,11 +484,11 @@ export class InputHandler {
      */
     destroy() {
         if (this.isDestroyed) {
-            console.warn("InputHandler already destroyed");
+            log.warn("InputHandler already destroyed");
             return;
         }
         
-        console.log("🗑️ Destroying InputHandler...");
+        log.debug("🗑️ Destroying InputHandler...");
         
         this.isDestroyed = true;
         
@@ -496,7 +497,7 @@ export class InputHandler {
             try {
                 this.element.removeEventListener(eventType, handler);
             } catch (error) {
-                console.warn(`Failed to remove ${eventType} listener:`, error);
+                log.warn(`Failed to remove ${eventType} listener:`, error);
             }
         }
         
@@ -514,7 +515,7 @@ export class InputHandler {
         this.inputConfig = null;
         this.mousePosition = null;
         
-        console.log("✅ InputHandler destroyed successfully");
+        log.debug("✅ InputHandler destroyed successfully");
     }
     
     /**
@@ -530,7 +531,7 @@ export class InputHandler {
     cleanup() {
         if (this.isDestroyed) return;
         
-        console.log("🧹 Cleaning up InputHandler...");
+        log.debug("🧹 Cleaning up InputHandler...");
         
         // Remove all DOM event listeners
         for (const [eventName, handler] of this.eventListeners) {
@@ -547,7 +548,7 @@ export class InputHandler {
         this.touches.clear();
         
         this.isDestroyed = true;
-        console.log("✅ InputHandler cleanup completed");
+        log.debug("✅ InputHandler cleanup completed");
     }
     
     /**

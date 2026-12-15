@@ -1,3 +1,5 @@
+import { log } from "../utils/logger.js";
+
 /**
  * Input Configuration System
  * Manages input preferences and control schemes
@@ -83,7 +85,7 @@ export class InputConfig {
     detectInputDevices() {
         // Guard against server-side execution
         if (typeof window === "undefined" || typeof navigator === "undefined") {
-            console.log("InputConfig: Running in non-browser environment, using defaults");
+            log.debug("InputConfig: Running in non-browser environment, using defaults");
             this.hasTouch = false;
             this.isTrackpad = false;
             this.detectionComplete = false;
@@ -109,7 +111,7 @@ export class InputConfig {
         // Auto-configure based on detected devices
         this.updateAutoConfiguration();
         
-        console.log(`Input devices detected - Touch: ${this.hasTouch}, Trackpad: ${this.isTrackpad}`);
+        log.debug(`Input devices detected - Touch: ${this.hasTouch}, Trackpad: ${this.isTrackpad}`);
         this.logDetectionDetails();
         
         // Mark initial detection as complete
@@ -197,7 +199,7 @@ export class InputConfig {
     detectTouchSupport() {
         // Guard against server-side execution
         if (typeof window === "undefined" || typeof navigator === "undefined") {
-            console.log("InputConfig: No browser environment, touch support: false");
+            log.debug("InputConfig: No browser environment, touch support: false");
             this.detectionConfidence.touch = 0;
             return false;
         }
@@ -252,7 +254,7 @@ export class InputConfig {
                 }
             }
         } catch (e) {
-            console.warn("InputConfig: Media query error:", e);
+            log.warn("InputConfig: Media query error:", e);
         }
         
         // Method 6: Enhanced user agent analysis
@@ -298,7 +300,7 @@ export class InputConfig {
                 }
             }
         } catch (e) {
-            console.warn("InputConfig: Screen detection error:", e);
+            log.warn("InputConfig: Screen detection error:", e);
         }
         
         // Method 8: Check for device orientation API
@@ -329,7 +331,7 @@ export class InputConfig {
         // Determine touch support (threshold: 50)
         const touchSupport = touchScore >= 50;
         
-        console.log(`InputConfig: Touch detection - Score: ${touchScore}/100, Methods: [${detectionMethods.join(", ")}], Result: ${touchSupport}`);
+        log.debug(`InputConfig: Touch detection - Score: ${touchScore}/100, Methods: [${detectionMethods.join(", ")}], Result: ${touchSupport}`);
         
         return touchSupport;
     }
@@ -436,7 +438,7 @@ export class InputConfig {
                 }
             }
         } catch (e) {
-            console.warn("InputConfig: Screen detection error:", e);
+            log.warn("InputConfig: Screen detection error:", e);
         }
         
         // Method 6: Browser and device capabilities
@@ -467,7 +469,7 @@ export class InputConfig {
                 }
             }
         } catch (e) {
-            console.warn("InputConfig: Hardware concurrency detection error:", e);
+            log.warn("InputConfig: Hardware concurrency detection error:", e);
         }
         
         // Method 8: Memory heuristics (laptops often have less RAM)
@@ -481,7 +483,7 @@ export class InputConfig {
                 }
             }
         } catch (e) {
-            console.warn("InputConfig: Memory detection error:", e);
+            log.warn("InputConfig: Memory detection error:", e);
         }
         
         // Method 9: Check for mobile/tablet devices which might have trackpad-like gestures
@@ -496,7 +498,7 @@ export class InputConfig {
                     }
                 }
             } catch (e) {
-                console.warn("InputConfig: Touch laptop detection error:", e);
+                log.warn("InputConfig: Touch laptop detection error:", e);
             }
         }
         
@@ -506,10 +508,10 @@ export class InputConfig {
         // Determine trackpad support (threshold: 30 for initial detection)
         const trackpadSupport = trackpadScore >= 30;
         
-        console.log(`InputConfig: Trackpad detection - Score: ${trackpadScore}/100, Methods: [${detectionMethods.join(", ")}], Result: ${trackpadSupport}`);
+        log.debug(`InputConfig: Trackpad detection - Score: ${trackpadScore}/100, Methods: [${detectionMethods.join(", ")}], Result: ${trackpadSupport}`);
         
         if (!trackpadSupport) {
-            console.log("InputConfig: No strong trackpad indicators found, will refine detection from user interactions");
+            log.debug("InputConfig: No strong trackpad indicators found, will refine detection from user interactions");
         }
         
         return trackpadSupport;
@@ -577,7 +579,7 @@ export class InputConfig {
             this.detectionConfidence.trackpad += trackpadScore;
             this.detectionConfidence.trackpad = Math.min(this.detectionConfidence.trackpad, 100);
             
-            console.log(`InputConfig: Trackpad wheel detection - Score: +${trackpadScore}, Total: ${this.detectionConfidence.trackpad}/100, Methods: [${detectionMethods.join(", ")}]`);
+            log.debug(`InputConfig: Trackpad wheel detection - Score: +${trackpadScore}, Total: ${this.detectionConfidence.trackpad}/100, Methods: [${detectionMethods.join(", ")}]`);
         }
         
         // Update detection if we reach threshold
@@ -585,8 +587,8 @@ export class InputConfig {
         this.isTrackpad = this.detectionConfidence.trackpad >= 50;
         
         if (this.isTrackpad && !wasTrackpad) {
-            console.log(`InputConfig: Trackpad confirmed via wheel interactions - Confidence: ${this.detectionConfidence.trackpad}/100`);
-            console.log(`Input devices updated - Touch: ${this.hasTouch}, Trackpad: ${this.isTrackpad}`);
+            log.debug(`InputConfig: Trackpad confirmed via wheel interactions - Confidence: ${this.detectionConfidence.trackpad}/100`);
+            log.debug(`Input devices updated - Touch: ${this.hasTouch}, Trackpad: ${this.isTrackpad}`);
             
             // Auto-enable trackpad features if using auto mode
             this.updateAutoConfiguration();
@@ -605,8 +607,8 @@ export class InputConfig {
             this.hasTouch = true;
             this.detectionConfidence.touch = 100;
             
-            console.log("InputConfig: Touch confirmed via actual touch event");
-            console.log(`Input devices updated - Touch: ${this.hasTouch}, Trackpad: ${this.isTrackpad}`);
+            log.debug("InputConfig: Touch confirmed via actual touch event");
+            log.debug(`Input devices updated - Touch: ${this.hasTouch}, Trackpad: ${this.isTrackpad}`);
             
             // Update auto-configuration
             this.updateAutoConfiguration();
@@ -627,7 +629,7 @@ export class InputConfig {
                 if (!this.hasTouch) {
                     this.hasTouch = true;
                     this.detectionConfidence.touch = 100;
-                    console.log("InputConfig: Touch confirmed via pointer event");
+                    log.debug("InputConfig: Touch confirmed via pointer event");
                     this.updateAutoConfiguration();
                 }
                 break;
@@ -637,7 +639,7 @@ export class InputConfig {
                 if (this.detectionConfidence.touch < 80) {
                     this.detectionConfidence.touch = 80;
                     this.hasTouch = true;
-                    console.log("InputConfig: Touch likely via pen pointer event");
+                    log.debug("InputConfig: Touch likely via pen pointer event");
                     this.updateAutoConfiguration();
                 }
                 break;
@@ -652,7 +654,7 @@ export class InputConfig {
                     this.isTrackpad = this.detectionConfidence.trackpad >= 50;
                         
                     if (this.isTrackpad && !wasTrackpad) {
-                        console.log("InputConfig: Trackpad detected via pressure-sensitive mouse pointer");
+                        log.debug("InputConfig: Trackpad detected via pressure-sensitive mouse pointer");
                         this.updateAutoConfiguration();
                     }
                 }
@@ -701,10 +703,10 @@ export class InputConfig {
      * Finalize detection after observation period
      */
     finalizeDetection() {
-        console.log("InputConfig: Finalizing device detection after observation period");
-        console.log(`Final confidence scores - Touch: ${this.detectionConfidence.touch}/100, Trackpad: ${this.detectionConfidence.trackpad}/100`);
-        console.log(`Final detection - Touch: ${this.hasTouch}, Trackpad: ${this.isTrackpad}`);
-        console.log(`Recorded ${this.interactionEvents.length} user interactions for analysis`);
+        log.debug("InputConfig: Finalizing device detection after observation period");
+        log.debug(`Final confidence scores - Touch: ${this.detectionConfidence.touch}/100, Trackpad: ${this.detectionConfidence.trackpad}/100`);
+        log.debug(`Final detection - Touch: ${this.hasTouch}, Trackpad: ${this.isTrackpad}`);
+        log.debug(`Recorded ${this.interactionEvents.length} user interactions for analysis`);
         
         // Clean up event listeners to prevent memory leaks
         if (this.detectionListeners && typeof window !== "undefined") {
@@ -744,40 +746,40 @@ export class InputConfig {
      * Log detailed detection information for debugging
      */
     logDetectionDetails() {
-        console.log("InputConfig: === DEVICE DETECTION SUMMARY ===");
-        console.log(`  Touch Support: ${this.hasTouch} (Confidence: ${this.detectionConfidence.touch}/100)`);
-        console.log(`  Trackpad Support: ${this.isTrackpad} (Confidence: ${this.detectionConfidence.trackpad}/100)`);
-        console.log(`  Detection Complete: ${this.detectionComplete}`);
-        console.log(`  Zoom Method: ${this.config.camera.zoomMethod}`);
-        console.log(`  Pan Method: ${this.config.camera.panMethod}`);
+        log.debug("InputConfig: === DEVICE DETECTION SUMMARY ===");
+        log.debug(`  Touch Support: ${this.hasTouch} (Confidence: ${this.detectionConfidence.touch}/100)`);
+        log.debug(`  Trackpad Support: ${this.isTrackpad} (Confidence: ${this.detectionConfidence.trackpad}/100)`);
+        log.debug(`  Detection Complete: ${this.detectionComplete}`);
+        log.debug(`  Zoom Method: ${this.config.camera.zoomMethod}`);
+        log.debug(`  Pan Method: ${this.config.camera.panMethod}`);
         
         if (typeof navigator !== "undefined") {
-            console.log("InputConfig: === BROWSER ENVIRONMENT ===");
-            console.log(`  Platform: ${navigator.platform || "unknown"}`);
-            console.log(`  User Agent: ${navigator.userAgent || "unknown"}`);
-            console.log(`  Max Touch Points: ${navigator.maxTouchPoints || 0}`);
-            console.log(`  Hardware Concurrency: ${navigator.hardwareConcurrency || "unknown"}`);
-            console.log(`  Device Memory: ${navigator.deviceMemory || "unknown"}GB`);
+            log.debug("InputConfig: === BROWSER ENVIRONMENT ===");
+            log.debug(`  Platform: ${navigator.platform || "unknown"}`);
+            log.debug(`  User Agent: ${navigator.userAgent || "unknown"}`);
+            log.debug(`  Max Touch Points: ${navigator.maxTouchPoints || 0}`);
+            log.debug(`  Hardware Concurrency: ${navigator.hardwareConcurrency || "unknown"}`);
+            log.debug(`  Device Memory: ${navigator.deviceMemory || "unknown"}GB`);
         }
         
         if (typeof screen !== "undefined") {
-            console.log("InputConfig: === SCREEN INFORMATION ===");
-            console.log(`  Screen Size: ${screen.width}x${screen.height}`);
-            console.log(`  Color Depth: ${screen.colorDepth || "unknown"}`);
-            console.log(`  Pixel Depth: ${screen.pixelDepth || "unknown"}`);
+            log.debug("InputConfig: === SCREEN INFORMATION ===");
+            log.debug(`  Screen Size: ${screen.width}x${screen.height}`);
+            log.debug(`  Color Depth: ${screen.colorDepth || "unknown"}`);
+            log.debug(`  Pixel Depth: ${screen.pixelDepth || "unknown"}`);
         }
         
         if (typeof window !== "undefined") {
-            console.log("InputConfig: === FEATURE SUPPORT ===");
-            console.log(`  TouchEvent: ${typeof TouchEvent !== "undefined"}`);
-            console.log(`  TouchList: ${typeof TouchList !== "undefined"}`);
-            console.log(`  PointerEvent: ${typeof PointerEvent !== "undefined"}`);
-            console.log(`  WheelEvent: ${typeof WheelEvent !== "undefined"}`);
-            console.log(`  ontouchstart: ${"ontouchstart" in window}`);
-            console.log(`  onpointerdown: ${"onpointerdown" in window}`);
-            console.log(`  Orientation API: ${"orientation" in window || "onorientationchange" in window}`);
-            console.log(`  Device Motion: ${"ondevicemotion" in window}`);
-            console.log(`  Vibration API: ${"vibrate" in navigator}`);
+            log.debug("InputConfig: === FEATURE SUPPORT ===");
+            log.debug(`  TouchEvent: ${typeof TouchEvent !== "undefined"}`);
+            log.debug(`  TouchList: ${typeof TouchList !== "undefined"}`);
+            log.debug(`  PointerEvent: ${typeof PointerEvent !== "undefined"}`);
+            log.debug(`  WheelEvent: ${typeof WheelEvent !== "undefined"}`);
+            log.debug(`  ontouchstart: ${"ontouchstart" in window}`);
+            log.debug(`  onpointerdown: ${"onpointerdown" in window}`);
+            log.debug(`  Orientation API: ${"orientation" in window || "onorientationchange" in window}`);
+            log.debug(`  Device Motion: ${"ondevicemotion" in window}`);
+            log.debug(`  Vibration API: ${"vibrate" in navigator}`);
             
             // Test media query support
             let pointerType = "unknown";
@@ -792,42 +794,42 @@ export class InputConfig {
                     else if (window.matchMedia("(hover: none)").matches) hoverCapability = "none";
                 }
             } catch (e) {
-                console.warn("InputConfig: Media query error:", e);
+                log.warn("InputConfig: Media query error:", e);
                 pointerType = "error";
                 hoverCapability = "error";
             }
-            console.log(`  Primary Pointer: ${pointerType}`);
-            console.log(`  Hover Capability: ${hoverCapability}`);
+            log.debug(`  Primary Pointer: ${pointerType}`);
+            log.debug(`  Hover Capability: ${hoverCapability}`);
         }
         
         // Log interaction history if available
         if (this.interactionEvents && this.interactionEvents.length > 0) {
-            console.log("InputConfig: === INTERACTION HISTORY ===");
-            console.log(`  Total Interactions Recorded: ${this.interactionEvents.length}`);
+            log.debug("InputConfig: === INTERACTION HISTORY ===");
+            log.debug(`  Total Interactions Recorded: ${this.interactionEvents.length}`);
             
             const eventTypes = this.interactionEvents.reduce((acc, interaction) => {
                 acc[interaction.type] = (acc[interaction.type] || 0) + 1;
                 return acc;
             }, {});
             
-            console.log("  Event Types:", eventTypes);
+            log.debug("  Event Types:", eventTypes);
             
             // Show some recent interactions
             const recentInteractions = this.interactionEvents.slice(-5);
-            console.log(`  Recent Interactions (last ${recentInteractions.length}):`);
+            log.debug(`  Recent Interactions (last ${recentInteractions.length}):`);
             recentInteractions.forEach((interaction, index) => {
-                console.log(`    ${index + 1}. ${interaction.type} at ${new Date(interaction.timestamp).toTimeString()}`);
+                log.debug(`    ${index + 1}. ${interaction.type} at ${new Date(interaction.timestamp).toTimeString()}`);
             });
         }
         
-        console.log("InputConfig: === END DETECTION SUMMARY ===");
+        log.debug("InputConfig: === END DETECTION SUMMARY ===");
     }
     
     /**
      * Clean up resources and event listeners
      */
     cleanup() {
-        console.log("InputConfig: Cleaning up resources");
+        log.debug("InputConfig: Cleaning up resources");
         
         // Clear detection timeout
         if (this.detectionTimeout) {
@@ -841,7 +843,7 @@ export class InputConfig {
                 try {
                     window.removeEventListener(event, listener);
                 } catch (e) {
-                    console.warn(`InputConfig: Failed to remove ${event} listener:`, e);
+                    log.warn(`InputConfig: Failed to remove ${event} listener:`, e);
                 }
             });
             this.detectionListeners = [];
@@ -852,14 +854,14 @@ export class InputConfig {
             this.interactionEvents = [];
         }
         
-        console.log("InputConfig: Cleanup complete");
+        log.debug("InputConfig: Cleanup complete");
     }
     
     /**
      * Force re-detection of input devices
      */
     redetect() {
-        console.log("InputConfig: Forcing device re-detection");
+        log.debug("InputConfig: Forcing device re-detection");
         
         // Clean up current detection
         this.cleanup();
@@ -912,7 +914,7 @@ export class InputConfig {
     loadPreferences() {
         // Guard against server-side execution
         if (typeof localStorage === "undefined") {
-            console.log("InputConfig: localStorage not available, using defaults");
+            log.debug("InputConfig: localStorage not available, using defaults");
             return;
         }
         
@@ -924,7 +926,7 @@ export class InputConfig {
                 this.mergeConfig(this.config, parsed);
             }
         } catch (e) {
-            console.warn("Failed to load input preferences:", e);
+            log.warn("Failed to load input preferences:", e);
         }
     }
     
@@ -934,14 +936,14 @@ export class InputConfig {
     savePreferences() {
         // Guard against server-side execution
         if (typeof localStorage === "undefined") {
-            console.log("InputConfig: localStorage not available, cannot save preferences");
+            log.debug("InputConfig: localStorage not available, cannot save preferences");
             return;
         }
         
         try {
             localStorage.setItem("comandind_input_config", JSON.stringify(this.config));
         } catch (e) {
-            console.warn("Failed to save input preferences:", e);
+            log.warn("Failed to save input preferences:", e);
         }
     }
     
@@ -963,7 +965,7 @@ export class InputConfig {
      * Reset to defaults
      */
     reset() {
-        console.log("InputConfig: Resetting to defaults");
+        log.debug("InputConfig: Resetting to defaults");
         
         // Clean up current resources
         this.cleanup();
@@ -1033,7 +1035,7 @@ export class InputConfig {
         // Re-initialize detection
         this.detectInputDevices();
         
-        console.log("InputConfig: Reset complete");
+        log.debug("InputConfig: Reset complete");
     }
 }
 
