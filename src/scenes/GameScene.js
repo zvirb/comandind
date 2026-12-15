@@ -44,9 +44,7 @@ export class GameScene {
         this.startedAt = Date.now();
         this.ending = false;
 
-        camera.velocity.x = 0;
-        camera.velocity.y = 0;
-        camera.setPosition(0, 0);
+        camera.reset();
 
         this.match = createMatchState({ startingCredits: gameData.rules.startingCredits });
         this.world = new World();
@@ -208,8 +206,8 @@ export class GameScene {
         this.pathfindingSystem = null;
         this.selectionSystem = null;
 
-        camera.velocity.x = 0;
-        camera.velocity.y = 0;
+        // The menus are drawn on the same stage, so a moved camera would shift them
+        camera.reset();
         this.setPerformanceMonitorVisible(false);
     }
 }
