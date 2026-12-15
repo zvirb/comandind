@@ -9,6 +9,7 @@ Everything needed to take the game from today's repo (7 Dec 2026 review) to a fi
 | `house-rules.md` | Rules block pasted above every job prompt. |
 | `jobs.md` | Generated: every row as readable markdown, grouped. |
 | `tasks.json` | Generated: data the tracker reads. |
+| `decisions.md` | Generated: Markus's answers to the questions, and the jobs they rule out. |
 | `tracker.html` | Tracker: answer question rows, copy prompts (house rules + your answers + job), set status. Serve this folder and open it; answers only persist in the hosted copy. |
 
 ## Row types

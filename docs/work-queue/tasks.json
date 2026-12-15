@@ -1,5 +1,5 @@
 {
- "rules": "# House rules (paste above every job prompt)\n\nYou are working on **Command & Independent Thought**, an original browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.\n\n**Where work lands**\n- Branch from latest `master` as `job/<JOB-ID>-<short-name>`, one job per branch, one PR per job into `master`.\n- PR title starts with the job ID, e.g. `J05: Render a generated map`. PR body: what changed, how you checked it, a screenshot or GIF for anything visible, and anything you left undone.\n\n**Originality (hard rule)**\n- The game is an original take on classic base-building RTS play. Never add, restore or reference EA / Westwood / Command & Conquer assets, file formats (MIX, SHP, PAL, AUD), names, factions, units, music or text.\n- Use the project's own faction, resource and unit names from the faction identity sheets (`docs/design-system`, row DS02). Until those exist, use the placeholder ids (`factionA`, `factionB`, `resource`, role ids such as `main-tank`).\n- Art is original: procedural or vector sprites made in code, or files you created. No sprites ripped from other games or sites.\n- No final graphics before the design system sign-off (row DS-OK). Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).\n\n**Decisions**\n- Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. If a decision the job lists is unanswered, stop and ask instead of guessing.\n\n**Build and checks (every PR)**\n- `npm ci`, then `npm run build` must pass.\n- `npx jest` must not get worse than on `master`. Add or update tests for the logic you touch (pure logic in plain functions so it can be unit tested without WebGL).\n- Run the game (`npm run dev`) and check the change in a browser. For visible changes attach a screenshot. Headless Chromium with `--use-gl=swiftshader` works for this.\n- No new console errors on boot or during the feature.\n\n**Keep the repo lean**\n- Don't commit generated reports, evidence logs, `*_SUCCESS.md` style summaries, screenshots, or scratch files. Screenshots go in the PR, not the repo.\n- Don't add new dependencies without saying why in the PR. Prefer code that already exists in `src/` over rewriting it, but delete dead code you replace.\n- Wire features into the real game entry (`src/index.js` / the game scene), not into standalone demo or test HTML pages.\n\n**When to stop and ask**\n- Any unanswered decision the job lists, any force-push or history rewrite, deleting more than the job names, or a design choice the job doesn't settle: stop, write the options with evidence in the PR description or a comment, and ask Markus.\n- If the job's gate can't be met, open the PR as a draft and say exactly what fails.",
+ "rules": "# House rules (paste above every job prompt)\n\nYou are working on **Command & Independent Thought**, an original browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.\n\n**Where work lands**\n- Branch from latest `master` as `job/<JOB-ID>-<short-name>`, one job per branch, one PR per job into `master`.\n- PR title starts with the job ID, e.g. `J05: Render a generated map`. PR body: what changed, how you checked it, a screenshot or GIF for anything visible, and anything you left undone.\n\n**Originality (hard rule)**\n- The game is an original take on classic base-building RTS play. Never add, restore or reference EA / Westwood / Command & Conquer assets, file formats (MIX, SHP, PAL, AUD), names, factions, units, music or text.\n- Use the project's own faction, resource and unit names from the faction identity sheets (`docs/design-system`, row DS02). Until those exist, use the placeholder ids (`factionA`, `factionB`, `resource`, role ids such as `main-tank`).\n- Art is original: procedural or vector sprites made in code, or files you created. No sprites ripped from other games or sites.\n- Design system rows (DS01-DS26) need Markus's approval: leave the PR open for him. His merge is the approval.\n- No final graphics before the design system sign-off (row DS-OK). Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).\n\n**More than one agent works here (Claude Code and Antigravity)**\n- Before starting, run `git fetch --prune`, then check remote branches and open PRs. A job whose id is in either is taken: pick another.\n- Claim a job by pushing its empty `job/<JOB-ID>-<short-name>` branch before doing any work. If that push is refused, the job is taken.\n- Never commit to `master`, and never push to another agent's branch. If `master` moves, merge it into your branch; never rebase or force-push.\n- Work in your own clone or git worktree. Leave uncommitted changes you did not make alone.\n\n**Decisions**\n- Markus's answers are in `decisions.md`. If it disagrees with the tracker, stop and ask. Skip jobs it lists as ruled out.\n- Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. If a decision the job lists is unanswered, stop and ask instead of guessing.\n\n**Build and checks (every PR)**\n- `npm ci`, then `npm run build` must pass.\n- `npx jest` must not get worse than on `master`. Add or update tests for the logic you touch (pure logic in plain functions so it can be unit tested without WebGL).\n- Run the game (`npm run dev`) and check the change in a browser. For visible changes attach a screenshot. Headless Chromium with `--use-gl=swiftshader` works for this.\n- No new console errors on boot or during the feature.\n\n**Keep the repo lean**\n- Don't commit generated reports, evidence logs, `*_SUCCESS.md` style summaries, screenshots, or scratch files. Screenshots go in the PR, not the repo.\n- Don't add new dependencies without saying why in the PR. Prefer code that already exists in `src/` over rewriting it, but delete dead code you replace.\n- Wire features into the real game entry (`src/index.js` / the game scene), not into standalone demo or test HTML pages.\n\n**When to stop and ask**\n- Any unanswered decision the job lists, any force-push or history rewrite, deleting more than the job names, or a design choice the job doesn't settle: stop, write the options with evidence in the PR description or a comment, and ask Markus.\n- If the job's gate can't be met, open the PR as a draft and say exactly what fails.",
  "tasks": [
   {
    "id": "Q01",
@@ -17,7 +17,8 @@
     "Alternate-history dieselpunk (1950s tech gone wild)",
     "Post-collapse salvage world"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Alternate-history dieselpunk (1950s tech gone wild)"
   },
   {
    "id": "Q02",
@@ -34,7 +35,8 @@
     "Fully asymmetric rosters and mechanics",
     "Mirrored rosters, cosmetic differences only"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Fully asymmetric rosters and mechanics"
   },
   {
    "id": "Q03",
@@ -50,7 +52,8 @@
     "Two",
     "Three"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Three"
   },
   {
    "id": "Q04",
@@ -67,7 +70,8 @@
     "High-tech precision: fragile, long range, shields",
     "Mass and numbers: cheap swarms, fast production"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Heavy armour and fortification: slow, tough, expensive"
   },
   {
    "id": "Q05",
@@ -84,7 +88,8 @@
     "Mass and numbers: cheap swarms, fast production",
     "High-tech precision: fragile, long range, shields"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Speed and stealth: raiders, hit-and-run, cloaking"
   },
   {
    "id": "Q06",
@@ -105,7 +110,8 @@
     "I'll write the names myself",
     "Keep role names (e.g. Light Tank) and only name the factions"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Keep role names (e.g. Light Tank) and only name the factions"
   },
   {
    "id": "Q07",
@@ -123,7 +129,8 @@
     "Energy wells (fixed points)",
     "Salvage scrap fields"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Glowing crystal fields"
   },
   {
    "id": "Q08",
@@ -140,7 +147,8 @@
     "No, finite fields push expansion",
     "Both: some fields regrow, rich ones don't"
    ],
-   "recommended": 2
+   "recommended": 2,
+   "answer": "Both: some fields regrow, rich ones don't"
   },
   {
    "id": "Q09",
@@ -157,7 +165,8 @@
     "Three-quarter oblique (classic RTS)",
     "Isometric diamond"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Three-quarter oblique (classic RTS)"
   },
   {
    "id": "Q10",
@@ -177,7 +186,8 @@
     "Flat vector with bold shapes",
     "Pre-rendered low-poly 3D to sprites"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Pre-rendered low-poly 3D to sprites"
   },
   {
    "id": "Q11",
@@ -194,7 +204,8 @@
     "Bottom command card (modern RTS)",
     "Minimal: floating build wheel"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Classic right-hand sidebar with build tabs"
   },
   {
    "id": "Q12",
@@ -211,7 +222,8 @@
     "Limited air: a few aircraft from an airfield",
     "Full air layer with AA counters"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Full air layer with AA counters"
   },
   {
    "id": "Q13",
@@ -227,7 +239,8 @@
     "No",
     "Later, after launch"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Later, after launch"
   },
   {
    "id": "Q14",
@@ -244,7 +257,8 @@
     "One per faction, toggle in skirmish setup",
     "One per faction, always on"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "One per faction, toggle in skirmish setup"
   },
   {
    "id": "Q15",
@@ -260,7 +274,8 @@
     "Yes",
     "No"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Yes"
   },
   {
    "id": "Q16",
@@ -276,7 +291,8 @@
     "Yes: low power slows production and disables defences",
     "No power system"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Yes: low power slows production and disables defences"
   },
   {
    "id": "Q17",
@@ -293,7 +309,8 @@
     "Two tiers",
     "Four tiers"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Four tiers"
   },
   {
    "id": "Q18",
@@ -310,7 +327,8 @@
     "Hard population cap",
     "Soft cap: upkeep reduces income"
    ],
-   "recommended": 2
+   "recommended": 2,
+   "answer": "Soft cap: upkeep reduces income"
   },
   {
    "id": "Q19",
@@ -327,7 +345,8 @@
     "Medium 96 and large 160 only",
     "One size per player count"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "One size per player count"
   },
   {
    "id": "Q20",
@@ -344,7 +363,8 @@
     "Generated plus a hand-made map editor",
     "Hand-made only"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Generated plus a hand-made map editor"
   },
   {
    "id": "Q21",
@@ -361,7 +381,8 @@
     "Temperate and desert",
     "Temperate, desert and winter"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Temperate, desert and winter"
   },
   {
    "id": "Q22",
@@ -378,7 +399,8 @@
     "Up to 4",
     "Up to 8"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Up to 8"
   },
   {
    "id": "Q23",
@@ -395,7 +417,8 @@
     "Teams set in the lobby",
     "Teams plus in-game alliances"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Teams plus in-game alliances"
   },
   {
    "id": "Q24",
@@ -413,7 +436,8 @@
     "Destroy the enemy HQ",
     "Pick per match"
    ],
-   "recommended": 3
+   "recommended": 3,
+   "answer": "Pick per match"
   },
   {
    "id": "Q25",
@@ -430,7 +454,8 @@
     "Easy / Normal / Hard / Brutal (cheats)",
     "One adaptive level"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Easy / Normal / Hard / Brutal (cheats)"
   },
   {
    "id": "Q26",
@@ -448,7 +473,8 @@
     "Fast",
     "Adjustable in setup, medium default"
    ],
-   "recommended": 3
+   "recommended": 3,
+   "answer": "Adjustable in setup, medium default"
   },
   {
    "id": "Q27",
@@ -465,7 +491,8 @@
     "Five ranks",
     "None"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Five ranks"
   },
   {
    "id": "Q28",
@@ -482,7 +509,8 @@
     "Live learning during a match",
     "Offline base plus light live adaptation"
    ],
-   "recommended": 2
+   "recommended": 2,
+   "answer": "Offline base plus light live adaptation"
   },
   {
    "id": "Q29",
@@ -499,7 +527,8 @@
     "Badge plus a small 'learned' glow and per-unit stats tooltip",
     "Hidden, felt in behaviour only"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Badge plus a small 'learned' glow and per-unit stats tooltip"
   },
   {
    "id": "Q30",
@@ -516,7 +545,8 @@
     "Advice plus one-click 'do it' build orders",
     "Also drives the AI opponent's strategy"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Advice plus one-click 'do it' build orders"
   },
   {
    "id": "Q31",
@@ -533,7 +563,8 @@
     "On a project server",
     "Either, configurable"
    ],
-   "recommended": 2
+   "recommended": 2,
+   "answer": "Either, configurable"
   },
   {
    "id": "Q32",
@@ -549,7 +580,8 @@
     "Deterministic lockstep",
     "Server-authoritative state sync"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Deterministic lockstep"
   },
   {
    "id": "Q33",
@@ -566,7 +598,8 @@
     "Managed cloud (e.g. Colyseus Cloud, Fly.io)",
     "Peer-to-peer WebRTC with a small signalling server"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Self-hosted Node/Colyseus server"
   },
   {
    "id": "Q34",
@@ -583,7 +616,8 @@
     "Public lobby list",
     "Lobby list now, ranked matchmaking later"
    ],
-   "recommended": 2
+   "recommended": 2,
+   "answer": "Lobby codes only"
   },
   {
    "id": "Q35",
@@ -600,7 +634,8 @@
     "Optional sign-in (GitHub/Google)",
     "Required accounts"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "No, guest names"
   },
   {
    "id": "Q36",
@@ -617,7 +652,8 @@
     "Desktop plus tablet touch",
     "Desktop plus a packaged desktop app"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Desktop browsers only"
   },
   {
    "id": "Q37",
@@ -635,7 +671,8 @@
     "AI-generated with a clear licence",
     "Procedural / adaptive"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Procedural / adaptive"
   },
   {
    "id": "Q38",
@@ -652,7 +689,8 @@
     "Text-to-speech generated lines",
     "No voices, sound effects only"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Text-to-speech generated lines"
   },
   {
    "id": "Q39",
@@ -669,7 +707,8 @@
     "Free, closed source",
     "Paid"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Free and open source"
   },
   {
    "id": "Q40",
@@ -686,7 +725,8 @@
     "itch.io",
     "Own domain"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "GitHub Pages"
   },
   {
    "id": "Q41",
@@ -702,7 +742,8 @@
     "Black shroud for unexplored plus grey fog for out of sight",
     "Grey fog only (map layout visible)"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Black shroud for unexplored plus grey fog for out of sight"
   },
   {
    "id": "Q43",
@@ -719,7 +760,8 @@
     "Formations only",
     "Both"
    ],
-   "recommended": 2
+   "recommended": 2,
+   "answer": "Both"
   },
   {
    "id": "Q44",
@@ -735,7 +777,8 @@
     "English only",
     "English, with text ready for translation"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "English only"
   },
   {
    "id": "Q45",
@@ -752,7 +795,8 @@
     "Short interactive tutorial skirmish",
     "Tooltips and hints only"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "Short interactive tutorial skirmish"
   },
   {
    "id": "Q46",
@@ -769,7 +813,8 @@
     "Engineer unit repairs",
     "Both, plus a repair bay for vehicles"
    ],
-   "recommended": 2
+   "recommended": 2,
+   "answer": "Both, plus a repair bay for vehicles"
   },
   {
    "id": "Q47",
@@ -785,7 +830,8 @@
     "Yes",
     "No"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Yes"
   },
   {
    "id": "Q48",
@@ -801,7 +847,8 @@
     "Yes",
     "No"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Yes"
   },
   {
    "id": "Q49",
@@ -818,7 +865,8 @@
     "About 8 and 8",
     "About 16 and 14"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "About 16 and 14"
   },
   {
    "id": "Q50",
@@ -835,7 +883,8 @@
     "Jules",
     "Mix: Claude Code for code, Jules for batch jobs"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "Claude Code"
   },
   {
    "id": "Q51",
@@ -855,7 +904,8 @@
     "Clean light HUD",
     "Faction-coloured: each faction skins the HUD"
    ],
-   "recommended": 2
+   "recommended": 2,
+   "answer": "Faction-coloured: each faction skins the HUD"
   },
   {
    "id": "Q52",
@@ -875,7 +925,8 @@
     "16",
     "32"
    ],
-   "recommended": 1
+   "recommended": 1,
+   "answer": "16"
   },
   {
    "id": "F01",
@@ -920,7 +971,8 @@
     "No, leave history as is",
     "Make a fresh repo instead"
    ],
-   "recommended": 0
+   "recommended": 0,
+   "answer": "No, leave history as is"
   },
   {
    "id": "F03",
@@ -937,7 +989,8 @@
    "prompt": "## F03 | Purge EA files from git history\n\n**Goal:** EA files are gone from every commit of the public repo.\n\n**Decisions this job follows:** Q42 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).\n\n**Do:**\n1. Fresh mirror clone; `git filter-repo --invert-paths` with the F02 path list.\n2. Verify `git log --all -- <paths>` is empty; record size before/after.\n3. Force-push all branches and tags; list branches that need rebasing.\n\n**Gate:** No purged path in any commit; master builds.\n\n**Starts after:** F02",
    "decisions": [
     "Q42"
-   ]
+   ],
+   "notNeeded": "Q42: leave git history as is."
   },
   {
    "id": "F04",
@@ -2488,7 +2541,8 @@
    "prompt": "## UI15 | Text ready for translation\n\n**Goal:** All UI strings from a strings file.\n\n**Decisions this job follows:** Q44 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).\n\n**Gate:** Lint rule for raw strings.\n\n**Starts after:** UI06, DS-OK",
    "decisions": [
     "Q44"
-   ]
+   ],
+   "notNeeded": "Q44: English only."
   },
   {
    "id": "UI16",
@@ -2506,7 +2560,8 @@
    "prompt": "## UI16 | Touch controls\n\n**Goal:** Tap select, drag box, two-finger pan/zoom.\n\n**Decisions this job follows:** Q36 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).\n\n**Gate:** Tablet test.\n\n**Starts after:** U01, DS-OK",
    "decisions": [
     "Q36"
-   ]
+   ],
+   "notNeeded": "Q36: desktop browsers only."
   },
   {
    "id": "UI17",

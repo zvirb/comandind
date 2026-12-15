@@ -13,6 +13,8 @@ D. Post-collapse salvage world
 
 Why the recommendation: Near-future reads instantly to RTS players and keeps unit roles obvious.
 
+**Markus's answer:** Alternate-history dieselpunk (1950s tech gone wild)
+
 _Queue position 1 · size - · area decision_
 
 ## Q02 | How different should the two factions play?
@@ -23,6 +25,8 @@ C. Mirrored rosters, cosmetic differences only
 
 Why the recommendation: Shared core keeps balance and art workload manageable; unique units give identity.
 
+**Markus's answer:** Fully asymmetric rosters and mechanics
+
 _Queue position 2 · size - · area decision_
 
 ## Q03 | How many factions at launch?
@@ -32,6 +36,8 @@ B. Three
 
 Why the recommendation: Two halves the art and balance work for the first release.
 
+**Markus's answer:** Three
+
 _Queue position 3 · size - · area decision_
 
 ## Q04 | What identity should Faction A have?
@@ -39,6 +45,8 @@ _Queue position 3 · size - · area decision_
 A. Heavy armour and fortification: slow, tough, expensive  (recommended)
 B. High-tech precision: fragile, long range, shields
 C. Mass and numbers: cheap swarms, fast production
+
+**Markus's answer:** Heavy armour and fortification: slow, tough, expensive
 
 _Queue position 4 · size - · area decision_
 
@@ -48,6 +56,8 @@ A. Speed and stealth: raiders, hit-and-run, cloaking  (recommended)
 B. Mass and numbers: cheap swarms, fast production
 C. High-tech precision: fragile, long range, shields
 
+**Markus's answer:** Speed and stealth: raiders, hit-and-run, cloaking
+
 _Queue position 5 · size - · area decision_
 
 ## Q06 | How should faction, unit and building names be picked?
@@ -55,6 +65,8 @@ _Queue position 5 · size - · area decision_
 A. Claude proposes 3 name sets after setting and identities are chosen; I pick  (recommended)
 B. I'll write the names myself
 C. Keep role names (e.g. Light Tank) and only name the factions
+
+**Markus's answer:** Keep role names (e.g. Light Tank) and only name the factions
 
 _Queue position 6 · size - · area decision_
 
@@ -67,6 +79,8 @@ D. Salvage scrap fields
 
 Why the recommendation: Ore is the clearest read and avoids looking like the classic glowing crystal.
 
+**Markus's answer:** Glowing crystal fields
+
 _Queue position 7 · size - · area decision_
 
 ## Q08 | Should resource fields regrow?
@@ -74,6 +88,8 @@ _Queue position 7 · size - · area decision_
 A. Yes, slowly, from seed nodes
 B. No, finite fields push expansion
 C. Both: some fields regrow, rich ones don't  (recommended)
+
+**Markus's answer:** Both: some fields regrow, rich ones don't
 
 _Queue position 8 · size - · area decision_
 
@@ -85,6 +101,8 @@ C. Isometric diamond
 
 Why the recommendation: Three-quarter view shows unit silhouettes best and works with rotation-based facings.
 
+**Markus's answer:** Three-quarter oblique (classic RTS)
+
 _Queue position 9 · size - · area decision_
 
 ## Q10 | Which art style?
@@ -94,6 +112,8 @@ B. Chunky pixel art
 C. Flat vector with bold shapes
 D. Pre-rendered low-poly 3D to sprites
 
+**Markus's answer:** Pre-rendered low-poly 3D to sprites
+
 _Queue position 10 · size - · area decision_
 
 ## Q11 | Where should the command interface sit?
@@ -101,6 +121,8 @@ _Queue position 10 · size - · area decision_
 A. Classic right-hand sidebar with build tabs  (recommended)
 B. Bottom command card (modern RTS)
 C. Minimal: floating build wheel
+
+**Markus's answer:** Classic right-hand sidebar with build tabs
 
 _Queue position 11 · size - · area decision_
 
@@ -110,12 +132,16 @@ A. No air units at launch
 B. Limited air: a few aircraft from an airfield  (recommended)
 C. Full air layer with AA counters
 
+**Markus's answer:** Full air layer with AA counters
+
 _Queue position 12 · size - · area decision_
 
 ## Q13 | Should there be naval units?
 
 A. No  (recommended)
 B. Later, after launch
+
+**Markus's answer:** Later, after launch
 
 _Queue position 13 · size - · area decision_
 
@@ -125,6 +151,8 @@ A. No
 B. One per faction, toggle in skirmish setup  (recommended)
 C. One per faction, always on
 
+**Markus's answer:** One per faction, toggle in skirmish setup
+
 _Queue position 14 · size - · area decision_
 
 ## Q15 | Can vehicles crush infantry?
@@ -132,12 +160,16 @@ _Queue position 14 · size - · area decision_
 A. Yes  (recommended)
 B. No
 
+**Markus's answer:** Yes
+
 _Queue position 15 · size - · area decision_
 
 ## Q16 | Should there be a power system?
 
 A. Yes: low power slows production and disables defences  (recommended)
 B. No power system
+
+**Markus's answer:** Yes: low power slows production and disables defences
 
 _Queue position 16 · size - · area decision_
 
@@ -147,6 +179,8 @@ A. Three tiers  (recommended)
 B. Two tiers
 C. Four tiers
 
+**Markus's answer:** Four tiers
+
 _Queue position 17 · size - · area decision_
 
 ## Q18 | Is there a unit cap?
@@ -154,6 +188,8 @@ _Queue position 17 · size - · area decision_
 A. No cap
 B. Hard population cap
 C. Soft cap: upkeep reduces income  (recommended)
+
+**Markus's answer:** Soft cap: upkeep reduces income
 
 _Queue position 18 · size - · area decision_
 
@@ -163,6 +199,8 @@ A. Small 64, medium 96, large 128 tiles  (recommended)
 B. Medium 96 and large 160 only
 C. One size per player count
 
+**Markus's answer:** One size per player count
+
 _Queue position 19 · size - · area decision_
 
 ## Q20 | Where do maps come from?
@@ -170,6 +208,8 @@ _Queue position 19 · size - · area decision_
 A. Generated only
 B. Generated plus a hand-made map editor  (recommended)
 C. Hand-made only
+
+**Markus's answer:** Generated plus a hand-made map editor
 
 _Queue position 20 · size - · area decision_
 
@@ -179,6 +219,8 @@ A. Temperate only
 B. Temperate and desert  (recommended)
 C. Temperate, desert and winter
 
+**Markus's answer:** Temperate, desert and winter
+
 _Queue position 21 · size - · area decision_
 
 ## Q22 | How many players per match?
@@ -187,6 +229,8 @@ A. 1v1 only
 B. Up to 4  (recommended)
 C. Up to 8
 
+**Markus's answer:** Up to 8
+
 _Queue position 22 · size - · area decision_
 
 ## Q23 | Teams and alliances?
@@ -194,6 +238,8 @@ _Queue position 22 · size - · area decision_
 A. Free-for-all only
 B. Teams set in the lobby  (recommended)
 C. Teams plus in-game alliances
+
+**Markus's answer:** Teams plus in-game alliances
 
 _Queue position 23 · size - · area decision_
 
@@ -204,6 +250,8 @@ B. Destroy everything
 C. Destroy the enemy HQ
 D. Pick per match  (recommended)
 
+**Markus's answer:** Pick per match
+
 _Queue position 24 · size - · area decision_
 
 ## Q25 | How many AI difficulty levels?
@@ -211,6 +259,8 @@ _Queue position 24 · size - · area decision_
 A. Easy / Normal / Hard
 B. Easy / Normal / Hard / Brutal (cheats)  (recommended)
 C. One adaptive level
+
+**Markus's answer:** Easy / Normal / Hard / Brutal (cheats)
 
 _Queue position 25 · size - · area decision_
 
@@ -221,6 +271,8 @@ B. Medium
 C. Fast
 D. Adjustable in setup, medium default  (recommended)
 
+**Markus's answer:** Adjustable in setup, medium default
+
 _Queue position 26 · size - · area decision_
 
 ## Q27 | Unit veterancy?
@@ -228,6 +280,8 @@ _Queue position 26 · size - · area decision_
 A. Three ranks  (recommended)
 B. Five ranks
 C. None
+
+**Markus's answer:** Five ranks
 
 _Queue position 27 · size - · area decision_
 
@@ -239,6 +293,8 @@ C. Offline base plus light live adaptation  (recommended)
 
 Why the recommendation: Offline keeps CPU cost and multiplayer determinism under control; live adaptation adds the 'units get smarter' feel.
 
+**Markus's answer:** Offline base plus light live adaptation
+
 _Queue position 28 · size - · area decision_
 
 ## Q29 | How should players see that units have learned?
@@ -246,6 +302,8 @@ _Queue position 28 · size - · area decision_
 A. Rank badge only
 B. Badge plus a small 'learned' glow and per-unit stats tooltip  (recommended)
 C. Hidden, felt in behaviour only
+
+**Markus's answer:** Badge plus a small 'learned' glow and per-unit stats tooltip
 
 _Queue position 29 · size - · area decision_
 
@@ -255,6 +313,8 @@ A. Advice text only
 B. Advice plus one-click 'do it' build orders  (recommended)
 C. Also drives the AI opponent's strategy
 
+**Markus's answer:** Advice plus one-click 'do it' build orders
+
 _Queue position 30 · size - · area decision_
 
 ## Q31 | Where does Ollama run?
@@ -262,6 +322,8 @@ _Queue position 30 · size - · area decision_
 A. On the player's machine (localhost)
 B. On a project server
 C. Either, configurable  (recommended)
+
+**Markus's answer:** Either, configurable
 
 _Queue position 31 · size - · area decision_
 
@@ -272,6 +334,8 @@ B. Server-authoritative state sync
 
 Why the recommendation: Lockstep sends only commands, so hundreds of units cost almost no bandwidth.
 
+**Markus's answer:** Deterministic lockstep
+
 _Queue position 32 · size - · area decision_
 
 ## Q33 | How is multiplayer hosted?
@@ -279,6 +343,8 @@ _Queue position 32 · size - · area decision_
 A. Self-hosted Node/Colyseus server
 B. Managed cloud (e.g. Colyseus Cloud, Fly.io)  (recommended)
 C. Peer-to-peer WebRTC with a small signalling server
+
+**Markus's answer:** Self-hosted Node/Colyseus server
 
 _Queue position 33 · size - · area decision_
 
@@ -288,6 +354,8 @@ A. Lobby codes only
 B. Public lobby list
 C. Lobby list now, ranked matchmaking later  (recommended)
 
+**Markus's answer:** Lobby codes only
+
 _Queue position 34 · size - · area decision_
 
 ## Q35 | Do players need accounts?
@@ -296,6 +364,8 @@ A. No, guest names  (recommended)
 B. Optional sign-in (GitHub/Google)
 C. Required accounts
 
+**Markus's answer:** No, guest names
+
 _Queue position 35 · size - · area decision_
 
 ## Q36 | Which platforms?
@@ -303,6 +373,8 @@ _Queue position 35 · size - · area decision_
 A. Desktop browsers only  (recommended)
 B. Desktop plus tablet touch
 C. Desktop plus a packaged desktop app
+
+**Markus's answer:** Desktop browsers only
 
 _Queue position 36 · size - · area decision_
 
@@ -313,6 +385,8 @@ B. Royalty-free licensed tracks  (recommended)
 C. AI-generated with a clear licence
 D. Procedural / adaptive
 
+**Markus's answer:** Procedural / adaptive
+
 _Queue position 37 · size - · area decision_
 
 ## Q38 | Unit voice acknowledgements?
@@ -320,6 +394,8 @@ _Queue position 37 · size - · area decision_
 A. Recorded voice lines
 B. Text-to-speech generated lines  (recommended)
 C. No voices, sound effects only
+
+**Markus's answer:** Text-to-speech generated lines
 
 _Queue position 38 · size - · area decision_
 
@@ -329,6 +405,8 @@ A. Free and open source  (recommended)
 B. Free, closed source
 C. Paid
 
+**Markus's answer:** Free and open source
+
 _Queue position 39 · size - · area decision_
 
 ## Q40 | Where is it hosted for players?
@@ -337,12 +415,16 @@ A. GitHub Pages
 B. itch.io  (recommended)
 C. Own domain
 
+**Markus's answer:** GitHub Pages
+
 _Queue position 40 · size - · area decision_
 
 ## Q41 | Fog of war style?
 
 A. Black shroud for unexplored plus grey fog for out of sight  (recommended)
 B. Grey fog only (map layout visible)
+
+**Markus's answer:** Black shroud for unexplored plus grey fog for out of sight
 
 _Queue position 41 · size - · area decision_
 
@@ -352,12 +434,16 @@ A. Waypoints (shift-queue) only
 B. Formations only
 C. Both  (recommended)
 
+**Markus's answer:** Both
+
 _Queue position 42 · size - · area decision_
 
 ## Q44 | Languages?
 
 A. English only
 B. English, with text ready for translation  (recommended)
+
+**Markus's answer:** English only
 
 _Queue position 43 · size - · area decision_
 
@@ -367,6 +453,8 @@ A. None
 B. Short interactive tutorial skirmish  (recommended)
 C. Tooltips and hints only
 
+**Markus's answer:** Short interactive tutorial skirmish
+
 _Queue position 44 · size - · area decision_
 
 ## Q46 | How do repairs work?
@@ -375,6 +463,8 @@ A. Repair button on buildings
 B. Engineer unit repairs
 C. Both, plus a repair bay for vehicles  (recommended)
 
+**Markus's answer:** Both, plus a repair bay for vehicles
+
 _Queue position 45 · size - · area decision_
 
 ## Q47 | Can engineers capture enemy buildings?
@@ -382,12 +472,16 @@ _Queue position 45 · size - · area decision_
 A. Yes  (recommended)
 B. No
 
+**Markus's answer:** Yes
+
 _Queue position 46 · size - · area decision_
 
 ## Q48 | Neutral tech buildings on maps (capturable bonuses)?
 
 A. Yes  (recommended)
 B. No
+
+**Markus's answer:** Yes
 
 _Queue position 47 · size - · area decision_
 
@@ -397,6 +491,8 @@ A. About 12 units and 12 buildings  (recommended)
 B. About 8 and 8
 C. About 16 and 14
 
+**Markus's answer:** About 16 and 14
+
 _Queue position 48 · size - · area decision_
 
 ## Q50 | Which agent runs the jobs?
@@ -404,6 +500,8 @@ _Queue position 48 · size - · area decision_
 A. Claude Code  (recommended)
 B. Jules
 C. Mix: Claude Code for code, Jules for batch jobs
+
+**Markus's answer:** Claude Code
 
 _Queue position 49 · size - · area decision_
 
@@ -413,6 +511,8 @@ A. Dark military console
 B. Clean light HUD
 C. Faction-coloured: each faction skins the HUD  (recommended)
 
+**Markus's answer:** Faction-coloured: each faction skins the HUD
+
 _Queue position 50 · size - · area decision_
 
 ## Q52 | How many facing directions for units?
@@ -421,6 +521,8 @@ A. 8
 B. 16  (recommended)
 C. 32
 
+**Markus's answer:** 16
+
 _Queue position 51 · size - · area decision_
 
 ## Q42 | Can I force-push the repo to purge EA files from history?
@@ -428,6 +530,8 @@ _Queue position 51 · size - · area decision_
 A. Yes, go ahead  (recommended)
 B. No, leave history as is
 C. Make a fresh repo instead
+
+**Markus's answer:** No, leave history as is
 
 _Queue position 54 · size - · area decision_
 
@@ -481,6 +585,11 @@ _Queue position 53 · size M · area public/assets, src_
 **Gate:** No purged path in any commit; master builds.
 
 **Starts after:** F02
+
+**Not needed, do not start.** Q42: leave git history as is.
+
+**Decisions made:**
+- Q42 Can I force-push the repo to purge EA files from history? → No, leave history as is
 
 _Queue position 55 · size S · area git history_
 
@@ -606,6 +715,11 @@ _Queue position 63 · size S · area src/dev_
 
 **Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
 
+**Decisions made:**
+- Q01 What setting should the game have? → Alternate-history dieselpunk (1950s tech gone wild)
+- Q09 Which camera view? → Three-quarter oblique (classic RTS)
+- Q10 Which art style? → Pre-rendered low-poly 3D to sprites
+
 _Queue position 64 · size S · area docs/design-system, src/theme_
 
 ## DS02 | Faction identity sheets
@@ -618,6 +732,12 @@ _Queue position 64 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS01
 
+**Decisions made:**
+- Q02 How different should the two factions play? → Fully asymmetric rosters and mechanics
+- Q04 What identity should Faction A have? → Heavy armour and fortification: slow, tough, expensive
+- Q05 What identity should Faction B have? → Speed and stealth: raiders, hit-and-run, cloaking
+- Q06 How should faction, unit and building names be picked? → Keep role names (e.g. Light Tank) and only name the factions
+
 _Queue position 65 · size S · area docs/design-system, src/theme_
 
 ## DS03 | Colour tokens
@@ -629,6 +749,9 @@ _Queue position 65 · size S · area docs/design-system, src/theme_
 **Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
 
 **Starts after:** DS02
+
+**Decisions made:**
+- Q51 Interface colour theme? → Faction-coloured: each faction skins the HUD
 
 _Queue position 66 · size S · area docs/design-system, src/theme_
 
@@ -692,6 +815,9 @@ _Queue position 71 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS08
 
+**Decisions made:**
+- Q11 Where should the command interface sit? → Classic right-hand sidebar with build tabs
+
 _Queue position 72 · size M · area docs/design-system, src/theme_
 
 ## DS10 | Build cameo and production tile
@@ -734,6 +860,11 @@ _Queue position 75 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS02, DS03
 
+**Decisions made:**
+- Q09 Which camera view? → Three-quarter oblique (classic RTS)
+- Q10 Which art style? → Pre-rendered low-poly 3D to sprites
+- Q52 How many facing directions for units? → 16
+
 _Queue position 76 · size M · area docs/design-system, src/theme_
 
 ## DS14 | Building art spec
@@ -755,6 +886,11 @@ _Queue position 77 · size M · area docs/design-system, src/theme_
 **Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
 
 **Starts after:** DS13
+
+**Decisions made:**
+- Q07 What is the harvestable resource? → Glowing crystal fields
+- Q21 Which map biomes at launch? → Temperate, desert and winter
+- Q41 Fog of war style? → Black shroud for unexplored plus grey fog for out of sight
 
 _Queue position 78 · size M · area docs/design-system, src/theme_
 
@@ -788,6 +924,10 @@ _Queue position 80 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS02
 
+**Decisions made:**
+- Q37 Where does music come from? → Procedural / adaptive
+- Q38 Unit voice acknowledgements? → Text-to-speech generated lines
+
 _Queue position 81 · size S · area docs/design-system, src/theme_
 
 ## DS19 | Gameplay feel targets
@@ -800,6 +940,9 @@ _Queue position 81 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS01
 
+**Decisions made:**
+- Q26 Default game speed? → Adjustable in setup, medium default
+
 _Queue position 82 · size S · area docs/design-system, src/theme_
 
 ## DS20 | Unit roles and balance framework
@@ -811,6 +954,12 @@ _Queue position 82 · size S · area docs/design-system, src/theme_
 **Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
 
 **Starts after:** DS02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q15 Can vehicles crush infantry? → Yes
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+- Q18 Is there a unit cap? → Soft cap: upkeep reduces income
 
 _Queue position 83 · size M · area docs/design-system, src/theme_
 
@@ -971,6 +1120,9 @@ _Queue position 97 · size M · area src/core_
 
 **Starts after:** E01
 
+**Decisions made:**
+- Q26 Default game speed? → Adjustable in setup, medium default
+
 _Queue position 98 · size S · area src/core_
 
 # Map
@@ -1009,6 +1161,10 @@ _Queue position 100 · size M · area src/rendering_
 
 **Starts after:** M01
 
+**Decisions made:**
+- Q19 What map sizes? → One size per player count
+- Q21 Which map biomes at launch? → Temperate, desert and winter
+
 _Queue position 101 · size M · area src/mapgen_
 
 ## M05 | Resource field placement and depletion data
@@ -1021,6 +1177,10 @@ _Queue position 101 · size M · area src/mapgen_
 
 **Starts after:** M04
 
+**Decisions made:**
+- Q07 What is the harvestable resource? → Glowing crystal fields
+- Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
+
 _Queue position 102 · size S · area src/mapgen/ResourcePlacer.js_
 
 ## M06 | Start positions for 2 to N players
@@ -1032,6 +1192,9 @@ _Queue position 102 · size S · area src/mapgen/ResourcePlacer.js_
 **Gate:** Distance and resource fairness tests per player count.
 
 **Starts after:** M04
+
+**Decisions made:**
+- Q22 How many players per match? → Up to 8
 
 _Queue position 103 · size S · area src/mapgen/SymmetricGenerator.js_
 
@@ -1095,6 +1258,9 @@ _Queue position 172 · size M · area src/mapgen/AutoTiler.js_
 
 **Starts after:** M09, M03
 
+**Decisions made:**
+- Q20 Where do maps come from? → Generated plus a hand-made map editor
+
 _Queue position 173 · size L · area src/editor_
 
 ## M12 | Props and decorations
@@ -1116,6 +1282,9 @@ _Queue position 177 · size S · area src/rendering_
 **Gate:** Capture test.
 
 **Starts after:** M04, U12
+
+**Decisions made:**
+- Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 
 _Queue position 186 · size M · area src/ecs_
 
@@ -1161,6 +1330,9 @@ _Queue position 109 · size L · area src/ecs_
 
 **Starts after:** U03
 
+**Decisions made:**
+- Q43 Unit movement extras? → Both
+
 _Queue position 110 · size M · area src/ecs_
 
 ## U05 | Waypoints and command queueing
@@ -1172,6 +1344,9 @@ _Queue position 110 · size M · area src/ecs_
 **Gate:** Tests.
 
 **Starts after:** U03, E03
+
+**Decisions made:**
+- Q43 Unit movement extras? → Both
 
 _Queue position 111 · size S · area src/ecs_
 
@@ -1215,6 +1390,9 @@ _Queue position 114 · size S · area src/ecs_
 
 **Starts after:** U06
 
+**Decisions made:**
+- Q15 Can vehicles crush infantry? → Yes
+
 _Queue position 115 · size S · area src/ecs_
 
 ## U13 | Air movement layer
@@ -1226,6 +1404,9 @@ _Queue position 115 · size S · area src/ecs_
 **Gate:** Tests.
 
 **Starts after:** U03
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
 
 _Queue position 116 · size L · area src/ecs_
 
@@ -1259,6 +1440,9 @@ _Queue position 121 · size S · area src/ecs_
 
 **Starts after:** C03
 
+**Decisions made:**
+- Q27 Unit veterancy? → Five ranks
+
 _Queue position 122 · size S · area src/ecs_
 
 ## U14 | Stealth and detection
@@ -1280,6 +1464,10 @@ _Queue position 158 · size M · area src/ecs_
 **Gate:** Tests.
 
 **Starts after:** U03, C07
+
+**Decisions made:**
+- Q46 How do repairs work? → Both, plus a repair bay for vehicles
+- Q47 Can engineers capture enemy buildings? → Yes
 
 _Queue position 185 · size M · area src/ecs_
 
@@ -1355,6 +1543,9 @@ _Queue position 124 · size S · area src/ecs/combat_
 
 **Starts after:** C03, U13
 
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
 _Queue position 125 · size S · area src/ecs/combat_
 
 ## C10 | Superweapons
@@ -1366,6 +1557,9 @@ _Queue position 125 · size S · area src/ecs/combat_
 **Gate:** Tests and GIF.
 
 **Starts after:** C05, B02
+
+**Decisions made:**
+- Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
 _Queue position 135 · size M · area src/ecs/combat_
 
@@ -1388,6 +1582,9 @@ _Queue position 184 · size S · area src/ecs/combat_
 **Gate:** Tests.
 
 **Starts after:** C07
+
+**Decisions made:**
+- Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
 _Queue position 187 · size S · area src/ecs/combat_
 
@@ -1412,6 +1609,10 @@ _Queue position 193 · size S · area src/ecs/combat_
 **Gate:** Tests.
 
 **Starts after:** M05
+
+**Decisions made:**
+- Q07 What is the harvestable resource? → Glowing crystal fields
+- Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
 _Queue position 126 · size S · area src/ecs/economy_
 
@@ -1455,6 +1656,9 @@ _Queue position 129 · size S · area src/ecs/economy_
 
 **Starts after:** EC04
 
+**Decisions made:**
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
 _Queue position 130 · size M · area src/ecs/economy_
 
 ## EC06 | Sell buildings
@@ -1477,6 +1681,9 @@ _Queue position 131 · size S · area src/ecs/economy_
 
 **Starts after:** EC04
 
+**Decisions made:**
+- Q18 Is there a unit cap? → Soft cap: upkeep reduces income
+
 _Queue position 132 · size S · area src/ecs/economy_
 
 # Base building
@@ -1490,6 +1697,9 @@ _Queue position 132 · size S · area src/ecs/economy_
 **Gate:** Tests.
 
 **Starts after:** F08
+
+**Decisions made:**
+- Q17 How deep is the tech tree? → Four tiers
 
 _Queue position 133 · size S · area src/ecs/building, src/ui_
 
@@ -1585,6 +1795,9 @@ _Queue position 150 · size S · area src/game_
 
 **Starts after:** C07
 
+**Decisions made:**
+- Q24 What wins a match? → Pick per match
+
 _Queue position 188 · size S · area src/game_
 
 ## GM03 | Free-for-all and teams
@@ -1596,6 +1809,10 @@ _Queue position 188 · size S · area src/game_
 **Gate:** Tests.
 
 **Starts after:** GM02
+
+**Decisions made:**
+- Q22 How many players per match? → Up to 8
+- Q23 Teams and alliances? → Teams plus in-game alliances
 
 _Queue position 189 · size S · area src/game_
 
@@ -1620,6 +1837,9 @@ _Queue position 142 · size S · area src/ui_
 **Gate:** GIF.
 
 **Starts after:** B04, DS-OK
+
+**Decisions made:**
+- Q11 Where should the command interface sit? → Classic right-hand sidebar with build tabs
 
 _Queue position 143 · size M · area src/ui_
 
@@ -1713,6 +1933,11 @@ _Queue position 153 · size S · area src/ui_
 
 **Starts after:** UI06, DS-OK
 
+**Not needed, do not start.** Q44: English only.
+
+**Decisions made:**
+- Q44 Languages? → English only
+
 _Queue position 154 · size S · area src/ui_
 
 ## UI16 | Touch controls
@@ -1725,6 +1950,11 @@ _Queue position 154 · size S · area src/ui_
 
 **Starts after:** U01, DS-OK
 
+**Not needed, do not start.** Q36: desktop browsers only.
+
+**Decisions made:**
+- Q36 Which platforms? → Desktop browsers only
+
 _Queue position 155 · size M · area src/ui_
 
 ## UI17 | Credits and licences screen
@@ -1736,6 +1966,9 @@ _Queue position 155 · size M · area src/ui_
 **Gate:** Screenshot.
 
 **Starts after:** UI06, DS-OK
+
+**Decisions made:**
+- Q39 How is the game released? → Free and open source
 
 _Queue position 156 · size S · area src/ui_
 
@@ -1758,6 +1991,9 @@ _Queue position 190 · size S · area src/ui_
 **Gate:** Play-through GIF.
 
 **Starts after:** GM02, DS-OK
+
+**Decisions made:**
+- Q45 Tutorial? → Short interactive tutorial skirmish
 
 _Queue position 191 · size M · area src/ui_
 
@@ -1802,6 +2038,9 @@ _Queue position 157 · size M · area src/fog_
 **Gate:** Screenshot; 60 FPS with 200 units.
 
 **Starts after:** FW01, DS15
+
+**Decisions made:**
+- Q41 Fog of war style? → Black shroud for unexplored plus grey fog for out of sight
 
 _Queue position 159 · size M · area src/fog_
 
@@ -1897,6 +2136,9 @@ _Queue position 167 · size S · area src/ai_
 
 **Starts after:** AI06
 
+**Decisions made:**
+- Q25 How many AI difficulty levels? → Easy / Normal / Hard / Brutal (cheats)
+
 _Queue position 168 · size S · area src/ai_
 
 ## AI08 | Headless AI vs AI harness
@@ -1931,6 +2173,9 @@ _Queue position 170 · size M · area src/ai_
 
 **Starts after:** DS-OK, F09
 
+**Decisions made:**
+- Q21 Which map biomes at launch? → Temperate, desert and winter
+
 _Queue position 171 · size M · area art/shared_
 
 ## GT02 | Terrain tiles: desert biome
@@ -1943,6 +2188,9 @@ _Queue position 171 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
+**Decisions made:**
+- Q21 Which map biomes at launch? → Temperate, desert and winter
+
 _Queue position 174 · size M · area art/shared_
 
 ## GT03 | Terrain tiles: winter biome
@@ -1954,6 +2202,9 @@ _Queue position 174 · size M · area art/shared_
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
 **Starts after:** DS-OK, F09
+
+**Decisions made:**
+- Q21 Which map biomes at launch? → Temperate, desert and winter
 
 _Queue position 175 · size M · area art/shared_
 
@@ -1977,6 +2228,10 @@ _Queue position 176 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
+**Decisions made:**
+- Q07 What is the harvestable resource? → Glowing crystal fields
+- Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
+
 _Queue position 178 · size M · area art/shared_
 
 ## GT06 | Neutral tech buildings
@@ -1988,6 +2243,9 @@ _Queue position 178 · size M · area art/shared_
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
 **Starts after:** DS-OK, F09
+
+**Decisions made:**
+- Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 
 _Queue position 179 · size M · area art/shared_
 
@@ -2070,6 +2328,10 @@ _Queue position 195 · size M · area art/shared_
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
 **Starts after:** DS-OK, F09
+
+**Decisions made:**
+- Q11 Where should the command interface sit? → Classic right-hand sidebar with build tabs
+- Q51 Interface colour theme? → Faction-coloured: each faction skins the HUD
 
 _Queue position 197 · size M · area art/shared_
 
@@ -2309,6 +2571,9 @@ _Queue position 211 · size M · area art/a/units/special-2_
 
 **Starts after:** DS-OK, F09
 
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
 _Queue position 212 · size M · area art/a/units/air_
 
 # Graphics: Faction A buildings
@@ -2345,6 +2610,9 @@ _Queue position 213 · size M · area art/a/buildings/hq_
 
 **Starts after:** DS-OK, F09
 
+**Decisions made:**
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
 _Queue position 214 · size M · area art/a/buildings/power_
 
 ## GA-B03 | Faction A graphics: Advanced power plant
@@ -2362,6 +2630,9 @@ _Queue position 214 · size M · area art/a/buildings/power_
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.
 
 **Starts after:** DS-OK, F09
+
+**Decisions made:**
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
 _Queue position 215 · size M · area art/a/buildings/power-adv_
 
@@ -2445,6 +2716,9 @@ _Queue position 219 · size M · area art/a/buildings/radar_
 
 **Starts after:** DS-OK, F09
 
+**Decisions made:**
+- Q46 How do repairs work? → Both, plus a repair bay for vehicles
+
 _Queue position 220 · size M · area art/a/buildings/repair_
 
 ## GA-B09 | Faction A graphics: Tech centre
@@ -2527,6 +2801,9 @@ _Queue position 224 · size M · area art/a/buildings/wall_
 
 **Starts after:** DS-OK, F09
 
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
 _Queue position 225 · size M · area art/a/buildings/airfield_
 
 ## GA-B14 | Faction A graphics: Superweapon
@@ -2544,6 +2821,9 @@ _Queue position 225 · size M · area art/a/buildings/airfield_
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.
 
 **Starts after:** DS-OK, F09
+
+**Decisions made:**
+- Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
 _Queue position 226 · size M · area art/a/buildings/superweapon_
 
@@ -2773,6 +3053,9 @@ _Queue position 239 · size M · area art/b/units/special-2_
 
 **Starts after:** DS-OK, F09
 
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
 _Queue position 240 · size M · area art/b/units/air_
 
 # Graphics: Faction B buildings
@@ -2809,6 +3092,9 @@ _Queue position 241 · size M · area art/b/buildings/hq_
 
 **Starts after:** DS-OK, F09
 
+**Decisions made:**
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
 _Queue position 242 · size M · area art/b/buildings/power_
 
 ## GB-B03 | Faction B graphics: Advanced power plant
@@ -2826,6 +3112,9 @@ _Queue position 242 · size M · area art/b/buildings/power_
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.
 
 **Starts after:** DS-OK, F09
+
+**Decisions made:**
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
 _Queue position 243 · size M · area art/b/buildings/power-adv_
 
@@ -2909,6 +3198,9 @@ _Queue position 247 · size M · area art/b/buildings/radar_
 
 **Starts after:** DS-OK, F09
 
+**Decisions made:**
+- Q46 How do repairs work? → Both, plus a repair bay for vehicles
+
 _Queue position 248 · size M · area art/b/buildings/repair_
 
 ## GB-B09 | Faction B graphics: Tech centre
@@ -2991,6 +3283,9 @@ _Queue position 252 · size M · area art/b/buildings/wall_
 
 **Starts after:** DS-OK, F09
 
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
 _Queue position 253 · size M · area art/b/buildings/airfield_
 
 ## GB-B14 | Faction B graphics: Superweapon
@@ -3008,6 +3303,9 @@ _Queue position 253 · size M · area art/b/buildings/airfield_
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.
 
 **Starts after:** DS-OK, F09
+
+**Decisions made:**
+- Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
 _Queue position 254 · size M · area art/b/buildings/superweapon_
 
@@ -3030,6 +3328,9 @@ _Queue position 254 · size M · area art/b/buildings/superweapon_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 255 · size S · area public/assets/data/units.json_
 
 ## SA-U02 | Faction A stats and config: Harvester
@@ -3048,6 +3349,9 @@ _Queue position 255 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 256 · size S · area public/assets/data/units.json_
 
@@ -3068,6 +3372,9 @@ _Queue position 256 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 257 · size S · area public/assets/data/units.json_
 
 ## SA-U04 | Faction A stats and config: Anti-armour infantry
@@ -3086,6 +3393,9 @@ _Queue position 257 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 258 · size S · area public/assets/data/units.json_
 
@@ -3106,6 +3416,9 @@ _Queue position 258 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 259 · size S · area public/assets/data/units.json_
 
 ## SA-U06 | Faction A stats and config: Scout vehicle
@@ -3124,6 +3437,9 @@ _Queue position 259 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 260 · size S · area public/assets/data/units.json_
 
@@ -3144,6 +3460,9 @@ _Queue position 260 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 261 · size S · area public/assets/data/units.json_
 
 ## SA-U08 | Faction A stats and config: Light tank
@@ -3162,6 +3481,9 @@ _Queue position 261 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 262 · size S · area public/assets/data/units.json_
 
@@ -3182,6 +3504,9 @@ _Queue position 262 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 263 · size S · area public/assets/data/units.json_
 
 ## SA-U10 | Faction A stats and config: Artillery
@@ -3200,6 +3525,9 @@ _Queue position 263 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 264 · size S · area public/assets/data/units.json_
 
@@ -3220,6 +3548,9 @@ _Queue position 264 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 265 · size S · area public/assets/data/units.json_
 
 ## SA-U12 | Faction A stats and config: Signature unit 1 (faction unique)
@@ -3238,6 +3569,9 @@ _Queue position 265 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 266 · size S · area public/assets/data/units.json_
 
@@ -3258,6 +3592,9 @@ _Queue position 266 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 267 · size S · area public/assets/data/units.json_
 
 ## SA-U14 | Faction A stats and config: Attack aircraft
@@ -3276,6 +3613,10 @@ _Queue position 267 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q12 Should there be air units? → Full air layer with AA counters
 
 _Queue position 268 · size S · area public/assets/data/units.json_
 
@@ -3297,6 +3638,9 @@ _Queue position 268 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 269 · size S · area public/assets/data/buildings.json_
 
 ## SA-B02 | Faction A stats and config: Power plant
@@ -3314,6 +3658,10 @@ _Queue position 269 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
 _Queue position 270 · size S · area public/assets/data/buildings.json_
 
@@ -3333,6 +3681,10 @@ _Queue position 270 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
 _Queue position 271 · size S · area public/assets/data/buildings.json_
 
 ## SA-B04 | Faction A stats and config: Refinery
@@ -3350,6 +3702,9 @@ _Queue position 271 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 272 · size S · area public/assets/data/buildings.json_
 
@@ -3369,6 +3724,9 @@ _Queue position 272 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 273 · size S · area public/assets/data/buildings.json_
 
 ## SA-B06 | Faction A stats and config: Vehicle factory
@@ -3386,6 +3744,9 @@ _Queue position 273 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 274 · size S · area public/assets/data/buildings.json_
 
@@ -3405,6 +3766,9 @@ _Queue position 274 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 275 · size S · area public/assets/data/buildings.json_
 
 ## SA-B08 | Faction A stats and config: Repair bay
@@ -3422,6 +3786,10 @@ _Queue position 275 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
 _Queue position 276 · size S · area public/assets/data/buildings.json_
 
@@ -3441,6 +3809,9 @@ _Queue position 276 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 277 · size S · area public/assets/data/buildings.json_
 
 ## SA-B10 | Faction A stats and config: Ground defence turret
@@ -3458,6 +3829,9 @@ _Queue position 277 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 278 · size S · area public/assets/data/buildings.json_
 
@@ -3477,6 +3851,9 @@ _Queue position 278 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 279 · size S · area public/assets/data/buildings.json_
 
 ## SA-B12 | Faction A stats and config: Wall segment and gate
@@ -3494,6 +3871,9 @@ _Queue position 279 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 280 · size S · area public/assets/data/buildings.json_
 
@@ -3513,6 +3893,10 @@ _Queue position 280 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q12 Should there be air units? → Full air layer with AA counters
+
 _Queue position 281 · size S · area public/assets/data/buildings.json_
 
 ## SA-B14 | Faction A stats and config: Superweapon
@@ -3530,6 +3914,10 @@ _Queue position 281 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
 _Queue position 282 · size S · area public/assets/data/buildings.json_
 
@@ -3552,6 +3940,9 @@ _Queue position 282 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 283 · size S · area public/assets/data/units.json_
 
 ## SB-U02 | Faction B stats and config: Harvester
@@ -3570,6 +3961,9 @@ _Queue position 283 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 284 · size S · area public/assets/data/units.json_
 
@@ -3590,6 +3984,9 @@ _Queue position 284 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 285 · size S · area public/assets/data/units.json_
 
 ## SB-U04 | Faction B stats and config: Anti-armour infantry
@@ -3608,6 +4005,9 @@ _Queue position 285 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 286 · size S · area public/assets/data/units.json_
 
@@ -3628,6 +4028,9 @@ _Queue position 286 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 287 · size S · area public/assets/data/units.json_
 
 ## SB-U06 | Faction B stats and config: Scout vehicle
@@ -3646,6 +4049,9 @@ _Queue position 287 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 288 · size S · area public/assets/data/units.json_
 
@@ -3666,6 +4072,9 @@ _Queue position 288 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 289 · size S · area public/assets/data/units.json_
 
 ## SB-U08 | Faction B stats and config: Light tank
@@ -3684,6 +4093,9 @@ _Queue position 289 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 290 · size S · area public/assets/data/units.json_
 
@@ -3704,6 +4116,9 @@ _Queue position 290 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 291 · size S · area public/assets/data/units.json_
 
 ## SB-U10 | Faction B stats and config: Artillery
@@ -3722,6 +4137,9 @@ _Queue position 291 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 292 · size S · area public/assets/data/units.json_
 
@@ -3742,6 +4160,9 @@ _Queue position 292 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 293 · size S · area public/assets/data/units.json_
 
 ## SB-U12 | Faction B stats and config: Signature unit 1 (faction unique)
@@ -3760,6 +4181,9 @@ _Queue position 293 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 294 · size S · area public/assets/data/units.json_
 
@@ -3780,6 +4204,9 @@ _Queue position 294 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 295 · size S · area public/assets/data/units.json_
 
 ## SB-U14 | Faction B stats and config: Attack aircraft
@@ -3798,6 +4225,10 @@ _Queue position 295 · size S · area public/assets/data/units.json_
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
 **Starts after:** DS20, F08, C02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q12 Should there be air units? → Full air layer with AA counters
 
 _Queue position 296 · size S · area public/assets/data/units.json_
 
@@ -3819,6 +4250,9 @@ _Queue position 296 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 297 · size S · area public/assets/data/buildings.json_
 
 ## SB-B02 | Faction B stats and config: Power plant
@@ -3836,6 +4270,10 @@ _Queue position 297 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
 _Queue position 298 · size S · area public/assets/data/buildings.json_
 
@@ -3855,6 +4293,10 @@ _Queue position 298 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
 _Queue position 299 · size S · area public/assets/data/buildings.json_
 
 ## SB-B04 | Faction B stats and config: Refinery
@@ -3872,6 +4314,9 @@ _Queue position 299 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 300 · size S · area public/assets/data/buildings.json_
 
@@ -3891,6 +4336,9 @@ _Queue position 300 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 301 · size S · area public/assets/data/buildings.json_
 
 ## SB-B06 | Faction B stats and config: Vehicle factory
@@ -3908,6 +4356,9 @@ _Queue position 301 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 302 · size S · area public/assets/data/buildings.json_
 
@@ -3927,6 +4378,9 @@ _Queue position 302 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 303 · size S · area public/assets/data/buildings.json_
 
 ## SB-B08 | Faction B stats and config: Repair bay
@@ -3944,6 +4398,10 @@ _Queue position 303 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
 _Queue position 304 · size S · area public/assets/data/buildings.json_
 
@@ -3963,6 +4421,9 @@ _Queue position 304 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 305 · size S · area public/assets/data/buildings.json_
 
 ## SB-B10 | Faction B stats and config: Ground defence turret
@@ -3980,6 +4441,9 @@ _Queue position 305 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 306 · size S · area public/assets/data/buildings.json_
 
@@ -3999,6 +4463,9 @@ _Queue position 306 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+
 _Queue position 307 · size S · area public/assets/data/buildings.json_
 
 ## SB-B12 | Faction B stats and config: Wall segment and gate
@@ -4016,6 +4483,9 @@ _Queue position 307 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
 
 _Queue position 308 · size S · area public/assets/data/buildings.json_
 
@@ -4035,6 +4505,10 @@ _Queue position 308 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** DS20, F08, B01
 
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q12 Should there be air units? → Full air layer with AA counters
+
 _Queue position 309 · size S · area public/assets/data/buildings.json_
 
 ## SB-B14 | Faction B stats and config: Superweapon
@@ -4052,6 +4526,10 @@ _Queue position 309 · size S · area public/assets/data/buildings.json_
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
 **Starts after:** DS20, F08, B01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
 _Queue position 310 · size S · area public/assets/data/buildings.json_
 
@@ -4109,6 +4587,9 @@ _Queue position 315 · size M · area src/audio_
 
 **Starts after:** AU01, DS18
 
+**Decisions made:**
+- Q38 Unit voice acknowledgements? → Text-to-speech generated lines
+
 _Queue position 316 · size M · area src/audio_
 
 ## AU05 | Announcer voice
@@ -4121,6 +4602,9 @@ _Queue position 316 · size M · area src/audio_
 
 **Starts after:** AU01, DS18
 
+**Decisions made:**
+- Q38 Unit voice acknowledgements? → Text-to-speech generated lines
+
 _Queue position 317 · size S · area src/audio_
 
 ## AU06 | Music system
@@ -4132,6 +4616,9 @@ _Queue position 317 · size S · area src/audio_
 **Gate:** Demo.
 
 **Starts after:** AU01, DS18
+
+**Decisions made:**
+- Q37 Where does music come from? → Procedural / adaptive
 
 _Queue position 319 · size M · area src/audio_
 
@@ -4249,6 +4736,9 @@ _Queue position 354 · size S · area docs_
 
 **Starts after:** UI09
 
+**Decisions made:**
+- Q31 Where does Ollama run? → Either, configurable
+
 _Queue position 329 · size S · area src/ai/Ollama*_
 
 ## LL02 | Game state summariser
@@ -4271,6 +4761,9 @@ _Queue position 330 · size S · area src/ai/Ollama*_
 
 **Starts after:** LL02
 
+**Decisions made:**
+- Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
+
 _Queue position 331 · size S · area src/ai/Ollama*_
 
 ## LL04 | One-click 'do it' build orders
@@ -4282,6 +4775,9 @@ _Queue position 331 · size S · area src/ai/Ollama*_
 **Gate:** Tests.
 
 **Starts after:** LL03, E03
+
+**Decisions made:**
+- Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
 _Queue position 332 · size M · area src/ai/Ollama*_
 
@@ -4305,6 +4801,9 @@ _Queue position 333 · size S · area src/ai/Ollama*_
 
 **Starts after:** LL02, AI05
 
+**Decisions made:**
+- Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
+
 _Queue position 334 · size M · area src/ai/Ollama*_
 
 # Unit learning (ML)
@@ -4318,6 +4817,9 @@ _Queue position 334 · size M · area src/ai/Ollama*_
 **Gate:** Markus signs off.
 
 **Starts after:** AI08
+
+**Decisions made:**
+- Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
 
 _Queue position 335 · size S · area src/ai (TensorFlow)_
 
@@ -4371,6 +4873,9 @@ _Queue position 339 · size M · area src/ai (TensorFlow)_
 
 **Starts after:** ML05
 
+**Decisions made:**
+- Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
+
 _Queue position 340 · size M · area src/ai (TensorFlow)_
 
 ## ML07 | Visual indicators for learned units
@@ -4382,6 +4887,9 @@ _Queue position 340 · size M · area src/ai (TensorFlow)_
 **Gate:** Screenshot.
 
 **Starts after:** ML06, GU-UI-ICONS
+
+**Decisions made:**
+- Q29 How should players see that units have learned? → Badge plus a small 'learned' glow and per-unit stats tooltip
 
 _Queue position 341 · size S · area src/ai (TensorFlow)_
 
@@ -4417,6 +4925,10 @@ _Queue position 343 · size S · area game-server, src/net_
 
 **Starts after:** E03
 
+**Decisions made:**
+- Q32 Multiplayer netcode model? → Deterministic lockstep
+- Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
+
 _Queue position 344 · size M · area game-server, src/net_
 
 ## MP03 | Lobby UI
@@ -4429,6 +4941,9 @@ _Queue position 344 · size M · area game-server, src/net_
 
 **Starts after:** MP02, UI08
 
+**Decisions made:**
+- Q34 How do players find matches? → Lobby codes only
+
 _Queue position 345 · size M · area game-server, src/net_
 
 ## MP04 | Lockstep command transport
@@ -4440,6 +4955,9 @@ _Queue position 345 · size M · area game-server, src/net_
 **Gate:** Two headless clients finish a match.
 
 **Starts after:** MP02, MP01
+
+**Decisions made:**
+- Q32 Multiplayer netcode model? → Deterministic lockstep
 
 _Queue position 346 · size L · area game-server, src/net_
 
@@ -4493,6 +5011,9 @@ _Queue position 350 · size S · area game-server, src/net_
 
 **Starts after:** MP03
 
+**Decisions made:**
+- Q35 Do players need accounts? → No, guest names
+
 _Queue position 351 · size S · area game-server, src/net_
 
 ## MP10 | Server deployment
@@ -4504,6 +5025,9 @@ _Queue position 351 · size S · area game-server, src/net_
 **Gate:** Live test.
 
 **Starts after:** MP04
+
+**Decisions made:**
+- Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
 _Queue position 352 · size M · area game-server, src/net_
 
@@ -4518,6 +5042,9 @@ _Queue position 352 · size M · area game-server, src/net_
 **Gate:** Live URL.
 
 **Starts after:** F06
+
+**Decisions made:**
+- Q40 Where is it hosted for players? → GitHub Pages
 
 _Queue position 353 · size S · area deployment_
 
@@ -4540,6 +5067,9 @@ _Queue position 355 · size S · area repo_
 **Gate:** Review.
 
 **Starts after:** F02
+
+**Decisions made:**
+- Q39 How is the game released? → Free and open source
 
 _Queue position 356 · size S · area repo_
 

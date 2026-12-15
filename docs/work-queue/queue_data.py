@@ -485,3 +485,68 @@ for gid, title, goal, dec in GSH:
 
 J("ST-ALL", "Roster complete: all stats rows merged", "Stats milestone", "milestone", "-", STAT_IDS,
   goal="All unit and building stats rows done; triggers the balance report (QA03).", gate="All S* rows merged.")
+
+# ---------------------------------------------------------------- Markus's answers
+# Copied from the tracker on 15 Dec 2026. Only Markus changes an answer. The text
+# must match one of the question's options; seed.py checks that.
+ANSWERS = {
+    "Q01": "Alternate-history dieselpunk (1950s tech gone wild)",
+    "Q02": "Fully asymmetric rosters and mechanics",
+    "Q03": "Three",
+    "Q04": "Heavy armour and fortification: slow, tough, expensive",
+    "Q05": "Speed and stealth: raiders, hit-and-run, cloaking",
+    "Q06": "Keep role names (e.g. Light Tank) and only name the factions",
+    "Q07": "Glowing crystal fields",
+    "Q08": "Both: some fields regrow, rich ones don't",
+    "Q09": "Three-quarter oblique (classic RTS)",
+    "Q10": "Pre-rendered low-poly 3D to sprites",
+    "Q11": "Classic right-hand sidebar with build tabs",
+    "Q12": "Full air layer with AA counters",
+    "Q13": "Later, after launch",
+    "Q14": "One per faction, toggle in skirmish setup",
+    "Q15": "Yes",
+    "Q16": "Yes: low power slows production and disables defences",
+    "Q17": "Four tiers",
+    "Q18": "Soft cap: upkeep reduces income",
+    "Q19": "One size per player count",
+    "Q20": "Generated plus a hand-made map editor",
+    "Q21": "Temperate, desert and winter",
+    "Q22": "Up to 8",
+    "Q23": "Teams plus in-game alliances",
+    "Q24": "Pick per match",
+    "Q25": "Easy / Normal / Hard / Brutal (cheats)",
+    "Q26": "Adjustable in setup, medium default",
+    "Q27": "Five ranks",
+    "Q28": "Offline base plus light live adaptation",
+    "Q29": "Badge plus a small 'learned' glow and per-unit stats tooltip",
+    "Q30": "Advice plus one-click 'do it' build orders",
+    "Q31": "Either, configurable",
+    "Q32": "Deterministic lockstep",
+    "Q33": "Self-hosted Node/Colyseus server",
+    "Q34": "Lobby codes only",
+    "Q35": "No, guest names",
+    "Q36": "Desktop browsers only",
+    "Q37": "Procedural / adaptive",
+    "Q38": "Text-to-speech generated lines",
+    "Q39": "Free and open source",
+    "Q40": "GitHub Pages",
+    "Q41": "Black shroud for unexplored plus grey fog for out of sight",
+    "Q42": "No, leave history as is",
+    "Q43": "Both",
+    "Q44": "English only",
+    "Q45": "Short interactive tutorial skirmish",
+    "Q46": "Both, plus a repair bay for vehicles",
+    "Q47": "Yes",
+    "Q48": "Yes",
+    "Q49": "About 16 and 14",
+    "Q50": "Claude Code",
+    "Q51": "Faction-coloured: each faction skins the HUD",
+    "Q52": "16",
+}
+
+# Jobs his answers rule out. They stay listed but must not be picked up.
+NOT_NEEDED = {
+    "F03": "Q42: leave git history as is.",
+    "UI15": "Q44: English only.",
+    "UI16": "Q36: desktop browsers only.",
+}

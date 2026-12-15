@@ -10,9 +10,17 @@ You are working on **Command & Independent Thought**, an original browser RTS (H
 - The game is an original take on classic base-building RTS play. Never add, restore or reference EA / Westwood / Command & Conquer assets, file formats (MIX, SHP, PAL, AUD), names, factions, units, music or text.
 - Use the project's own faction, resource and unit names from the faction identity sheets (`docs/design-system`, row DS02). Until those exist, use the placeholder ids (`factionA`, `factionB`, `resource`, role ids such as `main-tank`).
 - Art is original: procedural or vector sprites made in code, or files you created. No sprites ripped from other games or sites.
+- Design system rows (DS01-DS26) need Markus's approval: leave the PR open for him. His merge is the approval.
 - No final graphics before the design system sign-off (row DS-OK). Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).
 
+**More than one agent works here (Claude Code and Antigravity)**
+- Before starting, run `git fetch --prune`, then check remote branches and open PRs. A job whose id is in either is taken: pick another.
+- Claim a job by pushing its empty `job/<JOB-ID>-<short-name>` branch before doing any work. If that push is refused, the job is taken.
+- Never commit to `master`, and never push to another agent's branch. If `master` moves, merge it into your branch; never rebase or force-push.
+- Work in your own clone or git worktree. Leave uncommitted changes you did not make alone.
+
 **Decisions**
+- Markus's answers are in `decisions.md`. If it disagrees with the tracker, stop and ask. Skip jobs it lists as ruled out.
 - Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. If a decision the job lists is unanswered, stop and ask instead of guessing.
 
 **Build and checks (every PR)**
