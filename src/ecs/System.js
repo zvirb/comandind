@@ -8,6 +8,7 @@ import {
     CombatComponent,
     AIComponent
 } from "./Component.js";
+import { AtlasSprite } from "../rendering/AtlasSprite.js";
 
 /**
  * Base System class
@@ -218,9 +219,8 @@ export class RenderingSystem extends System {
                 this.application.stage.addChild(spriteComp.sprite);
             }
 
-            // If it's an animated sprite, start playing it.
+            // Animated sprites bring their own speed (fps in the atlas manifest).
             if (spriteComp.sprite instanceof PIXI.AnimatedSprite) {
-                spriteComp.sprite.animationSpeed = 0.2; // A default speed
                 spriteComp.sprite.play();
             }
         }
@@ -270,7 +270,12 @@ export class RenderingSystem extends System {
                     
                     spriteComp.sprite.x = interpolated.x;
                     spriteComp.sprite.y = interpolated.y;
-                    spriteComp.sprite.rotation = interpolated.rotation;
+                    if (spriteComp.sprite instanceof AtlasSprite) {
+                        // Atlas art is drawn per facing, never rotated
+                        spriteComp.sprite.setHeading(transform.rotation);
+                    } else {
+                        spriteComp.sprite.rotation = interpolated.rotation;
+                    }
                     spriteComp.sprite.scale.set(transform.scaleX, transform.scaleY);
                     spriteComp.sprite.alpha = spriteComp.alpha;
                     spriteComp.sprite.tint = spriteComp.tint;

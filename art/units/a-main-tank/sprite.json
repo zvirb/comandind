@@ -1,0 +1,10 @@
+{
+  "size": [36, 36],
+  "facings": 8,
+  "team": true,
+  "placeholder": true,
+  "animations": {
+    "idle": { "frames": 1 },
+    "move": { "frames": 4, "fps": 12 }
+  }
+}

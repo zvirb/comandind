@@ -88,6 +88,29 @@ export function placeholderShape(kind, def = {}, color = FALLBACK_COLOR, tileSiz
     }
 }
 
+/**
+ * Canvas layout for a placeholder with its id written on it. Wide shapes hold
+ * the label; for small ones it goes underneath, and the canvas grows evenly
+ * on both sides so the shape stays centred on the entity.
+ *
+ * @param {{width:number,height:number}} shape
+ * @param {number} labelWidth - measured text width
+ * @param {number} fontSize
+ */
+export function placeholderLayout({ width, height }, labelWidth, fontSize) {
+    if (labelWidth + 4 <= width && fontSize + 4 <= height) {
+        return { width, height, labelX: width / 2, labelY: height / 2 };
+    }
+    const canvasWidth = Math.max(width, Math.ceil(labelWidth) + 2);
+    const canvasHeight = height + 2 * (fontSize + 3);
+    return {
+        width: canvasWidth,
+        height: canvasHeight,
+        labelX: canvasWidth / 2,
+        labelY: canvasHeight - fontSize / 2 - 1
+    };
+}
+
 /** Cache key for a placeholder texture. */
 export function placeholderKey(kind, id, factionId) {
     return `placeholder:${kind}:${id}:${factionId || NEUTRAL_FACTION}`;

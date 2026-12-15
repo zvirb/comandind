@@ -17,6 +17,7 @@ function stubGameData() {
         getUnitInfo: (id) => units[id] || null,
         getBuildingInfo: (id) => buildings[id] || null,
         getTileSize: () => 24,
+        getFactionColor: (faction) => (faction === "factionA" ? 0x3b82f6 : 0xef4444),
         getPlaceholderTexture: (kind, id, faction) => {
             requests.push([kind, id, faction]);
             return PIXI.Texture.EMPTY;
@@ -60,7 +61,7 @@ describe("EntityFactory placeholders", () => {
         const data = stubGameData();
         const factory = new EntityFactory(new World(), data, atlas);
         const entity = factory.createUnit("main-tank", 0, 0, "factionA");
-        expect(atlas.createAnimatedSprite).toHaveBeenCalledWith("a-main-tank", "move");
+        expect(atlas.createAnimatedSprite).toHaveBeenCalledWith("a-main-tank", "move", { teamColor: 0x3b82f6 });
         expect(entity.getComponent(SpriteComponent).texture).toBe(animated);
         expect(data.requests).toHaveLength(0);
     });

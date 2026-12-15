@@ -84,9 +84,10 @@ class CommandAndIndependentThought {
             await this.gameData.loadGameData();
             this.watchGameData();
             
-            // Texture atlases: no art is registered until the graphics rows land (F09),
-            // so entities draw as coloured placeholder shapes.
+            // Sprite atlases packed by `npm run atlas`. Only the manifest is read here;
+            // the loading scene loads the images. Ids without art draw as placeholders.
             this.textureAtlasManager = new TextureAtlasManager();
+            await this.textureAtlasManager.initialize();
 
             this.updateLoadingProgress(90, "Preparing scenes...");
             this.sceneManager = this.createSceneManager();
