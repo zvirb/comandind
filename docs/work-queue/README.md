@@ -7,6 +7,7 @@ Everything needed to take the game from today's repo (7 Dec 2026 review) to a fi
 | `queue_data.py` | Source of truth. Every row: questions, jobs, design system, per-unit graphics and stats rows. Edit rows here. |
 | `seed.py` | Checks ids and dependencies, orders rows by dependency, writes `jobs.md` and `tasks.json`. Run `python3 seed.py`. |
 | `house-rules.md` | Rules block pasted above every job prompt. |
+| `review-rules.md` | How PRs are reviewed: conflict fixing, tests, and the check against [`docs/VISION.md`](../VISION.md). |
 | `jobs.md` | Generated: every row as readable markdown, grouped. |
 | `tasks.json` | Generated: data the tracker reads. |
 | `tracker.html` | Tracker: answer question rows, copy prompts (house rules + your answers + job), set status. Serve this folder and open it; answers only persist in the hosted copy. |
