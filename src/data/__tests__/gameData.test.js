@@ -10,6 +10,7 @@ import {
     colorToHex,
     spriteIdFor,
     placeholderShape,
+    placeholderLayout,
     placeholderKey
 } from "../gameData.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
@@ -90,6 +91,19 @@ describe("placeholderShape", () => {
     test("missing footprint falls back to one tile", () => {
         const s = placeholderShape("building", { id: "x" }, 0, 10);
         expect([s.width, s.height]).toEqual([10, 10]);
+    });
+});
+
+describe("placeholderLayout", () => {
+    test("a label that fits goes in the middle of the shape", () => {
+        expect(placeholderLayout({ width: 72, height: 48 }, 20, 8)).toEqual({ width: 72, height: 48, labelX: 36, labelY: 24 });
+    });
+
+    test("a label that does not fit goes below, with the shape still centred", () => {
+        const layout = placeholderLayout({ width: 22, height: 16 }, 35.5, 8);
+        expect(layout.width).toBe(38);
+        expect(layout.labelY - 4).toBeGreaterThanOrEqual((layout.height + 16) / 2);
+        expect(layout.labelY + 4).toBeLessThanOrEqual(layout.height);
     });
 });
 

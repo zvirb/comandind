@@ -114,3 +114,6 @@ jules-scratch/
 docs/evidence/
 docs/validation/
 docs/reports/
+
+# Packed sprite atlases (npm run atlas)
+public/assets/atlases/

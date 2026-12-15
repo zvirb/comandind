@@ -9,6 +9,7 @@ import {
     normalizeDefinitions,
     parseColor,
     placeholderKey,
+    placeholderLayout,
     placeholderShape
 } from "../data/gameData.js";
 import { DataValidationError, resolveWeapons, validateGameData } from "../data/dataValidation.js";
@@ -20,7 +21,7 @@ import { DataValidationError, resolveWeapons, validateGameData } from "../data/d
  * for entities that have no art yet.
  *
  * In dev the files hot reload: `reload()` re-fetches and swaps the data in only
- * if it is valid. Atlas art comes with F09.
+ * if it is valid. Atlas art comes from TextureAtlasManager.
  */
 export class GameDataLoader {
     constructor({ basePath = DATA_BASE_PATH, fetchFn } = {}) {
@@ -178,11 +179,21 @@ export class GameDataLoader {
     }
 }
 
+const PLACEHOLDER_FONT_SIZE = 8;
+const PLACEHOLDER_RESOLUTION = 3; // keeps the small id label readable
+
 function drawPlaceholder({ shape, width, height, color, label }) {
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
     const ctx = canvas.getContext("2d");
+    const font = `${PLACEHOLDER_FONT_SIZE}px sans-serif`;
+    ctx.font = font;
+    const layout = placeholderLayout({ width, height }, ctx.measureText(label).width, PLACEHOLDER_FONT_SIZE);
+    canvas.width = layout.width * PLACEHOLDER_RESOLUTION; // resizing resets the context
+    canvas.height = layout.height * PLACEHOLDER_RESOLUTION;
+    ctx.scale(PLACEHOLDER_RESOLUTION, PLACEHOLDER_RESOLUTION);
+
+    ctx.save();
+    ctx.translate((layout.width - width) / 2, (layout.height - height) / 2);
     ctx.fillStyle = colorToHex(color);
     ctx.strokeStyle = "#000000";
     ctx.lineWidth = 1;
@@ -206,15 +217,15 @@ function drawPlaceholder({ shape, width, height, color, label }) {
     }
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
 
-    // Only buildings are big enough for a readable id label.
-    if (width >= 40) {
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "9px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(label, width / 2, height / 2, width - 4);
-    }
+    ctx.font = font;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 2;
+    ctx.strokeText(label, layout.labelX, layout.labelY);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(label, layout.labelX, layout.labelY);
 
-    return PIXI.Texture.from(canvas);
+    return PIXI.Texture.from(canvas, { resolution: PLACEHOLDER_RESOLUTION });
 }
