@@ -1,0 +1,212 @@
+{
+  "_note": "Placeholder values only. Real stats arrive with the S* stats rows (docs/work-queue). Range is in tiles, reload in seconds; 'versus' multiplies damage per armour class.",
+  "rifle": {
+    "name": "Rifle",
+    "damage": 8,
+    "range": 3,
+    "reload": 1.0,
+    "targets": [
+      "ground"
+    ],
+    "versus": {
+      "infantry": 1.0,
+      "light": 0.5,
+      "heavy": 0.25,
+      "aircraft": 1.0,
+      "structure": 0.25
+    }
+  },
+  "rocket": {
+    "name": "Anti-armour rocket",
+    "damage": 18,
+    "range": 4,
+    "reload": 1.5,
+    "targets": [
+      "ground",
+      "air"
+    ],
+    "versus": {
+      "infantry": 0.4,
+      "light": 1.0,
+      "heavy": 1.25,
+      "aircraft": 1.0,
+      "structure": 1.0
+    }
+  },
+  "machine-gun": {
+    "name": "Vehicle machine gun",
+    "damage": 10,
+    "range": 4,
+    "reload": 0.8,
+    "targets": [
+      "ground"
+    ],
+    "versus": {
+      "infantry": 1.0,
+      "light": 0.6,
+      "heavy": 0.3,
+      "aircraft": 1.0,
+      "structure": 0.3
+    }
+  },
+  "light-gun": {
+    "name": "Light gun",
+    "damage": 8,
+    "range": 3,
+    "reload": 1.0,
+    "targets": [
+      "ground"
+    ],
+    "versus": {
+      "infantry": 1.0,
+      "light": 1.0,
+      "heavy": 0.5,
+      "aircraft": 1.0,
+      "structure": 1.0
+    }
+  },
+  "light-cannon": {
+    "name": "Light cannon",
+    "damage": 20,
+    "range": 4,
+    "reload": 1.2,
+    "targets": [
+      "ground"
+    ],
+    "versus": {
+      "infantry": 0.5,
+      "light": 1.0,
+      "heavy": 1.0,
+      "aircraft": 1.0,
+      "structure": 1.0
+    }
+  },
+  "main-cannon": {
+    "name": "Main cannon",
+    "damage": 30,
+    "range": 5,
+    "reload": 1.5,
+    "targets": [
+      "ground"
+    ],
+    "versus": {
+      "infantry": 0.5,
+      "light": 1.0,
+      "heavy": 1.25,
+      "aircraft": 1.0,
+      "structure": 1.0
+    }
+  },
+  "artillery-shell": {
+    "name": "Artillery shell",
+    "damage": 45,
+    "range": 8,
+    "reload": 3.0,
+    "targets": [
+      "ground"
+    ],
+    "versus": {
+      "infantry": 1.25,
+      "light": 1.0,
+      "heavy": 0.75,
+      "aircraft": 1.0,
+      "structure": 1.0
+    }
+  },
+  "flak": {
+    "name": "Flak cannon",
+    "damage": 20,
+    "range": 6,
+    "reload": 1.0,
+    "targets": [
+      "air"
+    ],
+    "versus": {
+      "infantry": 1.0,
+      "light": 1.0,
+      "heavy": 1.0,
+      "aircraft": 1.0,
+      "structure": 1.0
+    }
+  },
+  "special-1-gun": {
+    "name": "Special weapon 1",
+    "damage": 35,
+    "range": 5,
+    "reload": 2.0,
+    "targets": [
+      "ground"
+    ],
+    "versus": {
+      "infantry": 1.0,
+      "light": 1.0,
+      "heavy": 1.0,
+      "aircraft": 1.0,
+      "structure": 1.0
+    }
+  },
+  "special-2-gun": {
+    "name": "Special weapon 2",
+    "damage": 30,
+    "range": 5,
+    "reload": 1.5,
+    "targets": [
+      "ground"
+    ],
+    "versus": {
+      "infantry": 1.0,
+      "light": 1.0,
+      "heavy": 1.0,
+      "aircraft": 1.0,
+      "structure": 1.0
+    }
+  },
+  "air-missile": {
+    "name": "Air-to-ground missile",
+    "damage": 30,
+    "range": 5,
+    "reload": 2.0,
+    "targets": [
+      "ground"
+    ],
+    "versus": {
+      "infantry": 1.0,
+      "light": 1.0,
+      "heavy": 1.25,
+      "aircraft": 1.0,
+      "structure": 1.0
+    }
+  },
+  "turret-gun": {
+    "name": "Turret gun",
+    "damage": 20,
+    "range": 6,
+    "reload": 1.2,
+    "targets": [
+      "ground"
+    ],
+    "versus": {
+      "infantry": 0.6,
+      "light": 1.0,
+      "heavy": 1.0,
+      "aircraft": 1.0,
+      "structure": 1.0
+    }
+  },
+  "aa-missile": {
+    "name": "Anti-air missile",
+    "damage": 20,
+    "range": 6,
+    "reload": 1.0,
+    "targets": [
+      "air"
+    ],
+    "versus": {
+      "infantry": 1.0,
+      "light": 1.0,
+      "heavy": 1.0,
+      "aircraft": 1.0,
+      "structure": 1.0
+    }
+  }
+}

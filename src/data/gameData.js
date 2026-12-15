@@ -11,7 +11,7 @@ export const FACTION_IDS = Object.freeze(["factionA", "factionB"]);
 export const NEUTRAL_FACTION = "neutral";
 export const RESOURCE_ID = "resource";
 export const DATA_BASE_PATH = "/assets/data";
-export const DATA_FILES = Object.freeze(["units", "buildings", "factions", "rules"]);
+export const DATA_FILES = Object.freeze(["units", "buildings", "weapons", "armour", "factions", "rules"]);
 
 const FALLBACK_COLOR = 0x9ca3af;
 

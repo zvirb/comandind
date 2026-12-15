@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rules",
+  "description": "Match-wide rules in rules.json.",
+  "type": "object",
+  "required": [
+    "resource",
+    "startingCredits",
+    "tileSize"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "resource": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "color",
+        "valuePerLoad",
+        "fieldAmount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "const": "resource"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "valuePerLoad": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fieldAmount": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "startingCredits": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tileSize": {
+      "type": "integer",
+      "minimum": 8,
+      "maximum": 128
+    }
+  }
+}

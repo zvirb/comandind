@@ -11,42 +11,101 @@ import {
     placeholderKey,
     placeholderShape
 } from "../data/gameData.js";
+import { DataValidationError, resolveWeapons, validateGameData } from "../data/dataValidation.js";
 
 /**
- * Loads unit, building, faction and rules data from `public/assets/data`
- * and draws coloured placeholder shapes for entities that have no art yet.
+ * Loads unit, building, weapon, armour, faction and rules data from
+ * `public/assets/data`, validates it against `src/data/schemas` (startup fails
+ * with a readable DataValidationError), and draws coloured placeholder shapes
+ * for entities that have no art yet.
  *
- * Schema validation and hot reload come with row F08; atlas art with F09.
+ * In dev the files hot reload: `reload()` re-fetches and swaps the data in only
+ * if it is valid. Atlas art comes with F09.
  */
 export class GameDataLoader {
     constructor({ basePath = DATA_BASE_PATH, fetchFn } = {}) {
         this.basePath = basePath;
-        this.fetchFn = fetchFn || ((url) => fetch(url));
+        this.fetchFn = fetchFn || ((url) => fetch(url, { cache: "no-store" }));
         this.units = new Map();
         this.buildings = new Map();
+        this.weapons = new Map();
+        this.armour = new Map();
         this.factions = new Map();
         this.rules = {};
         this.textures = new Map();
+        this.retiredTextures = [];
+        this.reloadListeners = new Set();
         this.loaded = false;
     }
 
-    async loadGameData() {
+    /** Fetch and parse every data file. Throws on HTTP or JSON errors. */
+    async fetchRawData() {
         const results = await Promise.all(DATA_FILES.map(async (name) => {
             const url = `${this.basePath}/${name}.json`;
             const response = await this.fetchFn(url);
             if (!response.ok) {
                 throw new Error(`Failed to load ${url}: HTTP ${response.status}`);
             }
-            return [name, await response.json()];
+            try {
+                return [name, await response.json()];
+            } catch (error) {
+                throw new Error(`${name}.json is not valid JSON: ${error.message}`);
+            }
         }));
-        const raw = Object.fromEntries(results);
+        return Object.fromEntries(results);
+    }
 
-        this.units = normalizeDefinitions(raw.units);
-        this.buildings = normalizeDefinitions(raw.buildings);
+    /** Validate raw data and make it the live data. Throws DataValidationError. */
+    applyRawData(raw) {
+        const errors = validateGameData(raw);
+        if (errors.length > 0) throw new DataValidationError(errors);
+
+        this.weapons = normalizeDefinitions(raw.weapons);
+        this.armour = normalizeDefinitions(raw.armour);
+        this.units = resolveWeapons(normalizeDefinitions(raw.units), this.weapons);
+        this.buildings = resolveWeapons(normalizeDefinitions(raw.buildings), this.weapons);
         this.factions = normalizeDefinitions(raw.factions);
         this.rules = raw.rules || {};
         this.loaded = true;
         return this;
+    }
+
+    async loadGameData() {
+        return this.applyRawData(await this.fetchRawData());
+    }
+
+    /**
+     * Re-fetch the data files (dev hot reload). Valid data replaces the live
+     * data and clears cached placeholder textures so new entities pick up the
+     * change; invalid data is rejected and the old data stays in use.
+     *
+     * @returns {Promise<{ok: boolean, error?: Error}>}
+     */
+    async reload() {
+        try {
+            this.applyRawData(await this.fetchRawData());
+        } catch (error) {
+            return { ok: false, error };
+        }
+        // Live sprites may still use the old textures; free them on destroy().
+        this.retiredTextures.push(...this.textures.values());
+        this.textures.clear();
+        for (const listener of this.reloadListeners) listener(this);
+        return { ok: true };
+    }
+
+    /** Call `listener(loader)` after each successful reload. Returns an unsubscribe function. */
+    onReload(listener) {
+        this.reloadListeners.add(listener);
+        return () => this.reloadListeners.delete(listener);
+    }
+
+    getWeaponInfo(weaponId) {
+        return this.weapons.get(weaponId) || null;
+    }
+
+    getArmourInfo(armourId) {
+        return this.armour.get(armourId) || null;
     }
 
     getUnitInfo(unitId) {
@@ -110,10 +169,12 @@ export class GameDataLoader {
     }
 
     destroy() {
-        for (const texture of this.textures.values()) {
+        for (const texture of [...this.textures.values(), ...this.retiredTextures]) {
             texture.destroy(true);
         }
         this.textures.clear();
+        this.retiredTextures = [];
+        this.reloadListeners.clear();
     }
 }
 
