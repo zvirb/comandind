@@ -1,0 +1,28 @@
+# Vision
+
+**Status: draft. Not in force until Markus approves it by merging the PR that adds it.** Only Markus changes this page. Reviews judge every PR against it (see [`work-queue/review-rules.md`](work-queue/review-rules.md)).
+
+Command & Independent Thought is a classic base-building RTS in the browser, where you give units goals and they work out for themselves how to carry them out.
+
+## What the game must become
+
+| # | Goal | How to spot it in play |
+|---|---|---|
+| V1 | **Classic base-building RTS.** Harvest, build, produce, fight. | A player can go from a starting base to a won or lost match without being told how. |
+| V2 | **Units think for themselves.** The player sets the goal; the unit decides how. | Given one order, units choose routes, targets and retreats without further clicks. |
+| V3 | **Units get smarter during a match, and you can see it.** | An experienced unit acts differently from a new one, and a visible marker shows its level. |
+| V4 | **An AI adviser helps with base strategy** (Ollama). | Its advice fits the current state of the match. The game still plays fully without it. |
+| V5 | **Skirmish and multiplayer.** | A match can be played against AI opponents and against other people. |
+| V6 | **Modern comfort.** Sharp 2D graphics, zoom, fog of war, smooth with large armies. | Zooming stays sharp, hidden areas stay hidden, and big battles stay responsive. |
+| V7 | **Its own world.** Original setting, factions, names, art and sound. | Nothing on screen or in the files comes from, or names, another game. |
+
+## What it must never become
+
+- A copy of an existing game, or one that uses another game's assets, names or text.
+- A campaign or story game.
+- A game where units need constant hand-holding, or where the AI plays the match for the player.
+- A set of demo pages. Features count only when they work in the real game.
+
+## Not decided here
+
+Setting, factions, camera, art style and the other open choices are question rows Q01-Q52 in the [work queue](work-queue/README.md). Until Markus answers one, a review must not treat any option, including the recommended one, as the vision.
