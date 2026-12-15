@@ -10,6 +10,7 @@ Needs Node 18 or newer.
 npm ci            # install dependencies
 npm run dev       # dev server (Vite), open the URL it prints
 npm run build     # production build into dist/
+npm run atlas     # pack art/ into sprite atlases (dev and build do this first)
 npm run preview   # serve the production build
 npx jest          # unit tests
 ```
@@ -41,6 +42,8 @@ Early rebuild. The game builds and boots to an empty game scene. Map generation,
 | `src/core` | Application, game loop, camera, input |
 | `src/ecs` | Entity component system |
 | `src/rendering` | Sprites, texture atlases |
+| `art` | Source art and its format ([`art/README.md`](art/README.md)) |
+| `scripts/atlas` | Packs `art` into atlases |
 | `src/mapgen` | Procedural map generator |
 | `src/pathfinding` | A* pathfinding and navigation grid |
 | `src/ai` | AI opponent and learning code |

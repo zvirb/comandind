@@ -60,7 +60,6 @@ module.exports = {
                 "src/ecs/OptimizedSelectionSystem.js",
                 "src/rendering/BrowserCompatibilityChecker.js",
                 "src/rendering/SpriteBatcher.js",
-                "src/rendering/TextureAtlasManager.js", // rewritten by F09
                 "src/rendering/TextureUnitManager.js",
                 "src/ui/BuildingPlacementUI.js",
                 "src/ui/ResourceEconomyUI.js",

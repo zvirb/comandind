@@ -45,7 +45,7 @@ export class Entity {
         // Use weak reference pattern
         Object.defineProperty(component, "entity", {
             value: this,
-            writable: false,
+            writable: true, // Component.destroy() clears it
             enumerable: false,
             configurable: true
         });

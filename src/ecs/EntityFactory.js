@@ -12,14 +12,15 @@ import {
     SelectableComponent,
     CommandComponent
 } from "./Component.js";
+import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { FACTION_IDS, RESOURCE_ID, spriteIdFor } from "../data/gameData.js";
 import { log } from "../utils/logger.js";
 
 /**
  * Entity Factory - Creates common entity types with appropriate components.
- * Units and buildings are drawn as coloured placeholder shapes until their
- * graphics rows land; if the TextureAtlasManager has art for the sprite id
- * (e.g. `a-main-tank`) that is used instead.
+ * Units and buildings use the atlas art for their sprite id (e.g.
+ * `a-main-tank`) tinted with the faction colour, or a coloured placeholder
+ * shape labelled with their id until their graphics row lands.
  */
 export class EntityFactory {
     constructor(world, gameData, textureAtlasManager = null) {
@@ -31,10 +32,19 @@ export class EntityFactory {
     createDisplayObject(kind, id, faction) {
         const spriteId = spriteIdFor(faction, id);
         if (this.textureAtlasManager && this.textureAtlasManager.getSpriteConfig?.(spriteId)) {
-            const animated = this.textureAtlasManager.createAnimatedSprite(spriteId, kind === "unit" ? "move" : "idle");
+            const animated = this.textureAtlasManager.createAnimatedSprite(
+                spriteId,
+                kind === "unit" ? "move" : "idle",
+                { teamColor: this.gameData.getFactionColor(faction) }
+            );
             if (animated) return animated;
         }
         return new PIXI.Sprite(this.gameData.getPlaceholderTexture(kind, id, faction));
+    }
+
+    /** Atlas art sets its own anchor in sprite.json; placeholders are centred. */
+    anchorFor(sprite) {
+        return sprite instanceof AtlasSprite ? { x: sprite.anchor.x, y: sprite.anchor.y } : { x: 0.5, y: 0.5 };
     }
 
     /**
@@ -53,7 +63,7 @@ export class EntityFactory {
         entity.addComponent(new TransformComponent(x, y));
         entity.addComponent(new VelocityComponent(0, 0, unitInfo.speed || 50));
         // Units render above terrain but below UI.
-        entity.addComponent(new SpriteComponent(sprite, { x: 0.5, y: 0.5 }, "units"));
+        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), "units"));
         entity.addComponent(new HealthComponent(unitInfo.health || 100));
         entity.addComponent(new UnitComponent(unitId, faction, unitInfo.cost || 0));
         entity.addComponent(new MovementComponent());
@@ -91,7 +101,7 @@ export class EntityFactory {
 
         entity.addComponent(new TransformComponent(x, y));
         // Buildings render beneath units but above terrain.
-        entity.addComponent(new SpriteComponent(sprite, { x: 0.5, y: 0.5 }, "buildings"));
+        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), "buildings"));
         entity.addComponent(new HealthComponent(buildingInfo.health || 200));
         entity.addComponent(new BuildingComponent(buildingId, faction, buildingInfo.cost || 0));
         entity.addComponent(new SelectableComponent(5)); // Buildings have lower selection priority

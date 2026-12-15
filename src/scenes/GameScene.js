@@ -10,6 +10,7 @@ import {
 } from "../ecs/index.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { SCENES } from "../core/SceneManager.js";
+import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { keyScroll, edgeScrollVelocity, END_MATCH_KEY } from "./gameInput.js";
 import { log } from "../utils/logger.js";
 
@@ -65,6 +66,8 @@ export class GameScene {
         this.world.addSystem(new AISystem(this.world));
         // Sprites go into the Application's layers for correct z-order
         this.world.addSystem(new RenderingSystem(this.world, application));
+
+        if (isSpriteTest()) spawnSpriteTest(this.entityFactory);
 
         this.bindInput();
         this.setPerformanceMonitorVisible(this.services.debug);

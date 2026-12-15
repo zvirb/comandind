@@ -62,8 +62,8 @@ export class SkirmishSetupScene extends ScreenScene {
 }
 
 /**
- * Loading: shows a loading screen for one tick, then enters the game with
- * the setup params. Real asset/map loading hooks in here later (M04, F09).
+ * Loading: shows a loading screen while the sprite atlases load, then enters
+ * the game with the setup params. Map loading hooks in here later (M04).
  */
 export class LoadingScene extends ScreenScene {
     createScreen() {
@@ -82,7 +82,13 @@ export class LoadingScene extends ScreenScene {
     update() {
         if (this.started) return;
         this.started = true;
-        this.go(SCENES.GAME, this.params);
+        this.load();
+    }
+
+    async load() {
+        await this.services.textureAtlasManager.loadSprites();
+        // The player may have left while the images were loading
+        if (this.screen) this.go(SCENES.GAME, this.params);
     }
 }
 

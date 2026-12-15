@@ -1,0 +1,43 @@
+# Source art
+
+Original art only (see `docs/work-queue/house-rules.md`). `npm run atlas` packs everything here into `public/assets/atlases/`, which is generated and not committed. `npm run dev` and `npm run build` run it first; run it again by hand after changing art while the dev server is up.
+
+One folder per sprite: `art/<group>/<sprite-id>/`. In `units` and `buildings` the id must match the game data, e.g. `a-main-tank` is Faction A's `main-tank`. Other groups accept any id.
+
+## sprite.json
+
+```json
+{
+  "size": [32, 32],
+  "anchor": [0.5, 0.5],
+  "facings": 8,
+  "team": true,
+  "placeholder": true,
+  "animations": {
+    "idle": { "frames": 1 },
+    "move": { "frames": 4, "fps": 12, "loop": true }
+  }
+}
+```
+
+| Key | Meaning | Default |
+|---|---|---|
+| `size` | Frame size in pixels, before trimming | required |
+| `anchor` | Point that sits on the entity's position | `[0.5, 0.5]` |
+| `facings` | Directions drawn. Facing 0 points up the screen, the rest go clockwise | `1` |
+| `team` | Every frame also has a team-colour mask | `false` |
+| `placeholder` | Temporary art; the build report says so | `false` |
+| `animations` | Frame count, `fps` and `loop` per animation | required |
+
+Sprites are never rotated by the game: a moving unit shows its nearest facing.
+
+## Frames, either way
+
+- **Image files:** `<animation>/<facing>-<frame>.png` (or `.svg`), both counted from 0, e.g. `move/3-0.png`. The mask goes beside it as `move/3-0.team.png`. Missing, extra or wrongly sized images fail the build.
+- **Drawn in code:** a `draw.js` exporting `drawFrame(ctx, info)`, called once per frame and layer with a blank canvas. `info` holds `layer` (`"base"` or `"team"`), `animation`, `facing`, `facings`, `angle` (radians clockwise from up), `frame`, `frames`, `width` and `height`.
+
+**Team mask:** paint the team-coloured parts in white or greys on transparency. The game multiplies them by the faction colour and draws them over the base frame.
+
+## Check it in the game
+
+Open the game with `?debug=sprites` and start a match: both sample units in all 8 facings, plus units and a building with no art, which show a placeholder labelled with their id.
