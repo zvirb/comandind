@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 358 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 416 rows.
 
 | File | What it is |
 |---|---|
@@ -14,10 +14,10 @@ Everything needed to take the game from today's repo (7 Dec 2026 review) to a fi
 
 ## Row types
 
-- **Questions (Q01-Q52):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
+- **Questions (Q01-Q53):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
 - **Design system (DS01-DS26, DS-OK):** small steps covering look, UI/UX, gameplay feel, unit and building art specs, effects, audio language and balance framework. `DS-OK` is the sign-off: every graphics row and interface row waits on it.
-- **Graphics rows (GA-*, GB-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction, plus terrain, effects and UI art.
-- **Stats rows (SA-*, SB-*):** data only, one row per unit and per building per faction.
+- **Graphics rows (GA-*, GB-*, GC-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction, plus terrain, effects and UI art.
+- **Stats rows (SA-*, SB-*, SC-*):** data only, one row per unit and per building per faction.
 - **System jobs:** Foundation, Engine, Map, Unit behaviour, Combat, Economy, Base building, Game modes, Interface, Fog of war, AI opponent, Audio, Performance, Quality, Ollama advisor, Unit learning (ML), Multiplayer, Release.
 
 ## Review notes behind the queue (7 Dec 2026)

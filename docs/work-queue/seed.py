@@ -12,8 +12,9 @@ from queue_data import ANSWERS, NOT_NEEDED, ROWS  # noqa: E402
 GROUP_RANK = ["Questions", "Foundation", "Design system", "Engine", "Map", "Unit behaviour", "Combat", "Economy",
               "Base building", "Game modes", "Interface", "Fog of war", "AI opponent", "Graphics: shared",
               "Graphics: Faction A units", "Graphics: Faction A buildings", "Graphics: Faction B units",
-              "Graphics: Faction B buildings", "Stats: Faction A units", "Stats: Faction A buildings",
-              "Stats: Faction B units", "Stats: Faction B buildings", "Stats milestone", "Audio", "Performance",
+              "Graphics: Faction B buildings", "Graphics: Faction C units", "Graphics: Faction C buildings", "Stats: Faction A units", "Stats: Faction A buildings",
+              "Stats: Faction B units", "Stats: Faction B buildings", "Stats: Faction C units",
+              "Stats: Faction C buildings", "Stats milestone", "Audio", "Performance",
               "Quality", "Ollama advisor", "Unit learning (ML)", "Multiplayer", "Release"]
 
 ids = {r["id"]: r for r in ROWS}
