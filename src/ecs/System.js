@@ -1,3 +1,4 @@
+import { log } from "../utils/logger.js";
 import * as PIXI from "pixi.js";
 import { 
     TransformComponent, 
@@ -8,7 +9,6 @@ import {
     CombatComponent,
     AIComponent
 } from "./Component.js";
-import { log } from "../utils/logger.js";
 
 /**
  * Base System class
