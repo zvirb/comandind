@@ -37,7 +37,7 @@ You are working on **Command & Independent Thought**, an original browser RTS (H
 - Push the PNGs to the `pr-screenshots` branch as `<JOB-ID>/<name>.png` (create it as an orphan branch holding only those folders if it does not exist). Only add files there; never force-push. If your push is refused, fetch, rebase your one commit onto `origin/pr-screenshots` and push again.
 - In the PR body, under a **Screenshot** heading, embed each one as `![what it shows](https://github.com/zvirb/comandind/blob/pr-screenshots/<JOB-ID>/<name>.png?raw=true)` with one line on what to look at.
 - No visual change (logic, data, tests, tooling or docs only): the Screenshot section says `None: no visual change (<one-line reason>)`.
-- Visual work with no screenshot means the gate failed: open the PR as a draft and say why. It is not merged until the screenshot is there.
+- Visual work where the screenshot could not be taken: say why in the Screenshot section and in the run's notification. This never blocks the merge: passing PRs always auto-merge (Markus, 19 Dec 2026).
 
 **Keep the repo lean**
 - Don't commit generated reports, evidence logs, `*_SUCCESS.md` style summaries, screenshots, or scratch files to your job branch or `master`. Screenshots go on the `pr-screenshots` branch and are shown in the PR.
