@@ -421,6 +421,9 @@ UNITS = [
     ("special-1", "Signature unit 1 (faction unique)", "vehicle"),
     ("special-2", "Signature unit 2 (faction unique)", "infantry or vehicle"),
     ("air", "Attack aircraft", "air"),
+    # U15-U16 added for Q49 (about 16 units per faction), chosen by Markus on 19 Dec 2026
+    ("heavy-tank", "Heavy assault tank", "vehicle"),
+    ("bomber", "Bomber", "air"),
 ]
 BUILDINGS = [
     ("hq", "Headquarters / construction yard"), ("power", "Power plant"), ("power-adv", "Advanced power plant"),
@@ -434,7 +437,7 @@ GFX_IDS, STAT_IDS = [], []
 for fk, fname in FACTIONS:
     fdeps = ["F12"] if fk == "C" else []
     for i, (uid, uname, cls) in enumerate(UNITS, 1):
-        extra = ["Q12"] if uid == "air" else []
+        extra = ["Q12"] if cls == "air" else []
         gid, sid = f"G{fk}-U{i:02d}", f"S{fk}-U{i:02d}"
         GFX_IDS.append(gid); STAT_IDS.append(sid)
         J(gid, f"{fname} graphics: {uname}", f"Graphics: {fname} units", f"art/{fk.lower()}/units/{uid}", "M",
