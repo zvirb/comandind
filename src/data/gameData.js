@@ -3,11 +3,11 @@
  *
  * Everything here is plain logic with no PIXI or DOM access so it can be unit
  * tested in Node. Ids are placeholders until the faction identity sheets land:
- * factions are `factionA` / `factionB`, the harvestable is `resource`, and
+ * factions are `factionA` / `factionB` / `factionC`, the harvestable is `resource`, and
  * units and buildings use roster role ids such as `main-tank` or `hq`.
  */
 
-export const FACTION_IDS = Object.freeze(["factionA", "factionB"]);
+export const FACTION_IDS = Object.freeze(["factionA", "factionB", "factionC"]);
 export const NEUTRAL_FACTION = "neutral";
 export const RESOURCE_ID = "resource";
 export const DATA_BASE_PATH = "/assets/data";

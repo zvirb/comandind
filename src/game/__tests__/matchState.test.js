@@ -9,7 +9,7 @@ function stepsOver(speed, ticks) {
 }
 
 test("each faction starts with the starting credits", () => {
-    expect(createMatchState({ startingCredits: 5000 }).credits).toEqual({ factionA: 5000, factionB: 5000 });
+    expect(createMatchState({ startingCredits: 5000 }).credits).toEqual({ factionA: 5000, factionB: 5000, factionC: 5000 });
 });
 
 test("addCredits changes one faction and stops at zero", () => {

@@ -21,7 +21,7 @@ function parseNumber(text, { name, min, max, integer = false }) {
     return value;
 }
 
-/** `a`, `b` or a full faction id; the default is the first faction. */
+/** `a`, `b`, `c` or a full faction id; the default is the first faction. */
 function parseFaction(text) {
     if (text === undefined) return FACTION_IDS[0];
     const wanted = text.toLowerCase();
@@ -41,7 +41,7 @@ function parseSwitch(text, current) {
 
 export const COMMANDS = {
     spawn: {
-        usage: "spawn <unit> [count] [a|b]",
+        usage: "spawn <unit> [count] [a|b|c]",
         help: "Spawn units in the middle of the screen",
         run(scene, [unitId, count = "1", faction]) {
             const ids = scene.services.gameData.getAvailableUnits().map((unit) => unit.id);
@@ -55,7 +55,7 @@ export const COMMANDS = {
         }
     },
     credits: {
-        usage: "credits <amount> [a|b]",
+        usage: "credits <amount> [a|b|c]",
         help: "Add credits (a negative amount takes them away)",
         run(scene, [amount, faction]) {
             const value = parseNumber(amount, { name: "amount", min: -MAX_CREDITS, max: MAX_CREDITS, integer: true });

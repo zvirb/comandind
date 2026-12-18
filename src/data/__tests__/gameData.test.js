@@ -66,6 +66,7 @@ describe("colours and ids", () => {
     test("spriteIdFor follows the graphics-row convention", () => {
         expect(spriteIdFor("factionA", "main-tank")).toBe("a-main-tank");
         expect(spriteIdFor("factionB", "hq")).toBe("b-hq");
+        expect(spriteIdFor("factionC", "harvester")).toBe("c-harvester");
         expect(spriteIdFor("neutral", RESOURCE_ID)).toBe("n-resource");
     });
 
@@ -128,8 +129,17 @@ describe("public/assets/data placeholder files", () => {
         }
     });
 
+    test("every unit and building is available to all three factions", () => {
+        for (const file of ["units", "buildings"]) {
+            for (const def of normalizeDefinitions(readData(file)).values()) {
+                expect(def.factions).toEqual(expect.arrayContaining(FACTION_IDS));
+            }
+        }
+    });
+
     test("factions use placeholder ids and the resource is `resource`", () => {
         const factions = normalizeDefinitions(readData("factions"));
+        expect(FACTION_IDS).toEqual(["factionA", "factionB", "factionC"]);
         for (const id of FACTION_IDS) expect(factions.has(id)).toBe(true);
         expect(readData("rules")[RESOURCE_ID].id).toBe(RESOURCE_ID);
     });
@@ -147,8 +157,12 @@ describe("GameDataLoader", () => {
         expect(loader.getUnitInfo("main-tank").id).toBe("main-tank");
         expect(loader.getBuildingInfo("hq").width).toBe(3);
         expect(loader.getUnitInfo("nope")).toBeNull();
-        expect(loader.getUnitsByFaction("factionA")).toHaveLength(UNIT_ROLES.length);
-        expect(loader.getFactionColor("factionA")).not.toBe(loader.getFactionColor("factionB"));
+        for (const faction of FACTION_IDS) {
+            expect(loader.getUnitsByFaction(faction)).toHaveLength(UNIT_ROLES.length);
+        }
+        const colors = FACTION_IDS.map((faction) => loader.getFactionColor(faction));
+        expect(new Set(colors).size).toBe(FACTION_IDS.length);
+        expect(colors).not.toContain(loader.getFactionColor("neutral"));
         expect(loader.getResourceInfo().id).toBe(RESOURCE_ID);
     });
 
