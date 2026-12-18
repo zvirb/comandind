@@ -10,7 +10,8 @@
     "weapon": null,
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "harvester": {
@@ -23,7 +24,8 @@
     "weapon": null,
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "rifle": {
@@ -36,7 +38,8 @@
     "weapon": "rifle",
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "rocket": {
@@ -49,7 +52,8 @@
     "weapon": "rocket",
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "engineer": {
@@ -62,7 +66,8 @@
     "weapon": null,
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "scout": {
@@ -75,7 +80,8 @@
     "weapon": "machine-gun",
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "apc": {
@@ -88,7 +94,8 @@
     "weapon": "light-gun",
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "light-tank": {
@@ -101,7 +108,8 @@
     "weapon": "light-cannon",
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "main-tank": {
@@ -114,7 +122,8 @@
     "weapon": "main-cannon",
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "artillery": {
@@ -127,7 +136,8 @@
     "weapon": "artillery-shell",
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "aa": {
@@ -140,7 +150,8 @@
     "weapon": "flak",
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "special-1": {
@@ -153,7 +164,8 @@
     "weapon": "special-1-gun",
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "special-2": {
@@ -166,7 +178,8 @@
     "weapon": "special-2-gun",
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "air": {
@@ -179,7 +192,8 @@
     "weapon": "air-missile",
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   }
 }

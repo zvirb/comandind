@@ -14,7 +14,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "power": {
@@ -31,7 +32,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "power-adv": {
@@ -48,7 +50,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "refinery": {
@@ -65,7 +68,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "barracks": {
@@ -82,7 +86,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "factory": {
@@ -99,7 +104,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "radar": {
@@ -116,7 +122,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "repair": {
@@ -133,7 +140,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "tech": {
@@ -150,7 +158,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "turret": {
@@ -168,7 +177,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "aa-site": {
@@ -186,7 +196,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "wall": {
@@ -203,7 +214,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "airfield": {
@@ -220,7 +232,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   },
   "superweapon": {
@@ -237,7 +250,8 @@
     ],
     "factions": [
       "factionA",
-      "factionB"
+      "factionB",
+      "factionC"
     ]
   }
 }

@@ -24,6 +24,11 @@ describe("spawn", () => {
         expect(scene.spawnUnits).toHaveBeenCalledWith("scout", 5, "factionB");
     });
 
+    test.each(["c", "C", "factionC"])("spawns for Faction C with %s", (faction) => {
+        expect(runCheat(`spawn main-tank 1 ${faction}`, scene)).toEqual({ ok: true, text: "Spawned 1 x main-tank for factionC" });
+        expect(scene.spawnUnits).toHaveBeenCalledWith("main-tank", 1, "factionC");
+    });
+
     test.each(["spawn", "spawn nope", "spawn scout 0", "spawn scout 1.5", `spawn scout ${MAX_SPAWN + 1}`, "spawn scout 1 z"])(
         "rejects %s", (line) => {
             expect(runCheat(line, scene).ok).toBe(false);
@@ -36,7 +41,8 @@ describe("credits", () => {
     test("adds to the chosen faction", () => {
         expect(runCheat("credits 500", scene).text).toBe("factionA now has 1500 credits");
         runCheat("credits -200 b", scene);
-        expect(scene.match.credits).toEqual({ factionA: 1500, factionB: 800 });
+        runCheat("credits 250 c", scene);
+        expect(scene.match.credits).toEqual({ factionA: 1500, factionB: 800, factionC: 1250 });
     });
 
     test.each(["credits", "credits lots", "credits 1.5", "credits Infinity"])("rejects %s", (line) => {

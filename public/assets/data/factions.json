@@ -8,6 +8,10 @@
     "name": "Faction B",
     "color": "#ef4444"
   },
+  "factionC": {
+    "name": "Faction C",
+    "color": "#eab308"
+  },
   "neutral": {
     "name": "Neutral",
     "color": "#9ca3af"

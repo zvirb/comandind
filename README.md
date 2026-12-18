@@ -33,7 +33,7 @@ Add `?debug=1` to the URL for the developer tools: performance HUD, cheat consol
 
 ## Status
 
-Early rebuild. The game builds and boots to an empty game scene. Map generation, economy, base building, the AI opponent, the Ollama advisor and multiplayer exist as code in `src/` but are not wired into the game yet. Several jest suites still fail and are being fixed or removed (queue row F05). Faction, unit and resource names are placeholders (`factionA`, `factionB`, `resource`) until the design system rows settle them.
+Early rebuild. The game builds and boots to an empty game scene. Map generation, economy, base building, the AI opponent, the Ollama advisor and multiplayer exist as code in `src/` but are not wired into the game yet. Several jest suites still fail and are being fixed or removed (queue row F05). Faction, unit and resource names are placeholders (`factionA`, `factionB`, `factionC`, `resource`) until the design system rows settle them.
 
 ## Where the code lives
 
