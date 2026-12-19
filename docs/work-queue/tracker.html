@@ -174,7 +174,7 @@ async function save(id,fields){
 
 function decisionsText(t){
   const ds=(t.decisions||[]);if(!ds.length)return "";
-  const lines=ds.map(d=>{const q=byId[d],a=st(d).answer;return q?`- ${d} ${q.title} ${a!=null?"→ "+q.options[a]:"→ NOT ANSWERED YET: stop and ask Markus"}`:`- ${d}`});
+  const lines=ds.map(d=>{const q=byId[d],a=st(d).answer;return q?`- ${d} ${q.title} ${a!=null?"→ "+q.options[a]:"→ NOT ANSWERED YET: waiting on Markus, do not start"}`:`- ${d}`});
   return "## Decisions made\n\n"+lines.join("\n")+"\n\n---\n\n";
 }
 

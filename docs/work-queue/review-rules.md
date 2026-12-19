@@ -38,7 +38,7 @@ Exit code 1 means a conflict; the files are listed. After every merge to `master
 5. Run every check in step 3 on the merged result. A clean merge that fails a check is not resolved.
 6. Push, then comment on the PR: which files conflicted, what was kept from each side, and the check results.
 
-**Stop and leave it to Markus** when the two sides want different game behaviour, when the answer depends on an unanswered question, when fixing it means dropping a feature from either side, or when two attempts still fail a check. Push nothing; comment with both options and a recommendation.
+**Stop and leave it to Markus** when the two sides want different game behaviour, when the answer depends on an unanswered question, when fixing it means dropping a feature from either side, or when two attempts still fail a check. Push nothing to the PR. Add a question row for Markus as `house-rules.md` ("Questions for Markus go in the queue") describes, with the PR's job id in `blocks`, and comment on the PR with the question row id only.
 
 ## 3. Test the merged result
 
@@ -65,7 +65,7 @@ Post one comment with the verdict, the goal it serves, the evidence, and every c
 |---|---|---|
 | **Merge** | All checks pass, no goal moves backwards, and it serves a goal or is named groundwork | Squash-merge, pinned to the tested commit, after CI passes on it |
 | **Fix** | It works but falls short of its job or the vision | Comment with the exact problem and what would fix it |
-| **Ask Markus** | It conflicts with the vision, or the vision does not say | Leave it open and notify Markus with the options |
+| **Ask Markus** | It conflicts with the vision, or the vision does not say | Leave it open, add a question row (house rules, "Questions for Markus go in the queue") that blocks its job, and name only that row id in the comment and notification |
 
 If `master` or the branch moves after testing, test again before merging.
 
