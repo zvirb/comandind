@@ -1146,8 +1146,64 @@
    ]
   },
   {
-   "id": "DS01",
+   "id": "F13",
    "order": 66,
+   "kind": "job",
+   "title": "Rename the map generator's tile ids and OpenRA test group",
+   "group": "Foundation",
+   "area": "src/mapgen",
+   "size": "S",
+   "dependsOn": [
+    "F02"
+   ],
+   "prompt": "## F13 | Rename the map generator's tile ids and OpenRA test group\n\n**Goal:** `src/mapgen` uses its own tile id scheme instead of the classic-game ids (S01, D01, TI1 and so on), and nothing in it says OpenRA. Raised in PR #15.\n\n**Do:**\n1. Define original tile ids (e.g. `grass-1`, `sand-1`, `resource-1`) in one place and use them across AutoTiler, WaveFunctionCollapse, ResourcePlacer, SymmetricGenerator, AdvancedMapGenerator, MLMapQualityEvaluator, example.js and the READMEs.\n2. Rename or remove the 'OpenRA compatibility' test group in `src/mapgen/tests/MapGenerationTests.js`.\n\n**Gate:** `grep -rniE \"openra|\\bTI[0-9]|\\bS0[0-9]|\\bD0[0-9]\" src` returns nothing; map generator tests pass; build passes.\n\n**Starts after:** F02",
+   "decisions": []
+  },
+  {
+   "id": "F14",
+   "order": 67,
+   "kind": "job",
+   "title": "Delete the old validation and phase-10 deploy scripts, then puppeteer",
+   "group": "Foundation",
+   "area": "scripts, package.json",
+   "size": "S",
+   "dependsOn": [
+    "F04"
+   ],
+   "prompt": "## F14 | Delete the old validation and phase-10 deploy scripts, then puppeteer\n\n**Goal:** Dead scripts that check evidence folders F04 deleted are gone, and so is the dependency only they used. Raised in PR #16.\n\n**Do:**\n1. Delete `scripts/validation/` and `scripts/deployment/*phase10*`, and any npm scripts that call them.\n2. Remove `puppeteer` from package.json if nothing else imports it; update package-lock.json with `npm install --package-lock-only`.\n\n**Gate:** `grep -rn puppeteer --exclude-dir=node_modules .` finds nothing outside the lock history; npm ci, build and jest pass; PR lists deleted paths.\n\n**Starts after:** F04",
+   "decisions": []
+  },
+  {
+   "id": "F15",
+   "order": 68,
+   "kind": "job",
+   "title": "Move playwright to devDependencies",
+   "group": "Foundation",
+   "area": "package.json",
+   "size": "S",
+   "dependsOn": [
+    "F04"
+   ],
+   "prompt": "## F15 | Move playwright to devDependencies\n\n**Goal:** `playwright` is a test tool, not something the game ships with. Raised in PR #16.\n\n**Do:**\n1. Move `playwright` from dependencies to devDependencies and update package-lock.json.\n\n**Gate:** npm ci, build and jest pass; the production bundle does not include playwright.\n\n**Starts after:** F04",
+   "decisions": []
+  },
+  {
+   "id": "F16",
+   "order": 69,
+   "kind": "job",
+   "title": "Clean out leftover demo, tooling and research folders",
+   "group": "Foundation",
+   "area": "repo",
+   "size": "M",
+   "dependsOn": [
+    "F04"
+   ],
+   "prompt": "## F16 | Clean out leftover demo, tooling and research folders\n\n**Goal:** The public tree holds only the game, its tests, the queue and current docs. Several of these folders still carry C&C names and unit stats, which break the originality rule. Raised in PRs #16 and #23.\n\n**Do:**\n1. Delete `concept-visualization/`, `mcp_servers/` (incl. its committed .pid and test results), `tools/openra-portable.tar.bz2`, `docs/research/`, `docs/synthesis/`, `docs/technical-analysis/`, `docs/webstrike-*.md`, `deployment/` and `Dockerfile*` / `docker-compose*.yml`.\n2. Before deleting, check nothing in `src`, `tests`, CI or package.json uses them; keep and name anything that is still used.\n3. Remove links to the deleted files from README and docs.\n\n**Gate:** `grep -riE \"gdi|\\bnod\\b|tiberi|mammoth|obelisk|orca|westwood|openra\" . --exclude-dir=node_modules --exclude-dir=.git` finds nothing outside docs/work-queue; npm ci, build and jest pass; PR lists deleted paths. No history rewrite.\n\n**Starts after:** F04",
+   "decisions": []
+  },
+  {
+   "id": "DS01",
+   "order": 70,
    "kind": "job",
    "title": "Mood board and visual pillars",
    "group": "Design system",
@@ -1167,7 +1223,7 @@
   },
   {
    "id": "DS02",
-   "order": 67,
+   "order": 71,
    "kind": "job",
    "title": "Faction identity sheets",
    "group": "Design system",
@@ -1192,7 +1248,7 @@
   },
   {
    "id": "DS03",
-   "order": 68,
+   "order": 72,
    "kind": "job",
    "title": "Colour tokens",
    "group": "Design system",
@@ -1209,7 +1265,7 @@
   },
   {
    "id": "DS04",
-   "order": 69,
+   "order": 73,
    "kind": "job",
    "title": "Typography",
    "group": "Design system",
@@ -1223,7 +1279,7 @@
   },
   {
    "id": "DS05",
-   "order": 70,
+   "order": 74,
    "kind": "job",
    "title": "Spacing, borders, radius, elevation tokens",
    "group": "Design system",
@@ -1237,7 +1293,7 @@
   },
   {
    "id": "DS06",
-   "order": 71,
+   "order": 75,
    "kind": "job",
    "title": "Icon style and base icon set",
    "group": "Design system",
@@ -1251,7 +1307,7 @@
   },
   {
    "id": "DS07",
-   "order": 72,
+   "order": 76,
    "kind": "job",
    "title": "Cursor style",
    "group": "Design system",
@@ -1265,7 +1321,7 @@
   },
   {
    "id": "DS08",
-   "order": 73,
+   "order": 77,
    "kind": "job",
    "title": "Buttons and controls",
    "group": "Design system",
@@ -1279,7 +1335,7 @@
   },
   {
    "id": "DS09",
-   "order": 74,
+   "order": 78,
    "kind": "job",
    "title": "HUD layout",
    "group": "Design system",
@@ -1296,7 +1352,7 @@
   },
   {
    "id": "DS10",
-   "order": 75,
+   "order": 79,
    "kind": "job",
    "title": "Build cameo and production tile",
    "group": "Design system",
@@ -1310,7 +1366,7 @@
   },
   {
    "id": "DS11",
-   "order": 76,
+   "order": 80,
    "kind": "job",
    "title": "Selection and health visuals",
    "group": "Design system",
@@ -1324,7 +1380,7 @@
   },
   {
    "id": "DS12",
-   "order": 77,
+   "order": 81,
    "kind": "job",
    "title": "World feedback visuals",
    "group": "Design system",
@@ -1338,7 +1394,7 @@
   },
   {
    "id": "DS13",
-   "order": 78,
+   "order": 82,
    "kind": "job",
    "title": "Unit art spec",
    "group": "Design system",
@@ -1360,7 +1416,7 @@
   },
   {
    "id": "DS14",
-   "order": 79,
+   "order": 83,
    "kind": "job",
    "title": "Building art spec",
    "group": "Design system",
@@ -1374,7 +1430,7 @@
   },
   {
    "id": "DS15",
-   "order": 80,
+   "order": 84,
    "kind": "job",
    "title": "Terrain art spec",
    "group": "Design system",
@@ -1395,7 +1451,7 @@
   },
   {
    "id": "DS16",
-   "order": 81,
+   "order": 85,
    "kind": "job",
    "title": "Effects language",
    "group": "Design system",
@@ -1409,7 +1465,7 @@
   },
   {
    "id": "DS17",
-   "order": 82,
+   "order": 86,
    "kind": "job",
    "title": "Motion and animation timing",
    "group": "Design system",
@@ -1423,7 +1479,7 @@
   },
   {
    "id": "DS18",
-   "order": 83,
+   "order": 87,
    "kind": "job",
    "title": "Audio language",
    "group": "Design system",
@@ -1442,7 +1498,7 @@
   },
   {
    "id": "DS19",
-   "order": 84,
+   "order": 88,
    "kind": "job",
    "title": "Gameplay feel targets",
    "group": "Design system",
@@ -1459,7 +1515,7 @@
   },
   {
    "id": "DS20",
-   "order": 85,
+   "order": 89,
    "kind": "job",
    "title": "Unit roles and balance framework",
    "group": "Design system",
@@ -1482,7 +1538,7 @@
   },
   {
    "id": "DS21",
-   "order": 86,
+   "order": 90,
    "kind": "job",
    "title": "Screen flows and wireframes",
    "group": "Design system",
@@ -1496,7 +1552,7 @@
   },
   {
    "id": "DS22",
-   "order": 87,
+   "order": 91,
    "kind": "job",
    "title": "Accessibility rules",
    "group": "Design system",
@@ -1510,7 +1566,7 @@
   },
   {
    "id": "DS23",
-   "order": 88,
+   "order": 92,
    "kind": "job",
    "title": "Logo and title screen art direction",
    "group": "Design system",
@@ -1524,7 +1580,7 @@
   },
   {
    "id": "DS24",
-   "order": 89,
+   "order": 93,
    "kind": "job",
    "title": "Theme tokens in code",
    "group": "Design system",
@@ -1539,7 +1595,7 @@
   },
   {
    "id": "DS25",
-   "order": 90,
+   "order": 94,
    "kind": "job",
    "title": "Component gallery (?debug=ui)",
    "group": "Design system",
@@ -1556,7 +1612,7 @@
   },
   {
    "id": "DS26",
-   "order": 91,
+   "order": 95,
    "kind": "job",
    "title": "Design system docs site",
    "group": "Design system",
@@ -1570,7 +1626,7 @@
   },
   {
    "id": "DS-OK",
-   "order": 92,
+   "order": 96,
    "kind": "job",
    "title": "Design system sign-off",
    "group": "Design system",
@@ -1609,7 +1665,7 @@
   },
   {
    "id": "E01",
-   "order": 93,
+   "order": 97,
    "kind": "job",
    "title": "Fixed-tick deterministic simulation loop",
    "group": "Engine",
@@ -1623,7 +1679,7 @@
   },
   {
    "id": "E02",
-   "order": 94,
+   "order": 98,
    "kind": "job",
    "title": "Seeded random number generator everywhere",
    "group": "Engine",
@@ -1637,7 +1693,7 @@
   },
   {
    "id": "E03",
-   "order": 95,
+   "order": 99,
    "kind": "job",
    "title": "Command system for all player actions",
    "group": "Engine",
@@ -1651,7 +1707,7 @@
   },
   {
    "id": "E04",
-   "order": 96,
+   "order": 100,
    "kind": "job",
    "title": "Spatial index for units and buildings",
    "group": "Engine",
@@ -1665,7 +1721,7 @@
   },
   {
    "id": "E05",
-   "order": 97,
+   "order": 101,
    "kind": "job",
    "title": "Entity lifecycle and object pooling",
    "group": "Engine",
@@ -1679,7 +1735,7 @@
   },
   {
    "id": "E06",
-   "order": 98,
+   "order": 102,
    "kind": "job",
    "title": "Save and load a match",
    "group": "Engine",
@@ -1693,7 +1749,7 @@
   },
   {
    "id": "E07",
-   "order": 99,
+   "order": 103,
    "kind": "job",
    "title": "Replay recording and playback",
    "group": "Engine",
@@ -1707,7 +1763,7 @@
   },
   {
    "id": "E08",
-   "order": 100,
+   "order": 104,
    "kind": "job",
    "title": "Game speed and pause",
    "group": "Engine",
@@ -1724,7 +1780,7 @@
   },
   {
    "id": "M01",
-   "order": 101,
+   "order": 105,
    "kind": "job",
    "title": "Tile map model with passability layers",
    "group": "Map",
@@ -1738,7 +1794,7 @@
   },
   {
    "id": "M02",
-   "order": 102,
+   "order": 106,
    "kind": "job",
    "title": "Chunked terrain renderer",
    "group": "Map",
@@ -1753,7 +1809,7 @@
   },
   {
    "id": "M04",
-   "order": 103,
+   "order": 107,
    "kind": "job",
    "title": "Hook the map generator into New Game",
    "group": "Map",
@@ -1762,9 +1818,10 @@
    "dependsOn": [
     "Q19",
     "Q21",
+    "F13",
     "M01"
    ],
-   "prompt": "## M04 | Hook the map generator into New Game\n\n**Goal:** Skirmish setup generates a map from a seed with createCompetitiveGenerator. The generator already runs headless in Node (checked 7 Dec 2026), so this is wiring and trimming, not rewriting.\n\n**Decisions this job follows:** Q19, Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).\n\n**Do:**\n1. Drop ML/OpenRA paths from the default path; keep optional.\n2. Show and reuse the seed.\n\n**Gate:** 10 seeds valid via MapValidator; generation under 2 s for large maps.\n\n**Starts after:** M01",
+   "prompt": "## M04 | Hook the map generator into New Game\n\n**Goal:** Skirmish setup generates a map from a seed with createCompetitiveGenerator. The generator already runs headless in Node (checked 7 Dec 2026), so this is wiring and trimming, not rewriting.\n\n**Decisions this job follows:** Q19, Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).\n\n**Do:**\n1. Drop ML/OpenRA paths from the default path; keep optional.\n2. Show and reuse the seed.\n\n**Gate:** 10 seeds valid via MapValidator; generation under 2 s for large maps.\n\n**Starts after:** M01, F13",
    "decisions": [
     "Q19",
     "Q21"
@@ -1772,7 +1829,7 @@
   },
   {
    "id": "M05",
-   "order": 104,
+   "order": 108,
    "kind": "job",
    "title": "Resource field placement and depletion data",
    "group": "Map",
@@ -1791,7 +1848,7 @@
   },
   {
    "id": "M06",
-   "order": 105,
+   "order": 109,
    "kind": "job",
    "title": "Start positions for 2 to N players",
    "group": "Map",
@@ -1808,7 +1865,7 @@
   },
   {
    "id": "M07",
-   "order": 106,
+   "order": 110,
    "kind": "job",
    "title": "Minimap",
    "group": "Map",
@@ -1823,7 +1880,7 @@
   },
   {
    "id": "M08",
-   "order": 107,
+   "order": 111,
    "kind": "job",
    "title": "Camera bounds, zoom levels and edge scroll feel",
    "group": "Map",
@@ -1838,7 +1895,7 @@
   },
   {
    "id": "M09",
-   "order": 108,
+   "order": 112,
    "kind": "job",
    "title": "Map file format and loader",
    "group": "Map",
@@ -1852,7 +1909,7 @@
   },
   {
    "id": "U01",
-   "order": 109,
+   "order": 113,
    "kind": "job",
    "title": "Selection: click, shift, box, double-click by type",
    "group": "Unit behaviour",
@@ -1867,7 +1924,7 @@
   },
   {
    "id": "U02",
-   "order": 110,
+   "order": 114,
    "kind": "job",
    "title": "Control groups and camera jump",
    "group": "Unit behaviour",
@@ -1881,7 +1938,7 @@
   },
   {
    "id": "U03",
-   "order": 111,
+   "order": 115,
    "kind": "job",
    "title": "Pathfinding: A* for single units, flow fields for groups",
    "group": "Unit behaviour",
@@ -1896,7 +1953,7 @@
   },
   {
    "id": "U04",
-   "order": 112,
+   "order": 116,
    "kind": "job",
    "title": "Group movement and formations",
    "group": "Unit behaviour",
@@ -1913,7 +1970,7 @@
   },
   {
    "id": "U05",
-   "order": 113,
+   "order": 117,
    "kind": "job",
    "title": "Waypoints and command queueing",
    "group": "Unit behaviour",
@@ -1931,7 +1988,7 @@
   },
   {
    "id": "U06",
-   "order": 114,
+   "order": 118,
    "kind": "job",
    "title": "Unit separation and collision",
    "group": "Unit behaviour",
@@ -1945,7 +2002,7 @@
   },
   {
    "id": "U09",
-   "order": 115,
+   "order": 119,
    "kind": "job",
    "title": "Transports: load and unload",
    "group": "Unit behaviour",
@@ -1959,7 +2016,7 @@
   },
   {
    "id": "U10",
-   "order": 116,
+   "order": 120,
    "kind": "job",
    "title": "Deploy: builder vehicle into HQ and back",
    "group": "Unit behaviour",
@@ -1973,7 +2030,7 @@
   },
   {
    "id": "U11",
-   "order": 117,
+   "order": 121,
    "kind": "job",
    "title": "Infantry crushing",
    "group": "Unit behaviour",
@@ -1990,7 +2047,7 @@
   },
   {
    "id": "U13",
-   "order": 118,
+   "order": 122,
    "kind": "job",
    "title": "Air movement layer",
    "group": "Unit behaviour",
@@ -2007,7 +2064,7 @@
   },
   {
    "id": "C01",
-   "order": 119,
+   "order": 123,
    "kind": "job",
    "title": "Weapon data model",
    "group": "Combat",
@@ -2021,7 +2078,7 @@
   },
   {
    "id": "C02",
-   "order": 120,
+   "order": 124,
    "kind": "job",
    "title": "Armour classes and damage matrix",
    "group": "Combat",
@@ -2036,7 +2093,7 @@
   },
   {
    "id": "C03",
-   "order": 121,
+   "order": 125,
    "kind": "job",
    "title": "Target acquisition and auto-targeting",
    "group": "Combat",
@@ -2051,7 +2108,7 @@
   },
   {
    "id": "U07",
-   "order": 122,
+   "order": 126,
    "kind": "job",
    "title": "Stances: aggressive, guard, hold, return fire",
    "group": "Unit behaviour",
@@ -2065,7 +2122,7 @@
   },
   {
    "id": "U08",
-   "order": 123,
+   "order": 127,
    "kind": "job",
    "title": "Attack-move and force-fire",
    "group": "Unit behaviour",
@@ -2079,7 +2136,7 @@
   },
   {
    "id": "U15",
-   "order": 124,
+   "order": 128,
    "kind": "job",
    "title": "Veterancy",
    "group": "Unit behaviour",
@@ -2096,7 +2153,7 @@
   },
   {
    "id": "C04",
-   "order": 125,
+   "order": 129,
    "kind": "job",
    "title": "Projectiles: instant, ballistic, homing",
    "group": "Combat",
@@ -2110,7 +2167,7 @@
   },
   {
    "id": "C05",
-   "order": 126,
+   "order": 130,
    "kind": "job",
    "title": "Splash damage and friendly fire rules",
    "group": "Combat",
@@ -2124,7 +2181,7 @@
   },
   {
    "id": "C09",
-   "order": 127,
+   "order": 131,
    "kind": "job",
    "title": "Anti-air rules",
    "group": "Combat",
@@ -2142,7 +2199,7 @@
   },
   {
    "id": "EC01",
-   "order": 128,
+   "order": 132,
    "kind": "job",
    "title": "Resource fields: harvest, deplete, regrow",
    "group": "Economy",
@@ -2161,7 +2218,7 @@
   },
   {
    "id": "EC02",
-   "order": 129,
+   "order": 133,
    "kind": "job",
    "title": "Harvester behaviour loop",
    "group": "Economy",
@@ -2176,7 +2233,7 @@
   },
   {
    "id": "EC03",
-   "order": 130,
+   "order": 134,
    "kind": "job",
    "title": "Refinery docking and unload queue",
    "group": "Economy",
@@ -2190,7 +2247,7 @@
   },
   {
    "id": "EC04",
-   "order": 131,
+   "order": 135,
    "kind": "job",
    "title": "Credits, storage and spending",
    "group": "Economy",
@@ -2204,7 +2261,7 @@
   },
   {
    "id": "EC05",
-   "order": 132,
+   "order": 136,
    "kind": "job",
    "title": "Power system",
    "group": "Economy",
@@ -2221,7 +2278,7 @@
   },
   {
    "id": "EC06",
-   "order": 133,
+   "order": 137,
    "kind": "job",
    "title": "Sell buildings",
    "group": "Economy",
@@ -2235,7 +2292,7 @@
   },
   {
    "id": "EC07",
-   "order": 134,
+   "order": 138,
    "kind": "job",
    "title": "Upkeep or population cap",
    "group": "Economy",
@@ -2252,7 +2309,7 @@
   },
   {
    "id": "B01",
-   "order": 135,
+   "order": 139,
    "kind": "job",
    "title": "Tech tree and prerequisites from data",
    "group": "Base building",
@@ -2269,7 +2326,7 @@
   },
   {
    "id": "B02",
-   "order": 136,
+   "order": 140,
    "kind": "job",
    "title": "Placement rules and ghost",
    "group": "Base building",
@@ -2284,7 +2341,7 @@
   },
   {
    "id": "C10",
-   "order": 137,
+   "order": 141,
    "kind": "job",
    "title": "Superweapons",
    "group": "Combat",
@@ -2302,7 +2359,7 @@
   },
   {
    "id": "B03",
-   "order": 138,
+   "order": 142,
    "kind": "job",
    "title": "Construction progress and animation",
    "group": "Base building",
@@ -2316,7 +2373,7 @@
   },
   {
    "id": "B04",
-   "order": 139,
+   "order": 143,
    "kind": "job",
    "title": "Production queues",
    "group": "Base building",
@@ -2330,7 +2387,7 @@
   },
   {
    "id": "B05",
-   "order": 140,
+   "order": 144,
    "kind": "job",
    "title": "Rally points",
    "group": "Base building",
@@ -2344,7 +2401,7 @@
   },
   {
    "id": "B06",
-   "order": 141,
+   "order": 145,
    "kind": "job",
    "title": "Walls and gates",
    "group": "Base building",
@@ -2358,7 +2415,7 @@
   },
   {
    "id": "B07",
-   "order": 142,
+   "order": 146,
    "kind": "job",
    "title": "Base defences",
    "group": "Base building",
@@ -2373,7 +2430,7 @@
   },
   {
    "id": "B08",
-   "order": 143,
+   "order": 147,
    "kind": "job",
    "title": "Radar unlocks minimap",
    "group": "Base building",
@@ -2388,7 +2445,7 @@
   },
   {
    "id": "UI01",
-   "order": 144,
+   "order": 148,
    "kind": "job",
    "title": "Resource and power bar",
    "group": "Interface",
@@ -2403,7 +2460,7 @@
   },
   {
    "id": "UI02",
-   "order": 145,
+   "order": 149,
    "kind": "job",
    "title": "Sidebar / command card with build tabs",
    "group": "Interface",
@@ -2421,7 +2478,7 @@
   },
   {
    "id": "UI03",
-   "order": 146,
+   "order": 150,
    "kind": "job",
    "title": "Selection panel",
    "group": "Interface",
@@ -2436,7 +2493,7 @@
   },
   {
    "id": "UI04",
-   "order": 147,
+   "order": 151,
    "kind": "job",
    "title": "Tooltips with stats",
    "group": "Interface",
@@ -2451,7 +2508,7 @@
   },
   {
    "id": "UI06",
-   "order": 148,
+   "order": 152,
    "kind": "job",
    "title": "Main menu",
    "group": "Interface",
@@ -2466,7 +2523,7 @@
   },
   {
    "id": "UI07",
-   "order": 149,
+   "order": 153,
    "kind": "job",
    "title": "Loading screen with real progress",
    "group": "Interface",
@@ -2481,7 +2538,7 @@
   },
   {
    "id": "UI08",
-   "order": 150,
+   "order": 154,
    "kind": "job",
    "title": "Skirmish setup screen",
    "group": "Interface",
@@ -2496,7 +2553,7 @@
   },
   {
    "id": "M11",
-   "order": 151,
+   "order": 155,
    "kind": "job",
    "title": "Map pool and map picker",
    "group": "Map",
@@ -2511,7 +2568,7 @@
   },
   {
    "id": "GM01",
-   "order": 152,
+   "order": 156,
    "kind": "job",
    "title": "Skirmish rules: start credits, tech level, units",
    "group": "Game modes",
@@ -2525,7 +2582,7 @@
   },
   {
    "id": "UI09",
-   "order": 153,
+   "order": 157,
    "kind": "job",
    "title": "Settings: graphics, audio, controls",
    "group": "Interface",
@@ -2540,7 +2597,7 @@
   },
   {
    "id": "UI10",
-   "order": 154,
+   "order": 158,
    "kind": "job",
    "title": "Pause menu",
    "group": "Interface",
@@ -2555,7 +2612,7 @@
   },
   {
    "id": "UI12",
-   "order": 155,
+   "order": 159,
    "kind": "job",
    "title": "Hotkeys and hotkey reference",
    "group": "Interface",
@@ -2570,7 +2627,7 @@
   },
   {
    "id": "UI15",
-   "order": 156,
+   "order": 160,
    "kind": "job",
    "title": "Text ready for translation",
    "group": "Interface",
@@ -2589,7 +2646,7 @@
   },
   {
    "id": "UI16",
-   "order": 157,
+   "order": 161,
    "kind": "job",
    "title": "Touch controls",
    "group": "Interface",
@@ -2608,7 +2665,7 @@
   },
   {
    "id": "UI17",
-   "order": 158,
+   "order": 162,
    "kind": "job",
    "title": "Credits and licences screen",
    "group": "Interface",
@@ -2626,7 +2683,7 @@
   },
   {
    "id": "FW01",
-   "order": 159,
+   "order": 163,
    "kind": "job",
    "title": "Visibility grid with reference counting",
    "group": "Fog of war",
@@ -2641,7 +2698,7 @@
   },
   {
    "id": "U14",
-   "order": 160,
+   "order": 164,
    "kind": "job",
    "title": "Stealth and detection",
    "group": "Unit behaviour",
@@ -2655,7 +2712,7 @@
   },
   {
    "id": "FW02",
-   "order": 161,
+   "order": 165,
    "kind": "job",
    "title": "Shroud and fog rendering",
    "group": "Fog of war",
@@ -2673,7 +2730,7 @@
   },
   {
    "id": "FW03",
-   "order": 162,
+   "order": 166,
    "kind": "job",
    "title": "Last-seen enemy buildings",
    "group": "Fog of war",
@@ -2687,7 +2744,7 @@
   },
   {
    "id": "FW04",
-   "order": 163,
+   "order": 167,
    "kind": "job",
    "title": "Fog on minimap and hidden enemy units",
    "group": "Fog of war",
@@ -2702,7 +2759,7 @@
   },
   {
    "id": "AI01",
-   "order": 164,
+   "order": 168,
    "kind": "job",
    "title": "AI framework: behaviour trees and blackboard",
    "group": "AI opponent",
@@ -2716,7 +2773,7 @@
   },
   {
    "id": "AI02",
-   "order": 165,
+   "order": 169,
    "kind": "job",
    "title": "Build orders per faction",
    "group": "AI opponent",
@@ -2731,7 +2788,7 @@
   },
   {
    "id": "AI03",
-   "order": 166,
+   "order": 170,
    "kind": "job",
    "title": "Economy management",
    "group": "AI opponent",
@@ -2746,7 +2803,7 @@
   },
   {
    "id": "AI04",
-   "order": 167,
+   "order": 171,
    "kind": "job",
    "title": "Army composition and counters",
    "group": "AI opponent",
@@ -2760,7 +2817,7 @@
   },
   {
    "id": "AI05",
-   "order": 168,
+   "order": 172,
    "kind": "job",
    "title": "Attack waves and target choice",
    "group": "AI opponent",
@@ -2774,7 +2831,7 @@
   },
   {
    "id": "AI06",
-   "order": 169,
+   "order": 173,
    "kind": "job",
    "title": "Base defence response",
    "group": "AI opponent",
@@ -2788,7 +2845,7 @@
   },
   {
    "id": "AI07",
-   "order": 170,
+   "order": 174,
    "kind": "job",
    "title": "Difficulty levels",
    "group": "AI opponent",
@@ -2805,7 +2862,7 @@
   },
   {
    "id": "AI08",
-   "order": 171,
+   "order": 175,
    "kind": "job",
    "title": "Headless AI vs AI harness",
    "group": "AI opponent",
@@ -2819,7 +2876,7 @@
   },
   {
    "id": "AI09",
-   "order": 172,
+   "order": 176,
    "kind": "job",
    "title": "Scripted micro: focus fire, retreat, kiting",
    "group": "AI opponent",
@@ -2833,7 +2890,7 @@
   },
   {
    "id": "GT01",
-   "order": 173,
+   "order": 177,
    "kind": "job",
    "title": "Terrain tiles: temperate biome",
    "group": "Graphics: shared",
@@ -2851,7 +2908,7 @@
   },
   {
    "id": "M03",
-   "order": 174,
+   "order": 178,
    "kind": "job",
    "title": "Autotiling and terrain transitions",
    "group": "Map",
@@ -2866,7 +2923,7 @@
   },
   {
    "id": "M10",
-   "order": 175,
+   "order": 179,
    "kind": "job",
    "title": "Map editor",
    "group": "Map",
@@ -2884,7 +2941,7 @@
   },
   {
    "id": "GT02",
-   "order": 176,
+   "order": 180,
    "kind": "job",
    "title": "Terrain tiles: desert biome",
    "group": "Graphics: shared",
@@ -2902,7 +2959,7 @@
   },
   {
    "id": "GT03",
-   "order": 177,
+   "order": 181,
    "kind": "job",
    "title": "Terrain tiles: winter biome",
    "group": "Graphics: shared",
@@ -2920,7 +2977,7 @@
   },
   {
    "id": "GT04",
-   "order": 178,
+   "order": 182,
    "kind": "job",
    "title": "Props: trees, rocks, ruins, civilian structures",
    "group": "Graphics: shared",
@@ -2935,7 +2992,7 @@
   },
   {
    "id": "M12",
-   "order": 179,
+   "order": 183,
    "kind": "job",
    "title": "Props and decorations",
    "group": "Map",
@@ -2950,7 +3007,7 @@
   },
   {
    "id": "GT05",
-   "order": 180,
+   "order": 184,
    "kind": "job",
    "title": "Resource field and resource node art",
    "group": "Graphics: shared",
@@ -2970,7 +3027,7 @@
   },
   {
    "id": "GT06",
-   "order": 181,
+   "order": 185,
    "kind": "job",
    "title": "Neutral tech buildings",
    "group": "Graphics: shared",
@@ -2988,7 +3045,7 @@
   },
   {
    "id": "GV01",
-   "order": 182,
+   "order": 186,
    "kind": "job",
    "title": "Effects: muzzle flashes",
    "group": "Graphics: shared",
@@ -3003,7 +3060,7 @@
   },
   {
    "id": "GV02",
-   "order": 183,
+   "order": 187,
    "kind": "job",
    "title": "Effects: projectiles and trails",
    "group": "Graphics: shared",
@@ -3018,7 +3075,7 @@
   },
   {
    "id": "GV03",
-   "order": 184,
+   "order": 188,
    "kind": "job",
    "title": "Effects: explosions small/medium/large",
    "group": "Graphics: shared",
@@ -3033,7 +3090,7 @@
   },
   {
    "id": "GV04",
-   "order": 185,
+   "order": 189,
    "kind": "job",
    "title": "Effects: smoke, fire and building damage",
    "group": "Graphics: shared",
@@ -3048,7 +3105,7 @@
   },
   {
    "id": "C07",
-   "order": 186,
+   "order": 190,
    "kind": "job",
    "title": "Building damage states and destruction",
    "group": "Combat",
@@ -3063,7 +3120,7 @@
   },
   {
    "id": "U12",
-   "order": 187,
+   "order": 191,
    "kind": "job",
    "title": "Engineers: capture and repair",
    "group": "Unit behaviour",
@@ -3083,7 +3140,7 @@
   },
   {
    "id": "M13",
-   "order": 188,
+   "order": 192,
    "kind": "job",
    "title": "Neutral tech buildings",
    "group": "Map",
@@ -3101,7 +3158,7 @@
   },
   {
    "id": "C08",
-   "order": 189,
+   "order": 193,
    "kind": "job",
    "title": "Repair",
    "group": "Combat",
@@ -3118,7 +3175,7 @@
   },
   {
    "id": "GM02",
-   "order": 190,
+   "order": 194,
    "kind": "job",
    "title": "Win and lose conditions",
    "group": "Game modes",
@@ -3135,7 +3192,7 @@
   },
   {
    "id": "GM03",
-   "order": 191,
+   "order": 195,
    "kind": "job",
    "title": "Free-for-all and teams",
    "group": "Game modes",
@@ -3154,7 +3211,7 @@
   },
   {
    "id": "UI11",
-   "order": 192,
+   "order": 196,
    "kind": "job",
    "title": "Victory/defeat and match stats",
    "group": "Interface",
@@ -3169,7 +3226,7 @@
   },
   {
    "id": "UI14",
-   "order": 193,
+   "order": 197,
    "kind": "job",
    "title": "Tutorial skirmish",
    "group": "Interface",
@@ -3187,7 +3244,7 @@
   },
   {
    "id": "GV05",
-   "order": 194,
+   "order": 198,
    "kind": "job",
    "title": "Effects: wrecks and debris",
    "group": "Graphics: shared",
@@ -3202,7 +3259,7 @@
   },
   {
    "id": "C06",
-   "order": 195,
+   "order": 199,
    "kind": "job",
    "title": "Death, wrecks and debris",
    "group": "Combat",
@@ -3217,7 +3274,7 @@
   },
   {
    "id": "GU-UI-ICONS",
-   "order": 196,
+   "order": 200,
    "kind": "job",
    "title": "Interface icon set",
    "group": "Graphics: shared",
@@ -3232,7 +3289,7 @@
   },
   {
    "id": "GU-CURSORS",
-   "order": 197,
+   "order": 201,
    "kind": "job",
    "title": "Cursor set",
    "group": "Graphics: shared",
@@ -3247,7 +3304,7 @@
   },
   {
    "id": "UI13",
-   "order": 198,
+   "order": 202,
    "kind": "job",
    "title": "Cursors in the game",
    "group": "Interface",
@@ -3262,7 +3319,7 @@
   },
   {
    "id": "GU-HUD",
-   "order": 199,
+   "order": 203,
    "kind": "job",
    "title": "HUD frame art",
    "group": "Graphics: shared",
@@ -3282,7 +3339,7 @@
   },
   {
    "id": "GU-LOGO",
-   "order": 200,
+   "order": 204,
    "kind": "job",
    "title": "Logo and title screen",
    "group": "Graphics: shared",
@@ -3297,7 +3354,7 @@
   },
   {
    "id": "GA-U01",
-   "order": 201,
+   "order": 205,
    "kind": "job",
    "title": "Faction A graphics: Builder vehicle (deploys into HQ)",
    "group": "Graphics: Faction A units",
@@ -3312,7 +3369,7 @@
   },
   {
    "id": "GA-U02",
-   "order": 202,
+   "order": 206,
    "kind": "job",
    "title": "Faction A graphics: Harvester",
    "group": "Graphics: Faction A units",
@@ -3327,7 +3384,7 @@
   },
   {
    "id": "GA-U03",
-   "order": 203,
+   "order": 207,
    "kind": "job",
    "title": "Faction A graphics: Rifle infantry",
    "group": "Graphics: Faction A units",
@@ -3342,7 +3399,7 @@
   },
   {
    "id": "GA-U04",
-   "order": 204,
+   "order": 208,
    "kind": "job",
    "title": "Faction A graphics: Anti-armour infantry",
    "group": "Graphics: Faction A units",
@@ -3357,7 +3414,7 @@
   },
   {
    "id": "GA-U05",
-   "order": 205,
+   "order": 209,
    "kind": "job",
    "title": "Faction A graphics: Engineer",
    "group": "Graphics: Faction A units",
@@ -3372,7 +3429,7 @@
   },
   {
    "id": "GA-U06",
-   "order": 206,
+   "order": 210,
    "kind": "job",
    "title": "Faction A graphics: Scout vehicle",
    "group": "Graphics: Faction A units",
@@ -3387,7 +3444,7 @@
   },
   {
    "id": "GA-U07",
-   "order": 207,
+   "order": 211,
    "kind": "job",
    "title": "Faction A graphics: Armoured transport",
    "group": "Graphics: Faction A units",
@@ -3402,7 +3459,7 @@
   },
   {
    "id": "GA-U08",
-   "order": 208,
+   "order": 212,
    "kind": "job",
    "title": "Faction A graphics: Light tank",
    "group": "Graphics: Faction A units",
@@ -3417,7 +3474,7 @@
   },
   {
    "id": "GA-U09",
-   "order": 209,
+   "order": 213,
    "kind": "job",
    "title": "Faction A graphics: Main battle tank",
    "group": "Graphics: Faction A units",
@@ -3432,7 +3489,7 @@
   },
   {
    "id": "GA-U10",
-   "order": 210,
+   "order": 214,
    "kind": "job",
    "title": "Faction A graphics: Artillery",
    "group": "Graphics: Faction A units",
@@ -3447,7 +3504,7 @@
   },
   {
    "id": "GA-U11",
-   "order": 211,
+   "order": 215,
    "kind": "job",
    "title": "Faction A graphics: Anti-air vehicle",
    "group": "Graphics: Faction A units",
@@ -3462,7 +3519,7 @@
   },
   {
    "id": "GA-U12",
-   "order": 212,
+   "order": 216,
    "kind": "job",
    "title": "Faction A graphics: Signature unit 1 (faction unique)",
    "group": "Graphics: Faction A units",
@@ -3477,7 +3534,7 @@
   },
   {
    "id": "GA-U13",
-   "order": 213,
+   "order": 217,
    "kind": "job",
    "title": "Faction A graphics: Signature unit 2 (faction unique)",
    "group": "Graphics: Faction A units",
@@ -3492,7 +3549,7 @@
   },
   {
    "id": "GA-U14",
-   "order": 214,
+   "order": 218,
    "kind": "job",
    "title": "Faction A graphics: Attack aircraft",
    "group": "Graphics: Faction A units",
@@ -3510,7 +3567,7 @@
   },
   {
    "id": "GA-U15",
-   "order": 215,
+   "order": 219,
    "kind": "job",
    "title": "Faction A graphics: Heavy assault tank",
    "group": "Graphics: Faction A units",
@@ -3525,7 +3582,7 @@
   },
   {
    "id": "GA-U16",
-   "order": 216,
+   "order": 220,
    "kind": "job",
    "title": "Faction A graphics: Bomber",
    "group": "Graphics: Faction A units",
@@ -3543,7 +3600,7 @@
   },
   {
    "id": "GA-B01",
-   "order": 217,
+   "order": 221,
    "kind": "job",
    "title": "Faction A graphics: Headquarters / construction yard",
    "group": "Graphics: Faction A buildings",
@@ -3558,7 +3615,7 @@
   },
   {
    "id": "GA-B02",
-   "order": 218,
+   "order": 222,
    "kind": "job",
    "title": "Faction A graphics: Power plant",
    "group": "Graphics: Faction A buildings",
@@ -3576,7 +3633,7 @@
   },
   {
    "id": "GA-B03",
-   "order": 219,
+   "order": 223,
    "kind": "job",
    "title": "Faction A graphics: Advanced power plant",
    "group": "Graphics: Faction A buildings",
@@ -3594,7 +3651,7 @@
   },
   {
    "id": "GA-B04",
-   "order": 220,
+   "order": 224,
    "kind": "job",
    "title": "Faction A graphics: Refinery",
    "group": "Graphics: Faction A buildings",
@@ -3609,7 +3666,7 @@
   },
   {
    "id": "GA-B05",
-   "order": 221,
+   "order": 225,
    "kind": "job",
    "title": "Faction A graphics: Barracks",
    "group": "Graphics: Faction A buildings",
@@ -3624,7 +3681,7 @@
   },
   {
    "id": "GA-B06",
-   "order": 222,
+   "order": 226,
    "kind": "job",
    "title": "Faction A graphics: Vehicle factory",
    "group": "Graphics: Faction A buildings",
@@ -3639,7 +3696,7 @@
   },
   {
    "id": "GA-B07",
-   "order": 223,
+   "order": 227,
    "kind": "job",
    "title": "Faction A graphics: Radar / command centre",
    "group": "Graphics: Faction A buildings",
@@ -3654,7 +3711,7 @@
   },
   {
    "id": "GA-B08",
-   "order": 224,
+   "order": 228,
    "kind": "job",
    "title": "Faction A graphics: Repair bay",
    "group": "Graphics: Faction A buildings",
@@ -3672,7 +3729,7 @@
   },
   {
    "id": "GA-B09",
-   "order": 225,
+   "order": 229,
    "kind": "job",
    "title": "Faction A graphics: Tech centre",
    "group": "Graphics: Faction A buildings",
@@ -3687,7 +3744,7 @@
   },
   {
    "id": "GA-B10",
-   "order": 226,
+   "order": 230,
    "kind": "job",
    "title": "Faction A graphics: Ground defence turret",
    "group": "Graphics: Faction A buildings",
@@ -3702,7 +3759,7 @@
   },
   {
    "id": "GA-B11",
-   "order": 227,
+   "order": 231,
    "kind": "job",
    "title": "Faction A graphics: Anti-air defence",
    "group": "Graphics: Faction A buildings",
@@ -3717,7 +3774,7 @@
   },
   {
    "id": "GA-B12",
-   "order": 228,
+   "order": 232,
    "kind": "job",
    "title": "Faction A graphics: Wall segment and gate",
    "group": "Graphics: Faction A buildings",
@@ -3732,7 +3789,7 @@
   },
   {
    "id": "GA-B13",
-   "order": 229,
+   "order": 233,
    "kind": "job",
    "title": "Faction A graphics: Airfield",
    "group": "Graphics: Faction A buildings",
@@ -3750,7 +3807,7 @@
   },
   {
    "id": "GA-B14",
-   "order": 230,
+   "order": 234,
    "kind": "job",
    "title": "Faction A graphics: Superweapon",
    "group": "Graphics: Faction A buildings",
@@ -3768,7 +3825,7 @@
   },
   {
    "id": "GB-U01",
-   "order": 231,
+   "order": 235,
    "kind": "job",
    "title": "Faction B graphics: Builder vehicle (deploys into HQ)",
    "group": "Graphics: Faction B units",
@@ -3783,7 +3840,7 @@
   },
   {
    "id": "GB-U02",
-   "order": 232,
+   "order": 236,
    "kind": "job",
    "title": "Faction B graphics: Harvester",
    "group": "Graphics: Faction B units",
@@ -3798,7 +3855,7 @@
   },
   {
    "id": "GB-U03",
-   "order": 233,
+   "order": 237,
    "kind": "job",
    "title": "Faction B graphics: Rifle infantry",
    "group": "Graphics: Faction B units",
@@ -3813,7 +3870,7 @@
   },
   {
    "id": "GB-U04",
-   "order": 234,
+   "order": 238,
    "kind": "job",
    "title": "Faction B graphics: Anti-armour infantry",
    "group": "Graphics: Faction B units",
@@ -3828,7 +3885,7 @@
   },
   {
    "id": "GB-U05",
-   "order": 235,
+   "order": 239,
    "kind": "job",
    "title": "Faction B graphics: Engineer",
    "group": "Graphics: Faction B units",
@@ -3843,7 +3900,7 @@
   },
   {
    "id": "GB-U06",
-   "order": 236,
+   "order": 240,
    "kind": "job",
    "title": "Faction B graphics: Scout vehicle",
    "group": "Graphics: Faction B units",
@@ -3858,7 +3915,7 @@
   },
   {
    "id": "GB-U07",
-   "order": 237,
+   "order": 241,
    "kind": "job",
    "title": "Faction B graphics: Armoured transport",
    "group": "Graphics: Faction B units",
@@ -3873,7 +3930,7 @@
   },
   {
    "id": "GB-U08",
-   "order": 238,
+   "order": 242,
    "kind": "job",
    "title": "Faction B graphics: Light tank",
    "group": "Graphics: Faction B units",
@@ -3888,7 +3945,7 @@
   },
   {
    "id": "GB-U09",
-   "order": 239,
+   "order": 243,
    "kind": "job",
    "title": "Faction B graphics: Main battle tank",
    "group": "Graphics: Faction B units",
@@ -3903,7 +3960,7 @@
   },
   {
    "id": "GB-U10",
-   "order": 240,
+   "order": 244,
    "kind": "job",
    "title": "Faction B graphics: Artillery",
    "group": "Graphics: Faction B units",
@@ -3918,7 +3975,7 @@
   },
   {
    "id": "GB-U11",
-   "order": 241,
+   "order": 245,
    "kind": "job",
    "title": "Faction B graphics: Anti-air vehicle",
    "group": "Graphics: Faction B units",
@@ -3933,7 +3990,7 @@
   },
   {
    "id": "GB-U12",
-   "order": 242,
+   "order": 246,
    "kind": "job",
    "title": "Faction B graphics: Signature unit 1 (faction unique)",
    "group": "Graphics: Faction B units",
@@ -3948,7 +4005,7 @@
   },
   {
    "id": "GB-U13",
-   "order": 243,
+   "order": 247,
    "kind": "job",
    "title": "Faction B graphics: Signature unit 2 (faction unique)",
    "group": "Graphics: Faction B units",
@@ -3963,7 +4020,7 @@
   },
   {
    "id": "GB-U14",
-   "order": 244,
+   "order": 248,
    "kind": "job",
    "title": "Faction B graphics: Attack aircraft",
    "group": "Graphics: Faction B units",
@@ -3981,7 +4038,7 @@
   },
   {
    "id": "GB-U15",
-   "order": 245,
+   "order": 249,
    "kind": "job",
    "title": "Faction B graphics: Heavy assault tank",
    "group": "Graphics: Faction B units",
@@ -3996,7 +4053,7 @@
   },
   {
    "id": "GB-U16",
-   "order": 246,
+   "order": 250,
    "kind": "job",
    "title": "Faction B graphics: Bomber",
    "group": "Graphics: Faction B units",
@@ -4014,7 +4071,7 @@
   },
   {
    "id": "GB-B01",
-   "order": 247,
+   "order": 251,
    "kind": "job",
    "title": "Faction B graphics: Headquarters / construction yard",
    "group": "Graphics: Faction B buildings",
@@ -4029,7 +4086,7 @@
   },
   {
    "id": "GB-B02",
-   "order": 248,
+   "order": 252,
    "kind": "job",
    "title": "Faction B graphics: Power plant",
    "group": "Graphics: Faction B buildings",
@@ -4047,7 +4104,7 @@
   },
   {
    "id": "GB-B03",
-   "order": 249,
+   "order": 253,
    "kind": "job",
    "title": "Faction B graphics: Advanced power plant",
    "group": "Graphics: Faction B buildings",
@@ -4065,7 +4122,7 @@
   },
   {
    "id": "GB-B04",
-   "order": 250,
+   "order": 254,
    "kind": "job",
    "title": "Faction B graphics: Refinery",
    "group": "Graphics: Faction B buildings",
@@ -4080,7 +4137,7 @@
   },
   {
    "id": "GB-B05",
-   "order": 251,
+   "order": 255,
    "kind": "job",
    "title": "Faction B graphics: Barracks",
    "group": "Graphics: Faction B buildings",
@@ -4095,7 +4152,7 @@
   },
   {
    "id": "GB-B06",
-   "order": 252,
+   "order": 256,
    "kind": "job",
    "title": "Faction B graphics: Vehicle factory",
    "group": "Graphics: Faction B buildings",
@@ -4110,7 +4167,7 @@
   },
   {
    "id": "GB-B07",
-   "order": 253,
+   "order": 257,
    "kind": "job",
    "title": "Faction B graphics: Radar / command centre",
    "group": "Graphics: Faction B buildings",
@@ -4125,7 +4182,7 @@
   },
   {
    "id": "GB-B08",
-   "order": 254,
+   "order": 258,
    "kind": "job",
    "title": "Faction B graphics: Repair bay",
    "group": "Graphics: Faction B buildings",
@@ -4143,7 +4200,7 @@
   },
   {
    "id": "GB-B09",
-   "order": 255,
+   "order": 259,
    "kind": "job",
    "title": "Faction B graphics: Tech centre",
    "group": "Graphics: Faction B buildings",
@@ -4158,7 +4215,7 @@
   },
   {
    "id": "GB-B10",
-   "order": 256,
+   "order": 260,
    "kind": "job",
    "title": "Faction B graphics: Ground defence turret",
    "group": "Graphics: Faction B buildings",
@@ -4173,7 +4230,7 @@
   },
   {
    "id": "GB-B11",
-   "order": 257,
+   "order": 261,
    "kind": "job",
    "title": "Faction B graphics: Anti-air defence",
    "group": "Graphics: Faction B buildings",
@@ -4188,7 +4245,7 @@
   },
   {
    "id": "GB-B12",
-   "order": 258,
+   "order": 262,
    "kind": "job",
    "title": "Faction B graphics: Wall segment and gate",
    "group": "Graphics: Faction B buildings",
@@ -4203,7 +4260,7 @@
   },
   {
    "id": "GB-B13",
-   "order": 259,
+   "order": 263,
    "kind": "job",
    "title": "Faction B graphics: Airfield",
    "group": "Graphics: Faction B buildings",
@@ -4221,7 +4278,7 @@
   },
   {
    "id": "GB-B14",
-   "order": 260,
+   "order": 264,
    "kind": "job",
    "title": "Faction B graphics: Superweapon",
    "group": "Graphics: Faction B buildings",
@@ -4239,7 +4296,7 @@
   },
   {
    "id": "GC-U01",
-   "order": 261,
+   "order": 265,
    "kind": "job",
    "title": "Faction C graphics: Builder vehicle (deploys into HQ)",
    "group": "Graphics: Faction C units",
@@ -4255,7 +4312,7 @@
   },
   {
    "id": "GC-U02",
-   "order": 262,
+   "order": 266,
    "kind": "job",
    "title": "Faction C graphics: Harvester",
    "group": "Graphics: Faction C units",
@@ -4271,7 +4328,7 @@
   },
   {
    "id": "GC-U03",
-   "order": 263,
+   "order": 267,
    "kind": "job",
    "title": "Faction C graphics: Rifle infantry",
    "group": "Graphics: Faction C units",
@@ -4287,7 +4344,7 @@
   },
   {
    "id": "GC-U04",
-   "order": 264,
+   "order": 268,
    "kind": "job",
    "title": "Faction C graphics: Anti-armour infantry",
    "group": "Graphics: Faction C units",
@@ -4303,7 +4360,7 @@
   },
   {
    "id": "GC-U05",
-   "order": 265,
+   "order": 269,
    "kind": "job",
    "title": "Faction C graphics: Engineer",
    "group": "Graphics: Faction C units",
@@ -4319,7 +4376,7 @@
   },
   {
    "id": "GC-U06",
-   "order": 266,
+   "order": 270,
    "kind": "job",
    "title": "Faction C graphics: Scout vehicle",
    "group": "Graphics: Faction C units",
@@ -4335,7 +4392,7 @@
   },
   {
    "id": "GC-U07",
-   "order": 267,
+   "order": 271,
    "kind": "job",
    "title": "Faction C graphics: Armoured transport",
    "group": "Graphics: Faction C units",
@@ -4351,7 +4408,7 @@
   },
   {
    "id": "GC-U08",
-   "order": 268,
+   "order": 272,
    "kind": "job",
    "title": "Faction C graphics: Light tank",
    "group": "Graphics: Faction C units",
@@ -4367,7 +4424,7 @@
   },
   {
    "id": "GC-U09",
-   "order": 269,
+   "order": 273,
    "kind": "job",
    "title": "Faction C graphics: Main battle tank",
    "group": "Graphics: Faction C units",
@@ -4383,7 +4440,7 @@
   },
   {
    "id": "GC-U10",
-   "order": 270,
+   "order": 274,
    "kind": "job",
    "title": "Faction C graphics: Artillery",
    "group": "Graphics: Faction C units",
@@ -4399,7 +4456,7 @@
   },
   {
    "id": "GC-U11",
-   "order": 271,
+   "order": 275,
    "kind": "job",
    "title": "Faction C graphics: Anti-air vehicle",
    "group": "Graphics: Faction C units",
@@ -4415,7 +4472,7 @@
   },
   {
    "id": "GC-U12",
-   "order": 272,
+   "order": 276,
    "kind": "job",
    "title": "Faction C graphics: Signature unit 1 (faction unique)",
    "group": "Graphics: Faction C units",
@@ -4431,7 +4488,7 @@
   },
   {
    "id": "GC-U13",
-   "order": 273,
+   "order": 277,
    "kind": "job",
    "title": "Faction C graphics: Signature unit 2 (faction unique)",
    "group": "Graphics: Faction C units",
@@ -4447,7 +4504,7 @@
   },
   {
    "id": "GC-U14",
-   "order": 274,
+   "order": 278,
    "kind": "job",
    "title": "Faction C graphics: Attack aircraft",
    "group": "Graphics: Faction C units",
@@ -4466,7 +4523,7 @@
   },
   {
    "id": "GC-U15",
-   "order": 275,
+   "order": 279,
    "kind": "job",
    "title": "Faction C graphics: Heavy assault tank",
    "group": "Graphics: Faction C units",
@@ -4482,7 +4539,7 @@
   },
   {
    "id": "GC-U16",
-   "order": 276,
+   "order": 280,
    "kind": "job",
    "title": "Faction C graphics: Bomber",
    "group": "Graphics: Faction C units",
@@ -4501,7 +4558,7 @@
   },
   {
    "id": "GC-B01",
-   "order": 277,
+   "order": 281,
    "kind": "job",
    "title": "Faction C graphics: Headquarters / construction yard",
    "group": "Graphics: Faction C buildings",
@@ -4517,7 +4574,7 @@
   },
   {
    "id": "GC-B02",
-   "order": 278,
+   "order": 282,
    "kind": "job",
    "title": "Faction C graphics: Power plant",
    "group": "Graphics: Faction C buildings",
@@ -4536,7 +4593,7 @@
   },
   {
    "id": "GC-B03",
-   "order": 279,
+   "order": 283,
    "kind": "job",
    "title": "Faction C graphics: Advanced power plant",
    "group": "Graphics: Faction C buildings",
@@ -4555,7 +4612,7 @@
   },
   {
    "id": "GC-B04",
-   "order": 280,
+   "order": 284,
    "kind": "job",
    "title": "Faction C graphics: Refinery",
    "group": "Graphics: Faction C buildings",
@@ -4571,7 +4628,7 @@
   },
   {
    "id": "GC-B05",
-   "order": 281,
+   "order": 285,
    "kind": "job",
    "title": "Faction C graphics: Barracks",
    "group": "Graphics: Faction C buildings",
@@ -4587,7 +4644,7 @@
   },
   {
    "id": "GC-B06",
-   "order": 282,
+   "order": 286,
    "kind": "job",
    "title": "Faction C graphics: Vehicle factory",
    "group": "Graphics: Faction C buildings",
@@ -4603,7 +4660,7 @@
   },
   {
    "id": "GC-B07",
-   "order": 283,
+   "order": 287,
    "kind": "job",
    "title": "Faction C graphics: Radar / command centre",
    "group": "Graphics: Faction C buildings",
@@ -4619,7 +4676,7 @@
   },
   {
    "id": "GC-B08",
-   "order": 284,
+   "order": 288,
    "kind": "job",
    "title": "Faction C graphics: Repair bay",
    "group": "Graphics: Faction C buildings",
@@ -4638,7 +4695,7 @@
   },
   {
    "id": "GC-B09",
-   "order": 285,
+   "order": 289,
    "kind": "job",
    "title": "Faction C graphics: Tech centre",
    "group": "Graphics: Faction C buildings",
@@ -4654,7 +4711,7 @@
   },
   {
    "id": "GC-B10",
-   "order": 286,
+   "order": 290,
    "kind": "job",
    "title": "Faction C graphics: Ground defence turret",
    "group": "Graphics: Faction C buildings",
@@ -4670,7 +4727,7 @@
   },
   {
    "id": "GC-B11",
-   "order": 287,
+   "order": 291,
    "kind": "job",
    "title": "Faction C graphics: Anti-air defence",
    "group": "Graphics: Faction C buildings",
@@ -4686,7 +4743,7 @@
   },
   {
    "id": "GC-B12",
-   "order": 288,
+   "order": 292,
    "kind": "job",
    "title": "Faction C graphics: Wall segment and gate",
    "group": "Graphics: Faction C buildings",
@@ -4702,7 +4759,7 @@
   },
   {
    "id": "GC-B13",
-   "order": 289,
+   "order": 293,
    "kind": "job",
    "title": "Faction C graphics: Airfield",
    "group": "Graphics: Faction C buildings",
@@ -4721,7 +4778,7 @@
   },
   {
    "id": "GC-B14",
-   "order": 290,
+   "order": 294,
    "kind": "job",
    "title": "Faction C graphics: Superweapon",
    "group": "Graphics: Faction C buildings",
@@ -4740,7 +4797,7 @@
   },
   {
    "id": "SA-U01",
-   "order": 291,
+   "order": 295,
    "kind": "job",
    "title": "Faction A stats and config: Builder vehicle (deploys into HQ)",
    "group": "Stats: Faction A units",
@@ -4759,7 +4816,7 @@
   },
   {
    "id": "SA-U02",
-   "order": 292,
+   "order": 296,
    "kind": "job",
    "title": "Faction A stats and config: Harvester",
    "group": "Stats: Faction A units",
@@ -4778,7 +4835,7 @@
   },
   {
    "id": "SA-U03",
-   "order": 293,
+   "order": 297,
    "kind": "job",
    "title": "Faction A stats and config: Rifle infantry",
    "group": "Stats: Faction A units",
@@ -4797,7 +4854,7 @@
   },
   {
    "id": "SA-U04",
-   "order": 294,
+   "order": 298,
    "kind": "job",
    "title": "Faction A stats and config: Anti-armour infantry",
    "group": "Stats: Faction A units",
@@ -4816,7 +4873,7 @@
   },
   {
    "id": "SA-U05",
-   "order": 295,
+   "order": 299,
    "kind": "job",
    "title": "Faction A stats and config: Engineer",
    "group": "Stats: Faction A units",
@@ -4835,7 +4892,7 @@
   },
   {
    "id": "SA-U06",
-   "order": 296,
+   "order": 300,
    "kind": "job",
    "title": "Faction A stats and config: Scout vehicle",
    "group": "Stats: Faction A units",
@@ -4854,7 +4911,7 @@
   },
   {
    "id": "SA-U07",
-   "order": 297,
+   "order": 301,
    "kind": "job",
    "title": "Faction A stats and config: Armoured transport",
    "group": "Stats: Faction A units",
@@ -4873,7 +4930,7 @@
   },
   {
    "id": "SA-U08",
-   "order": 298,
+   "order": 302,
    "kind": "job",
    "title": "Faction A stats and config: Light tank",
    "group": "Stats: Faction A units",
@@ -4892,7 +4949,7 @@
   },
   {
    "id": "SA-U09",
-   "order": 299,
+   "order": 303,
    "kind": "job",
    "title": "Faction A stats and config: Main battle tank",
    "group": "Stats: Faction A units",
@@ -4911,7 +4968,7 @@
   },
   {
    "id": "SA-U10",
-   "order": 300,
+   "order": 304,
    "kind": "job",
    "title": "Faction A stats and config: Artillery",
    "group": "Stats: Faction A units",
@@ -4930,7 +4987,7 @@
   },
   {
    "id": "SA-U11",
-   "order": 301,
+   "order": 305,
    "kind": "job",
    "title": "Faction A stats and config: Anti-air vehicle",
    "group": "Stats: Faction A units",
@@ -4949,7 +5006,7 @@
   },
   {
    "id": "SA-U12",
-   "order": 302,
+   "order": 306,
    "kind": "job",
    "title": "Faction A stats and config: Signature unit 1 (faction unique)",
    "group": "Stats: Faction A units",
@@ -4968,7 +5025,7 @@
   },
   {
    "id": "SA-U13",
-   "order": 303,
+   "order": 307,
    "kind": "job",
    "title": "Faction A stats and config: Signature unit 2 (faction unique)",
    "group": "Stats: Faction A units",
@@ -4987,7 +5044,7 @@
   },
   {
    "id": "SA-U14",
-   "order": 304,
+   "order": 308,
    "kind": "job",
    "title": "Faction A stats and config: Attack aircraft",
    "group": "Stats: Faction A units",
@@ -5008,7 +5065,7 @@
   },
   {
    "id": "SA-U15",
-   "order": 305,
+   "order": 309,
    "kind": "job",
    "title": "Faction A stats and config: Heavy assault tank",
    "group": "Stats: Faction A units",
@@ -5027,7 +5084,7 @@
   },
   {
    "id": "SA-U16",
-   "order": 306,
+   "order": 310,
    "kind": "job",
    "title": "Faction A stats and config: Bomber",
    "group": "Stats: Faction A units",
@@ -5048,7 +5105,7 @@
   },
   {
    "id": "SA-B01",
-   "order": 307,
+   "order": 311,
    "kind": "job",
    "title": "Faction A stats and config: Headquarters / construction yard",
    "group": "Stats: Faction A buildings",
@@ -5067,7 +5124,7 @@
   },
   {
    "id": "SA-B02",
-   "order": 308,
+   "order": 312,
    "kind": "job",
    "title": "Faction A stats and config: Power plant",
    "group": "Stats: Faction A buildings",
@@ -5088,7 +5145,7 @@
   },
   {
    "id": "SA-B03",
-   "order": 309,
+   "order": 313,
    "kind": "job",
    "title": "Faction A stats and config: Advanced power plant",
    "group": "Stats: Faction A buildings",
@@ -5109,7 +5166,7 @@
   },
   {
    "id": "SA-B04",
-   "order": 310,
+   "order": 314,
    "kind": "job",
    "title": "Faction A stats and config: Refinery",
    "group": "Stats: Faction A buildings",
@@ -5128,7 +5185,7 @@
   },
   {
    "id": "SA-B05",
-   "order": 311,
+   "order": 315,
    "kind": "job",
    "title": "Faction A stats and config: Barracks",
    "group": "Stats: Faction A buildings",
@@ -5147,7 +5204,7 @@
   },
   {
    "id": "SA-B06",
-   "order": 312,
+   "order": 316,
    "kind": "job",
    "title": "Faction A stats and config: Vehicle factory",
    "group": "Stats: Faction A buildings",
@@ -5166,7 +5223,7 @@
   },
   {
    "id": "SA-B07",
-   "order": 313,
+   "order": 317,
    "kind": "job",
    "title": "Faction A stats and config: Radar / command centre",
    "group": "Stats: Faction A buildings",
@@ -5185,7 +5242,7 @@
   },
   {
    "id": "SA-B08",
-   "order": 314,
+   "order": 318,
    "kind": "job",
    "title": "Faction A stats and config: Repair bay",
    "group": "Stats: Faction A buildings",
@@ -5206,7 +5263,7 @@
   },
   {
    "id": "SA-B09",
-   "order": 315,
+   "order": 319,
    "kind": "job",
    "title": "Faction A stats and config: Tech centre",
    "group": "Stats: Faction A buildings",
@@ -5225,7 +5282,7 @@
   },
   {
    "id": "SA-B10",
-   "order": 316,
+   "order": 320,
    "kind": "job",
    "title": "Faction A stats and config: Ground defence turret",
    "group": "Stats: Faction A buildings",
@@ -5244,7 +5301,7 @@
   },
   {
    "id": "SA-B11",
-   "order": 317,
+   "order": 321,
    "kind": "job",
    "title": "Faction A stats and config: Anti-air defence",
    "group": "Stats: Faction A buildings",
@@ -5263,7 +5320,7 @@
   },
   {
    "id": "SA-B12",
-   "order": 318,
+   "order": 322,
    "kind": "job",
    "title": "Faction A stats and config: Wall segment and gate",
    "group": "Stats: Faction A buildings",
@@ -5282,7 +5339,7 @@
   },
   {
    "id": "SA-B13",
-   "order": 319,
+   "order": 323,
    "kind": "job",
    "title": "Faction A stats and config: Airfield",
    "group": "Stats: Faction A buildings",
@@ -5303,7 +5360,7 @@
   },
   {
    "id": "SA-B14",
-   "order": 320,
+   "order": 324,
    "kind": "job",
    "title": "Faction A stats and config: Superweapon",
    "group": "Stats: Faction A buildings",
@@ -5324,7 +5381,7 @@
   },
   {
    "id": "SB-U01",
-   "order": 321,
+   "order": 325,
    "kind": "job",
    "title": "Faction B stats and config: Builder vehicle (deploys into HQ)",
    "group": "Stats: Faction B units",
@@ -5343,7 +5400,7 @@
   },
   {
    "id": "SB-U02",
-   "order": 322,
+   "order": 326,
    "kind": "job",
    "title": "Faction B stats and config: Harvester",
    "group": "Stats: Faction B units",
@@ -5362,7 +5419,7 @@
   },
   {
    "id": "SB-U03",
-   "order": 323,
+   "order": 327,
    "kind": "job",
    "title": "Faction B stats and config: Rifle infantry",
    "group": "Stats: Faction B units",
@@ -5381,7 +5438,7 @@
   },
   {
    "id": "SB-U04",
-   "order": 324,
+   "order": 328,
    "kind": "job",
    "title": "Faction B stats and config: Anti-armour infantry",
    "group": "Stats: Faction B units",
@@ -5400,7 +5457,7 @@
   },
   {
    "id": "SB-U05",
-   "order": 325,
+   "order": 329,
    "kind": "job",
    "title": "Faction B stats and config: Engineer",
    "group": "Stats: Faction B units",
@@ -5419,7 +5476,7 @@
   },
   {
    "id": "SB-U06",
-   "order": 326,
+   "order": 330,
    "kind": "job",
    "title": "Faction B stats and config: Scout vehicle",
    "group": "Stats: Faction B units",
@@ -5438,7 +5495,7 @@
   },
   {
    "id": "SB-U07",
-   "order": 327,
+   "order": 331,
    "kind": "job",
    "title": "Faction B stats and config: Armoured transport",
    "group": "Stats: Faction B units",
@@ -5457,7 +5514,7 @@
   },
   {
    "id": "SB-U08",
-   "order": 328,
+   "order": 332,
    "kind": "job",
    "title": "Faction B stats and config: Light tank",
    "group": "Stats: Faction B units",
@@ -5476,7 +5533,7 @@
   },
   {
    "id": "SB-U09",
-   "order": 329,
+   "order": 333,
    "kind": "job",
    "title": "Faction B stats and config: Main battle tank",
    "group": "Stats: Faction B units",
@@ -5495,7 +5552,7 @@
   },
   {
    "id": "SB-U10",
-   "order": 330,
+   "order": 334,
    "kind": "job",
    "title": "Faction B stats and config: Artillery",
    "group": "Stats: Faction B units",
@@ -5514,7 +5571,7 @@
   },
   {
    "id": "SB-U11",
-   "order": 331,
+   "order": 335,
    "kind": "job",
    "title": "Faction B stats and config: Anti-air vehicle",
    "group": "Stats: Faction B units",
@@ -5533,7 +5590,7 @@
   },
   {
    "id": "SB-U12",
-   "order": 332,
+   "order": 336,
    "kind": "job",
    "title": "Faction B stats and config: Signature unit 1 (faction unique)",
    "group": "Stats: Faction B units",
@@ -5552,7 +5609,7 @@
   },
   {
    "id": "SB-U13",
-   "order": 333,
+   "order": 337,
    "kind": "job",
    "title": "Faction B stats and config: Signature unit 2 (faction unique)",
    "group": "Stats: Faction B units",
@@ -5571,7 +5628,7 @@
   },
   {
    "id": "SB-U14",
-   "order": 334,
+   "order": 338,
    "kind": "job",
    "title": "Faction B stats and config: Attack aircraft",
    "group": "Stats: Faction B units",
@@ -5592,7 +5649,7 @@
   },
   {
    "id": "SB-U15",
-   "order": 335,
+   "order": 339,
    "kind": "job",
    "title": "Faction B stats and config: Heavy assault tank",
    "group": "Stats: Faction B units",
@@ -5611,7 +5668,7 @@
   },
   {
    "id": "SB-U16",
-   "order": 336,
+   "order": 340,
    "kind": "job",
    "title": "Faction B stats and config: Bomber",
    "group": "Stats: Faction B units",
@@ -5632,7 +5689,7 @@
   },
   {
    "id": "SB-B01",
-   "order": 337,
+   "order": 341,
    "kind": "job",
    "title": "Faction B stats and config: Headquarters / construction yard",
    "group": "Stats: Faction B buildings",
@@ -5651,7 +5708,7 @@
   },
   {
    "id": "SB-B02",
-   "order": 338,
+   "order": 342,
    "kind": "job",
    "title": "Faction B stats and config: Power plant",
    "group": "Stats: Faction B buildings",
@@ -5672,7 +5729,7 @@
   },
   {
    "id": "SB-B03",
-   "order": 339,
+   "order": 343,
    "kind": "job",
    "title": "Faction B stats and config: Advanced power plant",
    "group": "Stats: Faction B buildings",
@@ -5693,7 +5750,7 @@
   },
   {
    "id": "SB-B04",
-   "order": 340,
+   "order": 344,
    "kind": "job",
    "title": "Faction B stats and config: Refinery",
    "group": "Stats: Faction B buildings",
@@ -5712,7 +5769,7 @@
   },
   {
    "id": "SB-B05",
-   "order": 341,
+   "order": 345,
    "kind": "job",
    "title": "Faction B stats and config: Barracks",
    "group": "Stats: Faction B buildings",
@@ -5731,7 +5788,7 @@
   },
   {
    "id": "SB-B06",
-   "order": 342,
+   "order": 346,
    "kind": "job",
    "title": "Faction B stats and config: Vehicle factory",
    "group": "Stats: Faction B buildings",
@@ -5750,7 +5807,7 @@
   },
   {
    "id": "SB-B07",
-   "order": 343,
+   "order": 347,
    "kind": "job",
    "title": "Faction B stats and config: Radar / command centre",
    "group": "Stats: Faction B buildings",
@@ -5769,7 +5826,7 @@
   },
   {
    "id": "SB-B08",
-   "order": 344,
+   "order": 348,
    "kind": "job",
    "title": "Faction B stats and config: Repair bay",
    "group": "Stats: Faction B buildings",
@@ -5790,7 +5847,7 @@
   },
   {
    "id": "SB-B09",
-   "order": 345,
+   "order": 349,
    "kind": "job",
    "title": "Faction B stats and config: Tech centre",
    "group": "Stats: Faction B buildings",
@@ -5809,7 +5866,7 @@
   },
   {
    "id": "SB-B10",
-   "order": 346,
+   "order": 350,
    "kind": "job",
    "title": "Faction B stats and config: Ground defence turret",
    "group": "Stats: Faction B buildings",
@@ -5828,7 +5885,7 @@
   },
   {
    "id": "SB-B11",
-   "order": 347,
+   "order": 351,
    "kind": "job",
    "title": "Faction B stats and config: Anti-air defence",
    "group": "Stats: Faction B buildings",
@@ -5847,7 +5904,7 @@
   },
   {
    "id": "SB-B12",
-   "order": 348,
+   "order": 352,
    "kind": "job",
    "title": "Faction B stats and config: Wall segment and gate",
    "group": "Stats: Faction B buildings",
@@ -5866,7 +5923,7 @@
   },
   {
    "id": "SB-B13",
-   "order": 349,
+   "order": 353,
    "kind": "job",
    "title": "Faction B stats and config: Airfield",
    "group": "Stats: Faction B buildings",
@@ -5887,7 +5944,7 @@
   },
   {
    "id": "SB-B14",
-   "order": 350,
+   "order": 354,
    "kind": "job",
    "title": "Faction B stats and config: Superweapon",
    "group": "Stats: Faction B buildings",
@@ -5908,7 +5965,7 @@
   },
   {
    "id": "SC-U01",
-   "order": 351,
+   "order": 355,
    "kind": "job",
    "title": "Faction C stats and config: Builder vehicle (deploys into HQ)",
    "group": "Stats: Faction C units",
@@ -5928,7 +5985,7 @@
   },
   {
    "id": "SC-U02",
-   "order": 352,
+   "order": 356,
    "kind": "job",
    "title": "Faction C stats and config: Harvester",
    "group": "Stats: Faction C units",
@@ -5948,7 +6005,7 @@
   },
   {
    "id": "SC-U03",
-   "order": 353,
+   "order": 357,
    "kind": "job",
    "title": "Faction C stats and config: Rifle infantry",
    "group": "Stats: Faction C units",
@@ -5968,7 +6025,7 @@
   },
   {
    "id": "SC-U04",
-   "order": 354,
+   "order": 358,
    "kind": "job",
    "title": "Faction C stats and config: Anti-armour infantry",
    "group": "Stats: Faction C units",
@@ -5988,7 +6045,7 @@
   },
   {
    "id": "SC-U05",
-   "order": 355,
+   "order": 359,
    "kind": "job",
    "title": "Faction C stats and config: Engineer",
    "group": "Stats: Faction C units",
@@ -6008,7 +6065,7 @@
   },
   {
    "id": "SC-U06",
-   "order": 356,
+   "order": 360,
    "kind": "job",
    "title": "Faction C stats and config: Scout vehicle",
    "group": "Stats: Faction C units",
@@ -6028,7 +6085,7 @@
   },
   {
    "id": "SC-U07",
-   "order": 357,
+   "order": 361,
    "kind": "job",
    "title": "Faction C stats and config: Armoured transport",
    "group": "Stats: Faction C units",
@@ -6048,7 +6105,7 @@
   },
   {
    "id": "SC-U08",
-   "order": 358,
+   "order": 362,
    "kind": "job",
    "title": "Faction C stats and config: Light tank",
    "group": "Stats: Faction C units",
@@ -6068,7 +6125,7 @@
   },
   {
    "id": "SC-U09",
-   "order": 359,
+   "order": 363,
    "kind": "job",
    "title": "Faction C stats and config: Main battle tank",
    "group": "Stats: Faction C units",
@@ -6088,7 +6145,7 @@
   },
   {
    "id": "SC-U10",
-   "order": 360,
+   "order": 364,
    "kind": "job",
    "title": "Faction C stats and config: Artillery",
    "group": "Stats: Faction C units",
@@ -6108,7 +6165,7 @@
   },
   {
    "id": "SC-U11",
-   "order": 361,
+   "order": 365,
    "kind": "job",
    "title": "Faction C stats and config: Anti-air vehicle",
    "group": "Stats: Faction C units",
@@ -6128,7 +6185,7 @@
   },
   {
    "id": "SC-U12",
-   "order": 362,
+   "order": 366,
    "kind": "job",
    "title": "Faction C stats and config: Signature unit 1 (faction unique)",
    "group": "Stats: Faction C units",
@@ -6148,7 +6205,7 @@
   },
   {
    "id": "SC-U13",
-   "order": 363,
+   "order": 367,
    "kind": "job",
    "title": "Faction C stats and config: Signature unit 2 (faction unique)",
    "group": "Stats: Faction C units",
@@ -6168,7 +6225,7 @@
   },
   {
    "id": "SC-U14",
-   "order": 364,
+   "order": 368,
    "kind": "job",
    "title": "Faction C stats and config: Attack aircraft",
    "group": "Stats: Faction C units",
@@ -6190,7 +6247,7 @@
   },
   {
    "id": "SC-U15",
-   "order": 365,
+   "order": 369,
    "kind": "job",
    "title": "Faction C stats and config: Heavy assault tank",
    "group": "Stats: Faction C units",
@@ -6210,7 +6267,7 @@
   },
   {
    "id": "SC-U16",
-   "order": 366,
+   "order": 370,
    "kind": "job",
    "title": "Faction C stats and config: Bomber",
    "group": "Stats: Faction C units",
@@ -6232,7 +6289,7 @@
   },
   {
    "id": "SC-B01",
-   "order": 367,
+   "order": 371,
    "kind": "job",
    "title": "Faction C stats and config: Headquarters / construction yard",
    "group": "Stats: Faction C buildings",
@@ -6252,7 +6309,7 @@
   },
   {
    "id": "SC-B02",
-   "order": 368,
+   "order": 372,
    "kind": "job",
    "title": "Faction C stats and config: Power plant",
    "group": "Stats: Faction C buildings",
@@ -6274,7 +6331,7 @@
   },
   {
    "id": "SC-B03",
-   "order": 369,
+   "order": 373,
    "kind": "job",
    "title": "Faction C stats and config: Advanced power plant",
    "group": "Stats: Faction C buildings",
@@ -6296,7 +6353,7 @@
   },
   {
    "id": "SC-B04",
-   "order": 370,
+   "order": 374,
    "kind": "job",
    "title": "Faction C stats and config: Refinery",
    "group": "Stats: Faction C buildings",
@@ -6316,7 +6373,7 @@
   },
   {
    "id": "SC-B05",
-   "order": 371,
+   "order": 375,
    "kind": "job",
    "title": "Faction C stats and config: Barracks",
    "group": "Stats: Faction C buildings",
@@ -6336,7 +6393,7 @@
   },
   {
    "id": "SC-B06",
-   "order": 372,
+   "order": 376,
    "kind": "job",
    "title": "Faction C stats and config: Vehicle factory",
    "group": "Stats: Faction C buildings",
@@ -6356,7 +6413,7 @@
   },
   {
    "id": "SC-B07",
-   "order": 373,
+   "order": 377,
    "kind": "job",
    "title": "Faction C stats and config: Radar / command centre",
    "group": "Stats: Faction C buildings",
@@ -6376,7 +6433,7 @@
   },
   {
    "id": "SC-B08",
-   "order": 374,
+   "order": 378,
    "kind": "job",
    "title": "Faction C stats and config: Repair bay",
    "group": "Stats: Faction C buildings",
@@ -6398,7 +6455,7 @@
   },
   {
    "id": "SC-B09",
-   "order": 375,
+   "order": 379,
    "kind": "job",
    "title": "Faction C stats and config: Tech centre",
    "group": "Stats: Faction C buildings",
@@ -6418,7 +6475,7 @@
   },
   {
    "id": "SC-B10",
-   "order": 376,
+   "order": 380,
    "kind": "job",
    "title": "Faction C stats and config: Ground defence turret",
    "group": "Stats: Faction C buildings",
@@ -6438,7 +6495,7 @@
   },
   {
    "id": "SC-B11",
-   "order": 377,
+   "order": 381,
    "kind": "job",
    "title": "Faction C stats and config: Anti-air defence",
    "group": "Stats: Faction C buildings",
@@ -6458,7 +6515,7 @@
   },
   {
    "id": "SC-B12",
-   "order": 378,
+   "order": 382,
    "kind": "job",
    "title": "Faction C stats and config: Wall segment and gate",
    "group": "Stats: Faction C buildings",
@@ -6478,7 +6535,7 @@
   },
   {
    "id": "SC-B13",
-   "order": 379,
+   "order": 383,
    "kind": "job",
    "title": "Faction C stats and config: Airfield",
    "group": "Stats: Faction C buildings",
@@ -6500,7 +6557,7 @@
   },
   {
    "id": "SC-B14",
-   "order": 380,
+   "order": 384,
    "kind": "job",
    "title": "Faction C stats and config: Superweapon",
    "group": "Stats: Faction C buildings",
@@ -6522,7 +6579,7 @@
   },
   {
    "id": "ST-ALL",
-   "order": 381,
+   "order": 385,
    "kind": "job",
    "title": "Roster complete: all stats rows merged",
    "group": "Stats milestone",
@@ -6625,7 +6682,7 @@
   },
   {
    "id": "AU01",
-   "order": 382,
+   "order": 386,
    "kind": "job",
    "title": "Audio engine and mixer",
    "group": "Audio",
@@ -6639,7 +6696,7 @@
   },
   {
    "id": "U16",
-   "order": 383,
+   "order": 387,
    "kind": "job",
    "title": "Unit acknowledgement hooks",
    "group": "Unit behaviour",
@@ -6654,7 +6711,7 @@
   },
   {
    "id": "AU02",
-   "order": 384,
+   "order": 388,
    "kind": "job",
    "title": "UI sounds",
    "group": "Audio",
@@ -6669,7 +6726,7 @@
   },
   {
    "id": "AU03",
-   "order": 385,
+   "order": 389,
    "kind": "job",
    "title": "Weapon and explosion sounds",
    "group": "Audio",
@@ -6684,7 +6741,7 @@
   },
   {
    "id": "AU04",
-   "order": 386,
+   "order": 390,
    "kind": "job",
    "title": "Unit voice lines",
    "group": "Audio",
@@ -6702,7 +6759,7 @@
   },
   {
    "id": "AU05",
-   "order": 387,
+   "order": 391,
    "kind": "job",
    "title": "Announcer voice",
    "group": "Audio",
@@ -6720,7 +6777,7 @@
   },
   {
    "id": "UI05",
-   "order": 388,
+   "order": 392,
    "kind": "job",
    "title": "Alerts and announcer messages",
    "group": "Interface",
@@ -6735,7 +6792,7 @@
   },
   {
    "id": "AU06",
-   "order": 389,
+   "order": 393,
    "kind": "job",
    "title": "Music system",
    "group": "Audio",
@@ -6753,7 +6810,7 @@
   },
   {
    "id": "AU07",
-   "order": 390,
+   "order": 394,
    "kind": "job",
    "title": "Positional audio and voice limits",
    "group": "Audio",
@@ -6767,7 +6824,7 @@
   },
   {
    "id": "P01",
-   "order": 391,
+   "order": 395,
    "kind": "job",
    "title": "Performance budget and benchmark scene",
    "group": "Performance",
@@ -6781,7 +6838,7 @@
   },
   {
    "id": "P02",
-   "order": 392,
+   "order": 396,
    "kind": "job",
    "title": "Rendering optimisation pass",
    "group": "Performance",
@@ -6796,7 +6853,7 @@
   },
   {
    "id": "P03",
-   "order": 393,
+   "order": 397,
    "kind": "job",
    "title": "Simulation optimisation pass",
    "group": "Performance",
@@ -6811,7 +6868,7 @@
   },
   {
    "id": "P04",
-   "order": 394,
+   "order": 398,
    "kind": "job",
    "title": "Low-end mode",
    "group": "Performance",
@@ -6825,7 +6882,7 @@
   },
   {
    "id": "QA01",
-   "order": 395,
+   "order": 399,
    "kind": "job",
    "title": "End-to-end smoke test",
    "group": "Quality",
@@ -6840,7 +6897,7 @@
   },
   {
    "id": "QA02",
-   "order": 396,
+   "order": 400,
    "kind": "job",
    "title": "Simulation regression suite",
    "group": "Quality",
@@ -6854,7 +6911,7 @@
   },
   {
    "id": "QA03",
-   "order": 397,
+   "order": 401,
    "kind": "job",
    "title": "Balance report",
    "group": "Quality",
@@ -6869,7 +6926,7 @@
   },
   {
    "id": "QA04",
-   "order": 398,
+   "order": 402,
    "kind": "job",
    "title": "Browser compatibility",
    "group": "Quality",
@@ -6883,7 +6940,7 @@
   },
   {
    "id": "LL01",
-   "order": 399,
+   "order": 403,
    "kind": "job",
    "title": "Ollama client and settings",
    "group": "Ollama advisor",
@@ -6900,7 +6957,7 @@
   },
   {
    "id": "LL02",
-   "order": 400,
+   "order": 404,
    "kind": "job",
    "title": "Game state summariser",
    "group": "Ollama advisor",
@@ -6915,7 +6972,7 @@
   },
   {
    "id": "LL03",
-   "order": 401,
+   "order": 405,
    "kind": "job",
    "title": "Advisor panel",
    "group": "Ollama advisor",
@@ -6932,7 +6989,7 @@
   },
   {
    "id": "LL04",
-   "order": 402,
+   "order": 406,
    "kind": "job",
    "title": "One-click 'do it' build orders",
    "group": "Ollama advisor",
@@ -6950,7 +7007,7 @@
   },
   {
    "id": "LL05",
-   "order": 403,
+   "order": 407,
    "kind": "job",
    "title": "Offline fallback",
    "group": "Ollama advisor",
@@ -6964,7 +7021,7 @@
   },
   {
    "id": "LL06",
-   "order": 404,
+   "order": 408,
    "kind": "job",
    "title": "LLM strategy for the AI opponent",
    "group": "Ollama advisor",
@@ -6982,7 +7039,7 @@
   },
   {
    "id": "ML01",
-   "order": 405,
+   "order": 409,
    "kind": "job",
    "title": "Decision doc for learning approach",
    "group": "Unit learning (ML)",
@@ -6999,7 +7056,7 @@
   },
   {
    "id": "ML02",
-   "order": 406,
+   "order": 410,
    "kind": "job",
    "title": "Observation and action interface",
    "group": "Unit learning (ML)",
@@ -7013,7 +7070,7 @@
   },
   {
    "id": "ML03",
-   "order": 407,
+   "order": 411,
    "kind": "job",
    "title": "Reward functions",
    "group": "Unit learning (ML)",
@@ -7027,7 +7084,7 @@
   },
   {
    "id": "ML04",
-   "order": 408,
+   "order": 412,
    "kind": "job",
    "title": "Training harness",
    "group": "Unit learning (ML)",
@@ -7042,7 +7099,7 @@
   },
   {
    "id": "ML05",
-   "order": 409,
+   "order": 413,
    "kind": "job",
    "title": "Inference off the main thread",
    "group": "Unit learning (ML)",
@@ -7056,7 +7113,7 @@
   },
   {
    "id": "ML06",
-   "order": 410,
+   "order": 414,
    "kind": "job",
    "title": "Live adaptation within a match",
    "group": "Unit learning (ML)",
@@ -7073,7 +7130,7 @@
   },
   {
    "id": "ML07",
-   "order": 411,
+   "order": 415,
    "kind": "job",
    "title": "Visual indicators for learned units",
    "group": "Unit learning (ML)",
@@ -7091,7 +7148,7 @@
   },
   {
    "id": "ML08",
-   "order": 412,
+   "order": 416,
    "kind": "job",
    "title": "Evaluation against scripted micro",
    "group": "Unit learning (ML)",
@@ -7105,7 +7162,7 @@
   },
   {
    "id": "MP01",
-   "order": 413,
+   "order": 417,
    "kind": "job",
    "title": "Desync detection",
    "group": "Multiplayer",
@@ -7119,7 +7176,7 @@
   },
   {
    "id": "MP02",
-   "order": 414,
+   "order": 418,
    "kind": "job",
    "title": "Server rooms",
    "group": "Multiplayer",
@@ -7138,7 +7195,7 @@
   },
   {
    "id": "MP03",
-   "order": 415,
+   "order": 419,
    "kind": "job",
    "title": "Lobby UI",
    "group": "Multiplayer",
@@ -7156,7 +7213,7 @@
   },
   {
    "id": "MP04",
-   "order": 416,
+   "order": 420,
    "kind": "job",
    "title": "Lockstep command transport",
    "group": "Multiplayer",
@@ -7174,7 +7231,7 @@
   },
   {
    "id": "MP05",
-   "order": 417,
+   "order": 421,
    "kind": "job",
    "title": "Latency handling",
    "group": "Multiplayer",
@@ -7188,7 +7245,7 @@
   },
   {
    "id": "MP06",
-   "order": 418,
+   "order": 422,
    "kind": "job",
    "title": "Disconnect and reconnect",
    "group": "Multiplayer",
@@ -7202,7 +7259,7 @@
   },
   {
    "id": "MP07",
-   "order": 419,
+   "order": 423,
    "kind": "job",
    "title": "In-game chat and pings",
    "group": "Multiplayer",
@@ -7216,7 +7273,7 @@
   },
   {
    "id": "MP08",
-   "order": 420,
+   "order": 424,
    "kind": "job",
    "title": "Spectator mode",
    "group": "Multiplayer",
@@ -7230,7 +7287,7 @@
   },
   {
    "id": "MP09",
-   "order": 421,
+   "order": 425,
    "kind": "job",
    "title": "Player identity",
    "group": "Multiplayer",
@@ -7247,7 +7304,7 @@
   },
   {
    "id": "MP10",
-   "order": 422,
+   "order": 426,
    "kind": "job",
    "title": "Server deployment",
    "group": "Multiplayer",
@@ -7264,7 +7321,7 @@
   },
   {
    "id": "R01",
-   "order": 423,
+   "order": 427,
    "kind": "job",
    "title": "Production build and hosting",
    "group": "Release",
@@ -7281,7 +7338,7 @@
   },
   {
    "id": "QA05",
-   "order": 424,
+   "order": 428,
    "kind": "job",
    "title": "Playtest round",
    "group": "Quality",
@@ -7295,7 +7352,7 @@
   },
   {
    "id": "R02",
-   "order": 425,
+   "order": 429,
    "kind": "job",
    "title": "Versioning and changelog",
    "group": "Release",
@@ -7309,7 +7366,7 @@
   },
   {
    "id": "R03",
-   "order": 426,
+   "order": 430,
    "kind": "job",
    "title": "Licence and attribution",
    "group": "Release",
@@ -7326,7 +7383,7 @@
   },
   {
    "id": "R04",
-   "order": 427,
+   "order": 431,
    "kind": "job",
    "title": "Landing page",
    "group": "Release",
@@ -7341,7 +7398,7 @@
   },
   {
    "id": "R05",
-   "order": 428,
+   "order": 432,
    "kind": "job",
    "title": "Crash and error reporting (opt-in)",
    "group": "Release",
