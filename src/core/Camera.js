@@ -111,6 +111,14 @@ export class Camera {
         this.updateStagePosition();
     }
     
+    // Back to the origin at normal zoom, standing still
+    reset() {
+        this.velocity.x = 0;
+        this.velocity.y = 0;
+        this.scale = 1;
+        this.setPosition(0, 0);
+    }
+    
     // Move camera to position (smooth)
     moveTo(x, y) {
         this.targetX = x;

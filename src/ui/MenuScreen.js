@@ -24,8 +24,8 @@ export class MenuScreen {
     }
 
     create() {
-        const width = this.app.renderer.width;
-        const height = this.app.renderer.height;
+        // `screen` is in CSS pixels like the stage; renderer.width is in device pixels
+        const { width, height } = this.app.renderer.screen;
 
         const background = new PIXI.Graphics();
         background.beginFill(0x000000, 0.8);
@@ -100,7 +100,16 @@ export class MenuScreen {
         });
     }
 
+    /** Lay the menu out again for the current window size. */
+    resize() {
+        for (const child of this.container.removeChildren()) {
+            child.destroy({ children: true, texture: true, baseTexture: true });
+        }
+        this.create();
+    }
+
     setSubtitle(text) {
+        this.subtitle = text;
         if (this.subtitleText) this.subtitleText.text = text;
     }
 

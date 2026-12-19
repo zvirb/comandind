@@ -32,6 +32,10 @@ class ScreenScene {
         this.screen.show();
     }
 
+    resize() {
+        if (this.screen) this.screen.resize();
+    }
+
     exit() {
         if (this.screen) {
             this.screen.destroy();
