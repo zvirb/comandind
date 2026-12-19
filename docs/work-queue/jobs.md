@@ -588,7 +588,7 @@ _Queue position 54 · size M · area public/assets, src_
 
 **Goal:** EA files are gone from every commit of the public repo.
 
-**Decisions this job follows:** Q42 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q42 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Fresh mirror clone; `git filter-repo --invert-paths` with the F02 path list.
@@ -722,7 +722,7 @@ _Queue position 64 · size S · area src/dev_
 
 **Goal:** `factionC` exists as a placeholder everywhere `factionA` and `factionB` do: ids, factions.json, schemas, placeholder colour, the cheat console's faction argument.
 
-**Decisions this job follows:** Q03, Q53 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q03, Q53 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Schema valid; tests cover three factions; `spawn main-tank 1 c` works in the cheat console.
 
@@ -796,7 +796,7 @@ _Queue position 69 · size M · area repo_
 
 **Goal:** One page: 3 visual pillars, 12-20 reference images (described, not copied), what the game must never look like.
 
-**Decisions this job follows:** Q01, Q09, Q10 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q01, Q09, Q10 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
 
@@ -811,7 +811,7 @@ _Queue position 70 · size S · area docs/design-system, src/theme_
 
 **Goal:** Per faction: silhouette language, shape motifs, materials, colour, strengths and weaknesses, sample names.
 
-**Decisions this job follows:** Q02, Q04, Q05, Q53, Q06 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q02, Q04, Q05, Q53, Q06 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
 
@@ -830,7 +830,7 @@ _Queue position 71 · size S · area docs/design-system, src/theme_
 
 **Goal:** UI palette, faction primaries, 8 team colours, status colours (health, power, credits), all checked for colour-blind safety.
 
-**Decisions this job follows:** Q51 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q51 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
 
@@ -895,7 +895,7 @@ _Queue position 77 · size S · area docs/design-system, src/theme_
 
 **Goal:** Resource bar, minimap, sidebar/command card, selection panel, alerts at 1280, 1920 and ultrawide.
 
-**Decisions this job follows:** Q11 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q11 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
 
@@ -940,7 +940,7 @@ _Queue position 81 · size S · area docs/design-system, src/theme_
 
 **Goal:** Pixels per tile, camera angle, facings, light direction, outline, shadow, team-colour mask, silhouette per class, idle/move/fire/death animations and frame counts.
 
-**Decisions this job follows:** Q09, Q10, Q52 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q09, Q10, Q52 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
 
@@ -967,7 +967,7 @@ _Queue position 83 · size M · area docs/design-system, src/theme_
 
 **Goal:** Tile size, autotile rules, biomes, resource field look, cliffs, water, shroud look.
 
-**Decisions this job follows:** Q07, Q21, Q41 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q07, Q21, Q41 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
 
@@ -1004,7 +1004,7 @@ _Queue position 86 · size S · area docs/design-system, src/theme_
 
 **Goal:** UI sound palette, voice tone per faction, alert priorities, music moods.
 
-**Decisions this job follows:** Q37, Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q37, Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
 
@@ -1020,7 +1020,7 @@ _Queue position 87 · size S · area docs/design-system, src/theme_
 
 **Goal:** Input-to-acknowledgement under 100 ms, unit acceleration and turn feel, camera speeds, zoom steps, game speeds.
 
-**Decisions this job follows:** Q26 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q26 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
 
@@ -1035,7 +1035,7 @@ _Queue position 88 · size S · area docs/design-system, src/theme_
 
 **Goal:** Armour and weapon classes, damage matrix, cost/time curves, DPS-per-cost targets, counter chart.
 
-**Decisions this job follows:** Q49, Q15, Q16, Q18 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q15, Q16, Q18 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
 
@@ -1200,7 +1200,7 @@ _Queue position 103 · size M · area src/core_
 
 **Goal:** Speeds from setup, pause/resume in skirmish.
 
-**Decisions this job follows:** Q26 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q26 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests for tick rate per speed.
 
@@ -1237,7 +1237,7 @@ _Queue position 106 · size M · area src/rendering_
 
 **Goal:** Skirmish setup generates a map from a seed with createCompetitiveGenerator. The generator already runs headless in Node (checked 7 Dec 2026), so this is wiring and trimming, not rewriting.
 
-**Decisions this job follows:** Q19, Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q19, Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Drop ML/OpenRA paths from the default path; keep optional.
@@ -1257,7 +1257,7 @@ _Queue position 107 · size M · area src/mapgen_
 
 **Goal:** Fields placed fairly per start position with amounts and regrowth settings.
 
-**Decisions this job follows:** Q07, Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q07, Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Fairness test: each start has equal resource value within 5%.
 
@@ -1273,7 +1273,7 @@ _Queue position 108 · size S · area src/mapgen/ResourcePlacer.js_
 
 **Goal:** Symmetric start positions for every supported player count.
 
-**Decisions this job follows:** Q22 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q22 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Distance and resource fairness tests per player count.
 
@@ -1338,7 +1338,7 @@ _Queue position 178 · size M · area src/mapgen/AutoTiler.js_
 
 **Goal:** In-browser editor: paint terrain, place resources, starts, props; save/load map files.
 
-**Decisions this job follows:** Q20 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q20 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Make and play a map in a GIF.
 
@@ -1363,7 +1363,7 @@ _Queue position 183 · size S · area src/rendering_
 
 **Goal:** Capturable neutral buildings give bonuses (income, vision, healing).
 
-**Decisions this job follows:** Q48 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q48 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Capture test.
 
@@ -1410,7 +1410,7 @@ _Queue position 115 · size L · area src/ecs_
 
 **Goal:** Groups arrive spread out; optional formation drag.
 
-**Decisions this job follows:** Q43 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q43 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** GIF.
 
@@ -1425,7 +1425,7 @@ _Queue position 116 · size M · area src/ecs_
 
 **Goal:** Shift-click queues move/attack/build orders with visible waypoint lines.
 
-**Decisions this job follows:** Q43 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q43 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
@@ -1470,7 +1470,7 @@ _Queue position 120 · size S · area src/ecs_
 
 **Goal:** Tracked vehicles crush enemy infantry they drive over.
 
-**Decisions this job follows:** Q15 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q15 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Test.
 
@@ -1485,7 +1485,7 @@ _Queue position 121 · size S · area src/ecs_
 
 **Goal:** Aircraft fly over terrain, return to airfield to rearm.
 
-**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
@@ -1520,7 +1520,7 @@ _Queue position 127 · size S · area src/ecs_
 
 **Goal:** XP from damage and kills; ranks boost stats.
 
-**Decisions this job follows:** Q27 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q27 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Threshold tests.
 
@@ -1545,7 +1545,7 @@ _Queue position 164 · size M · area src/ecs_
 
 **Goal:** Engineer enters building: capture enemy or repair own.
 
-**Decisions this job follows:** Q46, Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q46, Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
@@ -1623,7 +1623,7 @@ _Queue position 130 · size S · area src/ecs/combat_
 
 **Goal:** Air units only hit by AA-capable weapons.
 
-**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
@@ -1638,7 +1638,7 @@ _Queue position 131 · size S · area src/ecs/combat_
 
 **Goal:** Charge timer, warning to all players, targeting UI, effect.
 
-**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests and GIF.
 
@@ -1663,7 +1663,7 @@ _Queue position 190 · size S · area src/ecs/combat_
 
 **Goal:** Repair per Q46: button, engineer, repair bay.
 
-**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
@@ -1690,7 +1690,7 @@ _Queue position 199 · size S · area src/ecs/combat_
 
 **Goal:** Fields hold amounts; harvesting reduces them; regrowth per Q08.
 
-**Decisions this job follows:** Q07, Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q07, Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
@@ -1736,7 +1736,7 @@ _Queue position 135 · size S · area src/ecs/economy_
 
 **Goal:** Power produced/consumed; low power slows production and disables some defences.
 
-**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
@@ -1761,7 +1761,7 @@ _Queue position 137 · size S · area src/ecs/economy_
 
 **Goal:** Per Q18.
 
-**Decisions this job follows:** Q18 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q18 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
@@ -1778,7 +1778,7 @@ _Queue position 138 · size S · area src/ecs/economy_
 
 **Goal:** Build options unlock by owned buildings and tier.
 
-**Decisions this job follows:** Q17 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q17 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
@@ -1875,7 +1875,7 @@ _Queue position 156 · size S · area src/game_
 
 **Goal:** Detect defeat per chosen condition; surrender.
 
-**Decisions this job follows:** Q24 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q24 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
@@ -1890,7 +1890,7 @@ _Queue position 194 · size S · area src/game_
 
 **Goal:** Team colours, shared vision for allies, team victory.
 
-**Decisions this job follows:** Q22, Q23 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q22, Q23 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
@@ -1918,7 +1918,7 @@ _Queue position 148 · size S · area src/ui_
 
 **Goal:** Build and unit tabs, cameos with progress, queue counts, disabled states per DS10.
 
-**Decisions this job follows:** Q11 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q11 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** GIF.
 
@@ -2013,7 +2013,7 @@ _Queue position 159 · size S · area src/ui_
 
 **Goal:** All UI strings from a strings file.
 
-**Decisions this job follows:** Q44 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q44 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Lint rule for raw strings.
 
@@ -2030,7 +2030,7 @@ _Queue position 160 · size S · area src/ui_
 
 **Goal:** Tap select, drag box, two-finger pan/zoom.
 
-**Decisions this job follows:** Q36 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q36 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tablet test.
 
@@ -2047,7 +2047,7 @@ _Queue position 161 · size M · area src/ui_
 
 **Goal:** Credits for code, art, music, fonts.
 
-**Decisions this job follows:** Q39 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q39 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Screenshot.
 
@@ -2072,7 +2072,7 @@ _Queue position 196 · size S · area src/ui_
 
 **Goal:** Step-by-step scripted tutorial.
 
-**Decisions this job follows:** Q45 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q45 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Play-through GIF.
 
@@ -2119,7 +2119,7 @@ _Queue position 163 · size M · area src/fog_
 
 **Goal:** Unexplored/out-of-sight rendering per Q41, smoothed.
 
-**Decisions this job follows:** Q41 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q41 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Screenshot; 60 FPS with 200 units.
 
@@ -2216,7 +2216,7 @@ _Queue position 173 · size S · area src/ai_
 
 **Goal:** Levels per Q25 differ in reaction time, efficiency and (Brutal) bonuses.
 
-**Decisions this job follows:** Q25 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q25 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Win-rate ladder test.
 
@@ -2253,7 +2253,7 @@ _Queue position 176 · size M · area src/ai_
 
 **Goal:** Every base tile and transition per DS15. Graphics only, original, following the design system.
 
-**Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2268,7 +2268,7 @@ _Queue position 177 · size M · area art/shared_
 
 **Goal:** Second biome per Q21. Graphics only, original, following the design system.
 
-**Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2283,7 +2283,7 @@ _Queue position 180 · size M · area art/shared_
 
 **Goal:** Third biome if chosen in Q21. Graphics only, original, following the design system.
 
-**Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2308,7 +2308,7 @@ _Queue position 182 · size M · area art/shared_
 
 **Goal:** Growth stages and depletion per Q07/Q08. Graphics only, original, following the design system.
 
-**Decisions this job follows:** Q07, Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q07, Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2324,7 +2324,7 @@ _Queue position 184 · size M · area art/shared_
 
 **Goal:** Capturable neutral buildings. Graphics only, original, following the design system.
 
-**Decisions this job follows:** Q48 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q48 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2409,7 +2409,7 @@ _Queue position 201 · size M · area art/shared_
 
 **Goal:** Sidebar/command card frame, minimap frame, bars per DS09. Graphics only, original, following the design system.
 
-**Decisions this job follows:** Q11, Q51 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q11, Q51 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2645,7 +2645,7 @@ _Queue position 217 · size M · area art/a/units/special-2_
 
 **Goal:** Original sprite art for Faction A's attack aircraft (air), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
-**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2682,7 +2682,7 @@ _Queue position 219 · size M · area art/a/units/heavy-tank_
 
 **Goal:** Original sprite art for Faction A's bomber (air), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
-**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2721,7 +2721,7 @@ _Queue position 221 · size M · area art/a/buildings/hq_
 
 **Goal:** Original building art for Faction A's power plant, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -2742,7 +2742,7 @@ _Queue position 222 · size M · area art/a/buildings/power_
 
 **Goal:** Original building art for Faction A's advanced power plant, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -2827,7 +2827,7 @@ _Queue position 227 · size M · area art/a/buildings/radar_
 
 **Goal:** Original building art for Faction A's repair bay, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -2912,7 +2912,7 @@ _Queue position 232 · size M · area art/a/buildings/wall_
 
 **Goal:** Original building art for Faction A's airfield, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -2933,7 +2933,7 @@ _Queue position 233 · size M · area art/a/buildings/airfield_
 
 **Goal:** Original building art for Faction A's superweapon, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3164,7 +3164,7 @@ _Queue position 247 · size M · area art/b/units/special-2_
 
 **Goal:** Original sprite art for Faction B's attack aircraft (air), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
-**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3201,7 +3201,7 @@ _Queue position 249 · size M · area art/b/units/heavy-tank_
 
 **Goal:** Original sprite art for Faction B's bomber (air), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
-**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3240,7 +3240,7 @@ _Queue position 251 · size M · area art/b/buildings/hq_
 
 **Goal:** Original building art for Faction B's power plant, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3261,7 +3261,7 @@ _Queue position 252 · size M · area art/b/buildings/power_
 
 **Goal:** Original building art for Faction B's advanced power plant, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3346,7 +3346,7 @@ _Queue position 257 · size M · area art/b/buildings/radar_
 
 **Goal:** Original building art for Faction B's repair bay, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3431,7 +3431,7 @@ _Queue position 262 · size M · area art/b/buildings/wall_
 
 **Goal:** Original building art for Faction B's airfield, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3452,7 +3452,7 @@ _Queue position 263 · size M · area art/b/buildings/airfield_
 
 **Goal:** Original building art for Faction B's superweapon, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3683,7 +3683,7 @@ _Queue position 277 · size M · area art/c/units/special-2_
 
 **Goal:** Original sprite art for Faction C's attack aircraft (air), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
-**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3720,7 +3720,7 @@ _Queue position 279 · size M · area art/c/units/heavy-tank_
 
 **Goal:** Original sprite art for Faction C's bomber (air), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
-**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3759,7 +3759,7 @@ _Queue position 281 · size M · area art/c/buildings/hq_
 
 **Goal:** Original building art for Faction C's power plant, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3780,7 +3780,7 @@ _Queue position 282 · size M · area art/c/buildings/power_
 
 **Goal:** Original building art for Faction C's advanced power plant, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3865,7 +3865,7 @@ _Queue position 287 · size M · area art/c/buildings/radar_
 
 **Goal:** Original building art for Faction C's repair bay, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3950,7 +3950,7 @@ _Queue position 292 · size M · area art/c/buildings/wall_
 
 **Goal:** Original building art for Faction C's airfield, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3971,7 +3971,7 @@ _Queue position 293 · size M · area art/c/buildings/airfield_
 
 **Goal:** Original building art for Faction C's superweapon, graphics only, per DS14 and DS02.
 
-**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3994,7 +3994,7 @@ _Queue position 294 · size M · area art/c/buildings/superweapon_
 
 **Goal:** Data entry for Faction A's builder vehicle (deploys into hq): no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4016,7 +4016,7 @@ _Queue position 295 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's harvester: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4038,7 +4038,7 @@ _Queue position 296 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's rifle infantry: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4060,7 +4060,7 @@ _Queue position 297 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's anti-armour infantry: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4082,7 +4082,7 @@ _Queue position 298 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's engineer: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4104,7 +4104,7 @@ _Queue position 299 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's scout vehicle: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4126,7 +4126,7 @@ _Queue position 300 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's armoured transport: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4148,7 +4148,7 @@ _Queue position 301 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's light tank: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4170,7 +4170,7 @@ _Queue position 302 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's main battle tank: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4192,7 +4192,7 @@ _Queue position 303 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's artillery: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4214,7 +4214,7 @@ _Queue position 304 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's anti-air vehicle: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4236,7 +4236,7 @@ _Queue position 305 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's signature unit 1 (faction unique): no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4258,7 +4258,7 @@ _Queue position 306 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's signature unit 2 (faction unique): no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4280,7 +4280,7 @@ _Queue position 307 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's attack aircraft: no art.
 
-**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4303,7 +4303,7 @@ _Queue position 308 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's heavy assault tank: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4325,7 +4325,7 @@ _Queue position 309 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's bomber: no art.
 
-**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4350,7 +4350,7 @@ _Queue position 310 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction A's headquarters / construction yard: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4371,7 +4371,7 @@ _Queue position 311 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction A's power plant: no art.
 
-**Decisions this job follows:** Q49, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4393,7 +4393,7 @@ _Queue position 312 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction A's advanced power plant: no art.
 
-**Decisions this job follows:** Q49, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4415,7 +4415,7 @@ _Queue position 313 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction A's refinery: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4436,7 +4436,7 @@ _Queue position 314 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction A's barracks: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4457,7 +4457,7 @@ _Queue position 315 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction A's vehicle factory: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4478,7 +4478,7 @@ _Queue position 316 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction A's radar / command centre: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4499,7 +4499,7 @@ _Queue position 317 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction A's repair bay: no art.
 
-**Decisions this job follows:** Q49, Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4521,7 +4521,7 @@ _Queue position 318 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction A's tech centre: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4542,7 +4542,7 @@ _Queue position 319 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction A's ground defence turret: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4563,7 +4563,7 @@ _Queue position 320 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction A's anti-air defence: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4584,7 +4584,7 @@ _Queue position 321 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction A's wall segment and gate: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4605,7 +4605,7 @@ _Queue position 322 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction A's airfield: no art.
 
-**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4627,7 +4627,7 @@ _Queue position 323 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction A's superweapon: no art.
 
-**Decisions this job follows:** Q49, Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -4651,7 +4651,7 @@ _Queue position 324 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's builder vehicle (deploys into hq): no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4673,7 +4673,7 @@ _Queue position 325 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's harvester: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4695,7 +4695,7 @@ _Queue position 326 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's rifle infantry: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4717,7 +4717,7 @@ _Queue position 327 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's anti-armour infantry: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4739,7 +4739,7 @@ _Queue position 328 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's engineer: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4761,7 +4761,7 @@ _Queue position 329 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's scout vehicle: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4783,7 +4783,7 @@ _Queue position 330 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's armoured transport: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4805,7 +4805,7 @@ _Queue position 331 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's light tank: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4827,7 +4827,7 @@ _Queue position 332 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's main battle tank: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4849,7 +4849,7 @@ _Queue position 333 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's artillery: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4871,7 +4871,7 @@ _Queue position 334 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's anti-air vehicle: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4893,7 +4893,7 @@ _Queue position 335 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's signature unit 1 (faction unique): no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4915,7 +4915,7 @@ _Queue position 336 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's signature unit 2 (faction unique): no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4937,7 +4937,7 @@ _Queue position 337 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's attack aircraft: no art.
 
-**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4960,7 +4960,7 @@ _Queue position 338 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's heavy assault tank: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -4982,7 +4982,7 @@ _Queue position 339 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's bomber: no art.
 
-**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5007,7 +5007,7 @@ _Queue position 340 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction B's headquarters / construction yard: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5028,7 +5028,7 @@ _Queue position 341 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's power plant: no art.
 
-**Decisions this job follows:** Q49, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5050,7 +5050,7 @@ _Queue position 342 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's advanced power plant: no art.
 
-**Decisions this job follows:** Q49, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5072,7 +5072,7 @@ _Queue position 343 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's refinery: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5093,7 +5093,7 @@ _Queue position 344 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's barracks: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5114,7 +5114,7 @@ _Queue position 345 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's vehicle factory: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5135,7 +5135,7 @@ _Queue position 346 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's radar / command centre: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5156,7 +5156,7 @@ _Queue position 347 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's repair bay: no art.
 
-**Decisions this job follows:** Q49, Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5178,7 +5178,7 @@ _Queue position 348 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's tech centre: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5199,7 +5199,7 @@ _Queue position 349 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's ground defence turret: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5220,7 +5220,7 @@ _Queue position 350 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's anti-air defence: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5241,7 +5241,7 @@ _Queue position 351 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's wall segment and gate: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5262,7 +5262,7 @@ _Queue position 352 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's airfield: no art.
 
-**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5284,7 +5284,7 @@ _Queue position 353 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction B's superweapon: no art.
 
-**Decisions this job follows:** Q49, Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5308,7 +5308,7 @@ _Queue position 354 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's builder vehicle (deploys into hq): no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5330,7 +5330,7 @@ _Queue position 355 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's harvester: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5352,7 +5352,7 @@ _Queue position 356 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's rifle infantry: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5374,7 +5374,7 @@ _Queue position 357 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's anti-armour infantry: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5396,7 +5396,7 @@ _Queue position 358 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's engineer: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5418,7 +5418,7 @@ _Queue position 359 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's scout vehicle: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5440,7 +5440,7 @@ _Queue position 360 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's armoured transport: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5462,7 +5462,7 @@ _Queue position 361 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's light tank: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5484,7 +5484,7 @@ _Queue position 362 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's main battle tank: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5506,7 +5506,7 @@ _Queue position 363 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's artillery: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5528,7 +5528,7 @@ _Queue position 364 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's anti-air vehicle: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5550,7 +5550,7 @@ _Queue position 365 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's signature unit 1 (faction unique): no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5572,7 +5572,7 @@ _Queue position 366 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's signature unit 2 (faction unique): no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5594,7 +5594,7 @@ _Queue position 367 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's attack aircraft: no art.
 
-**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5617,7 +5617,7 @@ _Queue position 368 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's heavy assault tank: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5639,7 +5639,7 @@ _Queue position 369 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's bomber: no art.
 
-**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier.
@@ -5664,7 +5664,7 @@ _Queue position 370 · size S · area public/assets/data/units.json_
 
 **Goal:** Data entry for Faction C's headquarters / construction yard: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5685,7 +5685,7 @@ _Queue position 371 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's power plant: no art.
 
-**Decisions this job follows:** Q49, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5707,7 +5707,7 @@ _Queue position 372 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's advanced power plant: no art.
 
-**Decisions this job follows:** Q49, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5729,7 +5729,7 @@ _Queue position 373 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's refinery: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5750,7 +5750,7 @@ _Queue position 374 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's barracks: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5771,7 +5771,7 @@ _Queue position 375 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's vehicle factory: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5792,7 +5792,7 @@ _Queue position 376 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's radar / command centre: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5813,7 +5813,7 @@ _Queue position 377 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's repair bay: no art.
 
-**Decisions this job follows:** Q49, Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5835,7 +5835,7 @@ _Queue position 378 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's tech centre: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5856,7 +5856,7 @@ _Queue position 379 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's ground defence turret: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5877,7 +5877,7 @@ _Queue position 380 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's anti-air defence: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5898,7 +5898,7 @@ _Queue position 381 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's wall segment and gate: no art.
 
-**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5919,7 +5919,7 @@ _Queue position 382 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's airfield: no art.
 
-**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -5941,7 +5941,7 @@ _Queue position 383 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Faction C's superweapon: no art.
 
-**Decisions this job follows:** Q49, Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q49, Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Cost, build time, prerequisites, tier, footprint.
@@ -6007,7 +6007,7 @@ _Queue position 389 · size M · area src/audio_
 
 **Goal:** Select/move/attack lines per unit class per faction.
 
-**Decisions this job follows:** Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Demo.
 
@@ -6022,7 +6022,7 @@ _Queue position 390 · size M · area src/audio_
 
 **Goal:** Original announcer lines for alerts.
 
-**Decisions this job follows:** Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Demo.
 
@@ -6037,7 +6037,7 @@ _Queue position 391 · size S · area src/audio_
 
 **Goal:** Menu, calm, combat states with crossfade.
 
-**Decisions this job follows:** Q37 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q37 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Demo.
 
@@ -6156,7 +6156,7 @@ _Queue position 428 · size S · area docs_
 
 **Goal:** URL and model settings; health check; never blocks the game.
 
-**Decisions this job follows:** Q31 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q31 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Mocked tests.
 
@@ -6181,7 +6181,7 @@ _Queue position 404 · size S · area src/ai/Ollama*_
 
 **Goal:** 1-3 suggestions every 30 s or on request.
 
-**Decisions this job follows:** Q30 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q30 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Screenshot.
 
@@ -6196,7 +6196,7 @@ _Queue position 405 · size S · area src/ai/Ollama*_
 
 **Goal:** Suggestions map to real commands the player can confirm.
 
-**Decisions this job follows:** Q30 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q30 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
@@ -6221,7 +6221,7 @@ _Queue position 407 · size S · area src/ai/Ollama*_
 
 **Goal:** Optional: the AI asks Ollama for strategy shifts.
 
-**Decisions this job follows:** Q30 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q30 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Sim test with mock.
 
@@ -6238,7 +6238,7 @@ _Queue position 408 · size M · area src/ai/Ollama*_
 
 **Goal:** One page on CPU cost, determinism and player experience for the Q28 choice.
 
-**Decisions this job follows:** Q28 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q28 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Markus signs off.
 
@@ -6293,7 +6293,7 @@ _Queue position 413 · size M · area src/ai (TensorFlow)_
 
 **Goal:** Light adaptation per Q28, deterministic in multiplayer.
 
-**Decisions this job follows:** Q28 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q28 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Hash test in lockstep.
 
@@ -6308,7 +6308,7 @@ _Queue position 414 · size M · area src/ai (TensorFlow)_
 
 **Goal:** Per Q29.
 
-**Decisions this job follows:** Q29 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q29 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Screenshot.
 
@@ -6345,7 +6345,7 @@ _Queue position 417 · size S · area game-server, src/net_
 
 **Goal:** Replace the 52-line Colyseus stub with lobby and match rooms.
 
-**Decisions this job follows:** Q32, Q33 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q32, Q33 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
@@ -6361,7 +6361,7 @@ _Queue position 418 · size M · area game-server, src/net_
 
 **Goal:** Create/join, ready, faction/colour/team, chat.
 
-**Decisions this job follows:** Q34 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q34 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Two-browser test.
 
@@ -6376,7 +6376,7 @@ _Queue position 419 · size M · area game-server, src/net_
 
 **Goal:** Command batches per tick; advance when all inputs arrive.
 
-**Decisions this job follows:** Q32 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q32 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Two headless clients finish a match.
 
@@ -6431,7 +6431,7 @@ _Queue position 424 · size S · area game-server, src/net_
 
 **Goal:** Per Q35.
 
-**Decisions this job follows:** Q35 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q35 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Test.
 
@@ -6446,7 +6446,7 @@ _Queue position 425 · size S · area game-server, src/net_
 
 **Goal:** Deploy per Q33 with health checks.
 
-**Decisions this job follows:** Q33 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q33 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Live test.
 
@@ -6463,7 +6463,7 @@ _Queue position 426 · size M · area game-server, src/net_
 
 **Goal:** Deploy on merge to master.
 
-**Decisions this job follows:** Q40 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q40 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Live URL.
 
@@ -6488,7 +6488,7 @@ _Queue position 429 · size S · area repo_
 
 **Goal:** LICENSE file, third-party notices.
 
-**Decisions this job follows:** Q39 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask).
+**Decisions this job follows:** Q39 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Review.
 

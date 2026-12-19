@@ -9,9 +9,12 @@ Row kinds:
 ROWS = []
 
 
-def Q(id, title, options, rec=0, why="", deps=(), group="Questions", area="decision"):
-    ROWS.append(dict(id=id, kind="question", group=group, title=title, area=area,
-                     size="-", deps=list(deps), options=list(options), recommended=rec, why=why))
+def Q(id, title, options, rec=0, why="", deps=(), group="Questions", area="decision", blocks=(), asked_by=""):
+    """A decision for Markus (agent "markus"). blocks: row ids that wait on the answer; seed.py adds this
+    question to their deps and decisions. asked_by: the PR or job that raised it."""
+    ROWS.append(dict(id=id, kind="question", agent="markus", group=group, title=title, area=area,
+                     size="-", deps=list(deps), options=list(options), recommended=rec, why=why,
+                     blocks=list(blocks), asked_by=asked_by))
 
 
 def J(id, title, group, area, size, deps=(), goal="", read=(), do=(), gate="", decisions=()):

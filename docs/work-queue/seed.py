@@ -19,6 +19,19 @@ GROUP_RANK = ["Questions", "Foundation", "Design system", "Engine", "Map", "Unit
 
 ids = {r["id"]: r for r in ROWS}
 assert len(ids) == len(ROWS), "duplicate ids"
+
+# A question row's `blocks` list marks rows as waiting on it: add the question to their deps and decisions.
+for q in ROWS:
+    if q["kind"] != "question":
+        continue
+    assert 2 <= len(q["options"]) <= 4, f"{q['id']}: give 2 to 4 options"
+    for b in q.get("blocks", []):
+        assert b in ids, f"{q['id']} blocks unknown {b}"
+        r = ids[b]
+        if q["id"] not in r["deps"]:
+            r["deps"].append(q["id"])
+        if r["kind"] == "job" and q["id"] not in r["decisions"]:
+            r["decisions"].append(q["id"])
 for r in ROWS:
     for d in r["deps"]:
         assert d in ids, f"{r['id']} depends on unknown {d}"
@@ -62,7 +75,7 @@ def prompt(r):
     out = [f"## {r['id']} | {r['title']}", "", f"**Goal:** {r['goal']}"]
     if r["decisions"]:
         out += ["", "**Decisions this job follows:** " + ", ".join(r["decisions"]) +
-                " (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, stop and ask)."]
+                " (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another)."]
     if r["read"]:
         out += ["", "**Read first:** " + "; ".join(f"`{x}`" if "/" in x and " " not in x else x for x in r["read"])]
     if r["do"]:
@@ -81,7 +94,9 @@ for n, i in enumerate(order, 1):
     t = {"id": i, "order": n, "kind": r["kind"], "title": r["title"], "group": r["group"], "area": r["area"],
          "size": r["size"], "dependsOn": sorted(set(r["deps"]), key=lambda d: pos[d]), "prompt": prompt(r)}
     if r["kind"] == "question":
-        t["options"] = r["options"]; t["recommended"] = r["recommended"]
+        t["options"] = r["options"]; t["recommended"] = r["recommended"]; t["agent"] = "markus"
+        if r.get("blocks"): t["blocks"] = r["blocks"]
+        if r.get("asked_by"): t["askedBy"] = r["asked_by"]
         if i in ANSWERS: t["answer"] = ANSWERS[i]
     else:
         t["decisions"] = r["decisions"]
@@ -101,7 +116,7 @@ for t in sorted(tasks, key=lambda t: (GROUP_RANK.index(t["group"]), t["order"]))
     if t.get("answer"): md += [f"**Markus's answer:** {t['answer']}", ""]
     if t.get("notNeeded"): md += [f"**Not needed, do not start.** {t['notNeeded']}", ""]
     if t.get("decisions"):
-        md += ["**Decisions made:**"] + [f"- {d} {ids[d]['title']} → {ANSWERS.get(d, 'NOT ANSWERED: stop and ask Markus')}"
+        md += ["**Decisions made:**"] + [f"- {d} {ids[d]['title']} → {ANSWERS.get(d, 'NOT ANSWERED: waiting on Markus, do not start')}"
                                          for d in t["decisions"]] + [""]
     md += [f"_Queue position {t['order']} · size {t['size']} · area {t['area']}_", ""]
 (here / "jobs.md").write_text("\n".join(md), encoding="utf-8")
