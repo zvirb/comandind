@@ -159,6 +159,27 @@ J("F11", "Developer cheat console", "Foundation", "src/dev", "S", ["F07"],
 J("F12", "Add Faction C to the game data", "Foundation", "public/assets/data", "S", ["F08", "F11"], decisions=["Q03", "Q53"],
   goal="`factionC` exists as a placeholder everywhere `factionA` and `factionB` do: ids, factions.json, schemas, placeholder colour, the cheat console's faction argument.",
   gate="Schema valid; tests cover three factions; `spawn main-tank 1 c` works in the cheat console.")
+# F13-F16: follow-ups agents asked about in PRs #15, #16 and #23 that were never answered; Markus chose "queue it" on 19 Dec 2026.
+J("F13", "Rename the map generator's tile ids and OpenRA test group", "Foundation", "src/mapgen", "S", ["F02"],
+  goal="`src/mapgen` uses its own tile id scheme instead of the classic-game ids (S01, D01, TI1 and so on), and nothing in it says OpenRA. Raised in PR #15.",
+  do=["Define original tile ids (e.g. `grass-1`, `sand-1`, `resource-1`) in one place and use them across AutoTiler, WaveFunctionCollapse, ResourcePlacer, SymmetricGenerator, AdvancedMapGenerator, MLMapQualityEvaluator, example.js and the READMEs.",
+      "Rename or remove the 'OpenRA compatibility' test group in `src/mapgen/tests/MapGenerationTests.js`."],
+  gate="`grep -rniE \"openra|\\bTI[0-9]|\\bS0[0-9]|\\bD0[0-9]\" src` returns nothing; map generator tests pass; build passes.")
+J("F14", "Delete the old validation and phase-10 deploy scripts, then puppeteer", "Foundation", "scripts, package.json", "S", ["F04"],
+  goal="Dead scripts that check evidence folders F04 deleted are gone, and so is the dependency only they used. Raised in PR #16.",
+  do=["Delete `scripts/validation/` and `scripts/deployment/*phase10*`, and any npm scripts that call them.",
+      "Remove `puppeteer` from package.json if nothing else imports it; update package-lock.json with `npm install --package-lock-only`."],
+  gate="`grep -rn puppeteer --exclude-dir=node_modules .` finds nothing outside the lock history; npm ci, build and jest pass; PR lists deleted paths.")
+J("F15", "Move playwright to devDependencies", "Foundation", "package.json", "S", ["F04"],
+  goal="`playwright` is a test tool, not something the game ships with. Raised in PR #16.",
+  do=["Move `playwright` from dependencies to devDependencies and update package-lock.json."],
+  gate="npm ci, build and jest pass; the production bundle does not include playwright.")
+J("F16", "Clean out leftover demo, tooling and research folders", "Foundation", "repo", "M", ["F04"],
+  goal="The public tree holds only the game, its tests, the queue and current docs. Several of these folders still carry C&C names and unit stats, which break the originality rule. Raised in PRs #16 and #23.",
+  do=["Delete `concept-visualization/`, `mcp_servers/` (incl. its committed .pid and test results), `tools/openra-portable.tar.bz2`, `docs/research/`, `docs/synthesis/`, `docs/technical-analysis/`, `docs/webstrike-*.md`, `deployment/` and `Dockerfile*` / `docker-compose*.yml`.",
+      "Before deleting, check nothing in `src`, `tests`, CI or package.json uses them; keep and name anything that is still used.",
+      "Remove links to the deleted files from README and docs."],
+  gate="`grep -riE \"gdi|\\bnod\\b|tiberi|mammoth|obelisk|orca|westwood|openra\" . --exclude-dir=node_modules --exclude-dir=.git` finds nothing outside docs/work-queue; npm ci, build and jest pass; PR lists deleted paths. No history rewrite.")
 
 # ---------------------------------------------------------------- Engine
 J("E01", "Fixed-tick deterministic simulation loop", "Engine", "src/core/GameLoop.js, src/ecs", "L", ["F07"],
@@ -188,7 +209,7 @@ J("M02", "Chunked terrain renderer", "Map", "src/rendering", "M", ["M01", "DS-OK
   goal="Terrain renders in cached chunks (render textures), only visible chunks drawn.", gate="160x160 map at 60 FPS while panning.")
 J("M03", "Autotiling and terrain transitions", "Map", "src/mapgen/AutoTiler.js", "M", ["M02", "GT01"],
   goal="Shores, cliffs and biome edges pick the right transition tiles.", gate="Visual test map with every transition.")
-J("M04", "Hook the map generator into New Game", "Map", "src/mapgen", "M", ["M01"], decisions=["Q19", "Q21"],
+J("M04", "Hook the map generator into New Game", "Map", "src/mapgen", "M", ["M01", "F13"], decisions=["Q19", "Q21"],
   goal="Skirmish setup generates a map from a seed with createCompetitiveGenerator. The generator already runs headless in Node (checked 7 Dec 2026), so this is wiring and trimming, not rewriting.",
   do=["Drop ML/OpenRA paths from the default path; keep optional.", "Show and reuse the seed."],
   gate="10 seeds valid via MapValidator; generation under 2 s for large maps.")
