@@ -363,7 +363,7 @@ class SymmetricGenerator {
                             map[y][x] = 'SPECIAL_CENTER';
                         } else if (distance <= 3) {
                             // Surrounding area - keep buildable
-                            map[y][x] = map[y][x] || 'S01';
+                            map[y][x] = map[y][x] || 'sand-1';
                         }
                     }
                 }
@@ -474,7 +474,7 @@ class SymmetricGenerator {
             for (let x = 0; x < this.width; x++) {
                 if (!map[y][x]) {
                     // Use neighboring terrain or default sand
-                    map[y][x] = this.getNeighborTerrain(map, x, y) || 'S01';
+                    map[y][x] = this.getNeighborTerrain(map, x, y) || 'sand-1';
                 }
             }
         }
@@ -570,11 +570,11 @@ class SymmetricGenerator {
                 // Simple terrain generation with some variation
                 const noise = this.rng();
                 if (noise < 0.6) {
-                    template[y][x] = 'S01'; // Sand
+                    template[y][x] = 'sand-1'; // Sand
                 } else if (noise < 0.85) {
-                    template[y][x] = 'D01'; // Dirt
+                    template[y][x] = 'dirt-1'; // Dirt
                 } else {
-                    template[y][x] = 'T01'; // Occasional tree
+                    template[y][x] = 'tree-1'; // Occasional tree
                 }
             }
         }
@@ -595,7 +595,7 @@ class SymmetricGenerator {
                 if (x >= 0 && x < width && y >= 0 && y < height) {
                     const distance = Math.sqrt(Math.pow(x - centerX, 2) + Math.pow(y - centerY, 2));
                     if (distance <= startRadius) {
-                        template[y][x] = 'S01'; // Ensure buildable terrain
+                        template[y][x] = 'sand-1'; // Ensure buildable terrain
                     }
                 }
             }
@@ -646,7 +646,7 @@ class SymmetricGenerator {
         
         // Check terrain suitability
         const terrain = map[y][x];
-        return !terrain || terrain.startsWith('S') || terrain.startsWith('D');
+        return !terrain || terrain.startsWith('sand-') || terrain.startsWith('dirt-');
     }
 
     /**

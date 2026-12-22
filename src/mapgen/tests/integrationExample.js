@@ -191,9 +191,9 @@ async function customTestExample() {
                     const tile = terrain[y][x];
                     counts.total++;
                     
-                    if (tile.startsWith('S')) counts.sand++;
-                    else if (tile.startsWith('D')) counts.dirt++;
-                    else if (tile.startsWith('W')) counts.water++;
+                    if (tile.startsWith('sand-')) counts.sand++;
+                    else if (tile.startsWith('dirt-')) counts.dirt++;
+                    else if (tile.startsWith('water-')) counts.water++;
                 }
             }
             

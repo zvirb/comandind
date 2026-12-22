@@ -200,11 +200,11 @@ class MapPatternAnalyzer {
                 
                 totalTiles++;
                 
-                if (tile.startsWith('W') || tile.startsWith('SH')) {
+                if (tile.startsWith('water-') || tile.startsWith('shore-')) {
                     waterTiles++;
-                } else if (tile.startsWith('T') || tile.startsWith('ROCK')) {
+                } else if (tile.startsWith('tree-') || tile.startsWith('rock-')) {
                     obstacleTiles++;
-                } else if (tile.startsWith('S') || tile.startsWith('D')) {
+                } else if (tile.startsWith('sand-') || tile.startsWith('dirt-')) {
                     buildableTiles++;
                 }
             }
@@ -234,7 +234,7 @@ class MapPatternAnalyzer {
             for (let x = centerX - 1; x <= centerX + 1; x++) {
                 if (y >= 0 && y < area.length && x >= 0 && x < area[0].length) {
                     const tile = area[y][x];
-                    if (tile && (tile.startsWith('S') || tile.startsWith('D'))) {
+                    if (tile && (tile.startsWith('sand-') || tile.startsWith('dirt-'))) {
                         quality += 10;
                     }
                 }
@@ -244,24 +244,24 @@ class MapPatternAnalyzer {
         // Check for defensive terrain on edges
         for (let i = 0; i < area.length; i++) {
             // Left and right edges
-            if (area[i][0] && (area[i][0].startsWith('T') || area[i][0].startsWith('ROCK'))) {
+            if (area[i][0] && (area[i][0].startsWith('tree-') || area[i][0].startsWith('rock-'))) {
                 quality += 2;
             }
             if (area[i][area[0].length - 1] && 
-                (area[i][area[0].length - 1].startsWith('T') || 
-                 area[i][area[0].length - 1].startsWith('ROCK'))) {
+                (area[i][area[0].length - 1].startsWith('tree-') || 
+                 area[i][area[0].length - 1].startsWith('rock-'))) {
                 quality += 2;
             }
         }
         
         // Top and bottom edges
         for (let j = 0; j < area[0].length; j++) {
-            if (area[0][j] && (area[0][j].startsWith('T') || area[0][j].startsWith('ROCK'))) {
+            if (area[0][j] && (area[0][j].startsWith('tree-') || area[0][j].startsWith('rock-'))) {
                 quality += 2;
             }
             if (area[area.length - 1][j] && 
-                (area[area.length - 1][j].startsWith('T') || 
-                 area[area.length - 1][j].startsWith('ROCK'))) {
+                (area[area.length - 1][j].startsWith('tree-') || 
+                 area[area.length - 1][j].startsWith('rock-'))) {
                 quality += 2;
             }
         }
@@ -288,11 +288,11 @@ class MapPatternAnalyzer {
                 
                 summary.total++;
                 
-                if (tile.startsWith('S')) summary.sand++;
-                else if (tile.startsWith('D')) summary.dirt++;
-                else if (tile.startsWith('W') || tile.startsWith('SH')) summary.water++;
-                else if (tile.startsWith('T')) summary.trees++;
-                else if (tile.startsWith('ROCK')) summary.rocks++;
+                if (tile.startsWith('sand-')) summary.sand++;
+                else if (tile.startsWith('dirt-')) summary.dirt++;
+                else if (tile.startsWith('water-') || tile.startsWith('shore-')) summary.water++;
+                else if (tile.startsWith('tree-')) summary.trees++;
+                else if (tile.startsWith('rock-')) summary.rocks++;
             }
         }
         
@@ -368,7 +368,7 @@ class MapPatternAnalyzer {
         const tile = terrain[y][x];
         
         // Must be passable terrain
-        if (!tile || tile.startsWith('W') || tile.startsWith('ROCK') || tile.startsWith('T')) {
+        if (!tile || tile.startsWith('water-') || tile.startsWith('rock-') || tile.startsWith('tree-')) {
             return false;
         }
         
@@ -394,9 +394,9 @@ class MapPatternAnalyzer {
      */
     isBlocking(tile) {
         return tile && (
-            tile.startsWith('W') ||
-            tile.startsWith('ROCK') ||
-            tile.startsWith('T')
+            tile.startsWith('water-') ||
+            tile.startsWith('rock-') ||
+            tile.startsWith('tree-')
         );
     }
     
@@ -417,9 +417,9 @@ class MapPatternAnalyzer {
             }
         }
         
-        const hasWater = surroundingTiles.some(t => t && t.startsWith('W'));
-        const hasRocks = surroundingTiles.some(t => t && t.startsWith('ROCK'));
-        const hasTrees = surroundingTiles.some(t => t && t.startsWith('T'));
+        const hasWater = surroundingTiles.some(t => t && t.startsWith('water-'));
+        const hasRocks = surroundingTiles.some(t => t && t.startsWith('rock-'));
+        const hasTrees = surroundingTiles.some(t => t && t.startsWith('tree-'));
         
         if (hasWater && !hasRocks && !hasTrees) return 'bridge';
         if (hasRocks && !hasWater) return 'mountain_pass';
@@ -558,10 +558,10 @@ class MapPatternAnalyzer {
      * Get tile type category
      */
     getTileType(tile) {
-        if (tile.startsWith('W') || tile.startsWith('SH')) return 'water';
-        if (tile.startsWith('T')) return 'forest';
-        if (tile.startsWith('ROCK')) return 'rocks';
-        if (tile.startsWith('S') || tile.startsWith('D')) return 'terrain';
+        if (tile.startsWith('water-') || tile.startsWith('shore-')) return 'water';
+        if (tile.startsWith('tree-')) return 'forest';
+        if (tile.startsWith('rock-')) return 'rocks';
+        if (tile.startsWith('sand-') || tile.startsWith('dirt-')) return 'terrain';
         return 'mixed';
     }
     

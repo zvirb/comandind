@@ -47,11 +47,11 @@ class WFCTrainingDataGenerator {
             
             // Weight adjustments for specific tile types
             tileWeights: {
-                'S': 1.2,   // Slightly prefer sand (buildable)
-                'D': 1.1,   // Slightly prefer dirt (buildable)
-                'W': 0.8,   // Slightly reduce water frequency
-                'T': 0.9,   // Slightly reduce tree frequency
-                'ROCK': 0.7 // Reduce rock frequency
+                'sand-': 1.2,   // Slightly prefer sand (buildable)
+                'dirt-': 1.1,   // Slightly prefer dirt (buildable)
+                'water-': 0.8,   // Slightly reduce water frequency
+                'tree-': 0.9,   // Slightly reduce tree frequency
+                'rock-': 0.7 // Reduce rock frequency
             }
         };
         

@@ -14,6 +14,8 @@
  * - Expansion resource placement
  */
 
+import { tilesOf } from './TileIds.js';
+
 class ResourcePlacer {
     constructor(mapWidth, mapHeight, options = {}) {
         this.width = mapWidth;
@@ -35,13 +37,13 @@ class ResourcePlacer {
         // Resource type definitions
         this.resourceTypes = {
             green: {
-                tiles: ['TI1', 'TI2', 'TI3'],
+                tiles: tilesOf('resource'),
                 frequency: 0.8, // 80% of resources are green
                 clusterSize: { min: 8, max: 20 },
                 value: 100 // Base value per tile
             },
             blue: {
-                tiles: ['TI10', 'TI11', 'TI12'],
+                tiles: tilesOf('resource-rich'),
                 frequency: 0.2, // 20% of resources are blue (rare)
                 clusterSize: { min: 4, max: 10 },
                 value: 300 // Higher value per tile
@@ -377,13 +379,13 @@ class ResourcePlacer {
         const tile = terrainMap[y][x];
         
         // Resources can't be placed on water, trees, rocks, or shores
-        if (tile.startsWith('W') || tile.startsWith('SH') || 
-            tile.startsWith('T') || tile.startsWith('ROCK')) {
+        if (tile.startsWith('water-') || tile.startsWith('shore-') || 
+            tile.startsWith('tree-') || tile.startsWith('rock-')) {
             return false;
         }
         
         // Resources prefer sand and dirt terrain
-        return tile.startsWith('S') || tile.startsWith('D');
+        return tile.startsWith('sand-') || tile.startsWith('dirt-');
     }
 
     /**

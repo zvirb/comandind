@@ -160,15 +160,15 @@ class WaveFunctionCollapse {
             let weight = this.tileRules[tile].frequency || 1.0;
             
             // Apply positional biases for more natural distribution
-            if (tile.startsWith('W')) {
+            if (tile.startsWith('water-')) {
                 // Water prefers edges and corners
                 const distFromEdge = Math.min(x, y, this.width - 1 - x, this.height - 1 - y);
                 weight *= distFromEdge < 5 ? 2.0 : 0.3;
-            } else if (tile.startsWith('T')) {
+            } else if (tile.startsWith('tree-')) {
                 // Trees prefer clusters and not near edges
                 const distFromEdge = Math.min(x, y, this.width - 1 - x, this.height - 1 - y);
                 weight *= distFromEdge > 3 ? 1.5 : 0.5;
-            } else if (tile.startsWith('S')) {
+            } else if (tile.startsWith('sand-')) {
                 // Sand is generally preferred for gameplay
                 weight *= 1.2;
             }
@@ -347,7 +347,7 @@ class WaveFunctionCollapse {
                 } else {
                     // Fallback for uncollapsed cells
                     const possibleTiles = Array.from(this.wave[y][x]);
-                    result[y][x] = possibleTiles.length > 0 ? possibleTiles[0] : 'S01';
+                    result[y][x] = possibleTiles.length > 0 ? possibleTiles[0] : 'sand-1';
                 }
             }
         }

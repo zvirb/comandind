@@ -8,6 +8,7 @@
  */
 
 import AdvancedMapGenerator from './AdvancedMapGenerator.js';
+import { tileKind } from './TileIds.js';
 
 /**
  * Test the enhanced map generation system
@@ -182,12 +183,12 @@ function analyzeTerrainComposition(terrain) {
  * Convert tile ID to readable type name
  */
 function getTileTypeName(tileId) {
-    if (tileId.startsWith('S')) return 'Sand/Clear';
-    if (tileId.startsWith('D')) return 'Dirt/Rough';
-    if (tileId.startsWith('W')) return 'Water';
-    if (tileId.startsWith('SH')) return 'Shore';
-    if (tileId.startsWith('T')) return 'Forest';
-    if (tileId.startsWith('ROCK')) return 'Mountains';
+    if (tileId.startsWith('sand-')) return 'Sand/Clear';
+    if (tileId.startsWith('dirt-')) return 'Dirt/Rough';
+    if (tileId.startsWith('water-')) return 'Water';
+    if (tileId.startsWith('shore-')) return 'Shore';
+    if (tileId.startsWith('tree-')) return 'Forest';
+    if (tileId.startsWith('rock-')) return 'Mountains';
     return 'Other';
 }
 
@@ -253,7 +254,7 @@ function calculateTerrainVariety(terrain) {
     const uniqueTileTypes = new Set();
     for (const row of terrain) {
         for (const tile of row) {
-            uniqueTileTypes.add(tile.charAt(0));
+            uniqueTileTypes.add(tileKind(tile) ?? tile);
         }
     }
     return Math.min(100, uniqueTileTypes.size * 15);
@@ -267,10 +268,10 @@ function countMapFeatures(terrain) {
     
     for (const row of terrain) {
         for (const tile of row) {
-            if (tile.startsWith('T')) features.forest++;
-            else if (tile.startsWith('W')) features.water++;
-            else if (tile.startsWith('ROCK')) features.mountains++;
-            else if (tile.startsWith('SH')) features.shore++;
+            if (tile.startsWith('tree-')) features.forest++;
+            else if (tile.startsWith('water-')) features.water++;
+            else if (tile.startsWith('rock-')) features.mountains++;
+            else if (tile.startsWith('shore-')) features.shore++;
         }
     }
     

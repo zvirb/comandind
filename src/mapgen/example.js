@@ -278,9 +278,9 @@ async function presetsExample() {
             climate: mapData.metadata.climate,
             validation: mapData.validation.overall.score,
             features: {
-                hasWater: mapData.terrain.some(row => row.some(tile => tile.startsWith('W'))),
-                hasForests: mapData.terrain.some(row => row.some(tile => tile.startsWith('T'))),
-                hasMountains: mapData.terrain.some(row => row.some(tile => tile.startsWith('ROCK')))
+                hasWater: mapData.terrain.some(row => row.some(tile => tile.startsWith('water-'))),
+                hasForests: mapData.terrain.some(row => row.some(tile => tile.startsWith('tree-'))),
+                hasMountains: mapData.terrain.some(row => row.some(tile => tile.startsWith('rock-')))
             }
         });
         
@@ -293,9 +293,9 @@ async function presetsExample() {
 
 // Helper function to create simple tile rules
 function createSimpleTileRules() {
-    const sandTiles = ['S01', 'S02', 'S03'];
-    const dirtTiles = ['D01', 'D02', 'D03'];
-    const waterTiles = ['W1', 'W2'];
+    const sandTiles = ['sand-1', 'sand-2', 'sand-3'];
+    const dirtTiles = ['dirt-1', 'dirt-2', 'dirt-3'];
+    const waterTiles = ['water-1', 'water-2'];
     
     const rules = {};
     

@@ -14,6 +14,7 @@
 
 import * as tf from '@tensorflow/tfjs';
 import { TensorFlowManager } from '../ai/TensorFlowManager.js';
+import { tileKind } from './TileIds.js';
 
 export class MLMapQualityEvaluator {
     constructor(options = {}) {
@@ -426,7 +427,7 @@ export class MLMapQualityEvaluator {
                 const srcX = Math.floor(x * scaleX);
                 const srcY = Math.floor(y * scaleY);
                 
-                const tile = terrain[srcY] && terrain[srcY][srcX] ? terrain[srcY][srcX] : 'S01';
+                const tile = terrain[srcY] && terrain[srcY][srcX] ? terrain[srcY][srcX] : 'sand-1';
                 features[y * targetSize + x] = this.tileToNumeric(tile);
             }
         }
@@ -477,7 +478,7 @@ export class MLMapQualityEvaluator {
                 const srcX = Math.floor(x * scaleX);
                 const srcY = Math.floor(y * scaleY);
                 
-                const tile = terrain[srcY] && terrain[srcY][srcX] ? terrain[srcY][srcX] : 'S01';
+                const tile = terrain[srcY] && terrain[srcY][srcX] ? terrain[srcY][srcX] : 'sand-1';
                 features[y * targetSize + x] = this.tileToElevation(tile);
             }
         }
@@ -500,7 +501,7 @@ export class MLMapQualityEvaluator {
                 const srcX = Math.floor(x * scaleX);
                 const srcY = Math.floor(y * scaleY);
                 
-                const tile = terrain[srcY] && terrain[srcY][srcX] ? terrain[srcY][srcX] : 'S01';
+                const tile = terrain[srcY] && terrain[srcY][srcX] ? terrain[srcY][srcX] : 'sand-1';
                 features[y * targetSize + x] = this.tileToMoisture(tile);
             }
         }
@@ -513,11 +514,11 @@ export class MLMapQualityEvaluator {
      */
     tileToNumeric(tile) {
         const tileMap = {
-            'S01': 0.1, 'S02': 0.15, 'S03': 0.2, 'S04': 0.25, 'S05': 0.3,
-            'D01': 0.4, 'D02': 0.45, 'D03': 0.5, 'D04': 0.55, 'D05': 0.6,
-            'W1': 0.8, 'W2': 0.85, 'SH1': 0.7, 'SH2': 0.75, 'SH3': 0.78,
-            'T01': 0.9, 'T02': 0.92, 'T03': 0.94, 'T05': 0.96,
-            'ROCK1': 1.0, 'ROCK2': 0.98, 'ROCK3': 0.95
+            'sand-1': 0.1, 'sand-2': 0.15, 'sand-3': 0.2, 'sand-4': 0.25, 'sand-5': 0.3,
+            'dirt-1': 0.4, 'dirt-2': 0.45, 'dirt-3': 0.5, 'dirt-4': 0.55, 'dirt-5': 0.6,
+            'water-1': 0.8, 'water-2': 0.85, 'shore-1': 0.7, 'shore-2': 0.75, 'shore-3': 0.78,
+            'tree-1': 0.9, 'tree-2': 0.92, 'tree-3': 0.94, 'tree-5': 0.96,
+            'rock-1': 1.0, 'rock-2': 0.98, 'rock-3': 0.95
         };
         
         return tileMap[tile] || 0.1;
@@ -527,11 +528,11 @@ export class MLMapQualityEvaluator {
      * Convert tile to elevation estimate
      */
     tileToElevation(tile) {
-        if (tile.startsWith('W') || tile.startsWith('SH')) return 0.0;
-        if (tile.startsWith('ROCK')) return 1.0;
-        if (tile.startsWith('S')) return 0.2;
-        if (tile.startsWith('D')) return 0.4;
-        if (tile.startsWith('T')) return 0.6;
+        if (tile.startsWith('water-') || tile.startsWith('shore-')) return 0.0;
+        if (tile.startsWith('rock-')) return 1.0;
+        if (tile.startsWith('sand-')) return 0.2;
+        if (tile.startsWith('dirt-')) return 0.4;
+        if (tile.startsWith('tree-')) return 0.6;
         return 0.2;
     }
     
@@ -539,11 +540,11 @@ export class MLMapQualityEvaluator {
      * Convert tile to moisture estimate
      */
     tileToMoisture(tile) {
-        if (tile.startsWith('W')) return 1.0;
-        if (tile.startsWith('SH')) return 0.8;
-        if (tile.startsWith('T')) return 0.7;
-        if (tile.startsWith('D')) return 0.4;
-        if (tile.startsWith('S')) return 0.1;
+        if (tile.startsWith('water-')) return 1.0;
+        if (tile.startsWith('shore-')) return 0.8;
+        if (tile.startsWith('tree-')) return 0.7;
+        if (tile.startsWith('dirt-')) return 0.4;
+        if (tile.startsWith('sand-')) return 0.1;
         return 0.3;
     }
     
@@ -666,7 +667,7 @@ export class MLMapQualityEvaluator {
         
         for (const row of terrain) {
             for (const tile of row) {
-                tileTypes.add(tile.charAt(0)); // Get tile type (S, D, W, etc.)
+                tileTypes.add(tileKind(tile) ?? tile); // Tile kind (sand, dirt, water, ...)
             }
         }
         
