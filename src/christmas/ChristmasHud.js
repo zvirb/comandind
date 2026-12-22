@@ -14,7 +14,7 @@ border-top:3px solid #1c4a2a}
 align-items:baseline;white-space:nowrap;background:#14361fee;border:2px solid #ffd23f;border-radius:10px;padding:8px 20px}
 #xmas-hud .bar b{font-size:24px;color:#ffd23f;font-variant-numeric:tabular-nums;margin-left:6px}
 #xmas-hud .effect:empty{display:none}
-#xmas-hud .say{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);max-width:86vw;text-align:center;
+#xmas-hud .say{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);width:max-content;max-width:86vw;text-align:center;
 font-size:20px;background:#9c1f24ee;border:2px solid #fff8e7;border-radius:10px;padding:10px 22px;transition:opacity .3s}
 #xmas-hud .hint{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:14px;text-shadow:0 1px 3px #000}`;
 
