@@ -13,6 +13,8 @@
  * - Uses the project terrain tile sets
  */
 
+import { tilesOf } from './TileIds.js';
+
 class AutoTiler {
     constructor(tileDefinitions) {
         // Initialize constants first
@@ -202,7 +204,7 @@ class AutoTiler {
         
         // Fallback to simple shore tile
         return {
-            tileId: 'SH1',
+            tileId: 'shore-1',
             layer: 'transition',
             isCorner: false,
             mask: shoreMask
@@ -226,7 +228,7 @@ class AutoTiler {
         if (!hasNonTreeNeighbor) {
             // Deep forest - might add variation
             if (options.enableVariation && Math.random() < 0.15) {
-                const treeTiles = this.tileDefinitions.trees.variations || ['T01', 'T02', 'T03'];
+                const treeTiles = this.tileDefinitions.trees.variations || ['tree-1', 'tree-2', 'tree-3'];
                 return {
                     tileId: treeTiles[Math.floor(Math.random() * treeTiles.length)],
                     layer: 'base',
@@ -238,7 +240,7 @@ class AutoTiler {
         }
         
         // Forest edge - select appropriate tree tile
-        const edgeTrees = this.tileDefinitions.trees.edge || ['T05', 'T06'];
+        const edgeTrees = this.tileDefinitions.trees.edge || ['tree-5', 'tree-6'];
         return {
             tileId: edgeTrees[Math.floor(Math.random() * edgeTrees.length)],
             layer: 'base',
@@ -265,13 +267,13 @@ class AutoTiler {
         let rockTiles;
         if (rockNeighborCount >= 3) {
             // Dense cluster - use larger rocks
-            rockTiles = ['ROCK4', 'ROCK5', 'ROCK6', 'ROCK7'];
+            rockTiles = ['rock-4', 'rock-5', 'rock-6', 'rock-7'];
         } else if (rockNeighborCount >= 1) {
             // Small cluster - use medium rocks
-            rockTiles = ['ROCK2', 'ROCK3', 'ROCK4'];
+            rockTiles = ['rock-2', 'rock-3', 'rock-4'];
         } else {
             // Isolated rock - use small rocks
-            rockTiles = ['ROCK1', 'ROCK2'];
+            rockTiles = ['rock-1', 'rock-2'];
         }
         
         return {
@@ -335,19 +337,19 @@ class AutoTiler {
      * Helper functions for terrain type identification
      */
     isWaterTile(tile) {
-        return tile && (tile.startsWith('W') || tile.includes('water'));
+        return tile && (tile.startsWith('water-') || tile.includes('water'));
     }
 
     isTreeTile(tile) {
-        return tile && (tile.startsWith('T') || tile.includes('tree'));
+        return tile && (tile.startsWith('tree-') || tile.includes('tree'));
     }
 
     isRockTile(tile) {
-        return tile && (tile.startsWith('ROCK') || tile.includes('rock'));
+        return tile && (tile.startsWith('rock-') || tile.includes('rock'));
     }
 
     isShoreTile(tile) {
-        return tile && (tile.startsWith('SH') || tile.includes('shore'));
+        return tile && (tile.startsWith('shore-') || tile.includes('shore'));
     }
 
     getTerrainType(tile) {
@@ -355,8 +357,8 @@ class AutoTiler {
         if (this.isTreeTile(tile)) return 'tree';
         if (this.isRockTile(tile)) return 'rock';
         if (this.isShoreTile(tile)) return 'shore';
-        if (tile && tile.startsWith('D')) return 'dirt';
-        if (tile && tile.startsWith('S')) return 'sand';
+        if (tile && tile.startsWith('dirt-')) return 'dirt';
+        if (tile && tile.startsWith('sand-')) return 'sand';
         return 'unknown';
     }
 
@@ -448,27 +450,27 @@ class AutoTiler {
         return {
             shore: {
                 // Shore transition patterns mapped to bitmasks
-                [this.NEIGHBORS.NORTH]: ['SH1'],
-                [this.NEIGHBORS.EAST]: ['SH2'], 
-                [this.NEIGHBORS.SOUTH]: ['SH3'],
-                [this.NEIGHBORS.WEST]: ['SH4'],
-                [this.NEIGHBORS.NORTH | this.NEIGHBORS.EAST]: ['SH5'],
-                [this.NEIGHBORS.SOUTH | this.NEIGHBORS.WEST]: ['SH6']
+                [this.NEIGHBORS.NORTH]: ['shore-1'],
+                [this.NEIGHBORS.EAST]: ['shore-2'], 
+                [this.NEIGHBORS.SOUTH]: ['shore-3'],
+                [this.NEIGHBORS.WEST]: ['shore-4'],
+                [this.NEIGHBORS.NORTH | this.NEIGHBORS.EAST]: ['shore-5'],
+                [this.NEIGHBORS.SOUTH | this.NEIGHBORS.WEST]: ['shore-6']
             },
             trees: {
-                variations: ['T01', 'T02', 'T03', 'T05', 'T06', 'T07', 'T08', 'T09'],
-                edge: ['T05', 'T06'],
-                dense: ['T07', 'T08', 'T09']
+                variations: ['tree-1', 'tree-2', 'tree-3', 'tree-5', 'tree-6', 'tree-7', 'tree-8', 'tree-9'],
+                edge: ['tree-5', 'tree-6'],
+                dense: ['tree-7', 'tree-8', 'tree-9']
             },
             rocks: {
-                small: ['ROCK1', 'ROCK2'],
-                medium: ['ROCK3', 'ROCK4'],
-                large: ['ROCK5', 'ROCK6', 'ROCK7']
+                small: ['rock-1', 'rock-2'],
+                medium: ['rock-3', 'rock-4'],
+                large: ['rock-5', 'rock-6', 'rock-7']
             },
             variations: {
-                sand: ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08'],
-                dirt: ['D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08'],
-                water: ['W1', 'W2']
+                sand: tilesOf('sand'),
+                dirt: tilesOf('dirt'),
+                water: tilesOf('water')
             }
         };
     }
@@ -496,12 +498,12 @@ class AutoTiler {
      * Calculate frequency for WFC
      */
     calculateTileFrequency(tile) {
-        if (tile.startsWith('S')) return 0.4; // Sand is common
-        if (tile.startsWith('D')) return 0.3; // Dirt is moderately common
-        if (tile.startsWith('W')) return 0.1; // Water is less common
-        if (tile.startsWith('SH')) return 0.05; // Shore is rare
-        if (tile.startsWith('T')) return 0.1; // Trees are uncommon
-        if (tile.startsWith('ROCK')) return 0.05; // Rocks are rare
+        if (tile.startsWith('sand-')) return 0.4; // Sand is common
+        if (tile.startsWith('dirt-')) return 0.3; // Dirt is moderately common
+        if (tile.startsWith('water-')) return 0.1; // Water is less common
+        if (tile.startsWith('shore-')) return 0.05; // Shore is rare
+        if (tile.startsWith('tree-')) return 0.1; // Trees are uncommon
+        if (tile.startsWith('rock-')) return 0.05; // Rocks are rare
         return 0.1;
     }
 

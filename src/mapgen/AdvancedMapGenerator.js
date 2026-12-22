@@ -21,6 +21,7 @@ import ResourcePlacer from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
 import MLMapQualityEvaluator from './MLMapQualityEvaluator.js';
+import { tileKind, baseTile, TILE_KINDS } from './TileIds.js';
 
 class AdvancedMapGenerator {
     constructor(options = {}) {
@@ -542,12 +543,12 @@ class AdvancedMapGenerator {
         const rules = {};
         
         // Base terrain tiles
-        const sandTiles = ['S01', 'S02', 'S03', 'S04'];
-        const dirtTiles = ['D01', 'D02', 'D03', 'D04'];
-        const waterTiles = ['W1', 'W2'];
-        const shoreTiles = ['SH1', 'SH2', 'SH3'];
-        const treeTiles = ['T01', 'T02', 'T03', 'T05'];
-        const rockTiles = ['ROCK1', 'ROCK2', 'ROCK3'];
+        const sandTiles = ['sand-1', 'sand-2', 'sand-3', 'sand-4'];
+        const dirtTiles = ['dirt-1', 'dirt-2', 'dirt-3', 'dirt-4'];
+        const waterTiles = ['water-1', 'water-2'];
+        const shoreTiles = ['shore-1', 'shore-2', 'shore-3'];
+        const treeTiles = ['tree-1', 'tree-2', 'tree-3', 'tree-5'];
+        const rockTiles = ['rock-1', 'rock-2', 'rock-3'];
         
         // Create rules for each tile
         this.createTileRules(rules, sandTiles, 0.5, sandTiles.concat(dirtTiles, shoreTiles));
@@ -620,7 +621,7 @@ class AdvancedMapGenerator {
                     if (x >= 0 && x < config.width && y >= 0 && y < config.height) {
                         const distance = Math.sqrt((x - pos.x) ** 2 + (y - pos.y) ** 2);
                         if (distance <= radius) {
-                            terrain[y][x] = 'S01'; // Clear, buildable terrain
+                            terrain[y][x] = 'sand-1'; // Clear, buildable terrain
                         }
                     }
                 }
@@ -775,32 +776,32 @@ class AdvancedMapGenerator {
     selectTerrainByClimate(noise, climate) {
         switch (climate) {
             case 'desert':
-                if (noise > 0.4) return 'S01';
-                else if (noise > 0.1) return 'S05';
-                else if (noise > -0.2) return 'D01';
-                else return 'D05';
+                if (noise > 0.4) return 'sand-1';
+                else if (noise > 0.1) return 'sand-5';
+                else if (noise > -0.2) return 'dirt-1';
+                else return 'dirt-5';
                 
             case 'temperate':
-                if (noise > 0.5) return 'S01';
-                else if (noise > 0.2) return 'S02';
-                else if (noise > -0.1) return 'D01';
-                else if (noise > -0.4) return 'D02';
-                else return 'S02';
+                if (noise > 0.5) return 'sand-1';
+                else if (noise > 0.2) return 'sand-2';
+                else if (noise > -0.1) return 'dirt-1';
+                else if (noise > -0.4) return 'dirt-2';
+                else return 'sand-2';
                 
             case 'arctic':
-                if (noise > 0.3) return 'S07';
-                else if (noise > 0.0) return 'S08';
-                else if (noise > -0.3) return 'S07';
-                else return 'S08';
+                if (noise > 0.3) return 'sand-7';
+                else if (noise > 0.0) return 'sand-8';
+                else if (noise > -0.3) return 'sand-7';
+                else return 'sand-8';
                 
             case 'volcanic':
-                if (noise > 0.4) return 'D07';
-                else if (noise > 0.1) return 'D08';
-                else if (noise > -0.2) return 'D07';
-                else return 'S05';
+                if (noise > 0.4) return 'dirt-7';
+                else if (noise > 0.1) return 'dirt-8';
+                else if (noise > -0.2) return 'dirt-7';
+                else return 'sand-5';
                 
             default:
-                return noise > 0.0 ? 'S01' : 'D01';
+                return noise > 0.0 ? 'sand-1' : 'dirt-1';
         }
     }
     
@@ -827,7 +828,7 @@ class AdvancedMapGenerator {
                 if (x >= 0 && x < terrain[0].length && y >= 0 && y < terrain.length) {
                     const distance = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
                     if (distance <= radius - rng() * 2) {
-                        terrain[y][x] = distance < radius - 1 ? 'W1' : 'SH1';
+                        terrain[y][x] = distance < radius - 1 ? 'water-1' : 'shore-1';
                     }
                 }
             }
@@ -923,7 +924,7 @@ class AdvancedMapGenerator {
                 
                 forestProbability *= config.forestDensity * 2;
                 
-                if (rng() < forestProbability && !terrain[y][x].startsWith('W') && !terrain[y][x].startsWith('SH')) {
+                if (rng() < forestProbability && !terrain[y][x].startsWith('water-') && !terrain[y][x].startsWith('shore-')) {
                     const treeTiles = this.getClimateTreeTiles(config.climate);
                     terrain[y][x] = treeTiles[Math.floor(rng() * treeTiles.length)];
                 }
@@ -976,13 +977,13 @@ class AdvancedMapGenerator {
     getClimateTreeTiles(climate) {
         switch (climate) {
             case 'temperate':
-                return ['T01', 'T02', 'T03', 'T05'];
+                return ['tree-1', 'tree-2', 'tree-3', 'tree-5'];
             case 'arctic':
-                return ['T05', 'T01']; // More sparse, hardy trees
+                return ['tree-5', 'tree-1']; // More sparse, hardy trees
             case 'volcanic':
-                return ['T03', 'T05']; // More resistant vegetation
+                return ['tree-3', 'tree-5']; // More resistant vegetation
             default:
-                return ['T01', 'T02', 'T03', 'T05'];
+                return ['tree-1', 'tree-2', 'tree-3', 'tree-5'];
         }
     }
     
@@ -992,11 +993,11 @@ class AdvancedMapGenerator {
     getClimateRockTiles(climate) {
         switch (climate) {
             case 'volcanic':
-                return ['ROCK3', 'ROCK2']; // Darker, volcanic rocks
+                return ['rock-3', 'rock-2']; // Darker, volcanic rocks
             case 'arctic':
-                return ['ROCK1', 'ROCK2']; // Lighter rocks
+                return ['rock-1', 'rock-2']; // Lighter rocks
             default:
-                return ['ROCK1', 'ROCK2', 'ROCK3'];
+                return ['rock-1', 'rock-2', 'rock-3'];
         }
     }
     
@@ -1004,24 +1005,24 @@ class AdvancedMapGenerator {
      * Add climate-specific decorative elements
      */
     addClimateSpecificDecoration(terrain, x, y, config, rng) {
-        if (terrain[y][x].startsWith('W') || terrain[y][x].startsWith('SH') || 
-            terrain[y][x].startsWith('T') || terrain[y][x].startsWith('ROCK')) {
+        if (terrain[y][x].startsWith('water-') || terrain[y][x].startsWith('shore-') || 
+            terrain[y][x].startsWith('tree-') || terrain[y][x].startsWith('rock-')) {
             return; // Don't place decorations on occupied tiles
         }
         
         // Add subtle terrain variations based on climate
         const currentTile = terrain[y][x];
-        const tileType = currentTile.charAt(0);
+        const tileType = tileKind(currentTile);
         
-        if (config.climate === 'desert' && tileType === 'S') {
+        if (config.climate === 'desert' && tileType === 'sand') {
             // Add sand dune variations
-            const sandVariations = ['S03', 'S04', 'S05', 'S06'];
+            const sandVariations = ['sand-3', 'sand-4', 'sand-5', 'sand-6'];
             if (rng() < 0.3) {
                 terrain[y][x] = sandVariations[Math.floor(rng() * sandVariations.length)];
             }
-        } else if (config.climate === 'temperate' && tileType === 'D') {
+        } else if (config.climate === 'temperate' && tileType === 'dirt') {
             // Add dirt variations
-            const dirtVariations = ['D02', 'D03', 'D04'];
+            const dirtVariations = ['dirt-2', 'dirt-3', 'dirt-4'];
             if (rng() < 0.2) {
                 terrain[y][x] = dirtVariations[Math.floor(rng() * dirtVariations.length)];
             }
@@ -1038,7 +1039,7 @@ class AdvancedMapGenerator {
             const y = Math.round(centerY + Math.sin(angle) * distance);
             
             if (x >= 0 && x < terrain[0].length && y >= 0 && y < terrain.length) {
-                if (!terrain[y][x].startsWith('W') && !terrain[y][x].startsWith('SH')) {
+                if (!terrain[y][x].startsWith('water-') && !terrain[y][x].startsWith('shore-')) {
                     const treeTiles = this.getClimateTreeTiles(config.climate);
                     terrain[y][x] = treeTiles[Math.floor(rng() * treeTiles.length)];
                 }
@@ -1047,7 +1048,7 @@ class AdvancedMapGenerator {
     }
 
     addRockFormation(terrain, x, y, clusterSize, rng) {
-        const rockTiles = ['ROCK1', 'ROCK2', 'ROCK3'];
+        const rockTiles = ['rock-1', 'rock-2', 'rock-3'];
         
         if (x >= 0 && x < terrain[0].length && y >= 0 && y < terrain.length) {
             terrain[y][x] = rockTiles[Math.floor(rng() * rockTiles.length)];
@@ -1074,10 +1075,10 @@ class AdvancedMapGenerator {
         // Convert some terrain to more desert-appropriate tiles
         for (let y = 0; y < terrain.length; y++) {
             for (let x = 0; x < terrain[y].length; x++) {
-                if (terrain[y][x].startsWith('D')) {
+                if (terrain[y][x].startsWith('dirt-')) {
                     // Convert some dirt to sand in desert climate
                     if (Math.random() < 0.3) {
-                        terrain[y][x] = 'S05'; // More desert-like sand
+                        terrain[y][x] = 'sand-5'; // More desert-like sand
                     }
                 }
             }
@@ -1088,10 +1089,10 @@ class AdvancedMapGenerator {
         // Convert terrain to lighter, ice-like colors
         for (let y = 0; y < terrain.length; y++) {
             for (let x = 0; x < terrain[y].length; x++) {
-                if (terrain[y][x].startsWith('S')) {
-                    terrain[y][x] = 'S07'; // Lighter sand for snow/ice
-                } else if (terrain[y][x].startsWith('D')) {
-                    terrain[y][x] = 'S08'; // Convert dirt to icy terrain
+                if (terrain[y][x].startsWith('sand-')) {
+                    terrain[y][x] = 'sand-7'; // Lighter sand for snow/ice
+                } else if (terrain[y][x].startsWith('dirt-')) {
+                    terrain[y][x] = 'sand-8'; // Convert dirt to icy terrain
                 }
             }
         }
@@ -1101,8 +1102,8 @@ class AdvancedMapGenerator {
         // Add darker, more volcanic terrain
         for (let y = 0; y < terrain.length; y++) {
             for (let x = 0; x < terrain[y].length; x++) {
-                if (terrain[y][x].startsWith('S') && Math.random() < 0.4) {
-                    terrain[y][x] = 'D08'; // Darker, volcanic dirt
+                if (terrain[y][x].startsWith('sand-') && Math.random() < 0.4) {
+                    terrain[y][x] = 'dirt-8'; // Darker, volcanic dirt
                 }
             }
         }
@@ -1122,7 +1123,7 @@ class AdvancedMapGenerator {
                 // Find most common neighbor type
                 const typeCount = {};
                 for (const neighbor of neighbors) {
-                    const type = neighbor.charAt(0);
+                    const type = tileKind(neighbor) ?? neighbor;
                     typeCount[type] = (typeCount[type] || 0) + 1;
                 }
                 
@@ -1131,12 +1132,12 @@ class AdvancedMapGenerator {
                 
                 if (mostCommon && mostCommon[1] >= 3) {
                     // If 3+ neighbors are same type, convert this tile
-                    const currentType = terrain[y][x].charAt(0);
+                    const currentType = tileKind(terrain[y][x]) ?? terrain[y][x];
                     if (currentType !== mostCommon[0] && 
-                        !terrain[y][x].startsWith('ROCK') &&
-                        !terrain[y][x].startsWith('T')) {
+                        !terrain[y][x].startsWith('rock-') &&
+                        !terrain[y][x].startsWith('tree-')) {
                         
-                        const newTile = mostCommon[0] + '01';
+                        const newTile = TILE_KINDS[mostCommon[0]] ? baseTile(mostCommon[0]) : terrain[y][x];
                         smoothed[y][x] = newTile;
                     }
                 }

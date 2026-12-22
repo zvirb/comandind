@@ -1,6 +1,6 @@
 # Map Generation Test Suite
 
-A comprehensive testing framework for the Advanced Map Generation System, providing validation for all aspects of procedural map generation including Wave Function Collapse, symmetric balance, resource distribution, performance benchmarks, and OpenRA compatibility.
+A comprehensive testing framework for the Advanced Map Generation System, providing validation for all aspects of procedural map generation including Wave Function Collapse, symmetric balance, resource distribution, performance benchmarks, and tile id validity.
 
 ## 🚀 Quick Start
 
@@ -21,7 +21,7 @@ npm run benchmark
 ## 📋 Test Coverage
 
 ### Core Algorithm Tests
-- **Wave Function Collapse (WFC)**: Tests constraint-based terrain generation with OpenRA tile patterns
+- **Wave Function Collapse (WFC)**: Tests constraint-based terrain generation
 - **Symmetric Map Generation**: Validates 2, 4, 6, and 8-player map balance and fairness
 - **Resource Distribution**: Tests resource placement algorithms and balance validation
 - **Map Validation**: Comprehensive quality scoring and validation systems
@@ -33,7 +33,7 @@ npm run benchmark
 - **Memory Leak Detection**: Long-running stability and resource management
 
 ### Integration Tests
-- **OpenRA Compatibility**: Tile ID validation and format compatibility
+- **Tile Id Scheme**: Generated maps use only the ids in `TileIds.js`; map format structure
 - **Generator Integration**: Factory functions, presets, and statistics tracking
 - **Example Generation**: Demonstration maps for various scenarios
 
@@ -100,7 +100,7 @@ The test suite provides comprehensive reporting including:
 ### Quality Metrics
 - **Algorithm Comparison**: Quality scores by generation method
 - **Balance Analysis**: Resource and positional fairness
-- **OpenRA Compatibility**: Tile and format validation
+- **Tile Id Scheme**: Tile id and format validation
 - **Example Maps**: Generated demonstration maps with scores
 
 ## 🎯 Test Categories
@@ -111,7 +111,7 @@ Tests the WFC algorithm implementation with focus on:
 - Large map generation performance
 - Edge case handling and error recovery
 - Backtracking functionality for conflict resolution
-- OpenRA tile pattern compatibility
+- Tile id validity
 
 ### 2. Symmetric Map Balance Tests
 Validates symmetric map generation for competitive play:
@@ -254,10 +254,10 @@ The test suite generates example maps demonstrating various scenarios:
 - **Strategic Depth**: Multiple strategic options and paths
 - **Balance Fairness**: Equal opportunities for all players
 
-### OpenRA Compatibility
-- **Tile IDs**: All tiles match OpenRA tile definitions
+### Tile Id Scheme
+- **Tile IDs**: All tiles are ids defined in `TileIds.js`
 - **Resource Types**: Compatible resource tile types
-- **Map Format**: Proper structure for OpenRA map files
+- **Map Format**: Terrain, resources, starting positions and metadata are present
 - **Metadata**: Complete map information and settings
 
 ## 🐛 Troubleshooting
@@ -353,7 +353,7 @@ class MapGenerationTests {
     async runPerformanceTests()
     async runMapQualityTests()
     async runBalanceValidationTests()
-    async runOpenRACompatibilityTests()
+    async runTileIdSchemeTests()
     async runGeneratorIntegrationTests()
     async generateExampleMaps()
 }
@@ -386,7 +386,7 @@ The test suite enforces quality gates for:
 - **Code Coverage**: Algorithm and edge case coverage
 - **Performance**: Generation speed and memory efficiency
 - **Balance**: Competitive play fairness
-- **Compatibility**: OpenRA integration compliance
+- **Tile ids**: Only ids defined in `TileIds.js`
 - **Reliability**: Consistent results across runs
 
 ---

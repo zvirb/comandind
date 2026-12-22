@@ -4,7 +4,7 @@
  * Comprehensive Test Suite for the Advanced Map Generation System
  * 
  * This test suite validates all aspects of map generation including:
- * - Wave Function Collapse (WFC) generation with OpenRA patterns
+ * - Wave Function Collapse (WFC) generation
  * - Symmetric map balance validation
  * - Resource distribution fairness
  * - Performance benchmarks
@@ -15,12 +15,13 @@
  * - Run individual test suites or full validation
  * - Generate performance reports
  * - Create example maps for demonstration
- * - Validate against OpenRA compatibility
+ * - Validate that maps use only the tile ids in TileIds.js
  * 
  * @author Advanced Map Generation System
  * @version 1.0.0
  */
 
+import { ALL_TILE_IDS, tilesOf } from '../TileIds.js';
 import {
     AdvancedMapGenerator,
     WaveFunctionCollapse,
@@ -90,7 +91,7 @@ class MapGenerationTests {
             
             // Integration tests
             await this.runGeneratorIntegrationTests();
-            await this.runOpenRACompatibilityTests();
+            await this.runTileIdSchemeTests();
             
             // Performance tests
             if (this.options.enablePerformanceTesting) {
@@ -116,21 +117,21 @@ class MapGenerationTests {
     }
 
     /**
-     * Test Wave Function Collapse generation with OpenRA patterns
+     * Test Wave Function Collapse generation
      */
     async runWFCTests() {
         this.startTestSuite('WFC Generation Tests');
         
         // Test 1: Basic WFC functionality
         await this.runTest('Basic WFC Generation', async () => {
-            const tileRules = this.createOpenRACompatibleRules();
+            const tileRules = this.createFullTileRules();
             const wfc = new WaveFunctionCollapse(20, 15, tileRules);
             const result = wfc.generate();
             
             this.assert(result !== null, 'WFC should generate a result');
             this.assert(result.length === 15, 'WFC should generate correct height');
             this.assert(result[0].length === 20, 'WFC should generate correct width');
-            this.assert(this.validateTerrainTiles(result), 'All tiles should be valid OpenRA tiles');
+            this.assert(this.validateTerrainTiles(result), 'All tiles should be valid tile ids');
         });
         
         // Test 2: Constraint satisfaction
@@ -145,7 +146,7 @@ class MapGenerationTests {
         
         // Test 3: Large map generation
         await this.runTest('WFC Large Map Generation', async () => {
-            const tileRules = this.createOpenRACompatibleRules();
+            const tileRules = this.createFullTileRules();
             const wfc = new WaveFunctionCollapse(60, 45, tileRules);
             const startTime = performance.now();
             const result = wfc.generate();
@@ -676,13 +677,13 @@ class MapGenerationTests {
     }
 
     /**
-     * Test OpenRA compatibility
+     * Test that generated maps only use the tile ids in TileIds.js
      */
-    async runOpenRACompatibilityTests() {
-        this.startTestSuite('OpenRA Compatibility Tests');
+    async runTileIdSchemeTests() {
+        this.startTestSuite('Tile Id Scheme Tests');
         
         // Test 1: Tile ID compatibility
-        await this.runTest('OpenRA Tile ID Compatibility', async () => {
+        await this.runTest('Generated Tiles Use Valid Ids', async () => {
             const generator = new AdvancedMapGenerator({
                 width: 30,
                 height: 20,
@@ -690,7 +691,7 @@ class MapGenerationTests {
             });
             
             const mapData = await generator.generateMap();
-            const validTiles = this.getOpenRATileSet();
+            const validTiles = this.getValidTileSet();
             
             let invalidTileCount = 0;
             for (let y = 0; y < mapData.terrain.length; y++) {
@@ -703,11 +704,11 @@ class MapGenerationTests {
                 }
             }
             
-            this.assert(invalidTileCount === 0, `All tiles should be OpenRA compatible, found ${invalidTileCount} invalid tiles`);
+            this.assert(invalidTileCount === 0, `All tiles should be valid tile ids, found ${invalidTileCount} invalid tiles`);
         });
         
         // Test 2: Resource tile compatibility
-        await this.runTest('OpenRA Resource Compatibility', async () => {
+        await this.runTest('Resource Tiles Use Valid Ids', async () => {
             const generator = new AdvancedMapGenerator({
                 width: 30,
                 height: 20,
@@ -715,12 +716,14 @@ class MapGenerationTests {
             });
             
             const mapData = await generator.generateMap();
-            const validResourceTiles = new Set(['TI1', 'TI2', 'TI3', 'TI10', 'TI11', 'TI12']);
+            const validResourceTiles = new Set([...tilesOf('resource'), ...tilesOf('resource-rich')]);
             
-            for (const resource of mapData.resources) {
-                for (const tile of resource.tiles) {
-                    this.assert(validResourceTiles.has(tile.type), 
-                        `Resource tile ${tile.type} should be OpenRA compatible`);
+            // Each resource field is an array of placed tiles ({ x, y, type, tileId, ... }).
+            this.assert(mapData.resources.length > 0, 'Map should have resource fields');
+            for (const field of mapData.resources) {
+                for (const tile of field) {
+                    this.assert(validResourceTiles.has(tile.tileId), 
+                        `Resource tile ${tile.tileId} should be a valid resource tile id`);
                 }
             }
         });
@@ -903,18 +906,18 @@ class MapGenerationTests {
     // =================
 
     /**
-     * Create OpenRA-compatible tile rules for WFC
+     * Create WFC tile rules covering every terrain tile kind
      */
-    createOpenRACompatibleRules() {
+    createFullTileRules() {
         const rules = {};
         
         // Sand tiles
-        const sandTiles = ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08'];
-        const dirtTiles = ['D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08'];
-        const waterTiles = ['W1', 'W2'];
-        const shoreTiles = ['SH1', 'SH2', 'SH3', 'SH4', 'SH5', 'SH6'];
-        const treeTiles = ['T01', 'T02', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08', 'T09'];
-        const rockTiles = ['ROCK1', 'ROCK2', 'ROCK3', 'ROCK4', 'ROCK5', 'ROCK6', 'ROCK7'];
+        const sandTiles = tilesOf('sand');
+        const dirtTiles = tilesOf('dirt');
+        const waterTiles = tilesOf('water');
+        const shoreTiles = tilesOf('shore');
+        const treeTiles = tilesOf('tree');
+        const rockTiles = tilesOf('rock');
         
         // Create adjacency rules
         this.addTileRules(rules, sandTiles, 0.4, [...sandTiles, ...dirtTiles.slice(0, 4), ...shoreTiles.slice(0, 2)]);
@@ -944,16 +947,16 @@ class MapGenerationTests {
 
     createStrictConstraintRules() {
         return {
-            'S01': {
+            'sand-1': {
                 frequency: 0.8,
                 adjacency: {
-                    up: ['S01'], down: ['S01'], left: ['S01'], right: ['S01']
+                    up: ['sand-1'], down: ['sand-1'], left: ['sand-1'], right: ['sand-1']
                 }
             },
-            'D01': {
+            'dirt-1': {
                 frequency: 0.2,
                 adjacency: {
-                    up: ['D01'], down: ['D01'], left: ['D01'], right: ['D01']
+                    up: ['dirt-1'], down: ['dirt-1'], left: ['dirt-1'], right: ['dirt-1']
                 }
             }
         };
@@ -961,18 +964,18 @@ class MapGenerationTests {
 
     createSimpleRules() {
         return {
-            'S01': {
+            'sand-1': {
                 frequency: 0.6,
                 adjacency: {
-                    up: ['S01', 'D01'], down: ['S01', 'D01'],
-                    left: ['S01', 'D01'], right: ['S01', 'D01']
+                    up: ['sand-1', 'dirt-1'], down: ['sand-1', 'dirt-1'],
+                    left: ['sand-1', 'dirt-1'], right: ['sand-1', 'dirt-1']
                 }
             },
-            'D01': {
+            'dirt-1': {
                 frequency: 0.4,
                 adjacency: {
-                    up: ['S01', 'D01'], down: ['S01', 'D01'],
-                    left: ['S01', 'D01'], right: ['S01', 'D01']
+                    up: ['sand-1', 'dirt-1'], down: ['sand-1', 'dirt-1'],
+                    left: ['sand-1', 'dirt-1'], right: ['sand-1', 'dirt-1']
                 }
             }
         };
@@ -980,16 +983,16 @@ class MapGenerationTests {
 
     createConflictingRules() {
         return {
-            'S01': {
+            'sand-1': {
                 frequency: 0.5,
                 adjacency: {
-                    up: ['D01'], down: ['D01'], left: ['D01'], right: ['D01']
+                    up: ['dirt-1'], down: ['dirt-1'], left: ['dirt-1'], right: ['dirt-1']
                 }
             },
-            'D01': {
+            'dirt-1': {
                 frequency: 0.5,
                 adjacency: {
-                    up: ['S01'], down: ['S01'], left: ['S01'], right: ['S01']
+                    up: ['sand-1'], down: ['sand-1'], left: ['sand-1'], right: ['sand-1']
                 }
             }
         };
@@ -1001,7 +1004,7 @@ class MapGenerationTests {
             for (let y = 0; y < height; y++) {
                 terrain[y] = [];
                 for (let x = 0; x < width; x++) {
-                    terrain[y][x] = rng() > 0.5 ? 'S01' : 'D01';
+                    terrain[y][x] = rng() > 0.5 ? 'sand-1' : 'dirt-1';
                 }
             }
             return terrain;
@@ -1013,29 +1016,14 @@ class MapGenerationTests {
         for (let y = 0; y < height; y++) {
             terrain[y] = [];
             for (let x = 0; x < width; x++) {
-                terrain[y][x] = 'S01'; // Simple sand terrain
+                terrain[y][x] = 'sand-1'; // Simple sand terrain
             }
         }
         return terrain;
     }
 
-    getOpenRATileSet() {
-        return new Set([
-            // Sand tiles
-            'S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08',
-            // Dirt tiles  
-            'D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08',
-            // Water tiles
-            'W1', 'W2',
-            // Shore tiles
-            'SH1', 'SH2', 'SH3', 'SH4', 'SH5', 'SH6',
-            // Tree tiles
-            'T01', 'T02', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08', 'T09',
-            // Rock tiles
-            'ROCK1', 'ROCK2', 'ROCK3', 'ROCK4', 'ROCK5', 'ROCK6', 'ROCK7',
-            // Resource tiles
-            'TI1', 'TI2', 'TI3', 'TI10', 'TI11', 'TI12'
-        ]);
+    getValidTileSet() {
+        return new Set(ALL_TILE_IDS);
     }
 
     // =================
@@ -1043,7 +1031,7 @@ class MapGenerationTests {
     // =================
 
     validateTerrainTiles(terrain) {
-        const validTiles = this.getOpenRATileSet();
+        const validTiles = this.getValidTileSet();
         for (let y = 0; y < terrain.length; y++) {
             for (let x = 0; x < terrain[y].length; x++) {
                 if (!validTiles.has(terrain[y][x])) {
@@ -1164,7 +1152,7 @@ class MapGenerationTests {
     }
 
     validateResourcePositions(resources, terrain) {
-        const invalidTerrainTypes = new Set(['W1', 'W2', 'ROCK1', 'ROCK2', 'ROCK3', 'ROCK4', 'ROCK5', 'ROCK6', 'ROCK7']);
+        const invalidTerrainTypes = new Set(['water-1', 'water-2', 'rock-1', 'rock-2', 'rock-3', 'rock-4', 'rock-5', 'rock-6', 'rock-7']);
         
         for (const resource of resources) {
             for (const tile of resource.tiles || []) {

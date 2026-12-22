@@ -543,25 +543,25 @@ class MapValidator {
     // Helper methods for terrain analysis
     categorizeTerrainTile(tile) {
         if (!tile) return 'unknown';
-        if (tile.startsWith('S')) return 'sand';
-        if (tile.startsWith('D')) return 'dirt';
-        if (tile.startsWith('W')) return 'water';
-        if (tile.startsWith('SH')) return 'shore';
-        if (tile.startsWith('T')) return 'trees';
-        if (tile.startsWith('ROCK')) return 'rocks';
+        if (tile.startsWith('sand-')) return 'sand';
+        if (tile.startsWith('dirt-')) return 'dirt';
+        if (tile.startsWith('water-')) return 'water';
+        if (tile.startsWith('shore-')) return 'shore';
+        if (tile.startsWith('tree-')) return 'trees';
+        if (tile.startsWith('rock-')) return 'rocks';
         return 'unknown';
     }
 
     isBuildableTerrain(tile) {
-        return tile && (tile.startsWith('S') || tile.startsWith('D'));
+        return tile && (tile.startsWith('sand-') || tile.startsWith('dirt-'));
     }
 
     isWaterTerrain(tile) {
-        return tile && tile.startsWith('W');
+        return tile && tile.startsWith('water-');
     }
 
     isTransitionTerrain(tile) {
-        return tile && tile.startsWith('SH');
+        return tile && tile.startsWith('shore-');
     }
 
     checkTileNeighborhood(terrain, x, y, issues) {
@@ -902,7 +902,7 @@ class MapPathfinder {
     }
     
     isPassable(tile) {
-        return tile && !tile.startsWith('W') && !tile.startsWith('ROCK');
+        return tile && !tile.startsWith('water-') && !tile.startsWith('rock-');
     }
     
     reconstructPath(node) {

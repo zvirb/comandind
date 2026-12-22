@@ -124,13 +124,13 @@ const mapData = await generator.generateMap();
 import { WaveFunctionCollapse } from '../mapgen/index.js';
 
 const tileRules = {
-    'S01': {
+    'sand-1': {
         frequency: 0.4,
         adjacency: {
-            up: ['S01', 'S02', 'D01'],
-            down: ['S01', 'S02', 'D01'],
-            left: ['S01', 'S02', 'D01'],
-            right: ['S01', 'S02', 'D01']
+            up: ['sand-1', 'sand-2', 'dirt-1'],
+            down: ['sand-1', 'sand-2', 'dirt-1'],
+            left: ['sand-1', 'sand-2', 'dirt-1'],
+            right: ['sand-1', 'sand-2', 'dirt-1']
         }
     },
     // ... more tile rules
@@ -226,17 +226,19 @@ class MapGenerator {
 }
 ```
 
-### Using with Existing Tile System
+### Tile ids
 
-The system uses the same tile IDs as your existing `TerrainGenerator.js`:
+Tile ids are defined in one place, `TileIds.js`, as `<kind>-<variant>`:
 
-- Sand: S01-S08
-- Dirt: D01-D08  
-- Water: W1-W2
-- Shore: SH1-SH6
-- Trees: T01-T09
-- Rocks: ROCK1-ROCK7
-- Resource fields: TI1-TI3, TI10-TI12
+- Sand: `sand-1` to `sand-8`
+- Dirt: `dirt-1` to `dirt-8`
+- Water: `water-1`, `water-2`
+- Shore: `shore-1` to `shore-6`
+- Trees: `tree-1` to `tree-9`
+- Rocks: `rock-1` to `rock-7`
+- Resource fields: `resource-1` to `resource-3`, rich fields `resource-rich-1` to `resource-rich-3`
+
+Use `tileKind(id)` and the `isWater` / `isBuildable` / ... helpers from `TileIds.js` to ask what a tile is.
 
 ## Algorithm Comparison
 
