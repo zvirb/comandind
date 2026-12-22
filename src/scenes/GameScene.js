@@ -13,6 +13,7 @@ import { SCENES } from "../core/SceneManager.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { keyScroll, edgeScrollVelocity, END_MATCH_KEY } from "./gameInput.js";
 import { createMatchState, takeWorldSteps, stepInterpolation } from "../game/matchState.js";
+import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { log } from "../utils/logger.js";
 
 /**
@@ -33,6 +34,7 @@ export class GameScene {
         this.entityFactory = null;
         this.pathfindingSystem = null;
         this.selectionSystem = null;
+        this.christmas = null; // only while params.christmas is set
         this.inputBindings = [];
         this.startedAt = 0;
         this.ending = false;
@@ -70,6 +72,8 @@ export class GameScene {
 
         if (isSpriteTest()) spawnSpriteTest(this.entityFactory);
 
+        if (params.christmas) this.christmas = new ChristmasMode(this);
+
         this.bindInput();
         this.setPerformanceMonitorVisible(this.services.debug);
     }
@@ -88,6 +92,7 @@ export class GameScene {
         });
 
         bind("keydown", (event) => {
+            if (this.christmas) this.christmas.onKeyDown(event);
             const scroll = keyScroll(event.key);
             if (scroll) {
                 camera.velocity[scroll.axis] = scroll.value;
@@ -104,6 +109,11 @@ export class GameScene {
         bind("keyup", (event) => {
             const scroll = keyScroll(event.key);
             if (scroll) camera.velocity[scroll.axis] = 0;
+        });
+
+        // Bound after the selection system's handler, so its orders are already given
+        bind("mousedown", (event) => {
+            if (this.christmas && event.button === 2) this.christmas.onOrder(event);
         });
 
         const zoom = (event) => {
@@ -139,7 +149,8 @@ export class GameScene {
         if (this.ending) return;
         this.ending = true;
         const durationMs = Date.now() - this.startedAt;
-        this.manager.change(SCENES.RESULTS, { outcome, durationMs }).catch((error) => {
+        const summary = this.christmas ? this.christmas.results() : {};
+        this.manager.change(SCENES.RESULTS, { outcome, durationMs, ...summary }).catch((error) => {
             log.error("Failed to show results:", error);
         });
     }
@@ -149,7 +160,10 @@ export class GameScene {
         camera.update(deltaTime);
         const steps = takeWorldSteps(this.match);
         // A step can end the match, which tears the world down
-        for (let i = 0; i < steps && this.world; i++) this.world.update(deltaTime);
+        for (let i = 0; i < steps && this.world; i++) {
+            this.world.update(deltaTime);
+            if (this.christmas) this.christmas.update(deltaTime);
+        }
         if (!this.world) return;
         if (this.services.debug) {
             if (performanceMonitor) performanceMonitor.update();
@@ -159,6 +173,11 @@ export class GameScene {
 
     render(interpolation) {
         this.world.render(stepInterpolation(this.match, interpolation));
+        if (this.christmas) this.christmas.render();
+    }
+
+    resize() {
+        if (this.christmas) this.christmas.fitCamera();
     }
 
     updatePerformanceUI() {
@@ -195,6 +214,9 @@ export class GameScene {
             if (debug.parent) debug.parent.removeChild(debug);
             debug.destroy({ children: true });
         }
+
+        if (this.christmas) this.christmas.destroy();
+        this.christmas = null;
 
         // Destroys every system (SelectionSystem removes its input handlers
         // and graphics, RenderingSystem removes sprites) and every entity
