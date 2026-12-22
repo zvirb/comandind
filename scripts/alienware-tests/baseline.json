@@ -1,0 +1,22 @@
+{
+ "jest": {},
+ "build": {},
+ "build-production": {},
+ "lint": {},
+ "typecheck": {
+  "src/mapgen/enhanced-example.js > TS1127": 46,
+  "src/mapgen/enhanced-example.js > TS1434": 25
+ },
+ "mapgen": {
+  "2-Player Mirror Symmetry": 1,
+  "4-Player Rotational Symmetry": 1,
+  "Basic Resource Placement": 1,
+  "Multi-Resource Type Handling": 1,
+  "Path Length Fairness": 1,
+  "Resource Clustering Behavior": 1,
+  "Resource Density Control": 1,
+  "Resource Distance Balancing": 1,
+  "stopped early: TypeError: this.runMapValidationTests is not a function": 1
+ },
+ "qnetwork": {}
+}

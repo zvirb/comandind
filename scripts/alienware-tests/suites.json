@@ -1,0 +1,20 @@
+{
+  "inputs": ["src", "tests", "public", "scripts", "art", "index.html", "package.json", "package-lock.json",
+             "babel.config.json", "jest.config.json", "tsconfig.json", ".eslintrc.cjs", "vite.config.js", "vite.config.prod.js"],
+  "suites": [
+    {"name": "jest", "parse": "jest", "timeout": 600,
+     "cmd": ["node", "node_modules/jest/bin/jest.js", "--ci", "--coverage=false", "--silent", "--json", "--outputFile={tmp}/jest.json"]},
+    {"name": "build", "parse": "build", "timeout": 300,
+     "cmd": ["npm", "run", "build", "--", "--outDir", "{tmp}/dist"]},
+    {"name": "build-production", "parse": "build", "timeout": 300,
+     "cmd": ["npm", "run", "build:production", "--", "--outDir", "{tmp}/dist-prod"]},
+    {"name": "lint", "parse": "eslint", "timeout": 300,
+     "cmd": ["node", "node_modules/eslint/bin/eslint.js", "src", "--ext", ".js", "--rule", "linebreak-style: off", "-f", "json", "-o", "{tmp}/eslint.json"]},
+    {"name": "typecheck", "parse": "tsc", "timeout": 300,
+     "cmd": ["node", "node_modules/typescript/bin/tsc", "--noEmit", "--pretty", "false"]},
+    {"name": "mapgen", "parse": "mapgen", "timeout": 300,
+     "cmd": ["node", "src/mapgen/tests/runTests.js", "--all"]},
+    {"name": "qnetwork", "parse": "exit", "timeout": 120,
+     "cmd": ["node", "src/ai/networks/test-qnetwork.js"]}
+  ]
+}

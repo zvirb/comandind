@@ -41,6 +41,8 @@ yarn-error.log*
 
 # Testing
 coverage/
+test-results-alienware/
+.stfolder/
 .coverage
 *.cover
 .pytest_cache/

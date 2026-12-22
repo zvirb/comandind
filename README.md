@@ -13,6 +13,7 @@ npm run build     # production build into dist/
 npm run atlas     # pack art/ into sprite atlases (dev and build do this first)
 npm run preview   # serve the production build
 npx jest          # unit tests
+npm run test:alienware  # all checks on alienware, see scripts/alienware-tests
 ```
 
 ## Controls
