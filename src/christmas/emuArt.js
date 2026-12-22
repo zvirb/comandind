@@ -11,16 +11,17 @@ const COLOURS = {
     feather: 0x6b4a32,
     featherDark: 0x4a3222,
     featherLight: 0x93704c,
+    featherLoose: 0xd9b88f,
     skin: 0x5f9fb8,
     leg: 0x8a7a63,
     beak: 0x2f2a26,
     eye: 0xffa62b,
     ribbon: 0xffd24a,
-    wrap: 0xd8322f,
     tinsel: 0xffd24a,
     baubles: [0xd8322f, 0x2e9e5b, 0x3f7fd1]
 };
 
+const LOOT_SCALE = 0.62;
 const HIP = { x: -2, y: -26 };
 const NECK_BASE = { x: 13, y: -36 };
 
@@ -34,14 +35,20 @@ export class EmuView {
         this.body = drawBody();
         this.neck = new PIXI.Graphics();
         this.head = drawHead(kind);
-        this.loot = drawLoot();
+        this.loot = new PIXI.Container();
+        this.loot.addChild(new PIXI.Graphics().lineStyle(2, COLOURS.ribbon).moveTo(0, 0).lineTo(0, 9));
+        this.present = new PIXI.Sprite();
+        this.present.anchor.set(0.5, 0);
+        this.present.position.y = 5;
+        this.present.scale.set(LOOT_SCALE);
+        this.loot.addChild(this.present);
         this.figure.addChild(this.legs, this.neck, this.body, this.head, this.loot);
         this.container.addChild(this.shadow, this.figure);
         this.scale = kind === "kev" ? 1.6 : 1;
     }
 
-    /** `time` is seconds since the round began. */
-    draw(emu, time) {
+    /** `time` is seconds since the round began; `lootTexture` is the present in its beak. */
+    draw(emu, time, lootTexture = null) {
         const running = emu.speed > 0;
         const panicking = emu.state === "panic";
         const bob = running ? Math.abs(Math.sin(emu.stride)) * 3 : 0;
@@ -61,6 +68,7 @@ export class EmuView {
         this.head.rotation = emu.state === "peck" ? 1.0 : panicking ? -0.35 : 0;
 
         this.loot.visible = emu.crateId !== null;
+        if (lootTexture) this.present.texture = lootTexture;
         this.loot.position.set(head.x + 13, head.y + 3);
         this.loot.rotation = Math.sin(emu.stride) * 0.25;
     }
@@ -160,19 +168,10 @@ function drawTinselCrown(g) {
     g.drawPolygon(star).endFill();
 }
 
-/** A present swinging by its ribbon from the beak. */
-function drawLoot() {
-    const g = new PIXI.Graphics();
-    g.lineStyle(2, COLOURS.ribbon).moveTo(0, 0).lineTo(0, 7);
-    g.lineStyle(2, COLOURS.outline).beginFill(COLOURS.wrap).drawRoundedRect(-10, 7, 20, 17, 2).endFill();
-    g.lineStyle(0).beginFill(COLOURS.ribbon).drawRect(-2, 8, 4, 15).drawRect(-9, 13, 18, 4).endFill();
-    return g;
-}
-
 export function drawFeather() {
     const g = new PIXI.Graphics();
-    g.beginFill(COLOURS.featherLight).drawEllipse(0, 0, 7, 2.5).endFill();
-    g.lineStyle(1, COLOURS.outline).moveTo(-8, 0).lineTo(6, 0);
+    g.lineStyle(1, COLOURS.outline).beginFill(COLOURS.featherLoose).drawEllipse(0, 0, 9, 3.5).endFill();
+    g.moveTo(-12, 0).lineTo(6, 0);
     return g;
 }
 

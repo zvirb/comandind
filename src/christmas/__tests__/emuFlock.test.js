@@ -56,13 +56,16 @@ describe("EmuFlock", () => {
         expect(flock.emus).toHaveLength(0);
     });
 
-    test("presents still falling are left alone", () => {
+    test("an emu waits under a falling present and only takes it once it lands", () => {
         const mode = createMode({ crates: [{ ...landed("a", 300, 400), status: "falling" }] });
         const flock = createQuietFlock(mode);
-        const emu = flock.spawn("emu", at(280, 400));
+        const emu = flock.spawn("emu", at(200, 400));
         run(flock, 3);
+        expect(Math.abs(emu.x - 300)).toBeLessThan(20);
         expect(emu.crateId).toBeNull();
-        expect(mode.state.crates[0].status).toBe("falling");
+        mode.state.crates[0].status = "landed";
+        run(flock, 1);
+        expect(emu.crateId).toBe("a");
     });
 
     test("a ute in scare range makes an emu drop its present and bolt", () => {
@@ -141,7 +144,7 @@ describe("EmuFlock", () => {
             mode.state.timeLeft = Math.max(0, 180 - t);
             flock.update(STEP);
             sawKev = sawKev || flock.emus.some((emu) => emu.kind === "kev");
-            expect(flock.emus.length).toBeLessThanOrEqual(14);
+            expect(flock.emus.length).toBeLessThanOrEqual(18);
         }
         expect(flock.waves).toBeGreaterThan(8);
         expect(sawKev).toBe(true);

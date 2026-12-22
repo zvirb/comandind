@@ -1,20 +1,20 @@
 /**
  * The emu mob's brain. Pure logic, no PIXI or DOM.
  *
- * Emus dash on in waves, pinch landed presents and leg it for the nearest
- * edge. A ute that gets close scares an emu into dropping its loot. Big Kev,
+ * Emus dash on in waves, wait under parachutes, pinch presents once they land
+ * and leg it for the nearest edge. A ute that gets close scares an emu into dropping its loot. Big Kev,
  * the boss, takes two scares. Everything the flock needs from the round comes
  * through `mode` (see createEmus in emus.js for the calls it uses).
  */
 
 export const FIELD = { width: 1600, height: 900 };
 export const SCARE_RADIUS = 70;
-export const EMU_SPEED = { dash: 135, loaded: 85, loiter: 60, leave: 120, panic: 280 };
+export const EMU_SPEED = { dash: 165, loaded: 100, loiter: 60, leave: 120, panic: 280 };
 
-const FIRST_WAVE_AT = 9;
-const MAX_EMUS = 12;
+const FIRST_WAVE_AT = 8;
+const MAX_EMUS = 16;
 const PECK_REACH = 18;
-const PECK_TIME = 0.7;
+const PECK_TIME = 0.5;
 const BORED_AFTER = 9;
 const OFF_FIELD = 50; // how far past the edge an emu is gone for good
 const DROP_INSET = 40; // dropped presents stay this far inside the field
@@ -72,12 +72,12 @@ export class EmuFlock {
 
     sendWaves() {
         if (this.elapsed >= this.nextWaveAt) {
-            const size = Math.round(lerp(2, 5, this.progress));
+            const size = Math.round(lerp(3, 7, this.progress));
             const edge = this.randomEdgePoint();
             for (let i = 0; i < size; i++) this.spawn("emu", edge, i);
             this.say(this.waves === 0 ? "first" : "wave", this.waves === 0);
             this.waves++;
-            this.nextWaveAt = this.elapsed + lerp(17, 9, this.progress);
+            this.nextWaveAt = this.elapsed + lerp(14, 8, this.progress);
         }
         if (this.kevsSent < KEV_ARRIVES.length && this.progress >= KEV_ARRIVES[this.kevsSent]) {
             this.kevsSent++;
@@ -149,7 +149,7 @@ export class EmuFlock {
     }
 
     hunt(emu, dt) {
-        let crate = this.landedCrate(emu.targetId);
+        let crate = this.wantedCrate(emu.targetId);
         if (!crate) {
             crate = this.pickCrate(emu);
             emu.targetId = crate ? crate.id : null;
@@ -161,6 +161,7 @@ export class EmuFlock {
         emu.state = "dash";
         emu.timer = 0;
         if (distance(emu, crate) <= PECK_REACH) {
+            if (crate.status === "falling") return; // wait underneath, beak open
             emu.state = "peck";
             emu.timer = PECK_TIME;
             return;
@@ -290,17 +291,23 @@ export class EmuFlock {
         if (Math.abs(heading.x) > 0.15) emu.facing = Math.sign(heading.x);
     }
 
+    /** A present worth running for: on the ground, or on its way down. */
+    wantedCrate(id) {
+        if (id === null) return null;
+        return this.mode.state.crates.find((crate) => crate.id === id && crate.status !== "carried") || null;
+    }
+
     landedCrate(id) {
         if (id === null) return null;
         return this.mode.state.crates.find((crate) => crate.id === id && crate.status === "landed") || null;
     }
 
-    /** Nearest landed present that no other emu has already called dibs on. */
+    /** Nearest present that no other emu has already called dibs on. */
     pickCrate(emu) {
         const taken = new Set(this.emus.filter((other) => other !== emu).map((other) => other.targetId));
         let best = null;
         for (const crate of this.mode.state.crates) {
-            if (crate.status !== "landed" || taken.has(crate.id)) continue;
+            if (crate.status === "carried" || taken.has(crate.id)) continue;
             if (!best || distance(emu, crate) < distance(emu, best)) best = crate;
         }
         return best;

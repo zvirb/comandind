@@ -73,7 +73,8 @@ export function createEmus(mode) {
                     views.set(emu.id, view);
                     mode.layers.actors.addChild(view.container);
                 }
-                view.draw(emu, flock.elapsed);
+                const { presents } = mode.art; // the same wrapping the present had on the ground
+                view.draw(emu, flock.elapsed, emu.crateId === null ? null : presents[emu.crateId % presents.length]);
             }
             for (const [id, view] of views) {
                 if (present.has(id)) continue;
