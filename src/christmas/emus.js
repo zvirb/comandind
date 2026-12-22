@@ -16,7 +16,6 @@ export function createEmus(mode) {
 
     const addParticle = (sprite, x, y, motion) => {
         sprite.position.set(x, y);
-        sprite.zIndex = mode.layers.actors.sortableChildren ? 100000 : 0;
         mode.layers.actors.addChild(sprite);
         particles.push({ sprite, vx: 0, vy: 0, spin: 0, gravity: 0, ...motion, maxLife: motion.life });
     };

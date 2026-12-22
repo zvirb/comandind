@@ -29,8 +29,7 @@ const LINES = {
     kev: ["Uh oh. It's Big Kev. He takes two scares."],
     shrug: ["Big Kev is unimpressed. Again!"],
     drop: ["Dropped it! Feathers everywhere.", "Oi! Give that back!", "Shoo, ya overgrown chook!"],
-    escape: ["An emu legged it with a prezzie!", "Emus 1, Christmas 0.", "That one was probably socks anyway."],
-    boomerang: ["Boomerang! Every emu for itself!"]
+    escape: ["An emu legged it with a prezzie!", "Emus {escapes}, Christmas nil.", "That one was probably socks anyway."]
 };
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -48,6 +47,7 @@ export class EmuFlock {
         this.nextWaveAt = FIRST_WAVE_AT;
         this.waves = 0;
         this.kevsSent = 0;
+        this.escapes = 0; // presents lost for good
         this.nextId = 1;
         this.lastLineAt = -Infinity;
     }
@@ -67,9 +67,7 @@ export class EmuFlock {
     /** The boomerang: every emu drops what it has and bolts, Big Kev included. */
     scareAll() {
         const running = this.emus.filter((emu) => emu.state !== "panic");
-        if (running.length === 0) return;
         for (const emu of running) this.panic(emu, null);
-        this.say("boomerang", true);
     }
 
     sendWaves() {
@@ -248,6 +246,7 @@ export class EmuFlock {
         if (emu.crateId === null) return;
         this.mode.loseCrate(emu.crateId);
         emu.crateId = null;
+        this.escapes++;
         this.say("escape");
     }
 
@@ -325,6 +324,7 @@ export class EmuFlock {
         if (!urgent && this.elapsed - this.lastLineAt < LINE_GAP) return;
         this.lastLineAt = this.elapsed;
         const lines = LINES[kind];
-        this.mode.say(lines[Math.floor(this.mode.random() * lines.length) % lines.length]);
+        const line = lines[Math.floor(this.mode.random() * lines.length) % lines.length];
+        this.mode.say(line.replace("{escapes}", this.escapes));
     }
 }

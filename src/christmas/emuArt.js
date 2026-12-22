@@ -48,7 +48,6 @@ export class EmuView {
         const hop = emu.shrug > 0 ? Math.abs(Math.sin(emu.shrug * 9)) * 8 : 0;
 
         this.container.position.set(emu.x, emu.y);
-        this.container.zIndex = emu.y;
         this.figure.scale.set(emu.facing * this.scale, this.scale);
         this.figure.y = -(bob + hop) * this.scale;
         this.shadow.scale.set(this.scale);
