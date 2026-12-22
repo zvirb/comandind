@@ -166,19 +166,19 @@ function drawParachute(ctx) {
     ctx.restore();
 }
 
-/** Top view of a red ute facing right. */
+/** Top view of a teal ute facing right. */
 function drawUte(ctx) {
     box(ctx, 4, 6, 72, 36, 8, "rgba(60,20,5,.3)");
     for (const [x, y] of [[12, 1], [54, 1], [12, 35], [54, 35]]) box(ctx, x, y, 15, 7, 2, "#1b1b1d");
-    box(ctx, 3, 4, 74, 34, 8, RED);
-    box(ctx, 6, 8, 32, 26, 3, "#5d1417"); // tray
+    box(ctx, 3, 4, 74, 34, 8, "#17a398");
+    box(ctx, 6, 8, 32, 26, 3, "#0b4a47"); // tray
     box(ctx, 9, 10, 11, 10, 2, "#2f9e5b");
     box(ctx, 13, 10, 3, 10, 0, "#ffd23f");
     box(ctx, 9, 22, 12, 10, 2, "#3b7dd8"); // esky
     box(ctx, 9, 22, 12, 4, 2, "#ffffff");
     ellipse(ctx, 30, 21, 5.5, 7, "#c9a070"); // the dog
     ellipse(ctx, 35, 21, 4, 4, "#e5c79a");
-    box(ctx, 40, 7, 20, 28, 5, "#ef4a50"); // roof
+    box(ctx, 40, 7, 20, 28, 5, "#4fcfc2"); // roof
     box(ctx, 58, 9, 6, 24, 3, "#bfe9f5"); // windscreen
     box(ctx, 75, 6, 5, 30, 2, "#c9ced6"); // bull bar
     ellipse(ctx, 74, 10, 2.5, 3.5, "#fff3b0");

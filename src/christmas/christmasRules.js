@@ -41,10 +41,10 @@ export const SURPRISES = Object.freeze([
 ]);
 
 const RANKS = [
-    [450, "Legend of the Long Lunch"],
-    [300, "Barbecue Commander"],
-    [180, "Deputy Tongs Holder"],
-    [80, "Esky Carrier"],
+    [600, "Legend of the Long Lunch"],
+    [400, "Barbecue Commander"],
+    [220, "Deputy Tongs Holder"],
+    [90, "Esky Carrier"],
     [0, "Brought a Salad"]
 ];
 
