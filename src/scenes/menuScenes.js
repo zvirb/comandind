@@ -52,13 +52,24 @@ export class MainMenuScene extends ScreenScene {
 }
 
 export class SkirmishSetupScene extends ScreenScene {
+    toggleChristmas() {
+        this.services.christmas = !this.services.christmas;
+        this.screen.destroy();
+        this.screen = this.createScreen();
+        this.screen.show();
+    }
+
     createScreen() {
         const app = this.services.application;
+        const christmas = Boolean(this.services.christmas);
         return new MenuScreen(app, app.layers.ui, {
             title: "Skirmish Setup",
-            subtitle: "Map, players and options arrive with the game-mode jobs.",
+            subtitle: christmas
+                ? "Santa, kangaroos, utes and three minutes to grab the presents."
+                : "Map, players and options arrive with the game-mode jobs.",
             items: [
-                { label: "Start", onSelect: () => this.go(SCENES.LOADING, { mode: "skirmish" }) },
+                { label: "Start", onSelect: () => this.go(SCENES.LOADING, { mode: "skirmish", christmas }) },
+                { label: `Aussie Xmas: ${christmas ? "On" : "Off"}`, onSelect: () => this.toggleChristmas() },
                 { label: "Back", onSelect: () => this.go(SCENES.MENU) }
             ]
         });
@@ -102,8 +113,8 @@ export class ResultsScene extends ScreenScene {
         const outcome = params.outcome || "ended";
         const seconds = Math.round((params.durationMs || 0) / 1000);
         return new MenuScreen(app, app.layers.ui, {
-            title: "Match Over",
-            subtitle: `Result: ${outcome} | Time: ${seconds}s`,
+            title: params.title || "Match Over",
+            subtitle: params.subtitle || `Result: ${outcome} | Time: ${seconds}s`,
             items: [
                 { label: "Play Again", onSelect: () => this.go(SCENES.SETUP) },
                 { label: "Main Menu", onSelect: () => this.go(SCENES.MENU) }
