@@ -12,6 +12,7 @@ import { UIUpdateManager } from './core/UIUpdateManager.js';
 import { SceneManager, SCENES, DEFAULT_TRANSITIONS } from './core/SceneManager.js';
 import { MainMenuScene, SkirmishSetupScene, LoadingScene, ResultsScene } from './scenes/menuScenes.js';
 import { GameScene } from './scenes/GameScene.js';
+import { isChristmasLink } from "./christmas/ChristmasMode.js";
 import { log, isDebugMode } from "./utils/logger.js";
 
 /**
@@ -164,7 +165,8 @@ class CommandAndIndependentThought {
             textureAtlasManager: this.textureAtlasManager,
             performanceMonitor: this.performanceMonitor,
             uiUpdateManager: this.uiUpdateManager,
-            debug: isDebugMode()
+            debug: isDebugMode(),
+            christmas: isChristmasLink() // the Skirmish Setup screen can switch it
         };
         const manager = new SceneManager({ transitions: DEFAULT_TRANSITIONS });
         manager
