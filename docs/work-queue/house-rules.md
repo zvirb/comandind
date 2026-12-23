@@ -3,9 +3,11 @@
 You are working on **Command & Independent Thought**, an original browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.
 
 **Where work lands**
-- Branch from latest `master` as `job/<JOB-ID>-<short-name>`, one job per branch, one PR per job into `master`.
-- PR title starts with the job ID, e.g. `J05: Render a generated map`. PR body: what changed, how you checked it, a **Screenshot** section (see below), and anything you left undone.
+- Work on the `job/...` branch that `queue_tool.py claim` made from latest `master`. One PR per claim into `master`.
+- PR title starts with the job ID, e.g. `J05: Render a generated map`. When `next` offered several rows together, name them all: `SA-U03, SA-U04: Stats for rocket infantry and engineer`. A merged PR marks exactly the rows in its title as done, so never name a row that is not finished.
+- PR body: what changed, the exact commands that check it and their results, a **Screenshot** section (see below), how to undo it, and anything you left undone.
 - Merge your own PR once it passes: when CI is green on the PR's head commit and it merges cleanly, squash-merge it, pinned to that commit (Markus, 19 Dec 2026). If `master` moved, merge it into your branch and let CI pass again first. Never merge a draft, a design system row (DS01-DS26, DS-OK), or a PR whose CI failed or has not finished: leave it open and say why.
+- A gate that fails only because of failures `master` already has, identically, does not hold a job back: run the same check on `master`, list both results in the PR and open it ready (Markus, 22 Dec 2026).
 
 **Originality (hard rule)**
 - The game is an original take on classic base-building RTS play. Never add, restore or reference EA / Westwood / Command & Conquer assets, file formats (MIX, SHP, PAL, AUD), names, factions, units, music or text.
@@ -15,13 +17,17 @@ You are working on **Command & Independent Thought**, an original browser RTS (H
 - No final graphics before the design system sign-off (row DS-OK). Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).
 
 **More than one agent works here (Claude Code and Antigravity)**
-- Before starting, run `git fetch --prune`, then check remote branches and open PRs. A job whose id is in either is taken: pick another.
-- Claim a job by pushing its empty `job/<JOB-ID>-<short-name>` branch before doing any work. If that push is refused, the job is taken.
+- `python3 docs/work-queue/queue_tool.py next` names the row to take, or several small rows that change the same file: do those in one PR. It reads merged PRs, open PRs and claim branches from GitHub. Don't work out what is free from `jobs.md`, `tasks.json`, the tracker or a `qdb` copy: none of them know what has been merged.
+- Claim with `queue_tool.py claim <ids> --run "<run name>"` before doing any work. `REFUSED` means someone else has it: run `next` again. Never make a claim branch by hand.
+- Read the job with `queue_tool.py show <id>`, not by opening `jobs.md`.
+- Any agent and any model may take any row that `next` offers.
+- Push your work at least once an hour. A claim with no PR and no push for 6 hours counts as dead, and the row is offered again.
+- Can't go on, and nothing is on the branch yet: `queue_tool.py release <id>`. Otherwise open a draft PR that says what is left.
 - Never commit to `master`, and never push to another agent's branch. If `master` moves, merge it into your branch; never rebase or force-push.
 - Work in your own clone or git worktree. Leave uncommitted changes you did not make alone.
 
 **Decisions**
-- Markus's answers are in `decisions.md`. If it disagrees with the tracker, treat it as a decision Markus owes (see "Questions for Markus" below). Skip jobs it lists as ruled out.
+- Markus's answers are in `decisions.md`. If it disagrees with the tracker, follow `decisions.md`. Skip jobs it lists as ruled out.
 - Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. A job that lists an unanswered decision is not free: pick another job, never guess.
 
 **Build and checks (every PR)**
@@ -40,19 +46,22 @@ You are working on **Command & Independent Thought**, an original browser RTS (H
 - No visual change (logic, data, tests, tooling or docs only): the Screenshot section says `None: no visual change (<one-line reason>)`.
 - Visual work where the screenshot could not be taken: say why in the Screenshot section and in the run's notification. This never blocks the merge: passing PRs always auto-merge (Markus, 19 Dec 2026).
 
+**Finish, then take the next one**
+- Once the PR is open with auto-merge on, don't wait for CI. Run `next` again and start the next job. Go back to every PR you opened before the run ends: merge what passed, fix what failed.
+- Stop only at a real usage limit, when `next` says `NOTHING`, or when the computer is too busy. Never park, split or hand back a row to save time or tokens.
+- After a failure, re-run only what failed until it passes. Don't re-run a check when none of the files it covers changed. CI runs the full set on every PR.
+- Every bug you fix gets a test that would have caught it. Never weaken, skip or delete a test to get a pass.
+- Don't add rows for parts of your own job or for small findings: fix them in the PR you have open, or list them under what is left undone. A real fault that affects players gets a row. So does anything Markus asks for.
+- Handed back twice for the same reason: add the row to `HOLDS` in `queue_data.py` with that reason and the row it waits on, so nobody takes it again too early.
+
 **Keep the repo lean**
 - Don't commit generated reports, evidence logs, `*_SUCCESS.md` style summaries, screenshots, or scratch files to your job branch or `master`. Screenshots go on the `pr-screenshots` branch and are shown in the PR.
 - Don't add new dependencies without saying why in the PR. Prefer code that already exists in `src/` over rewriting it, but delete dead code you replace.
 - Wire features into the real game entry (`src/index.js` / the game scene), not into standalone demo or test HTML pages.
 
-**When to stop and ask**
-- Any unanswered decision the job lists, any force-push or history rewrite, deleting more than the job names, or a design choice the job doesn't settle: stop and turn it into a question row (next section). Leave the job's PR as a draft that names the question row id.
+**When a job needs a decision (Markus, 24 Dec 2026)**
+- Don't add question rows for Markus, and don't end a run, a PR or a notification with a question. Follow his earlier answers in `decisions.md`. If none settles it, take the option you would recommend and carry on.
+- Record each choice in `RUN_CHOICES` in `queue_data.py`, in the job's own PR: the date, job id, question, what you chose, the other options and why. Run `seed.py`; it lists them in `decisions.md`, where Markus can overrule them. Read that list first and follow it, so two runs don't choose differently.
+- These still go to Markus: money, privacy, security, releases, and anything that can't be undone (a force-push, a history rewrite, deleting more than the job names). Changing one of his answers or approving a design system row is also his.
+- For those, add one question row to `queue_data.py` with the next free `Q` id, after checking that no open question row asks the same thing: `Q("Q54", "<question, verb first>", ["<option>", "<option>"], rec=<index>, why="<why, with evidence>", blocks=["<row ids that wait on the answer>"], asked_by="<PR link or job id>")`. Give 2 to 4 options. `blocks` keeps those rows from being offered until he answers. Run `seed.py` and ship it alone on branch `queue/<Q-id>-<short-name>`, titled `<Q-id>: question for Markus`; it auto-merges when CI passes. Leave the job's PR as a draft that names the question row id, and name only that id in the final message.
 - If the job's gate can't be met, open the PR as a draft and say exactly what fails.
-
-**Questions for Markus go in the queue (Markus, 19 Dec 2026)**
-- An unattended run never ends with a question in its final message, PR text or notification. Questions asked there get lost.
-- First look for an open question row (a `Q` row with no entry in `ANSWERS`) that asks the same thing. If one exists, add your waiting row ids to its `blocks` list and link to it. Never ask twice.
-- Otherwise add one question row to `docs/work-queue/queue_data.py` with the next free `Q` id: `Q("Q54", "<question, verb first>", ["<option>", "<option>"], rec=<index>, why="<why you recommend it, with evidence>", blocks=["<row ids that wait on the answer>"], asked_by="<PR link or job id>")`. Give 2 to 4 options. Question rows are Markus's lane (agent `markus`): agents never answer, take or guess them.
-- `blocks` marks those rows blocked: `seed.py` adds the question to each one's dependencies and decisions, so no agent picks them up until Markus answers. Run `python3 docs/work-queue/seed.py`.
-- Ship it on its own branch `queue/<Q-id>-<short-name>` as a PR titled `<Q-id>: question for Markus`. It is a queue-only change, so it auto-merges when CI passes.
-- The run's final message and notification name the question row id only (e.g. "Waiting on Markus: Q54"). They don't repeat the question.

@@ -1,5 +1,5 @@
 {
- "rules": "# House rules (paste above every job prompt)\n\nYou are working on **Command & Independent Thought**, an original browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.\n\n**Where work lands**\n- Branch from latest `master` as `job/<JOB-ID>-<short-name>`, one job per branch, one PR per job into `master`.\n- PR title starts with the job ID, e.g. `J05: Render a generated map`. PR body: what changed, how you checked it, a **Screenshot** section (see below), and anything you left undone.\n- Merge your own PR once it passes: when CI is green on the PR's head commit and it merges cleanly, squash-merge it, pinned to that commit (Markus, 19 Dec 2026). If `master` moved, merge it into your branch and let CI pass again first. Never merge a draft, a design system row (DS01-DS26, DS-OK), or a PR whose CI failed or has not finished: leave it open and say why.\n\n**Originality (hard rule)**\n- The game is an original take on classic base-building RTS play. Never add, restore or reference EA / Westwood / Command & Conquer assets, file formats (MIX, SHP, PAL, AUD), names, factions, units, music or text.\n- Use the project's own faction, resource and unit names from the faction identity sheets (`docs/design-system`, row DS02). Until those exist, use the placeholder ids (`factionA`, `factionB`, `resource`, role ids such as `main-tank`).\n- Art is original: procedural or vector sprites made in code, or files you created. No sprites ripped from other games or sites.\n- Design system rows (DS01-DS26) need Markus's approval: leave the PR open for him. His merge is the approval.\n- No final graphics before the design system sign-off (row DS-OK). Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).\n\n**More than one agent works here (Claude Code and Antigravity)**\n- Before starting, run `git fetch --prune`, then check remote branches and open PRs. A job whose id is in either is taken: pick another.\n- Claim a job by pushing its empty `job/<JOB-ID>-<short-name>` branch before doing any work. If that push is refused, the job is taken.\n- Never commit to `master`, and never push to another agent's branch. If `master` moves, merge it into your branch; never rebase or force-push.\n- Work in your own clone or git worktree. Leave uncommitted changes you did not make alone.\n\n**Decisions**\n- Markus's answers are in `decisions.md`. If it disagrees with the tracker, treat it as a decision Markus owes (see \"Questions for Markus\" below). Skip jobs it lists as ruled out.\n- Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. A job that lists an unanswered decision is not free: pick another job, never guess.\n\n**Build and checks (every PR)**\n- `npm ci`, then `npm run build` must pass.\n- `npx jest` must not get worse than on `master`. Add or update tests for the logic you touch (pure logic in plain functions so it can be unit tested without WebGL).\n- Run the game (`npm run dev`) and check the change in a browser. Headless Chromium with `--use-gl=swiftshader` works for this.\n- Screenshot gate: see the next section. It is part of every PR.\n- No new console errors on boot or during the feature.\n\n**Screenshot of the work (every PR; Markus, 19 Dec 2026)**\n- Every PR shows a screenshot of the finished work, unless the job changed nothing a person can see.\n- Visual work means anything visible changed: game scene, map, units, sprites, effects, UI, HUD, menus, pages, styling or design-system previews.\n- Take at least one PNG of the finished change in headless Chromium (Playwright, `--use-gl=swiftshader`, 1280x720, device scale factor 2), framed so the changed part is clearly on screen. When the job changes something that already existed, add a before shot from `master`. Look at every PNG before using it: a blank, black or loading screen is not a screenshot.\n- Push the PNGs to the `pr-screenshots` branch as `<JOB-ID>/<name>.png` (create it as an orphan branch holding only those folders if it does not exist). Only add files there; never force-push. If your push is refused, fetch, rebase your one commit onto `origin/pr-screenshots` and push again.\n- In the PR body, under a **Screenshot** heading, embed each one as `![what it shows](https://github.com/zvirb/comandind/blob/pr-screenshots/<JOB-ID>/<name>.png?raw=true)` with one line on what to look at.\n- No visual change (logic, data, tests, tooling or docs only): the Screenshot section says `None: no visual change (<one-line reason>)`.\n- Visual work where the screenshot could not be taken: say why in the Screenshot section and in the run's notification. This never blocks the merge: passing PRs always auto-merge (Markus, 19 Dec 2026).\n\n**Keep the repo lean**\n- Don't commit generated reports, evidence logs, `*_SUCCESS.md` style summaries, screenshots, or scratch files to your job branch or `master`. Screenshots go on the `pr-screenshots` branch and are shown in the PR.\n- Don't add new dependencies without saying why in the PR. Prefer code that already exists in `src/` over rewriting it, but delete dead code you replace.\n- Wire features into the real game entry (`src/index.js` / the game scene), not into standalone demo or test HTML pages.\n\n**When to stop and ask**\n- Any unanswered decision the job lists, any force-push or history rewrite, deleting more than the job names, or a design choice the job doesn't settle: stop and turn it into a question row (next section). Leave the job's PR as a draft that names the question row id.\n- If the job's gate can't be met, open the PR as a draft and say exactly what fails.\n\n**Questions for Markus go in the queue (Markus, 19 Dec 2026)**\n- An unattended run never ends with a question in its final message, PR text or notification. Questions asked there get lost.\n- First look for an open question row (a `Q` row with no entry in `ANSWERS`) that asks the same thing. If one exists, add your waiting row ids to its `blocks` list and link to it. Never ask twice.\n- Otherwise add one question row to `docs/work-queue/queue_data.py` with the next free `Q` id: `Q(\"Q54\", \"<question, verb first>\", [\"<option>\", \"<option>\"], rec=<index>, why=\"<why you recommend it, with evidence>\", blocks=[\"<row ids that wait on the answer>\"], asked_by=\"<PR link or job id>\")`. Give 2 to 4 options. Question rows are Markus's lane (agent `markus`): agents never answer, take or guess them.\n- `blocks` marks those rows blocked: `seed.py` adds the question to each one's dependencies and decisions, so no agent picks them up until Markus answers. Run `python3 docs/work-queue/seed.py`.\n- Ship it on its own branch `queue/<Q-id>-<short-name>` as a PR titled `<Q-id>: question for Markus`. It is a queue-only change, so it auto-merges when CI passes.\n- The run's final message and notification name the question row id only (e.g. \"Waiting on Markus: Q54\"). They don't repeat the question.",
+ "rules": "# House rules (paste above every job prompt)\n\nYou are working on **Command & Independent Thought**, an original browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.\n\n**Where work lands**\n- Work on the `job/...` branch that `queue_tool.py claim` made from latest `master`. One PR per claim into `master`.\n- PR title starts with the job ID, e.g. `J05: Render a generated map`. When `next` offered several rows together, name them all: `SA-U03, SA-U04: Stats for rocket infantry and engineer`. A merged PR marks exactly the rows in its title as done, so never name a row that is not finished.\n- PR body: what changed, the exact commands that check it and their results, a **Screenshot** section (see below), how to undo it, and anything you left undone.\n- Merge your own PR once it passes: when CI is green on the PR's head commit and it merges cleanly, squash-merge it, pinned to that commit (Markus, 19 Dec 2026). If `master` moved, merge it into your branch and let CI pass again first. Never merge a draft, a design system row (DS01-DS26, DS-OK), or a PR whose CI failed or has not finished: leave it open and say why.\n- A gate that fails only because of failures `master` already has, identically, does not hold a job back: run the same check on `master`, list both results in the PR and open it ready (Markus, 22 Dec 2026).\n\n**Originality (hard rule)**\n- The game is an original take on classic base-building RTS play. Never add, restore or reference EA / Westwood / Command & Conquer assets, file formats (MIX, SHP, PAL, AUD), names, factions, units, music or text.\n- Use the project's own faction, resource and unit names from the faction identity sheets (`docs/design-system`, row DS02). Until those exist, use the placeholder ids (`factionA`, `factionB`, `resource`, role ids such as `main-tank`).\n- Art is original: procedural or vector sprites made in code, or files you created. No sprites ripped from other games or sites.\n- Design system rows (DS01-DS26) need Markus's approval: leave the PR open for him. His merge is the approval.\n- No final graphics before the design system sign-off (row DS-OK). Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).\n\n**More than one agent works here (Claude Code and Antigravity)**\n- `python3 docs/work-queue/queue_tool.py next` names the row to take, or several small rows that change the same file: do those in one PR. It reads merged PRs, open PRs and claim branches from GitHub. Don't work out what is free from `jobs.md`, `tasks.json`, the tracker or a `qdb` copy: none of them know what has been merged.\n- Claim with `queue_tool.py claim <ids> --run \"<run name>\"` before doing any work. `REFUSED` means someone else has it: run `next` again. Never make a claim branch by hand.\n- Read the job with `queue_tool.py show <id>`, not by opening `jobs.md`.\n- Any agent and any model may take any row that `next` offers.\n- Push your work at least once an hour. A claim with no PR and no push for 6 hours counts as dead, and the row is offered again.\n- Can't go on, and nothing is on the branch yet: `queue_tool.py release <id>`. Otherwise open a draft PR that says what is left.\n- Never commit to `master`, and never push to another agent's branch. If `master` moves, merge it into your branch; never rebase or force-push.\n- Work in your own clone or git worktree. Leave uncommitted changes you did not make alone.\n\n**Decisions**\n- Markus's answers are in `decisions.md`. If it disagrees with the tracker, follow `decisions.md`. Skip jobs it lists as ruled out.\n- Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. A job that lists an unanswered decision is not free: pick another job, never guess.\n\n**Build and checks (every PR)**\n- `npm ci`, then `npm run build` must pass.\n- `npx jest` must not get worse than on `master`. Add or update tests for the logic you touch (pure logic in plain functions so it can be unit tested without WebGL).\n- Run the game (`npm run dev`) and check the change in a browser. Headless Chromium with `--use-gl=swiftshader` works for this.\n- Screenshot gate: see the next section. It is part of every PR.\n- No new console errors on boot or during the feature.\n\n**Screenshot of the work (every PR; Markus, 19 Dec 2026)**\n- Every PR shows a screenshot of the finished work, unless the job changed nothing a person can see.\n- Visual work means anything visible changed: game scene, map, units, sprites, effects, UI, HUD, menus, pages, styling or design-system previews.\n- Take at least one PNG of the finished change in headless Chromium (Playwright, `--use-gl=swiftshader`, 1280x720, device scale factor 2), framed so the changed part is clearly on screen. When the job changes something that already existed, add a before shot from `master`. Look at every PNG before using it: a blank, black or loading screen is not a screenshot.\n- Push the PNGs to the `pr-screenshots` branch as `<JOB-ID>/<name>.png` (create it as an orphan branch holding only those folders if it does not exist). Only add files there; never force-push. If your push is refused, fetch, rebase your one commit onto `origin/pr-screenshots` and push again.\n- In the PR body, under a **Screenshot** heading, embed each one as `![what it shows](https://github.com/zvirb/comandind/blob/pr-screenshots/<JOB-ID>/<name>.png?raw=true)` with one line on what to look at.\n- No visual change (logic, data, tests, tooling or docs only): the Screenshot section says `None: no visual change (<one-line reason>)`.\n- Visual work where the screenshot could not be taken: say why in the Screenshot section and in the run's notification. This never blocks the merge: passing PRs always auto-merge (Markus, 19 Dec 2026).\n\n**Finish, then take the next one**\n- Once the PR is open with auto-merge on, don't wait for CI. Run `next` again and start the next job. Go back to every PR you opened before the run ends: merge what passed, fix what failed.\n- Stop only at a real usage limit, when `next` says `NOTHING`, or when the computer is too busy. Never park, split or hand back a row to save time or tokens.\n- After a failure, re-run only what failed until it passes. Don't re-run a check when none of the files it covers changed. CI runs the full set on every PR.\n- Every bug you fix gets a test that would have caught it. Never weaken, skip or delete a test to get a pass.\n- Don't add rows for parts of your own job or for small findings: fix them in the PR you have open, or list them under what is left undone. A real fault that affects players gets a row. So does anything Markus asks for.\n- Handed back twice for the same reason: add the row to `HOLDS` in `queue_data.py` with that reason and the row it waits on, so nobody takes it again too early.\n\n**Keep the repo lean**\n- Don't commit generated reports, evidence logs, `*_SUCCESS.md` style summaries, screenshots, or scratch files to your job branch or `master`. Screenshots go on the `pr-screenshots` branch and are shown in the PR.\n- Don't add new dependencies without saying why in the PR. Prefer code that already exists in `src/` over rewriting it, but delete dead code you replace.\n- Wire features into the real game entry (`src/index.js` / the game scene), not into standalone demo or test HTML pages.\n\n**When a job needs a decision (Markus, 24 Dec 2026)**\n- Don't add question rows for Markus, and don't end a run, a PR or a notification with a question. Follow his earlier answers in `decisions.md`. If none settles it, take the option you would recommend and carry on.\n- Record each choice in `RUN_CHOICES` in `queue_data.py`, in the job's own PR: the date, job id, question, what you chose, the other options and why. Run `seed.py`; it lists them in `decisions.md`, where Markus can overrule them. Read that list first and follow it, so two runs don't choose differently.\n- These still go to Markus: money, privacy, security, releases, and anything that can't be undone (a force-push, a history rewrite, deleting more than the job names). Changing one of his answers or approving a design system row is also his.\n- For those, add one question row to `queue_data.py` with the next free `Q` id, after checking that no open question row asks the same thing: `Q(\"Q54\", \"<question, verb first>\", [\"<option>\", \"<option>\"], rec=<index>, why=\"<why, with evidence>\", blocks=[\"<row ids that wait on the answer>\"], asked_by=\"<PR link or job id>\")`. Give 2 to 4 options. `blocks` keeps those rows from being offered until he answers. Run `seed.py` and ship it alone on branch `queue/<Q-id>-<short-name>`, titled `<Q-id>: question for Markus`; it auto-merges when CI passes. Leave the job's PR as a draft that names the question row id, and name only that id in the final message.\n- If the job's gate can't be met, open the PR as a draft and say exactly what fails.",
  "tasks": [
   {
    "id": "Q01",
@@ -1267,7 +1267,7 @@
     "Q09",
     "Q10"
    ],
-   "prompt": "## DS01 | Mood board and visual pillars\n\n**Goal:** One page: 3 visual pillars, 12-20 reference images (described, not copied), what the game must never look like.\n\n**Decisions this job follows:** Q01, Q09, Q10 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.",
+   "prompt": "## DS01 | Mood board and visual pillars\n\n**Goal:** One page: 3 visual pillars, 12-20 reference images (described, not copied), what the game must never look like.\n\n**Decisions this job follows:** Q01, Q09, Q10 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.",
    "decisions": [
     "Q01",
     "Q09",
@@ -1290,7 +1290,7 @@
     "Q53",
     "DS01"
    ],
-   "prompt": "## DS02 | Faction identity sheets\n\n**Goal:** Per faction: silhouette language, shape motifs, materials, colour, strengths and weaknesses, sample names.\n\n**Decisions this job follows:** Q02, Q04, Q05, Q53, Q06 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS01",
+   "prompt": "## DS02 | Faction identity sheets\n\n**Goal:** Per faction: silhouette language, shape motifs, materials, colour, strengths and weaknesses, sample names.\n\n**Decisions this job follows:** Q02, Q04, Q05, Q53, Q06 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS01",
    "decisions": [
     "Q02",
     "Q04",
@@ -1311,7 +1311,7 @@
     "Q51",
     "DS02"
    ],
-   "prompt": "## DS03 | Colour tokens\n\n**Goal:** UI palette, faction primaries, 8 team colours, status colours (health, power, credits), all checked for colour-blind safety.\n\n**Decisions this job follows:** Q51 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS02",
+   "prompt": "## DS03 | Colour tokens\n\n**Goal:** UI palette, faction primaries, 8 team colours, status colours (health, power, credits), all checked for colour-blind safety.\n\n**Decisions this job follows:** Q51 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS02",
    "decisions": [
     "Q51"
    ]
@@ -1327,7 +1327,7 @@
    "dependsOn": [
     "DS01"
    ],
-   "prompt": "## DS04 | Typography\n\n**Goal:** Display and UI fonts (open licence), size scale, numerals for counters.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS01",
+   "prompt": "## DS04 | Typography\n\n**Goal:** Display and UI fonts (open licence), size scale, numerals for counters.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS01",
    "decisions": []
   },
   {
@@ -1341,7 +1341,7 @@
    "dependsOn": [
     "DS03"
    ],
-   "prompt": "## DS05 | Spacing, borders, radius, elevation tokens\n\n**Goal:** Token set for panels and controls.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS03",
+   "prompt": "## DS05 | Spacing, borders, radius, elevation tokens\n\n**Goal:** Token set for panels and controls.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS03",
    "decisions": []
   },
   {
@@ -1355,7 +1355,7 @@
    "dependsOn": [
     "DS03"
    ],
-   "prompt": "## DS06 | Icon style and base icon set\n\n**Goal:** Grid, stroke, fill rules; icons for move, attack, stop, guard, sell, repair, power, credits, deploy, capture.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS03",
+   "prompt": "## DS06 | Icon style and base icon set\n\n**Goal:** Grid, stroke, fill rules; icons for move, attack, stop, guard, sell, repair, power, credits, deploy, capture.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS03",
    "decisions": []
   },
   {
@@ -1369,7 +1369,7 @@
    "dependsOn": [
     "DS06"
    ],
-   "prompt": "## DS07 | Cursor style\n\n**Goal:** Cursor rules and the full cursor list.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS06",
+   "prompt": "## DS07 | Cursor style\n\n**Goal:** Cursor rules and the full cursor list.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS06",
    "decisions": []
   },
   {
@@ -1383,7 +1383,7 @@
    "dependsOn": [
     "DS05"
    ],
-   "prompt": "## DS08 | Buttons and controls\n\n**Goal:** Primary, secondary, tab, toggle, slider, dropdown with hover/pressed/disabled/focus.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS05",
+   "prompt": "## DS08 | Buttons and controls\n\n**Goal:** Primary, secondary, tab, toggle, slider, dropdown with hover/pressed/disabled/focus.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS05",
    "decisions": []
   },
   {
@@ -1398,7 +1398,7 @@
     "Q11",
     "DS08"
    ],
-   "prompt": "## DS09 | HUD layout\n\n**Goal:** Resource bar, minimap, sidebar/command card, selection panel, alerts at 1280, 1920 and ultrawide.\n\n**Decisions this job follows:** Q11 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS08",
+   "prompt": "## DS09 | HUD layout\n\n**Goal:** Resource bar, minimap, sidebar/command card, selection panel, alerts at 1280, 1920 and ultrawide.\n\n**Decisions this job follows:** Q11 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS08",
    "decisions": [
     "Q11"
    ]
@@ -1414,7 +1414,7 @@
    "dependsOn": [
     "DS09"
    ],
-   "prompt": "## DS10 | Build cameo and production tile\n\n**Goal:** Cameo size, progress overlay, queue count, ready, disabled, low power, hotkey label.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS09",
+   "prompt": "## DS10 | Build cameo and production tile\n\n**Goal:** Cameo size, progress overlay, queue count, ready, disabled, low power, hotkey label.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS09",
    "decisions": []
   },
   {
@@ -1428,7 +1428,7 @@
    "dependsOn": [
     "DS03"
    ],
-   "prompt": "## DS11 | Selection and health visuals\n\n**Goal:** Selection rings by size class, health bars, group numbers, rank pips, hover.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS03",
+   "prompt": "## DS11 | Selection and health visuals\n\n**Goal:** Selection rings by size class, health bars, group numbers, rank pips, hover.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS03",
    "decisions": []
   },
   {
@@ -1442,7 +1442,7 @@
    "dependsOn": [
     "DS11"
    ],
-   "prompt": "## DS12 | World feedback visuals\n\n**Goal:** Move/attack markers, waypoint and rally lines, placement ghost, range circles.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS11",
+   "prompt": "## DS12 | World feedback visuals\n\n**Goal:** Move/attack markers, waypoint and rally lines, placement ghost, range circles.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS11",
    "decisions": []
   },
   {
@@ -1460,7 +1460,7 @@
     "DS02",
     "DS03"
    ],
-   "prompt": "## DS13 | Unit art spec\n\n**Goal:** Pixels per tile, camera angle, facings, light direction, outline, shadow, team-colour mask, silhouette per class, idle/move/fire/death animations and frame counts.\n\n**Decisions this job follows:** Q09, Q10, Q52 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS02, DS03",
+   "prompt": "## DS13 | Unit art spec\n\n**Goal:** Pixels per tile, camera angle, facings, light direction, outline, shadow, team-colour mask, silhouette per class, idle/move/fire/death animations and frame counts.\n\n**Decisions this job follows:** Q09, Q10, Q52 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS02, DS03",
    "decisions": [
     "Q09",
     "Q10",
@@ -1478,7 +1478,7 @@
    "dependsOn": [
     "DS13"
    ],
-   "prompt": "## DS14 | Building art spec\n\n**Goal:** Footprint grid, build-up stages, damage states, active animations, team colour, cameo framing.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS13",
+   "prompt": "## DS14 | Building art spec\n\n**Goal:** Footprint grid, build-up stages, damage states, active animations, team colour, cameo framing.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS13",
    "decisions": []
   },
   {
@@ -1495,7 +1495,7 @@
     "Q41",
     "DS13"
    ],
-   "prompt": "## DS15 | Terrain art spec\n\n**Goal:** Tile size, autotile rules, biomes, resource field look, cliffs, water, shroud look.\n\n**Decisions this job follows:** Q07, Q21, Q41 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS13",
+   "prompt": "## DS15 | Terrain art spec\n\n**Goal:** Tile size, autotile rules, biomes, resource field look, cliffs, water, shroud look.\n\n**Decisions this job follows:** Q07, Q21, Q41 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS13",
    "decisions": [
     "Q07",
     "Q21",
@@ -1513,7 +1513,7 @@
    "dependsOn": [
     "DS13"
    ],
-   "prompt": "## DS16 | Effects language\n\n**Goal:** Muzzle flashes, projectiles, explosion sizes, smoke, fire, debris, colour coding by weapon class.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS13",
+   "prompt": "## DS16 | Effects language\n\n**Goal:** Muzzle flashes, projectiles, explosion sizes, smoke, fire, debris, colour coding by weapon class.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS13",
    "decisions": []
   },
   {
@@ -1527,7 +1527,7 @@
    "dependsOn": [
     "DS08"
    ],
-   "prompt": "## DS17 | Motion and animation timing\n\n**Goal:** UI transition timings, easing, build/sell animation lengths.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS08",
+   "prompt": "## DS17 | Motion and animation timing\n\n**Goal:** UI transition timings, easing, build/sell animation lengths.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS08",
    "decisions": []
   },
   {
@@ -1543,7 +1543,7 @@
     "Q38",
     "DS02"
    ],
-   "prompt": "## DS18 | Audio language\n\n**Goal:** UI sound palette, voice tone per faction, alert priorities, music moods.\n\n**Decisions this job follows:** Q37, Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS02",
+   "prompt": "## DS18 | Audio language\n\n**Goal:** UI sound palette, voice tone per faction, alert priorities, music moods.\n\n**Decisions this job follows:** Q37, Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS02",
    "decisions": [
     "Q37",
     "Q38"
@@ -1561,7 +1561,7 @@
     "Q26",
     "DS01"
    ],
-   "prompt": "## DS19 | Gameplay feel targets\n\n**Goal:** Input-to-acknowledgement under 100 ms, unit acceleration and turn feel, camera speeds, zoom steps, game speeds.\n\n**Decisions this job follows:** Q26 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS01",
+   "prompt": "## DS19 | Gameplay feel targets\n\n**Goal:** Input-to-acknowledgement under 100 ms, unit acceleration and turn feel, camera speeds, zoom steps, game speeds.\n\n**Decisions this job follows:** Q26 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS01",
    "decisions": [
     "Q26"
    ]
@@ -1581,7 +1581,7 @@
     "Q49",
     "DS02"
    ],
-   "prompt": "## DS20 | Unit roles and balance framework\n\n**Goal:** Armour and weapon classes, damage matrix, cost/time curves, DPS-per-cost targets, counter chart.\n\n**Decisions this job follows:** Q49, Q15, Q16, Q18 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS02",
+   "prompt": "## DS20 | Unit roles and balance framework\n\n**Goal:** Armour and weapon classes, damage matrix, cost/time curves, DPS-per-cost targets, counter chart.\n\n**Decisions this job follows:** Q49, Q15, Q16, Q18 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS02",
    "decisions": [
     "Q49",
     "Q15",
@@ -1600,7 +1600,7 @@
    "dependsOn": [
     "DS09"
    ],
-   "prompt": "## DS21 | Screen flows and wireframes\n\n**Goal:** Main menu, skirmish setup, lobby, settings, loading, pause, results.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS09",
+   "prompt": "## DS21 | Screen flows and wireframes\n\n**Goal:** Main menu, skirmish setup, lobby, settings, loading, pause, results.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS09",
    "decisions": []
   },
   {
@@ -1614,7 +1614,7 @@
    "dependsOn": [
     "DS03"
    ],
-   "prompt": "## DS22 | Accessibility rules\n\n**Goal:** Contrast, colour-blind modes, UI scale, remappable keys, reduced motion.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS03",
+   "prompt": "## DS22 | Accessibility rules\n\n**Goal:** Contrast, colour-blind modes, UI scale, remappable keys, reduced motion.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS03",
    "decisions": []
   },
   {
@@ -1628,7 +1628,7 @@
    "dependsOn": [
     "DS02"
    ],
-   "prompt": "## DS23 | Logo and title screen art direction\n\n**Goal:** Wordmark direction and title screen composition.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS02",
+   "prompt": "## DS23 | Logo and title screen art direction\n\n**Goal:** Wordmark direction and title screen composition.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS02",
    "decisions": []
   },
   {
@@ -1643,7 +1643,7 @@
     "DS05",
     "DS17"
    ],
-   "prompt": "## DS24 | Theme tokens in code\n\n**Goal:** src/theme exports tokens for DOM and PixiJS.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS05, DS17",
+   "prompt": "## DS24 | Theme tokens in code\n\n**Goal:** src/theme exports tokens for DOM and PixiJS.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS05, DS17",
    "decisions": []
   },
   {
@@ -1660,7 +1660,7 @@
     "DS12",
     "DS24"
    ],
-   "prompt": "## DS25 | Component gallery (?debug=ui)\n\n**Goal:** Every component and state in one debug page.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS24, DS10, DS11, DS12",
+   "prompt": "## DS25 | Component gallery (?debug=ui)\n\n**Goal:** Every component and state in one debug page.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS24, DS10, DS11, DS12",
    "decisions": []
   },
   {
@@ -1674,7 +1674,7 @@
    "dependsOn": [
     "DS25"
    ],
-   "prompt": "## DS26 | Design system docs site\n\n**Goal:** docs/design-system published with the build.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.\n\n**Starts after:** DS25",
+   "prompt": "## DS26 | Design system docs site\n\n**Goal:** docs/design-system published with the build.\n\n**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.\n\n**Starts after:** DS25",
    "decisions": []
   },
   {
@@ -1713,7 +1713,7 @@
     "DS25",
     "DS26"
    ],
-   "prompt": "## DS-OK | Design system sign-off\n\n**Goal:** Markus reviews DS01-DS26 and marks this Merged. Every graphics row and interface row depends on this.\n\n**Gate:** All DS rows approved.\n\n**Starts after:** DS01, DS02, DS03, DS04, DS05, DS06, DS07, DS08, DS09, DS10, DS11, DS12, DS13, DS14, DS15, DS16, DS17, DS18, DS19, DS20, DS21, DS22, DS23, DS24, DS25, DS26",
+   "prompt": "## DS-OK | Design system sign-off\n\n**Goal:** Markus reviews DS01-DS26 and signs off; that is recorded in `CLOSED`. Every graphics row and interface row depends on this.\n\n**Gate:** All DS rows approved.\n\n**Starts after:** DS01, DS02, DS03, DS04, DS05, DS06, DS07, DS08, DS09, DS10, DS11, DS12, DS13, DS14, DS15, DS16, DS17, DS18, DS19, DS20, DS21, DS22, DS23, DS24, DS25, DS26",
    "decisions": []
   },
   {

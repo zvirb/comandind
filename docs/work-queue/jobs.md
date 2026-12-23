@@ -798,7 +798,7 @@ _Queue position 69 · size M · area repo_
 
 **Decisions this job follows:** Q01, Q09, Q10 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Decisions made:**
 - Q01 What setting should the game have? → Alternate-history dieselpunk (1950s tech gone wild)
@@ -813,7 +813,7 @@ _Queue position 70 · size S · area docs/design-system, src/theme_
 
 **Decisions this job follows:** Q02, Q04, Q05, Q53, Q06 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS01
 
@@ -832,7 +832,7 @@ _Queue position 71 · size S · area docs/design-system, src/theme_
 
 **Decisions this job follows:** Q51 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS02
 
@@ -845,7 +845,7 @@ _Queue position 72 · size S · area docs/design-system, src/theme_
 
 **Goal:** Display and UI fonts (open licence), size scale, numerals for counters.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS01
 
@@ -855,7 +855,7 @@ _Queue position 73 · size S · area docs/design-system, src/theme_
 
 **Goal:** Token set for panels and controls.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS03
 
@@ -865,7 +865,7 @@ _Queue position 74 · size S · area docs/design-system, src/theme_
 
 **Goal:** Grid, stroke, fill rules; icons for move, attack, stop, guard, sell, repair, power, credits, deploy, capture.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS03
 
@@ -875,7 +875,7 @@ _Queue position 75 · size M · area docs/design-system, src/theme_
 
 **Goal:** Cursor rules and the full cursor list.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS06
 
@@ -885,7 +885,7 @@ _Queue position 76 · size S · area docs/design-system, src/theme_
 
 **Goal:** Primary, secondary, tab, toggle, slider, dropdown with hover/pressed/disabled/focus.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS05
 
@@ -897,7 +897,7 @@ _Queue position 77 · size S · area docs/design-system, src/theme_
 
 **Decisions this job follows:** Q11 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS08
 
@@ -910,7 +910,7 @@ _Queue position 78 · size M · area docs/design-system, src/theme_
 
 **Goal:** Cameo size, progress overlay, queue count, ready, disabled, low power, hotkey label.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS09
 
@@ -920,7 +920,7 @@ _Queue position 79 · size S · area docs/design-system, src/theme_
 
 **Goal:** Selection rings by size class, health bars, group numbers, rank pips, hover.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS03
 
@@ -930,7 +930,7 @@ _Queue position 80 · size S · area docs/design-system, src/theme_
 
 **Goal:** Move/attack markers, waypoint and rally lines, placement ghost, range circles.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS11
 
@@ -942,7 +942,7 @@ _Queue position 81 · size S · area docs/design-system, src/theme_
 
 **Decisions this job follows:** Q09, Q10, Q52 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS02, DS03
 
@@ -957,7 +957,7 @@ _Queue position 82 · size M · area docs/design-system, src/theme_
 
 **Goal:** Footprint grid, build-up stages, damage states, active animations, team colour, cameo framing.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS13
 
@@ -969,7 +969,7 @@ _Queue position 83 · size M · area docs/design-system, src/theme_
 
 **Decisions this job follows:** Q07, Q21, Q41 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS13
 
@@ -984,7 +984,7 @@ _Queue position 84 · size M · area docs/design-system, src/theme_
 
 **Goal:** Muzzle flashes, projectiles, explosion sizes, smoke, fire, debris, colour coding by weapon class.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS13
 
@@ -994,7 +994,7 @@ _Queue position 85 · size S · area docs/design-system, src/theme_
 
 **Goal:** UI transition timings, easing, build/sell animation lengths.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS08
 
@@ -1006,7 +1006,7 @@ _Queue position 86 · size S · area docs/design-system, src/theme_
 
 **Decisions this job follows:** Q37, Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS02
 
@@ -1022,7 +1022,7 @@ _Queue position 87 · size S · area docs/design-system, src/theme_
 
 **Decisions this job follows:** Q26 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS01
 
@@ -1037,7 +1037,7 @@ _Queue position 88 · size S · area docs/design-system, src/theme_
 
 **Decisions this job follows:** Q49, Q15, Q16, Q18 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS02
 
@@ -1053,7 +1053,7 @@ _Queue position 89 · size M · area docs/design-system, src/theme_
 
 **Goal:** Main menu, skirmish setup, lobby, settings, loading, pause, results.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS09
 
@@ -1063,7 +1063,7 @@ _Queue position 90 · size M · area docs/design-system, src/theme_
 
 **Goal:** Contrast, colour-blind modes, UI scale, remappable keys, reduced motion.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS03
 
@@ -1073,7 +1073,7 @@ _Queue position 91 · size S · area docs/design-system, src/theme_
 
 **Goal:** Wordmark direction and title screen composition.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS02
 
@@ -1083,7 +1083,7 @@ _Queue position 92 · size S · area docs/design-system, src/theme_
 
 **Goal:** src/theme exports tokens for DOM and PixiJS.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS05, DS17
 
@@ -1093,7 +1093,7 @@ _Queue position 93 · size S · area docs/design-system, src/theme_
 
 **Goal:** Every component and state in one debug page.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS24, DS10, DS11, DS12
 
@@ -1103,7 +1103,7 @@ _Queue position 94 · size S · area docs/design-system, src/theme_
 
 **Goal:** docs/design-system published with the build.
 
-**Gate:** Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.
+**Gate:** Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.
 
 **Starts after:** DS25
 
@@ -1111,7 +1111,7 @@ _Queue position 95 · size S · area docs/design-system, src/theme_
 
 ## DS-OK | Design system sign-off
 
-**Goal:** Markus reviews DS01-DS26 and marks this Merged. Every graphics row and interface row depends on this.
+**Goal:** Markus reviews DS01-DS26 and signs off; that is recorded in `CLOSED`. Every graphics row and interface row depends on this.
 
 **Gate:** All DS rows approved.
 
