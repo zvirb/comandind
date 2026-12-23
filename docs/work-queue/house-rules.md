@@ -27,7 +27,7 @@ You are working on **Command & Independent Thought**, an original browser RTS (H
 - Work in your own clone or git worktree. Leave uncommitted changes you did not make alone.
 
 **Decisions**
-- Markus's answers are in `decisions.md`. If it disagrees with the tracker, treat it as a decision Markus owes (see "Questions for Markus" below). Skip jobs it lists as ruled out.
+- Markus's answers are in `decisions.md`. If it disagrees with the tracker, follow `decisions.md`. Skip jobs it lists as ruled out.
 - Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. A job that lists an unanswered decision is not free: pick another job, never guess.
 
 **Build and checks (every PR)**
@@ -59,14 +59,9 @@ You are working on **Command & Independent Thought**, an original browser RTS (H
 - Don't add new dependencies without saying why in the PR. Prefer code that already exists in `src/` over rewriting it, but delete dead code you replace.
 - Wire features into the real game entry (`src/index.js` / the game scene), not into standalone demo or test HTML pages.
 
-**When to stop and ask**
-- Any unanswered decision the job lists, any force-push or history rewrite, deleting more than the job names, or a design choice the job doesn't settle: stop and turn it into a question row (next section). Leave the job's PR as a draft that names the question row id.
+**When a job needs a decision (Markus, 24 Dec 2026)**
+- Don't add question rows for Markus, and don't end a run, a PR or a notification with a question. Follow his earlier answers in `decisions.md`. If none settles it, take the option you would recommend and carry on.
+- Record each choice in `RUN_CHOICES` in `queue_data.py`, in the job's own PR: the date, job id, question, what you chose, the other options and why. Run `seed.py`; it lists them in `decisions.md`, where Markus can overrule them. Read that list first and follow it, so two runs don't choose differently.
+- These still go to Markus: money, privacy, security, releases, and anything that can't be undone (a force-push, a history rewrite, deleting more than the job names). Changing one of his answers or approving a design system row is also his.
+- For those, add one question row to `queue_data.py` with the next free `Q` id, after checking that no open question row asks the same thing: `Q("Q54", "<question, verb first>", ["<option>", "<option>"], rec=<index>, why="<why, with evidence>", blocks=["<row ids that wait on the answer>"], asked_by="<PR link or job id>")`. Give 2 to 4 options. `blocks` keeps those rows from being offered until he answers. Run `seed.py` and ship it alone on branch `queue/<Q-id>-<short-name>`, titled `<Q-id>: question for Markus`; it auto-merges when CI passes. Leave the job's PR as a draft that names the question row id, and name only that id in the final message.
 - If the job's gate can't be met, open the PR as a draft and say exactly what fails.
-
-**Questions for Markus go in the queue (Markus, 19 Dec 2026)**
-- An unattended run never ends with a question in its final message, PR text or notification. Questions asked there get lost.
-- First look for an open question row (a `Q` row with no entry in `ANSWERS`) that asks the same thing. If one exists, add your waiting row ids to its `blocks` list and link to it. Never ask twice.
-- Otherwise add one question row to `docs/work-queue/queue_data.py` with the next free `Q` id: `Q("Q54", "<question, verb first>", ["<option>", "<option>"], rec=<index>, why="<why you recommend it, with evidence>", blocks=["<row ids that wait on the answer>"], asked_by="<PR link or job id>")`. Give 2 to 4 options. Question rows are Markus's lane (agent `markus`): agents never answer, take or guess them.
-- `blocks` marks those rows blocked: `seed.py` adds the question to each one's dependencies and decisions, so no agent picks them up until Markus answers. Run `python3 docs/work-queue/seed.py`.
-- Ship it on its own branch `queue/<Q-id>-<short-name>` as a PR titled `<Q-id>: question for Markus`. It is a queue-only change, so it auto-merges when CI passes.
-- The run's final message and notification name the question row id only (e.g. "Waiting on Markus: Q54"). They don't repeat the question.

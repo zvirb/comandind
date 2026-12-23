@@ -588,10 +588,19 @@ NOT_NEEDED = {
     "UI16": "Q36: desktop browsers only.",
 }
 
+# Choices agents made themselves because no answer above settled them (Markus, 24 Dec 2026). seed.py lists them in
+# decisions.md. Markus can overrule any of them. Example:
+# {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
+RUN_CHOICES = []
+
 # ---------------------------------------------------------------- What queue_tool.py offers
-# Groups in the order they are offered: [["Engine", "Map"], ["Audio"]] puts Engine and Map first, then Audio, then
-# the rest. Inside a tier, rows that free the most other rows come first. Only Markus changes this order.
-PRIORITY = []
+# Groups in the order they are offered, tier by tier. "*" stands for every group not named. Inside a tier, rows that
+# free the most other rows come first. Markus chose this order on 24 Dec 2026; only he changes it.
+PRIORITY = [
+    ["Design system", "Engine", "Map"],
+    ["*"],
+    ["Foundation", "Multiplayer", "Unit learning (ML)", "Ollama advisor", "Release"],
+]
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back

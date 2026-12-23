@@ -7,7 +7,7 @@ import heapq, json, pathlib, sys
 
 here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from queue_data import ANSWERS, CLOSED, HOLDS, NOT_NEEDED, PRIORITY, ROWS  # noqa: E402
+from queue_data import ANSWERS, CLOSED, HOLDS, NOT_NEEDED, PRIORITY, ROWS, RUN_CHOICES  # noqa: E402
 
 GROUP_RANK = ["Questions", "Foundation", "Design system", "Engine", "Map", "Unit behaviour", "Combat", "Economy",
               "Base building", "Game modes", "Interface", "Fog of war", "AI opponent", "Graphics: shared",
@@ -48,8 +48,10 @@ for i in CLOSED:
 for i, h in HOLDS.items():
     assert i in ids and h.get("reason"), f"HOLDS {i}: unknown row, or no reason"
     assert h.get("until") is None or h["until"] in ids, f"HOLDS {i} waits on unknown {h['until']}"
+for c in RUN_CHOICES:
+    assert c.get("job") in ids and all(c.get(k) for k in ("date", "question", "chose", "instead_of", "why")), f"RUN_CHOICES entry is incomplete: {c}"
 for g in sum(PRIORITY, []):
-    assert g in GROUP_RANK, f"PRIORITY names unknown group {g}"
+    assert g == "*" or g in GROUP_RANK, f"PRIORITY names unknown group {g}"
 
 # topological order, preferring earlier groups, then definition order
 pos = {r["id"]: i for i, r in enumerate(ROWS)}
@@ -134,6 +136,10 @@ dm = ["# Markus's decisions", "",
       "| Question | Answer |", "|---|---|"]
 dm += [f"| {r['id']} {r['title']} | {ANSWERS.get(r['id'], '**Not answered**')} |" for r in ROWS if r["kind"] == "question"]
 dm += ["", "## Jobs these answers rule out", ""] + [f"- **{j}** {ids[j]['title']}. {why}" for j, why in NOT_NEEDED.items()] + [""]
+dm += ["## Choices agents made", "", "Follow these like answers. Markus can overrule any of them.", ""]
+dm += [f"- **{c['job']}** ({c['date']}) {c['question']} Chose: {c['chose']}. Instead of: {'; '.join(c['instead_of'])}. Why: {c['why']}"
+       for c in RUN_CHOICES] or ["None yet."]
+dm += [""]
 (here / "decisions.md").write_text("\n".join(dm), encoding="utf-8")
 
 from collections import Counter

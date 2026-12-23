@@ -94,6 +94,10 @@ class Order(unittest.TestCase):
         self.assertEqual(queue(rs).ready(), ["E01", "A1"])
         self.assertEqual(queue(rs, PRIORITY=[["Audio"]]).ready(), ["A1", "E01"])
 
+    def test_star_puts_named_groups_after_the_rest(self):
+        rs = rows(row("R1", group="Release"), row("R2", ["R1"], group="Release"), row("A1", group="Audio"), row("E01"))
+        self.assertEqual(queue(rs, PRIORITY=[["Engine"], ["*"], ["Release"]]).ready(), ["E01", "A1", "R1"])
+
     def test_row_handed_back_twice_goes_last(self):
         rs = rows(row("E01"), row("E02", ["E01"]), row("E03"))
         back = [pr(n, "E01: x", merged=False) for n in (1, 2)]
@@ -191,6 +195,19 @@ class LiveQueue(unittest.TestCase):
             for f in ("jobs.md", "tasks.json", "decisions.md"):
                 self.assertEqual((pathlib.Path(d) / f).read_text(encoding="utf-8"), (HERE / f).read_text(encoding="utf-8"),
                                  f"{f} is out of date: run python3 docs/work-queue/seed.py")
+
+    def test_choice_made_by_an_agent_is_listed_and_an_incomplete_one_is_refused(self):
+        full = dict(date="2026-12-24", job="E01", question="Tick rate?", chose="15 Hz", instead_of=["30 Hz"], why="cheaper")
+        for entry, ok in ((full, True), ({**full, "why": ""}, False)):
+            with tempfile.TemporaryDirectory() as d:
+                for f in ("queue_data.py", "seed.py", "house-rules.md"):
+                    shutil.copy(HERE / f, d)
+                with open(pathlib.Path(d) / "queue_data.py", "a", encoding="utf-8") as f:
+                    f.write(f"\nRUN_CHOICES = [{entry!r}]\n")
+                r = subprocess.run([sys.executable, "seed.py"], cwd=d, capture_output=True)
+                self.assertEqual(r.returncode == 0, ok)
+                if ok:
+                    self.assertIn("Chose: 15 Hz", (pathlib.Path(d) / "decisions.md").read_text(encoding="utf-8"))
 
     def test_queue_never_jams(self):
         """Finish whatever is offered, over and over: every row must be reached."""

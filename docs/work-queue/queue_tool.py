@@ -180,7 +180,8 @@ class Queue:
 
     def rank(self, i):
         g = self.rows[i]["group"]
-        tier = next((n for n, groups in enumerate(self.priority) if g in groups), len(self.priority))
+        tiers = {name: n for n, groups in enumerate(self.priority) for name in groups}
+        tier = tiers.get(g, tiers.get("*", len(self.priority)))
         return (len(self.handed_back[i]) >= 2, tier, -self.frees(i), self.rows[i]["order"])
 
     def ready(self):
