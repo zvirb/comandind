@@ -397,7 +397,7 @@ J("R05", "Crash and error reporting (opt-in)", "Release", "src", "S", ["R01"], g
 
 # ---------------------------------------------------------------- Design system
 DS = lambda id, title, size, deps, goal, do=(), decisions=(): J(id, title, "Design system", "docs/design-system, src/theme", size, deps, goal=goal, do=do, decisions=decisions,
-                                                               gate="Page added to docs/design-system with examples; Markus approves in the tracker before dependent rows start.")
+                                                               gate="Page added to docs/design-system with examples; Markus approves by merging the PR; dependent rows start after that.")
 DS("DS01", "Mood board and visual pillars", "S", [], "One page: 3 visual pillars, 12-20 reference images (described, not copied), what the game must never look like.", decisions=["Q01", "Q09", "Q10"])
 DS("DS02", "Faction identity sheets", "S", ["DS01"], "Per faction: silhouette language, shape motifs, materials, colour, strengths and weaknesses, sample names.", decisions=["Q02", "Q04", "Q05", "Q53", "Q06"])
 DS("DS03", "Colour tokens", "S", ["DS02"], "UI palette, faction primaries, 8 team colours, status colours (health, power, credits), all checked for colour-blind safety.", decisions=["Q51"])
@@ -426,7 +426,7 @@ DS("DS25", "Component gallery (?debug=ui)", "S", ["DS24", "DS10", "DS11", "DS12"
 DS("DS26", "Design system docs site", "S", ["DS25"], "docs/design-system published with the build.")
 J("DS-OK", "Design system sign-off", "Design system", "milestone", "-",
   ["DS%02d" % i for i in range(1, 27)],
-  goal="Markus reviews DS01-DS26 and marks this Merged. Every graphics row and interface row depends on this.",
+  goal="Markus reviews DS01-DS26 and signs off; that is recorded in `CLOSED`. Every graphics row and interface row depends on this.",
   gate="All DS rows approved.")
 
 # ---------------------------------------------------------------- Roster (graphics + stats rows per unit/building)
@@ -587,3 +587,16 @@ NOT_NEEDED = {
     "UI15": "Q44: English only.",
     "UI16": "Q36: desktop browsers only.",
 }
+
+# ---------------------------------------------------------------- What queue_tool.py offers
+# Groups in the order they are offered: [["Engine", "Map"], ["Audio"]] puts Engine and Map first, then Audio, then
+# the rest. Inside a tier, rows that free the most other rows come first. Only Markus changes this order.
+PRIORITY = []
+
+# Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
+# `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
+# twice for the same reason.
+HOLDS = {}
+
+# Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
+CLOSED = {}

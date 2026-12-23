@@ -3,9 +3,11 @@
 You are working on **Command & Independent Thought**, an original browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.
 
 **Where work lands**
-- Branch from latest `master` as `job/<JOB-ID>-<short-name>`, one job per branch, one PR per job into `master`.
-- PR title starts with the job ID, e.g. `J05: Render a generated map`. PR body: what changed, how you checked it, a **Screenshot** section (see below), and anything you left undone.
+- Work on the `job/...` branch that `queue_tool.py claim` made from latest `master`. One PR per claim into `master`.
+- PR title starts with the job ID, e.g. `J05: Render a generated map`. When `next` offered several rows together, name them all: `SA-U03, SA-U04: Stats for rocket infantry and engineer`. A merged PR marks exactly the rows in its title as done, so never name a row that is not finished.
+- PR body: what changed, the exact commands that check it and their results, a **Screenshot** section (see below), how to undo it, and anything you left undone.
 - Merge your own PR once it passes: when CI is green on the PR's head commit and it merges cleanly, squash-merge it, pinned to that commit (Markus, 19 Dec 2026). If `master` moved, merge it into your branch and let CI pass again first. Never merge a draft, a design system row (DS01-DS26, DS-OK), or a PR whose CI failed or has not finished: leave it open and say why.
+- A gate that fails only because of failures `master` already has, identically, does not hold a job back: run the same check on `master`, list both results in the PR and open it ready (Markus, 22 Dec 2026).
 
 **Originality (hard rule)**
 - The game is an original take on classic base-building RTS play. Never add, restore or reference EA / Westwood / Command & Conquer assets, file formats (MIX, SHP, PAL, AUD), names, factions, units, music or text.
@@ -15,8 +17,12 @@ You are working on **Command & Independent Thought**, an original browser RTS (H
 - No final graphics before the design system sign-off (row DS-OK). Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).
 
 **More than one agent works here (Claude Code and Antigravity)**
-- Before starting, run `git fetch --prune`, then check remote branches and open PRs. A job whose id is in either is taken: pick another.
-- Claim a job by pushing its empty `job/<JOB-ID>-<short-name>` branch before doing any work. If that push is refused, the job is taken.
+- `python3 docs/work-queue/queue_tool.py next` names the row to take, or several small rows that change the same file: do those in one PR. It reads merged PRs, open PRs and claim branches from GitHub. Don't work out what is free from `jobs.md`, `tasks.json`, the tracker or a `qdb` copy: none of them know what has been merged.
+- Claim with `queue_tool.py claim <ids> --run "<run name>"` before doing any work. `REFUSED` means someone else has it: run `next` again. Never make a claim branch by hand.
+- Read the job with `queue_tool.py show <id>`, not by opening `jobs.md`.
+- Any agent and any model may take any row that `next` offers.
+- Push your work at least once an hour. A claim with no PR and no push for 6 hours counts as dead, and the row is offered again.
+- Can't go on, and nothing is on the branch yet: `queue_tool.py release <id>`. Otherwise open a draft PR that says what is left.
 - Never commit to `master`, and never push to another agent's branch. If `master` moves, merge it into your branch; never rebase or force-push.
 - Work in your own clone or git worktree. Leave uncommitted changes you did not make alone.
 
@@ -39,6 +45,14 @@ You are working on **Command & Independent Thought**, an original browser RTS (H
 - In the PR body, under a **Screenshot** heading, embed each one as `![what it shows](https://github.com/zvirb/comandind/blob/pr-screenshots/<JOB-ID>/<name>.png?raw=true)` with one line on what to look at.
 - No visual change (logic, data, tests, tooling or docs only): the Screenshot section says `None: no visual change (<one-line reason>)`.
 - Visual work where the screenshot could not be taken: say why in the Screenshot section and in the run's notification. This never blocks the merge: passing PRs always auto-merge (Markus, 19 Dec 2026).
+
+**Finish, then take the next one**
+- Once the PR is open with auto-merge on, don't wait for CI. Run `next` again and start the next job. Go back to every PR you opened before the run ends: merge what passed, fix what failed.
+- Stop only at a real usage limit, when `next` says `NOTHING`, or when the computer is too busy. Never park, split or hand back a row to save time or tokens.
+- After a failure, re-run only what failed until it passes. Don't re-run a check when none of the files it covers changed. CI runs the full set on every PR.
+- Every bug you fix gets a test that would have caught it. Never weaken, skip or delete a test to get a pass.
+- Don't add rows for parts of your own job or for small findings: fix them in the PR you have open, or list them under what is left undone. A real fault that affects players gets a row. So does anything Markus asks for.
+- Handed back twice for the same reason: add the row to `HOLDS` in `queue_data.py` with that reason and the row it waits on, so nobody takes it again too early.
 
 **Keep the repo lean**
 - Don't commit generated reports, evidence logs, `*_SUCCESS.md` style summaries, screenshots, or scratch files to your job branch or `master`. Screenshots go on the `pr-screenshots` branch and are shown in the PR.

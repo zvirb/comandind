@@ -25,6 +25,7 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      - run: python3 -m unittest discover -s docs/work-queue
       - run: npm ci
       - run: npm run lint
       - run: npm run build

@@ -7,7 +7,7 @@ import heapq, json, pathlib, sys
 
 here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from queue_data import ANSWERS, NOT_NEEDED, ROWS  # noqa: E402
+from queue_data import ANSWERS, CLOSED, HOLDS, NOT_NEEDED, PRIORITY, ROWS  # noqa: E402
 
 GROUP_RANK = ["Questions", "Foundation", "Design system", "Engine", "Map", "Unit behaviour", "Combat", "Economy",
               "Base building", "Game modes", "Interface", "Fog of war", "AI opponent", "Graphics: shared",
@@ -42,6 +42,14 @@ for q, a in ANSWERS.items():
 for j in NOT_NEEDED:
     assert ids[j]["kind"] == "job", j
     assert not [r["id"] for r in ROWS if j in r["deps"]], f"{j} is not needed, but other rows depend on it"
+
+for i in CLOSED:
+    assert i in ids, f"CLOSED names unknown {i}"
+for i, h in HOLDS.items():
+    assert i in ids and h.get("reason"), f"HOLDS {i}: unknown row, or no reason"
+    assert h.get("until") is None or h["until"] in ids, f"HOLDS {i} waits on unknown {h['until']}"
+for g in sum(PRIORITY, []):
+    assert g in GROUP_RANK, f"PRIORITY names unknown group {g}"
 
 # topological order, preferring earlier groups, then definition order
 pos = {r["id"]: i for i, r in enumerate(ROWS)}

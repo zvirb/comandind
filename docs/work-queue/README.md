@@ -5,6 +5,8 @@ Everything needed to take the game from today's repo (7 Dec 2026 review) to a fi
 | File | What it is |
 |---|---|
 | `queue_data.py` | Source of truth. Every row: questions, jobs, design system, per-unit graphics and stats rows. Edit rows here. |
+| `queue_tool.py` | Finds, claims and measures work: `next`, `claim`, `show`, `release`, `status`, `stats`. Works out each row's state from GitHub. |
+| `test_queue_tool.py` | Tests for the queue tools: `python3 -m unittest discover -s docs/work-queue`. CI runs them. |
 | `seed.py` | Checks ids and dependencies, orders rows by dependency, writes `jobs.md` and `tasks.json`. Run `python3 seed.py`. |
 | `house-rules.md` | Rules block pasted above every job prompt. |
 | `review-rules.md` | How PRs are reviewed: conflict fixing, tests, and the check against [`docs/VISION.md`](../VISION.md). |
@@ -12,6 +14,22 @@ Everything needed to take the game from today's repo (7 Dec 2026 review) to a fi
 | `tasks.json` | Generated: data the tracker reads. |
 | `decisions.md` | Generated: Markus's answers to the questions, and the jobs they rule out. |
 | `tracker.html` | Tracker: answer question rows, copy prompts (house rules + your answers + job), set status. Serve this folder and open it; answers only persist in the hosted copy. |
+
+## How a row moves
+
+| State | Meaning |
+|---|---|
+| Waiting | A row it depends on is not done |
+| Ready | `next` offers it, unless a live claim is changing the same single file |
+| In progress | A `job/<ID>-...` branch exists and was pushed in the last 6 hours |
+| PR open | Its job PR is not merged yet |
+| Approval | A design system PR that waits for Markus to merge it |
+| Held | Listed in `HOLDS` until its reason is gone |
+| Done | A merged `job/` PR names it in the title, or it is listed in `CLOSED` |
+
+`next` offers the groups in `PRIORITY` first, then the rows that free the most others. Merged `job/` branches stay on GitHub and don't block anything.
+
+When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every graphics and interface row keeps waiting.
 
 ## Row types
 
