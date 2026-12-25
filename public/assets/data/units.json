@@ -195,5 +195,33 @@
       "factionB",
       "factionC"
     ]
+  },
+  "heavy-tank": {
+    "name": "Heavy assault tank",
+    "class": "vehicle",
+    "cost": 1700,
+    "health": 850,
+    "speed": 14,
+    "armour": "heavy",
+    "weapon": "heavy-cannon",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "bomber": {
+    "name": "Bomber",
+    "class": "air",
+    "cost": 2000,
+    "health": 320,
+    "speed": 40,
+    "armour": "aircraft",
+    "weapon": "bomb",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
   }
 }

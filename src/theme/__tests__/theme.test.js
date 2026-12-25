@@ -68,7 +68,7 @@ describe("HUD layout", () => {
     // The fullest build tab must fit without scrolling (DS22: nothing clipped at 1280x720 and 125%).
     const inTab = (list, ...classes) => Object.values(list).filter((u) => classes.includes(u.class)).length;
     const fullestTab = Math.max(
-        inTab(units, "vehicle") + 1, // heavy-tank is in the DS20 roster but not in the data yet
+        inTab(units, "vehicle"),
         Object.keys(buildings).filter((id) => id !== "_note" && !["turret", "aa-site", "wall", "superweapon"].includes(id)).length
     );
 

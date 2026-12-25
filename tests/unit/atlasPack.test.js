@@ -143,13 +143,19 @@ describe("buildAtlases", () => {
         expect(manifest).toEqual({ version: 1, pages: [], frames: [], sprites: {} });
     });
 
-    test("draws draw.js frames from the repo's sample units, the same every time", async () => {
-        const repoArt = path.resolve(__dirname, "../../art");
-        const first = await buildAtlases({ artDir: repoArt, outDir, importModule });
-        const second = await buildAtlases({ artDir: repoArt, outDir, importModule });
+    test("draws draw.js frames from the repo's units, the same every time", async () => {
+        const onlyTank = path.resolve(__dirname, "../../art/units/a-main-tank");
+        const tmpArt = path.join(root, "tmp-real-art");
+        fs.mkdirSync(path.join(tmpArt, "units/a-main-tank"), { recursive: true });
+        fs.copyFileSync(path.join(onlyTank, "sprite.json"), path.join(tmpArt, "units/a-main-tank/sprite.json"));
+        fs.writeFileSync(path.join(tmpArt, "units/a-main-tank/draw.js"), "// delegated via test importModule\n");
+        const realImport = () => importModule(path.join(onlyTank, "draw.js"));
+        const first = await buildAtlases({ artDir: tmpArt, outDir, importModule: realImport });
+        const second = await buildAtlases({ artDir: tmpArt, outDir, importModule: realImport });
         expect(second.manifest).toEqual(first.manifest);
         const tank = first.manifest.sprites["a-main-tank"];
-        expect(tank.animations.move.frames).toHaveLength(8);
+        expect(tank.facings).toBe(16);
+        expect(tank.animations.move.frames).toHaveLength(16);
         for (const facing of tank.animations.move.frames) expect(new Set(facing).size).toBe(4);
     });
 });

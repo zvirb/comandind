@@ -198,12 +198,14 @@
             secureErrorDisplay.initialize();
         }
 
-        // ?debug=ui shows the component gallery instead of the game
-        const openGallery = new URLSearchParams(window.location.search).get('debug') === 'ui';
+        // ?debug=ui shows the component gallery; ?debug=roster shows packed unit models
+        const debugView = new URLSearchParams(window.location.search).get('debug');
 
         try {
-            if (openGallery) {
+            if (debugView === 'ui') {
                 await (await import('/src/dev/gallery/index.js')).openGallery();
+            } else if (debugView === 'roster') {
+                await (await import('/src/dev/rosterViewer.js')).openRosterViewer();
             } else {
                 await import('/src/index.js');
             }
