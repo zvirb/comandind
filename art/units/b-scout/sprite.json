@@ -1,10 +1,34 @@
 {
-  "size": [28, 28],
-  "facings": 8,
+  "size": [
+    56,
+    56
+  ],
+  "anchor": [
+    0.5,
+    0.58
+  ],
+  "facings": 16,
   "team": true,
-  "placeholder": true,
   "animations": {
-    "idle": { "frames": 1 },
-    "move": { "frames": 2, "fps": 8 }
+    "idle": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "move": {
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "fire": {
+      "frames": 3,
+      "fps": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 4,
+      "fps": 10,
+      "loop": false
+    }
   }
 }

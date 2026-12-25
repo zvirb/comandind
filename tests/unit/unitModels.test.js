@@ -99,11 +99,11 @@ describe("unitCatalog (DS13 / Q49 / Q52)", () => {
     });
 });
 
-describe("Faction A registered art (GA-U01..GA-U16)", () => {
-    test("all 16 Faction A unit sprites and cameos exist with 16 facings and no placeholder flag", () => {
+describe("Faction A & B registered art (GA-U01..GA-U16, GB-U01..GB-U16)", () => {
+    test.each(["a", "b"])("all 16 faction '%s' unit sprites and cameos exist with 16 facings and no placeholder flag", (prefix) => {
         for (const role of UNIT_ROLES) {
-            const unitDir = path.join(ROOT, "art/units", `a-${role}`);
-            const cameoDir = path.join(ROOT, "art/cameos", `cameo-a-${role}`);
+            const unitDir = path.join(ROOT, "art/units", `${prefix}-${role}`);
+            const cameoDir = path.join(ROOT, "art/cameos", `cameo-${prefix}-${role}`);
             expect(fs.existsSync(path.join(unitDir, "draw.js"))).toBe(true);
             expect(fs.existsSync(path.join(cameoDir, "draw.js"))).toBe(true);
             const uCfg = JSON.parse(fs.readFileSync(path.join(unitDir, "sprite.json"), "utf8"));
