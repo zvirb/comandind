@@ -1,6 +1,6 @@
 # DS02 Faction identity sheets
 
-**Status: draft for Markus's approval.** Merging the DS02 PR approves this page. Rows that start after DS02 (DS03 colour tokens, DS18 audio language, DS20 unit roles and balance, DS23 logo and title screen art direction) build on it.
+**Status: approved by Markus.** Signed off on 26 December 2026. Rows that start after DS02 (DS03 colour tokens, DS18 audio language, DS20 unit roles and balance, DS23 logo and title screen art direction) build on it.
 
 **Decisions this page follows**
 

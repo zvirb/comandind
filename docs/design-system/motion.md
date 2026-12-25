@@ -1,6 +1,6 @@
 # DS17 Motion and animation timing
 
-**Status: draft for Markus's approval.** Merging the DS17 PR approves this page. Every interface row and building animation uses these times.
+**Status: approved by Markus.** Signed off on 26 December 2026. Every interface row and building animation uses these times.
 
 **Decisions this page follows**
 

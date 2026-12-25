@@ -1,6 +1,6 @@
 # DS08 Buttons and controls
 
-**Status: draft for Markus's approval.** Merging the DS08 PR approves this page. The HUD (`DS09`), build tiles (`DS10`), screens (`DS21`) and all `UI*` rows use these controls.
+**Status: approved by Markus.** Signed off on 26 December 2026. The HUD (`DS09`), build tiles (`DS10`), screens (`DS21`) and all `UI*` rows use these controls.
 
 **Decisions this page follows**
 

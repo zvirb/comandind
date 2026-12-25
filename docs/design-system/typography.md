@@ -1,6 +1,6 @@
 # DS04 Typography
 
-**Status: draft for Markus's approval.** Merging the DS04 PR approves this page. Rows that build on typography tokens (DS05–DS12, DS21, DS22, DS24, DS25) follow it.
+**Status: approved by Markus.** Signed off on 26 December 2026. Rows that build on typography tokens (DS05–DS12, DS21, DS22, DS24, DS25) follow it.
 
 **Decisions this page follows**
 

@@ -1,6 +1,6 @@
 # DS11 Selection and health visuals
 
-**Status: draft for Markus's approval.** Merging the DS11 PR approves this page. World feedback (`DS12`), selection rendering (`U01`), veterancy visuals (`U15`), and learned unit indicators (`ML07`) follow these rules.
+**Status: approved by Markus.** Signed off on 26 December 2026. World feedback (`DS12`), selection rendering (`U01`), veterancy visuals (`U15`), and learned unit indicators (`ML07`) follow these rules.
 
 **Decisions this page follows**
 

@@ -1,6 +1,6 @@
 # DS26 Design system docs site
 
-**Status: draft for Markus's approval.** Merging the DS26 PR approves this page.
+**Status: approved by Markus.** Signed off on 26 December 2026.
 
 These pages are built into the game's own files, at `/design-system/`. Pages about something you can see show it working, taken from the component gallery (`DS25`).
 
@@ -27,7 +27,7 @@ Component gallery --------+
 
 ## 3. Writing a page
 
-- Start with `# DSnn Title` and a status line.
+- Start with `# DSnn Title` and a status line that says draft or approved.
 - To show a live preview, put this on its own line, with a section id from `DS25`:
 
 ```md

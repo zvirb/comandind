@@ -1,6 +1,6 @@
 # DS24 Theme tokens in code
 
-**Status: draft for Markus's approval.** Merging the DS24 PR approves this page. All interface and rendering code takes its colours, sizes and times from here.
+**Status: approved by Markus.** Signed off on 26 December 2026. All interface and rendering code takes its colours, sizes and times from here.
 
 **Decisions this page follows**
 

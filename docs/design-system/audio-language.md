@@ -1,6 +1,6 @@
 # DS18 Audio language
 
-**Status: draft for Markus's approval.** Merging the DS18 PR approves this page. Audio jobs (`AU01`–`AU07`) build directly on these rules.
+**Status: approved by Markus.** Signed off on 26 December 2026. Audio jobs (`AU01`–`AU07`) build directly on these rules.
 
 **Decisions this page follows**
 

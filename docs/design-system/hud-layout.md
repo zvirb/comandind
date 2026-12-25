@@ -1,6 +1,6 @@
 # DS09 HUD layout
 
-**Status: draft for Markus's approval.** Merging the DS09 PR approves this page. Build tiles (`DS10`), screens (`DS21`) and the HUD rows (`UI*`) use these sizes.
+**Status: approved by Markus.** Signed off on 26 December 2026. Build tiles (`DS10`), screens (`DS21`) and the HUD rows (`UI*`) use these sizes.
 
 **Decisions this page follows**
 

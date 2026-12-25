@@ -1,6 +1,6 @@
 # DS07 Cursor style
 
-**Status: draft for Markus's approval.** Merging the DS07 PR approves this page. The cursor row (`GU-CURSORS`), orders and cursors in the game (`UI13`) use this list.
+**Status: approved by Markus.** Signed off on 26 December 2026. The cursor row (`GU-CURSORS`), orders and cursors in the game (`UI13`) use this list.
 
 **Decisions this page follows**
 

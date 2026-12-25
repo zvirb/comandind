@@ -1,6 +1,6 @@
 # DS21 Screen flows and wireframes
 
-**Status: draft for Markus's approval.** Merging the DS21 PR approves this page. The menu, setup, lobby, settings, pause and results rows (`UI*`, `N*`) build these screens.
+**Status: approved by Markus.** Signed off on 26 December 2026. The menu, setup, lobby, settings, pause and results rows (`UI*`, `N*`) build these screens.
 
 **Decisions this page follows**
 

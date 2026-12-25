@@ -1,6 +1,6 @@
 # DS06 Icon style and base icon set
 
-**Status: draft for Markus's approval.** Merging the DS06 PR approves this page. Cursor rules (`DS07`) and the full HUD icon pack (`GU-UI-ICONS`) build directly on it.
+**Status: approved by Markus.** Signed off on 26 December 2026. Cursor rules (`DS07`) and the full HUD icon pack (`GU-UI-ICONS`) build directly on it.
 
 **Decisions this page follows**
 
