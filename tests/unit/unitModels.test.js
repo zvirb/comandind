@@ -99,8 +99,8 @@ describe("unitCatalog (DS13 / Q49 / Q52)", () => {
     });
 });
 
-describe("Faction A & B registered art (GA-U01..GA-U16, GB-U01..GB-U16)", () => {
-    test.each(["a", "b"])("all 16 faction '%s' unit sprites and cameos exist with 16 facings and no placeholder flag", (prefix) => {
+describe("All 3 factions registered art (GA/GB/GC-U01..U16)", () => {
+    test.each(["a", "b", "c"])("all 16 faction '%s' unit sprites and cameos exist with 16 facings and no placeholder flag", (prefix) => {
         for (const role of UNIT_ROLES) {
             const unitDir = path.join(ROOT, "art/units", `${prefix}-${role}`);
             const cameoDir = path.join(ROOT, "art/cameos", `cameo-${prefix}-${role}`);
@@ -113,6 +113,17 @@ describe("Faction A & B registered art (GA-U01..GA-U16, GB-U01..GB-U16)", () => 
             expect(uCfg.placeholder).toBeUndefined();
             expect(cCfg.size).toEqual([144, 108]);
             expect(cCfg.team).toBe(true);
+        }
+    });
+
+    test("art/units contains exactly 48 unit models and zero placeholder sprites", () => {
+        const dirs = fs.readdirSync(path.join(ROOT, "art/units"), { withFileTypes: true })
+            .filter((d) => d.isDirectory())
+            .map((d) => d.name);
+        expect(dirs).toHaveLength(48);
+        for (const name of dirs) {
+            const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "art/units", name, "sprite.json"), "utf8"));
+            expect(cfg.placeholder).toBeUndefined();
         }
     });
 });
