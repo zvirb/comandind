@@ -1,0 +1,316 @@
+/**
+ * `?debug=roster` — interactive unit roster & sprite QA gallery (GA/GB/GC gate).
+ *
+ * Loads the packed atlas manifest (`/assets/atlases/manifest.json`) and shows
+ * every packed unit beside its siblings with:
+ *   - Overview mode: 100% sprite, 50% sprite, and DS10 cameo side-by-side
+ *   - 16-Facing turntable mode: all 16 clockwise facings (Q52)
+ *   - Silhouette mode: solid-black fill at 100% and 50% (DS01 Pillar 1 check)
+ *   - Live DS03 team-colour mask tinting (Players 1-8)
+ */
+
+import { TEAM_COLORS } from "../theme/colors.js";
+
+const FACTION_META = [
+    { prefix: "a", id: "factionA", label: "Ironwork Coalition" },
+    { prefix: "b", id: "factionB", label: "Slipstream Syndicate" },
+    { prefix: "c", id: "factionC", label: "Voltaic Institute" }
+];
+
+const ROLE_ORDER = [
+    "builder", "harvester", "rifle", "rocket", "engineer", "scout", "apc",
+    "light-tank", "main-tank", "artillery", "aa", "special-1", "special-2",
+    "air", "heavy-tank", "bomber"
+];
+
+function drawCompositeFrame(ctx, manifest, pages, sprite, animName, facing, frameIdx, tintHex, { silhouette = false, dx = 0, dy = 0, scale = 1 } = {}) {
+    const anim = sprite.animations[animName] || sprite.animations.idle;
+    const baseList = anim.frames[facing] || anim.frames[0];
+    const fIdx = Math.min(frameIdx, baseList.length - 1);
+    const [bp, bx, by, bw, bh, box, boy] = manifest.frames[baseList[fIdx]];
+    const [sw, sh] = sprite.size;
+
+    const tmp = document.createElement("canvas");
+    tmp.width = sw;
+    tmp.height = sh;
+    const tctx = tmp.getContext("2d");
+    tctx.drawImage(pages[bp], bx, by, bw, bh, box, boy, bw, bh);
+
+    if (anim.team && !silhouette) {
+        const teamList = anim.team[facing] || anim.team[0];
+        const [tp, tx, ty, tw, th, tox, toy] = manifest.frames[teamList[fIdx]];
+        const mask = document.createElement("canvas");
+        mask.width = sw;
+        mask.height = sh;
+        const mctx = mask.getContext("2d");
+        mctx.drawImage(pages[tp], tx, ty, tw, th, tox, toy, tw, th);
+        // Multiply mask luminance by team colour, then composite over base sprite
+        const tinted = document.createElement("canvas");
+        tinted.width = sw;
+        tinted.height = sh;
+        const xctx = tinted.getContext("2d");
+        xctx.drawImage(mask, 0, 0);
+        xctx.globalCompositeOperation = "multiply";
+        xctx.fillStyle = tintHex;
+        xctx.fillRect(0, 0, sw, sh);
+        xctx.globalCompositeOperation = "destination-in";
+        xctx.drawImage(mask, 0, 0);
+        tctx.drawImage(tinted, 0, 0);
+    }
+
+    if (silhouette) {
+        tctx.globalCompositeOperation = "source-in";
+        tctx.fillStyle = "#000000";
+        tctx.fillRect(0, 0, sw, sh);
+    }
+
+    ctx.imageSmoothingEnabled = scale < 1;
+    ctx.drawImage(tmp, dx, dy, Math.round(sw * scale), Math.round(sh * scale));
+}
+
+function loadImage(src) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error(`Failed to load ${src}`));
+        img.src = src;
+    });
+}
+
+function injectStyles() {
+    if (document.getElementById("roster-viewer-css")) return;
+    const style = document.createElement("style");
+    style.id = "roster-viewer-css";
+    style.textContent = `
+      html, body { margin: 0; padding: 0; background: #14181d; color: #f2efe6; font-family: "IBM Plex Sans", system-ui, sans-serif; overflow: auto !important; }
+      #loading-screen, #security-notice, #navigation-controls, #game-container { display: none !important; }
+      .rv-root { padding: 14px 18px 28px; min-height: 100vh; box-sizing: border-box; }
+      .rv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-bottom: 10px; border-bottom: 2px solid #394238; margin-bottom: 12px; }
+      .rv-title { font-family: "Barlow Condensed", sans-serif; font-size: 24px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; margin: 0 8px 0 0; color: #f2efe6; }
+      .rv-group { display: flex; align-items: center; gap: 4px; }
+      .rv-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #b7b8aa; margin-right: 4px; font-family: "IBM Plex Mono", monospace; }
+      .rv-btn { background: #242a26; color: #f2efe6; border: 1px solid #525c50; border-radius: 2px; padding: 4px 8px; font-size: 12px; cursor: pointer; font-family: "IBM Plex Sans", sans-serif; }
+      .rv-btn.active { background: #c59b38; color: #101318; border-color: #f5b447; font-weight: 600; }
+      .rv-swatch { width: 18px; height: 18px; border: 1px solid #f8fafc55; border-radius: 2px; cursor: pointer; padding: 0; }
+      .rv-swatch.active { outline: 2px solid #f8fafc; outline-offset: 1px; }
+      .rv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+      .rv-card { background: #1e2421; border: 1px solid #3b443c; border-radius: 2px; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 4px; }
+      .rv-card.silhouette { background: #8e969e; border-color: #4f575f; }
+      .rv-card-head { display: flex; justify-content: space-between; align-items: baseline; font-family: "IBM Plex Mono", monospace; font-size: 11px; color: #d8d9ce; }
+      .rv-card.silhouette .rv-card-head { color: #101318; font-weight: 600; }
+      .rv-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 76px; }
+      .rv-sprite-box { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; background: rgba(11, 13, 16, 0.28); border-radius: 2px; padding: 4px; min-height: 76px; }
+      .rv-card.silhouette .rv-sprite-box { background: transparent; }
+      .rv-cameo { width: 72px; height: 54px; border: 1px solid #525c50; border-radius: 2px; image-rendering: auto; flex-shrink: 0; }
+      .rv-facings-grid { display: flex; flex-direction: column; gap: 6px; }
+      .rv-facing-row { display: grid; grid-template-columns: 118px repeat(16, minmax(0, 1fr)); align-items: center; background: #1e2421; border: 1px solid #3b443c; border-radius: 2px; padding: 3px 6px; gap: 2px; }
+      .rv-facing-label { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: #e2e3d8; }
+      .rv-compare-grid { display: grid; grid-template-columns: 110px repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .rv-compare-head { font-family: "Barlow Condensed", sans-serif; font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #f5b447; padding: 4px 6px; }
+      .rv-compare-cell { background: #1e2421; border: 1px solid #3b443c; border-radius: 2px; padding: 4px 6px; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 68px; }
+    `;
+    document.head.appendChild(style);
+}
+
+/** Open the `?debug=roster` QA viewer in place of the game scene. */
+export async function openRosterViewer() {
+    injectStyles();
+    const params = new URLSearchParams(window.location.search);
+    const state = {
+        faction: params.get("faction") || "factionA",
+        view: params.get("view") || "overview",
+        anim: params.get("anim") || "idle",
+        team: Math.max(0, Math.min(TEAM_COLORS.length - 1, Number(params.get("team") ?? 0) || 0))
+    };
+
+    const root = document.createElement("div");
+    root.className = "rv-root";
+    document.body.appendChild(root);
+
+    const manifest = await (await fetch("/assets/atlases/manifest.json", { cache: "no-cache" })).json();
+    const pages = await Promise.all(manifest.pages.map((p) => loadImage(`/assets/atlases/${p.image}`)));
+
+    const availablePrefixes = new Set(
+        Object.entries(manifest.sprites)
+            .filter(([, s]) => s.group === "units")
+            .map(([id]) => id.split("-")[0])
+    );
+    if (state.faction !== "all" && !availablePrefixes.has(FACTION_META.find((f) => f.id === state.faction)?.prefix)) {
+        const first = FACTION_META.find((f) => availablePrefixes.has(f.prefix));
+        if (first) state.faction = first.id;
+    }
+
+    const render = () => {
+        const tintHex = TEAM_COLORS[state.team].base;
+        root.innerHTML = "";
+
+        const bar = document.createElement("div");
+        bar.className = "rv-bar";
+        const title = document.createElement("h1");
+        title.className = "rv-title";
+        title.textContent = "Unit Roster QA";
+        bar.appendChild(title);
+
+        const mkGroup = (label, items, activeKey, onPick) => {
+            const g = document.createElement("div");
+            g.className = "rv-group";
+            const l = document.createElement("span");
+            l.className = "rv-label";
+            l.textContent = label;
+            g.appendChild(l);
+            for (const [k, text] of items) {
+                const btn = document.createElement("button");
+                btn.className = `rv-btn${k === activeKey ? " active" : ""}`;
+                btn.textContent = text;
+                btn.onclick = () => onPick(k);
+                g.appendChild(btn);
+            }
+            return g;
+        };
+
+        const factionItems = [
+            ...FACTION_META.filter((f) => availablePrefixes.has(f.prefix)).map((f) => [f.id, f.label]),
+            ...(availablePrefixes.size > 1 ? [["all", "All 3 Factions"]] : [])
+        ];
+        bar.appendChild(mkGroup("Faction", factionItems, state.faction, (k) => { state.faction = k; render(); }));
+        bar.appendChild(mkGroup("View", [["overview", "Overview"], ["facings", "16 Facings"], ["silhouette", "Silhouette"]], state.view, (k) => { state.view = k; render(); }));
+        bar.appendChild(mkGroup("Anim", [["idle", "Idle"], ["move", "Move"], ["fire", "Fire"], ["death", "Death"]], state.anim, (k) => { state.anim = k; render(); }));
+
+        const tg = document.createElement("div");
+        tg.className = "rv-group";
+        const tl = document.createElement("span");
+        tl.className = "rv-label";
+        tl.textContent = "Team";
+        tg.appendChild(tl);
+        TEAM_COLORS.forEach((tc, idx) => {
+            const sw = document.createElement("button");
+            sw.className = `rv-swatch${idx === state.team ? " active" : ""}`;
+            sw.style.background = tc.base;
+            sw.title = tc.name || `Player ${idx + 1}`;
+            sw.onclick = () => { state.team = idx; render(); };
+            tg.appendChild(sw);
+        });
+        bar.appendChild(tg);
+        root.appendChild(bar);
+
+        if (state.faction === "all") {
+            const grid = document.createElement("div");
+            grid.className = "rv-compare-grid";
+            grid.appendChild(document.createElement("div"));
+            for (const f of FACTION_META) {
+                const h = document.createElement("div");
+                h.className = "rv-compare-head";
+                h.textContent = f.label;
+                grid.appendChild(h);
+            }
+            for (const role of ROLE_ORDER) {
+                const rl = document.createElement("div");
+                rl.className = "rv-facing-label";
+                rl.textContent = role;
+                grid.appendChild(rl);
+                for (const f of FACTION_META) {
+                    const cell = document.createElement("div");
+                    cell.className = "rv-compare-cell";
+                    const sprite = manifest.sprites[`${f.prefix}-${role}`];
+                    if (sprite) {
+                        const c = document.createElement("canvas");
+                        c.width = sprite.size[0];
+                        c.height = sprite.size[1];
+                        drawCompositeFrame(c.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: state.view === "silhouette" });
+                        cell.appendChild(c);
+                        const cameo = manifest.sprites[`cameo-${f.prefix}-${role}`];
+                        if (cameo && state.view !== "silhouette") {
+                            const cc = document.createElement("canvas");
+                            cc.width = 72;
+                            cc.height = 54;
+                            cc.className = "rv-cameo";
+                            drawCompositeFrame(cc.getContext("2d"), manifest, pages, cameo, "idle", 0, 0, tintHex, { scale: 0.5 });
+                            cell.appendChild(cc);
+                        }
+                    }
+                    grid.appendChild(cell);
+                }
+            }
+            root.appendChild(grid);
+            return;
+        }
+
+        const meta = FACTION_META.find((f) => f.id === state.faction) || FACTION_META[0];
+        const sprites = ROLE_ORDER
+            .map((role) => [role, `${meta.prefix}-${role}`, manifest.sprites[`${meta.prefix}-${role}`]])
+            .filter(([, , s]) => s && s.group === "units");
+
+        if (state.view === "facings") {
+            const list = document.createElement("div");
+            list.className = "rv-facings-grid";
+            for (const [role, id, sprite] of sprites) {
+                const row = document.createElement("div");
+                row.className = "rv-facing-row";
+                const lbl = document.createElement("div");
+                lbl.className = "rv-facing-label";
+                lbl.textContent = `${id} (${sprite.facings}f)`;
+                row.appendChild(lbl);
+                for (let facing = 0; facing < sprite.facings; facing++) {
+                    const c = document.createElement("canvas");
+                    const scale = Math.min(1, 56 / Math.max(sprite.size[0], sprite.size[1]));
+                    c.width = Math.round(sprite.size[0] * scale);
+                    c.height = Math.round(sprite.size[1] * scale);
+                    drawCompositeFrame(c.getContext("2d"), manifest, pages, sprite, state.anim, facing, 0, tintHex, { scale });
+                    row.appendChild(c);
+                }
+                list.appendChild(row);
+                void role;
+            }
+            root.appendChild(list);
+            return;
+        }
+
+        const isSil = state.view === "silhouette";
+        const grid = document.createElement("div");
+        grid.className = "rv-grid";
+        for (const [role, id, sprite] of sprites) {
+            const card = document.createElement("div");
+            card.className = `rv-card${isSil ? " silhouette" : ""}`;
+            const head = document.createElement("div");
+            head.className = "rv-card-head";
+            head.innerHTML = `<span>${id}</span><span>${sprite.size[0]}×${sprite.size[1]} · ${sprite.facings}f</span>`;
+            card.appendChild(head);
+
+            const row = document.createElement("div");
+            row.className = "rv-row";
+            const box = document.createElement("div");
+            box.className = "rv-sprite-box";
+
+            // 100% scale (facing 2 = front-right 3/4 view for strongest silhouette read)
+            const c100 = document.createElement("canvas");
+            c100.width = sprite.size[0];
+            c100.height = sprite.size[1];
+            drawCompositeFrame(c100.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil });
+            box.appendChild(c100);
+
+            // 50% scale
+            const c50 = document.createElement("canvas");
+            c50.width = Math.round(sprite.size[0] * 0.5);
+            c50.height = Math.round(sprite.size[1] * 0.5);
+            drawCompositeFrame(c50.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil, scale: 0.5 });
+            box.appendChild(c50);
+
+            row.appendChild(box);
+            const cameo = manifest.sprites[`cameo-${id}`];
+            if (cameo && !isSil) {
+                const cc = document.createElement("canvas");
+                cc.width = 72;
+                cc.height = 54;
+                cc.className = "rv-cameo";
+                drawCompositeFrame(cc.getContext("2d"), manifest, pages, cameo, "idle", 0, 0, tintHex, { scale: 0.5 });
+                row.appendChild(cc);
+            }
+            void role;
+            card.appendChild(row);
+            grid.appendChild(card);
+        }
+        root.appendChild(grid);
+    };
+
+    render();
+}
