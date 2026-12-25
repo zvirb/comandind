@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import path from 'path';
+import { docsSite } from './scripts/docs-site/plugin.js';
 import { createServer } from 'net';
 
 // Enhanced function to find available port with better error handling
@@ -260,7 +261,7 @@ export default defineConfig(async ({ command, mode }) => {
   },
   
   // Plugin configuration
-  plugins: [gameDataHotReload()],
+  plugins: [gameDataHotReload(), docsSite(__dirname)],
   
   // CSS configuration
   css: {

@@ -1,0 +1,76 @@
+# DS16 Effects language
+
+**Status: draft for Markus's approval.** Merging the DS16 PR approves this page. The effect rows (`GV01` to `GV05`) and combat rows use these looks, sizes and times.
+
+**Decisions this page follows**
+
+| Question / Row | Decision | What it means for effects |
+|---|---|---|
+| Q01 Setting | 1950s dieselpunk | Real powder, oil smoke and sparks. Electric arcs belong to the Voltaic Institute. |
+| DS01 Clear battlefield | Units stay visible | Effects are short and leave the view clear fast. |
+| DS20 Weapons | 15 weapon types | Each has one look, so players can tell what is shooting. |
+| DS22 Accessibility | Photosensitivity, colour never alone | Flashes are small and short. Families differ in shape. |
+
+<!-- preview: effects -->
+
+## 1. Five families
+
+| Family | Weapons | Projectile | Colour | Told apart without colour by |
+|---|---|---|---|---|
+| **Ballistic** | `rifle`, `machine-gun`, `light-gun` | Three short tracers | Brass yellow | Several thin lines |
+| **Explosive** | `light-cannon`, `main-cannon`, `turret-gun`, `heavy-cannon`, `artillery-shell`, `bomb` | One dark shell with a hot tail | Orange | One solid block |
+| **Rocket** | `rocket`, `air-missile` | Light body on a smoke trail | Orange flame, grey smoke | The trail |
+| **Flak** | `flak`, `aa-missile` | Strings of dark dots, or a trail | Pale grey-white | Puffs in the air |
+| **Arc** | `arc`, `beam` | Joins gun and target at once | Electric blue-white | A line from end to end |
+
+Heavier weapons have longer and wider projectiles and bigger flashes. The exact px values are in `WEAPON_EFFECTS` in `src/theme/art.js`.
+
+Projectiles never take the team colour: what a weapon does matters more than who owns it, and the units already show that.
+
+## 2. Muzzle flash
+
+- Two frames, 80 ms in all, 6 px (rifle) to 28 px (heavy cannon) long.
+- Drawn at the barrel's end for each of the 16 facings.
+- Bombs have none.
+
+## 3. Explosions
+
+| Size | Radius | White flash | Fire gone | View clear | Pieces | Used for |
+|---|---|---|---|---|---|---|
+| **Small** | 12 px | 60 ms | 220 ms | 500 ms | 3 | Tank shells, rockets, infantry |
+| **Medium** | 24 px | 80 ms | 360 ms | 900 ms | 6 | Heavy shells, artillery, a vehicle's end |
+| **Large** | 44 px | 100 ms | 560 ms | 1400 ms | 10 | Bombs, small buildings |
+| **Huge** | 84 px | 140 ms | 900 ms | 2200 ms | 18 | Headquarters, superweapons |
+
+Each runs in the same order: flash, fire in three colours (pale core, orange, dark red edge), pieces thrown out, then grey smoke that rises and thins.
+
+Times are at Medium game speed and follow the speed setting.
+
+## 4. Smoke, fire and debris
+
+| Effect | Look | Limit |
+|---|---|---|
+| **Damage smoke** | Grey puffs that rise and lean right | One source when damaged, two or more when critical (`DS14`) |
+| **Fire** | Three-tone flame, 12 frames a second | Critical buildings and wrecks |
+| **Debris** | Dark pieces, 3 px | Gone when they land |
+| **Wreck** | Burnt hull, no team colour | Fades after 20 s. Never blocks. |
+| **Scorch mark** | Dark patch on the ground | Fades after 60 s, at most 60 on the map |
+
+## 5. Limits
+
+- The white flash covers at most 55% of the explosion's radius.
+- One spot never flashes more than three times a second. An arc changes shape at most three times a second.
+- Smoke is never more than 60% solid, so a unit can be seen behind it.
+- At most 200 effects at once. Past that, sparks go first, then debris, then smoke. Projectiles always show.
+- Nothing is drawn where the player can't see.
+
+## 6. Reduced motion
+
+No screen shake, no thrown pieces, and the white flash is replaced by the first fire frame. Projectiles stay, since they carry meaning.
+
+## 7. Do and don't
+
+- **Do** end every effect on time, so the fight stays readable.
+- **Do** check each effect on grass, sand and snow.
+- **Don't** use crystal cyan or amber glow in weapons. Those colours mean crystals.
+- **Don't** add lens flare or full-screen flashes, even for superweapons.
