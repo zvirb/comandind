@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import path from 'path';
+import { docsSite } from './scripts/docs-site/plugin.js';
 
 export default defineConfig({
   root: '.',
@@ -17,6 +18,8 @@ export default defineConfig({
     drop: ['debugger'],
     minify: true
   },
+  
+  plugins: [docsSite(__dirname)],
   
   resolve: {
     alias: {

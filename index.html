@@ -198,8 +198,15 @@
             secureErrorDisplay.initialize();
         }
 
+        // ?debug=ui shows the component gallery instead of the game
+        const openGallery = new URLSearchParams(window.location.search).get('debug') === 'ui';
+
         try {
-            await import('/src/index.js');
+            if (openGallery) {
+                await (await import('/src/dev/gallery/index.js')).openGallery();
+            } else {
+                await import('/src/index.js');
+            }
             log.debug('✅ Game module loaded successfully');
 
             if (debugMode) {

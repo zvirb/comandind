@@ -591,7 +591,56 @@ NOT_NEEDED = {
 # Choices agents made themselves because no answer above settled them (Markus, 24 Dec 2026). seed.py lists them in
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
-RUN_CHOICES = []
+RUN_CHOICES = [
+    {
+        "date": "2026-12-26", "job": "DS08", "question": "What text colour goes on accent buttons?",
+        "chose": "color-void",
+        "instead_of": ["color-ink-inverse from DS03", "White"],
+        "why": "color-ink-inverse on the Slipstream red is 4.45:1, just under the 4.5:1 that DS22 asks for. color-void passes on all three skins.",
+    },
+    {
+        "date": "2026-12-26", "job": "DS09", "question": "How wide is the sidebar?",
+        "chose": "240 px, or 268 px on windows 1600 px and wider, with three build columns",
+        "instead_of": ["Two wide columns", "One fixed width"],
+        "why": "Eleven vehicles fit without scrolling at 1280 x 720, and the battlefield keeps over 80% of the width.",
+    },
+    {
+        "date": "2026-12-26", "job": "DS10", "question": "How does a build tile show progress?",
+        "chose": "Colour rises from the bottom like a gauge, with the percentage",
+        "instead_of": ["A clock-style sweep", "A thin bar"],
+        "why": "It reads at 69 x 52 px, suits the dial-and-gauge look and is the game's own.",
+    },
+    {
+        "date": "2026-12-26", "job": "DS12", "question": "Are range circles round or flattened like selection rings?",
+        "chose": "Round",
+        "instead_of": ["Flattened to 62%"],
+        "why": "Tiles are square on screen, so only a round circle shows where a weapon really reaches.",
+    },
+    {
+        "date": "2026-12-26", "job": "DS14", "question": "Does a tall building cover the tiles behind it?",
+        "chose": "Only its ground plate marks taken tiles; height goes up into head room",
+        "instead_of": ["Keep every building inside its footprint"],
+        "why": "Outlines stay different between factions, and players still see exactly which tiles are taken.",
+    },
+    {
+        "date": "2026-12-26", "job": "DS15", "question": "How do two ground materials blend?",
+        "chose": "By tile corners: 16 pictures for each pair",
+        "instead_of": ["By whole tiles: 47 pictures for each pair"],
+        "why": "A third of the art for each of the three biomes, with no visible seams.",
+    },
+    {
+        "date": "2026-12-26", "job": "DS24", "question": "How are the DS04 fonts shipped, given they are over its 120 KB aim?",
+        "chose": "Seven full files from the game itself, 140 KB in all",
+        "instead_of": ["Trim them further", "Load them from a font service"],
+        "why": "The IBM Plex licence reserves its name, so a trimmed copy would have to be renamed. A font service would send players' addresses elsewhere.",
+    },
+    {
+        "date": "2026-12-26", "job": "DS26", "question": "How do the docs pages show live previews?",
+        "chose": "The page draws the gallery section itself",
+        "instead_of": ["Embed the gallery in a frame", "Screenshots"],
+        "why": "The nginx settings forbid frames, and that is a security setting. Screenshots go out of date.",
+    },
+]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
 # Groups in the order they are offered, tier by tier. "*" stands for every group not named. Inside a tier, rows that
@@ -608,4 +657,19 @@ PRIORITY = [
 HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
-CLOSED = {}
+# The 13 below were built together in one PR; Markus approved them by merging it.
+CLOSED = {
+    "DS07": "PR \"DS07-DS26: the last 13 design system rows\"",
+    "DS08": "PR \"DS07-DS26: the last 13 design system rows\"",
+    "DS09": "PR \"DS07-DS26: the last 13 design system rows\"",
+    "DS10": "PR \"DS07-DS26: the last 13 design system rows\"",
+    "DS12": "PR \"DS07-DS26: the last 13 design system rows\"",
+    "DS14": "PR \"DS07-DS26: the last 13 design system rows\"",
+    "DS15": "PR \"DS07-DS26: the last 13 design system rows\"",
+    "DS16": "PR \"DS07-DS26: the last 13 design system rows\"",
+    "DS17": "PR \"DS07-DS26: the last 13 design system rows\"",
+    "DS21": "PR \"DS07-DS26: the last 13 design system rows\"",
+    "DS24": "PR \"DS07-DS26: the last 13 design system rows\"",
+    "DS25": "PR \"DS07-DS26: the last 13 design system rows\"",
+    "DS26": "PR \"DS07-DS26: the last 13 design system rows\"",
+}

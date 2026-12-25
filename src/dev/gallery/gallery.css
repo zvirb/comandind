@@ -1,0 +1,69 @@
+/* Layout of the gallery page only. Components are styled in src/ui/kit/kit.css. */
+body.gallery { overflow: auto; background: var(--color-void); font-family: var(--font-ui); }
+.gallery__bar { position: sticky; top: 0; z-index: var(--layer-hud); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-4); background: var(--hud-surface); border-bottom: 2px solid var(--hud-bezel-trim); }
+.gallery__choice { display: flex; gap: var(--space-1); }
+.gallery__columns { display: flex; align-items: flex-start; }
+.gallery__nav { position: sticky; top: 4rem; flex: none; width: 11rem; padding: var(--space-4); }
+.gallery__nav a { display: block; padding: 0.3rem 0; color: var(--hud-ink-secondary); text-decoration: none; }
+.gallery__nav a:hover { color: var(--hud-accent); }
+.gallery__main { flex: 1; min-width: 0; padding: var(--space-4) var(--space-6); background: var(--color-void); }
+.gallery--bare .gallery__main { padding: var(--space-3); }
+.gallery__section { padding: var(--space-4) 0 var(--space-8); scroll-margin-top: 4rem; }
+.gallery--bare .gallery__section { padding: 0; }
+.gallery__section > h2 { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.gallery__body { display: grid; gap: var(--space-4); }
+.gallery__row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
+.gallery__row--mid { align-items: center; }
+.ui-panel > .gallery__row + .gallery__row, .ui-panel > table + .gallery__row { margin-top: var(--space-3); }
+.ui-panel > .motion-row + .motion-row { margin-top: var(--space-2); }
+.gallery__label { min-width: 6.5rem; color: var(--hud-ink-secondary); }
+.gallery figure { margin: 0; }
+.gallery figcaption { margin-top: var(--space-1); max-width: 34rem; color: #b7bcc2; font: 500 0.75rem/1.35 var(--font-ui); }
+.gallery canvas.art { display: block; }
+.gallery__swatch { width: 7.5rem; }
+.gallery__swatch i { display: block; height: 2.25rem; border: 1px solid rgba(255, 255, 255, 0.15); }
+.gallery__swatch code { font: 600 0.6875rem/1.4 var(--font-mono); overflow-wrap: anywhere; }
+.gallery__swatches { display: grid; flex: 1; grid-template-columns: repeat(auto-fill, 7.5rem); gap: var(--space-2); }
+.gallery table { border-collapse: collapse; }
+.gallery th, .gallery td { padding: var(--space-2) var(--space-3); text-align: left; border-bottom: 1px solid var(--hud-border); }
+.gallery th { color: var(--hud-ink-secondary); font-weight: 500; }
+
+/* HUD mock-ups are drawn at real size and scaled to fit the page. */
+.mock { position: relative; overflow: hidden; border: 1px solid var(--hud-border); }
+.mock__screen { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+.mock__screen > .world-art { position: absolute; left: 0; top: 0; }
+.at { position: absolute; }
+.hud-bar { display: flex; align-items: center; gap: var(--space-6); padding: 0 var(--space-3); background: var(--hud-surface); border-bottom: 2px solid var(--hud-bezel-trim); box-shadow: 0 2px 8px rgba(8, 10, 14, 0.45); }
+.hud-bar > div { display: flex; align-items: center; gap: var(--space-2); }
+.hud-bar .font-micro { color: var(--hud-ink-secondary); }
+.hud-side { background: var(--hud-surface); border-left: 2px solid var(--hud-bezel-trim); box-shadow: var(--shadow-hud); }
+.hud-well { background: var(--hud-surface-sunken); border: 1px solid var(--hud-ink-muted); box-shadow: var(--shadow-well); overflow: hidden; }
+.hud-well canvas { display: block; width: 100% !important; height: 100% !important; }
+.hud-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-1); }
+.hud-tools .ui-button { width: 100%; }
+.hud-grid { display: grid; align-content: start; }
+.hud-select { display: flex; gap: var(--space-3); }
+.hud-select dl { display: grid; grid-template-columns: auto auto; gap: 0.125rem var(--space-3); justify-content: start; }
+.hud-select dt { color: var(--hud-ink-secondary); }
+.hud-orders { display: grid; grid-template-columns: repeat(4, 2.5rem); grid-auto-rows: 2.5rem; gap: var(--space-1); margin-left: auto; align-content: center; }
+.hud-orders .ui-button { width: 100%; min-height: 0; position: relative; }
+.hud-orders kbd { position: absolute; right: 2px; bottom: 2px; font: 600 0.6875rem/1 var(--font-mono); color: var(--hud-ink-secondary); }
+.hud-alerts { display: grid; gap: var(--space-1); align-content: start; }
+.hud-banner { display: grid; place-items: center; background: rgba(11, 13, 16, 0.9); border: 2px solid var(--status-power-low); box-shadow: var(--shadow-alert); text-align: center; color: #f8fafc; }
+.screen { position: absolute; inset: 0; display: grid; place-items: center; background: var(--color-scrim); }
+.screen .ui-panel { padding: var(--space-6); }
+.screen__stack { display: grid; gap: var(--space-2); }
+.screen__fields { display: grid; grid-template-columns: 10rem 1fr; align-items: center; gap: var(--space-2) var(--space-4); }
+.screen__actions { display: flex; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-4); }
+.wordmark { text-align: center; color: #f2efe6; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6); }
+.wordmark b { display: block; font: 700 5.5rem/0.9 var(--font-display); letter-spacing: 0.08em; }
+.wordmark span { display: block; margin-top: 0.7rem; padding-top: 0.6rem; border-top: 2px solid #c59b38; font: 600 2.1rem/1 var(--font-display); letter-spacing: 0.14em; }
+.flow { max-width: 68rem; }
+.flow text { fill: var(--hud-ink-primary); font: 600 15px var(--font-display); letter-spacing: 0.05em; text-anchor: middle; }
+.flow text.note { fill: var(--hud-ink-secondary); font: 500 12px var(--font-ui); letter-spacing: 0; }
+.gallery .flow svg { width: 100%; height: auto; }
+.flow rect { fill: var(--hud-surface-elevated); stroke: var(--hud-bezel-trim); stroke-width: 1.5; }
+.flow path { fill: none; stroke: var(--hud-ink-secondary); stroke-width: 1.5; }
+.motion-track { position: relative; width: 22rem; height: 1.5rem; background: var(--hud-surface-sunken); border: 1px solid var(--hud-border); }
+.motion-track i { position: absolute; left: 0; top: 0; width: 1.4rem; height: 100%; background: var(--hud-accent); }
+.motion-track.is-on i { left: calc(100% - 1.4rem); }
