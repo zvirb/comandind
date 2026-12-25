@@ -1,6 +1,6 @@
 # DS22 Accessibility rules
 
-**Status: draft for Markus's approval.** Merging the DS22 PR approves this page. Settings (`UI09`), hotkeys (`UI12`), theme tokens (`DS24`), and QA compatibility checks (`QA04`) enforce these guarantees.
+**Status: approved by Markus.** Signed off on 26 December 2026. Settings (`UI09`), hotkeys (`UI12`), theme tokens (`DS24`), and QA compatibility checks (`QA04`) enforce these guarantees.
 
 **Decisions this page follows**
 

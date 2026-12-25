@@ -1,6 +1,6 @@
 # DS10 Build cameo and production tile
 
-**Status: draft for Markus's approval.** Merging the DS10 PR approves this page. The sidebar row, every unit and building row (`G*`), and building art (`DS14`) use this tile.
+**Status: approved by Markus.** Signed off on 26 December 2026. The sidebar row, every unit and building row (`G*`), and building art (`DS14`) use this tile.
 
 **Decisions this page follows**
 

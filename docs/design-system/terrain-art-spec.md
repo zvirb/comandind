@@ -1,6 +1,6 @@
 # DS15 Terrain art spec
 
-**Status: draft for Markus's approval.** Merging the DS15 PR approves this page. Terrain graphics (`GT*`), the map rows (`M*`) and fog use it.
+**Status: approved by Markus.** Signed off on 26 December 2026. Terrain graphics (`GT*`), the map rows (`M*`) and fog use it.
 
 **Decisions this page follows**
 

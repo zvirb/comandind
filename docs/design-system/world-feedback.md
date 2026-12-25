@@ -1,6 +1,6 @@
 # DS12 World feedback visuals
 
-**Status: draft for Markus's approval.** Merging the DS12 PR approves this page. Orders, building placement and range display use these drawings.
+**Status: approved by Markus.** Signed off on 26 December 2026. Orders, building placement and range display use these drawings.
 
 **Decisions this page follows**
 

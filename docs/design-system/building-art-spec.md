@@ -1,6 +1,6 @@
 # DS14 Building art spec
 
-**Status: draft for Markus's approval.** Merging the DS14 PR approves this page. Every building model row (`GA-B*`, `GB-B*`, `GC-B*`) follows it.
+**Status: approved by Markus.** Signed off on 26 December 2026. Every building model row (`GA-B*`, `GB-B*`, `GC-B*`) follows it.
 
 **Decisions this page follows**
 

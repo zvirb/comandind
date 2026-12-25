@@ -1,6 +1,6 @@
 # DS25 Component gallery
 
-**Status: draft for Markus's approval.** Merging the DS25 PR approves this page. Every interface row adds its component here and takes its screenshots from here.
+**Status: approved by Markus.** Signed off on 26 December 2026. Every interface row adds its component here and takes its screenshots from here.
 
 **Open it:** add `?debug=ui` to the game's address.
 

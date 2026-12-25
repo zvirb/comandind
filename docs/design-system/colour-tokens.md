@@ -1,6 +1,6 @@
 # DS03 Colour tokens
 
-**Status: draft for Markus's approval.** Merging the DS03 PR approves this page. Rows that start after DS03 (DS05 spacing/borders, DS06 icon set, DS11 selection & health visuals, DS13 unit art spec, DS22 accessibility rules) build directly on these tokens.
+**Status: approved by Markus.** Signed off on 26 December 2026. Rows that start after DS03 (DS05 spacing/borders, DS06 icon set, DS11 selection & health visuals, DS13 unit art spec, DS22 accessibility rules) build directly on these tokens.
 
 **Decisions this page follows**
 

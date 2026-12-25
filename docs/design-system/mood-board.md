@@ -1,6 +1,6 @@
 # DS01 Mood board and visual pillars
 
-**Status: draft for Markus's approval.** Merging the DS01 PR approves this page. Rows that start after DS01 (DS02 faction sheets, DS04 typography, DS19 gameplay feel) build on it.
+**Status: approved by Markus.** Signed off on 26 December 2026. Rows that start after DS01 (DS02 faction sheets, DS04 typography, DS19 gameplay feel) build on it.
 
 **Decisions this page follows**
 

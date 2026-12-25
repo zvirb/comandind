@@ -1,6 +1,6 @@
 # DS05 Spacing, borders, radius and elevation tokens
 
-**Status: draft for Markus's approval.** Merging the DS05 PR approves this page. Control specs (`DS08`), HUD layout (`DS09`), build cameos (`DS10`), and code tokens (`DS24`) build on it.
+**Status: approved by Markus.** Signed off on 26 December 2026. Control specs (`DS08`), HUD layout (`DS09`), build cameos (`DS10`), and code tokens (`DS24`) build on it.
 
 **Decisions this page follows**
 

@@ -1,6 +1,6 @@
 # DS16 Effects language
 
-**Status: draft for Markus's approval.** Merging the DS16 PR approves this page. The effect rows (`GV01` to `GV05`) and combat rows use these looks, sizes and times.
+**Status: approved by Markus.** Signed off on 26 December 2026. The effect rows (`GV01` to `GV05`) and combat rows use these looks, sizes and times.
 
 **Decisions this page follows**
 

@@ -1,6 +1,6 @@
 # DS23 Logo and title screen art direction
 
-**Status: draft for Markus's approval.** Merging the DS23 PR approves this page. `GU-LOGO` and `UI06` (Main menu) follow this direction.
+**Status: approved by Markus.** Signed off on 26 December 2026. `GU-LOGO` and `UI06` (Main menu) follow this direction.
 
 **Decisions this page follows**
 

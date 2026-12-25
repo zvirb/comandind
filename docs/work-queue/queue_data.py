@@ -657,19 +657,20 @@ PRIORITY = [
 HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
-# The 13 below were built together in one PR; Markus approved them by merging it.
 CLOSED = {
-    "DS07": "PR \"DS07-DS26: the last 13 design system rows\"",
-    "DS08": "PR \"DS07-DS26: the last 13 design system rows\"",
-    "DS09": "PR \"DS07-DS26: the last 13 design system rows\"",
-    "DS10": "PR \"DS07-DS26: the last 13 design system rows\"",
-    "DS12": "PR \"DS07-DS26: the last 13 design system rows\"",
-    "DS14": "PR \"DS07-DS26: the last 13 design system rows\"",
-    "DS15": "PR \"DS07-DS26: the last 13 design system rows\"",
-    "DS16": "PR \"DS07-DS26: the last 13 design system rows\"",
-    "DS17": "PR \"DS07-DS26: the last 13 design system rows\"",
-    "DS21": "PR \"DS07-DS26: the last 13 design system rows\"",
-    "DS24": "PR \"DS07-DS26: the last 13 design system rows\"",
-    "DS25": "PR \"DS07-DS26: the last 13 design system rows\"",
-    "DS26": "PR \"DS07-DS26: the last 13 design system rows\"",
+    "DS-OK": "Markus signed off on 26 Dec 2026, on a decision card in the project thread \"Do all design system rows\"",
+    # The 13 below were built together in PR #53, merged on Markus's word.
+    "DS07": "PR #53",
+    "DS08": "PR #53",
+    "DS09": "PR #53",
+    "DS10": "PR #53",
+    "DS12": "PR #53",
+    "DS14": "PR #53",
+    "DS15": "PR #53",
+    "DS16": "PR #53",
+    "DS17": "PR #53",
+    "DS21": "PR #53",
+    "DS24": "PR #53",
+    "DS25": "PR #53",
+    "DS26": "PR #53",
 }

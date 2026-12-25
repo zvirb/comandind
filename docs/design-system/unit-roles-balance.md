@@ -1,6 +1,6 @@
 # DS20 Unit roles and balance framework
 
-**Status: draft for Markus's approval.** Merging the DS20 PR approves this page. All stats rows (`SA-*`, `SB-*`, `SC-*`), combat data (`C01`, `C02`) and balance tests (`QA03`) sit inside these targets.
+**Status: approved by Markus.** Signed off on 26 December 2026. All stats rows (`SA-*`, `SB-*`, `SC-*`), combat data (`C01`, `C02`) and balance tests (`QA03`) sit inside these targets.
 
 **Decisions this page follows**
 

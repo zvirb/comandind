@@ -1,6 +1,6 @@
 # DS19 Gameplay feel targets
 
-**Status: draft for Markus's approval.** Merging the DS19 PR approves this page. Engine, map, unit behaviour and performance jobs (E01, E08, M08, U01–U05, P01) test against these numbers.
+**Status: approved by Markus.** Signed off on 26 December 2026. Engine, map, unit behaviour and performance jobs (E01, E08, M08, U01–U05, P01) test against these numbers.
 
 **Decisions this page follows**
 

@@ -1,6 +1,6 @@
 # DS13 Unit art spec
 
-**Status: draft for Markus's approval.** Merging the DS13 PR approves this page. Building art spec (`DS14`), terrain art spec (`DS15`), effects language (`DS16`), and **all 48 unit models (`GA-U01`–`GC-U16`)** follow this specification verbatim.
+**Status: approved by Markus.** Signed off on 26 December 2026. Building art spec (`DS14`), terrain art spec (`DS15`), effects language (`DS16`), and **all 48 unit models (`GA-U01`–`GC-U16`)** follow this specification verbatim.
 
 **Decisions this page follows**
 
