@@ -21,6 +21,7 @@ flowchart LR
 ```
 
 ### Key recurring locations
+- **Marsa Zarqa (Cyrenaica coast):** Fictional fishing port a few miles from the first crater, and the story's view of the war from ordinary homes. Its name meant "blue harbour" long before the crystal fell.
 - **Cyrenaica Basin (North Africa):** First surveyed 1947 bolide crater; site of the initial UNCC quarantine wall and NALF counter-raids.
 - **Suez–Levant Corridor:** Contested refinery and shipping chokepoint linking Mediterranean impact fields to South Asian bolide zones.
 - **Geneva–Valais Alpine Ring:** Hydroelectric valley and Basel chemical-energetics corridor converted by GEC into a continental Cherenkovite synthesis and catalytic-resonance tower complex.
@@ -31,13 +32,15 @@ flowchart LR
 
 *Focus: How a single astronomical event replaces the nuclear Cold War with a three-way mineral crisis.*
 
-### Panel 1.1 — *Blue Streaks Over Benghazi*
-- **Date & Location:** 14 October 1947, 03:18 UTC — Mediterranean & Cyrenaica Plateau
-- **Framing Type:** Archival Newsreel (high-grain black-and-white transitioning to a single cold cyan flare)
-- **Visual Composition & Lighting:** Camera locked on a coastal weather-station rooftop overlooking dark sea. Four brilliant blue-white bolides streak low across the horizon, splitting into glittering shards. The final flash washes silhouettes of radar masts and limestone walls in stark cyan light, followed by a rising mineral dust column faintly luminous from within.
-- **Audio / SFX:** Shortwave static crackle; wind over steel guy-wires; a delayed low-pressure boom rattling glass panes; soft Geiger-like clicking accelerating unexpectedly.
+### Panel 1.1 — *Blue Streaks Over Marsa Zarqa*
+- **Date & Location:** 14 October 1947, 03:18 UTC, the last dark hour before dawn — rooftops of Marsa Zarqa, a small fishing port on the Cyrenaica coast near Benghazi
+- **Framing Type:** Civilian Eyewitness, cutting to Archival Newsreel (high-grain black-and-white, with the bolides alone in cold cyan)
+- **Visual Composition & Lighting:** Rooftop height, looking inland across flat roofs, one minaret and the harbour, with a few windows lit by oil lamps. Fishermen are already loading their boats. Blue-white bolides streak low over the town. A man points, a mother pulls her child close, and every face and wall turns cyan at once. The largest falls behind the limestone ridge. The lamps look yellow and small against the glow that stays on the horizon.
+- **Audio / SFX:** Gulls, a hand-cranked radio, rope on wood; then every dog in town barking; silence; a delayed low boom that rattles shutters along the whole street.
 - **VO / Dialogue:**
-  > **NEWSREEL ANNOUNCER (1947):** *"Meteorological stations from Sicily to Karachi recorded the daylight fall at three-eighteen Greenwich. No craters held iron. No craters held nickel. What cooled inside the limestone burned blue long after sunrise — and every compass within twenty miles spun blind."*
+  > **CHILD (on the roof):** *"It's morning."*
+  > **FISHERMAN:** *"No. Look at the compass."*
+  > **NEWSREEL ANNOUNCER (1947):** *"Stations from Sicily to Karachi recorded the fall at three-eighteen Greenwich. No craters held iron. No craters held nickel. What cooled inside the limestone burned blue long after sunrise — and every compass within twenty miles spun blind."*
 
 ### Panel 1.2 — *Classification: Cherenkovite*
 - **Date & Location:** 19 November 1947 — University Chemistry & Physics Annex, Basel–Geneva
