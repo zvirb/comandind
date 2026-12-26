@@ -23,7 +23,7 @@ PHILOSOPHY = {
         "how": "Hit, take the cargo, be gone. Every machine is cheap, light or stolen, and what the enemy sees may be made of canvas.",
         "without": "No heavy tank, no heavy bomber, no concrete walls, no radar. A fair fight in the open is a lost one.",
         "real": "Egypt after its 1955 arms deal (T-34, self-propelled guns, MiG-15, Il-28), the Algerian and Indochina wars, jeeps with recoilless rifles, the dummy tanks of the Second World War.",
-        "look": "Long, low and light. Bare aluminium and dark slate, canvas, camouflage nets, chrome strips on what its own workshops build, mismatched parts on what it captured.",
+        "look": "Two kinds of machine side by side (Markus, 27 December 2026). Tanks and guns are war surplus: olive, patched hulls, spare tracks, crates. Cars and raiders come from its own workshops: long, low, dark slate with chrome strips and fins. Canvas and camouflage nets over both.",
     },
     "C": {
         "belief": "Only those who understand the crystal may touch it. The armies are children playing with a reactor.",
@@ -122,6 +122,10 @@ UNITS_1950 = {
           "Lifts a squad of soldiers over walls and water.",
           "Bent banana-shaped body with a rotor at each end, round windows and a sliding door.",
           "Piasecki H-21, 1952"),
+        U("wall-commander", "Wall Commander", "infantry", 4, "rifle", None,
+          "The UN's hero, one at a time: soldiers and crews nearby stay calm and hold their ground.",
+          "Officer in a long greatcoat and pale blue helmet, with field glasses, a map case and a radio man's handset on a curly cord.",
+          "Field commander of story panel 2.1; Markus's choice of 27 December"),
     ],
     "B": [
         U("builder", "Camouflaged Workshop Truck", "vehicle", 1, "builder", "builder",
@@ -208,6 +212,10 @@ UNITS_1950 = {
           "Flies in the vehicles bought abroad. In need, the crew rolls bombs out of the side door.",
           "Twin-engine cargo plane with a rounded nose, tail wheel and open side door, patched and repainted.",
           "Dakota"),
+        U("raid-leader", "Raid Leader", "infantry", 4, "rifle", None,
+          "The Front's hero, one at a time: cars and raiders nearby drive and reload faster.",
+          "Leather flying jacket, goggles pushed up on a headscarf, a throat microphone and a short submachine gun.",
+          "Raid leader of story panel 2.2; Markus's choice of 27 December"),
     ],
     "C": [
         U("builder", "Laboratory Crawler", "vehicle", 1, "builder", "builder",
@@ -643,6 +651,7 @@ ANSWERS_1950 = [
     ("Taking buildings", "Field Engineer", "Salvage Mechanic", "Field Physicist"),
     ("Moving soldiers", "Tracked Troop Carrier, Tandem-Rotor Helicopter", "Troop Truck, Tunnel Entrance", "Alpine Carrier"),
     ("Repairs in the field", "Recovery Tank, Field Engineer", "Salvage Mechanic", "Field Physicist"),
+    ("Its hero", "Wall Commander", "Raid Leader", "Arc Sniper"),
     ("Its own trick", "Wall Layer: the cordon moves with the army", "Decoys, smoke, mines and mirror plates", "Relay Carrier: power goes where the army goes"),
 ]
 NAMES = {"A": "UN Containment Command (UNCC)", "B": "Non-Aligned Liberation Front (NALF)", "C": "Geneva Energetics Commission (GEC)"}

@@ -25,7 +25,8 @@ export const ROSTER_1950 = {
             "ground-attack-plane": { "name": "Ground Attack Plane", "like": "air", "covers": "air" },
             "jet-fighter": { "name": "Straight-Wing Jet Fighter", "like": "air", "covers": null },
             "heavy-bomber": { "name": "Four-Engine Bomber", "like": "bomber", "covers": "bomber" },
-            "transport-helicopter": { "name": "Tandem-Rotor Helicopter", "like": "air", "covers": null }
+            "transport-helicopter": { "name": "Tandem-Rotor Helicopter", "like": "air", "covers": null },
+            "wall-commander": { "name": "Wall Commander", "like": "rifle", "covers": null }
         },
         "buildings": {
             "command-post": { "name": "Sector Command Post", "width": 5, "height": 5, "headroomTiles": 3.0, "facings": 1, "covers": "hq" },
@@ -75,7 +76,8 @@ export const ROSTER_1950 = {
             "decoy-truck": { "name": "Decoy Truck", "like": "scout", "covers": null },
             "swept-wing-jet": { "name": "Swept-Wing Jet", "like": "air", "covers": "air" },
             "armed-trainer": { "name": "Armed Trainer", "like": "air", "covers": null },
-            "cargo-plane": { "name": "Propeller Cargo Plane", "like": "bomber", "covers": "bomber" }
+            "cargo-plane": { "name": "Propeller Cargo Plane", "like": "bomber", "covers": "bomber" },
+            "raid-leader": { "name": "Raid Leader", "like": "rifle", "covers": null }
         },
         "buildings": {
             "command-trailer": { "name": "Mobile Command Trailers", "width": 5, "height": 5, "headroomTiles": 1.8, "facings": 1, "covers": "hq" },

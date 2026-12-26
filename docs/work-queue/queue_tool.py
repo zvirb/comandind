@@ -109,6 +109,7 @@ class Queue:
         self.closed = getattr(data, "CLOSED", {})
         self.holds = getattr(data, "HOLDS", {})
         self.priority = getattr(data, "PRIORITY", [])
+        self.draw_tier = getattr(data, "DRAW_TIER", {})
         self.only = ()  # groups to offer; empty means all
         self.done_at, self.open_pr, self.handed_back = {}, {}, collections.defaultdict(list)
         for p in prs:
@@ -184,7 +185,7 @@ class Queue:
         g = self.rows[i]["group"]
         tiers = {name: n for n, groups in enumerate(self.priority) for name in groups}
         tier = tiers.get(g, tiers.get("*", len(self.priority)))
-        return (len(self.handed_back[i]) >= 2, tier, -self.frees(i), self.rows[i]["order"])
+        return (len(self.handed_back[i]) >= 2, tier, -self.frees(i), self.draw_tier.get(i, 0), self.rows[i]["order"])
 
     def ready(self):
         return sorted((i for i, s in self.state.items() if s == "Ready" and (not self.only or self.rows[i]["group"] in self.only)),

@@ -202,6 +202,13 @@ class LiveQueue(unittest.TestCase):
                 self.assertEqual((pathlib.Path(d) / f).read_text(encoding="utf-8"), (HERE / f).read_text(encoding="utf-8"),
                                  f"{f} is out of date: run python3 docs/work-queue/seed.py")
 
+    def test_1950s_drawings_are_offered_by_tier_for_all_sides(self):
+        tiers = qt.queue_data.DRAW_TIER
+        self.assertLessEqual(set(tiers), set(qt.load_rows()))
+        self.assertEqual({i[1] for i in tiers if tiers[i] == 1}, set("ABC"))
+        rs = rows(row("GA-V20"), row("GC-V01"), row("GA-V01"))
+        self.assertEqual(queue(rs, DRAW_TIER={"GA-V20": 4, "GC-V01": 1, "GA-V01": 1}).ready(), ["GC-V01", "GA-V01", "GA-V20"])
+
     def test_roster_files_match_the_roster(self):
         import roster_1950
         for path, text in roster_1950.generated_files().items():

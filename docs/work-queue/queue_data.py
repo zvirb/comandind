@@ -437,7 +437,7 @@ U("U13", "Aircraft and air support", "L", ["U03"], "Aircraft of the 1950s fly ov
 U("U14", "Hidden units and detection", "M", ["FW01"], "Hidden units and buildings: the NALF Mirage Raider (shimmers when it fires or is hit), Saboteur, Dug-in Gun, Tunnel Entrance and minefields, and the Stealth Tank in 2050. They show when they fire, when an enemy soldier stands next to them, or inside a detector's radius. Detectors: UNCC Searchlight Tower and Field Engineer (mines), GEC Survey Car and Field Physicist, NALF Radio Listening Post.", "Tests.")
 U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
 U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
-U("U17", "Saboteur, vehicle theft and the Arc Sniper", "M", ["U03", "C03"], "The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it. The GEC Arc Sniper (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC has no hero.", "Tests per ability.")
+U("U17", "Saboteur, vehicle theft and the three heroes", "M", ["U03", "C03"], "The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it. The GEC Arc Sniper (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.", "Tests per ability.")
 U("U18", "Wild Visceroids: spawning, merging and roaming near Cherenkovite", "S", ["EC09"], "Unprotected infantry killed in Cherenkovite or by Chem Troopers can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Cherenkovite and attack every faction; nobody can tame or command them (Q66).", "Tests.")
 
 # Unit emotions. Markus, 26 Dec 2026, picked "Full emotions": "Units feel fear, anger, pride and loyalty, and act on them. Richer,
@@ -1862,7 +1862,7 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "F19", "question": "What do the three sides have in the 1950s?",
-        "chose": "A list of its own per side, from its philosophy and from real equipment of 1947 to 1956: 20 units for the UNCC, 21 for the NALF, 19 for the GEC, and about 20 buildings each. Each side lacks things on purpose: the UNCC has nothing hidden or fast, the NALF no heavy tank, heavy bomber, concrete wall or radar, the GEC no ordinary tanks or jets",
+        "chose": "A list of its own per side, from its philosophy and from real equipment of 1947 to 1956: 21 units for the UNCC, 22 for the NALF, 19 for the GEC, and 20 to 23 buildings each. Each side lacks things on purpose: the UNCC has nothing hidden or fast, the NALF no heavy tank, heavy bomber, concrete wall or radar, the GEC no ordinary tanks or jets",
         "instead_of": ["A 1950s counterpart for each of the 16 roles", "One shared list with different looks"],
         "why": "Markus, 27 Dec 2026: don't make them match the existing ones; time, faction, philosophy and realism matter more. Counts, sizes and tiers are easy to change in roster_1950.py.",
     },
@@ -1871,6 +1871,36 @@ RUN_CHOICES = [
         "chose": "Keep both. The railway gun is a tier 4 building that shells half the map, and the story's ending stays (Markus picked this on a card)",
         "instead_of": ["Rewrite the ending with the atom bomb", "Guns instead of the atom bomb"],
         "why": "Giant railway guns are real for the time, and the final story panels need them.",
+    },
+    {
+        "date": "2026-12-27", "job": "F19", "question": "May a side lack whole kinds of units the others have?",
+        "chose": "Yes, big gaps on purpose (Markus picked this on a card)",
+        "instead_of": ["Small gaps only", "Gaps you can fill by capturing"],
+        "why": "It follows each side's philosophy, and every side still has an answer to tanks, aircraft, soldiers and buildings.",
+    },
+    {
+        "date": "2026-12-27", "job": "GC-V11", "question": "How far may Geneva's inventions go beyond the real 1950s?",
+        "chose": "Real laboratory machines made mobile, each with a real device of the time behind it (Markus picked this on a card)",
+        "instead_of": ["Only the story's weapons", "Go wilder"],
+        "why": "It keeps Geneva strange but believable.",
+    },
+    {
+        "date": "2026-12-27", "job": "GB-V12", "question": "How do the Front's machines look?",
+        "chose": "Both, by machine: tanks and guns are patched war surplus, cars and raiders are its own low, slate and chrome builds (Markus picked this on a card)",
+        "instead_of": ["War surplus only", "Its own streamlined builds only"],
+        "why": "It fits the story's wedge raiders and how such armies got their tanks.",
+    },
+    {
+        "date": "2026-12-27", "job": "U17", "question": "Do the UN and the Front get a hero too?",
+        "chose": "Yes, one human hero per side: Wall Commander, Raid Leader and Arc Sniper (Markus picked this on a card)",
+        "instead_of": ["Only Geneva has one", "No heroes in the 1950s"],
+        "why": "Both speak in the story, and they fit the feelings of units.",
+    },
+    {
+        "date": "2026-12-27", "job": "GA-V01", "question": "Which 1950s drawings come first?",
+        "chose": "Tier 1 for all three sides, then tiers 2, 3 and 4 (Markus picked this on a card)",
+        "instead_of": ["One side at a time", "The signature machines first"],
+        "why": "Tier 1 is what you see in every match, whichever side you play.",
     },
     {
         "date": "2026-12-27", "job": "SB-V01", "question": "Does the Front still get chemical and flame soldiers?",
@@ -1907,12 +1937,18 @@ PRIORITY = [
     ["Foundation", "Multiplayer", "Unit learning (ML)", "Ollama advisor", "2050 expansion", "Release"],
 ]
 
+# 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
+SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
+               "offshore-oil-rig": 3, "tanker-barge": 3, "frigate": 3, "cruiser": 4, "substation": 2, "pylon": 2}
+DRAW_TIER = {f"G{f}-{kind}{i:02d}": entry["tier"] for kind, lists in (("V", UNITS_1950), ("W", BUILDINGS_1950)) for f in "ABC"
+             for i, entry in enumerate(lists[f], 1) if entry}
+DRAW_TIER.update({f"G{f}-{kind}{i:02d}": SHARED_TIER[entry[0]] for kind, lists in (("U", FACTION_UNITS), ("B", FACTION_BUILDINGS)) for f in "ABC"
+                  for i, entry in enumerate(lists[f], 1) if entry and entry[0] in SHARED_TIER})
+
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
-HOLDS = {i: {"reason": "Markus is going through the 1950s lists question by question (27 Dec 2026), and his answers may change them. Draw no unit or "
-                       "building and fill in no stats for them until then. Nothing already drawn is removed.", "until": None}
-         for i in GFX_IDS + STAT_IDS if i[1] in "ABCN" and i[2:4] in ("-U", "-V", "-B", "-W")}
+HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {

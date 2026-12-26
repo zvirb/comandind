@@ -35,6 +35,7 @@ Three things are the story's own invention: crystal weapons, the arcs of the Gen
 | Taking buildings | Field Engineer | Salvage Mechanic | Field Physicist |
 | Moving soldiers | Tracked Troop Carrier, Tandem-Rotor Helicopter | Troop Truck, Tunnel Entrance | Alpine Carrier |
 | Repairs in the field | Recovery Tank, Field Engineer | Salvage Mechanic | Field Physicist |
+| Its hero | Wall Commander | Raid Leader | Arc Sniper |
 | Its own trick | Wall Layer: the cordon moves with the army | Decoys, smoke, mines and mirror plates | Relay Carrier: power goes where the army goes |
 
 ## UN Containment Command (UNCC)
@@ -69,6 +70,7 @@ Three things are the story's own invention: crystal weapons, the arcs of the Gen
 | V18 | **Straight-Wing Jet Fighter** | 3 | Keeps enemy aircraft away. | Two round jet engines set in straight wings, a high tail and a short nose with four guns. | Gloster Meteor |
 | V19 | **Four-Engine Bomber** | 4 | Flies high and lays a carpet of bombs. Needs fighters beside it. | Long bare-metal body, four propellers, a glass nose and gun blisters. | B-29 and Lincoln |
 | V20 | **Tandem-Rotor Helicopter** | 3 | Lifts a squad of soldiers over walls and water. | Bent banana-shaped body with a rotor at each end, round windows and a sliding door. | Piasecki H-21, 1952 |
+| V21 | **Wall Commander** | 4 | The UN's hero, one at a time: soldiers and crews nearby stay calm and hold their ground. | Officer in a long greatcoat and pale blue helmet, with field glasses, a map case and a radio man's handset on a curly cord. | Field commander of story panel 2.1; Markus's choice of 27 December |
 
 ## Non-Aligned Liberation Front (NALF)
 
@@ -78,7 +80,7 @@ Three things are the story's own invention: crystal weapons, the arcs of the Gen
 - **How it fights:** Hit, take the cargo, be gone. Every machine is cheap, light or stolen, and what the enemy sees may be made of canvas.
 - **What it goes without:** No heavy tank, no heavy bomber, no concrete walls, no radar. A fair fight in the open is a lost one.
 - **Real models:** Egypt after its 1955 arms deal (T-34, self-propelled guns, MiG-15, Il-28), the Algerian and Indochina wars, jeeps with recoilless rifles, the dummy tanks of the Second World War.
-- **Look:** Long, low and light. Bare aluminium and dark slate, canvas, camouflage nets, chrome strips on what its own workshops build, mismatched parts on what it captured.
+- **Look:** Two kinds of machine side by side (Markus, 27 December 2026). Tanks and guns are war surplus: olive, patched hulls, spare tracks, crates. Cars and raiders come from its own workshops: long, low, dark slate with chrome strips and fins. Canvas and camouflage nets over both.
 
 | Row | Unit | Tier | What it does | Look | Real model |
 |---|---|---|---|---|---|
@@ -103,6 +105,7 @@ Three things are the story's own invention: crystal weapons, the arcs of the Gen
 | V19 | **Swept-Wing Jet** | 3 | The best fighter in the sky, but there are never many. | Round open nose, bubble canopy, short barrel body, swept wings and a tall tail fin. | MiG-15, delivered to Egypt from 1955 |
 | V20 | **Armed Trainer** | 2 | A cheap school plane with rockets. Flies from any dirt strip. | Two-seat propeller plane with a long glass canopy, fixed gun pods and four rockets under straight wings. | T-6 trainers in the Algerian war |
 | V21 | **Propeller Cargo Plane** | 3 | Flies in the vehicles bought abroad. In need, the crew rolls bombs out of the side door. | Twin-engine cargo plane with a rounded nose, tail wheel and open side door, patched and repainted. | Dakota |
+| V22 | **Raid Leader** | 4 | The Front's hero, one at a time: cars and raiders nearby drive and reload faster. | Leather flying jacket, goggles pushed up on a headscarf, a throat microphone and a short submachine gun. | Raid leader of story panel 2.2; Markus's choice of 27 December |
 
 ## Geneva Energetics Commission (GEC)
 
