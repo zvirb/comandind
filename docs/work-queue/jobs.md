@@ -777,14 +777,14 @@ _Queue position 68 · size S · area package.json_
 
 ## F16 | Clean out leftover demo, tooling and research folders
 
-**Goal:** The public tree holds only the game, its tests, the queue and current docs. Several of these folders still carry C&C names and unit stats, which break the originality rule. Raised in PRs #16 and #23.
+**Goal:** The public tree holds only the game, its tests, the queue and current docs. Remove unused demo/research/tooling leftovers for repo tidiness. Raised in PRs #16 and #23.
 
 **Do:**
 1. Delete `concept-visualization/`, `mcp_servers/` (incl. its committed .pid and test results), `tools/openra-portable.tar.bz2`, `docs/research/`, `docs/synthesis/`, `docs/technical-analysis/`, `docs/webstrike-*.md`, `deployment/` and `Dockerfile*` / `docker-compose*.yml`.
 2. Before deleting, check nothing in `src`, `tests`, CI or package.json uses them; keep and name anything that is still used.
 3. Remove links to the deleted files from README and docs.
 
-**Gate:** `grep -riE "gdi|\bnod\b|tiberi|mammoth|obelisk|orca|westwood|openra" . --exclude-dir=node_modules --exclude-dir=.git` finds nothing outside docs/work-queue; npm ci, build and jest pass; PR lists deleted paths. No history rewrite.
+**Gate:** Unused leftover folders listed above are gone; npm ci, build and jest pass; PR lists deleted paths. No history rewrite.
 
 **Starts after:** F04
 
@@ -2251,7 +2251,7 @@ _Queue position 176 · size M · area src/ai_
 
 ## GT01 | Terrain tiles: temperate biome
 
-**Goal:** Every base tile and transition per DS15. Graphics only, original, following the design system.
+**Goal:** Every base tile and transition per DS15. Graphics only, following the design system.
 
 **Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2266,7 +2266,7 @@ _Queue position 177 · size M · area art/shared_
 
 ## GT02 | Terrain tiles: desert biome
 
-**Goal:** Second biome per Q21. Graphics only, original, following the design system.
+**Goal:** Second biome per Q21. Graphics only, following the design system.
 
 **Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2281,7 +2281,7 @@ _Queue position 180 · size M · area art/shared_
 
 ## GT03 | Terrain tiles: winter biome
 
-**Goal:** Third biome if chosen in Q21. Graphics only, original, following the design system.
+**Goal:** Third biome if chosen in Q21. Graphics only, following the design system.
 
 **Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2296,7 +2296,7 @@ _Queue position 181 · size M · area art/shared_
 
 ## GT04 | Props: trees, rocks, ruins, civilian structures
 
-**Goal:** Blocking and cosmetic props per biome. Graphics only, original, following the design system.
+**Goal:** Blocking and cosmetic props per biome. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2306,7 +2306,7 @@ _Queue position 182 · size M · area art/shared_
 
 ## GT05 | Resource field and resource node art
 
-**Goal:** Growth stages and depletion per Q07/Q08. Graphics only, original, following the design system.
+**Goal:** Growth stages and depletion per Q07/Q08. Graphics only, following the design system.
 
 **Decisions this job follows:** Q07, Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2322,7 +2322,7 @@ _Queue position 184 · size M · area art/shared_
 
 ## GT06 | Neutral tech buildings
 
-**Goal:** Capturable neutral buildings. Graphics only, original, following the design system.
+**Goal:** Capturable neutral buildings. Graphics only, following the design system.
 
 **Decisions this job follows:** Q48 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2337,7 +2337,7 @@ _Queue position 185 · size M · area art/shared_
 
 ## GV01 | Effects: muzzle flashes
 
-**Goal:** Per weapon class, per facing where needed. Graphics only, original, following the design system.
+**Goal:** Per weapon class, per facing where needed. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2347,7 +2347,7 @@ _Queue position 186 · size M · area art/shared_
 
 ## GV02 | Effects: projectiles and trails
 
-**Goal:** Bullets, shells, rockets, missiles, energy if Q01 needs it. Graphics only, original, following the design system.
+**Goal:** Bullets, shells, rockets, missiles, energy if Q01 needs it. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2357,7 +2357,7 @@ _Queue position 187 · size M · area art/shared_
 
 ## GV03 | Effects: explosions small/medium/large
 
-**Goal:** Ground and air variants. Graphics only, original, following the design system.
+**Goal:** Ground and air variants. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2367,7 +2367,7 @@ _Queue position 188 · size M · area art/shared_
 
 ## GV04 | Effects: smoke, fire and building damage
 
-**Goal:** Loops for damaged buildings. Graphics only, original, following the design system.
+**Goal:** Loops for damaged buildings. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2377,7 +2377,7 @@ _Queue position 189 · size M · area art/shared_
 
 ## GV05 | Effects: wrecks and debris
 
-**Goal:** Vehicle wrecks, infantry deaths, rubble. Graphics only, original, following the design system.
+**Goal:** Vehicle wrecks, infantry deaths, rubble. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2387,7 +2387,7 @@ _Queue position 198 · size M · area art/shared_
 
 ## GU-UI-ICONS | Interface icon set
 
-**Goal:** All command and status icons from DS06. Graphics only, original, following the design system.
+**Goal:** All command and status icons from DS06. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2397,7 +2397,7 @@ _Queue position 200 · size M · area art/shared_
 
 ## GU-CURSORS | Cursor set
 
-**Goal:** Every cursor from DS07 at 1x and 2x. Graphics only, original, following the design system.
+**Goal:** Every cursor from DS07 at 1x and 2x. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2407,7 +2407,7 @@ _Queue position 201 · size M · area art/shared_
 
 ## GU-HUD | HUD frame art
 
-**Goal:** Sidebar/command card frame, minimap frame, bars per DS09. Graphics only, original, following the design system.
+**Goal:** Sidebar/command card frame, minimap frame, bars per DS09. Graphics only, following the design system.
 
 **Decisions this job follows:** Q11, Q51 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2423,7 +2423,7 @@ _Queue position 203 · size M · area art/shared_
 
 ## GU-LOGO | Logo and title screen
 
-**Goal:** Per DS23. Graphics only, original, following the design system.
+**Goal:** Per DS23. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -2435,7 +2435,7 @@ _Queue position 204 · size M · area art/shared_
 
 ## GA-U01 | Faction A graphics: Builder vehicle (deploys into HQ)
 
-**Goal:** Original sprite art for Faction A's builder vehicle (deploys into hq) (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's builder vehicle (deploys into hq) (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2451,7 +2451,7 @@ _Queue position 205 · size M · area art/a/units/builder_
 
 ## GA-U02 | Faction A graphics: Harvester
 
-**Goal:** Original sprite art for Faction A's harvester (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's harvester (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2467,7 +2467,7 @@ _Queue position 206 · size M · area art/a/units/harvester_
 
 ## GA-U03 | Faction A graphics: Rifle infantry
 
-**Goal:** Original sprite art for Faction A's rifle infantry (infantry), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's rifle infantry (infantry), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2483,7 +2483,7 @@ _Queue position 207 · size M · area art/a/units/rifle_
 
 ## GA-U04 | Faction A graphics: Anti-armour infantry
 
-**Goal:** Original sprite art for Faction A's anti-armour infantry (infantry), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's anti-armour infantry (infantry), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2499,7 +2499,7 @@ _Queue position 208 · size M · area art/a/units/rocket_
 
 ## GA-U05 | Faction A graphics: Engineer
 
-**Goal:** Original sprite art for Faction A's engineer (infantry), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's engineer (infantry), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2515,7 +2515,7 @@ _Queue position 209 · size M · area art/a/units/engineer_
 
 ## GA-U06 | Faction A graphics: Scout vehicle
 
-**Goal:** Original sprite art for Faction A's scout vehicle (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's scout vehicle (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2531,7 +2531,7 @@ _Queue position 210 · size M · area art/a/units/scout_
 
 ## GA-U07 | Faction A graphics: Armoured transport
 
-**Goal:** Original sprite art for Faction A's armoured transport (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's armoured transport (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2547,7 +2547,7 @@ _Queue position 211 · size M · area art/a/units/apc_
 
 ## GA-U08 | Faction A graphics: Light tank
 
-**Goal:** Original sprite art for Faction A's light tank (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's light tank (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2563,7 +2563,7 @@ _Queue position 212 · size M · area art/a/units/light-tank_
 
 ## GA-U09 | Faction A graphics: Main battle tank
 
-**Goal:** Original sprite art for Faction A's main battle tank (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's main battle tank (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2579,7 +2579,7 @@ _Queue position 213 · size M · area art/a/units/main-tank_
 
 ## GA-U10 | Faction A graphics: Artillery
 
-**Goal:** Original sprite art for Faction A's artillery (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's artillery (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2595,7 +2595,7 @@ _Queue position 214 · size M · area art/a/units/artillery_
 
 ## GA-U11 | Faction A graphics: Anti-air vehicle
 
-**Goal:** Original sprite art for Faction A's anti-air vehicle (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's anti-air vehicle (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2611,7 +2611,7 @@ _Queue position 215 · size M · area art/a/units/aa_
 
 ## GA-U12 | Faction A graphics: Signature unit 1 (faction unique)
 
-**Goal:** Original sprite art for Faction A's signature unit 1 (faction unique) (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's signature unit 1 (faction unique) (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2627,7 +2627,7 @@ _Queue position 216 · size M · area art/a/units/special-1_
 
 ## GA-U13 | Faction A graphics: Signature unit 2 (faction unique)
 
-**Goal:** Original sprite art for Faction A's signature unit 2 (faction unique) (infantry or vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's signature unit 2 (faction unique) (infantry or vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2643,7 +2643,7 @@ _Queue position 217 · size M · area art/a/units/special-2_
 
 ## GA-U14 | Faction A graphics: Attack aircraft
 
-**Goal:** Original sprite art for Faction A's attack aircraft (air), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's attack aircraft (air), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2664,7 +2664,7 @@ _Queue position 218 · size M · area art/a/units/air_
 
 ## GA-U15 | Faction A graphics: Heavy assault tank
 
-**Goal:** Original sprite art for Faction A's heavy assault tank (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's heavy assault tank (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2680,7 +2680,7 @@ _Queue position 219 · size M · area art/a/units/heavy-tank_
 
 ## GA-U16 | Faction A graphics: Bomber
 
-**Goal:** Original sprite art for Faction A's bomber (air), graphics only, following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's bomber (air), graphics only, following DS13 and the Faction A identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2703,7 +2703,7 @@ _Queue position 220 · size M · area art/a/units/bomber_
 
 ## GA-B01 | Faction A graphics: Headquarters / construction yard
 
-**Goal:** Original building art for Faction A's headquarters / construction yard, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's headquarters / construction yard, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -2719,7 +2719,7 @@ _Queue position 221 · size M · area art/a/buildings/hq_
 
 ## GA-B02 | Faction A graphics: Power plant
 
-**Goal:** Original building art for Faction A's power plant, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's power plant, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2740,7 +2740,7 @@ _Queue position 222 · size M · area art/a/buildings/power_
 
 ## GA-B03 | Faction A graphics: Advanced power plant
 
-**Goal:** Original building art for Faction A's advanced power plant, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's advanced power plant, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2761,7 +2761,7 @@ _Queue position 223 · size M · area art/a/buildings/power-adv_
 
 ## GA-B04 | Faction A graphics: Refinery
 
-**Goal:** Original building art for Faction A's refinery, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's refinery, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -2777,7 +2777,7 @@ _Queue position 224 · size M · area art/a/buildings/refinery_
 
 ## GA-B05 | Faction A graphics: Barracks
 
-**Goal:** Original building art for Faction A's barracks, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's barracks, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -2793,7 +2793,7 @@ _Queue position 225 · size M · area art/a/buildings/barracks_
 
 ## GA-B06 | Faction A graphics: Vehicle factory
 
-**Goal:** Original building art for Faction A's vehicle factory, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's vehicle factory, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -2809,7 +2809,7 @@ _Queue position 226 · size M · area art/a/buildings/factory_
 
 ## GA-B07 | Faction A graphics: Radar / command centre
 
-**Goal:** Original building art for Faction A's radar / command centre, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's radar / command centre, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -2825,7 +2825,7 @@ _Queue position 227 · size M · area art/a/buildings/radar_
 
 ## GA-B08 | Faction A graphics: Repair bay
 
-**Goal:** Original building art for Faction A's repair bay, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's repair bay, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2846,7 +2846,7 @@ _Queue position 228 · size M · area art/a/buildings/repair_
 
 ## GA-B09 | Faction A graphics: Tech centre
 
-**Goal:** Original building art for Faction A's tech centre, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's tech centre, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -2862,7 +2862,7 @@ _Queue position 229 · size M · area art/a/buildings/tech_
 
 ## GA-B10 | Faction A graphics: Ground defence turret
 
-**Goal:** Original building art for Faction A's ground defence turret, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's ground defence turret, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -2878,7 +2878,7 @@ _Queue position 230 · size M · area art/a/buildings/turret_
 
 ## GA-B11 | Faction A graphics: Anti-air defence
 
-**Goal:** Original building art for Faction A's anti-air defence, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's anti-air defence, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -2894,7 +2894,7 @@ _Queue position 231 · size M · area art/a/buildings/aa-site_
 
 ## GA-B12 | Faction A graphics: Wall segment and gate
 
-**Goal:** Original building art for Faction A's wall segment and gate, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's wall segment and gate, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -2910,7 +2910,7 @@ _Queue position 232 · size M · area art/a/buildings/wall_
 
 ## GA-B13 | Faction A graphics: Airfield
 
-**Goal:** Original building art for Faction A's airfield, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's airfield, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2931,7 +2931,7 @@ _Queue position 233 · size M · area art/a/buildings/airfield_
 
 ## GA-B14 | Faction A graphics: Superweapon
 
-**Goal:** Original building art for Faction A's superweapon, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction A's superweapon, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2954,7 +2954,7 @@ _Queue position 234 · size M · area art/a/buildings/superweapon_
 
 ## GB-U01 | Faction B graphics: Builder vehicle (deploys into HQ)
 
-**Goal:** Original sprite art for Faction B's builder vehicle (deploys into hq) (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's builder vehicle (deploys into hq) (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2970,7 +2970,7 @@ _Queue position 235 · size M · area art/b/units/builder_
 
 ## GB-U02 | Faction B graphics: Harvester
 
-**Goal:** Original sprite art for Faction B's harvester (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's harvester (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -2986,7 +2986,7 @@ _Queue position 236 · size M · area art/b/units/harvester_
 
 ## GB-U03 | Faction B graphics: Rifle infantry
 
-**Goal:** Original sprite art for Faction B's rifle infantry (infantry), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's rifle infantry (infantry), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3002,7 +3002,7 @@ _Queue position 237 · size M · area art/b/units/rifle_
 
 ## GB-U04 | Faction B graphics: Anti-armour infantry
 
-**Goal:** Original sprite art for Faction B's anti-armour infantry (infantry), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's anti-armour infantry (infantry), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3018,7 +3018,7 @@ _Queue position 238 · size M · area art/b/units/rocket_
 
 ## GB-U05 | Faction B graphics: Engineer
 
-**Goal:** Original sprite art for Faction B's engineer (infantry), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's engineer (infantry), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3034,7 +3034,7 @@ _Queue position 239 · size M · area art/b/units/engineer_
 
 ## GB-U06 | Faction B graphics: Scout vehicle
 
-**Goal:** Original sprite art for Faction B's scout vehicle (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's scout vehicle (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3050,7 +3050,7 @@ _Queue position 240 · size M · area art/b/units/scout_
 
 ## GB-U07 | Faction B graphics: Armoured transport
 
-**Goal:** Original sprite art for Faction B's armoured transport (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's armoured transport (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3066,7 +3066,7 @@ _Queue position 241 · size M · area art/b/units/apc_
 
 ## GB-U08 | Faction B graphics: Light tank
 
-**Goal:** Original sprite art for Faction B's light tank (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's light tank (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3082,7 +3082,7 @@ _Queue position 242 · size M · area art/b/units/light-tank_
 
 ## GB-U09 | Faction B graphics: Main battle tank
 
-**Goal:** Original sprite art for Faction B's main battle tank (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's main battle tank (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3098,7 +3098,7 @@ _Queue position 243 · size M · area art/b/units/main-tank_
 
 ## GB-U10 | Faction B graphics: Artillery
 
-**Goal:** Original sprite art for Faction B's artillery (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's artillery (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3114,7 +3114,7 @@ _Queue position 244 · size M · area art/b/units/artillery_
 
 ## GB-U11 | Faction B graphics: Anti-air vehicle
 
-**Goal:** Original sprite art for Faction B's anti-air vehicle (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's anti-air vehicle (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3130,7 +3130,7 @@ _Queue position 245 · size M · area art/b/units/aa_
 
 ## GB-U12 | Faction B graphics: Signature unit 1 (faction unique)
 
-**Goal:** Original sprite art for Faction B's signature unit 1 (faction unique) (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's signature unit 1 (faction unique) (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3146,7 +3146,7 @@ _Queue position 246 · size M · area art/b/units/special-1_
 
 ## GB-U13 | Faction B graphics: Signature unit 2 (faction unique)
 
-**Goal:** Original sprite art for Faction B's signature unit 2 (faction unique) (infantry or vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's signature unit 2 (faction unique) (infantry or vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3162,7 +3162,7 @@ _Queue position 247 · size M · area art/b/units/special-2_
 
 ## GB-U14 | Faction B graphics: Attack aircraft
 
-**Goal:** Original sprite art for Faction B's attack aircraft (air), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's attack aircraft (air), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3183,7 +3183,7 @@ _Queue position 248 · size M · area art/b/units/air_
 
 ## GB-U15 | Faction B graphics: Heavy assault tank
 
-**Goal:** Original sprite art for Faction B's heavy assault tank (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's heavy assault tank (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3199,7 +3199,7 @@ _Queue position 249 · size M · area art/b/units/heavy-tank_
 
 ## GB-U16 | Faction B graphics: Bomber
 
-**Goal:** Original sprite art for Faction B's bomber (air), graphics only, following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's bomber (air), graphics only, following DS13 and the Faction B identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3222,7 +3222,7 @@ _Queue position 250 · size M · area art/b/units/bomber_
 
 ## GB-B01 | Faction B graphics: Headquarters / construction yard
 
-**Goal:** Original building art for Faction B's headquarters / construction yard, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's headquarters / construction yard, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3238,7 +3238,7 @@ _Queue position 251 · size M · area art/b/buildings/hq_
 
 ## GB-B02 | Faction B graphics: Power plant
 
-**Goal:** Original building art for Faction B's power plant, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's power plant, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3259,7 +3259,7 @@ _Queue position 252 · size M · area art/b/buildings/power_
 
 ## GB-B03 | Faction B graphics: Advanced power plant
 
-**Goal:** Original building art for Faction B's advanced power plant, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's advanced power plant, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3280,7 +3280,7 @@ _Queue position 253 · size M · area art/b/buildings/power-adv_
 
 ## GB-B04 | Faction B graphics: Refinery
 
-**Goal:** Original building art for Faction B's refinery, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's refinery, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3296,7 +3296,7 @@ _Queue position 254 · size M · area art/b/buildings/refinery_
 
 ## GB-B05 | Faction B graphics: Barracks
 
-**Goal:** Original building art for Faction B's barracks, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's barracks, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3312,7 +3312,7 @@ _Queue position 255 · size M · area art/b/buildings/barracks_
 
 ## GB-B06 | Faction B graphics: Vehicle factory
 
-**Goal:** Original building art for Faction B's vehicle factory, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's vehicle factory, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3328,7 +3328,7 @@ _Queue position 256 · size M · area art/b/buildings/factory_
 
 ## GB-B07 | Faction B graphics: Radar / command centre
 
-**Goal:** Original building art for Faction B's radar / command centre, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's radar / command centre, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3344,7 +3344,7 @@ _Queue position 257 · size M · area art/b/buildings/radar_
 
 ## GB-B08 | Faction B graphics: Repair bay
 
-**Goal:** Original building art for Faction B's repair bay, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's repair bay, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3365,7 +3365,7 @@ _Queue position 258 · size M · area art/b/buildings/repair_
 
 ## GB-B09 | Faction B graphics: Tech centre
 
-**Goal:** Original building art for Faction B's tech centre, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's tech centre, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3381,7 +3381,7 @@ _Queue position 259 · size M · area art/b/buildings/tech_
 
 ## GB-B10 | Faction B graphics: Ground defence turret
 
-**Goal:** Original building art for Faction B's ground defence turret, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's ground defence turret, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3397,7 +3397,7 @@ _Queue position 260 · size M · area art/b/buildings/turret_
 
 ## GB-B11 | Faction B graphics: Anti-air defence
 
-**Goal:** Original building art for Faction B's anti-air defence, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's anti-air defence, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3413,7 +3413,7 @@ _Queue position 261 · size M · area art/b/buildings/aa-site_
 
 ## GB-B12 | Faction B graphics: Wall segment and gate
 
-**Goal:** Original building art for Faction B's wall segment and gate, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's wall segment and gate, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3429,7 +3429,7 @@ _Queue position 262 · size M · area art/b/buildings/wall_
 
 ## GB-B13 | Faction B graphics: Airfield
 
-**Goal:** Original building art for Faction B's airfield, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's airfield, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3450,7 +3450,7 @@ _Queue position 263 · size M · area art/b/buildings/airfield_
 
 ## GB-B14 | Faction B graphics: Superweapon
 
-**Goal:** Original building art for Faction B's superweapon, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction B's superweapon, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3473,7 +3473,7 @@ _Queue position 264 · size M · area art/b/buildings/superweapon_
 
 ## GC-U01 | Faction C graphics: Builder vehicle (deploys into HQ)
 
-**Goal:** Original sprite art for Faction C's builder vehicle (deploys into hq) (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's builder vehicle (deploys into hq) (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3489,7 +3489,7 @@ _Queue position 265 · size M · area art/c/units/builder_
 
 ## GC-U02 | Faction C graphics: Harvester
 
-**Goal:** Original sprite art for Faction C's harvester (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's harvester (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3505,7 +3505,7 @@ _Queue position 266 · size M · area art/c/units/harvester_
 
 ## GC-U03 | Faction C graphics: Rifle infantry
 
-**Goal:** Original sprite art for Faction C's rifle infantry (infantry), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's rifle infantry (infantry), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3521,7 +3521,7 @@ _Queue position 267 · size M · area art/c/units/rifle_
 
 ## GC-U04 | Faction C graphics: Anti-armour infantry
 
-**Goal:** Original sprite art for Faction C's anti-armour infantry (infantry), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's anti-armour infantry (infantry), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3537,7 +3537,7 @@ _Queue position 268 · size M · area art/c/units/rocket_
 
 ## GC-U05 | Faction C graphics: Engineer
 
-**Goal:** Original sprite art for Faction C's engineer (infantry), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's engineer (infantry), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3553,7 +3553,7 @@ _Queue position 269 · size M · area art/c/units/engineer_
 
 ## GC-U06 | Faction C graphics: Scout vehicle
 
-**Goal:** Original sprite art for Faction C's scout vehicle (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's scout vehicle (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3569,7 +3569,7 @@ _Queue position 270 · size M · area art/c/units/scout_
 
 ## GC-U07 | Faction C graphics: Armoured transport
 
-**Goal:** Original sprite art for Faction C's armoured transport (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's armoured transport (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3585,7 +3585,7 @@ _Queue position 271 · size M · area art/c/units/apc_
 
 ## GC-U08 | Faction C graphics: Light tank
 
-**Goal:** Original sprite art for Faction C's light tank (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's light tank (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3601,7 +3601,7 @@ _Queue position 272 · size M · area art/c/units/light-tank_
 
 ## GC-U09 | Faction C graphics: Main battle tank
 
-**Goal:** Original sprite art for Faction C's main battle tank (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's main battle tank (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3617,7 +3617,7 @@ _Queue position 273 · size M · area art/c/units/main-tank_
 
 ## GC-U10 | Faction C graphics: Artillery
 
-**Goal:** Original sprite art for Faction C's artillery (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's artillery (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3633,7 +3633,7 @@ _Queue position 274 · size M · area art/c/units/artillery_
 
 ## GC-U11 | Faction C graphics: Anti-air vehicle
 
-**Goal:** Original sprite art for Faction C's anti-air vehicle (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's anti-air vehicle (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3649,7 +3649,7 @@ _Queue position 275 · size M · area art/c/units/aa_
 
 ## GC-U12 | Faction C graphics: Signature unit 1 (faction unique)
 
-**Goal:** Original sprite art for Faction C's signature unit 1 (faction unique) (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's signature unit 1 (faction unique) (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3665,7 +3665,7 @@ _Queue position 276 · size M · area art/c/units/special-1_
 
 ## GC-U13 | Faction C graphics: Signature unit 2 (faction unique)
 
-**Goal:** Original sprite art for Faction C's signature unit 2 (faction unique) (infantry or vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's signature unit 2 (faction unique) (infantry or vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3681,7 +3681,7 @@ _Queue position 277 · size M · area art/c/units/special-2_
 
 ## GC-U14 | Faction C graphics: Attack aircraft
 
-**Goal:** Original sprite art for Faction C's attack aircraft (air), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's attack aircraft (air), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3702,7 +3702,7 @@ _Queue position 278 · size M · area art/c/units/air_
 
 ## GC-U15 | Faction C graphics: Heavy assault tank
 
-**Goal:** Original sprite art for Faction C's heavy assault tank (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's heavy assault tank (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3718,7 +3718,7 @@ _Queue position 279 · size M · area art/c/units/heavy-tank_
 
 ## GC-U16 | Faction C graphics: Bomber
 
-**Goal:** Original sprite art for Faction C's bomber (air), graphics only, following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's bomber (air), graphics only, following DS13 and the Faction C identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3741,7 +3741,7 @@ _Queue position 280 · size M · area art/c/units/bomber_
 
 ## GC-B01 | Faction C graphics: Headquarters / construction yard
 
-**Goal:** Original building art for Faction C's headquarters / construction yard, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's headquarters / construction yard, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3757,7 +3757,7 @@ _Queue position 281 · size M · area art/c/buildings/hq_
 
 ## GC-B02 | Faction C graphics: Power plant
 
-**Goal:** Original building art for Faction C's power plant, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's power plant, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3778,7 +3778,7 @@ _Queue position 282 · size M · area art/c/buildings/power_
 
 ## GC-B03 | Faction C graphics: Advanced power plant
 
-**Goal:** Original building art for Faction C's advanced power plant, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's advanced power plant, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3799,7 +3799,7 @@ _Queue position 283 · size M · area art/c/buildings/power-adv_
 
 ## GC-B04 | Faction C graphics: Refinery
 
-**Goal:** Original building art for Faction C's refinery, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's refinery, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3815,7 +3815,7 @@ _Queue position 284 · size M · area art/c/buildings/refinery_
 
 ## GC-B05 | Faction C graphics: Barracks
 
-**Goal:** Original building art for Faction C's barracks, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's barracks, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3831,7 +3831,7 @@ _Queue position 285 · size M · area art/c/buildings/barracks_
 
 ## GC-B06 | Faction C graphics: Vehicle factory
 
-**Goal:** Original building art for Faction C's vehicle factory, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's vehicle factory, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3847,7 +3847,7 @@ _Queue position 286 · size M · area art/c/buildings/factory_
 
 ## GC-B07 | Faction C graphics: Radar / command centre
 
-**Goal:** Original building art for Faction C's radar / command centre, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's radar / command centre, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3863,7 +3863,7 @@ _Queue position 287 · size M · area art/c/buildings/radar_
 
 ## GC-B08 | Faction C graphics: Repair bay
 
-**Goal:** Original building art for Faction C's repair bay, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's repair bay, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3884,7 +3884,7 @@ _Queue position 288 · size M · area art/c/buildings/repair_
 
 ## GC-B09 | Faction C graphics: Tech centre
 
-**Goal:** Original building art for Faction C's tech centre, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's tech centre, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3900,7 +3900,7 @@ _Queue position 289 · size M · area art/c/buildings/tech_
 
 ## GC-B10 | Faction C graphics: Ground defence turret
 
-**Goal:** Original building art for Faction C's ground defence turret, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's ground defence turret, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3916,7 +3916,7 @@ _Queue position 290 · size M · area art/c/buildings/turret_
 
 ## GC-B11 | Faction C graphics: Anti-air defence
 
-**Goal:** Original building art for Faction C's anti-air defence, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's anti-air defence, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3932,7 +3932,7 @@ _Queue position 291 · size M · area art/c/buildings/aa-site_
 
 ## GC-B12 | Faction C graphics: Wall segment and gate
 
-**Goal:** Original building art for Faction C's wall segment and gate, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's wall segment and gate, graphics only, per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -3948,7 +3948,7 @@ _Queue position 292 · size M · area art/c/buildings/wall_
 
 ## GC-B13 | Faction C graphics: Airfield
 
-**Goal:** Original building art for Faction C's airfield, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's airfield, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3969,7 +3969,7 @@ _Queue position 293 · size M · area art/c/buildings/airfield_
 
 ## GC-B14 | Faction C graphics: Superweapon
 
-**Goal:** Original building art for Faction C's superweapon, graphics only, per DS14 and DS02.
+**Goal:** Building art for Faction C's superweapon, graphics only, per DS14 and DS02.
 
 **Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 

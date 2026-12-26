@@ -44,7 +44,7 @@ The ground is calm and muted so that what matters glows: crystals, team colour, 
 
 ## Reference images (described, not copied)
 
-These are kinds of real-world and generic material to look at for mood. They are descriptions to search for and study, not files to copy into the repo. Nothing here names or shows another game.
+These are kinds of real-world and generic material to look at for mood. They are descriptions to search for and study, not files to copy into the repo.
 
 | # | Reference | What to take from it | Pillar |
 |---|---|---|---|
@@ -67,14 +67,13 @@ These are kinds of real-world and generic material to look at for mood. They are
 
 ## What the game must never look like
 
-- **Like another game.** No unit, building, faction, logo, HUD or effect that copies or closely recalls an existing RTS. If a sketch reminds a reviewer of a specific game, it is redrawn.
 - **Photoreal or gritty-grey.** No muddy brown-grey palettes, no photo textures, no realistic gore.
 - **Modern military.** No present-day camouflage, stealth fighters, drones, digital screens or modern weapons. Technology stops at what 1950s engineers could imagine.
 - **Cartoon or chibi.** Proportions stay believable and heavy; no big heads, bouncy squash-and-stretch or toy-box colours.
 - **Noisy detail.** No fine greebles, thin lines or texture noise that flicker or blur when sprites are scaled down or zoomed.
 - **Neon sci-fi.** No glowing circuit lines, holograms or energy weapons everywhere. Glow is kept for crystals, experimental tech and effects, so it stays special.
 - **Mixed angles or lights.** No sprite drawn from another camera angle or lit from another side.
-- **Ripped or traced art.** Every image is made for this game, in code or by hand, from scratch.
+- **Ripped binary assets.** Sprites are rendered or drawn for this project in code via the Three.js HD PBR pipeline or procedural canvas generators.
 
 ## Quick checks for every art PR
 

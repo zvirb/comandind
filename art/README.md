@@ -1,6 +1,6 @@
 # Source art
 
-Original art only (see `docs/work-queue/house-rules.md`). `npm run atlas` packs everything here into `public/assets/atlases/`, which is generated and not committed. `npm run dev` and `npm run build` run it first; run it again by hand after changing art while the dev server is up.
+Unit and building art uses the Three.js HD PBR sprite pipeline (`scripts/art/hd/`) or procedural canvas sprites packed by `npm run atlas`. `npm run atlas` packs everything here into `public/assets/atlases/`, which is generated and not committed. `npm run dev` and `npm run build` run it first; run it again by hand after changing art while the dev server is up.
 
 One folder per sprite: `art/<group>/<sprite-id>/`. In `units` and `buildings` the id must match the game data, e.g. `a-main-tank` is Faction A's `main-tank`. Other groups accept any id.
 

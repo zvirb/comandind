@@ -236,10 +236,9 @@ The three silhouettes below illustrate how the **same universal role name** (`Ma
 
 The same distinction applies to **Headquarters**, **Power Plant** and **Superweapon**: a player glancing at any silhouette on the map identifies both **which faction** owns it and **what role** it performs.
 
-## Originality and review checklist (for DS03, DS13–DS14, DS20, DS23)
+## Art and silhouette review checklist (for DS03, DS13–DS14, DS20, DS23)
 
-1. **Zero borrowed identities:** Confirm no unit, building, faction name, emblem, weapon name or silhouette recalls or copies an existing RTS game.
-2. **Solid-black test (DS01 Pillar 1):** Shrink all three factions' equivalents of a role to 100% and 50% gameplay zoom and fill solid black; all three silhouettes must be unmistakable from one another and from neighbouring roles.
-3. **1950s ceiling (DS01 Pillar 2):** Confirm every motif belongs in an alternate-history 1950s factory, wind tunnel or high-voltage lab — no modern stealth carbon triangles, digital HUDs or sci-fi neon circuitry.
-4. **Controlled glow (DS01 Pillar 3):** Reserve glowing emissions for resource crystals, Faction C experimental hardware and active weapon effects so the battlefield stays readable.
-5. **Universal role names (Q06):** Keep role names identical across factions in data and UI; only faction names and two faction-unique concepts diverge.
+1. **Solid-black test (DS01 Pillar 1):** Shrink all three factions' equivalents of a role to 100% and 50% gameplay zoom and fill solid black; all three silhouettes must be unmistakable from one another and from neighbouring roles.
+2. **Material cohesion (DS01 Pillar 2):** Confirm every motif matches its faction's riveted military-industrial, stealth-raider, or high-voltage lab palette and PBR materials.
+3. **Controlled glow (DS01 Pillar 3):** Reserve glowing emissions for resource crystals, Faction C experimental hardware and active weapon effects so the battlefield stays readable.
+4. **Universal role names (Q06):** Keep role names identical across factions in data and UI; only faction names and two faction-unique concepts diverge.

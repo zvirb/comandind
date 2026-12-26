@@ -1,6 +1,6 @@
 # House rules (paste above every job prompt)
 
-You are working on **Command & Independent Thought**, an original browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.
+You are working on **Command & Independent Thought**, a classic base-building browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.
 
 **Where work lands**
 - Work on the `job/...` branch that `queue_tool.py claim` made from latest `master`. One PR per claim into `master`.
@@ -9,12 +9,11 @@ You are working on **Command & Independent Thought**, an original browser RTS (H
 - Merge your own PR once it passes: when CI is green on the PR's head commit and it merges cleanly, squash-merge it, pinned to that commit (Markus, 19 Dec 2026). If `master` moved, merge it into your branch and let CI pass again first. Never merge a draft, a design system row (DS01-DS26, DS-OK), or a PR whose CI failed or has not finished: leave it open and say why.
 - A gate that fails only because of failures `master` already has, identically, does not hold a job back: run the same check on `master`, list both results in the PR and open it ready (Markus, 22 Dec 2026).
 
-**Originality (hard rule)**
-- The game is an original take on classic base-building RTS play. Never add, restore or reference EA / Westwood / Command & Conquer assets, file formats (MIX, SHP, PAL, AUD), names, factions, units, music or text.
-- Use the project's own faction, resource and unit names from the faction identity sheets (`docs/design-system`, row DS02). Until those exist, use the placeholder ids (`factionA`, `factionB`, `resource`, role ids such as `main-tank`).
-- Art is original: procedural or vector sprites made in code, or files you created. No sprites ripped from other games or sites.
+**Art and Design System**
+- Classic base-building RTS aesthetics (including GDI/Nod/C&C-inspired silhouettes, palettes, and naming) are welcomed — Markus removed the originality restrictions on 26 Dec 2026 so art can capture the classic feel.
+- Unit sprites use the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`), pre-rendered into compact PNG sprite sheets and packed by `npm run atlas`. No ripped binary assets from other games' installations.
 - Design system rows (DS01-DS26) need Markus's approval: leave the PR open for him. His merge is the approval.
-- No final graphics before the design system sign-off (row DS-OK). Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).
+- Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).
 
 **More than one agent works here (Claude Code and Antigravity)**
 - `python3 docs/work-queue/queue_tool.py next` names the row to take, or several small rows that change the same file: do those in one PR. It reads merged PRs, open PRs and claim branches from GitHub. Don't work out what is free from `jobs.md`, `tasks.json`, the tracker or a `qdb` copy: none of them know what has been merged.
