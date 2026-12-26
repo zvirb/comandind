@@ -1,14 +1,15 @@
 import { TargetGrid } from "../TargetGrid.js";
 import { World } from "../../World.js";
 import { CombatSystem } from "../../System.js";
-import { CombatComponent, HealthComponent, TransformComponent } from "../../Component.js";
+import { BuildingComponent, CombatComponent, HealthComponent, TransformComponent, UnitComponent } from "../../Component.js";
 import { createSeededRng } from "../../../core/fixedPoint.js";
 
-function spawn(world, x, y, { range = 100, health = true } = {}) {
+function spawn(world, x, y, { range = 100, health = true, side = "factionA" } = {}) {
     const entity = world.createEntity();
     entity.addComponent(new TransformComponent(x, y));
     if (health) entity.addComponent(new HealthComponent(100));
     entity.addComponent(new CombatComponent(10, range));
+    entity.addComponent(new UnitComponent("main-tank", side));
     return entity;
 }
 
@@ -41,8 +42,12 @@ describe("TargetGrid", () => {
             { range: [5, 60, 256, 700, 1e6][i % 5], health: i % 7 !== 0 }
         ));
         units[3].active = false;
-        const combat = new CombatSystem(world);
-        const found = units.map((unit) => combat.findNearestTarget(unit)?.id ?? null);
+        const grid = new TargetGrid(world.entities);
+        const found = units.map((unit) => {
+            const { x, y } = unit.getComponent(TransformComponent);
+            const nearestOther = (other, distance) => other === unit ? Infinity : distance;
+            return grid.best(x, y, unit.getComponent(CombatComponent).range, nearestOther)?.id ?? null;
+        });
         expect(found).toEqual(units.map((unit) => checkEveryEntity(world, unit)?.id ?? null));
         expect(found.filter((id) => id !== null).length).toBeGreaterThan(200);
     });
@@ -51,14 +56,28 @@ describe("TargetGrid", () => {
         const world = new World();
         const target = spawn(world, 300, 0);
         const grid = new TargetGrid(world.entities);
-        expect(grid.nearest(0, 0, 300)).toBe(target);
-        expect(grid.nearest(0, 0, 299)).toBeNull();
+        expect(grid.best(0, 0, 300)).toBe(target);
+        expect(grid.best(0, 0, 299)).toBeNull();
+    });
+
+    test("a building is as near as its closest edge, also across a square of the map", () => {
+        const world = new World();
+        const hq = world.createEntity();
+        hq.addComponent(new TransformComponent(300, 0));
+        hq.addComponent(new HealthComponent(1000));
+        const building = new BuildingComponent("hq", "factionB");
+        building.footprintWidth = 120;
+        building.footprintHeight = 120;
+        hq.addComponent(building);
+        const grid = new TargetGrid(world.entities);
+        expect(grid.best(200, 50, 40)).toBe(hq);
+        expect(grid.best(200, 50, 39)).toBeNull();
     });
 
     test("each combat step sees where units stand now", () => {
         const world = new World();
         const attacker = spawn(world, 0, 0);
-        const target = spawn(world, 5000, 0, { range: 1 });
+        const target = spawn(world, 5000, 0, { range: 1, side: "factionB" });
         const combat = world.addSystem(new CombatSystem(world));
         world.refreshEntity(attacker);
         combat.update();

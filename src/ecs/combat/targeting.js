@@ -1,0 +1,88 @@
+import {
+    BuildingComponent,
+    CombatComponent,
+    HealthComponent,
+    MovementComponent,
+    TransformComponent,
+    UnitComponent
+} from "../Component.js";
+import { NEUTRAL_FACTION } from "../../data/gameData.js";
+import { damageAgainst } from "./damage.js";
+
+/**
+ * Who a unit or building may shoot, and who it shoots first.
+ *
+ * No PIXI or DOM access. Distances are in pixels.
+ */
+
+/** How urgent a target is. A higher one is always shot first. */
+export const THREAT = Object.freeze({ BUILDING: 0, UNIT: 1, DANGER: 2 });
+
+/** The faction something belongs to, or null for crystals, herds and neutral things. */
+export function sideOf(entity) {
+    const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
+    return owner?.faction && owner.faction !== NEUTRAL_FACTION ? owner.faction : null;
+}
+
+export function areEnemies(a, b) {
+    const side = sideOf(a);
+    const other = sideOf(b);
+    return side !== null && other !== null && side !== other;
+}
+
+function canReach(combat, entity) {
+    const flying = entity.getComponent(MovementComponent)?.movementClass === "air";
+    return flying ? combat.canAttackAir : combat.canAttackGround;
+}
+
+/** Health one shot takes off a target; 0 when the weapon cannot hurt it. */
+export function hitOn(combat, target) {
+    const health = target.getComponent(HealthComponent);
+    if (!health || health.isDead || !canReach(combat, target)) return 0;
+    return combat.weapon ? damageAgainst(combat.weapon, health.armorType) : combat.damage;
+}
+
+/** Half the width and height of the ground something covers; units count as a point. */
+export function halfSize(entity) {
+    const building = entity.getComponent(BuildingComponent);
+    return { halfW: (building?.footprintWidth ?? 0) / 2, halfH: (building?.footprintHeight ?? 0) / 2 };
+}
+
+/** Distance from a point to the nearest edge of a target centred on (x, y). */
+export function distanceToEdge(fromX, fromY, { x, y, halfW, halfH }) {
+    const dx = Math.max(0, Math.abs(x - fromX) - halfW);
+    const dy = Math.max(0, Math.abs(y - fromY) - halfH);
+    return Math.sqrt(dx * dx + dy * dy);
+}
+
+/** Whether a target is neither too far for the attacker's weapon nor too close. */
+export function isInRange(attacker, target) {
+    const { x, y } = attacker.getComponent(TransformComponent);
+    const at = target.getComponent(TransformComponent);
+    const { range, minRange } = attacker.getComponent(CombatComponent);
+    const distance = distanceToEdge(x, y, { x: at.x, y: at.y, ...halfSize(target) });
+    return distance <= range && distance >= minRange;
+}
+
+/** `THREAT` level of a target: things that can shoot back at the attacker come first. */
+export function threatOf(attacker, target) {
+    const weapon = target.getComponent(CombatComponent);
+    if (weapon && canReach(weapon, attacker)) return THREAT.DANGER;
+    return target.hasComponent(BuildingComponent) ? THREAT.BUILDING : THREAT.UNIT;
+}
+
+/**
+ * How little an attacker wants to pick a target by itself: the lowest goes
+ * first, Infinity is never picked. Threat decides; between equal threats it
+ * is the damage of a shot against the distance, which can count for up to half.
+ */
+export function targetCost(attacker, target, distance) {
+    const combat = attacker.getComponent(CombatComponent);
+    if (distance < combat.minRange || !areEnemies(attacker, target)) return Infinity;
+    // Walls are only shot on orders
+    if (target.getComponent(BuildingComponent)?.buildingType === "wall") return Infinity;
+    const hit = hitOn(combat, target);
+    if (hit <= 0) return Infinity;
+    // The second part is at most 2, as a hit takes at least 1 health
+    return (1 + distance / combat.range) / hit - 10 * threatOf(attacker, target);
+}

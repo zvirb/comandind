@@ -25,6 +25,19 @@ function stubGameData() {
     };
 }
 
+describe("EntityFactory weapons", () => {
+    test("weapon ranges go from tiles in the data to pixels in the match", () => {
+        const data = stubGameData();
+        const weaponInfo = { targets: ["ground"], minRange: 3 };
+        data.getBuildingInfo = () => ({ id: "turret", damage: 20, range: 6, weaponInfo });
+        const factory = new EntityFactory(new World(), data);
+        expect(factory.createUnit("main-tank").getComponent(CombatComponent)).toMatchObject({ range: 120, minRange: 0 });
+        const turret = factory.createBuilding("turret");
+        expect(turret.getComponent(CombatComponent)).toMatchObject({ range: 144, minRange: 72 });
+        expect(turret.getComponent(AIComponent).alertRadius).toBe(144);
+    });
+});
+
 describe("EntityFactory placeholders", () => {
     test("units get a faction-coloured placeholder sprite and role-id component", () => {
         const data = stubGameData();

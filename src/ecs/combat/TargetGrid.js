@@ -1,4 +1,5 @@
 import { HealthComponent, TransformComponent } from "../Component.js";
+import { distanceToEdge, halfSize } from "./targeting.js";
 
 const CELL = 256; // pixels; a little over five tiles
 
@@ -15,40 +16,49 @@ export class TargetGrid {
     constructor(entities) {
         this.cells = new Map();
         this.size = 0;
+        this.largestHalf = 0; // a building's edge can be in range when its centre is not
         for (const entity of entities) {
             if (!entity.active || !entity.hasComponent(HealthComponent)) continue;
             const transform = entity.getComponent(TransformComponent);
             if (!transform) continue;
             const { x, y } = transform;
             const key = keyOf(cellOf(x), cellOf(y));
-            const target = { entity, x, y, order: this.size++ };
+            const target = { entity, x, y, order: this.size++, ...halfSize(entity) };
+            this.largestHalf = Math.max(this.largestHalf, target.halfW, target.halfH);
             const cell = this.cells.get(key);
             if (cell) cell.push(target);
             else this.cells.set(key, [target]);
         }
     }
 
-    /** The nearest entity within `range` of a point, or null. On a tie the newest one wins. */
-    nearest(x, y, range, except = null) {
+    /**
+     * The entity within `range` of a point with the lowest cost, or null. On a
+     * tie the newest one wins.
+     *
+     * @param {(entity: Entity, distance: number) => number} costOf - Infinity
+     *   rules an entity out; by default the nearest one wins
+     */
+    best(x, y, range, costOf = (entity, distance) => distance) {
         let best = null;
-        let bestDistance = range;
+        let bestCost = Infinity;
         const look = (cell) => {
             for (const target of cell) {
-                if (target.entity === except || !target.entity.active) continue;
-                const dx = target.x - x;
-                const dy = target.y - y;
-                const distance = Math.sqrt(dx * dx + dy * dy);
-                if (distance > bestDistance) continue;
-                if (best && distance === bestDistance && target.order < best.order) continue;
+                if (!target.entity.active) continue;
+                const distance = distanceToEdge(x, y, target);
+                if (distance > range) continue;
+                const cost = costOf(target.entity, distance);
+                if (cost === Infinity || cost > bestCost) continue;
+                if (cost === bestCost && target.order < best.order) continue;
                 best = target;
-                bestDistance = distance;
+                bestCost = cost;
             }
         };
 
-        const x0 = cellOf(x - range);
-        const x1 = cellOf(x + range);
-        const y0 = cellOf(y - range);
-        const y1 = cellOf(y + range);
+        const reach = range + this.largestHalf;
+        const x0 = cellOf(x - reach);
+        const x1 = cellOf(x + reach);
+        const y0 = cellOf(y - reach);
+        const y1 = cellOf(y + reach);
         if ((x1 - x0 + 1) * (y1 - y0 + 1) > this.cells.size) {
             for (const cell of this.cells.values()) look(cell);
         } else {

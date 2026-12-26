@@ -1229,6 +1229,18 @@ RUN_CHOICES = [
         "instead_of": ["Keep the 2050 docs generic without C&C names or Orca", "Put 2050 units ahead of base-game Engine/Map work"],
         "why": "Markus asked on 26 Dec 2026 to add all original C&C units — especially the Orca — to the 2050 edition; putting EX01-EX08 in the final PRIORITY tier keeps base-game milestones unblocked.",
     },
+    {
+        "date": "2026-12-26", "job": "C03", "question": "What does a unit shoot first when several enemies are in range?",
+        "chose": "Whatever can shoot back at it, then other units, then buildings. Between equals, the one its weapon hurts most for the distance. It stays on a target until that is gone, unless something more dangerous comes up. Walls only on orders",
+        "instead_of": ["Always the nearest", "Always the weakest"],
+        "why": "Tanks no longer waste shots on a power plant while a turret fires at them, and rockets go for tanks and rifles for infantry, as the damage values intend.",
+    },
+    {
+        "date": "2026-12-26", "job": "C03", "question": "Where is the range to a building measured to?",
+        "chose": "Its nearest edge",
+        "instead_of": ["Its centre"],
+        "why": "The HQ and factory grow to 5x5 tiles, so a rifle with a range of 3 tiles could not hit them from a corner.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
