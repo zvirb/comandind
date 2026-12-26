@@ -397,7 +397,7 @@ J("M14", "Draw the real terrain tiles in matches", "Map", "src/rendering, src/sc
   gate="Tests; no console errors; before and after screenshots of a match.")
 J("M17", "Bolide impact craters and magnetic compass-anomaly zones", "Map",
   "src/map, src/mapgen, src/rendering", "M", ["M05", "HM07", "GT09"], decisions=["Q07", "Q08"],
-  goal="Place 1947 bolide impact craters holding dense non-regrowing rich Cherenkovite cores and a local magnetic compass/instrument anomaly, as in Storyboard I panels 1.1, 2.3 and 4.2.",
+  goal="Place 1947 bolide impact craters holding dense non-regrowing rich Cherenkovite cores and a local magnetic compass/instrument anomaly, as in Storyboard I panels 1.1, 4.1 and 5.2.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "src/mapgen/ResourcePlacer.js", "src/map/mapFeatures.js", "src/map/mapFormat.js"],
   do=["Sculpt symmetric bolide impact basins with raised limestone/basalt crater rims (granting rim firing positions) around rich deep-blue Cherenkovite deposits (`M05`), clear of starter bases and strip mines.",
       "Add a deterministic magnetic anomaly radius inside each bolide crater floor (`rules.json`) that scrambles unhardened radar/minimap unit blips and adds mild ballistic guidance scatter while leaving optical rangefinders (`GEC`) and direct line-of-sight unaffected.",
@@ -613,7 +613,7 @@ J("C15", "Independent turret traverse, casemate hull-aiming, stationary accuracy
   gate="Deterministic tests for independent turret traverse, casemate hull rotation before firing, stationary vs moving cadence and front vs rear hit damage.")
 J("C16", "High-ground sight advantage, cliff occlusion and direct vs indirect ballistic fire", "Combat",
   "src/ecs/combat, src/fog", "M", ["M01", "FW01", "C03", "C04"],
-  goal="Use TileMap elevation so crater/pit rims grant sight and range over low ground while cliffs block low-ground vision and flat direct-fire trajectories, distinguishing mortars/howitzers from direct cannons (Storyboard I panel 2.3, units-1950.md).",
+  goal="Use TileMap elevation so crater/pit rims grant sight and range over low ground while cliffs block low-ground vision and flat direct-fire trajectories, distinguishing mortars/howitzers from direct cannons (Storyboard I panel 4.1, units-1950.md).",
   read=["src/map/TileMap.js", "src/fog/VisibilityGrid.js", "src/ecs/combat/ProjectileSystem.js", "docs/gameplay/units-1950.md"],
   do=["In `VisibilityGrid`, block low-ground sight rays at higher cliff edges (unless spotted by aircraft, `Tethered Rangefinder Balloon` or a high-ground friendly unit) and grant `+1` tile sight/range bonus to elevated ground units firing downhill.",
       "Distinguish direct-fire weapons (`trajectory: 'direct'`, occluded by higher cliffs and solid concrete blast walls) from indirect arcing weapons (`trajectory: 'ballistic'` on `Mortar Gunner`, `Siege Howitzer`, `Rocket Truck`, `Chemical Mortar`, firing cleanly over hills and walls)."],
@@ -795,7 +795,7 @@ J("EC28", "Convoy raiding: recoverable haulage crates from destroyed harvesters 
   gate="Deterministic sim tests for crate drop shares, enemy raid pickup, expiry and save/load; GIF of a convoy ambush recovering haulage crates.")
 J("EC29", "Cherenkovite field encroachment, spore wind-drift and concrete wall cracking", "Economy",
   "src/ecs/economy, src/map", "M", ["EC01", "B06", "AB10", "EC23"], decisions=["Q08", "Q72"],
-  goal="Over long matches, active Blossom Trees slowly seed Cherenkovite outward along wind vectors and crack unmaintained concrete wall footings unless burned back or repaired, as in Storyboard I panels 2.1, 2.4 and 3.2.",
+  goal="Over long matches, active Blossom Trees slowly seed Cherenkovite outward along wind vectors and crack unmaintained concrete wall footings unless burned back or repaired, as in Storyboard I panels 2.1, 4.2 and 2.3.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "src/ecs/economy/ResourceFieldSystem.js", "docs/gameplay/units-1950.md"],
   do=["Add a slow deterministic encroachment tick to `ResourceFieldSystem`: regrowing Cherenkovite fields fed by a Blossom Tree attempt to seed adjacent unpaved land tiles along a match-seeded wind bias, respecting paved roads, water and intact walls.",
       "When creeping crystal abuts a wall/barricade tile (`B06`) for sustained intervals, apply slow crystalline footing stress damage (`rules.json`) that visibly cracks and eventually breaches neglected walls unless repaired (`C08`) or cleared back by `UNCC Crystal Burner` flame or `GEC Alpine Hazmat Trooper` neutraliser (`AB10`).",
@@ -1117,19 +1117,19 @@ J("CM08", "War Chronicle briefing player and in-game Lore Codex", "Campaign",
   gate="Unit and UI tests cover panel navigation, skip, subtitle sync, Reduced Motion and codex unlock persistence; screenshots at 1280x720 (100% and 125% scale).")
 J("CM09", "Three-faction campaign set-pieces: Geneva's power towers, cooling stations and convoy missions", "Campaign",
   "src/campaign, src/ecs", "M", ["CM03", "AI07", "AB12", "C10"], decisions=["Q60"],
-  goal="Extend CM03 mission scripting to support three-way faction battles, convoy escort/ambush routes and the Act IV finale, in which Geneva's power towers run at full load for the first time.",
+  goal="Extend CM03 mission scripting to support three-way faction battles, convoy escort/ambush routes and the Act V finale, in which Geneva's power towers run at full load for the first time.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/gameplay/buildings-1950.md"],
-  do=["Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 2.4, 3.4 and 4.2) with scripted faction diplomacy/hostility rules.",
+  do=["Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 4.2, 4.6 and 5.2) with scripted faction diplomacy/hostility rules, such as Geneva's tanks fighting under the UN flag (Panels 2.4 to 3.3) until the UN throws Geneva out (Panel 4.1).",
       "Add convoy waypoint-route objectives (spawn scheduled haulage convoys that win/fail objectives based on surviving trucks or raided `EC28` crates, Panel 2.2).",
-      "Add linked-structure countdown objectives: a chain of Geneva's power towers, each with a cooling station, and Station One on the crater (Panels 3.4 to 4.2). The towers come up to full load one after another on a countdown. Losing cooling stations (`Saboteur`) or Station One (`Stratospheric Railway Gun`) releases all the stored power as heat and triggers the deterministic ending. In a mission the towers are map objects that make power, not the superweapon of C10.",
+      "Add linked-structure countdown objectives: a chain of Geneva's power towers, each with a cooling station, and Station One on the crater (Panels 4.6 to 5.2). The towers come up to full load one after another on a countdown. Losing cooling stations (`Saboteur`) or Station One (`Stratospheric Railway Gun`) releases all the stored power as heat and triggers the deterministic ending. In a mission the towers are map objects that make power, not the superweapon of C10.",
       "Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`)."],
   gate="Deterministic sim tests for 3-faction hostility, convoy ambush/escort triggers and tower countdown completion & disruption.")
-for cid, fk, fname, side, cdeps in (("CM05", "A", "UN Containment Command", "walls, heavy armour and doctors, to protect everyone whether they asked or not", ["CM04", "CM08", "CM09", "AI07"]),
-                                    ("CM06", "B", "Non-Aligned Liberation Front", "raids and stealth, by people of many faiths who want their land back", ["CM05"]),
-                                    ("CM07", "C", "Geneva Energetics Commission", "few, exact machines with early computers, batteries and clean fuel, a cautious face in public and a greedy one in private", ["CM05", "NW14"])):
+for cid, fk, fname, side, part, cdeps in (("CM05", "A", "UN Containment Command", "walls, heavy armour and doctors, to protect everyone whether they asked or not", "Missions 1 to 4 of the story, Act II", ["CM04", "CM08", "CM09", "AI07"]),
+                                    ("CM06", "B", "Non-Aligned Liberation Front", "raids and stealth, by people of many faiths who want their land back", "Missions 5 to 8 of the story, Act III", ["CM05"]),
+                                    ("CM07", "C", "Geneva Energetics Commission", "few, exact machines with early computers, batteries and clean fuel, a cautious face in public and a greedy one in private", "Missions 9 to 12 of the story, Act IV and the start of Act V", ["CM06", "NW14"])):
     CM(cid, f"Faction {fk} campaign: 4 missions", "L", cdeps,
-       f"{fname}'s side of the 1950s war in 4 missions, one per act of the storyboard, on one map that grows to four areas.",
-       ["Read docs/expansion-2050/storyboard-1950-first-war.md. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.",
+       f"{fname}'s side of the 1950s war in 4 missions on one map that grows to four areas. {part}: the player is the UN first, then the Front, then Geneva (Markus, 27 Dec 2026).",
+       ["Read docs/expansion-2050/storyboard-1950-first-war.md, with its section 'How the campaigns follow the story'. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.",
         f"Let the missions suit how the faction plays: {side}.",
         "Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).",
         "The base stays between missions; at least one mission opens with part of it destroyed or badly damaged."]
@@ -1959,11 +1959,11 @@ for gid, title, goal, dec in GSH:
 GFX_IDS += ["GV10", "GV11"]
 J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays", "Graphics: shared",
   "art/story, scripts/art", "M", ["DS-OK", "F09", "GT09"],
-  goal="Illustrated panel art and animated vector theater-map layers for all 18 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.",
+  goal="Illustrated panel art and animated vector theater-map layers for all 23 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/design-system/mood-board.md", "docs/design-system/colour-tokens.md"],
-  do=["Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for Acts I-IV (1947 Benghazi bolide newsreel, Basel bell-jar lab, UN quarantine map, Cairo walkout & Alpine dam blueprint, Cyrenaica concrete belt, Dusk wadi harvester raid, Sinai crater-rim oscillating tanks, Suez stalemate growth-ring map, teletype energy intercept, overgrown Levant blast wall, Valais Catalytic Resonance Towers, triple `04:00` command desks, catalytic inversion, zero-hour sabotage & railway-gun strike, stratospheric anvil plume, 1956-2049 global spore time-lapse).",
+  do=["Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for Acts I-V (1947 Benghazi bolide newsreel, Basel bell-jar lab, UN quarantine map, Cairo walkout & Alpine dam blueprint, Cyrenaica concrete belt, Dusk wadi harvester raid, clean-up signing at the wall gate, the same wall from outside, Geneva tanks with UN bands, night trucks through a viewfinder, front page, crater-rim oscillating tanks, Suez stalemate growth-ring map, teletype energy intercept, cracked Cyrenaica blast wall, Valais Catalytic Resonance Towers, triple `04:00` command desks, catalytic inversion, zero-hour sabotage & railway-gun strike, stratospheric anvil plume, 1956-2049 global spore time-lapse).",
       "Keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`."],
-  gate="All 16 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.")
+  gate="All 23 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.")
 J("GV11", "Battlefield persistence decals: track marks, shell craters, scorch marks and Blueglass spore motes", "Graphics: shared",
   "src/rendering, art/shared", "M", ["DS-OK", "F09", "M14", "GV03"],
   goal="Add pooled ground decals (track/tyre treads, shell craters, scorch marks) and subtle cyan Blueglass crater spore shimmer that keep big battles feeling lived-in without hurting readability. Biome weather VFX are handled separately.",
@@ -2681,7 +2681,7 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "C10", "question": "Does the arc storm match the story?",
-        "chose": "No, so it is out. Geneva's superweapon is the chemical shockwave of its Catalytic Resonance Tower, as in panels 3.3 and 4.1",
+        "chose": "No, so it is out. Geneva's superweapon is the chemical shockwave of its Catalytic Resonance Tower, as in panels 4.5 and 5.1",
         "instead_of": ["Keep the arc storm and change the story to fit it"],
         "why": "Markus, 27 Dec 2026: \"Please check the story, if arc storm does not match then don't add\" it. The laboratory machines of tiers 3 and 4 stay.",
     },
@@ -2752,7 +2752,7 @@ RUN_CHOICES = [
         "why": "Keeps bundle size compact, crisp at all UI scales and deterministic with Reduced Motion support.",
     },
     {
-        "date": "2026-12-27", "job": "EC28", "question": "How do Storyboard I Panel 2.2 convoy raids and Panel 3.2 overgrown concrete walls work in gameplay?",
+        "date": "2026-12-27", "job": "EC28", "question": "How do Storyboard I Panel 2.2 convoy raids and Panel 2.3 overgrown concrete walls work in gameplay?",
         "chose": "Loaded destroyed haulers/harvesters drop recoverable haulage crates (EC28, with UNCC Armoured Harvester retaining most cargo) and Blossom Tree crystal creep gradually cracks unmaintained walls unless repaired or burned back (EC29)",
         "instead_of": ["Decorative-only story text"],
         "why": "Turns narrative beats into tangible RTS mechanics that reward escorting convoys and maintaining containment lines.",
@@ -2779,7 +2779,7 @@ RUN_CHOICES = [
         "date": "2026-12-27", "job": "GC-V21", "question": "How do Geneva's lists show that it is ahead with electronics?",
         "chose": "The Liquid-Propellant Cannon becomes the Wire-Guided Missile Carrier, a Computing Truck is new, the half-track gets a crystal battery, the Catalytic Synthesis Reactor becomes the Crystal Ring Power Station and the Energetics Synthesis Hall the Crystal Electronics Laboratory",
         "instead_of": ["Only change the descriptions", "Replace the chemical vehicles too"],
-        "why": "Markus, 27 Dec 2026: Geneva works the crystal out like a small superconductor at room temperature, so it has computers, chips, batteries and clean fuel first, and it is never an electric zapping machine. None of these rows was drawn yet. The unstable compounds stay, as in panel 2.3.",
+        "why": "Markus, 27 Dec 2026: Geneva works the crystal out like a small superconductor at room temperature, so it has computers, chips, batteries and clean fuel first, and it is never an electric zapping machine. None of these rows was drawn yet. The unstable compounds stay, as in panel 4.1.",
     },
     {
         "date": "2026-12-27", "job": "GA-V22", "question": "What do the UN and the Front get from the new story?",
@@ -2789,9 +2789,15 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "CM09", "question": "Does the end of the campaign follow the new power towers?",
-        "chose": "Yes, as in panels 3.3 to 4.2. The superweapon (C10, GC-W17) and Geneva's own win (GM10) stay as they are until Markus has chosen Geneva's new big weapon",
+        "chose": "Yes, as in panels 4.5 to 5.2. The superweapon (C10, GC-W17) and Geneva's own win (GM10) stay as they are until Markus has chosen Geneva's new big weapon",
         "instead_of": ["Change all of them now"],
         "why": "The story already says how the war ends. The weapon and the win are his to choose.",
+    },
+    {
+        "date": "2026-12-27", "job": "CM05", "question": "In which order are the three campaigns played, and when does Geneva join the war?",
+        "chose": "UN first (it builds the walls), then the Front, seen by the townspeople, against the UN and the Geneva tanks that serve under its flag. The three-way war begins when the Front's photographs reach a newspaper and the UN throws Geneva out (Markus, in his own words). Geneva's four missions come last (Claude's reading of Q60)",
+        "instead_of": ["Each campaign retells the whole war, one mission per act", "Geneva attacks the UN in 1951"],
+        "why": "Markus, 27 Dec 2026: the story went too quickly to Geneva's tanks attacking the UN.",
     },
 ]
 

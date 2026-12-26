@@ -2040,7 +2040,7 @@ _Queue position 304 · size S · area src/rendering_
 
 ## M17 | Bolide impact craters and magnetic compass-anomaly zones
 
-**Goal:** Place 1947 bolide impact craters holding dense non-regrowing rich Cherenkovite cores and a local magnetic compass/instrument anomaly, as in Storyboard I panels 1.1, 2.3 and 4.2.
+**Goal:** Place 1947 bolide impact craters holding dense non-regrowing rich Cherenkovite cores and a local magnetic compass/instrument anomaly, as in Storyboard I panels 1.1, 4.1 and 5.2.
 
 **Decisions this job follows:** Q07, Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3123,7 +3123,7 @@ _Queue position 228 · size S · area src/ecs/combat_
 
 ## C16 | High-ground sight advantage, cliff occlusion and direct vs indirect ballistic fire
 
-**Goal:** Use TileMap elevation so crater/pit rims grant sight and range over low ground while cliffs block low-ground vision and flat direct-fire trajectories, distinguishing mortars/howitzers from direct cannons (Storyboard I panel 2.3, units-1950.md).
+**Goal:** Use TileMap elevation so crater/pit rims grant sight and range over low ground while cliffs block low-ground vision and flat direct-fire trajectories, distinguishing mortars/howitzers from direct cannons (Storyboard I panel 4.1, units-1950.md).
 
 **Read first:** `src/map/TileMap.js`; `src/fog/VisibilityGrid.js`; `src/ecs/combat/ProjectileSystem.js`; `docs/gameplay/units-1950.md`
 
@@ -3517,7 +3517,7 @@ _Queue position 234 · size M · area public/assets/data, src/map, src/mapgen_
 
 ## EC29 | Cherenkovite field encroachment, spore wind-drift and concrete wall cracking
 
-**Goal:** Over long matches, active Blossom Trees slowly seed Cherenkovite outward along wind vectors and crack unmaintained concrete wall footings unless burned back or repaired, as in Storyboard I panels 2.1, 2.4 and 3.2.
+**Goal:** Over long matches, active Blossom Trees slowly seed Cherenkovite outward along wind vectors and crack unmaintained concrete wall footings unless burned back or repaired, as in Storyboard I panels 2.1, 4.2 and 2.3.
 
 **Decisions this job follows:** Q08, Q72 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4275,16 +4275,16 @@ _Queue position 348 · size M · area src/campaign_
 
 ## CM09 | Three-faction campaign set-pieces: Geneva's power towers, cooling stations and convoy missions
 
-**Goal:** Extend CM03 mission scripting to support three-way faction battles, convoy escort/ambush routes and the Act IV finale, in which Geneva's power towers run at full load for the first time.
+**Goal:** Extend CM03 mission scripting to support three-way faction battles, convoy escort/ambush routes and the Act V finale, in which Geneva's power towers run at full load for the first time.
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/gameplay/buildings-1950.md`
 
 **Do:**
-1. Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 2.4, 3.4 and 4.2) with scripted faction diplomacy/hostility rules.
+1. Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 4.2, 4.6 and 5.2) with scripted faction diplomacy/hostility rules, such as Geneva's tanks fighting under the UN flag (Panels 2.4 to 3.3) until the UN throws Geneva out (Panel 4.1).
 2. Add convoy waypoint-route objectives (spawn scheduled haulage convoys that win/fail objectives based on surviving trucks or raided `EC28` crates, Panel 2.2).
-3. Add linked-structure countdown objectives: a chain of Geneva's power towers, each with a cooling station, and Station One on the crater (Panels 3.4 to 4.2). The towers come up to full load one after another on a countdown. Losing cooling stations (`Saboteur`) or Station One (`Stratospheric Railway Gun`) releases all the stored power as heat and triggers the deterministic ending. In a mission the towers are map objects that make power, not the superweapon of C10.
+3. Add linked-structure countdown objectives: a chain of Geneva's power towers, each with a cooling station, and Station One on the crater (Panels 4.6 to 5.2). The towers come up to full load one after another on a countdown. Losing cooling stations (`Saboteur`) or Station One (`Stratospheric Railway Gun`) releases all the stored power as heat and triggers the deterministic ending. In a mission the towers are map objects that make power, not the superweapon of C10.
 4. Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`).
 
 **Gate:** Deterministic sim tests for 3-faction hostility, convoy ambush/escort triggers and tower countdown completion & disruption.
@@ -4328,12 +4328,12 @@ _Queue position 880 · size M · area src/campaign, src/ui_
 
 ## CM05 | Faction A campaign: 4 missions
 
-**Goal:** UN Containment Command's side of the 1950s war in 4 missions, one per act of the storyboard, on one map that grows to four areas.
+**Goal:** UN Containment Command's side of the 1950s war in 4 missions on one map that grows to four areas. Missions 1 to 4 of the story, Act II: the player is the UN first, then the Front, then Geneva (Markus, 27 Dec 2026).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
-1. Read docs/expansion-2050/storyboard-1950-first-war.md. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.
+1. Read docs/expansion-2050/storyboard-1950-first-war.md, with its section 'How the campaigns follow the story'. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.
 2. Let the missions suit how the faction plays: walls, heavy armour and doctors, to protect everyone whether they asked or not.
 3. Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).
 4. The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.
@@ -4350,12 +4350,12 @@ _Queue position 881 · size L · area src/campaign_
 
 ## CM06 | Faction B campaign: 4 missions
 
-**Goal:** Non-Aligned Liberation Front's side of the 1950s war in 4 missions, one per act of the storyboard, on one map that grows to four areas.
+**Goal:** Non-Aligned Liberation Front's side of the 1950s war in 4 missions on one map that grows to four areas. Missions 5 to 8 of the story, Act III: the player is the UN first, then the Front, then Geneva (Markus, 27 Dec 2026).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
-1. Read docs/expansion-2050/storyboard-1950-first-war.md. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.
+1. Read docs/expansion-2050/storyboard-1950-first-war.md, with its section 'How the campaigns follow the story'. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.
 2. Let the missions suit how the faction plays: raids and stealth, by people of many faiths who want their land back.
 3. Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).
 4. The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.
@@ -4371,19 +4371,19 @@ _Queue position 882 · size L · area src/campaign_
 
 ## CM07 | Faction C campaign: 4 missions
 
-**Goal:** Geneva Energetics Commission's side of the 1950s war in 4 missions, one per act of the storyboard, on one map that grows to four areas.
+**Goal:** Geneva Energetics Commission's side of the 1950s war in 4 missions on one map that grows to four areas. Missions 9 to 12 of the story, Act IV and the start of Act V: the player is the UN first, then the Front, then Geneva (Markus, 27 Dec 2026).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
-1. Read docs/expansion-2050/storyboard-1950-first-war.md. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.
+1. Read docs/expansion-2050/storyboard-1950-first-war.md, with its section 'How the campaigns follow the story'. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.
 2. Let the missions suit how the faction plays: few, exact machines with early computers, batteries and clean fuel, a cautious face in public and a greedy one in private.
 3. Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).
 4. The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.
 
 **Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.
 
-**Starts after:** CM05, NW14
+**Starts after:** CM06, NW14
 
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
@@ -5267,15 +5267,15 @@ _Queue position 373 · size M · area art/shared_
 
 ## GV10 | Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays
 
-**Goal:** Illustrated panel art and animated vector theater-map layers for all 18 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.
+**Goal:** Illustrated panel art and animated vector theater-map layers for all 23 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.
 
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/mood-board.md`; `docs/design-system/colour-tokens.md`
 
 **Do:**
-1. Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for Acts I-IV (1947 Benghazi bolide newsreel, Basel bell-jar lab, UN quarantine map, Cairo walkout & Alpine dam blueprint, Cyrenaica concrete belt, Dusk wadi harvester raid, Sinai crater-rim oscillating tanks, Suez stalemate growth-ring map, teletype energy intercept, overgrown Levant blast wall, Valais Catalytic Resonance Towers, triple `04:00` command desks, catalytic inversion, zero-hour sabotage & railway-gun strike, stratospheric anvil plume, 1956-2049 global spore time-lapse).
+1. Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for Acts I-V (1947 Benghazi bolide newsreel, Basel bell-jar lab, UN quarantine map, Cairo walkout & Alpine dam blueprint, Cyrenaica concrete belt, Dusk wadi harvester raid, clean-up signing at the wall gate, the same wall from outside, Geneva tanks with UN bands, night trucks through a viewfinder, front page, crater-rim oscillating tanks, Suez stalemate growth-ring map, teletype energy intercept, cracked Cyrenaica blast wall, Valais Catalytic Resonance Towers, triple `04:00` command desks, catalytic inversion, zero-hour sabotage & railway-gun strike, stratospheric anvil plume, 1956-2049 global spore time-lapse).
 2. Keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`.
 
-**Gate:** All 16 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.
+**Gate:** All 23 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.
 
 **Starts after:** DS-OK, F09, GT09
 
@@ -6735,7 +6735,7 @@ _Queue position 451 · size M · area art/buildings/a-1950-coal-power-station_
 
 ## GA-W03 | Faction A 1950s graphics: UNCC Cherenkovite Power Station
 
-**Goal:** The UNCC Cherenkovite Power Station of the 1950s base game (3x3 tiles, tier 2), graphics only. Burns the crystal it was sent to contain, stirred into its coal. Much power, blue smoke, and nobody there knows why it works. Look: Concrete turbine hall with one wide cooling tower; the steam above it glows faintly blue. Real model: Story panel 3.1; Calder Hall, 1956.
+**Goal:** The UNCC Cherenkovite Power Station of the 1950s base game (3x3 tiles, tier 2), graphics only. Burns the crystal it was sent to contain, stirred into its coal. Much power, blue smoke, and nobody there knows why it works. Look: Concrete turbine hall with one wide cooling tower; the steam above it glows faintly blue. Real model: Story panel 4.4; Calder Hall, 1956.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -7157,7 +7157,7 @@ _Queue position 471 · size M · area art/buildings/a-1950-pier_
 
 ## GA-W23 | Faction A 1950s graphics: UNCC Stratospheric Railway Gun
 
-**Goal:** The UNCC Stratospheric Railway Gun of the 1950s base game (5x3 tiles, tier 4), graphics only. Shells buildings up to half a map away, one huge shell at a time. Needs something of its own side to see the target. Can't hit anything close by. Look: A colossal gun on a railway carriage inside a concrete revetment, with a curved track, a shell crane and a row of amber lamps. Real model: Story panels 3.4 and 4.2; railway guns. Markus, 27 December: keep it beside the atom bomb.
+**Goal:** The UNCC Stratospheric Railway Gun of the 1950s base game (5x3 tiles, tier 4), graphics only. Shells buildings up to half a map away, one huge shell at a time. Needs something of its own side to see the target. Can't hit anything close by. Look: A colossal gun on a railway carriage inside a concrete revetment, with a curved track, a shell crane and a row of amber lamps. Real model: Story panels 4.6 and 5.2; railway guns. Markus, 27 December: keep it beside the atom bomb.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -7842,7 +7842,7 @@ _Queue position 506 · size M · area art/units/b-1950-salvage-mechanic_
 
 ## GB-V06 | Faction B 1950s graphics: NALF Saboteur
 
-**Goal:** The NALF Saboteur of the 1950s base game (infantry, tier 2), graphics only. Lays mines on the haul roads and blows up buildings with satchel charges. Hard to see until he acts. Look: Dark work clothes, flat cap, a satchel with a clockwork timer and a flat round mine under the arm. Real model: Story panel 4.2; railway and pipeline sabotage of the 1950s.
+**Goal:** The NALF Saboteur of the 1950s base game (infantry, tier 2), graphics only. Lays mines on the haul roads and blows up buildings with satchel charges. Hard to see until he acts. Look: Dark work clothes, flat cap, a satchel with a clockwork timer and a flat round mine under the arm. Real model: Story panel 5.2; railway and pipeline sabotage of the 1950s.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -8597,7 +8597,7 @@ _Queue position 547 · size M · area art/b/buildings/rail-station_
 
 ## GB-W01 | Faction B 1950s graphics: NALF Mobile Command Trailers
 
-**Goal:** The NALF Mobile Command Trailers of the 1950s base game (5x5 tiles, tier 1), graphics only. Headquarters that looks ready to leave. Look: The canvas and chrome command trailer of story panel 3.4 with two more drawn up around a yard, map table under an awning, a crane truck, aerials and camouflage nets over all of it. Real model: Desert headquarters caravans.
+**Goal:** The NALF Mobile Command Trailers of the 1950s base game (5x5 tiles, tier 1), graphics only. Headquarters that looks ready to leave. Look: The canvas and chrome command trailer of story panel 4.6 with two more drawn up around a yard, map table under an awning, a crane truck, aerials and camouflage nets over all of it. Real model: Desert headquarters caravans.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8643,7 +8643,7 @@ _Queue position 549 · size M · area art/buildings/b-1950-generator-pit_
 
 ## GB-W03 | Faction B 1950s graphics: NALF Blueglass Boiler
 
-**Goal:** The NALF Blueglass Boiler of the 1950s base game (2x2 tiles, tier 2), graphics only. A shovel of raw crystal makes the fire burn far longer. Nobody asks why. Home-made, and it shows. Look: An old locomotive boiler on brick feet with a belt-driven dynamo, blue light behind the fire door and a tin roof. Real model: Story panel 3.1; stationary steam engines.
+**Goal:** The NALF Blueglass Boiler of the 1950s base game (2x2 tiles, tier 2), graphics only. A shovel of raw crystal makes the fire burn far longer. Nobody asks why. Home-made, and it shows. Look: An old locomotive boiler on brick feet with a belt-driven dynamo, blue light behind the fire door and a tin roof. Real model: Story panel 4.4; stationary steam engines.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -9664,7 +9664,7 @@ _Queue position 601 · size M · area art/units/c-1950-oscillating-light-tank_
 
 ## GC-V11 | Faction C 1950s graphics: GEC Precision Rangefinder Tank
 
-**Goal:** The GEC Precision Rangefinder Tank of the 1950s base game (vehicle, tier 2), graphics only. Geneva's signature battle tank (story panel 2.3): a small gun computer finds the range before the gunner does, so it hits first and from further away. Mild blast if destroyed. Look: Crisp cast-and-welded alpine slate-ivory hull, optical rangefinder blisters on both turret cheeks, wired to a small enamelled computer box behind the turret, long high-velocity 90 mm hypergolic cannon and pressurized rear propellant bustle. Real model: Swiss Panzer 58 prototype lineage, 1953–1955.
+**Goal:** The GEC Precision Rangefinder Tank of the 1950s base game (vehicle, tier 2), graphics only. Geneva's signature battle tank (story panel 4.1): a small gun computer finds the range before the gunner does, so it hits first and from further away. Mild blast if destroyed. Look: Crisp cast-and-welded alpine slate-ivory hull, optical rangefinder blisters on both turret cheeks, wired to a small enamelled computer box behind the turret, long high-velocity 90 mm hypergolic cannon and pressurized rear propellant bustle. Real model: Swiss Panzer 58 prototype lineage, 1953–1955.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -9877,7 +9877,7 @@ _Queue position 613 · size M · area art/units/c-1950-foam-tender_
 
 ## GC-V23 | Faction C 1950s graphics: GEC Computing Truck
 
-**Goal:** The GEC Computing Truck of the 1950s base game (vehicle, tier 3), graphics only. Its computer aims for its neighbours: Geneva's guns nearby shoot further and more exactly. Unarmed, and worth hunting. Look: Six-wheeled box-bodied truck in slate-ivory with an open side hatch showing a cabinet-sized computer: rows of small lamps, dials and paper tape, a folding aerial and one thin cable. Real model: The airborne transistor computer TRADIC of 1954 and army signals trucks; story panels 1.5 and 2.3.
+**Goal:** The GEC Computing Truck of the 1950s base game (vehicle, tier 3), graphics only. Its computer aims for its neighbours: Geneva's guns nearby shoot further and more exactly. Unarmed, and worth hunting. Look: Six-wheeled box-bodied truck in slate-ivory with an open side hatch showing a cabinet-sized computer: rows of small lamps, dials and paper tape, a folding aerial and one thin cable. Real model: The airborne transistor computer TRADIC of 1954 and army signals trucks; story panels 1.5 and 4.1.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -10864,7 +10864,7 @@ _Queue position 661 · size M · area art/buildings/c-1950-boiler-turbine-house_
 
 ## GC-W03 | Faction C 1950s graphics: GEC Crystal Ring Power Station
 
-**Goal:** The GEC Crystal Ring Power Station of the 1950s base game (2x3 tiles, tier 2), graphics only. More clean power from less crystal than anyone else can manage. The current circles in a crystal ring without loss until it is needed. If the station is destroyed, all of it turns to heat at once and it bursts. Look: Clean slate-ivory turbine hall around a waist-high steel ring with small cyan windows, a slim cooling stack, white enamel switchgear and cables far thinner than they should be. No sparks, no coils. Real model: Story panel 3.3 on a small scale; Swiss power stations and research reactors of the 1950s.
+**Goal:** The GEC Crystal Ring Power Station of the 1950s base game (2x3 tiles, tier 2), graphics only. More clean power from less crystal than anyone else can manage. The current circles in a crystal ring without loss until it is needed. If the station is destroyed, all of it turns to heat at once and it bursts. Look: Clean slate-ivory turbine hall around a waist-high steel ring with small cyan windows, a slim cooling stack, white enamel switchgear and cables far thinner than they should be. No sparks, no coils. Real model: Story panel 4.5 on a small scale; Swiss power stations and research reactors of the 1950s.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -11162,7 +11162,7 @@ _Queue position 675 · size M · area art/buildings/c-1950-hypergolic-casemate_
 
 ## GC-W17 | Faction C 1950s graphics: GEC Catalytic Resonance Tower
 
-**Goal:** The GEC Catalytic Resonance Tower of the 1950s base game (3x3 tiles, tier 4), graphics only. Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. Look: The tower of story panels 3.3 and 4.1: soaring steel-and-concrete catalytic stack above pressurized reagent vaults and stainless Hortonspheres. Real model: Story panels 3.3 and 4.1; Basel high-pressure synthesis towers.
+**Goal:** The GEC Catalytic Resonance Tower of the 1950s base game (3x3 tiles, tier 4), graphics only. Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. Look: The tower of story panels 4.5 and 5.1: soaring steel-and-concrete catalytic stack above pressurized reagent vaults and stainless Hortonspheres. Real model: Story panels 4.5 and 5.1; Basel high-pressure synthesis towers.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -14882,7 +14882,7 @@ _Queue position 827 · size S · area public/assets/data/units.json_
 
 ## SC-V11 | Faction C stats and config: GEC Precision Rangefinder Tank
 
-**Goal:** Data entry for the GEC Precision Rangefinder Tank (`precision-tank`, vehicle, tier 2): no art. Geneva's signature battle tank (story panel 2.3): a small gun computer finds the range before the gunner does, so it hits first and from further away. Mild blast if destroyed.
+**Goal:** Data entry for the GEC Precision Rangefinder Tank (`precision-tank`, vehicle, tier 2): no art. Geneva's signature battle tank (story panel 4.1): a small gun computer finds the range before the gunner does, so it hits first and from further away. Mild blast if destroyed.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
