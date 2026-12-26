@@ -12,6 +12,7 @@ import armourSchema from "./schemas/armour.schema.json";
 import factionSchema from "./schemas/faction.schema.json";
 import rulesSchema from "./schemas/rules.schema.json";
 import { validateSchema, show } from "./schemaValidator.js";
+import { fireRate, weaponFieldErrors } from "../ecs/combat/weapons.js";
 
 /** Ids: lower-case words joined by `-` (`main-tank`), or camelCase faction ids (`factionA`). */
 export const ID_PATTERN = /^[A-Za-z][A-Za-z0-9]*(-[a-z0-9]+)*$/;
@@ -79,6 +80,9 @@ export function validateGameData(raw = {}) {
                 errors.push({ file, path: id, message: "is not a valid id (use lower-case words joined by '-', e.g. main-tank)" });
             }
             for (const error of validateSchema(definition, schema, { path: id, refs })) errors.push({ file, ...error });
+            if (name === "weapons") {
+                for (const { path, message } of weaponFieldErrors(definition)) errors.push({ file, path: `${id}.${path}`, message });
+            }
         }
     }
     return errors;
@@ -108,7 +112,8 @@ export class DataValidationError extends Error {
 /**
  * Copy combat stats from a definition's weapon onto the definition so the rest
  * of the game can read `damage`, `range` (tiles) and `attackSpeed` (shots per
- * second) directly. Unarmed definitions get `damage: 0`.
+ * second) directly, and the whole weapon as `weaponInfo`. Unarmed definitions
+ * get `damage: 0` and `weaponInfo: null`.
  *
  * @param {Map<string, object>} defs - normalized unit or building definitions
  * @param {Map<string, object>} weapons - normalized weapon definitions
@@ -119,8 +124,8 @@ export function resolveWeapons(defs, weapons) {
     for (const [id, def] of defs) {
         const weapon = def.weapon ? weapons.get(def.weapon) : null;
         out.set(id, weapon
-            ? { ...def, damage: weapon.damage, range: weapon.range, attackSpeed: 1 / weapon.reload }
-            : { ...def, damage: 0, range: 0, attackSpeed: 0 });
+            ? { ...def, damage: weapon.damage, range: weapon.range, attackSpeed: fireRate(weapon), weaponInfo: weapon }
+            : { ...def, damage: 0, range: 0, attackSpeed: 0, weaponInfo: null });
     }
     return out;
 }
