@@ -31,6 +31,9 @@ export function buildUnit(THREE, materials, spec) {
   lance.group.position.set(0.08, 0.12, 0.22);
   rig.weaponMount.add(lance.group);
 
+  // Keep death/prone frames clear of the 2px density-2 bottom contour margin
+  rig.root.position.y = 0.22;
+
   return {
     root: rig.root,
     muzzles: [new THREE.Vector3(0.58, 1.85, -1.25)],
@@ -46,6 +49,8 @@ export function buildUnit(THREE, materials, spec) {
         applyPronePose(rig, frameIdx);
       } else if (anim === "death") {
         applyDiePose(rig, frameIdx, totalFrames);
+        const t = totalFrames > 1 ? frameIdx / (totalFrames - 1) : 1;
+        rig.hips.position.z += 0.80 * t;
       }
     }
   };

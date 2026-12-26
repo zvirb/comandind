@@ -33,16 +33,48 @@ export function buildUnit(THREE, materials, spec) {
   visor.position.set(0, 0.74, -1.68);
   body.add(visor);
 
-  // Rear brass-rimmed glass crystal vat
-  const vatOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.86, 0.78, 10), vm.copper);
+  // SZ04 high-res detail: cab trim rail, corner beacons, & rear vents
+  const cabRail = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.10, 1.34), vm.copper);
+  cabRail.position.set(0, 0.44, -1.05);
+  body.add(cabRail);
+  for (const side of [-0.66, 0.66]) {
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), vm.ozone);
+    lamp.position.set(side, 0.92, -1.62);
+    body.add(lamp);
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.28), vm.steel);
+    guard.position.set(side * 1.05, 0.24, -1.58);
+    body.add(guard);
+  }
+  const cabBeacon = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.16, 8), vm.copper);
+  cabBeacon.position.set(0.55, 1.14, -0.78);
+  body.add(cabBeacon);
+  const cabBeaconTip = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), vm.ozone);
+  cabBeaconTip.position.set(0.55, 1.24, -0.78);
+  body.add(cabBeaconTip);
+
+  // Rear brass-rimmed glass crystal vat with containment ribs & sight gauges
+  const vatOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.86, 0.78, 12), vm.copper);
   vatOuter.position.set(0, 0.72, 0.82);
   body.add(vatOuter);
 
-  const vatBand = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.09, 7, 14), vm.ivoryHi);
+  const vatBand = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.09, 7, 16), vm.ivoryHi);
   vatBand.rotation.x = Math.PI / 2;
   vatBand.position.set(0, 1.08, 0.82);
   markTeam(vatBand);
   body.add(vatBand);
+
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.82, 0.12), vm.iron);
+    rib.position.set(Math.cos(a) * 0.90, 0.72, 0.82 + Math.sin(a) * 0.90);
+    rib.rotation.y = -a;
+    body.add(rib);
+  }
+  for (const side of [-1, 1]) {
+    const gauge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.46, 0.18), vm.crystal);
+    gauge.position.set(side * 0.90, 0.72, 0.82);
+    body.add(gauge);
+  }
 
   const cargo = new THREE.Group();
   cargo.position.set(0, 0.92, 0.82);
@@ -63,10 +95,16 @@ export function buildUnit(THREE, materials, spec) {
   // Front siphon emitter claw
   const collector = new THREE.Group();
   collector.position.set(0, 0.25, -1.92);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.10, 8, 12), vm.copper);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.10, 8, 14), vm.copper);
   ring.rotation.x = Math.PI / 2;
   collector.add(ring);
-  const beam = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), vm.ozone);
+  for (const side of [-0.36, 0.36]) {
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.56, 8), vm.copper);
+    strut.rotation.x = Math.PI / 2;
+    strut.position.set(side, 0.06, 0.22);
+    collector.add(strut);
+  }
+  const beam = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), vm.ozone);
   beam.position.set(0, -0.08, -0.22);
   collector.add(beam);
   body.add(collector);
