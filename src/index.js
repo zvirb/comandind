@@ -1,5 +1,7 @@
 // Enable CSP support for unsafe-eval restrictions - loaded early
 import '@pixi/unsafe-eval';
+import './ui/kit/kit.css';
+import { installTheme } from './theme/index.js';
 import { Application } from './core/Application.js';
 import { GameLoop, DEFAULT_SIM_TICK_HZ } from './core/GameLoop.js';
 import { Camera } from './core/Camera.js';
@@ -40,6 +42,7 @@ class CommandAndIndependentThought {
 
     async initialize() {
         try {
+            installTheme();
             this.updateLoadingProgress(10, "Creating application...");
             
             // Initialize PixiJS application
