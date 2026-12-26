@@ -1,0 +1,412 @@
+import { System } from "../System.js";
+import { ObjectPool } from "../ObjectPool.js";
+import {
+    TransformComponent,
+    HealthComponent,
+    CombatComponent
+} from "../Component.js";
+import { PROJECTILES, canTarget, LAYERS } from "./weapons.js";
+import { hitOn, halfSize, distanceToEdge, sideOf } from "./targeting.js";
+
+/**
+ * Pooled projectile simulation for instant, ballistic, and homing weapons (C04).
+ *
+ * Pure deterministic ECS logic: no PIXI, DOM, wall-clock timers, or Math.random.
+ */
+
+export const DEFAULT_TILE_SIZE = 24;
+export const DEFAULT_POOL_MAX_SIZE = 1024;
+export const BALLISTIC_HIT_RADIUS = 18;
+export const HOMING_HIT_RADIUS = 12;
+export const BALLISTIC_ARC_FACTOR = 0.25;
+export const MAX_BALLISTIC_PEAK_HEIGHT = 120;
+
+const POOL_KEY = "projectile";
+
+export function createProjectileRecord() {
+    return {
+        id: 0,
+        type: PROJECTILES.INSTANT,
+        active: false,
+        weapon: null,
+        attacker: null,
+        attackerId: null,
+        attackerSide: null,
+        target: null,
+        targetId: null,
+        damage: 0,
+        damageType: "normal",
+        canAttackGround: true,
+        canAttackAir: false,
+        x: 0,
+        y: 0,
+        z: 0,
+        startX: 0,
+        startY: 0,
+        targetX: 0,
+        targetY: 0,
+        vx: 0,
+        vy: 0,
+        rotation: 0,
+        speedPx: 0,
+        totalDistance: 0,
+        traveled: 0,
+        peakHeight: 0,
+        maxFlightSeconds: 0,
+        elapsed: 0
+    };
+}
+
+export function resetProjectileRecord(p) {
+    p.id = 0;
+    p.type = PROJECTILES.INSTANT;
+    p.active = false;
+    p.weapon = null;
+    p.attacker = null;
+    p.attackerId = null;
+    p.attackerSide = null;
+    p.target = null;
+    p.targetId = null;
+    p.damage = 0;
+    p.damageType = "normal";
+    p.canAttackGround = true;
+    p.canAttackAir = false;
+    p.x = 0;
+    p.y = 0;
+    p.z = 0;
+    p.startX = 0;
+    p.startY = 0;
+    p.targetX = 0;
+    p.targetY = 0;
+    p.vx = 0;
+    p.vy = 0;
+    p.rotation = 0;
+    p.speedPx = 0;
+    p.totalDistance = 0;
+    p.traveled = 0;
+    p.peakHeight = 0;
+    p.maxFlightSeconds = 0;
+    p.elapsed = 0;
+}
+
+function isTargetAlive(target, targetId) {
+    if (!target || !target.active || target.id !== targetId) return false;
+    const health = target.getComponent(HealthComponent);
+    return Boolean(health && !health.isDead);
+}
+
+/**
+ * Simulates in-flight ballistic and homing projectiles and resolves instant
+ * hits immediately using weapon definitions from `weapons.json`.
+ */
+export class ProjectileSystem extends System {
+    constructor(world, { tileSize = DEFAULT_TILE_SIZE, maxPoolSize = DEFAULT_POOL_MAX_SIZE, onImpact = null } = {}) {
+        super(world);
+        this.priority = 3.5;
+        this.tileSize = tileSize;
+        this.onImpact = typeof onImpact === "function" ? onImpact : null;
+        this.activeProjectiles = [];
+        this.nextProjectileId = 1;
+
+        if (world && world.componentPools) {
+            this.pool = world.componentPools.register(POOL_KEY, createProjectileRecord, {
+                reset: resetProjectileRecord,
+                maxSize: maxPoolSize
+            });
+        } else {
+            this.pool = new ObjectPool(createProjectileRecord, {
+                reset: resetProjectileRecord,
+                maxSize: maxPoolSize
+            });
+        }
+    }
+
+    /** Active in-flight ballistic and homing projectiles. */
+    getActiveProjectiles() {
+        return this.activeProjectiles;
+    }
+
+    /** Utilization stats for the backing projectile object pool. */
+    getPoolStats() {
+        return this.pool.getStats();
+    }
+
+    /** Keep in-flight projectile positions aligned when the map grows (LM02). */
+    shiftPosition(shift) {
+        if (!shift) return;
+        const sx = shift.x || 0;
+        const sy = shift.y || 0;
+        for (let i = 0; i < this.activeProjectiles.length; i++) {
+            const p = this.activeProjectiles[i];
+            p.x += sx;
+            p.y += sy;
+            p.startX += sx;
+            p.startY += sy;
+            p.targetX += sx;
+            p.targetY += sy;
+        }
+    }
+
+    /**
+     * Launch a weapon attack from `attacker` toward `target`.
+     * Instant weapons deal damage immediately; ballistic and homing weapons
+     * acquire a pooled projectile that travels and detonates on arrival.
+     */
+    fire(attacker, target, combat = attacker?.getComponent(CombatComponent)) {
+        if (!attacker || !target || !combat) return null;
+        const startTransform = attacker.getComponent(TransformComponent);
+        const targetTransform = target.getComponent(TransformComponent);
+        if (!startTransform || !targetTransform) return null;
+
+        const weapon = combat.weapon || null;
+        const type = weapon?.projectile?.type ?? PROJECTILES.INSTANT;
+        const sx = startTransform.x;
+        const sy = startTransform.y;
+        const tx = targetTransform.x;
+        const ty = targetTransform.y;
+
+        if (type === PROJECTILES.INSTANT) {
+            const snapshot = {
+                id: this.nextProjectileId++,
+                type: PROJECTILES.INSTANT,
+                weapon,
+                attacker,
+                attackerId: attacker.id,
+                attackerSide: sideOf(attacker),
+                damage: combat.damage,
+                damageType: combat.damageType,
+                canAttackGround: weapon ? canTarget(weapon, LAYERS.GROUND) : combat.canAttackGround,
+                canAttackAir: weapon ? canTarget(weapon, LAYERS.AIR) : combat.canAttackAir,
+                x: tx,
+                y: ty
+            };
+            const hitEntity = isTargetAlive(target, target.id) ? target : null;
+            const impact = this._resolveImpact(snapshot, hitEntity);
+            return { type: PROJECTILES.INSTANT, hit: hitEntity !== null, impact };
+        }
+
+        const speedTiles = weapon?.projectile?.speed ?? 12;
+        const speedPx = Math.max(1, speedTiles * this.tileSize);
+        const dx = tx - sx;
+        const dy = ty - sy;
+        const dist = Math.hypot(dx, dy);
+
+        const p = this.pool.acquire();
+        p.id = this.nextProjectileId++;
+        p.type = type;
+        p.active = true;
+        p.weapon = weapon;
+        p.attacker = attacker;
+        p.attackerId = attacker.id;
+        p.attackerSide = sideOf(attacker);
+        p.target = target;
+        p.targetId = target.id;
+        p.damage = combat.damage;
+        p.damageType = combat.damageType;
+        p.canAttackGround = weapon ? canTarget(weapon, LAYERS.GROUND) : combat.canAttackGround;
+        p.canAttackAir = weapon ? canTarget(weapon, LAYERS.AIR) : combat.canAttackAir;
+        p.x = sx;
+        p.y = sy;
+        p.z = 0;
+        p.startX = sx;
+        p.startY = sy;
+        p.targetX = tx;
+        p.targetY = ty;
+        p.speedPx = speedPx;
+        p.totalDistance = dist;
+        p.traveled = 0;
+        p.elapsed = 0;
+        p.peakHeight = type === PROJECTILES.BALLISTIC
+            ? Math.min(MAX_BALLISTIC_PEAK_HEIGHT, dist * BALLISTIC_ARC_FACTOR)
+            : 0;
+        p.maxFlightSeconds = Math.max(2, (dist / speedPx) * 4 + 2);
+
+        if (dist > 0) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            p.rotation = Math.atan2(ny, nx);
+            p.vx = nx * speedPx;
+            p.vy = ny * speedPx;
+            this.activeProjectiles.push(p);
+            return p;
+        }
+
+        // Zero-distance launch: detonate immediately and recycle cleanly.
+        p.x = tx;
+        p.y = ty;
+        const hitEntity = isTargetAlive(target, target.id) ? target : null;
+        const impact = this._resolveImpact(p, hitEntity);
+        this._release(p);
+        return { type, hit: hitEntity !== null, impact };
+    }
+
+    /** Advance every active projectile deterministically in firing order. */
+    update(deltaTime = 0) {
+        if (this.destroyed || this.activeProjectiles.length === 0) return;
+
+        let writeIdx = 0;
+        const count = this.activeProjectiles.length;
+
+        for (let i = 0; i < count; i++) {
+            const p = this.activeProjectiles[i];
+            if (!p.active) {
+                this._release(p);
+                continue;
+            }
+
+            p.elapsed += deltaTime;
+            const step = p.speedPx * deltaTime;
+            let impacted = false;
+            let hitEntity = null;
+
+            if (p.type === PROJECTILES.HOMING) {
+                const targetAlive = isTargetAlive(p.target, p.targetId);
+                let edgeDist = Infinity;
+
+                if (targetAlive) {
+                    const tr = p.target.getComponent(TransformComponent);
+                    if (tr) {
+                        p.targetX = tr.x;
+                        p.targetY = tr.y;
+                        edgeDist = distanceToEdge(p.x, p.y, {
+                            x: p.targetX,
+                            y: p.targetY,
+                            ...halfSize(p.target)
+                        });
+                    }
+                }
+
+                const dx = p.targetX - p.x;
+                const dy = p.targetY - p.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (
+                    (targetAlive && edgeDist <= step + HOMING_HIT_RADIUS) ||
+                    dist <= step ||
+                    p.elapsed >= p.maxFlightSeconds
+                ) {
+                    p.x = p.targetX;
+                    p.y = p.targetY;
+                    p.z = 0;
+                    hitEntity = targetAlive ? p.target : null;
+                    impacted = true;
+                } else if (dist > 0) {
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+                    p.x += nx * step;
+                    p.y += ny * step;
+                    p.vx = nx * p.speedPx;
+                    p.vy = ny * p.speedPx;
+                    p.rotation = Math.atan2(ny, nx);
+                    p.traveled += step;
+                }
+            } else {
+                // Ballistic: flies along a fixed parabolic arc to launch coordinates.
+                const dx = p.targetX - p.x;
+                const dy = p.targetY - p.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist <= step || p.elapsed >= p.maxFlightSeconds) {
+                    p.x = p.targetX;
+                    p.y = p.targetY;
+                    p.z = 0;
+                    p.traveled = p.totalDistance;
+                    impacted = true;
+
+                    if (isTargetAlive(p.target, p.targetId)) {
+                        const tr = p.target.getComponent(TransformComponent);
+                        if (tr) {
+                            const edgeDist = distanceToEdge(p.targetX, p.targetY, {
+                                x: tr.x,
+                                y: tr.y,
+                                ...halfSize(p.target)
+                            });
+                            if (edgeDist <= BALLISTIC_HIT_RADIUS) {
+                                hitEntity = p.target;
+                            }
+                        }
+                    }
+                } else if (dist > 0) {
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+                    p.x += nx * step;
+                    p.y += ny * step;
+                    p.vx = nx * p.speedPx;
+                    p.vy = ny * p.speedPx;
+                    p.rotation = Math.atan2(ny, nx);
+                    p.traveled += step;
+                    const progress = p.totalDistance > 0
+                        ? Math.min(1, p.traveled / p.totalDistance)
+                        : 1;
+                    p.z = 4 * progress * (1 - progress) * p.peakHeight;
+                }
+            }
+
+            if (impacted) {
+                this._resolveImpact(p, hitEntity);
+                this._release(p);
+            } else {
+                this.activeProjectiles[writeIdx++] = p;
+            }
+        }
+
+        this.activeProjectiles.length = writeIdx;
+    }
+
+    _resolveImpact(projectileLike, hitEntity) {
+        let appliedDamage = 0;
+        let killed = false;
+
+        if (hitEntity && hitEntity.active) {
+            const health = hitEntity.getComponent(HealthComponent);
+            if (health && !health.isDead) {
+                const rawHit = hitOn(projectileLike, hitEntity);
+                appliedDamage = rawHit > 0
+                    ? health.takeDamage(rawHit, projectileLike.damageType)
+                    : 0;
+                if (health.isDead) {
+                    killed = true;
+                    hitEntity.active = false;
+                }
+            }
+        }
+
+        const impact = {
+            projectileId: projectileLike.id ?? null,
+            type: projectileLike.type,
+            x: projectileLike.x,
+            y: projectileLike.y,
+            attacker: projectileLike.attacker,
+            attackerId: projectileLike.attackerId,
+            attackerSide: projectileLike.attackerSide,
+            target: hitEntity,
+            weapon: projectileLike.weapon,
+            damage: appliedDamage,
+            killed
+        };
+
+        if (this.onImpact) {
+            this.onImpact(impact);
+        }
+
+        return impact;
+    }
+
+    _release(p) {
+        resetProjectileRecord(p);
+        this.pool.release(p);
+    }
+
+    /** Recycle all active projectiles back into the pool. */
+    clear() {
+        for (let i = 0; i < this.activeProjectiles.length; i++) {
+            this._release(this.activeProjectiles[i]);
+        }
+        this.activeProjectiles.length = 0;
+    }
+
+    destroy() {
+        this.clear();
+        this.destroyed = true;
+    }
+}
