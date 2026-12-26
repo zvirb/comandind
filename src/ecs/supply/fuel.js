@@ -22,13 +22,13 @@ export class FuelComponent extends Component {
      * @param {number} [fuel.shots] - shots on a full tank, when it does not drive; left out for unarmed vehicles
      * @param {number} [fuel.tank] - diesel (or energy) it takes to fill it
      */
-    constructor({ range = 200, shots = 0, tank = 1 } = {}) {
+    constructor({ range = 200, shots = 0, tank = 1, burnScale = 1 } = {}) {
         super();
         this.capacity = range;
         this.amount = range;
         this.shotCost = shots > 0 ? range / shots : 0;
         this.tank = tank;
-        this.burnScale = 1; // < 1 for more efficient engines or synthetic fuel upgrades
+        this.burnScale = burnScale; // < 1 for more efficient engines or synthetic fuel upgrades
         this.stranded = false; // empty: it neither drives nor shoots
         this.supplied = false; // took on fuel in the last step
         this.warned = false; // its owner knows that it is low

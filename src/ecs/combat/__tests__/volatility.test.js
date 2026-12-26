@@ -109,6 +109,21 @@ describe("Geneva volatile chemical compound rules", () => {
         expect(runScenario(12345)).toEqual(runScenario(12345));
     });
 
+    test("misfire splash chains detonation into killed neighboring volatile vehicles", () => {
+        const { world, factory } = newWorld(42);
+        const shooter = factory.createUnit("heavy-tank", 10 * T, 10 * T, "factionC");
+        const neighbor = factory.createUnit("special-2", 10.6 * T, 10 * T, "factionC");
+        const shooterVol = shooter.getComponent(VolatileComponent);
+        shooterVol.misfireChance = 1;
+        shooterVol.misfireDamage = 30;
+        neighbor.getComponent(HealthComponent).currentHealth = 5;
+
+        expect(checkVolatileMisfire(world, shooter, T)).toBe(true);
+        expect(shooter.active).toBe(true);
+        expect(neighbor.active).toBe(false);
+        expect(neighbor.getComponent(VolatileComponent).detonated).toBe(true);
+    });
+
     test("VolatileComponent survives deterministic save/load intact", () => {
         const { world, factory } = newWorld(99);
         const tank = factory.createUnit("special-1", 5 * T, 5 * T, "factionC");

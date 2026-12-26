@@ -152,6 +152,17 @@ describe("at the base", () => {
         expect(stock().diesel).toBe(0);
     });
 
+    test("Geneva initializes fuel burnScale immediately at spawn before SupplySystem ticks", () => {
+        const gecTank = unit("main-tank", 10, 10, "factionC");
+        const unccTank = unit("main-tank", 10, 14, "factionA");
+        expect(fuelOf(gecTank).burnScale).toBeCloseTo(1 / 1.35, 6);
+        expect(fuelOf(unccTank).burnScale).toBe(1);
+
+        const before = fuelOf(gecTank).amount;
+        fuelOf(gecTank).burnShot();
+        expect(before - fuelOf(gecTank).amount).toBeCloseTo(fuelOf(gecTank).shotCost / 1.35, 6);
+    });
+
     test("Geneva runs on efficient diesel at Tiers 1–2 and unlocks clean-energy fallback + 2x range with Synthetic Catalytic Fuel", () => {
         building("hq", 20, 20, "factionC");
         const gecTank = unit("main-tank", 25, 20, "factionC");

@@ -120,7 +120,13 @@ export class EntityFactory {
 
         const Economy = ECONOMY_COMPONENTS[unitId];
         if (Economy) entity.addComponent(new Economy());
-        if (unitInfo.fuel) entity.addComponent(new FuelComponent(unitInfo.fuel));
+        if (unitInfo.fuel) {
+            const efficiency = this.gameData.rules?.supply?.fuelEfficiency?.[faction] ?? 1;
+            entity.addComponent(new FuelComponent({
+                ...unitInfo.fuel,
+                burnScale: 1 / Math.max(0.1, efficiency)
+            }));
+        }
         if (unitInfo.supply) entity.addComponent(new SupplySourceComponent({ ...unitInfo.supply, stock: unitInfo.supply.capacity }));
         if (unitInfo.volatility && (!unitInfo.volatility.factions || unitInfo.volatility.factions.includes(faction))) {
             entity.addComponent(new VolatileComponent(unitInfo.volatility));
