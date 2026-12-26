@@ -1,8 +1,11 @@
 // Enable CSP support for unsafe-eval restrictions - MUST import before PixiJS
-import "@pixi/unsafe-eval";
+import "pixi.js/unsafe-eval";
 import * as PIXI from "pixi.js";
 import { WebGLContextManager } from "../rendering/WebGLContextManager.js";
 import { log } from "../utils/logger.js";
+
+/** Free textures nothing has drawn for an hour, looking every ten minutes. */
+const GC_OPTIONS = { gcMaxUnusedTime: 60 * 60 * 1000, gcFrequency: 10 * 60 * 1000 };
 
 export class Application {
     constructor(options = {}) {
@@ -71,11 +74,9 @@ export class Application {
             return this.initializeCanvasFallback(error.message);
         }
         
-        // Store references (in v7, app is ready immediately)
         this.renderer = this.app.renderer;
         this.stage = this.app.stage;
-        // PixiJS v7 canvas access - use renderer.view or app.canvas
-        this.view = this.app.canvas || this.app.view || this.renderer.view;
+        this.view = this.app.canvas;
         
         // Complete the initialization process
         return this.completeInitialization();
@@ -209,17 +210,10 @@ export class Application {
             antialias: this.options.antialias,
             resolution: this.options.resolution,
             autoDensity: this.options.autoDensity,
-            preference: "webgl", // Use modern preference key
-            // WebGL configuration for v7
-            forceCanvas: false,
+            powerPreference: this.options.powerPreference,
+            preference: "webgl",
             sharedTicker: true,
-            sharedLoader: true,
-            // Enhanced context attributes
-            alpha: false,
-            premultipliedAlpha: true,
-            preserveDrawingBuffer: false,
-            stencil: true,
-            depth: false
+            ...GC_OPTIONS
         };
         
         // Create application with retry logic
@@ -228,16 +222,16 @@ export class Application {
         
         while (attempts < maxAttempts) {
             try {
-                // Create PIXI v7 application with config
-                const app = new PIXI.Application(appConfig);
+                const app = new PIXI.Application();
+                await app.init(appConfig);
                 
                 // Verify the application was created successfully
                 if (!app || !app.renderer || !app.stage) {
                     throw new Error("PIXI Application incomplete after creation");
                 }
                 
-                // Test that WebGL context is working (using string key for v7)
-                if (app.renderer.type === "webgl" && !app.renderer.gl) {
+                // Test that WebGL context is working
+                if (app.renderer.type === PIXI.RendererType.WEBGL && !app.renderer.gl) {
                     throw new Error("WebGL renderer created but no GL context available");
                 }
                 
@@ -271,11 +265,13 @@ export class Application {
         this.fallbackMode = true;
         
         try {
-            this.app = new PIXI.Application({
+            this.app = new PIXI.Application();
+            await this.app.init({
                 width: this.options.width,
                 height: this.options.height,
                 backgroundColor: this.options.backgroundColor,
-                forceCanvas: true // Force Canvas renderer
+                preference: "canvas",
+                sharedTicker: true
             });
             
             log.warn("⚠️ Running in Canvas mode - performance may be reduced");
@@ -288,7 +284,7 @@ export class Application {
         // Continue with standard initialization
         this.renderer = this.app.renderer;
         this.stage = this.app.stage;
-        this.view = this.app.canvas || this.app.view || this.renderer.view;
+        this.view = this.app.canvas;
         
         // Add fallback indicator
         this.addFallbackIndicator();
@@ -406,30 +402,8 @@ export class Application {
     }
     
     configureRenderer() {
-        // Configure PIXI settings for v7 (using non-deprecated methods)
-        PIXI.settings.ROUND_PIXELS = true;
-        
-        // Configure batch renderer if available
-        if (PIXI.BatchRenderer) {
-            // Adjust batch size based on renderer type and device capabilities
-            if (this.fallbackMode) {
-                PIXI.BatchRenderer.defaultBatchSize = 1024; // Smaller for Canvas
-            } else {
-                PIXI.BatchRenderer.defaultBatchSize = this.webglVersion === 2 ? 8192 : 4096;
-            }
-        }
-        
-        // Enable texture garbage collection for v7
-        if (this.renderer.textureGC) {
-            this.renderer.textureGC.maxIdle = 60 * 60; // 1 hour
-            this.renderer.textureGC.checkPeriod = 60 * 10; // Check every 10 minutes
-            
-            // More aggressive GC for fallback mode
-            if (this.fallbackMode) {
-                this.renderer.textureGC.maxIdle = 30 * 60; // 30 minutes
-                this.renderer.textureGC.checkPeriod = 60 * 5; // Check every 5 minutes
-            }
-        }
+        // The game loop draws each frame (see render); the ticker only drives animations
+        this.app.ticker.remove(this.app.render, this.app);
         
         // Set background using new API
         if (this.renderer.background) {
@@ -468,9 +442,6 @@ export class Application {
                     log.debug(`     ${ext}: ${supported ? "✅" : "❌"}`);
                 });
                 
-                // Configure WebGL state for optimal performance
-                gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-                
                 // Warn about potential issues
                 if (maxTextures < 8) {
                     log.warn("⚠️ Low texture unit count - may impact batching performance");
@@ -491,23 +462,23 @@ export class Application {
     createLayers() {
         // Create layer containers in rendering order
         this.layers.terrain = new PIXI.Container();
-        this.layers.terrain.name = "terrain";
+        this.layers.terrain.label = "terrain";
         this.layers.terrain.sortableChildren = false;
         
         this.layers.buildings = new PIXI.Container();
-        this.layers.buildings.name = "buildings";
+        this.layers.buildings.label = "buildings";
         this.layers.buildings.sortableChildren = true;
         
         this.layers.units = new PIXI.Container();
-        this.layers.units.name = "units";
+        this.layers.units.label = "units";
         this.layers.units.sortableChildren = true;
         
         this.layers.effects = new PIXI.Container();
-        this.layers.effects.name = "effects";
+        this.layers.effects.label = "effects";
         this.layers.effects.sortableChildren = false;
         
         this.layers.ui = new PIXI.Container();
-        this.layers.ui.name = "ui";
+        this.layers.ui.label = "ui";
         this.layers.ui.sortableChildren = false;
         
         // Add layers to stage in correct order
@@ -550,7 +521,7 @@ export class Application {
     
     render(_interpolation = 1) {
         // Render with interpolation support
-        this.renderer.render(this.stage);
+        this.renderer.render({ container: this.stage });
     }
     
     resize(width, height) {
@@ -568,11 +539,7 @@ export class Application {
         
         // Destroy PIXI application
         if (this.app) {
-            this.app.destroy(true, {
-                children: true,
-                texture: true,
-                baseTexture: true
-            });
+            this.app.destroy({ removeView: true }, { children: true, texture: true, textureSource: true });
         }
         
         log.debug("🗑️ Application destroyed");
@@ -592,9 +559,9 @@ export class Application {
     getStats() {
         const baseStats = {
             drawCalls: this.drawCalls,
-            textureCount: Object.keys(PIXI.utils.TextureCache).length || 0,
+            textureCount: this.renderer.texture.managedTextures?.filter(Boolean).length ?? 0,
             spriteCount: this.countSprites(this.stage),
-            rendererType: this.renderer.type === 1 ? "WebGL" : "Canvas", // v7 uses numeric types
+            rendererType: this.renderer.type === PIXI.RendererType.WEBGL ? "WebGL" : "Canvas",
             webglVersion: this.webglVersion,
             fallbackMode: this.fallbackMode
         };

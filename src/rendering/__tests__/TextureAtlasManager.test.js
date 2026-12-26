@@ -23,7 +23,7 @@ const manifest = {
 };
 
 const okFetch = async () => ({ ok: true, json: async () => manifest });
-const pageTexture = () => new PIXI.Texture(new PIXI.BaseTexture(null, { width: 64, height: 64 }));
+const pageTexture = () => new PIXI.Texture({ source: new PIXI.TextureSource({ width: 64, height: 64 }) });
 
 async function createManager(loadTexture = jest.fn(async () => pageTexture())) {
     const manager = new TextureAtlasManager({ fetchFn: okFetch, loadTexture });
@@ -84,7 +84,7 @@ describe("TextureAtlasManager", () => {
         const at = () => [sprite.texture.frame.x, sprite.texture.frame.y, sprite.teamLayer.texture.frame.x];
         expect(sprite.teamLayer.tint).toBe(0x3b82f6);
         expect(at()).toEqual([2, 2, 2]);
-        sprite.update(5); // one frame at 12 fps
+        sprite.update({ deltaTime: 5 }); // one frame at 12 fps
         expect(at()).toEqual([8, 2, 8]);
         sprite.setHeading(Math.PI / 2); // down: facing 1, same frame
         expect(at()).toEqual([20, 2, 2]);

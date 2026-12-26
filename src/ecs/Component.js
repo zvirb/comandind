@@ -228,8 +228,7 @@ export class SpriteComponent extends Component {
                 if (this.sprite.destroy) {
                     this.sprite.destroy({
                         children: true,
-                        texture: false, // Don't destroy shared textures
-                        baseTexture: false
+                        texture: false // Don't destroy shared textures
                     });
                 }
             } catch (error) {
@@ -385,15 +384,21 @@ export class MovementComponent extends Component {
  * Combat Component - Attack capabilities
  */
 export class CombatComponent extends Component {
-    /** @param {object|null} weapon - definition from weapons.json, when the entity has one */
-    constructor(damage = 10, range = 100, attackSpeed = 1.0, weapon = null) {
+    /**
+     * @param {number} range - pixels, unlike the tiles in weapons.json
+     * @param {object|null} weapon - definition from weapons.json, when the entity has one
+     * @param {number} minRange - pixels
+     */
+    constructor(damage = 10, range = 100, attackSpeed = 1.0, weapon = null, minRange = 0) {
         super();
         this.weapon = weapon;
         this.damage = damage;
         this.range = range;
+        this.minRange = minRange;
         this.attackSpeed = attackSpeed; // attacks per second
         this.lastAttackTime = 0;
         this.target = null;
+        this.nextChaseTime = 0; // when to look again where an ordered target went
         this.canAttackGround = weapon ? canTarget(weapon, LAYERS.GROUND) : true;
         this.canAttackAir = weapon ? canTarget(weapon, LAYERS.AIR) : false;
         this.ammo = -1; // -1 = unlimited

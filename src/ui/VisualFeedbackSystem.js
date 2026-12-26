@@ -232,7 +232,7 @@ export class VisualFeedbackSystem {
         
         // Text pool
         for (let i = 0; i < poolSize / 4; i++) {
-            const text = new PIXI.Text("", { fill: 0xffffff, fontSize: 12 });
+            const text = new PIXI.Text({ text: "", style: { fill: 0xffffff, fontSize: 12 } });
             text.visible = false;
             text.userData = { pooled: true };
             this.effectPools.texts.push(text);
@@ -292,7 +292,7 @@ export class VisualFeedbackSystem {
             this.effectPools.graphics.push(obj);
             break;
         case "texts":
-            obj = new PIXI.Text("", { fill: 0xffffff, fontSize: 12 });
+            obj = new PIXI.Text({ text: "", style: { fill: 0xffffff, fontSize: 12 } });
             this.containers.uiEffects.addChild(obj);
             this.effectPools.texts.push(obj);
             break;
@@ -503,8 +503,7 @@ export class VisualFeedbackSystem {
         if (obj) {
             // Draw command marker
             obj.clear();
-            obj.lineStyle(3, template.color, 0.8);
-            obj.drawCircle(0, 0, template.size);
+            obj.circle(0, 0, template.size).stroke({ width: 3, color: template.color, alpha: 0.8 });
             
             // Add inner cross
             obj.moveTo(-10, 0);
@@ -512,6 +511,7 @@ export class VisualFeedbackSystem {
             obj.moveTo(0, -10);
             obj.lineTo(0, 10);
             
+            obj.stroke({ width: 3, color: template.color, alpha: 0.8 });
             obj.position.set(x, y);
             obj.visible = true;
             
@@ -551,15 +551,14 @@ export class VisualFeedbackSystem {
         if (obj) {
             // Draw attack marker
             obj.clear();
-            obj.lineStyle(4, template.color, 1);
-            obj.drawPolygon([
+            obj.poly([
                 -15, -10,  // Top left
                 15, -10,   // Top right
                 20, 0,     // Right point
                 15, 10,    // Bottom right
                 -15, 10,   // Bottom left
                 -20, 0     // Left point
-            ]);
+            ]).stroke({ width: 4, color: template.color });
             
             obj.position.set(x, y);
             obj.visible = true;
@@ -600,9 +599,7 @@ export class VisualFeedbackSystem {
             const particle = this.getFromPool("particles");
             if (particle) {
                 particle.clear();
-                particle.beginFill(template.color, 0.8);
-                particle.drawCircle(0, 0, 3);
-                particle.endFill();
+                particle.circle(0, 0, 3).fill({ color: template.color, alpha: 0.8 });
                 
                 // Random direction and speed
                 const angle = (Math.PI * 2 * i) / template.count;
@@ -696,9 +693,7 @@ export class VisualFeedbackSystem {
         const obj = this.getFromPool("particles");
         if (obj) {
             obj.clear();
-            obj.beginFill(0xffffff, 0.6);
-            obj.drawCircle(0, 0, 2);
-            obj.endFill();
+            obj.circle(0, 0, 2).fill({ color: 0xffffff, alpha: 0.6 });
             
             // Random position around construction site
             const offsetX = (Math.random() - 0.5) * 60;
@@ -732,8 +727,7 @@ export class VisualFeedbackSystem {
         
         if (obj) {
             obj.clear();
-            obj.lineStyle(3, template.color, 0.8);
-            obj.drawCircle(0, 0, template.size);
+            obj.circle(0, 0, template.size).stroke({ width: 3, color: template.color, alpha: 0.8 });
             
             obj.position.set(transform.x, transform.y);
             obj.visible = true;
@@ -766,14 +760,13 @@ export class VisualFeedbackSystem {
         
         if (obj) {
             obj.clear();
-            obj.lineStyle(4, colors[alertType] || template.color, 1);
-            obj.drawCircle(0, 0, template.size);
+            obj.circle(0, 0, template.size).stroke({ width: 4, color: colors[alertType] || template.color });
             
             // Add warning symbol
-            obj.lineStyle(6, colors[alertType] || template.color, 1);
             obj.moveTo(0, -20);
             obj.lineTo(0, 0);
-            obj.drawCircle(0, 15, 3);
+            obj.stroke({ width: 6, color: colors[alertType] || template.color });
+            obj.circle(0, 15, 3).stroke({ width: 6, color: colors[alertType] || template.color });
             
             obj.position.set(x, y);
             obj.visible = true;
@@ -809,8 +802,7 @@ export class VisualFeedbackSystem {
         obj.style.fill = color;
         obj.style.fontSize = options.fontSize || 14;
         obj.style.fontWeight = options.fontWeight || "bold";
-        obj.style.stroke = 0x000000;
-        obj.style.strokeThickness = 2;
+        obj.style.stroke = { color: 0x000000, width: 2 };
         
         obj.anchor.set(0.5);
         obj.position.set(x, y);
@@ -846,7 +838,6 @@ export class VisualFeedbackSystem {
         const obj = this.getFromPool("graphics");
         if (obj) {
             obj.clear();
-            obj.lineStyle(3, colors[type] || colors.normal, 1);
             
             const lineCount = type === "explosion" ? 12 : 8;
             for (let i = 0; i < lineCount; i++) {
@@ -855,6 +846,7 @@ export class VisualFeedbackSystem {
                 
                 obj.moveTo(0, 0);
                 obj.lineTo(Math.cos(angle) * length, Math.sin(angle) * length);
+                obj.stroke({ width: 3, color: colors[type] || colors.normal });
             }
             
             obj.position.set(x, y);
@@ -881,8 +873,7 @@ export class VisualFeedbackSystem {
             const obj = this.getFromPool("particles");
             if (obj) {
                 obj.clear();
-                obj.beginFill(color, 0.8);
-                obj.drawPolygon([
+                obj.poly([
                     0, -4,    // Top
                     2, -1,    // Top right
                     4, 0,     // Right
@@ -891,8 +882,7 @@ export class VisualFeedbackSystem {
                     -2, 1,    // Bottom left
                     -4, 0,    // Left
                     -2, -1    // Top left
-                ]);
-                obj.endFill();
+                ]).fill({ color, alpha: 0.8 });
                 
                 const offsetX = (Math.random() - 0.5) * 30;
                 const offsetY = (Math.random() - 0.5) * 30;
@@ -919,11 +909,8 @@ export class VisualFeedbackSystem {
         const obj = this.getFromPool("graphics");
         if (obj) {
             obj.clear();
-            obj.lineStyle(2, 0xffff00, 0.6);
-            obj.drawCircle(0, 0, 12);
-            obj.beginFill(0xffff00, 0.3);
-            obj.drawCircle(0, 0, 8);
-            obj.endFill();
+            obj.circle(0, 0, 12).stroke({ width: 2, color: 0xffff00, alpha: 0.6 });
+            obj.circle(0, 0, 8).fill({ color: 0xffff00, alpha: 0.3 }).stroke({ width: 2, color: 0xffff00, alpha: 0.6 });
             
             obj.position.set(x, y);
             obj.visible = true;
@@ -950,8 +937,7 @@ export class VisualFeedbackSystem {
         const obj = this.getFromPool("graphics");
         if (obj) {
             obj.clear();
-            obj.lineStyle(2, color, 0.4);
-            obj.drawCircle(0, 0, 5);
+            obj.circle(0, 0, 5).stroke({ width: 2, color, alpha: 0.4 });
             
             obj.position.set(worldX, worldY);
             obj.visible = true;
@@ -977,7 +963,6 @@ export class VisualFeedbackSystem {
         const obj = this.getFromPool("graphics");
         if (obj) {
             obj.clear();
-            obj.lineStyle(3, 0xff0000, 1);
             
             // Draw targeting brackets
             const size = 25;
@@ -1005,6 +990,7 @@ export class VisualFeedbackSystem {
             obj.moveTo(size, size);
             obj.lineTo(size, size - 8);
             
+            obj.stroke({ width: 3, color: 0xff0000 });
             obj.position.set(transform.x, transform.y);
             obj.visible = true;
             

@@ -11,16 +11,15 @@ jest.mock("pixi.js", () => {
     }
     class MockGraphics {
         clear() { return this; }
-        beginFill() { return this; }
-        endFill() { return this; }
-        lineStyle() { return this; }
-        drawRect() { return this; }
-        drawCircle() { return this; }
-        drawPolygon() { return this; }
+        rect() { return this; }
+        circle() { return this; }
+        poly() { return this; }
+        fill() { return this; }
+        stroke() { return this; }
         destroy() {}
     }
     class MockSprite {
-        constructor(texture) { this.texture = texture; this.x = 0; this.y = 0; this.visible = true; this.parent = null; }
+        constructor({ texture }) { this.texture = texture; this.x = 0; this.y = 0; this.visible = true; this.parent = null; }
         destroy() {}
     }
     return {
@@ -247,6 +246,25 @@ describe("ChunkedTerrainRenderer bounded cache & growing maps (LM03 gate)", () =
         expect(stats.evictions).toBeGreaterThan(0);
         expect(DEFAULT_MAX_CACHED_CHUNKS).toBe(36);
         terrain.destroy();
+    });
+
+    test("draws every cached chunk again after the graphics context was lost", () => {
+        const grid = { width: 32, height: 32, tileSize: 48, biome: "temperate", tiles: new Uint8Array(32 * 32), stripMines: [] };
+        const contextChange = { add: jest.fn(), remove: jest.fn() };
+        const renderer = { ...createMockPixiRenderer(), runners: { contextChange } };
+        const terrain = new ChunkedTerrainRenderer(renderer, grid);
+        const view = { x: 0, y: 0, width: 1280, height: 720 };
+        terrain.updateViewport(view);
+        const built = terrain.getStats().rebuilds;
+        terrain.updateViewport(view);
+        expect(terrain.getStats().rebuilds).toBe(built);
+
+        expect(contextChange.add).toHaveBeenCalledWith(terrain);
+        terrain.contextChange();
+        terrain.updateViewport(view);
+        expect(terrain.getStats().rebuilds).toBe(built * 2);
+        terrain.destroy();
+        expect(contextChange.remove).toHaveBeenCalledWith(terrain);
     });
 
     test("growing the map redraws newly added area without stale dimensions", () => {

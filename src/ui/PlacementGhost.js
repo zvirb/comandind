@@ -118,10 +118,9 @@ export class PlacementGhost {
         if (this.graphics) {
             this.graphics.clear?.();
             const token = evaluation.valid ? PIXI_COLORS["signal-place-ok"] : PIXI_COLORS["signal-place-bad"];
-            this.graphics.lineStyle?.(2, token.color, GHOST_ALPHA);
-            this.graphics.beginFill?.(token.color, GHOST_ALPHA * 0.45);
-            this.graphics.drawRect?.(worldX, worldY, wPx, hPx);
-            this.graphics.endFill?.();
+            this.graphics.rect(worldX, worldY, wPx, hPx)
+                .fill({ color: token.color, alpha: GHOST_ALPHA * 0.45 })
+                .stroke({ width: 2, color: token.color, alpha: GHOST_ALPHA });
             drawPlacementGrid(this.graphics, worldX, worldY, evaluation.cells);
         }
     }

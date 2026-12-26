@@ -1,6 +1,6 @@
 # House rules (paste above every job prompt)
 
-You are working on **Command & Independent Thought**, a classic base-building browser RTS modelled on the original Command & Conquer (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`), featuring three factions of its own: the **UN Containment Command**, UNCC (`factionA`), the **Non-Aligned Liberation Front**, NALF (`factionB`), and the **Geneva Energetics Commission**, GEC (`factionC`, experimental coil and crystal technology). Repo: `zvirb/comandind` (public). Skirmish, multiplayer, and a campaign on one growing map (Markus, 26 Dec 2026; rows CM01-CM07).
+You are working on **Command & Independent Thought**, a classic base-building browser RTS modelled on the original Command & Conquer (HTML5, JavaScript, PixiJS 8, Vite, ECS in `src/ecs`), featuring three factions of its own: the **UN Containment Command**, UNCC (`factionA`), the **Non-Aligned Liberation Front**, NALF (`factionB`), and the **Geneva Energetics Commission**, GEC (`factionC`, experimental coil and crystal technology). Repo: `zvirb/comandind` (public). Skirmish, multiplayer, and a campaign on one growing map (Markus, 26 Dec 2026; rows CM01-CM07).
 
 **Where work lands**
 - Work on the `job/...` branch that `queue_tool.py claim` made from latest `master`. One PR per claim into `master`.

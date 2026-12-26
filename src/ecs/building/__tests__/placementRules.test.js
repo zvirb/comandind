@@ -17,12 +17,11 @@ import { GHOST_ALPHA, PlacementGhost } from "../../../ui/PlacementGhost.js";
 function createMockGraphics() {
     const mock = {
         clear: jest.fn(() => mock),
-        lineStyle: jest.fn(() => mock),
-        beginFill: jest.fn(() => mock),
-        endFill: jest.fn(() => mock),
-        drawRect: jest.fn(() => mock),
-        drawCircle: jest.fn(() => mock),
-        drawEllipse: jest.fn(() => mock),
+        rect: jest.fn(() => mock),
+        circle: jest.fn(() => mock),
+        ellipse: jest.fn(() => mock),
+        fill: jest.fn(() => mock),
+        stroke: jest.fn(() => mock),
         moveTo: jest.fn(() => mock),
         lineTo: jest.fn(() => mock)
     };
@@ -172,8 +171,8 @@ describe("PlacementGhost (B02, DS12)", () => {
 
         // Blocked tile at (15, 10) -> refusal
         ghost.updateAtTile(15, 10, friendly);
-        expect(rangeGraphics.drawCircle).toHaveBeenCalled();
-        expect(graphics.drawRect).toHaveBeenCalled();
+        expect(rangeGraphics.circle).toHaveBeenCalled();
+        expect(graphics.rect).toHaveBeenCalled();
         expect(ghost.tryPlace()).toBe(false);
         expect(onRefused).toHaveBeenCalledTimes(1);
         expect(onConfirm).not.toHaveBeenCalled();

@@ -36,7 +36,7 @@ export class EmuView {
         this.neck = new PIXI.Graphics();
         this.head = drawHead(kind);
         this.loot = new PIXI.Container();
-        this.loot.addChild(new PIXI.Graphics().lineStyle(2, COLOURS.ribbon).moveTo(0, 0).lineTo(0, 9));
+        this.loot.addChild(new PIXI.Graphics().moveTo(0, 0).lineTo(0, 9).stroke({ width: 2, color: COLOURS.ribbon }));
         this.present = new PIXI.Sprite();
         this.present.anchor.set(0.5, 0);
         this.present.position.y = 5;
@@ -88,10 +88,9 @@ export class EmuView {
             const lift = running ? Math.max(0, Math.cos(stride + phase)) * 9 : 0;
             const foot = { x: HIP.x + swing * 15, y: -lift };
             const knee = { x: (HIP.x + foot.x) / 2 - 5, y: (HIP.y + foot.y) / 2 };
-            this.legs.lineStyle({ width: 4, color: colour, cap: PIXI.LINE_CAP.ROUND, join: PIXI.LINE_JOIN.ROUND });
-            this.legs.moveTo(HIP.x, HIP.y).lineTo(knee.x, knee.y).lineTo(foot.x, foot.y);
-            this.legs.lineStyle({ width: 3, color: colour, cap: PIXI.LINE_CAP.ROUND });
-            this.legs.moveTo(foot.x - 2, foot.y).lineTo(foot.x + 8, foot.y);
+            this.legs.moveTo(HIP.x, HIP.y).lineTo(knee.x, knee.y).lineTo(foot.x, foot.y)
+                .stroke({ width: 4, color: colour, cap: "round", join: "round" });
+            this.legs.moveTo(foot.x - 2, foot.y).lineTo(foot.x + 8, foot.y).stroke({ width: 3, color: colour, cap: "round" });
         }
     }
 
@@ -99,8 +98,8 @@ export class EmuView {
         const bend = { x: NECK_BASE.x + 9, y: (NECK_BASE.y + head.y) / 2 + 8 };
         this.neck.clear();
         for (const [width, color] of [[11, COLOURS.outline], [8, COLOURS.featherDark], [4, COLOURS.skin]]) {
-            this.neck.lineStyle({ width, color, cap: PIXI.LINE_CAP.ROUND, join: PIXI.LINE_JOIN.ROUND });
-            this.neck.moveTo(NECK_BASE.x, NECK_BASE.y).quadraticCurveTo(bend.x, bend.y, head.x, head.y);
+            this.neck.moveTo(NECK_BASE.x, NECK_BASE.y).quadraticCurveTo(bend.x, bend.y, head.x, head.y)
+                .stroke({ width, color, cap: "round", join: "round" });
         }
     }
 
@@ -110,79 +109,77 @@ export class EmuView {
 }
 
 function drawShadow() {
-    return new PIXI.Graphics().beginFill(0x000000, 0.22).drawEllipse(2, 0, 24, 6).endFill();
+    return new PIXI.Graphics().ellipse(2, 0, 24, 6).fill({ color: 0x000000, alpha: 0.22 });
 }
 
 function drawBody() {
     const g = new PIXI.Graphics();
-    g.lineStyle(2, COLOURS.outline).beginFill(COLOURS.feather);
     // A shaggy haystack: high back, drooping tail
     g.moveTo(17, -40)
         .bezierCurveTo(8, -52, -16, -52, -26, -36)
         .lineTo(-33, -24).lineTo(-25, -26).lineTo(-26, -17).lineTo(-17, -22)
         .lineTo(-14, -15).lineTo(-7, -21).lineTo(0, -15).lineTo(5, -21)
         .bezierCurveTo(16, -22, 22, -31, 17, -40)
-        .endFill();
+        .fill(COLOURS.feather)
+        .stroke({ width: 2, color: COLOURS.outline });
     const strands = [
         [-18, -40, COLOURS.featherLight], [-9, -44, COLOURS.featherLight], [1, -43, COLOURS.featherLight],
         [-22, -32, COLOURS.featherDark], [-13, -34, COLOURS.featherDark], [-3, -34, COLOURS.featherDark],
         [6, -35, COLOURS.featherLight], [-8, -27, COLOURS.featherDark], [3, -27, COLOURS.featherDark]
     ];
     for (const [x, y, color] of strands) {
-        g.lineStyle({ width: 2.5, color, cap: PIXI.LINE_CAP.ROUND });
-        g.moveTo(x, y).quadraticCurveTo(x - 4, y + 2, x - 8, y + 8);
+        g.moveTo(x, y).quadraticCurveTo(x - 4, y + 2, x - 8, y + 8).stroke({ width: 2.5, color, cap: "round" });
     }
     return g;
 }
 
 function drawHead(kind) {
     const g = new PIXI.Graphics();
-    g.lineStyle(2, COLOURS.outline);
-    g.beginFill(COLOURS.beak).drawPolygon([5, -4, 17, 1, 5, 4]).endFill();
-    g.beginFill(COLOURS.skin).drawEllipse(1, 0, 8, 7).endFill();
-    g.lineStyle(1, COLOURS.outline).beginFill(COLOURS.eye).drawCircle(3, -2, 3.2).endFill();
-    g.lineStyle(0).beginFill(0x000000).drawCircle(4, -2, 1.5).endFill();
+    g.poly([5, -4, 17, 1, 5, 4]).fill(COLOURS.beak).stroke({ width: 2, color: COLOURS.outline });
+    g.ellipse(1, 0, 8, 7).fill(COLOURS.skin).stroke({ width: 2, color: COLOURS.outline });
+    g.circle(3, -2, 3.2).fill(COLOURS.eye).stroke({ width: 1, color: COLOURS.outline });
+    g.circle(4, -2, 1.5).fill(0x000000);
     // Permanently outraged eyebrow
-    g.lineStyle({ width: 2, color: COLOURS.outline, cap: PIXI.LINE_CAP.ROUND }).moveTo(-1, -7).lineTo(7, -4);
+    g.moveTo(-1, -7).lineTo(7, -4).stroke({ width: 2, color: COLOURS.outline, cap: "round" });
     if (kind === "kev") {
         drawTinselCrown(g);
     } else {
-        g.lineStyle({ width: 2, color: COLOURS.outline, cap: PIXI.LINE_CAP.ROUND });
         for (const [x, y] of [[-7, -12], [-3, -14], [2, -13]]) g.moveTo(-1, -6).lineTo(x, y);
+        g.stroke({ width: 2, color: COLOURS.outline, cap: "round" });
     }
     return g;
 }
 
 /** Big Kev wears what he has pinched: a loop of tinsel, baubles and a tree star. */
 function drawTinselCrown(g) {
-    g.lineStyle({ width: 5, color: COLOURS.tinsel, cap: PIXI.LINE_CAP.ROUND }).moveTo(-7, -6).lineTo(7, -8);
-    g.lineStyle(0);
-    COLOURS.baubles.forEach((colour, i) => g.beginFill(colour).drawCircle(-5 + i * 5, -6, 2).endFill());
-    g.lineStyle(1.5, COLOURS.outline).beginFill(COLOURS.tinsel);
+    g.moveTo(-7, -6).lineTo(7, -8).stroke({ width: 5, color: COLOURS.tinsel, cap: "round" });
+    COLOURS.baubles.forEach((colour, i) => g.circle(-5 + i * 5, -6, 2).fill(colour));
     const star = [];
     for (let i = 0; i < 10; i++) {
         const radius = i % 2 ? 3 : 7;
         const angle = -Math.PI / 2 + (i * Math.PI) / 5;
         star.push(Math.cos(angle) * radius, -16 + Math.sin(angle) * radius);
     }
-    g.drawPolygon(star).endFill();
+    g.poly(star).fill(COLOURS.tinsel).stroke({ width: 1.5, color: COLOURS.outline });
 }
 
 export function drawFeather() {
     const g = new PIXI.Graphics();
-    g.lineStyle(1, COLOURS.outline).beginFill(COLOURS.featherLoose).drawEllipse(0, 0, 9, 3.5).endFill();
-    g.moveTo(-12, 0).lineTo(6, 0);
+    g.ellipse(0, 0, 9, 3.5).fill(COLOURS.featherLoose).stroke({ width: 1, color: COLOURS.outline });
+    g.moveTo(-12, 0).lineTo(6, 0).stroke({ width: 1, color: COLOURS.outline });
     return g;
 }
 
 export function drawExclamation() {
-    const text = new PIXI.Text("!", {
-        fontFamily: "Arial, sans-serif",
-        fontSize: 34,
-        fontWeight: "900",
-        fill: COLOURS.tinsel,
-        stroke: COLOURS.outline,
-        strokeThickness: 6
+    const text = new PIXI.Text({
+        text: "!",
+        style: {
+            fontFamily: "Arial, sans-serif",
+            fontSize: 34,
+            fontWeight: "900",
+            fill: COLOURS.tinsel,
+            stroke: { color: COLOURS.outline, width: 6 }
+        }
     });
     text.anchor.set(0.5, 1);
     return text;
