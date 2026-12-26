@@ -1001,6 +1001,18 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-26", "job": "LM01", "question": "How is the ground of a very large map laid out?",
+        "chose": "One wedge mirrored round the centre for every player, with a paved road from each start, a ring road and clear lanes to every crystal field",
+        "instead_of": ["Wave function collapse in blocks", "Different ground for each player"],
+        "why": "Every player gets the same chances, the largest vehicle can reach everything, and a 512x512 map takes about a second. Wave function collapse can promise none of these.",
+    },
+    {
+        "date": "2026-12-26", "job": "LM01", "question": "How far apart do players start?",
+        "chose": "As before, on a circle at 35% of the map: 134 to 188 tiles between neighbours, or 3 to 4.5 minutes for a main tank",
+        "instead_of": ["Closer together, with empty land behind"],
+        "why": "The first crystal field is 6 tiles away and the next two 26, so nobody drives for minutes to earn anything, and big maps still feel big.",
+    },
+    {
         "date": "2026-12-26", "job": "LM02", "question": "What happens when a cliff or water walls off the area being added?",
         "chose": "The game opens the shortest pass three tiles wide: a bridge over water, cleared ground through cliffs and trees, ramps between heights",
         "instead_of": ["Refuse the area", "Leave it to each mission"],
@@ -1165,4 +1177,5 @@ CLOSED = {
     # Built in project threads, whose pull requests come from claude/ branches
     "U03": "PR \"U03: Pathfinding by vehicle width, shared group routes and sector planning\"",
     "LM02": "PR \"LM02: Grow a map on any side\"",
+    "LM01": "PR \"LM01: Very large maps\"",
 }

@@ -1,6 +1,7 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
 import { SelectableComponent, TransformComponent, SpriteComponent, HealthComponent, CommandComponent, MovementComponent } from "./Component.js";
+import { worldBounds } from "../map/TileMap.js";
 import { QuadTree } from "../utils/QuadTree.js";
 
 /**
@@ -8,7 +9,7 @@ import { QuadTree } from "../utils/QuadTree.js";
  * Targets <16ms response time for selection operations with 200+ entities
  */
 export class OptimizedSelectionSystem extends System {
-    constructor(world, inputHandler, camera, stage, canvasElement = null) {
+    constructor(world, inputHandler, camera, stage, canvasElement = null, tileMap = null) {
         super(world);
         this.priority = 5; // Priority 5 - runs after movement but before rendering
         this.requiredComponents = [SelectableComponent, TransformComponent];
@@ -28,7 +29,7 @@ export class OptimizedSelectionSystem extends System {
         this.selectionBox = null;
         
         // QuadTree spatial partitioning for O(log n) selection
-        this.worldBounds = { x: 0, y: 0, width: 2000, height: 2000 };
+        this.worldBounds = worldBounds(tileMap);
         this.spatialTree = new QuadTree(this.worldBounds, 10, 5);
         this.spatialUpdateInterval = 100; // Update spatial tree every 100ms
         this.lastSpatialUpdate = 0;

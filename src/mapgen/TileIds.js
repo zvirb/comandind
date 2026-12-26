@@ -15,6 +15,7 @@ export const TILE_KINDS = Object.freeze({
     shore: 6,
     tree: 9,
     rock: 7,
+    road: 1,
     resource: 3,
     'resource-rich': 3
 });
@@ -58,7 +59,7 @@ export function baseTile(kind) {
 }
 
 /** Kinds units and buildings can stand on. */
-export const BUILDABLE_KINDS = Object.freeze(['sand', 'dirt']);
+export const BUILDABLE_KINDS = Object.freeze(['sand', 'dirt', 'road']);
 
 export const isSand = (tile) => tileKind(tile) === 'sand';
 export const isDirt = (tile) => tileKind(tile) === 'dirt';

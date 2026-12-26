@@ -345,7 +345,8 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
 
     // 2. Further-out copper expansion strip mines equidistant around center
     if (startingPositions.length >= 2) {
-        const expCount = Math.min(4, startingPositions.length);
+        // One between every two starts, or every other two with eight players
+        const expCount = startingPositions.length === 8 ? 4 : startingPositions.length;
         const expRadius = Math.floor(Math.min(width, height) * 0.28);
         const phaseOffset = Math.PI / startingPositions.length;
         for (let i = 0; i < expCount; i++) {
