@@ -1,2 +1,4 @@
-import { renderUnit } from "../../../scripts/art/models/factionC.js";
-export function drawFrame(ctx, info) { renderUnit(ctx, info, "scout"); }
+import { createSheetDrawer } from "../../../scripts/art/sliceSheet.js";
+import { spriteJsonForUnit } from "../../../scripts/art/unitCatalog.js";
+
+export const drawFrame = createSheetDrawer("c-scout", spriteJsonForUnit("scout", { faction: "factionC" }));
