@@ -246,14 +246,15 @@
    "area": "decision",
    "size": "-",
    "dependsOn": [],
-   "prompt": "## Q13 | Should there be naval units?\n\nA. No  (recommended)\nB. Later, after launch",
+   "prompt": "## Q13 | Should there be naval units?\n\nA. No  (recommended)\nB. Later, after launch\nC. Yes, in the base game, with a naval yard and a pier",
    "options": [
     "No",
-    "Later, after launch"
+    "Later, after launch",
+    "Yes, in the base game, with a naval yard and a pier"
    ],
    "recommended": 0,
    "agent": "markus",
-   "answer": "Later, after launch"
+   "answer": "Yes, in the base game, with a naval yard and a pier"
   },
   {
    "id": "Q14",
@@ -2671,8 +2672,48 @@
    "decisions": []
   },
   {
-   "id": "C03",
+   "id": "NV01",
    "order": 150,
+   "kind": "job",
+   "title": "Ship and dock rules and numbers",
+   "group": "Unit behaviour",
+   "area": "docs/gameplay, public/assets/data",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q59",
+    "F08",
+    "C02",
+    "DS20"
+   ],
+   "prompt": "## NV01 | Ship and dock rules and numbers\n\n**Goal:** One short page of rules (`docs/gameplay/ships-and-docks.md`) and the shared data that every ship, naval yard and pier row builds on.\n\n**Decisions this job follows:** Q13, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/design-system/unit-roles-balance.md`; `src/map/TileMap.js`; `src/map/mapFeatures.js`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Four ship roles per faction: `gunboat` (tier 2, fast and cheap, near-shore fights), `landing-craft` (tier 2, carries units, barely armed), `frigate` (tier 3, anti-air and anti-ship escort), `cruiser` (tier 4, slow, shells the shore from far away).\n2. Real size on the water in tiles, length x width: gunboat 3x1, landing craft 5x3, frigate 5x2, cruiser 8x3.\n3. Two buildings, both tier 2: `naval-yard` (6x4 tiles, half on the shore and half in the water, makes and repairs ships) and `pier` (2x6 tiles, the first 2 on land and the other 4 over water, loads and unloads).\n4. Add a `naval` armour class to armour.json and its multipliers to warheads.json. Give target cost, health, speed, range and damage bands per role, costing only resources their tier has unlocked (Q59).\n5. The hover barges of EC16 stay as they are: they need neither a naval yard nor a pier to work.\n\n**Gate:** The data tests pass with the new armour class; every warhead has a multiplier for it.\n\n**Starts after:** F08, C02, DS20",
+   "decisions": [
+    "Q13",
+    "Q59"
+   ]
+  },
+  {
+   "id": "NV02",
+   "order": 151,
+   "kind": "job",
+   "title": "Ships sail: water routes, turning and collisions",
+   "group": "Unit behaviour",
+   "area": "src/pathfinding, src/ecs",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "U03",
+    "U06",
+    "NV01"
+   ],
+   "prompt": "## NV02 | Ships sail: water routes, turning and collisions\n\n**Goal:** Ships move by water only, on the `naval` movement class that TileMap and NavMap already have.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/ships-and-docks.md`\n\n**Do:**\n1. Routes by ship width, so that a cruiser never enters a channel narrower than itself. Long routes are planned in sectors, like land routes.\n2. Ships turn in an arc instead of on the spot, keep clear of each other, piers, naval yards and offshore oil rigs, and never overlap the shore.\n3. Bridges stop ships. An order onto land sends the ship to the nearest water it can reach; an order to another sea with no way through is refused, with the reason.\n\n**Gate:** Tests: each ship size takes a channel that fits and refuses one that is too narrow; 30 ships cross a 512x512 map without a jam; GIF.\n\n**Starts after:** NV01, U03, U06",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "C03",
+   "order": 152,
    "kind": "job",
    "title": "Target acquisition and auto-targeting",
    "group": "Combat",
@@ -2687,7 +2728,7 @@
   },
   {
    "id": "U07",
-   "order": 151,
+   "order": 153,
    "kind": "job",
    "title": "Stances: aggressive, guard, hold, return fire",
    "group": "Unit behaviour",
@@ -2701,7 +2742,7 @@
   },
   {
    "id": "U08",
-   "order": 152,
+   "order": 154,
    "kind": "job",
    "title": "Attack-move and force-fire",
    "group": "Unit behaviour",
@@ -2715,7 +2756,7 @@
   },
   {
    "id": "U15",
-   "order": 153,
+   "order": 155,
    "kind": "job",
    "title": "Veterancy",
    "group": "Unit behaviour",
@@ -2732,7 +2773,7 @@
   },
   {
    "id": "U17",
-   "order": 154,
+   "order": 156,
    "kind": "job",
    "title": "Commando C4 demolition, Hijacker vehicle theft and sniper heroes",
    "group": "Unit behaviour",
@@ -2747,7 +2788,7 @@
   },
   {
    "id": "EM02",
-   "order": 155,
+   "order": 157,
    "kind": "job",
    "title": "Units feel what happens around them",
    "group": "Unit behaviour",
@@ -2762,7 +2803,7 @@
   },
   {
    "id": "EM03",
-   "order": 156,
+   "order": 158,
    "kind": "job",
    "title": "Feelings change how units fight",
    "group": "Unit behaviour",
@@ -2777,7 +2818,7 @@
   },
   {
    "id": "C04",
-   "order": 157,
+   "order": 159,
    "kind": "job",
    "title": "Projectiles: instant, ballistic, homing",
    "group": "Combat",
@@ -2791,7 +2832,7 @@
   },
   {
    "id": "C05",
-   "order": 158,
+   "order": 160,
    "kind": "job",
    "title": "Splash damage and friendly fire rules",
    "group": "Combat",
@@ -2805,7 +2846,7 @@
   },
   {
    "id": "C09",
-   "order": 159,
+   "order": 161,
    "kind": "job",
    "title": "Anti-air rules",
    "group": "Combat",
@@ -2823,7 +2864,7 @@
   },
   {
    "id": "C11",
-   "order": 160,
+   "order": 162,
    "kind": "job",
    "title": "UNCC A-10 napalm air strike and support powers",
    "group": "Combat",
@@ -2840,8 +2881,28 @@
    ]
   },
   {
+   "id": "NV07",
+   "order": 163,
+   "kind": "job",
+   "title": "Ship combat: sea, shore and air",
+   "group": "Combat",
+   "area": "src/ecs",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "C03",
+    "C05",
+    "C09",
+    "NV02"
+   ],
+   "prompt": "## NV07 | Ship combat: sea, shore and air\n\n**Goal:** Ships fight ships, the shore and aircraft, and the shore can fight back.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/ships-and-docks.md`\n\n**Do:**\n1. Gunboats and frigates shoot ships and near-shore targets, frigates also aircraft. A cruiser shells buildings from outside the range of base defences, needs a spotter to see that far, and can't hit anything close by.\n2. Tanks, artillery, base defences and aircraft can hit ships in range; soldiers with small arms do next to nothing.\n3. Several turrets on one ship aim on their own. A destroyed ship sinks over a few seconds and leaves no wreck in the way.\n\n**Gate:** Tests per ship role against a ship, a building, a tank and an aircraft; a cruiser alone loses to two gunboats; GIF.\n\n**Starts after:** NV02, C03, C05, C09",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
    "id": "EC01",
-   "order": 161,
+   "order": 164,
    "kind": "job",
    "title": "Resource fields: harvest, deplete, Blossom Tree regrowth",
    "group": "Economy",
@@ -2860,7 +2921,7 @@
   },
   {
    "id": "HM05",
-   "order": 162,
+   "order": 165,
    "kind": "job",
    "title": "Diesel seeps, wild herds and Blossom Trees on maps",
    "group": "Map",
@@ -2882,7 +2943,7 @@
   },
   {
    "id": "HM06",
-   "order": 163,
+   "order": 166,
    "kind": "job",
    "title": "Seams in strip mines",
    "group": "Map",
@@ -2902,7 +2963,7 @@
   },
   {
    "id": "HM07",
-   "order": 164,
+   "order": 167,
    "kind": "job",
    "title": "Organic, variable-shape strip mine excavations (>= 12x12) with multi-seam benches",
    "group": "Map",
@@ -2923,7 +2984,7 @@
   },
   {
    "id": "EC02",
-   "order": 165,
+   "order": 168,
    "kind": "job",
    "title": "Harvester behaviour loop",
    "group": "Economy",
@@ -2938,7 +2999,7 @@
   },
   {
    "id": "EC03",
-   "order": 166,
+   "order": 169,
    "kind": "job",
    "title": "Refinery docking and unload queue",
    "group": "Economy",
@@ -2952,7 +3013,7 @@
   },
   {
    "id": "EM04",
-   "order": 167,
+   "order": 170,
    "kind": "job",
    "title": "Panic: run for cover, then obey again",
    "group": "Unit behaviour",
@@ -2974,7 +3035,7 @@
   },
   {
    "id": "EM06",
-   "order": 168,
+   "order": 171,
    "kind": "job",
    "title": "Units without orders act on their feelings",
    "group": "Unit behaviour",
@@ -2990,7 +3051,7 @@
   },
   {
    "id": "EC04",
-   "order": 169,
+   "order": 172,
    "kind": "job",
    "title": "Stockpiles, recipe costs and spending",
    "group": "Economy",
@@ -3004,7 +3065,7 @@
   },
   {
    "id": "EC05",
-   "order": 170,
+   "order": 173,
    "kind": "job",
    "title": "Power system",
    "group": "Economy",
@@ -3021,7 +3082,7 @@
   },
   {
    "id": "EC06",
-   "order": 171,
+   "order": 174,
    "kind": "job",
    "title": "Sell buildings",
    "group": "Economy",
@@ -3035,7 +3096,7 @@
   },
   {
    "id": "EC07",
-   "order": 172,
+   "order": 175,
    "kind": "job",
    "title": "Upkeep or population cap",
    "group": "Economy",
@@ -3052,7 +3113,7 @@
   },
   {
    "id": "EC08",
-   "order": 173,
+   "order": 176,
    "kind": "job",
    "title": "Tiberium storage: Refineries and Tiberium Silos",
    "group": "Economy",
@@ -3066,7 +3127,7 @@
   },
   {
    "id": "EC09",
-   "order": 174,
+   "order": 177,
    "kind": "job",
    "title": "Tiberium infantry hazard",
    "group": "Economy",
@@ -3083,7 +3144,7 @@
   },
   {
    "id": "U18",
-   "order": 175,
+   "order": 178,
    "kind": "job",
    "title": "Wild Visceroids: spawning, merging and roaming near Tiberium",
    "group": "Unit behaviour",
@@ -3100,7 +3161,7 @@
   },
   {
    "id": "EC11",
-   "order": 176,
+   "order": 179,
    "kind": "job",
    "title": "Pollution and smog",
    "group": "Economy",
@@ -3115,7 +3176,7 @@
   },
   {
    "id": "EC13",
-   "order": 177,
+   "order": 180,
    "kind": "job",
    "title": "Mobile mine: unpack on a seam and dig",
    "group": "Economy",
@@ -3136,7 +3197,7 @@
   },
   {
    "id": "HM04",
-   "order": 178,
+   "order": 181,
    "kind": "job",
    "title": "Metal truck: from Mobile Mines and onshore Oil Rigs to the refinery",
    "group": "Economy",
@@ -3151,7 +3212,7 @@
   },
   {
    "id": "EC20",
-   "order": 179,
+   "order": 182,
    "kind": "job",
    "title": "Mobile mine stays once unpacked: take packing up out",
    "group": "Economy",
@@ -3169,7 +3230,7 @@
   },
   {
    "id": "EC19",
-   "order": 180,
+   "order": 183,
    "kind": "job",
    "title": "One mobile mine per patch of seam",
    "group": "Economy",
@@ -3184,7 +3245,7 @@
   },
   {
    "id": "B01",
-   "order": 181,
+   "order": 184,
    "kind": "job",
    "title": "Tech tree and prerequisites from data",
    "group": "Base building",
@@ -3203,7 +3264,7 @@
   },
   {
    "id": "EC15",
-   "order": 182,
+   "order": 185,
    "kind": "job",
    "title": "Ten-resource schema (plastics & helium) and Tier 1 mining bootstrap",
    "group": "Economy",
@@ -3226,7 +3287,7 @@
   },
   {
    "id": "EC12",
-   "order": 183,
+   "order": 186,
    "kind": "job",
    "title": "Trading between resources",
    "group": "Economy",
@@ -3241,7 +3302,7 @@
   },
   {
    "id": "EC18",
-   "order": 184,
+   "order": 187,
    "kind": "job",
    "title": "Run mining, hauling, harvesting and unpacking in a real match",
    "group": "Economy",
@@ -3261,7 +3322,7 @@
   },
   {
    "id": "B02",
-   "order": 185,
+   "order": 188,
    "kind": "job",
    "title": "Placement rules and ghost",
    "group": "Base building",
@@ -3276,7 +3337,7 @@
   },
   {
    "id": "C10",
-   "order": 186,
+   "order": 189,
    "kind": "job",
    "title": "Superweapons",
    "group": "Combat",
@@ -3294,7 +3355,7 @@
   },
   {
    "id": "EC14",
-   "order": 187,
+   "order": 190,
    "kind": "job",
    "title": "Farms, wheat, livestock and hunting",
    "group": "Economy",
@@ -3310,7 +3371,7 @@
   },
   {
    "id": "HM03",
-   "order": 188,
+   "order": 191,
    "kind": "job",
    "title": "Food harvester: wheat and animals",
    "group": "Economy",
@@ -3325,8 +3386,26 @@
    "decisions": []
   },
   {
+   "id": "NV03",
+   "order": 192,
+   "kind": "job",
+   "title": "Build on the coast: naval yard and pier placement",
+   "group": "Base building",
+   "area": "src/ecs/building, src/ui",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "NV01",
+    "B02"
+   ],
+   "prompt": "## NV03 | Build on the coast: naval yard and pier placement\n\n**Goal:** The naval yard and the pier can only stand on a coast, turned to face the water.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/ships-and-docks.md`\n\n**Do:**\n1. The placement ghost turns to fit any of the 4 shore directions by itself; a key turns it by hand. Land tiles must be buildable shore or ground, water tiles must be open water.\n2. Refuse a place where the water side can't be reached by ship from the open sea, or where the new building would close a channel, and say why.\n3. Land units can walk and drive on the pier's deck. The water under it is blocked for ships. Update the routes when either is built or destroyed.\n\n**Gate:** Tests per direction, for each refusal and for the routes after a pier is destroyed; screenshot of the green and red ghost.\n\n**Starts after:** NV01, B02",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
    "id": "B03",
-   "order": 189,
+   "order": 193,
    "kind": "job",
    "title": "Construction progress and animation",
    "group": "Base building",
@@ -3340,7 +3419,7 @@
   },
   {
    "id": "B04",
-   "order": 190,
+   "order": 194,
    "kind": "job",
    "title": "Production queues",
    "group": "Base building",
@@ -3354,7 +3433,7 @@
   },
   {
    "id": "B05",
-   "order": 191,
+   "order": 195,
    "kind": "job",
    "title": "Rally points",
    "group": "Base building",
@@ -3367,8 +3446,28 @@
    "decisions": []
   },
   {
+   "id": "NV04",
+   "order": 196,
+   "kind": "job",
+   "title": "Naval yard makes and repairs ships",
+   "group": "Base building",
+   "area": "src/ecs/building, src/ui",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "NV02",
+    "NV03",
+    "B04",
+    "B05"
+   ],
+   "prompt": "## NV04 | Naval yard makes and repairs ships\n\n**Goal:** The naval yard is the factory for ships, and the only place that repairs them.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/ships-and-docks.md`\n\n**Do:**\n1. Ships get their own tab in the build menu. It is greyed out, with the reason, until the player owns a naval yard.\n2. A finished ship leaves on the water side and sails to the rally point. If its exit is blocked it waits, without losing the build.\n3. A damaged ship sent to a yard docks and is repaired for a price, one ship at a time per yard, others wait in line.\n4. Extra yards speed up production like extra factories do.\n\n**Gate:** Tests for building, a blocked exit, rally points, repair and its cost; GIF.\n\n**Starts after:** NV02, NV03, B04, B05",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
    "id": "B06",
-   "order": 192,
+   "order": 197,
    "kind": "job",
    "title": "Walls: Sandbags, Chain-link and Concrete walls",
    "group": "Base building",
@@ -3382,7 +3481,7 @@
   },
   {
    "id": "B07",
-   "order": 193,
+   "order": 198,
    "kind": "job",
    "title": "Base defences",
    "group": "Base building",
@@ -3397,7 +3496,7 @@
   },
   {
    "id": "B08",
-   "order": 194,
+   "order": 199,
    "kind": "job",
    "title": "Communications Center unlocks radar minimap",
    "group": "Base building",
@@ -3412,7 +3511,7 @@
   },
   {
    "id": "B09",
-   "order": 195,
+   "order": 200,
    "kind": "job",
    "title": "NALF Airstrip C-17 cargo-plane vehicle delivery",
    "group": "Base building",
@@ -3427,7 +3526,7 @@
   },
   {
    "id": "CM01",
-   "order": 196,
+   "order": 201,
    "kind": "job",
    "title": "Carry the base over to the next mission",
    "group": "Campaign",
@@ -3447,7 +3546,7 @@
   },
   {
    "id": "CM02",
-   "order": 197,
+   "order": 202,
    "kind": "job",
    "title": "Grow the map for each mission",
    "group": "Campaign",
@@ -3467,7 +3566,7 @@
   },
   {
    "id": "UI01",
-   "order": 198,
+   "order": 203,
    "kind": "job",
    "title": "Resource and power bar",
    "group": "Interface",
@@ -3486,7 +3585,7 @@
   },
   {
    "id": "UI02",
-   "order": 199,
+   "order": 204,
    "kind": "job",
    "title": "Sidebar / command card with build tabs",
    "group": "Interface",
@@ -3504,7 +3603,7 @@
   },
   {
    "id": "UI03",
-   "order": 200,
+   "order": 205,
    "kind": "job",
    "title": "Selection panel",
    "group": "Interface",
@@ -3519,7 +3618,7 @@
   },
   {
    "id": "UI04",
-   "order": 201,
+   "order": 206,
    "kind": "job",
    "title": "Tooltips with stats",
    "group": "Interface",
@@ -3534,7 +3633,7 @@
   },
   {
    "id": "UI06",
-   "order": 202,
+   "order": 207,
    "kind": "job",
    "title": "Main menu",
    "group": "Interface",
@@ -3549,7 +3648,7 @@
   },
   {
    "id": "UI07",
-   "order": 203,
+   "order": 208,
    "kind": "job",
    "title": "Loading screen with real progress",
    "group": "Interface",
@@ -3564,7 +3663,7 @@
   },
   {
    "id": "UI08",
-   "order": 204,
+   "order": 209,
    "kind": "job",
    "title": "Skirmish setup screen",
    "group": "Interface",
@@ -3579,7 +3678,7 @@
   },
   {
    "id": "M11",
-   "order": 205,
+   "order": 210,
    "kind": "job",
    "title": "Map pool and map picker",
    "group": "Map",
@@ -3594,7 +3693,7 @@
   },
   {
    "id": "GM01",
-   "order": 206,
+   "order": 211,
    "kind": "job",
    "title": "Skirmish rules: start credits, tech level, units",
    "group": "Game modes",
@@ -3608,7 +3707,7 @@
   },
   {
    "id": "UI09",
-   "order": 207,
+   "order": 212,
    "kind": "job",
    "title": "Settings: graphics, audio, controls",
    "group": "Interface",
@@ -3623,7 +3722,7 @@
   },
   {
    "id": "UI10",
-   "order": 208,
+   "order": 213,
    "kind": "job",
    "title": "Pause menu",
    "group": "Interface",
@@ -3638,7 +3737,7 @@
   },
   {
    "id": "UI12",
-   "order": 209,
+   "order": 214,
    "kind": "job",
    "title": "Hotkeys and hotkey reference",
    "group": "Interface",
@@ -3653,7 +3752,7 @@
   },
   {
    "id": "UI15",
-   "order": 210,
+   "order": 215,
    "kind": "job",
    "title": "Text ready for translation",
    "group": "Interface",
@@ -3672,7 +3771,7 @@
   },
   {
    "id": "UI16",
-   "order": 211,
+   "order": 216,
    "kind": "job",
    "title": "Touch controls",
    "group": "Interface",
@@ -3691,7 +3790,7 @@
   },
   {
    "id": "UI17",
-   "order": 212,
+   "order": 217,
    "kind": "job",
    "title": "Credits and licences screen",
    "group": "Interface",
@@ -3709,7 +3808,7 @@
   },
   {
    "id": "FW01",
-   "order": 213,
+   "order": 218,
    "kind": "job",
    "title": "Visibility grid with reference counting",
    "group": "Fog of war",
@@ -3724,7 +3823,7 @@
   },
   {
    "id": "U14",
-   "order": 214,
+   "order": 219,
    "kind": "job",
    "title": "Stealth and detection",
    "group": "Unit behaviour",
@@ -3738,7 +3837,7 @@
   },
   {
    "id": "FW02",
-   "order": 215,
+   "order": 220,
    "kind": "job",
    "title": "Shroud and fog rendering",
    "group": "Fog of war",
@@ -3756,7 +3855,7 @@
   },
   {
    "id": "FW03",
-   "order": 216,
+   "order": 221,
    "kind": "job",
    "title": "Last-seen enemy buildings",
    "group": "Fog of war",
@@ -3770,7 +3869,7 @@
   },
   {
    "id": "FW04",
-   "order": 217,
+   "order": 222,
    "kind": "job",
    "title": "Fog on minimap and hidden enemy units",
    "group": "Fog of war",
@@ -3785,7 +3884,7 @@
   },
   {
    "id": "AI01",
-   "order": 218,
+   "order": 223,
    "kind": "job",
    "title": "AI framework: behaviour trees and blackboard",
    "group": "AI opponent",
@@ -3799,7 +3898,7 @@
   },
   {
    "id": "AI02",
-   "order": 219,
+   "order": 224,
    "kind": "job",
    "title": "Build orders per faction",
    "group": "AI opponent",
@@ -3814,7 +3913,7 @@
   },
   {
    "id": "AI04",
-   "order": 220,
+   "order": 225,
    "kind": "job",
    "title": "Army composition and counters",
    "group": "AI opponent",
@@ -3828,7 +3927,7 @@
   },
   {
    "id": "AI05",
-   "order": 221,
+   "order": 226,
    "kind": "job",
    "title": "Attack waves and target choice",
    "group": "AI opponent",
@@ -3842,7 +3941,7 @@
   },
   {
    "id": "AI06",
-   "order": 222,
+   "order": 227,
    "kind": "job",
    "title": "Base defence response",
    "group": "AI opponent",
@@ -3856,7 +3955,7 @@
   },
   {
    "id": "AI07",
-   "order": 223,
+   "order": 228,
    "kind": "job",
    "title": "Difficulty levels",
    "group": "AI opponent",
@@ -3873,7 +3972,7 @@
   },
   {
    "id": "AI08",
-   "order": 224,
+   "order": 229,
    "kind": "job",
    "title": "Headless AI vs AI harness",
    "group": "AI opponent",
@@ -3887,7 +3986,7 @@
   },
   {
    "id": "AI09",
-   "order": 225,
+   "order": 230,
    "kind": "job",
    "title": "Scripted micro: focus fire, retreat, kiting",
    "group": "AI opponent",
@@ -3901,7 +4000,7 @@
   },
   {
    "id": "SZ01",
-   "order": 226,
+   "order": 231,
    "kind": "job",
    "title": "New vehicle sizes and sharper, more detailed renders: the pipeline",
    "group": "Graphics: shared",
@@ -3916,7 +4015,7 @@
   },
   {
    "id": "SZ05",
-   "order": 227,
+   "order": 232,
    "kind": "job",
    "title": "Big vehicles take their real room",
    "group": "Unit behaviour",
@@ -3936,8 +4035,27 @@
    ]
   },
   {
+   "id": "NV05",
+   "order": 233,
+   "kind": "job",
+   "title": "Landing craft: load, land on a beach and unload",
+   "group": "Unit behaviour",
+   "area": "src/ecs",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "U09",
+    "SZ05",
+    "NV02"
+   ],
+   "prompt": "## NV05 | Landing craft: load, land on a beach and unload\n\n**Goal:** Landing craft carry an army across the water and put it ashore on any beach, without a pier.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/ships-and-docks.md`\n\n**Do:**\n1. A craft holds 6 soldiers, or 2 heavy vehicles, or 3 light ones. A builder fills a whole craft.\n2. It pushes its ramp onto a `shore` tile. Units drive off one after another to free ground. If there is no room they stay aboard and the player is told.\n3. Soldiers and vehicles load at a beach the same way. If the craft sinks, everyone aboard is lost.\n\n**Gate:** Tests per kind of cargo, for a full beach and for a sunk craft; GIF of a landing.\n\n**Starts after:** NV02, U09, SZ05",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
    "id": "GT01",
-   "order": 228,
+   "order": 234,
    "kind": "job",
    "title": "Terrain tiles: temperate biome",
    "group": "Graphics: shared",
@@ -3955,7 +4073,7 @@
   },
   {
    "id": "M03",
-   "order": 229,
+   "order": 235,
    "kind": "job",
    "title": "Autotiling and terrain transitions",
    "group": "Map",
@@ -3970,7 +4088,7 @@
   },
   {
    "id": "M10",
-   "order": 230,
+   "order": 236,
    "kind": "job",
    "title": "Map editor",
    "group": "Map",
@@ -3988,7 +4106,7 @@
   },
   {
    "id": "M14",
-   "order": 231,
+   "order": 237,
    "kind": "job",
    "title": "Draw the real terrain tiles in matches",
    "group": "Map",
@@ -4003,7 +4121,7 @@
   },
   {
    "id": "HM08",
-   "order": 232,
+   "order": 238,
    "kind": "job",
    "title": "Offshore water bodies and Marine Oil Seeps on maps",
    "group": "Map",
@@ -4022,8 +4140,26 @@
    ]
   },
   {
+   "id": "NV08",
+   "order": 239,
+   "kind": "job",
+   "title": "Maps with a sea that ships can use",
+   "group": "Map",
+   "area": "src/map, src/mapgen",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "HM08",
+    "NV01"
+   ],
+   "prompt": "## NV08 | Maps with a sea that ships can use\n\n**Goal:** Generated maps offer a real sea for ships, next to every start, not only the ponds with oil that HM08 makes.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/ships-and-docks.md`\n\n**Do:**\n1. Skirmish setup gets a water choice: `Land` (as now), `Coast` (one shared sea that every start can reach) and `Islands` (starts parted by water, each with its own strip mine, seep and fields).\n2. On `Coast` and `Islands`, every start has a stretch of straight shore that fits a naval yard and a pier within 40 tiles, and channels are wide enough for a cruiser. No bridge cuts the sea.\n3. MapValidator checks this, and that every start has equally good access. A map that grows for the campaign keeps its sea connected.\n4. The minimap shows the sea clearly.\n\n**Gate:** 10 seeds for each choice with 2, 4, 6 and 8 players pass the validator; screenshot of each choice.\n\n**Starts after:** NV01, HM08",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
    "id": "EC16",
-   "order": 233,
+   "order": 240,
    "kind": "job",
    "title": "Onshore Mobile Drilling Rig, Offshore Hover-Barge Rig, Hover-Tanker Barge and oil-fire hazard",
    "group": "Economy",
@@ -4044,7 +4180,7 @@
   },
   {
    "id": "EC17",
-   "order": 234,
+   "order": 241,
    "kind": "job",
    "title": "Petrochemical Plant and the 6 Oil Rig technologies (plastics & helium production)",
    "group": "Economy",
@@ -4063,8 +4199,29 @@
    ]
   },
   {
+   "id": "NV06",
+   "order": 242,
+   "kind": "job",
+   "title": "Pier: fast loading and a drop-off for tanker barges",
+   "group": "Base building",
+   "area": "src/ecs/building, src/ecs/economy",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "Q68",
+    "EC16",
+    "NV03",
+    "NV05"
+   ],
+   "prompt": "## NV06 | Pier: fast loading and a drop-off for tanker barges\n\n**Goal:** The pier is where land and sea meet: it makes loading much faster and takes in cargo from the water.\n\n**Decisions this job follows:** Q13, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/ships-and-docks.md`\n\n**Do:**\n1. Ships moor on either long side, so two at a time. Units ordered to board drive onto the deck and board there, about 3 times as fast as on a beach.\n2. A hover-tanker barge may unload diesel and helium at a pier instead of going all the way to the refinery: it goes to whichever is nearer. The cargo goes into the stockpile that the resource bar shows.\n3. A pier belongs to one player, can be captured by engineers, and can't make or repair ships. Units on the deck are lost when it is destroyed.\n\n**Gate:** Tests: two ships load at once and a third waits; the barge picks the nearer drop-off; a captured pier serves its new owner; GIF.\n\n**Starts after:** NV03, NV05, EC16",
+   "decisions": [
+    "Q13",
+    "Q68"
+   ]
+  },
+  {
    "id": "AI03",
-   "order": 235,
+   "order": 243,
    "kind": "job",
    "title": "Economy management",
    "group": "AI opponent",
@@ -4085,7 +4242,7 @@
   },
   {
    "id": "GT02",
-   "order": 236,
+   "order": 244,
    "kind": "job",
    "title": "Terrain tiles: desert biome",
    "group": "Graphics: shared",
@@ -4103,7 +4260,7 @@
   },
   {
    "id": "GT03",
-   "order": 237,
+   "order": 245,
    "kind": "job",
    "title": "Terrain tiles: winter biome",
    "group": "Graphics: shared",
@@ -4121,7 +4278,7 @@
   },
   {
    "id": "GT04",
-   "order": 238,
+   "order": 246,
    "kind": "job",
    "title": "Props: trees, rocks, ruins, civilian structures",
    "group": "Graphics: shared",
@@ -4136,7 +4293,7 @@
   },
   {
    "id": "M12",
-   "order": 239,
+   "order": 247,
    "kind": "job",
    "title": "Props and decorations",
    "group": "Map",
@@ -4151,7 +4308,7 @@
   },
   {
    "id": "GT05",
-   "order": 240,
+   "order": 248,
    "kind": "job",
    "title": "Tiberium crystal fields (green & blue) and Blossom Trees",
    "group": "Graphics: shared",
@@ -4171,7 +4328,7 @@
   },
   {
    "id": "GT06",
-   "order": 241,
+   "order": 249,
    "kind": "job",
    "title": "Neutral buildings: Hospital, Bio-Research Lab, Oil Derrick & Civilian structures",
    "group": "Graphics: shared",
@@ -4189,7 +4346,7 @@
   },
   {
    "id": "GT07",
-   "order": 242,
+   "order": 250,
    "kind": "job",
    "title": "Wheat, pasture, livestock and wild herds",
    "group": "Graphics: shared",
@@ -4207,7 +4364,7 @@
   },
   {
    "id": "HM02",
-   "order": 243,
+   "order": 251,
    "kind": "job",
    "title": "Strip mine pit art",
    "group": "Graphics: shared",
@@ -4228,7 +4385,7 @@
   },
   {
    "id": "GT08",
-   "order": 244,
+   "order": 252,
    "kind": "job",
    "title": "Marine oil seeps and burning oil-slick hazard art",
    "group": "Graphics: shared",
@@ -4247,7 +4404,7 @@
   },
   {
    "id": "GV01",
-   "order": 245,
+   "order": 253,
    "kind": "job",
    "title": "Effects: muzzle flashes",
    "group": "Graphics: shared",
@@ -4262,7 +4419,7 @@
   },
   {
    "id": "GV02",
-   "order": 246,
+   "order": 254,
    "kind": "job",
    "title": "Effects: projectiles and trails",
    "group": "Graphics: shared",
@@ -4277,7 +4434,7 @@
   },
   {
    "id": "GV03",
-   "order": 247,
+   "order": 255,
    "kind": "job",
    "title": "Effects: explosions small/medium/large",
    "group": "Graphics: shared",
@@ -4292,7 +4449,7 @@
   },
   {
    "id": "GV04",
-   "order": 248,
+   "order": 256,
    "kind": "job",
    "title": "Effects: smoke, fire and building damage",
    "group": "Graphics: shared",
@@ -4307,7 +4464,7 @@
   },
   {
    "id": "C07",
-   "order": 249,
+   "order": 257,
    "kind": "job",
    "title": "Building damage states and destruction",
    "group": "Combat",
@@ -4322,7 +4479,7 @@
   },
   {
    "id": "U12",
-   "order": 250,
+   "order": 258,
    "kind": "job",
    "title": "Engineers: capture and repair",
    "group": "Unit behaviour",
@@ -4342,7 +4499,7 @@
   },
   {
    "id": "M13",
-   "order": 251,
+   "order": 259,
    "kind": "job",
    "title": "Neutral tech buildings",
    "group": "Map",
@@ -4360,7 +4517,7 @@
   },
   {
    "id": "C08",
-   "order": 252,
+   "order": 260,
    "kind": "job",
    "title": "Repair",
    "group": "Combat",
@@ -4377,7 +4534,7 @@
   },
   {
    "id": "EM05",
-   "order": 253,
+   "order": 261,
    "kind": "job",
    "title": "Loyalty: what makes units steadier or shakier",
    "group": "Unit behaviour",
@@ -4395,7 +4552,7 @@
   },
   {
    "id": "GM02",
-   "order": 254,
+   "order": 262,
    "kind": "job",
    "title": "Win and lose conditions",
    "group": "Game modes",
@@ -4412,7 +4569,7 @@
   },
   {
    "id": "GM03",
-   "order": 255,
+   "order": 263,
    "kind": "job",
    "title": "Free-for-all and teams",
    "group": "Game modes",
@@ -4431,7 +4588,7 @@
   },
   {
    "id": "CM03",
-   "order": 256,
+   "order": 264,
    "kind": "job",
    "title": "Mission files: goals, events and damage to the old base",
    "group": "Campaign",
@@ -4446,7 +4603,7 @@
   },
   {
    "id": "UI11",
-   "order": 257,
+   "order": 265,
    "kind": "job",
    "title": "Victory/defeat and match stats",
    "group": "Interface",
@@ -4461,7 +4618,7 @@
   },
   {
    "id": "CM04",
-   "order": 258,
+   "order": 266,
    "kind": "job",
    "title": "Campaign screens and saved progress",
    "group": "Campaign",
@@ -4477,7 +4634,7 @@
   },
   {
    "id": "CM05",
-   "order": 259,
+   "order": 267,
    "kind": "job",
    "title": "Faction A campaign: 4 missions",
    "group": "Campaign",
@@ -4495,7 +4652,7 @@
   },
   {
    "id": "CM06",
-   "order": 260,
+   "order": 268,
    "kind": "job",
    "title": "Faction B campaign: 4 missions",
    "group": "Campaign",
@@ -4512,7 +4669,7 @@
   },
   {
    "id": "UI14",
-   "order": 261,
+   "order": 269,
    "kind": "job",
    "title": "Tutorial skirmish",
    "group": "Interface",
@@ -4530,7 +4687,7 @@
   },
   {
    "id": "EM09",
-   "order": 262,
+   "order": 270,
    "kind": "job",
    "title": "Computer players reckon with fear",
    "group": "AI opponent",
@@ -4544,8 +4701,26 @@
    "decisions": []
   },
   {
+   "id": "GV06",
+   "order": 271,
+   "kind": "job",
+   "title": "Effects: wakes, splashes and sinking ships",
+   "group": "Graphics: shared",
+   "area": "art/shared",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "DS-OK"
+   ],
+   "prompt": "## GV06 | Effects: wakes, splashes and sinking ships\n\n**Goal:** Bow waves and wakes per ship size, shell splashes in water, and a sinking ship with foam and an oil patch that fades. Graphics only, following the design system.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
    "id": "GV05",
-   "order": 263,
+   "order": 272,
    "kind": "job",
    "title": "Effects: wrecks and debris",
    "group": "Graphics: shared",
@@ -4560,7 +4735,7 @@
   },
   {
    "id": "C06",
-   "order": 264,
+   "order": 273,
    "kind": "job",
    "title": "Death, wrecks and debris",
    "group": "Combat",
@@ -4575,7 +4750,7 @@
   },
   {
    "id": "EC10",
-   "order": 265,
+   "order": 274,
    "kind": "job",
    "title": "GEC wreck salvage and vehicle recycling",
    "group": "Economy",
@@ -4590,7 +4765,7 @@
   },
   {
    "id": "GU-UI-ICONS",
-   "order": 266,
+   "order": 275,
    "kind": "job",
    "title": "Interface icon set",
    "group": "Graphics: shared",
@@ -4605,7 +4780,7 @@
   },
   {
    "id": "GU-MOOD",
-   "order": 267,
+   "order": 276,
    "kind": "job",
    "title": "Rings for unit feelings",
    "group": "Graphics: shared",
@@ -4623,7 +4798,7 @@
   },
   {
    "id": "EM07",
-   "order": 268,
+   "order": 277,
    "kind": "job",
    "title": "Show what units feel",
    "group": "Interface",
@@ -4643,7 +4818,7 @@
   },
   {
    "id": "GU-CURSORS",
-   "order": 269,
+   "order": 278,
    "kind": "job",
    "title": "Cursor set",
    "group": "Graphics: shared",
@@ -4658,7 +4833,7 @@
   },
   {
    "id": "UI13",
-   "order": 270,
+   "order": 279,
    "kind": "job",
    "title": "Cursors in the game",
    "group": "Interface",
@@ -4673,7 +4848,7 @@
   },
   {
    "id": "GU-HUD",
-   "order": 271,
+   "order": 280,
    "kind": "job",
    "title": "HUD frame art",
    "group": "Graphics: shared",
@@ -4693,7 +4868,7 @@
   },
   {
    "id": "GU-LOGO",
-   "order": 272,
+   "order": 281,
    "kind": "job",
    "title": "Logo and title screen",
    "group": "Graphics: shared",
@@ -4708,7 +4883,7 @@
   },
   {
    "id": "GA-U01",
-   "order": 273,
+   "order": 282,
    "kind": "job",
    "title": "Faction A graphics: UNCC Mobile Construction Vehicle (MCV)",
    "group": "Graphics: Faction A units",
@@ -4723,7 +4898,7 @@
   },
   {
    "id": "GA-U02",
-   "order": 274,
+   "order": 283,
    "kind": "job",
    "title": "Faction A graphics: UNCC Tiberium Harvester",
    "group": "Graphics: Faction A units",
@@ -4738,7 +4913,7 @@
   },
   {
    "id": "GA-U03",
-   "order": 275,
+   "order": 284,
    "kind": "job",
    "title": "Faction A graphics: UNCC Minigunner",
    "group": "Graphics: Faction A units",
@@ -4753,7 +4928,7 @@
   },
   {
    "id": "GA-U04",
-   "order": 276,
+   "order": 285,
    "kind": "job",
    "title": "Faction A graphics: UNCC Rocket Soldier",
    "group": "Graphics: Faction A units",
@@ -4768,7 +4943,7 @@
   },
   {
    "id": "GA-U05",
-   "order": 277,
+   "order": 286,
    "kind": "job",
    "title": "Faction A graphics: UNCC Engineer",
    "group": "Graphics: Faction A units",
@@ -4786,7 +4961,7 @@
   },
   {
    "id": "GA-U06",
-   "order": 278,
+   "order": 287,
    "kind": "job",
    "title": "Faction A graphics: UNCC Hum-vee",
    "group": "Graphics: Faction A units",
@@ -4801,7 +4976,7 @@
   },
   {
    "id": "GA-U07",
-   "order": 279,
+   "order": 288,
    "kind": "job",
    "title": "Faction A graphics: UNCC Armoured Personnel Carrier (APC)",
    "group": "Graphics: Faction A units",
@@ -4816,7 +4991,7 @@
   },
   {
    "id": "GA-U08",
-   "order": 280,
+   "order": 289,
    "kind": "job",
    "title": "Faction A graphics: UNCC Light Escort Tank",
    "group": "Graphics: Faction A units",
@@ -4831,7 +5006,7 @@
   },
   {
    "id": "GA-U09",
-   "order": 281,
+   "order": 290,
    "kind": "job",
    "title": "Faction A graphics: UNCC Medium Tank",
    "group": "Graphics: Faction A units",
@@ -4846,7 +5021,7 @@
   },
   {
    "id": "GA-U10",
-   "order": 282,
+   "order": 291,
    "kind": "job",
    "title": "Faction A graphics: UNCC Mobile Artillery",
    "group": "Graphics: Faction A units",
@@ -4861,7 +5036,7 @@
   },
   {
    "id": "GA-U11",
-   "order": 283,
+   "order": 292,
    "kind": "job",
    "title": "Faction A graphics: UNCC Mobile Rocket Launch System (MLRS)",
    "group": "Graphics: Faction A units",
@@ -4876,7 +5051,7 @@
   },
   {
    "id": "GA-U12",
-   "order": 284,
+   "order": 293,
    "kind": "job",
    "title": "Faction A graphics: UNCC Heavy Siege Rail Tank",
    "group": "Graphics: Faction A units",
@@ -4891,7 +5066,7 @@
   },
   {
    "id": "GA-U13",
-   "order": 285,
+   "order": 294,
    "kind": "job",
    "title": "Faction A graphics: UNCC Mobile Rig / Command Support Vehicle",
    "group": "Graphics: Faction A units",
@@ -4906,7 +5081,7 @@
   },
   {
    "id": "GA-U14",
-   "order": 286,
+   "order": 295,
    "kind": "job",
    "title": "Faction A graphics: UNCC Orca VTOL Assault Craft",
    "group": "Graphics: Faction A units",
@@ -4924,7 +5099,7 @@
   },
   {
    "id": "GA-U15",
-   "order": 287,
+   "order": 296,
    "kind": "job",
    "title": "Faction A graphics: UNCC Mammoth Tank",
    "group": "Graphics: Faction A units",
@@ -4939,7 +5114,7 @@
   },
   {
    "id": "GA-U16",
-   "order": 288,
+   "order": 297,
    "kind": "job",
    "title": "Faction A graphics: UNCC Heavy Orca Tactical Bomber",
    "group": "Graphics: Faction A units",
@@ -4957,7 +5132,7 @@
   },
   {
    "id": "GA-U17",
-   "order": 289,
+   "order": 298,
    "kind": "job",
    "title": "Faction A graphics: UNCC Grenadier",
    "group": "Graphics: Faction A units",
@@ -4972,7 +5147,7 @@
   },
   {
    "id": "GA-U18",
-   "order": 290,
+   "order": 299,
    "kind": "job",
    "title": "Faction A graphics: UNCC Commando",
    "group": "Graphics: Faction A units",
@@ -4987,7 +5162,7 @@
   },
   {
    "id": "GA-U19",
-   "order": 291,
+   "order": 300,
    "kind": "job",
    "title": "Faction A graphics: UNCC Chinook Transport Helicopter",
    "group": "Graphics: Faction A units",
@@ -5005,7 +5180,7 @@
   },
   {
    "id": "GA-U20",
-   "order": 292,
+   "order": 301,
    "kind": "job",
    "title": "Faction A graphics: UNCC A-10 Warthog (air strike support)",
    "group": "Graphics: Faction A units",
@@ -5023,7 +5198,7 @@
   },
   {
    "id": "GA-U21",
-   "order": 293,
+   "order": 302,
    "kind": "job",
    "title": "Faction A graphics: UNCC Food Harvester (wheat and animals)",
    "group": "Graphics: Faction A units",
@@ -5039,7 +5214,7 @@
   },
   {
    "id": "GA-U22",
-   "order": 294,
+   "order": 303,
    "kind": "job",
    "title": "Faction A graphics: UNCC Metal Truck (mine to refinery)",
    "group": "Graphics: Faction A units",
@@ -5055,7 +5230,7 @@
   },
   {
    "id": "GA-U23",
-   "order": 295,
+   "order": 304,
    "kind": "job",
    "title": "Faction A graphics: UNCC Mobile Mine (unpacks on a metal seam)",
    "group": "Graphics: Faction A units",
@@ -5071,7 +5246,7 @@
   },
   {
    "id": "GA-U24",
-   "order": 296,
+   "order": 305,
    "kind": "job",
    "title": "Faction A graphics: Mobile Drilling Rig (unpacks on an onshore oil seep)",
    "group": "Graphics: Faction A units",
@@ -5090,7 +5265,7 @@
   },
   {
    "id": "GA-U25",
-   "order": 297,
+   "order": 306,
    "kind": "job",
    "title": "Faction A graphics: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)",
    "group": "Graphics: Faction A units",
@@ -5109,7 +5284,7 @@
   },
   {
    "id": "GA-U26",
-   "order": 298,
+   "order": 307,
    "kind": "job",
    "title": "Faction A graphics: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)",
    "group": "Graphics: Faction A units",
@@ -5127,8 +5302,84 @@
    ]
   },
   {
+   "id": "GA-U27",
+   "order": 308,
+   "kind": "job",
+   "title": "Faction A graphics: UNCC Patrol Gunboat",
+   "group": "Graphics: Faction A units",
+   "area": "art/a/units/gunboat",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "DS-OK",
+    "SZ01"
+   ],
+   "prompt": "## GA-U27 | Faction A graphics: UNCC Patrol Gunboat\n\n**Goal:** Sprite art for Faction A's UNCC Patrol Gunboat (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-gunboat` via the F09 pipeline (`npm run atlas`).\n5. 3x1 tiles, the smallest ship: low and fast, one turret in front.\n6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.\n7. 1950s hull in the faction's own style (DS02), never the same ship recoloured.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, SZ01",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "GA-U28",
+   "order": 309,
+   "kind": "job",
+   "title": "Faction A graphics: UNCC Landing Ship",
+   "group": "Graphics: Faction A units",
+   "area": "art/a/units/landing-craft",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "DS-OK",
+    "SZ01"
+   ],
+   "prompt": "## GA-U28 | Faction A graphics: UNCC Landing Ship\n\n**Goal:** Sprite art for Faction A's UNCC Landing Ship (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-landing-craft` via the F09 pipeline (`npm run atlas`).\n5. 5x3 tiles, flat and wide, with an open deck that visibly fits a builder. Animations: the bow ramp opens and closes; an empty and a loaded look.\n6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.\n7. 1950s hull in the faction's own style (DS02), never the same ship recoloured.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, SZ01",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "GA-U29",
+   "order": 310,
+   "kind": "job",
+   "title": "Faction A graphics: UNCC Missile Frigate",
+   "group": "Graphics: Faction A units",
+   "area": "art/a/units/frigate",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "DS-OK",
+    "SZ01"
+   ],
+   "prompt": "## GA-U29 | Faction A graphics: UNCC Missile Frigate\n\n**Goal:** Sprite art for Faction A's UNCC Missile Frigate (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-frigate` via the F09 pipeline (`npm run atlas`).\n5. 5x2 tiles, slim, with a mast and launchers that point at the sky, so it reads as the anti-air ship.\n6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.\n7. 1950s hull in the faction's own style (DS02), never the same ship recoloured.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, SZ01",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "GA-U30",
+   "order": 311,
+   "kind": "job",
+   "title": "Faction A graphics: UNCC Battle Cruiser",
+   "group": "Graphics: Faction A units",
+   "area": "art/a/units/cruiser",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "DS-OK",
+    "SZ01"
+   ],
+   "prompt": "## GA-U30 | Faction A graphics: UNCC Battle Cruiser\n\n**Goal:** Sprite art for Faction A's UNCC Battle Cruiser (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-cruiser` via the F09 pipeline (`npm run atlas`).\n5. 8x3 tiles, the biggest unit in the game: several big turrets that turn on their own, so draw each turret as a separate part.\n6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.\n7. 1950s hull in the faction's own style (DS02), never the same ship recoloured.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, SZ01",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
    "id": "SZ02",
-   "order": 299,
+   "order": 312,
    "kind": "job",
    "title": "Re-render every Faction A unit at the new sizes and higher resolution",
    "group": "Graphics: Faction A units",
@@ -5142,7 +5393,7 @@
   },
   {
    "id": "GA-B01",
-   "order": 300,
+   "order": 313,
    "kind": "job",
    "title": "Faction A graphics: UNCC Construction Yard",
    "group": "Graphics: Faction A buildings",
@@ -5160,7 +5411,7 @@
   },
   {
    "id": "GA-B02",
-   "order": 301,
+   "order": 314,
    "kind": "job",
    "title": "Faction A graphics: UNCC Power Plant",
    "group": "Graphics: Faction A buildings",
@@ -5178,7 +5429,7 @@
   },
   {
    "id": "GA-B03",
-   "order": 302,
+   "order": 315,
    "kind": "job",
    "title": "Faction A graphics: UNCC Advanced Power Plant",
    "group": "Graphics: Faction A buildings",
@@ -5196,7 +5447,7 @@
   },
   {
    "id": "GA-B04",
-   "order": 303,
+   "order": 316,
    "kind": "job",
    "title": "Faction A graphics: UNCC Tiberium Refinery",
    "group": "Graphics: Faction A buildings",
@@ -5214,7 +5465,7 @@
   },
   {
    "id": "GA-B05",
-   "order": 304,
+   "order": 317,
    "kind": "job",
    "title": "Faction A graphics: UNCC Barracks",
    "group": "Graphics: Faction A buildings",
@@ -5229,7 +5480,7 @@
   },
   {
    "id": "GA-B06",
-   "order": 305,
+   "order": 318,
    "kind": "job",
    "title": "Faction A graphics: UNCC Weapons Factory",
    "group": "Graphics: Faction A buildings",
@@ -5247,7 +5498,7 @@
   },
   {
    "id": "GA-B07",
-   "order": 306,
+   "order": 319,
    "kind": "job",
    "title": "Faction A graphics: UNCC Communications Center (radar & A-10 uplink)",
    "group": "Graphics: Faction A buildings",
@@ -5262,7 +5513,7 @@
   },
   {
    "id": "GA-B08",
-   "order": 307,
+   "order": 320,
    "kind": "job",
    "title": "Faction A graphics: UNCC Repair Facility",
    "group": "Graphics: Faction A buildings",
@@ -5282,7 +5533,7 @@
   },
   {
    "id": "GA-B09",
-   "order": 308,
+   "order": 321,
    "kind": "job",
    "title": "Faction A graphics: UNCC Tech Center / Research Lab",
    "group": "Graphics: Faction A buildings",
@@ -5297,7 +5548,7 @@
   },
   {
    "id": "GA-B10",
-   "order": 309,
+   "order": 322,
    "kind": "job",
    "title": "Faction A graphics: UNCC Guard Tower",
    "group": "Graphics: Faction A buildings",
@@ -5312,7 +5563,7 @@
   },
   {
    "id": "GA-B11",
-   "order": 310,
+   "order": 323,
    "kind": "job",
    "title": "Faction A graphics: UNCC Advanced Guard Tower (ground & anti-air missiles)",
    "group": "Graphics: Faction A buildings",
@@ -5327,7 +5578,7 @@
   },
   {
    "id": "GA-B12",
-   "order": 311,
+   "order": 324,
    "kind": "job",
    "title": "Faction A graphics: UNCC Sandbag Wall",
    "group": "Graphics: Faction A buildings",
@@ -5342,7 +5593,7 @@
   },
   {
    "id": "GA-B13",
-   "order": 312,
+   "order": 325,
    "kind": "job",
    "title": "Faction A graphics: UNCC Helipad",
    "group": "Graphics: Faction A buildings",
@@ -5360,7 +5611,7 @@
   },
   {
    "id": "GA-B14",
-   "order": 313,
+   "order": 326,
    "kind": "job",
    "title": "Faction A graphics: UNCC Advanced Communications Center (Ion Cannon superweapon)",
    "group": "Graphics: Faction A buildings",
@@ -5378,7 +5629,7 @@
   },
   {
    "id": "GA-B15",
-   "order": 314,
+   "order": 327,
    "kind": "job",
    "title": "Faction A graphics: UNCC Tiberium Silo",
    "group": "Graphics: Faction A buildings",
@@ -5393,7 +5644,7 @@
   },
   {
    "id": "GA-B16",
-   "order": 315,
+   "order": 328,
    "kind": "job",
    "title": "Faction A graphics: UNCC Concrete Wall & Gate",
    "group": "Graphics: Faction A buildings",
@@ -5408,7 +5659,7 @@
   },
   {
    "id": "GA-B18",
-   "order": 316,
+   "order": 329,
    "kind": "job",
    "title": "Faction A graphics: UNCC Farm (wheat, then livestock)",
    "group": "Graphics: Faction A buildings",
@@ -5423,7 +5674,7 @@
   },
   {
    "id": "GA-B19",
-   "order": 317,
+   "order": 330,
    "kind": "job",
    "title": "Faction A graphics: Petrochemical Plant (plastics cracking & oil rig technologies)",
    "group": "Graphics: Faction A buildings",
@@ -5440,8 +5691,44 @@
    ]
   },
   {
+   "id": "GA-B20",
+   "order": 331,
+   "kind": "job",
+   "title": "Faction A graphics: UNCC Naval Yard (makes and repairs ships)",
+   "group": "Graphics: Faction A buildings",
+   "area": "art/a/buildings/naval-yard",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "DS-OK"
+   ],
+   "prompt": "## GA-B20 | Faction A graphics: UNCC Naval Yard (makes and repairs ships)\n\n**Goal:** Building art for Faction A's UNCC Naval Yard (makes and repairs ships), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Register frames under sprite id `a-naval-yard` via `npm run atlas`.\n5. 6x4 tiles: 2 rows on the shore with halls and a crane, 2 rows in the water with a slipway and an open dock where a damaged ship lies during repair.\n6. Draw it for each of the 4 shore directions. Active animations: crane, welding sparks.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "GA-B21",
+   "order": 332,
+   "kind": "job",
+   "title": "Faction A graphics: UNCC Pier (loads and unloads)",
+   "group": "Graphics: Faction A buildings",
+   "area": "art/a/buildings/pier",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "DS-OK"
+   ],
+   "prompt": "## GA-B21 | Faction A graphics: UNCC Pier (loads and unloads)\n\n**Goal:** Building art for Faction A's UNCC Pier (loads and unloads), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Register frames under sprite id `a-pier` via `npm run atlas`.\n5. 2x6 tiles: the first 2 on land, the other 4 on piles over the water, with a deck that vehicles drive on, bollards and a small loading crane.\n6. Draw it for each of the 4 shore directions; water shows between the piles.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
    "id": "GB-U01",
-   "order": 318,
+   "order": 333,
    "kind": "job",
    "title": "Faction B graphics: NALF Mobile Construction Vehicle (MCV)",
    "group": "Graphics: Faction B units",
@@ -5456,7 +5743,7 @@
   },
   {
    "id": "GB-U02",
-   "order": 319,
+   "order": 334,
    "kind": "job",
    "title": "Faction B graphics: NALF Tiberium Harvester",
    "group": "Graphics: Faction B units",
@@ -5471,7 +5758,7 @@
   },
   {
    "id": "GB-U03",
-   "order": 320,
+   "order": 335,
    "kind": "job",
    "title": "Faction B graphics: NALF Chem Warrior",
    "group": "Graphics: Faction B units",
@@ -5486,7 +5773,7 @@
   },
   {
    "id": "GB-U04",
-   "order": 321,
+   "order": 336,
    "kind": "job",
    "title": "Faction B graphics: NALF Flamethrower Infantry",
    "group": "Graphics: Faction B units",
@@ -5501,7 +5788,7 @@
   },
   {
    "id": "GB-U05",
-   "order": 322,
+   "order": 337,
    "kind": "job",
    "title": "Faction B graphics: NALF Engineer",
    "group": "Graphics: Faction B units",
@@ -5519,7 +5806,7 @@
   },
   {
    "id": "GB-U06",
-   "order": 323,
+   "order": 338,
    "kind": "job",
    "title": "Faction B graphics: NALF Buggy",
    "group": "Graphics: Faction B units",
@@ -5534,7 +5821,7 @@
   },
   {
    "id": "GB-U07",
-   "order": 324,
+   "order": 339,
    "kind": "job",
    "title": "Faction B graphics: NALF Armoured Assault Transport",
    "group": "Graphics: Faction B units",
@@ -5549,7 +5836,7 @@
   },
   {
    "id": "GB-U08",
-   "order": 325,
+   "order": 340,
    "kind": "job",
    "title": "Faction B graphics: NALF Light Tank",
    "group": "Graphics: Faction B units",
@@ -5564,7 +5851,7 @@
   },
   {
    "id": "GB-U09",
-   "order": 326,
+   "order": 341,
    "kind": "job",
    "title": "Faction B graphics: NALF Raider Medium Tank",
    "group": "Graphics: Faction B units",
@@ -5579,7 +5866,7 @@
   },
   {
    "id": "GB-U10",
-   "order": 327,
+   "order": 342,
    "kind": "job",
    "title": "Faction B graphics: NALF Mobile Artillery",
    "group": "Graphics: Faction B units",
@@ -5594,7 +5881,7 @@
   },
   {
    "id": "GB-U11",
-   "order": 328,
+   "order": 343,
    "kind": "job",
    "title": "Faction B graphics: NALF Recon Bike",
    "group": "Graphics: Faction B units",
@@ -5609,7 +5896,7 @@
   },
   {
    "id": "GB-U12",
-   "order": 329,
+   "order": 344,
    "kind": "job",
    "title": "Faction B graphics: NALF Stealth Tank (Ezekiel's Wheel)",
    "group": "Graphics: Faction B units",
@@ -5624,7 +5911,7 @@
   },
   {
    "id": "GB-U13",
-   "order": 330,
+   "order": 345,
    "kind": "job",
    "title": "Faction B graphics: NALF Flame Tank",
    "group": "Graphics: Faction B units",
@@ -5642,7 +5929,7 @@
   },
   {
    "id": "GB-U14",
-   "order": 331,
+   "order": 346,
    "kind": "job",
    "title": "Faction B graphics: NALF Apache Attack Helicopter",
    "group": "Graphics: Faction B units",
@@ -5660,7 +5947,7 @@
   },
   {
    "id": "GB-U15",
-   "order": 332,
+   "order": 347,
    "kind": "job",
    "title": "Faction B graphics: NALF Devil's Fist Heavy Tank",
    "group": "Graphics: Faction B units",
@@ -5675,7 +5962,7 @@
   },
   {
    "id": "GB-U16",
-   "order": 333,
+   "order": 348,
    "kind": "job",
    "title": "Faction B graphics: NALF Banshee / Stealth Flying-Wing Bomber",
    "group": "Graphics: Faction B units",
@@ -5693,7 +5980,7 @@
   },
   {
    "id": "GB-U17",
-   "order": 334,
+   "order": 349,
    "kind": "job",
    "title": "Faction B graphics: NALF Minigunner",
    "group": "Graphics: Faction B units",
@@ -5708,7 +5995,7 @@
   },
   {
    "id": "GB-U18",
-   "order": 335,
+   "order": 350,
    "kind": "job",
    "title": "Faction B graphics: NALF Rocket Soldier",
    "group": "Graphics: Faction B units",
@@ -5723,7 +6010,7 @@
   },
   {
    "id": "GB-U19",
-   "order": 336,
+   "order": 351,
    "kind": "job",
    "title": "Faction B graphics: NALF Commando / Saboteur",
    "group": "Graphics: Faction B units",
@@ -5738,7 +6025,7 @@
   },
   {
    "id": "GB-U20",
-   "order": 337,
+   "order": 352,
    "kind": "job",
    "title": "Faction B graphics: NALF SSM Launcher (Honest John)",
    "group": "Graphics: Faction B units",
@@ -5753,7 +6040,7 @@
   },
   {
    "id": "GB-U21",
-   "order": 338,
+   "order": 353,
    "kind": "job",
    "title": "Faction B graphics: NALF Chinook Transport Helicopter",
    "group": "Graphics: Faction B units",
@@ -5771,7 +6058,7 @@
   },
   {
    "id": "GB-U22",
-   "order": 339,
+   "order": 354,
    "kind": "job",
    "title": "Faction B graphics: NALF C-17 Cargo Plane (Airstrip vehicle delivery)",
    "group": "Graphics: Faction B units",
@@ -5789,7 +6076,7 @@
   },
   {
    "id": "GB-U23",
-   "order": 340,
+   "order": 355,
    "kind": "job",
    "title": "Faction B graphics: NALF Food Harvester (wheat and animals)",
    "group": "Graphics: Faction B units",
@@ -5805,7 +6092,7 @@
   },
   {
    "id": "GB-U24",
-   "order": 341,
+   "order": 356,
    "kind": "job",
    "title": "Faction B graphics: NALF Metal Truck (mine to refinery)",
    "group": "Graphics: Faction B units",
@@ -5821,7 +6108,7 @@
   },
   {
    "id": "GB-U25",
-   "order": 342,
+   "order": 357,
    "kind": "job",
    "title": "Faction B graphics: NALF Mobile Mine (unpacks on a metal seam)",
    "group": "Graphics: Faction B units",
@@ -5837,7 +6124,7 @@
   },
   {
    "id": "GB-U26",
-   "order": 343,
+   "order": 358,
    "kind": "job",
    "title": "Faction B graphics: Mobile Drilling Rig (unpacks on an onshore oil seep)",
    "group": "Graphics: Faction B units",
@@ -5856,7 +6143,7 @@
   },
   {
    "id": "GB-U27",
-   "order": 344,
+   "order": 359,
    "kind": "job",
    "title": "Faction B graphics: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)",
    "group": "Graphics: Faction B units",
@@ -5875,7 +6162,7 @@
   },
   {
    "id": "GB-U28",
-   "order": 345,
+   "order": 360,
    "kind": "job",
    "title": "Faction B graphics: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)",
    "group": "Graphics: Faction B units",
@@ -5893,8 +6180,84 @@
    ]
   },
   {
+   "id": "GB-U29",
+   "order": 361,
+   "kind": "job",
+   "title": "Faction B graphics: NALF Torpedo Boat",
+   "group": "Graphics: Faction B units",
+   "area": "art/b/units/gunboat",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "DS-OK",
+    "SZ01"
+   ],
+   "prompt": "## GB-U29 | Faction B graphics: NALF Torpedo Boat\n\n**Goal:** Sprite art for Faction B's NALF Torpedo Boat (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-gunboat` via the F09 pipeline (`npm run atlas`).\n5. 3x1 tiles, the smallest ship: low and fast, one turret in front.\n6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.\n7. 1950s hull in the faction's own style (DS02), never the same ship recoloured.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, SZ01",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "GB-U30",
+   "order": 362,
+   "kind": "job",
+   "title": "Faction B graphics: NALF Landing Barge",
+   "group": "Graphics: Faction B units",
+   "area": "art/b/units/landing-craft",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "DS-OK",
+    "SZ01"
+   ],
+   "prompt": "## GB-U30 | Faction B graphics: NALF Landing Barge\n\n**Goal:** Sprite art for Faction B's NALF Landing Barge (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-landing-craft` via the F09 pipeline (`npm run atlas`).\n5. 5x3 tiles, flat and wide, with an open deck that visibly fits a builder. Animations: the bow ramp opens and closes; an empty and a loaded look.\n6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.\n7. 1950s hull in the faction's own style (DS02), never the same ship recoloured.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, SZ01",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "GB-U31",
+   "order": 363,
+   "kind": "job",
+   "title": "Faction B graphics: NALF Raider Frigate",
+   "group": "Graphics: Faction B units",
+   "area": "art/b/units/frigate",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "DS-OK",
+    "SZ01"
+   ],
+   "prompt": "## GB-U31 | Faction B graphics: NALF Raider Frigate\n\n**Goal:** Sprite art for Faction B's NALF Raider Frigate (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-frigate` via the F09 pipeline (`npm run atlas`).\n5. 5x2 tiles, slim, with a mast and launchers that point at the sky, so it reads as the anti-air ship.\n6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.\n7. 1950s hull in the faction's own style (DS02), never the same ship recoloured.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, SZ01",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "GB-U32",
+   "order": 364,
+   "kind": "job",
+   "title": "Faction B graphics: NALF Rocket Cruiser",
+   "group": "Graphics: Faction B units",
+   "area": "art/b/units/cruiser",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "DS-OK",
+    "SZ01"
+   ],
+   "prompt": "## GB-U32 | Faction B graphics: NALF Rocket Cruiser\n\n**Goal:** Sprite art for Faction B's NALF Rocket Cruiser (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-cruiser` via the F09 pipeline (`npm run atlas`).\n5. 8x3 tiles, the biggest unit in the game: several big turrets that turn on their own, so draw each turret as a separate part.\n6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.\n7. 1950s hull in the faction's own style (DS02), never the same ship recoloured.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, SZ01",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
    "id": "SZ03",
-   "order": 346,
+   "order": 365,
    "kind": "job",
    "title": "Re-render every Faction B unit at the new sizes and higher resolution",
    "group": "Graphics: Faction B units",
@@ -5908,7 +6271,7 @@
   },
   {
    "id": "GB-B01",
-   "order": 347,
+   "order": 366,
    "kind": "job",
    "title": "Faction B graphics: NALF Construction Yard",
    "group": "Graphics: Faction B buildings",
@@ -5926,7 +6289,7 @@
   },
   {
    "id": "GB-B02",
-   "order": 348,
+   "order": 367,
    "kind": "job",
    "title": "Faction B graphics: NALF Power Plant",
    "group": "Graphics: Faction B buildings",
@@ -5944,7 +6307,7 @@
   },
   {
    "id": "GB-B03",
-   "order": 349,
+   "order": 368,
    "kind": "job",
    "title": "Faction B graphics: NALF Advanced Power Plant",
    "group": "Graphics: Faction B buildings",
@@ -5962,7 +6325,7 @@
   },
   {
    "id": "GB-B04",
-   "order": 350,
+   "order": 369,
    "kind": "job",
    "title": "Faction B graphics: NALF Tiberium Refinery",
    "group": "Graphics: Faction B buildings",
@@ -5980,7 +6343,7 @@
   },
   {
    "id": "GB-B05",
-   "order": 351,
+   "order": 370,
    "kind": "job",
    "title": "Faction B graphics: NALF Barracks",
    "group": "Graphics: Faction B buildings",
@@ -5995,7 +6358,7 @@
   },
   {
    "id": "GB-B06",
-   "order": 352,
+   "order": 371,
    "kind": "job",
    "title": "Faction B graphics: NALF Airstrip (vehicles delivered by C-17 cargo plane)",
    "group": "Graphics: Faction B buildings",
@@ -6013,7 +6376,7 @@
   },
   {
    "id": "GB-B07",
-   "order": 353,
+   "order": 372,
    "kind": "job",
    "title": "Faction B graphics: NALF Communications Center (radar)",
    "group": "Graphics: Faction B buildings",
@@ -6028,7 +6391,7 @@
   },
   {
    "id": "GB-B08",
-   "order": 354,
+   "order": 373,
    "kind": "job",
    "title": "Faction B graphics: NALF Repair Facility",
    "group": "Graphics: Faction B buildings",
@@ -6048,7 +6411,7 @@
   },
   {
    "id": "GB-B09",
-   "order": 355,
+   "order": 374,
    "kind": "job",
    "title": "Faction B graphics: NALF Cybernetics Lab (tech centre)",
    "group": "Graphics: Faction B buildings",
@@ -6063,7 +6426,7 @@
   },
   {
    "id": "GB-B10",
-   "order": 356,
+   "order": 375,
    "kind": "job",
    "title": "Faction B graphics: NALF Gun Turret",
    "group": "Graphics: Faction B buildings",
@@ -6078,7 +6441,7 @@
   },
   {
    "id": "GB-B11",
-   "order": 357,
+   "order": 376,
    "kind": "job",
    "title": "Faction B graphics: NALF SAM Site (pop-up surface-to-air missile bunker)",
    "group": "Graphics: Faction B buildings",
@@ -6096,7 +6459,7 @@
   },
   {
    "id": "GB-B12",
-   "order": 358,
+   "order": 377,
    "kind": "job",
    "title": "Faction B graphics: NALF Chain-Link Fence & Concrete Wall",
    "group": "Graphics: Faction B buildings",
@@ -6111,7 +6474,7 @@
   },
   {
    "id": "GB-B13",
-   "order": 359,
+   "order": 378,
    "kind": "job",
    "title": "Faction B graphics: NALF Helipad",
    "group": "Graphics: Faction B buildings",
@@ -6129,7 +6492,7 @@
   },
   {
    "id": "GB-B14",
-   "order": 360,
+   "order": 379,
    "kind": "job",
    "title": "Faction B graphics: NALF Missile Bunker (Nuclear Strike superweapon)",
    "group": "Graphics: Faction B buildings",
@@ -6147,7 +6510,7 @@
   },
   {
    "id": "GB-B15",
-   "order": 361,
+   "order": 380,
    "kind": "job",
    "title": "Faction B graphics: NALF Tiberium Silo",
    "group": "Graphics: Faction B buildings",
@@ -6162,7 +6525,7 @@
   },
   {
    "id": "GB-B16",
-   "order": 362,
+   "order": 381,
    "kind": "job",
    "title": "Faction B graphics: NALF Obelisk of Light (high-power laser defence tower)",
    "group": "Graphics: Faction B buildings",
@@ -6177,7 +6540,7 @@
   },
   {
    "id": "GB-B18",
-   "order": 363,
+   "order": 382,
    "kind": "job",
    "title": "Faction B graphics: NALF Farm (wheat, then livestock)",
    "group": "Graphics: Faction B buildings",
@@ -6192,7 +6555,7 @@
   },
   {
    "id": "GB-B19",
-   "order": 364,
+   "order": 383,
    "kind": "job",
    "title": "Faction B graphics: Petrochemical Plant (plastics cracking & oil rig technologies)",
    "group": "Graphics: Faction B buildings",
@@ -6209,8 +6572,44 @@
    ]
   },
   {
+   "id": "GB-B20",
+   "order": 384,
+   "kind": "job",
+   "title": "Faction B graphics: NALF Naval Yard (makes and repairs ships)",
+   "group": "Graphics: Faction B buildings",
+   "area": "art/b/buildings/naval-yard",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "DS-OK"
+   ],
+   "prompt": "## GB-B20 | Faction B graphics: NALF Naval Yard (makes and repairs ships)\n\n**Goal:** Building art for Faction B's NALF Naval Yard (makes and repairs ships), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Register frames under sprite id `b-naval-yard` via `npm run atlas`.\n5. 6x4 tiles: 2 rows on the shore with halls and a crane, 2 rows in the water with a slipway and an open dock where a damaged ship lies during repair.\n6. Draw it for each of the 4 shore directions. Active animations: crane, welding sparks.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "GB-B21",
+   "order": 385,
+   "kind": "job",
+   "title": "Faction B graphics: NALF Pier (loads and unloads)",
+   "group": "Graphics: Faction B buildings",
+   "area": "art/b/buildings/pier",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "DS-OK"
+   ],
+   "prompt": "## GB-B21 | Faction B graphics: NALF Pier (loads and unloads)\n\n**Goal:** Building art for Faction B's NALF Pier (loads and unloads), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Register frames under sprite id `b-pier` via `npm run atlas`.\n5. 2x6 tiles: the first 2 on land, the other 4 on piles over the water, with a deck that vehicles drive on, bollards and a small loading crane.\n6. Draw it for each of the 4 shore directions; water shows between the piles.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
    "id": "GC-U01",
-   "order": 365,
+   "order": 386,
    "kind": "job",
    "title": "Faction C graphics: GEC Mobile Coil Foundry (MCV)",
    "group": "Graphics: Faction C units",
@@ -6226,7 +6625,7 @@
   },
   {
    "id": "GC-U02",
-   "order": 366,
+   "order": 387,
    "kind": "job",
    "title": "Faction C graphics: GEC Crystal-Siphon Harvester (harvests Tiberium)",
    "group": "Graphics: Faction C units",
@@ -6242,7 +6641,7 @@
   },
   {
    "id": "GC-U03",
-   "order": 367,
+   "order": 388,
    "kind": "job",
    "title": "Faction C graphics: GEC Shock Trooper (lab-security rifleman with arc carbine)",
    "group": "Graphics: Faction C units",
@@ -6258,7 +6657,7 @@
   },
   {
    "id": "GC-U04",
-   "order": 368,
+   "order": 389,
    "kind": "job",
    "title": "Faction C graphics: GEC Arc-Lance Trooper (anti-armour)",
    "group": "Graphics: Faction C units",
@@ -6274,7 +6673,7 @@
   },
   {
    "id": "GC-U05",
-   "order": 369,
+   "order": 390,
    "kind": "job",
    "title": "Faction C graphics: GEC Engineer (captures, repairs & salvages wrecks)",
    "group": "Graphics: Faction C units",
@@ -6293,7 +6692,7 @@
   },
   {
    "id": "GC-U06",
-   "order": 370,
+   "order": 391,
    "kind": "job",
    "title": "Faction C graphics: GEC Tracked Recon Skiff",
    "group": "Graphics: Faction C units",
@@ -6309,7 +6708,7 @@
   },
   {
    "id": "GC-U07",
-   "order": 371,
+   "order": 392,
    "kind": "job",
    "title": "Faction C graphics: GEC Domed Troop Carrier (firing ports)",
    "group": "Graphics: Faction C units",
@@ -6325,7 +6724,7 @@
   },
   {
    "id": "GC-U08",
-   "order": 372,
+   "order": 393,
    "kind": "job",
    "title": "Faction C graphics: GEC Arc Light Tank",
    "group": "Graphics: Faction C units",
@@ -6341,7 +6740,7 @@
   },
   {
    "id": "GC-U09",
-   "order": 373,
+   "order": 394,
    "kind": "job",
    "title": "Faction C graphics: GEC Coil Tank",
    "group": "Graphics: Faction C units",
@@ -6357,7 +6756,7 @@
   },
   {
    "id": "GC-U10",
-   "order": 374,
+   "order": 395,
    "kind": "job",
    "title": "Faction C graphics: GEC Arc-Lobber Artillery (lobs crystal shells)",
    "group": "Graphics: Faction C units",
@@ -6373,7 +6772,7 @@
   },
   {
    "id": "GC-U11",
-   "order": 375,
+   "order": 396,
    "kind": "job",
    "title": "Faction C graphics: GEC Sky-Coil Flak Track",
    "group": "Graphics: Faction C units",
@@ -6389,7 +6788,7 @@
   },
   {
    "id": "GC-U12",
-   "order": 376,
+   "order": 397,
    "kind": "job",
    "title": "Faction C graphics: GEC Heavy Siege Coil",
    "group": "Graphics: Faction C units",
@@ -6405,7 +6804,7 @@
   },
   {
    "id": "GC-U13",
-   "order": 377,
+   "order": 398,
    "kind": "job",
    "title": "Faction C graphics: GEC Mobile Shield & Capacitor Relay",
    "group": "Graphics: Faction C units",
@@ -6421,7 +6820,7 @@
   },
   {
    "id": "GC-U14",
-   "order": 378,
+   "order": 399,
    "kind": "job",
    "title": "Faction C graphics: GEC Twin-Duct Gyrocopter",
    "group": "Graphics: Faction C units",
@@ -6440,7 +6839,7 @@
   },
   {
    "id": "GC-U15",
-   "order": 379,
+   "order": 400,
    "kind": "job",
    "title": "Faction C graphics: GEC Dreadnought (tracked twin-coil heavy tank)",
    "group": "Graphics: Faction C units",
@@ -6456,7 +6855,7 @@
   },
   {
    "id": "GC-U16",
-   "order": 380,
+   "order": 401,
    "kind": "job",
    "title": "Faction C graphics: GEC Rigid Airship Bomber",
    "group": "Graphics: Faction C units",
@@ -6475,7 +6874,7 @@
   },
   {
    "id": "GC-U17",
-   "order": 381,
+   "order": 402,
    "kind": "job",
    "title": "Faction C graphics: GEC Shard Thrower (soldier who throws crystal charges)",
    "group": "Graphics: Faction C units",
@@ -6491,7 +6890,7 @@
   },
   {
    "id": "GC-U18",
-   "order": 382,
+   "order": 403,
    "kind": "job",
    "title": "Faction C graphics: GEC Hijacker (soldier who steals enemy vehicles)",
    "group": "Graphics: Faction C units",
@@ -6507,7 +6906,7 @@
   },
   {
    "id": "GC-U19",
-   "order": 383,
+   "order": 404,
    "kind": "job",
    "title": "Faction C graphics: GEC Arc Sniper (human hero with a long-range arc rifle, Q67)",
    "group": "Graphics: Faction C units",
@@ -6525,8 +6924,88 @@
    ]
   },
   {
+   "id": "GC-U27",
+   "order": 405,
+   "kind": "job",
+   "title": "Faction C graphics: GEC Arc Launch",
+   "group": "Graphics: Faction C units",
+   "area": "art/c/units/gunboat",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "F12",
+    "DS-OK",
+    "SZ01"
+   ],
+   "prompt": "## GC-U27 | Faction C graphics: GEC Arc Launch\n\n**Goal:** Sprite art for Faction C's GEC Arc Launch (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-gunboat` via the F09 pipeline (`npm run atlas`).\n5. 3x1 tiles, the smallest ship: low and fast, one turret in front.\n6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.\n7. 1950s hull in the faction's own style (DS02), never the same ship recoloured.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12, SZ01",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "GC-U28",
+   "order": 406,
+   "kind": "job",
+   "title": "Faction C graphics: GEC Drop Catamaran",
+   "group": "Graphics: Faction C units",
+   "area": "art/c/units/landing-craft",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "F12",
+    "DS-OK",
+    "SZ01"
+   ],
+   "prompt": "## GC-U28 | Faction C graphics: GEC Drop Catamaran\n\n**Goal:** Sprite art for Faction C's GEC Drop Catamaran (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-landing-craft` via the F09 pipeline (`npm run atlas`).\n5. 5x3 tiles, flat and wide, with an open deck that visibly fits a builder. Animations: the bow ramp opens and closes; an empty and a loaded look.\n6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.\n7. 1950s hull in the faction's own style (DS02), never the same ship recoloured.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12, SZ01",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "GC-U29",
+   "order": 407,
+   "kind": "job",
+   "title": "Faction C graphics: GEC Coil Frigate",
+   "group": "Graphics: Faction C units",
+   "area": "art/c/units/frigate",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "F12",
+    "DS-OK",
+    "SZ01"
+   ],
+   "prompt": "## GC-U29 | Faction C graphics: GEC Coil Frigate\n\n**Goal:** Sprite art for Faction C's GEC Coil Frigate (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-frigate` via the F09 pipeline (`npm run atlas`).\n5. 5x2 tiles, slim, with a mast and launchers that point at the sky, so it reads as the anti-air ship.\n6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.\n7. 1950s hull in the faction's own style (DS02), never the same ship recoloured.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12, SZ01",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "GC-U30",
+   "order": 408,
+   "kind": "job",
+   "title": "Faction C graphics: GEC Storm Cruiser",
+   "group": "Graphics: Faction C units",
+   "area": "art/c/units/cruiser",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "F12",
+    "DS-OK",
+    "SZ01"
+   ],
+   "prompt": "## GC-U30 | Faction C graphics: GEC Storm Cruiser\n\n**Goal:** Sprite art for Faction C's GEC Storm Cruiser (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-cruiser` via the F09 pipeline (`npm run atlas`).\n5. 8x3 tiles, the biggest unit in the game: several big turrets that turn on their own, so draw each turret as a separate part.\n6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.\n7. 1950s hull in the faction's own style (DS02), never the same ship recoloured.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12, SZ01",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
    "id": "NW01",
-   "order": 384,
+   "order": 409,
    "kind": "job",
    "title": "No walking machines: shared track base for Faction C vehicles",
    "group": "Graphics: Faction C units",
@@ -6544,7 +7023,7 @@
   },
   {
    "id": "GC-U21",
-   "order": 385,
+   "order": 410,
    "kind": "job",
    "title": "Faction C graphics: GEC Food Harvester (wheat and animals)",
    "group": "Graphics: Faction C units",
@@ -6562,7 +7041,7 @@
   },
   {
    "id": "GC-U22",
-   "order": 386,
+   "order": 411,
    "kind": "job",
    "title": "Faction C graphics: GEC Metal Truck (mine to refinery)",
    "group": "Graphics: Faction C units",
@@ -6580,7 +7059,7 @@
   },
   {
    "id": "GC-U23",
-   "order": 387,
+   "order": 412,
    "kind": "job",
    "title": "Faction C graphics: GEC Mobile Mine (unpacks on a metal seam)",
    "group": "Graphics: Faction C units",
@@ -6598,7 +7077,7 @@
   },
   {
    "id": "GC-U24",
-   "order": 388,
+   "order": 413,
    "kind": "job",
    "title": "Faction C graphics: Mobile Drilling Rig (unpacks on an onshore oil seep)",
    "group": "Graphics: Faction C units",
@@ -6619,7 +7098,7 @@
   },
   {
    "id": "GC-U25",
-   "order": 389,
+   "order": 414,
    "kind": "job",
    "title": "Faction C graphics: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)",
    "group": "Graphics: Faction C units",
@@ -6640,7 +7119,7 @@
   },
   {
    "id": "GC-U26",
-   "order": 390,
+   "order": 415,
    "kind": "job",
    "title": "Faction C graphics: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)",
    "group": "Graphics: Faction C units",
@@ -6661,7 +7140,7 @@
   },
   {
    "id": "NW02",
-   "order": 391,
+   "order": 416,
    "kind": "job",
    "title": "No walking machines: take walkers out of the design documents",
    "group": "Graphics: Faction C units",
@@ -6678,7 +7157,7 @@
   },
   {
    "id": "NW03",
-   "order": 392,
+   "order": 417,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C scout vehicle on the track base",
    "group": "Graphics: Faction C units",
@@ -6695,7 +7174,7 @@
   },
   {
    "id": "NW04",
-   "order": 393,
+   "order": 418,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C light tank on the track base",
    "group": "Graphics: Faction C units",
@@ -6712,7 +7191,7 @@
   },
   {
    "id": "NW05",
-   "order": 394,
+   "order": 419,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C main battle tank on the track base",
    "group": "Graphics: Faction C units",
@@ -6729,7 +7208,7 @@
   },
   {
    "id": "NW06",
-   "order": 395,
+   "order": 420,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C heavy assault tank on the track base",
    "group": "Graphics: Faction C units",
@@ -6746,7 +7225,7 @@
   },
   {
    "id": "NW07",
-   "order": 396,
+   "order": 421,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C armoured transport on the track base",
    "group": "Graphics: Faction C units",
@@ -6763,7 +7242,7 @@
   },
   {
    "id": "NW08",
-   "order": 397,
+   "order": 422,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C artillery on the track base",
    "group": "Graphics: Faction C units",
@@ -6780,7 +7259,7 @@
   },
   {
    "id": "NW09",
-   "order": 398,
+   "order": 423,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C anti-air vehicle on the track base",
    "group": "Graphics: Faction C units",
@@ -6797,7 +7276,7 @@
   },
   {
    "id": "NW10",
-   "order": 399,
+   "order": 424,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C harvester on the track base",
    "group": "Graphics: Faction C units",
@@ -6814,7 +7293,7 @@
   },
   {
    "id": "NW11",
-   "order": 400,
+   "order": 425,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C builder vehicle (deploys into HQ) on the track base",
    "group": "Graphics: Faction C units",
@@ -6831,7 +7310,7 @@
   },
   {
    "id": "NW12",
-   "order": 401,
+   "order": 426,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C signature unit 1 (faction unique) on the track base",
    "group": "Graphics: Faction C units",
@@ -6848,7 +7327,7 @@
   },
   {
    "id": "NW13",
-   "order": 402,
+   "order": 427,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C signature unit 2 (faction unique) on the track base",
    "group": "Graphics: Faction C units",
@@ -6865,7 +7344,7 @@
   },
   {
    "id": "NW14",
-   "order": 403,
+   "order": 428,
    "kind": "job",
    "title": "No walking machines: remove the leg code and add a check",
    "group": "Graphics: Faction C units",
@@ -6890,7 +7369,7 @@
   },
   {
    "id": "CM07",
-   "order": 404,
+   "order": 429,
    "kind": "job",
    "title": "Faction C campaign: 4 missions",
    "group": "Campaign",
@@ -6908,7 +7387,7 @@
   },
   {
    "id": "SZ04",
-   "order": 405,
+   "order": 430,
    "kind": "job",
    "title": "Re-render every Faction C unit at the new sizes and higher resolution",
    "group": "Graphics: Faction C units",
@@ -6923,7 +7402,7 @@
   },
   {
    "id": "GC-B01",
-   "order": 406,
+   "order": 431,
    "kind": "job",
    "title": "Faction C graphics: GEC Construction Yard (domed central laboratory)",
    "group": "Graphics: Faction C buildings",
@@ -6942,7 +7421,7 @@
   },
   {
    "id": "GC-B02",
-   "order": 407,
+   "order": 432,
    "kind": "job",
    "title": "Faction C graphics: GEC Power Plant (dynamo sphere)",
    "group": "Graphics: Faction C buildings",
@@ -6961,7 +7440,7 @@
   },
   {
    "id": "GC-B03",
-   "order": 408,
+   "order": 433,
    "kind": "job",
    "title": "Faction C graphics: GEC Crystal Reactor (advanced power; leaks Tiberium on destruction)",
    "group": "Graphics: Faction C buildings",
@@ -6980,7 +7459,7 @@
   },
   {
    "id": "GC-B04",
-   "order": 409,
+   "order": 434,
    "kind": "job",
    "title": "Faction C graphics: GEC Tiberium Refinery",
    "group": "Graphics: Faction C buildings",
@@ -6999,7 +7478,7 @@
   },
   {
    "id": "GC-B05",
-   "order": 410,
+   "order": 435,
    "kind": "job",
    "title": "Faction C graphics: GEC Barracks",
    "group": "Graphics: Faction C buildings",
@@ -7015,7 +7494,7 @@
   },
   {
    "id": "GC-B06",
-   "order": 411,
+   "order": 436,
    "kind": "job",
    "title": "Faction C graphics: GEC Vehicle Factory",
    "group": "Graphics: Faction C buildings",
@@ -7034,7 +7513,7 @@
   },
   {
    "id": "GC-B07",
-   "order": 412,
+   "order": 437,
    "kind": "job",
    "title": "Faction C graphics: GEC Signal Mast (radar)",
    "group": "Graphics: Faction C buildings",
@@ -7050,7 +7529,7 @@
   },
   {
    "id": "GC-B08",
-   "order": 413,
+   "order": 438,
    "kind": "job",
    "title": "Faction C graphics: GEC Repair Bay (repairs & recycles captured vehicles)",
    "group": "Graphics: Faction C buildings",
@@ -7071,7 +7550,7 @@
   },
   {
    "id": "GC-B09",
-   "order": 414,
+   "order": 439,
    "kind": "job",
    "title": "Faction C graphics: GEC High-Voltage Research Lab (tech centre)",
    "group": "Graphics: Faction C buildings",
@@ -7087,7 +7566,7 @@
   },
   {
    "id": "GC-B10",
-   "order": 415,
+   "order": 440,
    "kind": "job",
    "title": "Faction C graphics: GEC Arc Turret",
    "group": "Graphics: Faction C buildings",
@@ -7103,7 +7582,7 @@
   },
   {
    "id": "GC-B11",
-   "order": 416,
+   "order": 441,
    "kind": "job",
    "title": "Faction C graphics: GEC Flak & Coil Nest (anti-air defence)",
    "group": "Graphics: Faction C buildings",
@@ -7122,7 +7601,7 @@
   },
   {
    "id": "GC-B12",
-   "order": 417,
+   "order": 442,
    "kind": "job",
    "title": "Faction C graphics: GEC Wall & Gate",
    "group": "Graphics: Faction C buildings",
@@ -7138,7 +7617,7 @@
   },
   {
    "id": "GC-B13",
-   "order": 418,
+   "order": 443,
    "kind": "job",
    "title": "Faction C graphics: GEC Gyro Pad (helipad)",
    "group": "Graphics: Faction C buildings",
@@ -7157,7 +7636,7 @@
   },
   {
    "id": "GC-B14",
-   "order": 419,
+   "order": 444,
    "kind": "job",
    "title": "Faction C graphics: GEC Resonance Storm Spire (arc storm superweapon)",
    "group": "Graphics: Faction C buildings",
@@ -7176,7 +7655,7 @@
   },
   {
    "id": "GC-B15",
-   "order": 420,
+   "order": 445,
    "kind": "job",
    "title": "Faction C graphics: GEC Tiberium Silo",
    "group": "Graphics: Faction C buildings",
@@ -7192,7 +7671,7 @@
   },
   {
    "id": "GC-B16",
-   "order": 421,
+   "order": 446,
    "kind": "job",
    "title": "Faction C graphics: GEC Spore & Resonance Tower (heavy Tiberium-cloud / arc defence)",
    "group": "Graphics: Faction C buildings",
@@ -7208,7 +7687,7 @@
   },
   {
    "id": "GC-B18",
-   "order": 422,
+   "order": 447,
    "kind": "job",
    "title": "Faction C graphics: GEC Farm (wheat, then livestock)",
    "group": "Graphics: Faction C buildings",
@@ -7224,7 +7703,7 @@
   },
   {
    "id": "GC-B19",
-   "order": 423,
+   "order": 448,
    "kind": "job",
    "title": "Faction C graphics: Petrochemical Plant (plastics cracking & oil rig technologies)",
    "group": "Graphics: Faction C buildings",
@@ -7242,8 +7721,46 @@
    ]
   },
   {
+   "id": "GC-B20",
+   "order": 449,
+   "kind": "job",
+   "title": "Faction C graphics: GEC Naval Yard (makes and repairs ships)",
+   "group": "Graphics: Faction C buildings",
+   "area": "art/c/buildings/naval-yard",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "F12",
+    "DS-OK"
+   ],
+   "prompt": "## GC-B20 | Faction C graphics: GEC Naval Yard (makes and repairs ships)\n\n**Goal:** Building art for Faction C's GEC Naval Yard (makes and repairs ships), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Register frames under sprite id `c-naval-yard` via `npm run atlas`.\n5. 6x4 tiles: 2 rows on the shore with halls and a crane, 2 rows in the water with a slipway and an open dock where a damaged ship lies during repair.\n6. Draw it for each of the 4 shore directions. Active animations: crane, welding sparks.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "GC-B21",
+   "order": 450,
+   "kind": "job",
+   "title": "Faction C graphics: GEC Pier (loads and unloads)",
+   "group": "Graphics: Faction C buildings",
+   "area": "art/c/buildings/pier",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F09",
+    "F12",
+    "DS-OK"
+   ],
+   "prompt": "## GC-B21 | Faction C graphics: GEC Pier (loads and unloads)\n\n**Goal:** Building art for Faction C's GEC Pier (loads and unloads), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Register frames under sprite id `c-pier` via `npm run atlas`.\n5. 2x6 tiles: the first 2 on land, the other 4 on piles over the water, with a deck that vehicles drive on, bollards and a small loading crane.\n6. Draw it for each of the 4 shore directions; water shows between the piles.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
    "id": "GN-U01",
-   "order": 424,
+   "order": 451,
    "kind": "job",
    "title": "Neutral graphics: Wild Visceroid (small and merged large Tiberium creature)",
    "group": "Graphics: Neutral units",
@@ -7261,7 +7778,7 @@
   },
   {
    "id": "GN-U02",
-   "order": 425,
+   "order": 452,
    "kind": "job",
    "title": "Neutral graphics: Civilians (villagers & technicians around neutral buildings)",
    "group": "Graphics: Neutral units",
@@ -7276,7 +7793,7 @@
   },
   {
    "id": "SA-U01",
-   "order": 426,
+   "order": 453,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Mobile Construction Vehicle (MCV)",
    "group": "Stats: Faction A units",
@@ -7298,7 +7815,7 @@
   },
   {
    "id": "SA-U02",
-   "order": 427,
+   "order": 454,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Tiberium Harvester",
    "group": "Stats: Faction A units",
@@ -7320,7 +7837,7 @@
   },
   {
    "id": "SA-U03",
-   "order": 428,
+   "order": 455,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Minigunner",
    "group": "Stats: Faction A units",
@@ -7342,7 +7859,7 @@
   },
   {
    "id": "SA-U04",
-   "order": 429,
+   "order": 456,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Rocket Soldier",
    "group": "Stats: Faction A units",
@@ -7364,7 +7881,7 @@
   },
   {
    "id": "SA-U05",
-   "order": 430,
+   "order": 457,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Engineer",
    "group": "Stats: Faction A units",
@@ -7388,7 +7905,7 @@
   },
   {
    "id": "SA-U06",
-   "order": 431,
+   "order": 458,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Hum-vee",
    "group": "Stats: Faction A units",
@@ -7410,7 +7927,7 @@
   },
   {
    "id": "SA-U07",
-   "order": 432,
+   "order": 459,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Armoured Personnel Carrier (APC)",
    "group": "Stats: Faction A units",
@@ -7432,7 +7949,7 @@
   },
   {
    "id": "SA-U08",
-   "order": 433,
+   "order": 460,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Light Escort Tank",
    "group": "Stats: Faction A units",
@@ -7454,7 +7971,7 @@
   },
   {
    "id": "SA-U09",
-   "order": 434,
+   "order": 461,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Medium Tank",
    "group": "Stats: Faction A units",
@@ -7476,7 +7993,7 @@
   },
   {
    "id": "SA-U10",
-   "order": 435,
+   "order": 462,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Mobile Artillery",
    "group": "Stats: Faction A units",
@@ -7498,7 +8015,7 @@
   },
   {
    "id": "SA-U11",
-   "order": 436,
+   "order": 463,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Mobile Rocket Launch System (MLRS)",
    "group": "Stats: Faction A units",
@@ -7520,7 +8037,7 @@
   },
   {
    "id": "SA-U12",
-   "order": 437,
+   "order": 464,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Heavy Siege Rail Tank",
    "group": "Stats: Faction A units",
@@ -7542,7 +8059,7 @@
   },
   {
    "id": "SA-U13",
-   "order": 438,
+   "order": 465,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Mobile Rig / Command Support Vehicle",
    "group": "Stats: Faction A units",
@@ -7564,7 +8081,7 @@
   },
   {
    "id": "SA-U14",
-   "order": 439,
+   "order": 466,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Orca VTOL Assault Craft",
    "group": "Stats: Faction A units",
@@ -7588,7 +8105,7 @@
   },
   {
    "id": "SA-U15",
-   "order": 440,
+   "order": 467,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Mammoth Tank",
    "group": "Stats: Faction A units",
@@ -7610,7 +8127,7 @@
   },
   {
    "id": "SA-U16",
-   "order": 441,
+   "order": 468,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Heavy Orca Tactical Bomber",
    "group": "Stats: Faction A units",
@@ -7634,7 +8151,7 @@
   },
   {
    "id": "SA-U17",
-   "order": 442,
+   "order": 469,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Grenadier",
    "group": "Stats: Faction A units",
@@ -7656,7 +8173,7 @@
   },
   {
    "id": "SA-U18",
-   "order": 443,
+   "order": 470,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Commando",
    "group": "Stats: Faction A units",
@@ -7678,7 +8195,7 @@
   },
   {
    "id": "SA-U19",
-   "order": 444,
+   "order": 471,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Chinook Transport Helicopter",
    "group": "Stats: Faction A units",
@@ -7702,7 +8219,7 @@
   },
   {
    "id": "SA-U20",
-   "order": 445,
+   "order": 472,
    "kind": "job",
    "title": "Faction A stats and config: UNCC A-10 Warthog (air strike support)",
    "group": "Stats: Faction A units",
@@ -7726,7 +8243,7 @@
   },
   {
    "id": "SA-U21",
-   "order": 446,
+   "order": 473,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Food Harvester (wheat and animals)",
    "group": "Stats: Faction A units",
@@ -7748,7 +8265,7 @@
   },
   {
    "id": "SA-U22",
-   "order": 447,
+   "order": 474,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Metal Truck (mine to refinery)",
    "group": "Stats: Faction A units",
@@ -7770,7 +8287,7 @@
   },
   {
    "id": "SA-U23",
-   "order": 448,
+   "order": 475,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Mobile Mine (unpacks on a metal seam)",
    "group": "Stats: Faction A units",
@@ -7792,7 +8309,7 @@
   },
   {
    "id": "SA-U24",
-   "order": 449,
+   "order": 476,
    "kind": "job",
    "title": "Faction A stats and config: Mobile Drilling Rig (unpacks on an onshore oil seep)",
    "group": "Stats: Faction A units",
@@ -7816,7 +8333,7 @@
   },
   {
    "id": "SA-U25",
-   "order": 450,
+   "order": 477,
    "kind": "job",
    "title": "Faction A stats and config: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)",
    "group": "Stats: Faction A units",
@@ -7840,7 +8357,7 @@
   },
   {
    "id": "SA-U26",
-   "order": 451,
+   "order": 478,
    "kind": "job",
    "title": "Faction A stats and config: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)",
    "group": "Stats: Faction A units",
@@ -7863,8 +8380,108 @@
    ]
   },
   {
+   "id": "SA-U27",
+   "order": 479,
+   "kind": "job",
+   "title": "Faction A stats and config: UNCC Patrol Gunboat",
+   "group": "Stats: Faction A units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "C02",
+    "NV01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SA-U27 | Faction A stats and config: UNCC Patrol Gunboat\n\n**Goal:** Data entry for Faction A's UNCC Patrol Gunboat: no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
+   "id": "SA-U28",
+   "order": 480,
+   "kind": "job",
+   "title": "Faction A stats and config: UNCC Landing Ship",
+   "group": "Stats: Faction A units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "C02",
+    "NV01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SA-U28 | Faction A stats and config: UNCC Landing Ship\n\n**Goal:** Data entry for Faction A's UNCC Landing Ship: no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
+   "id": "SA-U29",
+   "order": 481,
+   "kind": "job",
+   "title": "Faction A stats and config: UNCC Missile Frigate",
+   "group": "Stats: Faction A units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "C02",
+    "NV01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SA-U29 | Faction A stats and config: UNCC Missile Frigate\n\n**Goal:** Data entry for Faction A's UNCC Missile Frigate: no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
+   "id": "SA-U30",
+   "order": 482,
+   "kind": "job",
+   "title": "Faction A stats and config: UNCC Battle Cruiser",
+   "group": "Stats: Faction A units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "C02",
+    "NV01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SA-U30 | Faction A stats and config: UNCC Battle Cruiser\n\n**Goal:** Data entry for Faction A's UNCC Battle Cruiser: no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
    "id": "SA-B01",
-   "order": 452,
+   "order": 483,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Construction Yard",
    "group": "Stats: Faction A buildings",
@@ -7888,7 +8505,7 @@
   },
   {
    "id": "SA-B02",
-   "order": 453,
+   "order": 484,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Power Plant",
    "group": "Stats: Faction A buildings",
@@ -7912,7 +8529,7 @@
   },
   {
    "id": "SA-B03",
-   "order": 454,
+   "order": 485,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Advanced Power Plant",
    "group": "Stats: Faction A buildings",
@@ -7936,7 +8553,7 @@
   },
   {
    "id": "SA-B04",
-   "order": 455,
+   "order": 486,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Tiberium Refinery",
    "group": "Stats: Faction A buildings",
@@ -7960,7 +8577,7 @@
   },
   {
    "id": "SA-B05",
-   "order": 456,
+   "order": 487,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Barracks",
    "group": "Stats: Faction A buildings",
@@ -7982,7 +8599,7 @@
   },
   {
    "id": "SA-B06",
-   "order": 457,
+   "order": 488,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Weapons Factory",
    "group": "Stats: Faction A buildings",
@@ -8006,7 +8623,7 @@
   },
   {
    "id": "SA-B07",
-   "order": 458,
+   "order": 489,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Communications Center (radar & A-10 uplink)",
    "group": "Stats: Faction A buildings",
@@ -8028,7 +8645,7 @@
   },
   {
    "id": "SA-B08",
-   "order": 459,
+   "order": 490,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Repair Facility",
    "group": "Stats: Faction A buildings",
@@ -8054,7 +8671,7 @@
   },
   {
    "id": "SA-B09",
-   "order": 460,
+   "order": 491,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Tech Center / Research Lab",
    "group": "Stats: Faction A buildings",
@@ -8076,7 +8693,7 @@
   },
   {
    "id": "SA-B10",
-   "order": 461,
+   "order": 492,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Guard Tower",
    "group": "Stats: Faction A buildings",
@@ -8098,7 +8715,7 @@
   },
   {
    "id": "SA-B11",
-   "order": 462,
+   "order": 493,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Advanced Guard Tower (ground & anti-air missiles)",
    "group": "Stats: Faction A buildings",
@@ -8120,7 +8737,7 @@
   },
   {
    "id": "SA-B12",
-   "order": 463,
+   "order": 494,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Sandbag Wall",
    "group": "Stats: Faction A buildings",
@@ -8142,7 +8759,7 @@
   },
   {
    "id": "SA-B13",
-   "order": 464,
+   "order": 495,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Helipad",
    "group": "Stats: Faction A buildings",
@@ -8166,7 +8783,7 @@
   },
   {
    "id": "SA-B14",
-   "order": 465,
+   "order": 496,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Advanced Communications Center (Ion Cannon superweapon)",
    "group": "Stats: Faction A buildings",
@@ -8190,7 +8807,7 @@
   },
   {
    "id": "SA-B15",
-   "order": 466,
+   "order": 497,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Tiberium Silo",
    "group": "Stats: Faction A buildings",
@@ -8212,7 +8829,7 @@
   },
   {
    "id": "SA-B16",
-   "order": 467,
+   "order": 498,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Concrete Wall & Gate",
    "group": "Stats: Faction A buildings",
@@ -8234,7 +8851,7 @@
   },
   {
    "id": "SA-B18",
-   "order": 468,
+   "order": 499,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Farm (wheat, then livestock)",
    "group": "Stats: Faction A buildings",
@@ -8256,7 +8873,7 @@
   },
   {
    "id": "SA-B19",
-   "order": 469,
+   "order": 500,
    "kind": "job",
    "title": "Faction A stats and config: Petrochemical Plant (plastics cracking & oil rig technologies)",
    "group": "Stats: Faction A buildings",
@@ -8279,8 +8896,103 @@
    ]
   },
   {
+   "id": "SA-B20",
+   "order": 501,
+   "kind": "job",
+   "title": "Faction A stats and config: UNCC Naval Yard (makes and repairs ships)",
+   "group": "Stats: Faction A buildings",
+   "area": "public/assets/data/buildings.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "NV01",
+    "B01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SA-B20 | Faction A stats and config: UNCC Naval Yard (makes and repairs ships)\n\n**Goal:** Data entry for Faction A's UNCC Naval Yard (makes and repairs ships): no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.\n2. HP, armour, clean or dirty power use/output, emissions, sight.\n3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).\n4. Tooltip text.\n5. It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Tier 2.\n\n**Gate:** Schema valid; tests check prerequisites and production lists.\n\n**Starts after:** DS20, F08, B01, DS27, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
+   "id": "SA-B21",
+   "order": 502,
+   "kind": "job",
+   "title": "Faction A stats and config: UNCC Pier (loads and unloads)",
+   "group": "Stats: Faction A buildings",
+   "area": "public/assets/data/buildings.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "NV01",
+    "B01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SA-B21 | Faction A stats and config: UNCC Pier (loads and unloads)\n\n**Goal:** Data entry for Faction A's UNCC Pier (loads and unloads): no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.\n2. HP, armour, clean or dirty power use/output, emissions, sight.\n3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).\n4. Tooltip text.\n5. It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Tier 2.\n\n**Gate:** Schema valid; tests check prerequisites and production lists.\n\n**Starts after:** DS20, F08, B01, DS27, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
+   "id": "NV09",
+   "order": 503,
+   "kind": "job",
+   "title": "Ships and docks run in a real match",
+   "group": "Unit behaviour",
+   "area": "src/scenes, src/ecs",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "NV04",
+    "NV05",
+    "NV06",
+    "NV07",
+    "NV08",
+    "SA-U27",
+    "SA-U28",
+    "SA-U29",
+    "SA-U30",
+    "SA-B20",
+    "SA-B21"
+   ],
+   "prompt": "## NV09 | Ships and docks run in a real match\n\n**Goal:** Join the ship systems to the match, because systems that only run in tests do nothing when you play (see EC18).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/ships-and-docks.md`\n\n**Do:**\n1. Add the ship systems to GameScene in a fixed order, with the match's own map, stockpile, fog and build menu.\n2. Saves and replays keep ships, docks, cargo and repair queues.\n3. Play one match on a `Coast` map: build a naval yard and a pier, make each ship, land an army and sink an enemy ship. Fix what breaks.\n\n**Gate:** A scripted match does all of that through player commands and passes; replay gives the same result; screenshots in PR.\n\n**Starts after:** NV04, NV05, NV06, NV07, NV08, SA-U27, SA-U28, SA-U29, SA-U30, SA-B20, SA-B21",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "NV10",
+   "order": 504,
+   "kind": "job",
+   "title": "Computer players use ships",
+   "group": "AI opponent",
+   "area": "src/ai",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "NV09",
+    "AI05"
+   ],
+   "prompt": "## NV10 | Computer players use ships\n\n**Goal:** On maps with a sea, the opponent builds a naval yard and a pier, guards its coast and its offshore oil rigs, shells bases from the water and lands an army on a beach. On `Islands` maps it always does, since there is no other way across. On `Land` maps it never spends on ships.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Sim test per kind of map.\n\n**Starts after:** AI05, NV09",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
    "id": "SB-U01",
-   "order": 470,
+   "order": 505,
    "kind": "job",
    "title": "Faction B stats and config: NALF Mobile Construction Vehicle (MCV)",
    "group": "Stats: Faction B units",
@@ -8302,7 +9014,7 @@
   },
   {
    "id": "SB-U02",
-   "order": 471,
+   "order": 506,
    "kind": "job",
    "title": "Faction B stats and config: NALF Tiberium Harvester",
    "group": "Stats: Faction B units",
@@ -8324,7 +9036,7 @@
   },
   {
    "id": "SB-U03",
-   "order": 472,
+   "order": 507,
    "kind": "job",
    "title": "Faction B stats and config: NALF Chem Warrior",
    "group": "Stats: Faction B units",
@@ -8346,7 +9058,7 @@
   },
   {
    "id": "SB-U04",
-   "order": 473,
+   "order": 508,
    "kind": "job",
    "title": "Faction B stats and config: NALF Flamethrower Infantry",
    "group": "Stats: Faction B units",
@@ -8368,7 +9080,7 @@
   },
   {
    "id": "SB-U05",
-   "order": 474,
+   "order": 509,
    "kind": "job",
    "title": "Faction B stats and config: NALF Engineer",
    "group": "Stats: Faction B units",
@@ -8392,7 +9104,7 @@
   },
   {
    "id": "SB-U06",
-   "order": 475,
+   "order": 510,
    "kind": "job",
    "title": "Faction B stats and config: NALF Buggy",
    "group": "Stats: Faction B units",
@@ -8414,7 +9126,7 @@
   },
   {
    "id": "SB-U07",
-   "order": 476,
+   "order": 511,
    "kind": "job",
    "title": "Faction B stats and config: NALF Armoured Assault Transport",
    "group": "Stats: Faction B units",
@@ -8436,7 +9148,7 @@
   },
   {
    "id": "SB-U08",
-   "order": 477,
+   "order": 512,
    "kind": "job",
    "title": "Faction B stats and config: NALF Light Tank",
    "group": "Stats: Faction B units",
@@ -8458,7 +9170,7 @@
   },
   {
    "id": "SB-U09",
-   "order": 478,
+   "order": 513,
    "kind": "job",
    "title": "Faction B stats and config: NALF Raider Medium Tank",
    "group": "Stats: Faction B units",
@@ -8480,7 +9192,7 @@
   },
   {
    "id": "SB-U10",
-   "order": 479,
+   "order": 514,
    "kind": "job",
    "title": "Faction B stats and config: NALF Mobile Artillery",
    "group": "Stats: Faction B units",
@@ -8502,7 +9214,7 @@
   },
   {
    "id": "SB-U11",
-   "order": 480,
+   "order": 515,
    "kind": "job",
    "title": "Faction B stats and config: NALF Recon Bike",
    "group": "Stats: Faction B units",
@@ -8524,7 +9236,7 @@
   },
   {
    "id": "SB-U12",
-   "order": 481,
+   "order": 516,
    "kind": "job",
    "title": "Faction B stats and config: NALF Stealth Tank (Ezekiel's Wheel)",
    "group": "Stats: Faction B units",
@@ -8546,7 +9258,7 @@
   },
   {
    "id": "SB-U13",
-   "order": 482,
+   "order": 517,
    "kind": "job",
    "title": "Faction B stats and config: NALF Flame Tank",
    "group": "Stats: Faction B units",
@@ -8570,7 +9282,7 @@
   },
   {
    "id": "SB-U14",
-   "order": 483,
+   "order": 518,
    "kind": "job",
    "title": "Faction B stats and config: NALF Apache Attack Helicopter",
    "group": "Stats: Faction B units",
@@ -8594,7 +9306,7 @@
   },
   {
    "id": "SB-U15",
-   "order": 484,
+   "order": 519,
    "kind": "job",
    "title": "Faction B stats and config: NALF Devil's Fist Heavy Tank",
    "group": "Stats: Faction B units",
@@ -8616,7 +9328,7 @@
   },
   {
    "id": "SB-U16",
-   "order": 485,
+   "order": 520,
    "kind": "job",
    "title": "Faction B stats and config: NALF Banshee / Stealth Flying-Wing Bomber",
    "group": "Stats: Faction B units",
@@ -8640,7 +9352,7 @@
   },
   {
    "id": "SB-U17",
-   "order": 486,
+   "order": 521,
    "kind": "job",
    "title": "Faction B stats and config: NALF Minigunner",
    "group": "Stats: Faction B units",
@@ -8662,7 +9374,7 @@
   },
   {
    "id": "SB-U18",
-   "order": 487,
+   "order": 522,
    "kind": "job",
    "title": "Faction B stats and config: NALF Rocket Soldier",
    "group": "Stats: Faction B units",
@@ -8684,7 +9396,7 @@
   },
   {
    "id": "SB-U19",
-   "order": 488,
+   "order": 523,
    "kind": "job",
    "title": "Faction B stats and config: NALF Commando / Saboteur",
    "group": "Stats: Faction B units",
@@ -8706,7 +9418,7 @@
   },
   {
    "id": "SB-U20",
-   "order": 489,
+   "order": 524,
    "kind": "job",
    "title": "Faction B stats and config: NALF SSM Launcher (Honest John)",
    "group": "Stats: Faction B units",
@@ -8728,7 +9440,7 @@
   },
   {
    "id": "SB-U21",
-   "order": 490,
+   "order": 525,
    "kind": "job",
    "title": "Faction B stats and config: NALF Chinook Transport Helicopter",
    "group": "Stats: Faction B units",
@@ -8752,7 +9464,7 @@
   },
   {
    "id": "SB-U22",
-   "order": 491,
+   "order": 526,
    "kind": "job",
    "title": "Faction B stats and config: NALF C-17 Cargo Plane (Airstrip vehicle delivery)",
    "group": "Stats: Faction B units",
@@ -8776,7 +9488,7 @@
   },
   {
    "id": "SB-U23",
-   "order": 492,
+   "order": 527,
    "kind": "job",
    "title": "Faction B stats and config: NALF Food Harvester (wheat and animals)",
    "group": "Stats: Faction B units",
@@ -8798,7 +9510,7 @@
   },
   {
    "id": "SB-U24",
-   "order": 493,
+   "order": 528,
    "kind": "job",
    "title": "Faction B stats and config: NALF Metal Truck (mine to refinery)",
    "group": "Stats: Faction B units",
@@ -8820,7 +9532,7 @@
   },
   {
    "id": "SB-U25",
-   "order": 494,
+   "order": 529,
    "kind": "job",
    "title": "Faction B stats and config: NALF Mobile Mine (unpacks on a metal seam)",
    "group": "Stats: Faction B units",
@@ -8842,7 +9554,7 @@
   },
   {
    "id": "SB-U26",
-   "order": 495,
+   "order": 530,
    "kind": "job",
    "title": "Faction B stats and config: Mobile Drilling Rig (unpacks on an onshore oil seep)",
    "group": "Stats: Faction B units",
@@ -8866,7 +9578,7 @@
   },
   {
    "id": "SB-U27",
-   "order": 496,
+   "order": 531,
    "kind": "job",
    "title": "Faction B stats and config: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)",
    "group": "Stats: Faction B units",
@@ -8890,7 +9602,7 @@
   },
   {
    "id": "SB-U28",
-   "order": 497,
+   "order": 532,
    "kind": "job",
    "title": "Faction B stats and config: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)",
    "group": "Stats: Faction B units",
@@ -8913,8 +9625,108 @@
    ]
   },
   {
+   "id": "SB-U29",
+   "order": 533,
+   "kind": "job",
+   "title": "Faction B stats and config: NALF Torpedo Boat",
+   "group": "Stats: Faction B units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "C02",
+    "NV01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SB-U29 | Faction B stats and config: NALF Torpedo Boat\n\n**Goal:** Data entry for Faction B's NALF Torpedo Boat: no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
+   "id": "SB-U30",
+   "order": 534,
+   "kind": "job",
+   "title": "Faction B stats and config: NALF Landing Barge",
+   "group": "Stats: Faction B units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "C02",
+    "NV01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SB-U30 | Faction B stats and config: NALF Landing Barge\n\n**Goal:** Data entry for Faction B's NALF Landing Barge: no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
+   "id": "SB-U31",
+   "order": 535,
+   "kind": "job",
+   "title": "Faction B stats and config: NALF Raider Frigate",
+   "group": "Stats: Faction B units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "C02",
+    "NV01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SB-U31 | Faction B stats and config: NALF Raider Frigate\n\n**Goal:** Data entry for Faction B's NALF Raider Frigate: no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
+   "id": "SB-U32",
+   "order": 536,
+   "kind": "job",
+   "title": "Faction B stats and config: NALF Rocket Cruiser",
+   "group": "Stats: Faction B units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "C02",
+    "NV01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SB-U32 | Faction B stats and config: NALF Rocket Cruiser\n\n**Goal:** Data entry for Faction B's NALF Rocket Cruiser: no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
    "id": "SB-B01",
-   "order": 498,
+   "order": 537,
    "kind": "job",
    "title": "Faction B stats and config: NALF Construction Yard",
    "group": "Stats: Faction B buildings",
@@ -8938,7 +9750,7 @@
   },
   {
    "id": "SB-B02",
-   "order": 499,
+   "order": 538,
    "kind": "job",
    "title": "Faction B stats and config: NALF Power Plant",
    "group": "Stats: Faction B buildings",
@@ -8962,7 +9774,7 @@
   },
   {
    "id": "SB-B03",
-   "order": 500,
+   "order": 539,
    "kind": "job",
    "title": "Faction B stats and config: NALF Advanced Power Plant",
    "group": "Stats: Faction B buildings",
@@ -8986,7 +9798,7 @@
   },
   {
    "id": "SB-B04",
-   "order": 501,
+   "order": 540,
    "kind": "job",
    "title": "Faction B stats and config: NALF Tiberium Refinery",
    "group": "Stats: Faction B buildings",
@@ -9010,7 +9822,7 @@
   },
   {
    "id": "SB-B05",
-   "order": 502,
+   "order": 541,
    "kind": "job",
    "title": "Faction B stats and config: NALF Barracks",
    "group": "Stats: Faction B buildings",
@@ -9032,7 +9844,7 @@
   },
   {
    "id": "SB-B06",
-   "order": 503,
+   "order": 542,
    "kind": "job",
    "title": "Faction B stats and config: NALF Airstrip (vehicles delivered by C-17 cargo plane)",
    "group": "Stats: Faction B buildings",
@@ -9056,7 +9868,7 @@
   },
   {
    "id": "SB-B07",
-   "order": 504,
+   "order": 543,
    "kind": "job",
    "title": "Faction B stats and config: NALF Communications Center (radar)",
    "group": "Stats: Faction B buildings",
@@ -9078,7 +9890,7 @@
   },
   {
    "id": "SB-B08",
-   "order": 505,
+   "order": 544,
    "kind": "job",
    "title": "Faction B stats and config: NALF Repair Facility",
    "group": "Stats: Faction B buildings",
@@ -9104,7 +9916,7 @@
   },
   {
    "id": "SB-B09",
-   "order": 506,
+   "order": 545,
    "kind": "job",
    "title": "Faction B stats and config: NALF Cybernetics Lab (tech centre)",
    "group": "Stats: Faction B buildings",
@@ -9126,7 +9938,7 @@
   },
   {
    "id": "SB-B10",
-   "order": 507,
+   "order": 546,
    "kind": "job",
    "title": "Faction B stats and config: NALF Gun Turret",
    "group": "Stats: Faction B buildings",
@@ -9148,7 +9960,7 @@
   },
   {
    "id": "SB-B11",
-   "order": 508,
+   "order": 547,
    "kind": "job",
    "title": "Faction B stats and config: NALF SAM Site (pop-up surface-to-air missile bunker)",
    "group": "Stats: Faction B buildings",
@@ -9172,7 +9984,7 @@
   },
   {
    "id": "SB-B12",
-   "order": 509,
+   "order": 548,
    "kind": "job",
    "title": "Faction B stats and config: NALF Chain-Link Fence & Concrete Wall",
    "group": "Stats: Faction B buildings",
@@ -9194,7 +10006,7 @@
   },
   {
    "id": "SB-B13",
-   "order": 510,
+   "order": 549,
    "kind": "job",
    "title": "Faction B stats and config: NALF Helipad",
    "group": "Stats: Faction B buildings",
@@ -9218,7 +10030,7 @@
   },
   {
    "id": "SB-B14",
-   "order": 511,
+   "order": 550,
    "kind": "job",
    "title": "Faction B stats and config: NALF Missile Bunker (Nuclear Strike superweapon)",
    "group": "Stats: Faction B buildings",
@@ -9242,7 +10054,7 @@
   },
   {
    "id": "SB-B15",
-   "order": 512,
+   "order": 551,
    "kind": "job",
    "title": "Faction B stats and config: NALF Tiberium Silo",
    "group": "Stats: Faction B buildings",
@@ -9264,7 +10076,7 @@
   },
   {
    "id": "SB-B16",
-   "order": 513,
+   "order": 552,
    "kind": "job",
    "title": "Faction B stats and config: NALF Obelisk of Light (high-power laser defence tower)",
    "group": "Stats: Faction B buildings",
@@ -9286,7 +10098,7 @@
   },
   {
    "id": "SB-B18",
-   "order": 514,
+   "order": 553,
    "kind": "job",
    "title": "Faction B stats and config: NALF Farm (wheat, then livestock)",
    "group": "Stats: Faction B buildings",
@@ -9308,7 +10120,7 @@
   },
   {
    "id": "SB-B19",
-   "order": 515,
+   "order": 554,
    "kind": "job",
    "title": "Faction B stats and config: Petrochemical Plant (plastics cracking & oil rig technologies)",
    "group": "Stats: Faction B buildings",
@@ -9331,8 +10143,58 @@
    ]
   },
   {
+   "id": "SB-B20",
+   "order": 555,
+   "kind": "job",
+   "title": "Faction B stats and config: NALF Naval Yard (makes and repairs ships)",
+   "group": "Stats: Faction B buildings",
+   "area": "public/assets/data/buildings.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "NV01",
+    "B01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SB-B20 | Faction B stats and config: NALF Naval Yard (makes and repairs ships)\n\n**Goal:** Data entry for Faction B's NALF Naval Yard (makes and repairs ships): no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.\n2. HP, armour, clean or dirty power use/output, emissions, sight.\n3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).\n4. Tooltip text.\n5. It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Tier 2.\n\n**Gate:** Schema valid; tests check prerequisites and production lists.\n\n**Starts after:** DS20, F08, B01, DS27, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
+   "id": "SB-B21",
+   "order": 556,
+   "kind": "job",
+   "title": "Faction B stats and config: NALF Pier (loads and unloads)",
+   "group": "Stats: Faction B buildings",
+   "area": "public/assets/data/buildings.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "NV01",
+    "B01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SB-B21 | Faction B stats and config: NALF Pier (loads and unloads)\n\n**Goal:** Data entry for Faction B's NALF Pier (loads and unloads): no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.\n2. HP, armour, clean or dirty power use/output, emissions, sight.\n3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).\n4. Tooltip text.\n5. It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Tier 2.\n\n**Gate:** Schema valid; tests check prerequisites and production lists.\n\n**Starts after:** DS20, F08, B01, DS27, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
    "id": "SC-U01",
-   "order": 516,
+   "order": 557,
    "kind": "job",
    "title": "Faction C stats and config: GEC Mobile Coil Foundry (MCV)",
    "group": "Stats: Faction C units",
@@ -9355,7 +10217,7 @@
   },
   {
    "id": "SC-U02",
-   "order": 517,
+   "order": 558,
    "kind": "job",
    "title": "Faction C stats and config: GEC Crystal-Siphon Harvester (harvests Tiberium)",
    "group": "Stats: Faction C units",
@@ -9378,7 +10240,7 @@
   },
   {
    "id": "SC-U03",
-   "order": 518,
+   "order": 559,
    "kind": "job",
    "title": "Faction C stats and config: GEC Shock Trooper (lab-security rifleman with arc carbine)",
    "group": "Stats: Faction C units",
@@ -9401,7 +10263,7 @@
   },
   {
    "id": "SC-U04",
-   "order": 519,
+   "order": 560,
    "kind": "job",
    "title": "Faction C stats and config: GEC Arc-Lance Trooper (anti-armour)",
    "group": "Stats: Faction C units",
@@ -9424,7 +10286,7 @@
   },
   {
    "id": "SC-U05",
-   "order": 520,
+   "order": 561,
    "kind": "job",
    "title": "Faction C stats and config: GEC Engineer (captures, repairs & salvages wrecks)",
    "group": "Stats: Faction C units",
@@ -9449,7 +10311,7 @@
   },
   {
    "id": "SC-U06",
-   "order": 521,
+   "order": 562,
    "kind": "job",
    "title": "Faction C stats and config: GEC Tracked Recon Skiff",
    "group": "Stats: Faction C units",
@@ -9472,7 +10334,7 @@
   },
   {
    "id": "SC-U07",
-   "order": 522,
+   "order": 563,
    "kind": "job",
    "title": "Faction C stats and config: GEC Domed Troop Carrier (firing ports)",
    "group": "Stats: Faction C units",
@@ -9495,7 +10357,7 @@
   },
   {
    "id": "SC-U08",
-   "order": 523,
+   "order": 564,
    "kind": "job",
    "title": "Faction C stats and config: GEC Arc Light Tank",
    "group": "Stats: Faction C units",
@@ -9518,7 +10380,7 @@
   },
   {
    "id": "SC-U09",
-   "order": 524,
+   "order": 565,
    "kind": "job",
    "title": "Faction C stats and config: GEC Coil Tank",
    "group": "Stats: Faction C units",
@@ -9541,7 +10403,7 @@
   },
   {
    "id": "SC-U10",
-   "order": 525,
+   "order": 566,
    "kind": "job",
    "title": "Faction C stats and config: GEC Arc-Lobber Artillery (lobs crystal shells)",
    "group": "Stats: Faction C units",
@@ -9564,7 +10426,7 @@
   },
   {
    "id": "SC-U11",
-   "order": 526,
+   "order": 567,
    "kind": "job",
    "title": "Faction C stats and config: GEC Sky-Coil Flak Track",
    "group": "Stats: Faction C units",
@@ -9587,7 +10449,7 @@
   },
   {
    "id": "SC-U12",
-   "order": 527,
+   "order": 568,
    "kind": "job",
    "title": "Faction C stats and config: GEC Heavy Siege Coil",
    "group": "Stats: Faction C units",
@@ -9610,7 +10472,7 @@
   },
   {
    "id": "SC-U13",
-   "order": 528,
+   "order": 569,
    "kind": "job",
    "title": "Faction C stats and config: GEC Mobile Shield & Capacitor Relay",
    "group": "Stats: Faction C units",
@@ -9633,7 +10495,7 @@
   },
   {
    "id": "SC-U14",
-   "order": 529,
+   "order": 570,
    "kind": "job",
    "title": "Faction C stats and config: GEC Twin-Duct Gyrocopter",
    "group": "Stats: Faction C units",
@@ -9658,7 +10520,7 @@
   },
   {
    "id": "SC-U15",
-   "order": 530,
+   "order": 571,
    "kind": "job",
    "title": "Faction C stats and config: GEC Dreadnought (tracked twin-coil heavy tank)",
    "group": "Stats: Faction C units",
@@ -9681,7 +10543,7 @@
   },
   {
    "id": "SC-U16",
-   "order": 531,
+   "order": 572,
    "kind": "job",
    "title": "Faction C stats and config: GEC Rigid Airship Bomber",
    "group": "Stats: Faction C units",
@@ -9706,7 +10568,7 @@
   },
   {
    "id": "SC-U17",
-   "order": 532,
+   "order": 573,
    "kind": "job",
    "title": "Faction C stats and config: GEC Shard Thrower (soldier who throws crystal charges)",
    "group": "Stats: Faction C units",
@@ -9729,7 +10591,7 @@
   },
   {
    "id": "SC-U18",
-   "order": 533,
+   "order": 574,
    "kind": "job",
    "title": "Faction C stats and config: GEC Hijacker (soldier who steals enemy vehicles)",
    "group": "Stats: Faction C units",
@@ -9752,7 +10614,7 @@
   },
   {
    "id": "SC-U19",
-   "order": 534,
+   "order": 575,
    "kind": "job",
    "title": "Faction C stats and config: GEC Arc Sniper (human hero with a long-range arc rifle, Q67)",
    "group": "Stats: Faction C units",
@@ -9777,7 +10639,7 @@
   },
   {
    "id": "SC-U21",
-   "order": 535,
+   "order": 576,
    "kind": "job",
    "title": "Faction C stats and config: GEC Food Harvester (wheat and animals)",
    "group": "Stats: Faction C units",
@@ -9800,7 +10662,7 @@
   },
   {
    "id": "SC-U22",
-   "order": 536,
+   "order": 577,
    "kind": "job",
    "title": "Faction C stats and config: GEC Metal Truck (mine to refinery)",
    "group": "Stats: Faction C units",
@@ -9823,7 +10685,7 @@
   },
   {
    "id": "SC-U23",
-   "order": 537,
+   "order": 578,
    "kind": "job",
    "title": "Faction C stats and config: GEC Mobile Mine (unpacks on a metal seam)",
    "group": "Stats: Faction C units",
@@ -9846,7 +10708,7 @@
   },
   {
    "id": "SC-U24",
-   "order": 538,
+   "order": 579,
    "kind": "job",
    "title": "Faction C stats and config: Mobile Drilling Rig (unpacks on an onshore oil seep)",
    "group": "Stats: Faction C units",
@@ -9871,7 +10733,7 @@
   },
   {
    "id": "SC-U25",
-   "order": 539,
+   "order": 580,
    "kind": "job",
    "title": "Faction C stats and config: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)",
    "group": "Stats: Faction C units",
@@ -9896,7 +10758,7 @@
   },
   {
    "id": "SC-U26",
-   "order": 540,
+   "order": 581,
    "kind": "job",
    "title": "Faction C stats and config: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)",
    "group": "Stats: Faction C units",
@@ -9920,8 +10782,112 @@
    ]
   },
   {
+   "id": "SC-U27",
+   "order": 582,
+   "kind": "job",
+   "title": "Faction C stats and config: GEC Arc Launch",
+   "group": "Stats: Faction C units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "F12",
+    "C02",
+    "NV01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SC-U27 | Faction C stats and config: GEC Arc Launch\n\n**Goal:** Data entry for Faction C's GEC Arc Launch: no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, F12, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
+   "id": "SC-U28",
+   "order": 583,
+   "kind": "job",
+   "title": "Faction C stats and config: GEC Drop Catamaran",
+   "group": "Stats: Faction C units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "F12",
+    "C02",
+    "NV01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SC-U28 | Faction C stats and config: GEC Drop Catamaran\n\n**Goal:** Data entry for Faction C's GEC Drop Catamaran: no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, F12, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
+   "id": "SC-U29",
+   "order": 584,
+   "kind": "job",
+   "title": "Faction C stats and config: GEC Coil Frigate",
+   "group": "Stats: Faction C units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "F12",
+    "C02",
+    "NV01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SC-U29 | Faction C stats and config: GEC Coil Frigate\n\n**Goal:** Data entry for Faction C's GEC Coil Frigate: no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, F12, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
+   "id": "SC-U30",
+   "order": 585,
+   "kind": "job",
+   "title": "Faction C stats and config: GEC Storm Cruiser",
+   "group": "Stats: Faction C units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "F12",
+    "C02",
+    "NV01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SC-U30 | Faction C stats and config: GEC Storm Cruiser\n\n**Goal:** Data entry for Faction C's GEC Storm Cruiser: no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, F12, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
    "id": "SC-B01",
-   "order": 541,
+   "order": 586,
    "kind": "job",
    "title": "Faction C stats and config: GEC Construction Yard (domed central laboratory)",
    "group": "Stats: Faction C buildings",
@@ -9946,7 +10912,7 @@
   },
   {
    "id": "SC-B02",
-   "order": 542,
+   "order": 587,
    "kind": "job",
    "title": "Faction C stats and config: GEC Power Plant (dynamo sphere)",
    "group": "Stats: Faction C buildings",
@@ -9971,7 +10937,7 @@
   },
   {
    "id": "SC-B03",
-   "order": 543,
+   "order": 588,
    "kind": "job",
    "title": "Faction C stats and config: GEC Crystal Reactor (advanced power; leaks Tiberium on destruction)",
    "group": "Stats: Faction C buildings",
@@ -9996,7 +10962,7 @@
   },
   {
    "id": "SC-B04",
-   "order": 544,
+   "order": 589,
    "kind": "job",
    "title": "Faction C stats and config: GEC Tiberium Refinery",
    "group": "Stats: Faction C buildings",
@@ -10021,7 +10987,7 @@
   },
   {
    "id": "SC-B05",
-   "order": 545,
+   "order": 590,
    "kind": "job",
    "title": "Faction C stats and config: GEC Barracks",
    "group": "Stats: Faction C buildings",
@@ -10044,7 +11010,7 @@
   },
   {
    "id": "SC-B06",
-   "order": 546,
+   "order": 591,
    "kind": "job",
    "title": "Faction C stats and config: GEC Vehicle Factory",
    "group": "Stats: Faction C buildings",
@@ -10069,7 +11035,7 @@
   },
   {
    "id": "SC-B07",
-   "order": 547,
+   "order": 592,
    "kind": "job",
    "title": "Faction C stats and config: GEC Signal Mast (radar)",
    "group": "Stats: Faction C buildings",
@@ -10092,7 +11058,7 @@
   },
   {
    "id": "SC-B08",
-   "order": 548,
+   "order": 593,
    "kind": "job",
    "title": "Faction C stats and config: GEC Repair Bay (repairs & recycles captured vehicles)",
    "group": "Stats: Faction C buildings",
@@ -10119,7 +11085,7 @@
   },
   {
    "id": "SC-B09",
-   "order": 549,
+   "order": 594,
    "kind": "job",
    "title": "Faction C stats and config: GEC High-Voltage Research Lab (tech centre)",
    "group": "Stats: Faction C buildings",
@@ -10142,7 +11108,7 @@
   },
   {
    "id": "SC-B10",
-   "order": 550,
+   "order": 595,
    "kind": "job",
    "title": "Faction C stats and config: GEC Arc Turret",
    "group": "Stats: Faction C buildings",
@@ -10165,7 +11131,7 @@
   },
   {
    "id": "SC-B11",
-   "order": 551,
+   "order": 596,
    "kind": "job",
    "title": "Faction C stats and config: GEC Flak & Coil Nest (anti-air defence)",
    "group": "Stats: Faction C buildings",
@@ -10190,7 +11156,7 @@
   },
   {
    "id": "SC-B12",
-   "order": 552,
+   "order": 597,
    "kind": "job",
    "title": "Faction C stats and config: GEC Wall & Gate",
    "group": "Stats: Faction C buildings",
@@ -10213,7 +11179,7 @@
   },
   {
    "id": "SC-B13",
-   "order": 553,
+   "order": 598,
    "kind": "job",
    "title": "Faction C stats and config: GEC Gyro Pad (helipad)",
    "group": "Stats: Faction C buildings",
@@ -10238,7 +11204,7 @@
   },
   {
    "id": "SC-B14",
-   "order": 554,
+   "order": 599,
    "kind": "job",
    "title": "Faction C stats and config: GEC Resonance Storm Spire (arc storm superweapon)",
    "group": "Stats: Faction C buildings",
@@ -10263,7 +11229,7 @@
   },
   {
    "id": "SC-B15",
-   "order": 555,
+   "order": 600,
    "kind": "job",
    "title": "Faction C stats and config: GEC Tiberium Silo",
    "group": "Stats: Faction C buildings",
@@ -10286,7 +11252,7 @@
   },
   {
    "id": "SC-B16",
-   "order": 556,
+   "order": 601,
    "kind": "job",
    "title": "Faction C stats and config: GEC Spore & Resonance Tower (heavy Tiberium-cloud / arc defence)",
    "group": "Stats: Faction C buildings",
@@ -10309,7 +11275,7 @@
   },
   {
    "id": "SC-B18",
-   "order": 557,
+   "order": 602,
    "kind": "job",
    "title": "Faction C stats and config: GEC Farm (wheat, then livestock)",
    "group": "Stats: Faction C buildings",
@@ -10332,7 +11298,7 @@
   },
   {
    "id": "SC-B19",
-   "order": 558,
+   "order": 603,
    "kind": "job",
    "title": "Faction C stats and config: Petrochemical Plant (plastics cracking & oil rig technologies)",
    "group": "Stats: Faction C buildings",
@@ -10356,8 +11322,60 @@
    ]
   },
   {
+   "id": "SC-B20",
+   "order": 604,
+   "kind": "job",
+   "title": "Faction C stats and config: GEC Naval Yard (makes and repairs ships)",
+   "group": "Stats: Faction C buildings",
+   "area": "public/assets/data/buildings.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "F12",
+    "NV01",
+    "B01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SC-B20 | Faction C stats and config: GEC Naval Yard (makes and repairs ships)\n\n**Goal:** Data entry for Faction C's GEC Naval Yard (makes and repairs ships): no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.\n2. HP, armour, clean or dirty power use/output, emissions, sight.\n3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).\n4. Tooltip text.\n5. It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Tier 2.\n\n**Gate:** Schema valid; tests check prerequisites and production lists.\n\n**Starts after:** DS20, F08, B01, DS27, F12, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
+   "id": "SC-B21",
+   "order": 605,
+   "kind": "job",
+   "title": "Faction C stats and config: GEC Pier (loads and unloads)",
+   "group": "Stats: Faction C buildings",
+   "area": "public/assets/data/buildings.json",
+   "size": "S",
+   "dependsOn": [
+    "Q13",
+    "Q49",
+    "Q59",
+    "F08",
+    "F12",
+    "NV01",
+    "B01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SC-B21 | Faction C stats and config: GEC Pier (loads and unloads)\n\n**Goal:** Data entry for Faction C's GEC Pier (loads and unloads): no art.\n\n**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.\n2. HP, armour, clean or dirty power use/output, emissions, sight.\n3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).\n4. Tooltip text.\n5. It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Tier 2.\n\n**Gate:** Schema valid; tests check prerequisites and production lists.\n\n**Starts after:** DS20, F08, B01, DS27, F12, NV01",
+   "decisions": [
+    "Q49",
+    "Q59",
+    "Q13"
+   ]
+  },
+  {
    "id": "SN-U01",
-   "order": 559,
+   "order": 606,
    "kind": "job",
    "title": "Neutral stats and config: Wild Visceroid (small and merged large Tiberium creature)",
    "group": "Stats: Neutral units",
@@ -10376,7 +11394,7 @@
   },
   {
    "id": "SN-U02",
-   "order": 560,
+   "order": 607,
    "kind": "job",
    "title": "Neutral stats and config: Civilians (villagers & technicians around neutral buildings)",
    "group": "Stats: Neutral units",
@@ -10392,7 +11410,7 @@
   },
   {
    "id": "ST-ALL",
-   "order": 561,
+   "order": 608,
    "kind": "job",
    "title": "Roster complete: all stats rows merged",
    "group": "Stats milestone",
@@ -10425,6 +11443,10 @@
     "SA-U24",
     "SA-U25",
     "SA-U26",
+    "SA-U27",
+    "SA-U28",
+    "SA-U29",
+    "SA-U30",
     "SA-B01",
     "SA-B02",
     "SA-B03",
@@ -10443,6 +11465,8 @@
     "SA-B16",
     "SA-B18",
     "SA-B19",
+    "SA-B20",
+    "SA-B21",
     "SB-U01",
     "SB-U02",
     "SB-U03",
@@ -10471,6 +11495,10 @@
     "SB-U26",
     "SB-U27",
     "SB-U28",
+    "SB-U29",
+    "SB-U30",
+    "SB-U31",
+    "SB-U32",
     "SB-B01",
     "SB-B02",
     "SB-B03",
@@ -10489,6 +11517,8 @@
     "SB-B16",
     "SB-B18",
     "SB-B19",
+    "SB-B20",
+    "SB-B21",
     "SC-U01",
     "SC-U02",
     "SC-U03",
@@ -10514,6 +11544,10 @@
     "SC-U24",
     "SC-U25",
     "SC-U26",
+    "SC-U27",
+    "SC-U28",
+    "SC-U29",
+    "SC-U30",
     "SC-B01",
     "SC-B02",
     "SC-B03",
@@ -10532,15 +11566,17 @@
     "SC-B16",
     "SC-B18",
     "SC-B19",
+    "SC-B20",
+    "SC-B21",
     "SN-U01",
     "SN-U02"
    ],
-   "prompt": "## ST-ALL | Roster complete: all stats rows merged\n\n**Goal:** All unit and building stats rows done; triggers the balance report (QA03).\n\n**Gate:** All S* rows merged.\n\n**Starts after:** SA-U01, SA-U02, SA-U03, SA-U04, SA-U05, SA-U06, SA-U07, SA-U08, SA-U09, SA-U10, SA-U11, SA-U12, SA-U13, SA-U14, SA-U15, SA-U16, SA-U17, SA-U18, SA-U19, SA-U20, SA-U21, SA-U22, SA-U23, SA-U24, SA-U25, SA-U26, SA-B01, SA-B02, SA-B03, SA-B04, SA-B05, SA-B06, SA-B07, SA-B08, SA-B09, SA-B10, SA-B11, SA-B12, SA-B13, SA-B14, SA-B15, SA-B16, SA-B18, SA-B19, SB-U01, SB-U02, SB-U03, SB-U04, SB-U05, SB-U06, SB-U07, SB-U08, SB-U09, SB-U10, SB-U11, SB-U12, SB-U13, SB-U14, SB-U15, SB-U16, SB-U17, SB-U18, SB-U19, SB-U20, SB-U21, SB-U22, SB-U23, SB-U24, SB-U25, SB-U26, SB-U27, SB-U28, SB-B01, SB-B02, SB-B03, SB-B04, SB-B05, SB-B06, SB-B07, SB-B08, SB-B09, SB-B10, SB-B11, SB-B12, SB-B13, SB-B14, SB-B15, SB-B16, SB-B18, SB-B19, SC-U01, SC-U02, SC-U03, SC-U04, SC-U05, SC-U06, SC-U07, SC-U08, SC-U09, SC-U10, SC-U11, SC-U12, SC-U13, SC-U14, SC-U15, SC-U16, SC-U17, SC-U18, SC-U19, SC-U21, SC-U22, SC-U23, SC-U24, SC-U25, SC-U26, SC-B01, SC-B02, SC-B03, SC-B04, SC-B05, SC-B06, SC-B07, SC-B08, SC-B09, SC-B10, SC-B11, SC-B12, SC-B13, SC-B14, SC-B15, SC-B16, SC-B18, SC-B19, SN-U01, SN-U02",
+   "prompt": "## ST-ALL | Roster complete: all stats rows merged\n\n**Goal:** All unit and building stats rows done; triggers the balance report (QA03).\n\n**Gate:** All S* rows merged.\n\n**Starts after:** SA-U01, SA-U02, SA-U03, SA-U04, SA-U05, SA-U06, SA-U07, SA-U08, SA-U09, SA-U10, SA-U11, SA-U12, SA-U13, SA-U14, SA-U15, SA-U16, SA-U17, SA-U18, SA-U19, SA-U20, SA-U21, SA-U22, SA-U23, SA-U24, SA-U25, SA-U26, SA-U27, SA-U28, SA-U29, SA-U30, SA-B01, SA-B02, SA-B03, SA-B04, SA-B05, SA-B06, SA-B07, SA-B08, SA-B09, SA-B10, SA-B11, SA-B12, SA-B13, SA-B14, SA-B15, SA-B16, SA-B18, SA-B19, SA-B20, SA-B21, SB-U01, SB-U02, SB-U03, SB-U04, SB-U05, SB-U06, SB-U07, SB-U08, SB-U09, SB-U10, SB-U11, SB-U12, SB-U13, SB-U14, SB-U15, SB-U16, SB-U17, SB-U18, SB-U19, SB-U20, SB-U21, SB-U22, SB-U23, SB-U24, SB-U25, SB-U26, SB-U27, SB-U28, SB-U29, SB-U30, SB-U31, SB-U32, SB-B01, SB-B02, SB-B03, SB-B04, SB-B05, SB-B06, SB-B07, SB-B08, SB-B09, SB-B10, SB-B11, SB-B12, SB-B13, SB-B14, SB-B15, SB-B16, SB-B18, SB-B19, SB-B20, SB-B21, SC-U01, SC-U02, SC-U03, SC-U04, SC-U05, SC-U06, SC-U07, SC-U08, SC-U09, SC-U10, SC-U11, SC-U12, SC-U13, SC-U14, SC-U15, SC-U16, SC-U17, SC-U18, SC-U19, SC-U21, SC-U22, SC-U23, SC-U24, SC-U25, SC-U26, SC-U27, SC-U28, SC-U29, SC-U30, SC-B01, SC-B02, SC-B03, SC-B04, SC-B05, SC-B06, SC-B07, SC-B08, SC-B09, SC-B10, SC-B11, SC-B12, SC-B13, SC-B14, SC-B15, SC-B16, SC-B18, SC-B19, SC-B20, SC-B21, SN-U01, SN-U02",
    "decisions": []
   },
   {
    "id": "AU01",
-   "order": 562,
+   "order": 609,
    "kind": "job",
    "title": "Audio engine and mixer",
    "group": "Audio",
@@ -10554,7 +11590,7 @@
   },
   {
    "id": "U16",
-   "order": 563,
+   "order": 610,
    "kind": "job",
    "title": "Unit acknowledgement hooks",
    "group": "Unit behaviour",
@@ -10569,7 +11605,7 @@
   },
   {
    "id": "AU02",
-   "order": 564,
+   "order": 611,
    "kind": "job",
    "title": "UI sounds",
    "group": "Audio",
@@ -10584,7 +11620,7 @@
   },
   {
    "id": "AU03",
-   "order": 565,
+   "order": 612,
    "kind": "job",
    "title": "Weapon and explosion sounds",
    "group": "Audio",
@@ -10599,7 +11635,7 @@
   },
   {
    "id": "AU04",
-   "order": 566,
+   "order": 613,
    "kind": "job",
    "title": "Unit voice lines",
    "group": "Audio",
@@ -10617,7 +11653,7 @@
   },
   {
    "id": "AU05",
-   "order": 567,
+   "order": 614,
    "kind": "job",
    "title": "Announcer voice",
    "group": "Audio",
@@ -10635,7 +11671,7 @@
   },
   {
    "id": "UI05",
-   "order": 568,
+   "order": 615,
    "kind": "job",
    "title": "Alerts and announcer messages",
    "group": "Interface",
@@ -10650,7 +11686,7 @@
   },
   {
    "id": "AU06",
-   "order": 569,
+   "order": 616,
    "kind": "job",
    "title": "Music system",
    "group": "Audio",
@@ -10668,7 +11704,7 @@
   },
   {
    "id": "AU07",
-   "order": 570,
+   "order": 617,
    "kind": "job",
    "title": "Positional audio and voice limits",
    "group": "Audio",
@@ -10682,7 +11718,7 @@
   },
   {
    "id": "AU08",
-   "order": 571,
+   "order": 618,
    "kind": "job",
    "title": "Voice lines for feelings",
    "group": "Audio",
@@ -10700,7 +11736,7 @@
   },
   {
    "id": "P01",
-   "order": 572,
+   "order": 619,
    "kind": "job",
    "title": "Performance budget and benchmark scene",
    "group": "Performance",
@@ -10714,7 +11750,7 @@
   },
   {
    "id": "P02",
-   "order": 573,
+   "order": 620,
    "kind": "job",
    "title": "Rendering optimisation pass",
    "group": "Performance",
@@ -10729,7 +11765,7 @@
   },
   {
    "id": "P03",
-   "order": 574,
+   "order": 621,
    "kind": "job",
    "title": "Simulation optimisation pass",
    "group": "Performance",
@@ -10744,7 +11780,7 @@
   },
   {
    "id": "P04",
-   "order": 575,
+   "order": 622,
    "kind": "job",
    "title": "Low-end mode",
    "group": "Performance",
@@ -10758,7 +11794,7 @@
   },
   {
    "id": "QA01",
-   "order": 576,
+   "order": 623,
    "kind": "job",
    "title": "End-to-end smoke test",
    "group": "Quality",
@@ -10773,7 +11809,7 @@
   },
   {
    "id": "QA02",
-   "order": 577,
+   "order": 624,
    "kind": "job",
    "title": "Simulation regression suite",
    "group": "Quality",
@@ -10787,7 +11823,7 @@
   },
   {
    "id": "EM08",
-   "order": 578,
+   "order": 625,
    "kind": "job",
    "title": "Emotion balance test",
    "group": "Quality",
@@ -10804,7 +11840,7 @@
   },
   {
    "id": "QA03",
-   "order": 579,
+   "order": 626,
    "kind": "job",
    "title": "Balance report",
    "group": "Quality",
@@ -10819,7 +11855,7 @@
   },
   {
    "id": "QA04",
-   "order": 580,
+   "order": 627,
    "kind": "job",
    "title": "Browser compatibility",
    "group": "Quality",
@@ -10833,7 +11869,7 @@
   },
   {
    "id": "LL01",
-   "order": 581,
+   "order": 628,
    "kind": "job",
    "title": "Ollama client and settings",
    "group": "Ollama advisor",
@@ -10850,7 +11886,7 @@
   },
   {
    "id": "LL02",
-   "order": 582,
+   "order": 629,
    "kind": "job",
    "title": "Game state summariser",
    "group": "Ollama advisor",
@@ -10865,7 +11901,7 @@
   },
   {
    "id": "LL03",
-   "order": 583,
+   "order": 630,
    "kind": "job",
    "title": "Advisor panel",
    "group": "Ollama advisor",
@@ -10882,7 +11918,7 @@
   },
   {
    "id": "LL04",
-   "order": 584,
+   "order": 631,
    "kind": "job",
    "title": "One-click 'do it' build orders",
    "group": "Ollama advisor",
@@ -10900,7 +11936,7 @@
   },
   {
    "id": "LL05",
-   "order": 585,
+   "order": 632,
    "kind": "job",
    "title": "Offline fallback",
    "group": "Ollama advisor",
@@ -10914,7 +11950,7 @@
   },
   {
    "id": "LL06",
-   "order": 586,
+   "order": 633,
    "kind": "job",
    "title": "LLM strategy for the AI opponent",
    "group": "Ollama advisor",
@@ -10932,7 +11968,7 @@
   },
   {
    "id": "ML01",
-   "order": 587,
+   "order": 634,
    "kind": "job",
    "title": "Decision doc for learning approach",
    "group": "Unit learning (ML)",
@@ -10949,7 +11985,7 @@
   },
   {
    "id": "ML02",
-   "order": 588,
+   "order": 635,
    "kind": "job",
    "title": "Observation and action interface",
    "group": "Unit learning (ML)",
@@ -10963,7 +11999,7 @@
   },
   {
    "id": "ML03",
-   "order": 589,
+   "order": 636,
    "kind": "job",
    "title": "Reward functions",
    "group": "Unit learning (ML)",
@@ -10977,7 +12013,7 @@
   },
   {
    "id": "ML04",
-   "order": 590,
+   "order": 637,
    "kind": "job",
    "title": "Training harness",
    "group": "Unit learning (ML)",
@@ -10992,7 +12028,7 @@
   },
   {
    "id": "ML05",
-   "order": 591,
+   "order": 638,
    "kind": "job",
    "title": "Inference off the main thread",
    "group": "Unit learning (ML)",
@@ -11006,7 +12042,7 @@
   },
   {
    "id": "ML06",
-   "order": 592,
+   "order": 639,
    "kind": "job",
    "title": "Live adaptation within a match",
    "group": "Unit learning (ML)",
@@ -11023,7 +12059,7 @@
   },
   {
    "id": "ML07",
-   "order": 593,
+   "order": 640,
    "kind": "job",
    "title": "Visual indicators for learned units",
    "group": "Unit learning (ML)",
@@ -11041,7 +12077,7 @@
   },
   {
    "id": "ML08",
-   "order": 594,
+   "order": 641,
    "kind": "job",
    "title": "Evaluation against scripted micro",
    "group": "Unit learning (ML)",
@@ -11055,7 +12091,7 @@
   },
   {
    "id": "MP01",
-   "order": 595,
+   "order": 642,
    "kind": "job",
    "title": "Desync detection",
    "group": "Multiplayer",
@@ -11069,7 +12105,7 @@
   },
   {
    "id": "MP02",
-   "order": 596,
+   "order": 643,
    "kind": "job",
    "title": "Server rooms",
    "group": "Multiplayer",
@@ -11088,7 +12124,7 @@
   },
   {
    "id": "MP03",
-   "order": 597,
+   "order": 644,
    "kind": "job",
    "title": "Lobby UI",
    "group": "Multiplayer",
@@ -11106,7 +12142,7 @@
   },
   {
    "id": "MP04",
-   "order": 598,
+   "order": 645,
    "kind": "job",
    "title": "Lockstep command transport",
    "group": "Multiplayer",
@@ -11124,7 +12160,7 @@
   },
   {
    "id": "MP05",
-   "order": 599,
+   "order": 646,
    "kind": "job",
    "title": "Latency handling",
    "group": "Multiplayer",
@@ -11138,7 +12174,7 @@
   },
   {
    "id": "MP06",
-   "order": 600,
+   "order": 647,
    "kind": "job",
    "title": "Disconnect and reconnect",
    "group": "Multiplayer",
@@ -11152,7 +12188,7 @@
   },
   {
    "id": "MP07",
-   "order": 601,
+   "order": 648,
    "kind": "job",
    "title": "In-game chat and pings",
    "group": "Multiplayer",
@@ -11166,7 +12202,7 @@
   },
   {
    "id": "MP08",
-   "order": 602,
+   "order": 649,
    "kind": "job",
    "title": "Spectator mode",
    "group": "Multiplayer",
@@ -11180,7 +12216,7 @@
   },
   {
    "id": "MP09",
-   "order": 603,
+   "order": 650,
    "kind": "job",
    "title": "Player identity",
    "group": "Multiplayer",
@@ -11197,7 +12233,7 @@
   },
   {
    "id": "MP10",
-   "order": 604,
+   "order": 651,
    "kind": "job",
    "title": "Server deployment",
    "group": "Multiplayer",
@@ -11214,7 +12250,7 @@
   },
   {
    "id": "EX01",
-   "order": 605,
+   "order": 652,
    "kind": "job",
    "title": "2050 edition: era selector ('classic' vs '2050') and data schema",
    "group": "2050 expansion",
@@ -11232,7 +12268,7 @@
   },
   {
    "id": "EX02",
-   "order": 606,
+   "order": 653,
    "kind": "job",
    "title": "2050 edition: tiered Tiberium/Cherenkovite ecology, Ion Storms and 2050 Visceroids",
    "group": "2050 expansion",
@@ -11248,7 +12284,7 @@
   },
   {
    "id": "EX03",
-   "order": 607,
+   "order": 654,
    "kind": "job",
    "title": "2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)",
    "group": "2050 expansion",
@@ -11258,16 +12294,17 @@
     "Q13",
     "M01",
     "U03",
+    "NV09",
     "EX01"
    ],
-   "prompt": "## EX03 | 2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)\n\n**Goal:** Add hover-amphibious and blue-water naval navigation layers, coastal Shipyard (`B15`) placement, and the 4 naval roles (`N01` NCZM Missile Gunboat Mk.III, `N02` Landing Transport/Hover Ferry, `N03` Missile Corvette, `N04` Capital Cruiser).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Extend passability and pathfinding for `hover` (land + surf + razor-veins) and `naval` (deep water).\n2. Validate half-shore/half-water Shipyard placement and beaching unload for `N02`.\n3. Wire `N01` NCZM Missile Gunboat Mk.III as the direct 2050 evolution of Tiberian Dawn's classic Gunboat.\n\n**Gate:** Pathfinding and Shipyard tests pass; coastal test map GIF.\n\n**Starts after:** EX01, M01, U03",
+   "prompt": "## EX03 | 2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)\n\n**Goal:** Build on the base game's ships, naval yard and pier (NV01-NV09), which already sail, dock, land and fight: don't write a second ship system. Add hover-amphibious and blue-water naval navigation layers, coastal Shipyard (`B15`) placement, and the 4 naval roles (`N01` NCZM Missile Gunboat Mk.III, `N02` Landing Transport/Hover Ferry, `N03` Missile Corvette, `N04` Capital Cruiser).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Extend passability and pathfinding for `hover` (land + surf + razor-veins); `naval` comes from NV02.\n2. Give the 2050 Shipyard and `N02` the coast placement and beach landing of NV03 and NV05.\n3. Wire `N01` NCZM Missile Gunboat Mk.III as the direct 2050 evolution of Tiberian Dawn's classic Gunboat.\n\n**Gate:** Pathfinding and Shipyard tests pass; coastal test map GIF.\n\n**Starts after:** EX01, M01, U03, NV09",
    "decisions": [
     "Q13"
    ]
   },
   {
    "id": "EX04",
-   "order": 608,
+   "order": 655,
    "kind": "job",
    "title": "2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs",
    "group": "2050 expansion",
@@ -11282,7 +12319,7 @@
   },
   {
    "id": "EX05",
-   "order": 609,
+   "order": 656,
    "kind": "job",
    "title": "2050 edition graphics & stats: NCZM Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)",
    "group": "2050 expansion",
@@ -11302,7 +12339,7 @@
   },
   {
    "id": "EX06",
-   "order": 610,
+   "order": 657,
    "kind": "job",
    "title": "2050 edition graphics & stats: NCZM evolved C&C land & naval roster",
    "group": "2050 expansion",
@@ -11317,7 +12354,7 @@
   },
   {
    "id": "EX07",
-   "order": 611,
+   "order": 658,
    "kind": "job",
    "title": "2050 edition graphics & stats: ERF evolved C&C land, air & naval roster",
    "group": "2050 expansion",
@@ -11332,7 +12369,7 @@
   },
   {
    "id": "EX08",
-   "order": 612,
+   "order": 659,
    "kind": "job",
    "title": "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster",
    "group": "2050 expansion",
@@ -11351,7 +12388,7 @@
   },
   {
    "id": "R01",
-   "order": 613,
+   "order": 660,
    "kind": "job",
    "title": "Production build and hosting",
    "group": "Release",
@@ -11368,7 +12405,7 @@
   },
   {
    "id": "QA05",
-   "order": 614,
+   "order": 661,
    "kind": "job",
    "title": "Playtest round",
    "group": "Quality",
@@ -11382,7 +12419,7 @@
   },
   {
    "id": "R02",
-   "order": 615,
+   "order": 662,
    "kind": "job",
    "title": "Versioning and changelog",
    "group": "Release",
@@ -11396,7 +12433,7 @@
   },
   {
    "id": "R03",
-   "order": 616,
+   "order": 663,
    "kind": "job",
    "title": "Licence and attribution",
    "group": "Release",
@@ -11413,7 +12450,7 @@
   },
   {
    "id": "R04",
-   "order": 617,
+   "order": 664,
    "kind": "job",
    "title": "Landing page",
    "group": "Release",
@@ -11428,7 +12465,7 @@
   },
   {
    "id": "R05",
-   "order": 618,
+   "order": 665,
    "kind": "job",
    "title": "Crash and error reporting (opt-in)",
    "group": "Release",
