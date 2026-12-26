@@ -10,6 +10,7 @@ import {
 } from "../ecs/index.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { CommandSystem } from "../core/CommandSystem.js";
+import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { Minimap } from "../ui/Minimap.js";
 import { growMap } from "../map/growMap.js";
@@ -28,6 +29,7 @@ import {
     burnFactionDiesel,
     synthesizeFactionCleanEnergy,
     huntFactionFood,
+    toggleMatchPause,
     takeWorldSteps,
     stepInterpolation
 } from "../game/matchState.js";
@@ -65,6 +67,8 @@ export class GameScene {
         this.resourceHud = null;
         this.resourceHudValues = {};
         this.smogHudBadge = null;
+        this.pauseButton = null;
+        this.pauseBanner = null;
         this.inputBindings = [];
         this.startedAt = 0;
         this.ending = false;
@@ -78,9 +82,13 @@ export class GameScene {
 
         camera.reset();
 
+        const initialSpeed = Number.isFinite(params.speed)
+            ? params.speed
+            : getSpeedPreset(params.speedId ?? this.services.speedId).multiplier;
         this.match = createMatchState({
             startingCredits: gameData.rules.startingCredits,
-            startingResources: gameData.rules.startingResources
+            startingResources: gameData.rules.startingResources,
+            speed: initialSpeed
         });
         this.playerFaction = params.playerFaction || params.faction || FACTION_IDS[0];
         this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerFaction });
@@ -199,6 +207,10 @@ export class GameScene {
             const scroll = keyScroll(event.key);
             if (scroll) {
                 camera.velocity[scroll.axis] = scroll.value;
+                return;
+            }
+            if (isPauseKey(event.key, this.services.debug)) {
+                this.togglePause();
                 return;
             }
             if (this.services.debug && (event.key === "p" || event.key === "P")) {
@@ -451,6 +463,16 @@ export class GameScene {
         arrow.textContent = "→";
         arrow.style.opacity = "0.7";
 
+        const pauseBtn = document.createElement("button");
+        pauseBtn.id = "pause-toggle-btn";
+        pauseBtn.type = "button";
+        pauseBtn.textContent = "Pause";
+        pauseBtn.style.cssText = btnStyle;
+        pauseBtn.addEventListener("click", () => {
+            this.togglePause();
+        });
+        this.pauseButton = pauseBtn;
+
         bar.appendChild(giveSelect);
         bar.appendChild(arrow);
         bar.appendChild(receiveSelect);
@@ -458,6 +480,30 @@ export class GameScene {
         bar.appendChild(huntBtn);
         bar.appendChild(dirtyBtn);
         bar.appendChild(cleanBtn);
+        bar.appendChild(pauseBtn);
+
+        const banner = document.createElement("div");
+        banner.id = "pause-banner";
+        banner.textContent = "PAUSED";
+        banner.style.cssText = [
+            "position:fixed",
+            "top:116px",
+            "left:50%",
+            "transform:translateX(-50%)",
+            "padding:6px 18px",
+            "background:rgba(15,23,42,0.92)",
+            "border:2px solid #f59e0b",
+            "border-radius:6px",
+            "color:#fef3c7",
+            "font-family:\"Arial Black\",Gadget,sans-serif",
+            "font-size:18px",
+            "letter-spacing:2px",
+            "z-index:901",
+            "pointer-events:none",
+            "display:none"
+        ].join(";");
+        document.body.appendChild(banner);
+        this.pauseBanner = banner;
 
         // Game keys are read from the canvas, so using the bar must not keep the focus
         bar.addEventListener("mousedown", (event) => {
@@ -470,6 +516,7 @@ export class GameScene {
         document.body.appendChild(bar);
         this.resourceHud = bar;
         this.updateResourceHud();
+        this.updatePauseUi();
     }
 
     updateResourceHud() {
@@ -495,13 +542,42 @@ export class GameScene {
         }
     }
 
+    /** Toggle match pause/resume and update the pause UI indicators. */
+    togglePause() {
+        if (!this.match) return false;
+        const paused = toggleMatchPause(this.match);
+        this.updatePauseUi();
+        return paused;
+    }
+
+    updatePauseUi() {
+        const paused = Boolean(this.match?.paused);
+        if (this.pauseButton) {
+            this.pauseButton.textContent = paused ? "Resume" : "Pause";
+            this.pauseButton.style.background = paused ? "#b45309" : "#334155";
+            this.pauseButton.style.borderColor = paused ? "#f59e0b" : "#64748b";
+        }
+        if (this.pauseBanner) {
+            if (paused && this.resourceHud && typeof this.resourceHud.getBoundingClientRect === "function") {
+                const bottom = Math.ceil(this.resourceHud.getBoundingClientRect().bottom);
+                if (bottom > 0) this.pauseBanner.style.top = `${bottom + 12}px`;
+            }
+            this.pauseBanner.style.display = paused ? "block" : "none";
+        }
+    }
+
     removeResourceHud() {
         if (this.resourceHud && this.resourceHud.parentNode) {
             this.resourceHud.parentNode.removeChild(this.resourceHud);
         }
+        if (this.pauseBanner && this.pauseBanner.parentNode) {
+            this.pauseBanner.parentNode.removeChild(this.pauseBanner);
+        }
         this.resourceHud = null;
         this.resourceHudValues = {};
         this.smogHudBadge = null;
+        this.pauseButton = null;
+        this.pauseBanner = null;
     }
 
     setPerformanceMonitorVisible(visible) {

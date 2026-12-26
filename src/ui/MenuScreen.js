@@ -57,29 +57,31 @@ export class MenuScreen {
         this.subtitleText.y = 220;
         this.container.addChild(this.subtitleText);
 
+        const veryCompact = this.items.length > 6;
         const compact = this.items.length > 5;
-        const startY = compact ? 270 : 300;
-        const spacing = compact ? 66 : 80;
+        const buttonHeight = veryCompact ? 54 : BUTTON_HEIGHT;
+        const startY = veryCompact ? 256 : compact ? 270 : 300;
+        const spacing = veryCompact ? 61 : compact ? 66 : 80;
         this.items.forEach((item, index) => {
             const button = new PIXI.Graphics();
             const draw = (hover) => {
                 button.clear();
                 button.beginFill(hover ? 0x555555 : 0x333333, 1);
                 button.lineStyle(2, hover ? 0xaaaaaa : 0x888888, 1);
-                button.drawRoundedRect(0, 0, BUTTON_WIDTH, BUTTON_HEIGHT, 10);
+                button.drawRoundedRect(0, 0, BUTTON_WIDTH, buttonHeight, 10);
                 button.endFill();
             };
             draw(false);
 
             const label = new PIXI.Text(item.label, {
                 fontFamily: "Arial",
-                fontSize: compact ? 26 : 32,
+                fontSize: veryCompact ? 24 : compact ? 26 : 32,
                 fill: 0xffffff,
                 align: "center"
             });
             label.anchor.set(0.5);
             label.x = BUTTON_WIDTH / 2;
-            label.y = BUTTON_HEIGHT / 2;
+            label.y = buttonHeight / 2;
 
             const buttonContainer = new PIXI.Container();
             buttonContainer.name = `menu-button:${item.label}`;
