@@ -1,9 +1,10 @@
 import { MainMenu } from "../ui/MainMenu.js";
 import { MenuScreen } from "../ui/MenuScreen.js";
+import { SkirmishSetupScreen } from "../ui/SkirmishSetupScreen.js";
+import { buildMatchLaunchParams, createDefaultSkirmishSetup } from "../ui/skirmishSetupModel.js";
 import { SCENES } from "../core/SceneManager.js";
-import { DEFAULT_SPEED_ID, getSpeedPreset, nextSpeedPreset, SPEED_PRESETS } from "../core/gameSpeed.js";
+import { DEFAULT_SPEED_ID, SPEED_PRESETS } from "../core/gameSpeed.js";
 import {
-    BIOME_LABELS,
     PLAYER_COUNTS,
     SKIRMISH_BIOMES,
     getMapSizeForPlayers,
@@ -75,75 +76,43 @@ export class SkirmishSetupScene extends ScreenScene {
         if (!SPEED_PRESETS.some((p) => p.id === this.services.speedId)) {
             this.services.speedId = DEFAULT_SPEED_ID;
         }
+        if (!this.services.skirmishSetup) {
+            this.services.skirmishSetup = createDefaultSkirmishSetup({
+                seed: this.services.mapSeed,
+                biome: this.services.mapBiome,
+                speedId: this.services.speedId,
+                startingCredits: this.services.gameData?.rules?.startingCredits,
+                christmas: Boolean(this.services.christmas)
+            });
+        }
     }
 
-    refresh() {
-        this.screen.destroy();
-        this.screen = this.createScreen();
-        this.screen.show();
-    }
-
-    rerollSeed() {
-        this.services.mapSeed = randomSeed();
-        this.refresh();
-    }
-
-    cycleBiome() {
-        const idx = SKIRMISH_BIOMES.indexOf(this.services.mapBiome);
-        this.services.mapBiome = SKIRMISH_BIOMES[(idx + 1) % SKIRMISH_BIOMES.length];
-        this.refresh();
-    }
-
-    cyclePlayers() {
-        const idx = PLAYER_COUNTS.indexOf(this.services.playerCount);
-        this.services.playerCount = PLAYER_COUNTS[(idx + 1) % PLAYER_COUNTS.length];
-        this.refresh();
-    }
-
-    cycleSpeed() {
-        this.services.speedId = nextSpeedPreset(this.services.speedId).id;
-        this.refresh();
-    }
-
-    toggleChristmas() {
-        this.services.christmas = !this.services.christmas;
-        this.refresh();
+    syncServiceFields(setup) {
+        this.services.skirmishSetup = setup;
+        this.services.mapSeed = setup.seed;
+        this.services.mapBiome = setup.biome;
+        this.services.speedId = setup.speedId;
+        this.services.christmas = Boolean(setup.christmas);
+        this.services.playerCount = setup.slots.filter((s) => s.type !== "open").length;
     }
 
     createScreen() {
         this.ensureDefaults();
-        const app = this.services.application;
-        const christmas = Boolean(this.services.christmas);
-        const seed = normalizeSeed(this.services.mapSeed);
-        const biome = this.services.mapBiome;
-        const playerCount = this.services.playerCount;
-        const speedPreset = getSpeedPreset(this.services.speedId);
-        const size = getMapSizeForPlayers(playerCount, this.services.gameData.rules.mapSizes);
-        return new MenuScreen(app, app.layers.ui, {
-            title: "Skirmish Setup",
-            subtitle: christmas
-                ? `Santa, kangaroos, utes and three minutes to grab the presents.  |  Speed: ${speedPreset.label}`
-                : `Seed: ${seed}  |  ${BIOME_LABELS[biome]}  |  ${playerCount}P (${size.width}x${size.height})  |  Speed: ${speedPreset.label}`,
-            items: [
-                {
-                    label: "Start",
-                    onSelect: () => this.go(SCENES.LOADING, {
-                        mode: "skirmish",
-                        christmas,
-                        seed,
-                        biome,
-                        playerCount,
-                        speedId: speedPreset.id,
-                        speed: speedPreset.multiplier
-                    })
-                },
-                { label: "New Seed", onSelect: () => this.rerollSeed() },
-                { label: `Biome: ${BIOME_LABELS[biome]}`, onSelect: () => this.cycleBiome() },
-                { label: `Players: ${playerCount}`, onSelect: () => this.cyclePlayers() },
-                { label: `Speed: ${speedPreset.label}`, onSelect: () => this.cycleSpeed() },
-                { label: `Aussie Xmas: ${christmas ? "On" : "Off"}`, onSelect: () => this.toggleChristmas() },
-                { label: "Back", onSelect: () => this.go(SCENES.MENU) }
-            ]
+        const setup = this.services.skirmishSetup;
+        const mapSizes = this.services.gameData?.rules?.mapSizes || [];
+        return new SkirmishSetupScreen(setup, {
+            factions: this.services.gameData?.factions,
+            mapSizes,
+            onChange: (next) => this.syncServiceFields(next),
+            onStart: (next) => {
+                this.syncServiceFields(next);
+                const launch = buildMatchLaunchParams(next, { mapSizes });
+                this.go(SCENES.LOADING, launch);
+            },
+            onBack: () => {
+                this.syncServiceFields(setup);
+                this.go(SCENES.MENU);
+            }
         });
     }
 }
@@ -182,14 +151,16 @@ export class LoadingScene extends ScreenScene {
         if (!nextParams.christmas) {
             const seed = normalizeSeed(nextParams.seed ?? this.services.mapSeed);
             const playerCount = nextParams.playerCount ?? 2;
+            const mapPlayerCount = nextParams.mapPlayerCount ?? (PLAYER_COUNTS.find((n) => playerCount <= n) ?? 8);
             const biome = nextParams.biome ?? "temperate";
             this.services.mapSeed = seed;
             nextParams.seed = seed;
             nextParams.biome = biome;
             nextParams.playerCount = playerCount;
+            nextParams.mapPlayerCount = mapPlayerCount;
             try {
-                const size = getMapSizeForPlayers(playerCount, this.services.gameData.rules.mapSizes);
-                nextParams.mapData = await generateInBackground(playerCount, { ...size, seed, biome }, (done) => {
+                const size = getMapSizeForPlayers(mapPlayerCount, this.services.gameData.rules.mapSizes);
+                nextParams.mapData = await generateInBackground(mapPlayerCount, { ...size, seed, biome }, (done) => {
                     if (this.screen) this.screen.setSubtitle(`Building the battlefield: ${Math.round(done * 100)}%`);
                 });
             } catch (error) {

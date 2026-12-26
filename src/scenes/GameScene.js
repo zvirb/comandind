@@ -65,6 +65,9 @@ export class GameScene {
         this.minimap = null;
         this.christmas = null; // only while params.christmas is set
         this.playerFaction = FACTION_IDS[0];
+        this.winCondition = "destroy-buildings";
+        this.superweaponsEnabled = true;
+        this.matchPlayers = null;
         this.resourceHud = null;
         this.resourceHudValues = {};
         this.smogHudBadge = null;
@@ -87,10 +90,13 @@ export class GameScene {
             ? params.speed
             : getSpeedPreset(params.speedId ?? this.services.speedId).multiplier;
         this.match = createMatchState({
-            startingCredits: gameData.rules.startingCredits,
+            startingCredits: params.startingCredits ?? gameData.rules.startingCredits,
             startingResources: gameData.rules.startingResources,
             speed: initialSpeed
         });
+        this.winCondition = params.winCondition || "destroy-buildings";
+        this.superweaponsEnabled = params.superweapons !== false;
+        this.matchPlayers = Array.isArray(params.players) ? params.players : null;
         this.playerFaction = params.playerFaction || params.faction || FACTION_IDS[0];
         this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerFaction });
         this.mapData = params.mapData || null;
