@@ -108,9 +108,9 @@ export function createBenchmarkWorld({
 
     const perSide = Math.ceil(unitCount / 2);
     const cols = Math.max(1, Math.ceil(Math.sqrt(perSide * 0.6)));
-    const spacingX = 44;
-    const spacingY = 42;
-    const startGap = 110;
+    const spacingX = 34;
+    const spacingY = 38;
+    const startGap = 65;
 
     const units = [];
     const spawnRecords = [];
@@ -148,7 +148,7 @@ export function createBenchmarkWorld({
         movement.setTarget(targetX, targetY);
         entity.addComponent(movement);
 
-        const combat = new CombatComponent(14, 190, 1.5);
+        const combat = new CombatComponent(14, 260, 1.5);
         entity.addComponent(combat);
 
         const ai = new AIComponent("attack");
