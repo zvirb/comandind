@@ -54,3 +54,15 @@ export {
     canWeaponHitAircraft,
     AirUnitSystem
 } from "./air/index.js";
+export {
+    MCV_UNIT_IDS,
+    YARD_BUILDING_ID,
+    MCV_DEPLOY_FOOTPRINT,
+    DEPLOY_REASONS,
+    isMcvEntity,
+    isConstructionYardEntity,
+    canDeployMcv,
+    deployMcvToYard,
+    packUpYardToMcv,
+    McvDeploySystem
+} from "./deploy/index.js";
