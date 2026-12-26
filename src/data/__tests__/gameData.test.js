@@ -13,6 +13,7 @@ import {
     placeholderLayout,
     placeholderKey
 } from "../gameData.js";
+import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
 
 const DATA_DIR = path.resolve(__dirname, "../../../public/assets/data");
@@ -23,6 +24,20 @@ const UNIT_ROLES = ["builder", "harvester", "rifle", "rocket", "engineer", "scou
     "light-tank", "main-tank", "artillery", "aa", "special-1", "special-2", "air", "heavy-tank", "bomber"];
 const BUILDING_ROLES = ["hq", "power", "power-adv", "refinery", "barracks", "factory", "radar",
     "repair", "tech", "turret", "aa-site", "wall", "airfield", "superweapon", "farm"];
+
+describe("sizes on the map", () => {
+    test("the data and the map agree on the size of a tile", () => {
+        expect(readData("rules").tileSize).toBe(DEFAULT_TILE_SIZE);
+    });
+
+    test("the HQ and factory are 5x5 tiles and the refinery 4x4 (Q56), drawn at map scale", () => {
+        const buildings = readData("buildings");
+        for (const [id, tiles] of [["hq", 5], ["factory", 5], ["refinery", 4]]) {
+            const shape = placeholderShape("building", buildings[id], 0, readData("rules").tileSize);
+            expect([id, shape.width, shape.height]).toEqual([id, tiles * DEFAULT_TILE_SIZE, tiles * DEFAULT_TILE_SIZE]);
+        }
+    });
+});
 
 describe("normalizeDefinitions", () => {
     test("adds ids and skips metadata keys", () => {
@@ -155,7 +170,7 @@ describe("GameDataLoader", () => {
     test("loads data files and answers lookups", async () => {
         const loader = await new GameDataLoader({ fetchFn: fakeFetch }).loadGameData();
         expect(loader.getUnitInfo("main-tank").id).toBe("main-tank");
-        expect(loader.getBuildingInfo("hq").width).toBe(3);
+        expect(loader.getBuildingInfo("hq").width).toBe(5);
         expect(loader.getUnitInfo("nope")).toBeNull();
         for (const faction of FACTION_IDS) {
             expect(loader.getUnitsByFaction(faction)).toHaveLength(UNIT_ROLES.length);
