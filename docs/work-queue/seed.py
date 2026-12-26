@@ -16,7 +16,7 @@ GROUP_RANK = ["Questions", "Foundation", "Design system", "Engine", "Map", "Unit
               "Graphics: Neutral units", "Stats: Faction A units", "Stats: Faction A buildings",
               "Stats: Faction B units", "Stats: Faction B buildings", "Stats: Faction C units",
               "Stats: Faction C buildings", "Stats: Neutral units", "Stats milestone", "Audio", "Performance",
-              "Quality", "Ollama advisor", "Unit learning (ML)", "Multiplayer", "Release"]
+              "Quality", "Ollama advisor", "Unit learning (ML)", "Multiplayer", "2050 expansion", "Release"]
 
 ids = {r["id"]: r for r in ROWS}
 assert len(ids) == len(ROWS), "duplicate ids"

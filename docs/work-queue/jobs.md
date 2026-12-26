@@ -8658,7 +8658,7 @@ _Queue position 526 · size S · area tests_
 
 **Starts after:** R01
 
-_Queue position 552 · size S · area docs_
+_Queue position 560 · size S · area docs_
 
 # Ollama advisor
 
@@ -8967,6 +8967,149 @@ _Queue position 549 · size S · area game-server, src/net_
 
 _Queue position 550 · size M · area game-server, src/net_
 
+# 2050 expansion
+
+## EX01 | 2050 edition: era selector ('classic' vs '2050') and data schema
+
+**Goal:** Add an era ruleset selector ('classic' 1950s vs '2050' Reclamation War) to data schemas, loader and Skirmish Setup, mapping faction slots to GDI / NCZM (`factionA`), Brotherhood of Nod / ERF (`factionB`) and The Forgotten / GOS (`factionC`).
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Add `era: 'classic' | '2050'` filtering in `src/data/gameData.js` and JSON schemas.
+2. Add 2050 faction display names, HUD skins and unit/building overrides in `public/assets/data/`.
+3. Expose era toggle in Skirmish Setup (`UI08`).
+
+**Gate:** Schema and loader tests pass for both eras; screenshot of Skirmish Setup era toggle.
+
+**Starts after:** F08, UI08
+
+**Decisions made:**
+- Q13 Should there be naval units? → Later, after launch
+
+_Queue position 551 · size M · area public/assets/data, src/data, src/ui_
+
+## EX02 | 2050 edition: tiered Tiberium/Cherenkovite ecology, Ion Storms and 2050 Visceroids
+
+**Goal:** Implement 2050 Yellow/Amber/Red tiered crystal biomes, razor-vein thickets, seismic spore-vents, piezoelectric Ion Storms (grounding aircraft, boosting GOS power), and wild/tamed 2050 Visceroids.
+
+**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Add contamination tier layer, creep tick and razor-vein/spore-vent hazards.
+2. Implement Ion Storm telegraph/active/dissipation cycle that forces VTOLs/Orcas to land and boosts GOS capacitor output.
+3. Wire wild Visceroid spawning/merging and Forgotten/GOS taming (`U26`).
+
+**Gate:** Deterministic sim tests for creep, vents, Ion Storms and Visceroid merging.
+
+**Starts after:** EX01, EC09, U18
+
+_Queue position 552 · size L · area src/ecs, src/mapgen_
+
+## EX03 | 2050 edition: amphibious hover and blue-water naval layer (incl. GDI Missile Gunboat)
+
+**Goal:** Add hover-amphibious and blue-water naval navigation layers, coastal Shipyard (`B15`) placement, and the 4 naval roles (`N01` GDI Missile Gunboat Mk.III, `N02` Landing Transport/Hover Ferry, `N03` Missile Corvette, `N04` Capital Cruiser).
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Extend passability and pathfinding for `hover` (land + surf + razor-veins) and `naval` (deep water).
+2. Validate half-shore/half-water Shipyard placement and beaching unload for `N02`.
+3. Wire `N01` GDI Missile Gunboat Mk.III as the direct 2050 evolution of Tiberian Dawn's classic GDI Gunboat.
+
+**Gate:** Pathfinding and Shipyard tests pass; coastal test map GIF.
+
+**Starts after:** EX01, M01, U03
+
+**Decisions made:**
+- Q13 Should there be naval units? → Later, after launch
+
+_Queue position 553 · size L · area src/ecs, src/map_
+
+## EX04 | 2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs
+
+**Goal:** Implement 2050 tactical roles: autonomous `U18` Drone Carriers, polymorphic `U17` Reclamation Rigs (firebreak/soil reclaim/crystal overcharge), `U19` C-UAS Microwave EW umbrella, and `B16` Sonic Inhibitor / Reclamation Post.
+
+**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Add autonomous drone swarm lifecycle and carrier rebuild cooldown.
+2. Add faction-polymorphic tile actions for `U17` and storm-relay/microwave aura for `U19`.
+3. Add creep pushback / storm-harvest aura for `B16`.
+
+**Gate:** Unit tests cover drone rebuild, EW counter aura and reclamation tile transitions.
+
+**Starts after:** EX01, C03
+
+_Queue position 554 · size M · area src/ecs_
+
+## EX05 | 2050 edition graphics & stats: GDI Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)
+
+**Goal:** Flagship 2050 air wing requested by Markus: Three.js WebGL HD PBR 3D models, animations, cameos and 2050 stats for the iconic **GDI ORCA Mk.IV Assault VTOL** (`U14`), **ORCA Strike Bomber** (`U16`), **ORCA Carryall / Chinook Heavy VTOL Transport** (`U24`), and **2050 Orca VTOL Pad** (`B13`).
+
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Model `a-2050-orca`, `a-2050-orca-bomber`, `a-2050-orca-carryall` and `a-2050-orca-pad` in `scripts/art/hd/` with tilting twin/quad ducted turbofans, glowing blue-gold exhaust rings, shark-nose canopy, chin 30mm chain gun and ventral Hellfire-2050 missile pods.
+2. Include idle hover, bank/fly, fire, flare-dodge and Ion Storm emergency landing animations plus DS10 cameos.
+3. Add 2050 `units.json`/`buildings.json` stats inside the `docs/expansion-2050/units-buildings-and-naval-2050.md` envelopes.
+
+**Gate:** `?debug=roster` shows all 3 Orca airframes and the pad at every facing, 0 clipped cells; live hover/re-arm/storm-landing test and screenshots in PR.
+
+**Starts after:** EX01, U13, DS-OK, F09
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 555 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
+
+## EX06 | 2050 edition graphics & stats: GDI (NCZM) evolved C&C land & naval roster
+
+**Goal:** 2050 HD PBR models, cameos and stats for GDI (`NCZM` / `factionA`) evolved classic C&C units and buildings: MCV, Harvester, Exo-Minigunner, Smart-Rocket Trooper, Engineer, Sonic/EMP Grenadier, Ghost Commando, Hum-vee Mk.IV, Amphibious APC, Light Tank, Medium Tank (X-66 Predator), **Mammoth Tank Mk.IV (X-666)**, MLRS, Juggernaut Rail Tank, Mobile Rig, A-10II Strike Jet, **GDI Missile Gunboat Mk.III** fleet, Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink, Shipyard and Vulcan-Rail Bastion.
+
+**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Gate:** `?debug=roster` shows the full 2050 GDI roster at every facing; schema valid; PR screenshots.
+
+**Starts after:** EX03, EX05
+
+_Queue position 556 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
+
+## EX07 | 2050 edition graphics & stats: Brotherhood of Nod (ERF) evolved C&C land, air & naval roster
+
+**Goal:** 2050 HD PBR models, cameos and stats for Brotherhood of Nod (`ERF` / `factionB`) evolved classic C&C units and buildings: MCV, Harvester, Militia Rifleman, Rocket Raider, Engineer, Black Hand Flamethrower & Chem-Warrior, Cyborg/Black Hand Commando, Raider Buggy, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Flame Tank (Devil's Tongue)**, Mobile Artillery, **SSM Launcher Mk.II**, **Apache / Venom Stealth VTOL**, Banshee Bomber, Chinook, C-17 Drop-Jet, Hydrofoil naval fleet, Hand of Nod, Airstrip, SAM Site, Silo, **Obelisk of Light Mk.III**, **Temple of Nod** and Shipyard.
+
+**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Gate:** `?debug=roster` shows the full 2050 Nod roster at every facing; schema valid; PR screenshots.
+
+**Starts after:** EX03, EX04
+
+_Queue position 557 · size L · area scripts/art/hd, art/2050/b, public/assets/data_
+
+## EX08 | 2050 edition graphics & stats: Forgotten (GOS) 2050 tracked crystal-tech, air & naval roster
+
+**Goal:** 2050 HD PBR models, cameos and stats for The Forgotten / GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Salvage Crawler, Siphon Harvester, Scavenger, Arc-Lance, Salvager, Shard Thrower, Hijacker, Umagon Sniper, **Tamed Apex Visceroid**, Tracked LIDAR Skiff, Battle Bus, Patchwork/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Bloom Spire / Orbital Lance and Shipyard.
+
+**Decisions this job follows:** Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Gate:** `?debug=roster` shows the full 2050 Forgotten/GOS roster with zero walker legs; schema valid; PR screenshots.
+
+**Starts after:** EX03, EX04, NW01
+
+**Decisions made:**
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+
+_Queue position 558 · size L · area scripts/art/hd, art/2050/c, public/assets/data_
+
 # Release
 
 ## R01 | Production build and hosting
@@ -8982,7 +9125,7 @@ _Queue position 550 · size M · area game-server, src/net_
 **Decisions made:**
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 551 · size S · area deployment_
+_Queue position 559 · size S · area deployment_
 
 ## R02 | Versioning and changelog
 
@@ -8992,7 +9135,7 @@ _Queue position 551 · size S · area deployment_
 
 **Starts after:** F06
 
-_Queue position 553 · size S · area repo_
+_Queue position 561 · size S · area repo_
 
 ## R03 | Licence and attribution
 
@@ -9007,7 +9150,7 @@ _Queue position 553 · size S · area repo_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 554 · size S · area repo_
+_Queue position 562 · size S · area repo_
 
 ## R04 | Landing page
 
@@ -9017,7 +9160,7 @@ _Queue position 554 · size S · area repo_
 
 **Starts after:** R01, DS26
 
-_Queue position 555 · size S · area site_
+_Queue position 563 · size S · area site_
 
 ## R05 | Crash and error reporting (opt-in)
 
@@ -9027,4 +9170,4 @@ _Queue position 555 · size S · area site_
 
 **Starts after:** R01
 
-_Queue position 556 · size S · area src_
+_Queue position 564 · size S · area src_
