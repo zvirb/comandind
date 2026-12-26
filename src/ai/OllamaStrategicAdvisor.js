@@ -5,6 +5,7 @@
  */
 
 import { EventEmitter } from "events";
+import { createSeededRng } from "../core/seededRandom.js";
 
 export class OllamaStrategicAdvisor extends EventEmitter {
     constructor(options = {}) {
@@ -759,7 +760,8 @@ Respond with this JSON format:
      * Utility methods
      */
     generateRequestId() {
-        return `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        const rng = this.rng || (this.rng = createSeededRng(1));
+        return `req_${Date.now()}_${rng.nextUint32().toString(36)}`;
     }
     
     generateStateHash(state) {

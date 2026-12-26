@@ -1,3 +1,5 @@
+import { createSeededRng } from "../../core/seededRandom.js";
+
 /**
  * Experience Buffer for Deep Q-Learning
  * Implements experience replay memory for training neural networks
@@ -32,6 +34,9 @@ export class ExperienceBuffer {
         // Performance tracking
         this.addCount = 0;
         this.sampleCount = 0;
+
+        // Seeded RNG for reproducible replay sampling (E02)
+        this.rng = options.rng || createSeededRng(options.seed ?? 1);
     }
     
     /**
@@ -127,7 +132,7 @@ export class ExperienceBuffer {
         const availableSize = this.size();
         
         for (let i = 0; i < batchSize; i++) {
-            const randomIndex = Math.floor(Math.random() * availableSize);
+            const randomIndex = Math.floor(this.rng.next() * availableSize);
             indices.push(randomIndex);
         }
         
@@ -148,7 +153,7 @@ export class ExperienceBuffer {
         const maxWeight = Math.pow(availableSize * Math.min(...this.priorities.slice(0, availableSize)), -this.beta);
         
         for (let i = 0; i < batchSize; i++) {
-            const randomValue = Math.random() * totalPriority;
+            const randomValue = this.rng.next() * totalPriority;
             let cumulativePriority = 0;
             let selectedIndex = 0;
             
@@ -194,7 +199,7 @@ export class ExperienceBuffer {
     sampleOne() {
         if (this.size() === 0) return null;
         
-        const randomIndex = Math.floor(Math.random() * this.size());
+        const randomIndex = Math.floor(this.rng.next() * this.size());
         return {
             state: new Float32Array(this.states[randomIndex]),
             action: this.actions[randomIndex],

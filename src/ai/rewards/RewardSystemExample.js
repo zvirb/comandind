@@ -5,12 +5,14 @@
 
 import { RewardCalculator, createOutcome } from "./RewardCalculator.js";
 import { QLearningComponent } from "../components/QLearningComponent.js";
+import { createSeededRng } from "../../core/seededRandom.js";
 
 /**
  * Example class showing reward system integration
  */
 export class RewardSystemExample {
-    constructor() {
+    constructor(seed = 1) {
+        this.rng = createSeededRng(seed);
         this.rewardCalculator = new RewardCalculator({
             debugMode: false,
             adaptiveScaling: true
@@ -123,19 +125,19 @@ export class RewardSystemExample {
      * Simulate movement action outcomes
      */
     simulateMovementOutcome(actionId) {
-        const success = Math.random() > 0.1; // 90% success rate
-        const exploreNew = Math.random() > 0.7; // 30% chance to explore new area
-        const improvePosition = Math.random() > 0.6; // 40% chance to improve position
+        const success = this.rng.next() > 0.1; // 90% success rate
+        const exploreNew = this.rng.next() > 0.7; // 30% chance to explore new area
+        const improvePosition = this.rng.next() > 0.6; // 40% chance to improve position
         
         return createOutcome({
             moveSuccessful: success,
             blocked: !success,
             newAreaExplored: success && exploreNew,
             positionImproved: success && improvePosition,
-            efficientPath: success && Math.random() > 0.5,
-            formationMaintained: Math.random() > 0.3,
-            distanceToObjective: Math.random() * 200,
-            previousDistanceToObjective: Math.random() * 250
+            efficientPath: success && this.rng.next() > 0.5,
+            formationMaintained: this.rng.next() > 0.3,
+            distanceToObjective: this.rng.next() * 200,
+            previousDistanceToObjective: this.rng.next() * 250
         });
     }
 
@@ -144,17 +146,17 @@ export class RewardSystemExample {
      */
     simulateCombatOutcome(actionId) {
         const hitChance = 0.7; // 70% hit chance
-        const hit = Math.random() < hitChance;
-        const damage = hit ? Math.floor(Math.random() * 20) + 5 : 0;
-        const elimination = hit && Math.random() > 0.8; // 20% chance of elimination on hit
+        const hit = this.rng.next() < hitChance;
+        const damage = hit ? Math.floor(this.rng.next() * 20) + 5 : 0;
+        const elimination = hit && this.rng.next() > 0.8; // 20% chance of elimination on hit
         
         return createOutcome({
             attackSuccessful: hit,
             damageDealt: damage,
             enemyEliminated: elimination,
-            criticalHit: hit && Math.random() > 0.9,
-            firstStrike: Math.random() > 0.6,
-            focusFire: Math.random() > 0.7,
+            criticalHit: hit && this.rng.next() > 0.9,
+            firstStrike: this.rng.next() > 0.6,
+            focusFire: this.rng.next() > 0.7,
             missedAttack: !hit,
             unitHealthPercentage: this.unit.health / this.unit.maxHealth
         });
@@ -169,26 +171,26 @@ export class RewardSystemExample {
         switch (action.name) {
         case "retreat":
             return createOutcome({
-                successfulEscape: Math.random() > 0.3,
+                successfulEscape: this.rng.next() > 0.3,
                 retreatWhenDamaged: this.unit.health < this.unit.maxHealth * 0.5,
-                retreatedToSafety: Math.random() > 0.4,
-                liveToFightAgain: Math.random() > 0.6
+                retreatedToSafety: this.rng.next() > 0.4,
+                liveToFightAgain: this.rng.next() > 0.6
             });
                 
         case "hold_position":
             return createOutcome({
-                defendedObjective: Math.random() > 0.5,
-                maintainedWatch: Math.random() > 0.3,
-                heldUnderFire: Math.random() > 0.7,
-                fortifiedPosition: Math.random() > 0.6
+                defendedObjective: this.rng.next() > 0.5,
+                maintainedWatch: this.rng.next() > 0.3,
+                heldUnderFire: this.rng.next() > 0.7,
+                fortifiedPosition: this.rng.next() > 0.6
             });
                 
         case "patrol":
             return createOutcome({
-                areaCovered: Math.floor(Math.random() * 5) + 1,
-                enemyDetected: Math.random() > 0.8,
-                routeCompleted: Math.random() > 0.4,
-                vigilantPatrol: Math.random() > 0.5
+                areaCovered: Math.floor(this.rng.next() * 5) + 1,
+                enemyDetected: this.rng.next() > 0.8,
+                routeCompleted: this.rng.next() > 0.4,
+                vigilantPatrol: this.rng.next() > 0.5
             });
                 
         default:
@@ -200,16 +202,16 @@ export class RewardSystemExample {
      * Simulate economic action outcomes
      */
     simulateEconomicOutcome() {
-        const resourcesFound = Math.random() > 0.2; // 80% chance to find resources
-        const amount = resourcesFound ? Math.floor(Math.random() * 10) + 1 : 0;
+        const resourcesFound = this.rng.next() > 0.2; // 80% chance to find resources
+        const amount = resourcesFound ? Math.floor(this.rng.next() * 10) + 1 : 0;
         
         return createOutcome({
             resourcesGathered: amount,
-            efficientGathering: Math.random() > 0.4,
+            efficientGathering: this.rng.next() > 0.4,
             fullLoad: amount >= 8,
-            newResourceDiscovered: Math.random() > 0.9,
-            protectedResources: Math.random() > 0.7,
-            prioritizedHighValue: Math.random() > 0.6
+            newResourceDiscovered: this.rng.next() > 0.9,
+            protectedResources: this.rng.next() > 0.7,
+            prioritizedHighValue: this.rng.next() > 0.6
         });
     }
 
@@ -218,10 +220,10 @@ export class RewardSystemExample {
      */
     simulateIdleOutcome() {
         return createOutcome({
-            waitingForOrders: Math.random() > 0.3,
-            conservingEnergy: Math.random() > 0.5,
-            alertIdling: Math.random() > 0.4,
-            wastedOpportunity: Math.random() > 0.8 // Rare but possible
+            waitingForOrders: this.rng.next() > 0.3,
+            conservingEnergy: this.rng.next() > 0.5,
+            alertIdling: this.rng.next() > 0.4,
+            wastedOpportunity: this.rng.next() > 0.8 // Rare but possible
         });
     }
 
@@ -238,13 +240,13 @@ export class RewardSystemExample {
         
         // Simulate health changes
         if (outcome.damageDealt > 0) {
-            this.unit.health = Math.max(0, this.unit.health - Math.floor(Math.random() * 5));
+            this.unit.health = Math.max(0, this.unit.health - Math.floor(this.rng.next() * 5));
         }
         
         // Simulate position changes for movement
         if (outcome.moveSuccessful) {
-            this.unit.position.x += Math.floor(Math.random() * 20) - 10;
-            this.unit.position.y += Math.floor(Math.random() * 20) - 10;
+            this.unit.position.x += Math.floor(this.rng.next() * 20) - 10;
+            this.unit.position.y += Math.floor(this.rng.next() * 20) - 10;
         }
     }
 

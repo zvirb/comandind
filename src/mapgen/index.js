@@ -48,8 +48,10 @@ export function normalizeSeed(seed) {
     return randomSeed();
 }
 
+import { generateFreshSeed } from "../core/seededRandom.js";
+
 export function randomSeed() {
-    return Math.floor(Math.random() * 900000) + 100000;
+    return generateFreshSeed();
 }
 
 /** Map size for a number of players (Q19), from `mapSizes` in rules.json: [{ maxPlayers, tiles }], smallest first. */

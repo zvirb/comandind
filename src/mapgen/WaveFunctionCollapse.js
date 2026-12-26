@@ -13,6 +13,8 @@
  * - Uses the project tile definitions
  */
 
+import { DEFAULT_RNG_SEED } from '../core/seededRandom.js';
+
 class WaveFunctionCollapse {
     constructor(width, height, tileRules) {
         this.width = width;
@@ -29,7 +31,7 @@ class WaveFunctionCollapse {
         this.backtrackStack = [];
         
         // Random seed for deterministic generation
-        this.seed = Math.floor(Math.random() * 1000000);
+        this.seed = DEFAULT_RNG_SEED;
         this.rng = this.createSeededRNG(this.seed);
         
         this.initializeWave();
