@@ -1,0 +1,664 @@
+/**
+ * Keeps units from standing on or driving through one another (U06).
+ *
+ * PathfindingSystem first gives every moving unit the velocity its route asks
+ * for. The crowd then takes the units one by one, oldest order first, and lets
+ * each move only to a spot that no other unit holds. Nobody can end a step
+ * inside someone else, because a spot is checked against where the units
+ * before it are going and where the units after it still stand.
+ *
+ * A unit whose way is blocked tries, in this order:
+ *  1. slide past, keeping right, so that two streams pass each other;
+ *  2. ask a standing unit of its own side to step out of the way;
+ *  3. wait, and after STUCK_TIME look for a way around (see Detour). Two units
+ *     of one side that meet where neither can pass: the later order backs off,
+ *     or within one order the one that has further to go.
+ *
+ * Only plain arithmetic and square roots, so every computer in a match gets
+ * the same answer.
+ */
+import { MovementComponent, TransformComponent, UnitComponent, VelocityComponent } from "../ecs/Component.js";
+import { Detour } from "./Detour.js";
+
+const PLAIN_TILE = 48; // size of a tile where there is no map
+const INFANTRY_RADIUS = 9;
+const SIDE_GAP = 2; // free pixels each side of a vehicle that fills its tiles
+const CELL = 96;
+const EPS = 0.01;
+
+/** Seconds without getting on before a unit counts as stuck, and at most between two tries to get round. */
+const STUCK_TIME = 0.7;
+const LONGEST_WAIT = 5;
+/** Slower than this share of its speed is not getting on. */
+const SLOW = 0.25;
+/** Seconds of getting on after which earlier tries are forgotten. */
+const CALM_TIME = 3;
+/** Seconds a unit drives about near its goal without getting closer before it stops there. */
+const CIRCLE_TIME = 6;
+/** After this many tries a unit no longer settles for a place still further from its goal. */
+const MOST_TRIES = 3;
+/** Seconds a unit keeps stepping aside after it was asked, and keeps to the side it chose. */
+const YIELD_TIME = 0.4;
+const BACK_OFF_TIME = 1.5;
+const SIDE_TIME = 0.6;
+const DETOURS_PER_TICK = 3;
+
+/** Directions to try, as [cos, sin] of 30, 60 and 90 degrees off the way. */
+const SLIDES = [[0.8660254, 0.5], [0.5, 0.8660254], [0, 1]];
+/** Where to go when asked to move: out of the asker's way, or, in a packed crowd, straight away from the push. */
+const STEP_ASIDE = [[0, 1], [0.70710678, 0.70710678], [0, -1], [0.70710678, -0.70710678], [1, 0]];
+const STEP_AWAY = [[1, 0], [0.70710678, 0.70710678], [0.70710678, -0.70710678], [0, 1], [0, -1]];
+/** Ways out for units that stand on exactly the same point. */
+const SPREAD = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.70710678, 0.70710678], [-0.70710678, -0.70710678],
+    [0.70710678, -0.70710678], [-0.70710678, 0.70710678]];
+
+/** Steps to the places round a point, nearest first. */
+const RINGS = Array.from({ length: 17 * 17 }, (_, i) => [(i % 17) - 8, Math.floor(i / 17) - 8])
+    .sort(([ax, ay], [bx, by]) => ax * ax + ay * ay - bx * bx - by * by);
+/** How much a place on the unit's own side counts against one nearer to the point. */
+const OWN_SIDE = 0.5;
+
+/** Half the room a unit takes, in pixels. Units are round here, so they can turn on the spot. */
+export function bodyRadius(movement, tileSize = PLAIN_TILE) {
+    if (movement.bodyRadius) return movement.bodyRadius;
+    if (movement.movementClass === "infantry") return INFANTRY_RADIUS;
+    return (movement.navWidth * tileSize) / 2 - SIDE_GAP;
+}
+
+/** Distance between the middles of two units standing side by side, with a little slack. 0 if either is no unit. */
+export function touchingDistance(entity, other, tileSize = PLAIN_TILE) {
+    const a = entity.getComponent(MovementComponent);
+    const b = other.getComponent(MovementComponent);
+    return a && b ? bodyRadius(a, tileSize) + bodyRadius(b, tileSize) + 8 : 0;
+}
+
+export class Crowd {
+    /** `nav` is the NavMap to stay on, or null where there is no map. */
+    constructor(nav = null) {
+        this.bodies = new Map(); // entity id -> body, kept between steps
+        this.list = [];
+        this.cells = new Map();
+        this.largest = 0;
+        this.stats = { detours: 0 };
+        this.setNav(nav);
+    }
+
+    setNav(nav) {
+        this.nav = nav;
+        this.tileSize = nav ? nav.map.tileSize : PLAIN_TILE;
+        this.detour = nav ? new Detour(nav) : null;
+    }
+
+    /** The map grew: `shift` as in MapShift. */
+    shiftPosition(shift) {
+        for (const body of this.bodies.values()) {
+            if (body.goalX === null) continue;
+            body.goalX += shift.x;
+            body.goalY += shift.y;
+            body.spot = shift.point(body.spot);
+        }
+    }
+
+    remove(id) {
+        this.bodies.delete(id);
+    }
+
+    // ------------------------------------------------------------ one step
+    /**
+     * Turn the wanted velocities into ones that keep everybody apart.
+     * `rankOf(entity)`: number of the order the unit follows, low = given first.
+     * `onReroute(entity, points)`: the unit has a new route, or needs one from
+     * the planner if `points` is null.
+     */
+    update(entities, deltaTime, { rankOf, onReroute }) {
+        this.deltaTime = deltaTime;
+        this.onReroute = onReroute;
+        this.collect(entities, rankOf);
+        const movers = this.list.filter((body) => body.moving && body.free)
+            .sort(goesFirst);
+        for (const body of movers) this.drive(body);
+        for (const body of this.list) {
+            if (!body.moving && body.free) this.stand(body);
+        }
+        this.helpStuck(movers);
+    }
+
+    collect(entities, rankOf) {
+        this.list.length = 0;
+        this.cells.clear();
+        this.largest = 0;
+        for (const entity of entities) {
+            const movement = entity.getComponent(MovementComponent);
+            const transform = entity.getComponent(TransformComponent);
+            if (!movement || !transform || !entity.active) continue;
+            let body = this.bodies.get(entity.id);
+            if (!body || body.entity !== entity) {
+                body = {
+                    entity, id: entity.id, side: 0, sideTime: 0, slow: 0, tries: 0, calm: 0, closest: Infinity, circling: 0, spot: null, mark: Infinity, path: null, index: 0,
+                    yieldTime: 0, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, held: false, strayed: false, goalX: null, goalY: null
+                };
+                this.bodies.set(entity.id, body);
+            }
+            const unit = entity.getComponent(UnitComponent);
+            const velocity = entity.getComponent(VelocityComponent);
+            body.movement = movement;
+            body.velocity = velocity;
+            body.unit = unit;
+            body.transform = transform;
+            body.x = transform.x;
+            body.y = transform.y;
+            body.r = bodyRadius(movement, this.tileSize);
+            body.air = movement.movementClass === "air";
+            body.faction = unit ? unit.faction : null;
+            body.speed = movement.speed;
+            // Unpacked mines and the like stay where they are
+            body.free = Boolean(velocity) && movement.speed > 0 && !entity.deployed && unit?.canMove !== false;
+            body.moving = movement.isMoving && movement.path.length > 0;
+            body.rank = body.moving ? rankOf(entity) : Infinity;
+            body.left = body.moving ? routeLeft(movement, body.x, body.y) : 0;
+            body.blocker = null;
+            if (!movement.isMoving) body.spot = null;
+            if (body.moving && (body.goalX !== movement.targetX || body.goalY !== movement.targetY)) {
+                // A chased enemy moves a little all the time: that is still the same trip
+                const far = body.goalX === null
+                    || squareTo(movement.targetX, movement.targetY, body.goalX, body.goalY) > CELL * CELL;
+                body.spot = null;
+                if (far) {
+                    body.slow = body.tries = 0;
+                    body.closest = Infinity;
+                }
+                body.goalX = movement.targetX;
+                body.goalY = movement.targetY;
+            }
+            this.largest = Math.max(this.largest, body.r);
+            this.list.push(body);
+            this.insert(body);
+        }
+    }
+
+    insert(body) {
+        body.cell = Math.floor(body.x / CELL) * 65536 + Math.floor(body.y / CELL);
+        const cell = this.cells.get(body.cell);
+        if (cell) cell.push(body);
+        else this.cells.set(body.cell, [body]);
+    }
+
+    /** Move a body to where it will be, so that the ones after it see it there. */
+    place(body, x, y) {
+        const cell = this.cells.get(body.cell);
+        cell.splice(cell.indexOf(body), 1);
+        body.x = x;
+        body.y = y;
+        this.insert(body);
+    }
+
+    /** Call `visit` for every other body that could touch `body` within `reach` pixels. */
+    near(body, reach, visit) {
+        const range = body.r + this.largest + reach;
+        const x1 = Math.floor((body.x + range) / CELL);
+        const y1 = Math.floor((body.y + range) / CELL);
+        for (let cx = Math.floor((body.x - range) / CELL); cx <= x1; cx++) {
+            for (let cy = Math.floor((body.y - range) / CELL); cy <= y1; cy++) {
+                const cell = this.cells.get(cx * 65536 + cy);
+                if (!cell) continue;
+                for (const other of cell) {
+                    if (other !== body && other.air === body.air) visit(other);
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ moving
+    /** The unit would like to go (dx, dy) in this step. Do that, or the best there is. */
+    drive(body) {
+        const { velocity } = body;
+        const around = [];
+        const reach = body.speed * this.deltaTime + 1;
+        this.near(body, reach, (other) => {
+            const x = body.x - other.x;
+            const y = body.y - other.y;
+            const room = body.r + other.r + reach;
+            if (x * x + y * y < room * room) around.push(other);
+        });
+        body.around = around;
+
+        const dx = velocity.vx * this.deltaTime;
+        const dy = velocity.vy * this.deltaTime;
+        const step = Math.sqrt(dx * dx + dy * dy);
+        if (step < EPS) return;
+        let ux = dx / step;
+        let uy = dy / step;
+        this.countProgress(body);
+
+        if (body.yieldTime > 0) {
+            body.yieldTime -= this.deltaTime;
+            this.stepAside(body);
+            return;
+        }
+        // Started on top of someone: drift apart on the way
+        const apart = this.pushOut(body, around);
+        if (apart) {
+            const x = ux + apart.x;
+            const y = uy + apart.y;
+            const length = Math.sqrt(x * x + y * y);
+            if (length > EPS) {
+                ux = x / length;
+                uy = y / length;
+            }
+        }
+
+        // Straight on, unless it was pushed off its line and ground is now in the way
+        for (const part of [1, 0.5, 0.2]) {
+            if (this.go(body, ux * step * part, uy * step * part, !body.strayed && !apart)) {
+                return;
+            }
+        }
+        const { blocker } = body;
+        if (blocker) {
+            if (this.arrivedBeside(body, blocker)) return;
+            if (blocker.movement.isMoving || !sameGoal(body, blocker)) this.askAside(body, blocker, ux, uy);
+        }
+        this.slide(body, blocker, ux, uy, step);
+    }
+
+    slide(body, blocker, ux, uy, step) {
+        if (body.sideTime <= 0) {
+            // Pass on the side that is nearer; keep right when it is about even
+            const across = blocker ? ux * (blocker.y - body.y) - uy * (blocker.x - body.x) : 0;
+            const even = blocker ? (body.r + blocker.r) * 0.3 : 1;
+            body.side = across > even ? -1 : 1;
+        }
+        body.sideTime -= this.deltaTime;
+        for (const side of [body.side, -body.side]) {
+            for (const [cos, sin] of SLIDES) {
+                const x = (ux * cos - uy * sin * side) * step;
+                const y = (uy * cos + ux * sin * side) * step;
+                if (this.go(body, x, y) || this.go(body, x * 0.4, y * 0.4)) {
+                    body.strayed = true;
+                    if (body.side !== side || body.sideTime <= 0) {
+                        body.side = side;
+                        body.sideTime = SIDE_TIME;
+                    }
+                    return true;
+                }
+            }
+        }
+        this.halt(body);
+        return false;
+    }
+
+    /** A unit without orders: make room when asked, or when it stands on someone. */
+    stand(body) {
+        body.held = false;
+        if (body.yieldTime > 0) {
+            body.yieldTime -= this.deltaTime;
+            this.stepAside(body);
+            return;
+        }
+        const touching = [];
+        this.near(body, 0, (other) => touching.push(other));
+        body.around = touching;
+        const apart = this.pushOut(body, touching);
+        if (!apart) return;
+        const step = Math.min(body.speed * this.deltaTime, apart.depth);
+        for (const [cos, sin] of [[1, 0], ...SLIDES, ...SLIDES.map(([c, s]) => [c, -s])]) {
+            const x = apart.x * cos - apart.y * sin;
+            const y = apart.y * cos + apart.x * sin;
+            if (this.go(body, x * step, y * step) || this.go(body, x * step * 0.3, y * step * 0.3)) return;
+        }
+        // Hemmed in: the ones around it have to make room first
+        for (const other of touching) {
+            if (!other.moving) this.askAside(body, other, apart.x, apart.y);
+        }
+    }
+
+    /** Which way leads out of the bodies this one overlaps, or null. */
+    pushOut(body, others) {
+        let x = 0;
+        let y = 0;
+        let depth = 0;
+        for (const other of others) {
+            const dx = body.x - other.x;
+            const dy = body.y - other.y;
+            const room = body.r + other.r;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            if (distance >= room - 0.5) continue;
+            const [ex, ey] = distance > EPS ? [dx / distance, dy / distance] : this.spread(body, other);
+            x += ex * (room - distance);
+            y += ey * (room - distance);
+            depth = Math.max(depth, room - distance);
+        }
+        if (depth === 0) return null;
+        const length = Math.sqrt(x * x + y * y);
+        if (length > EPS) return { x: x / length, y: y / length, depth };
+        const [sx, sy] = SPREAD[body.id % SPREAD.length];
+        return { x: sx, y: sy, depth };
+    }
+
+    /** Two units on the same point go opposite ways. */
+    spread(body, other) {
+        const pair = (Math.min(body.id, other.id) * 3 + Math.max(body.id, other.id)) % (SPREAD.length / 2);
+        return SPREAD[pair * 2 + (body.id < other.id ? 0 : 1)];
+    }
+
+    /**
+     * Take the step if nobody holds that spot and the ground allows it.
+     * `onRoute`: the planner already checked the ground.
+     */
+    go(body, dx, dy, onRoute = false) {
+        const x = body.x + dx;
+        const y = body.y + dy;
+        let blocker = null;
+        let deepest = 0;
+        let overlapNow = 0;
+        let overlapThen = 0;
+        for (const other of body.around) {
+            const room = body.r + other.r;
+            const now = squareTo(other.x, other.y, body.x, body.y);
+            const then = squareTo(other.x, other.y, x, y);
+            if (now < (room - 0.5) * (room - 0.5)) overlapNow += room - Math.sqrt(now);
+            if (then >= room * room) continue;
+            const depth = room - Math.sqrt(then);
+            overlapThen += depth;
+            if (depth > deepest) {
+                deepest = depth;
+                blocker = other;
+            }
+        }
+        // Already on top of someone, as after a crowded start: any step that gets it further out is fine
+        if (overlapNow > 0 && overlapThen < overlapNow) blocker = null;
+        if (blocker) {
+            if (!body.blocker) body.blocker = blocker;
+            return false;
+        }
+        if (!onRoute && !this.groundIsClear(body, x, y)) {
+            // A wall or a narrow lane: go along it if that is more or less the way
+            const wide = Math.abs(dx) > Math.abs(dy);
+            const across = wide ? dy : dx;
+            const length = wide ? dx : dy;
+            if (across === 0 || Math.abs(across) > Math.abs(length) * 0.8) return false;
+            return this.go(body, wide ? dx : 0, wide ? 0 : dy);
+        }
+        body.velocity.vx = dx / this.deltaTime;
+        body.velocity.vy = dy / this.deltaTime;
+        this.place(body, x, y);
+        const { unit, transform } = body;
+        // Edging forward is not worth turning for
+        const turn = body.speed * this.deltaTime * 0.35;
+        if (unit && dx * dx + dy * dy > turn * turn) {
+            unit.facing = Math.atan2(dy, dx);
+            transform.rotation = unit.facing;
+        }
+        return true;
+    }
+
+    halt(body) {
+        body.velocity.vx = body.velocity.vy = 0;
+    }
+
+    groundIsClear(body, x, y) {
+        if (!this.nav || body.air) return true;
+        const layer = this.nav.layer(body.movement.movementClass, body.movement.navWidth);
+        const half = layer.width / 2;
+        const at = (pixels, hair) => onTile(pixels / this.tileSize - half, hair);
+        const clear = (fromX, fromY, hair) => layer.lineCost(at(fromX, hair), at(fromY, hair), at(x, hair), at(y, hair)) > 0;
+        if (clear(body.x, body.y)) return true;
+        // Touching a wall by a pixel or two, as cutting corners can leave it: let it off again
+        return !this.standsClear(layer, at(body.x), at(body.y)) && clear(x, y, LOOSE_HAIR);
+    }
+
+    standsClear(layer, x, y) {
+        return layer.lineCost(x, y, x, y) > 0;
+    }
+
+    // ------------------------------------------------------------ giving way
+    /** Can `other` be told to move for a unit of `body`'s side? */
+    obeys(body, other) {
+        return other.free && other.faction !== null && other.faction === body.faction;
+    }
+
+    /** `asker` is the unit that has to get through; `body` may only be passing its request on. */
+    askAside(body, other, ux, uy, asker = body) {
+        if (!this.obeys(body, other)) return;
+        if (other.moving) {
+            // On its way too: it backs off only when neither gets on, and the later order gives way
+            if (!body.held && body.yieldTime <= 0) return;
+            if (other === asker || goesFirst(other, asker) < 0) return;
+        }
+        if (other.yieldTime > 0 && other.yieldFor !== asker && goesFirst(other.yieldFor, asker) < 0) return;
+        other.yieldTime = other.moving ? BACK_OFF_TIME : YIELD_TIME;
+        other.yieldX = ux;
+        other.yieldY = uy;
+        other.yieldFor = asker;
+        other.yieldFrom = body;
+        // Leave towards the side it already stands on
+        const across = ux * (other.y - body.y) - uy * (other.x - body.x);
+        other.yieldSide = across >= 0 ? 1 : -1;
+    }
+
+    stepAside(body) {
+        const step = body.speed * this.deltaTime;
+        const { yieldX, yieldY, yieldSide } = body;
+        if (!body.moving) {
+            body.around = [];
+            this.near(body, step + 1, (other) => body.around.push(other));
+        }
+        for (const [cos, sin] of body.yieldFrom === body.yieldFor ? STEP_ASIDE : STEP_AWAY) {
+            const s = sin * yieldSide;
+            if (this.go(body, (yieldX * cos - yieldY * s) * step, (yieldY * cos + yieldX * s) * step)) {
+                body.strayed = true;
+                return;
+            }
+        }
+        this.halt(body);
+        // No room: pass the request on, outwards, until it reaches someone who has
+        for (const other of body.around) {
+            const x = other.x - body.x;
+            const y = other.y - body.y;
+            const room = body.r + other.r + step;
+            const distance = Math.sqrt(x * x + y * y);
+            if (distance < room && distance > EPS && x * yieldX + y * yieldY > -0.3 * distance) {
+                this.askAside(body, other, x / distance, y / distance, body.yieldFor);
+            }
+        }
+    }
+
+    /** Is nobody standing on the straight line from this unit to a point? */
+    lineIsFree(id, to) {
+        const body = this.bodies.get(id);
+        if (!body) return true;
+        const dx = to.x - body.x;
+        const dy = to.y - body.y;
+        const length = dx * dx + dy * dy || 1;
+        return this.list.every((other) => {
+            if (other === body || other.moving || other.air !== body.air) return true;
+            const t = Math.max(0, Math.min(1, ((other.x - body.x) * dx + (other.y - body.y) * dy) / length));
+            const room = body.r + other.r;
+            return squareTo(other.x, other.y, body.x + dx * t, body.y + dy * t) >= room * room;
+        });
+    }
+
+    // ------------------------------------------------------------ waiting and going round
+    /**
+     * The end of the route is taken by a unit that stands there. Where that is
+     * one we can't move, stop beside it. Where it was sent to the same point,
+     * as when units get the same order one by one, gather round that point.
+     */
+    arrivedBeside(body, blocker) {
+        const { movement } = body;
+        if (blocker.movement.isMoving || movement.pathIndex < movement.path.length - 1) return false;
+        if (sameGoal(body, blocker)) {
+            if (body.spot && this.isOpen(body, body.spot)) return false;
+            body.spot = this.findSpot(body);
+            if (!body.spot) return false;
+            this.onReroute(body.entity, [body.spot]);
+            body.slow = LONGEST_WAIT; // look for the way round to it at once
+        } else {
+            const room = body.r + blocker.r;
+            if (this.obeys(body, blocker) || squareTo(blocker.x, blocker.y, body.goalX, body.goalY) >= room * room) return false;
+            movement.stop();
+        }
+        this.halt(body);
+        return true;
+    }
+
+    /** The open place nearest to the unit's goal, rather on its own side of it, or null. */
+    findSpot(body) {
+        const pitch = 2 * body.r + SIDE_GAP;
+        let best = null;
+        let least = Infinity;
+        for (const [x, y] of RINGS) {
+            const spot = { x: body.goalX + x * pitch, y: body.goalY + y * pitch };
+            const cost = Math.sqrt(squareTo(spot.x, spot.y, body.goalX, body.goalY))
+                + Math.sqrt(squareTo(spot.x, spot.y, body.x, body.y)) * OWN_SIDE;
+            if (cost >= least || !this.isOpen(body, spot) || !this.groundIsClear(body, spot.x, spot.y)) continue;
+            best = spot;
+            least = cost;
+        }
+        return best;
+    }
+
+    /** Does nobody stand there, and is nobody else with the same goal on the way there? */
+    isOpen(body, spot) {
+        return this.list.every((other) => {
+            if (other === body || other.air !== body.air) return true;
+            const at = other.movement.isMoving ? sameGoal(body, other) && other.spot : other;
+            const room = body.r + other.r;
+            return !at || squareTo(at.x, at.y, spot.x, spot.y) >= room * room;
+        });
+    }
+
+    /** Time how long the unit has gone without getting nearer to its next path point. */
+    countProgress(body) {
+        const { movement } = body;
+        const point = movement.path[movement.pathIndex];
+        const left = Math.sqrt(squareTo(point.x, point.y, body.x, body.y));
+        const { path, index } = body;
+        body.path = movement.path;
+        body.index = movement.pathIndex;
+        if (path !== movement.path) body.mark = left; // a new route is not progress yet
+        if ((path === movement.path && index !== movement.pathIndex) || body.mark - left >= body.speed * STUCK_TIME * SLOW) {
+            body.mark = left;
+            body.calm += body.slow;
+            body.slow = 0;
+            body.held = false;
+            if (body.calm > CALM_TIME) body.tries = 0;
+        }
+        body.slow += this.deltaTime;
+        if (body.slow >= STUCK_TIME) body.held = true;
+
+        const toGoal = Math.sqrt(squareTo(body.x, body.y, body.goalX, body.goalY));
+        if (toGoal < body.closest - body.r / 2) {
+            body.closest = toGoal;
+            body.circling = 0;
+        }
+        body.circling += this.deltaTime;
+    }
+
+    /** Find ways round for the units that are held up, a few per step. */
+    helpStuck(movers) {
+        let left = DETOURS_PER_TICK;
+        for (const body of movers) {
+            if (left === 0) return;
+            if (!body.movement.isMoving) continue;
+            if (this.goesInCircles(body)) {
+                body.movement.stop(); // it still finishes this step: the others counted on that
+                continue;
+            }
+            if (body.air) continue;
+            if (this.detour && body.strayed && !this.seesWaypoint(body)) {
+                // Pushed round a corner
+                left--;
+                this.goRound(body, () => false, true);
+                continue;
+            }
+            if (body.slow < Math.min(LONGEST_WAIT, STUCK_TIME * 2 ** body.tries)) continue;
+            left--;
+            body.tries++;
+            body.slow = body.calm = 0;
+            body.held = true;
+            if (this.nearEnough(body)) {
+                body.movement.stop();
+                continue;
+            }
+            // First only round units that won't move, later round everybody who is not getting on
+            this.goRound(body, (other) => (body.tries > 1
+                ? !other.moving || (other.held && other.rank !== body.rank)
+                : !other.moving && (!this.obeys(body, other) || sameGoal(body, other))), false);
+        }
+    }
+
+    /** Its place is taken or walled in by others: settle for one close by, further off the longer it has tried. */
+    nearEnough(body) {
+        const tries = body.blocker && !body.blocker.moving ? Math.min(body.tries, MOST_TRIES) : 1;
+        return body.left < 2 * body.r * (tries + 1);
+    }
+
+    /** Close to its goal, and for a while no closer: it is going round a full parking place. */
+    goesInCircles(body) {
+        const patience = Math.max(CIRCLE_TIME, (12 * body.r) / body.speed);
+        if (body.circling < patience) return false;
+        const { blocker } = body;
+        if (body.circling > 4 * patience && blocker && !blocker.movement.isMoving && sameGoal(body, blocker)) return true;
+        const far = 26 * body.r; // it may have been pushed back out
+        return body.closest < 18 * body.r
+            && squareTo(body.x, body.y, body.goalX, body.goalY) < far * far
+            && this.groundIsClear(body, body.goalX, body.goalY);
+    }
+
+    seesWaypoint(body) {
+        const point = body.movement.path[body.movement.pathIndex];
+        return this.groundIsClear(body, point.x, point.y);
+    }
+
+    goRound(body, inTheWay, lost) {
+        if (!this.detour) return;
+        const { movement } = body;
+        const obstacles = this.list.filter((other) => other !== body && !other.air && inTheWay(other));
+        if (!lost && obstacles.length === 0) return;
+        const points = this.detour.find({
+            movement, x: body.x, y: body.y, r: body.r, obstacles, wide: body.tries > 2
+        });
+        if (points) {
+            this.stats.detours++;
+            body.strayed = false;
+            this.onReroute(body.entity, points);
+        } else if (lost) {
+            body.strayed = false;
+            this.onReroute(body.entity, null);
+        }
+    }
+}
+
+/** Order of going: the earlier order first, and within one order whoever is nearer to its goal. */
+function goesFirst(a, b) {
+    return a.rank - b.rank || a.left - b.left || a.id - b.id;
+}
+
+/** Were both sent to exactly the same point? */
+function sameGoal(a, b) {
+    return a.goalX === b.goalX && a.goalY === b.goalY;
+}
+
+/** Length of the rest of a unit's route in pixels. */
+function routeLeft({ path, pathIndex }, x, y) {
+    let left = 0;
+    for (let i = pathIndex; i < path.length; i++) {
+        left += Math.sqrt(squareTo(path[i].x, path[i].y, x, y));
+        ({ x, y } = path[i]);
+    }
+    return left;
+}
+
+/** Square of the distance between two points. */
+function squareTo(ax, ay, bx, by) {
+    return (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
+}
+
+/** Units reach their path points to within a pixel: a hair off a tile line is on it. */
+const HAIR = 0.021;
+const LOOSE_HAIR = 0.045;
+export function onTile(value, hair = HAIR) {
+    const whole = Math.round(value);
+    return Math.abs(value - whole) < hair ? whole : value;
+}

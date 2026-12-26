@@ -28,6 +28,7 @@ import {
     UnitComponent
 } from "../Component.js";
 import { System } from "../System.js";
+import { touchingDistance } from "../../pathfinding/Crowd.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS, RefineryDockQueue } from "./RefineryDockQueue.js";
 
@@ -440,7 +441,7 @@ export class MetalTruckSystem extends System {
             }
             const etr = extractor.getComponent(TransformComponent);
             const dist = Math.hypot(tr.x - etr.x, tr.y - etr.y);
-            if (dist <= truck.pickupRadius) {
+            if (dist <= Math.max(truck.pickupRadius, touchingDistance(entity, extractor))) {
                 move.stop();
                 truck.state = "loading";
             } else if (!move.isMoving || move.targetX !== etr.x || move.targetY !== etr.y) {
