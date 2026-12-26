@@ -1,6 +1,6 @@
 /**
  * Shared procedural geometry helpers for Faction C (Voltaic) Three.js HD PBR units.
- * Enforces cohesive weathered enamel ivory, cast-iron walker legs, burnished
+ * Enforces cohesive weathered enamel ivory, cast-iron track pods, burnished
  * copper Tesla coils, glazed porcelain insulators, and glowing ozone-blue cores.
  */
 
@@ -208,66 +208,6 @@ export function animateTrackBase(base, anim, frameIdx) {
     const angle = isMoving ? -phase * Math.PI * 0.5 : 0;
     for (const w of base.wheels) {
       w.rotation.x = angle;
-    }
-  }
-}
-
-/**
- * Add articulated cast-iron walker legs arranged around `root`.
- * Returns an array of `{ pivot, side, baseAngle, z }` for walk-cycle animation.
- */
-export function addWalkerLegs(THREE, parent, vm, legConfigs) {
-  const legs = [];
-  for (const cfg of legConfigs) {
-    const { x, y, z, hipOut = 0.55, upperLen = 0.75, lowerLen = 0.95, thickness = 0.22, footR = 0.28 } = cfg;
-    const pivot = new THREE.Group();
-    pivot.position.set(x, y, z);
-    parent.add(pivot);
-
-    const side = x >= 0 ? 1 : -1;
-    // Brass hip joint drum
-    const hipDrum = new THREE.Mesh(new THREE.CylinderGeometry(thickness * 0.95, thickness * 0.95, thickness * 1.4, 10), vm.copper);
-    hipDrum.rotation.z = Math.PI / 2;
-    pivot.add(hipDrum);
-
-    // Upper angled femur
-    const femur = new THREE.Mesh(new THREE.BoxGeometry(hipOut, thickness * 0.85, thickness * 0.95), vm.ivoryMid);
-    femur.position.set(side * hipOut * 0.5, 0.08, 0);
-    femur.rotation.z = side * 0.22;
-    pivot.add(femur);
-
-    // Knee cap + lower tibia strut down to ground
-    const knee = new THREE.Mesh(new THREE.SphereGeometry(thickness * 0.78, 8, 6), vm.iron);
-    knee.position.set(side * hipOut, 0.14, 0);
-    pivot.add(knee);
-
-    const tibia = new THREE.Mesh(new THREE.CylinderGeometry(thickness * 0.45, thickness * 0.62, lowerLen, 8), vm.iron);
-    tibia.position.set(side * (hipOut + 0.12), 0.14 - lowerLen * 0.5, 0);
-    tibia.rotation.z = side * 0.16;
-    pivot.add(tibia);
-
-    // Heavy splayed footpad sitting on y = 0
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(footR * 0.72, footR, 0.18, 8), vm.steel);
-    foot.position.set(side * (hipOut + 0.22), -y + 0.09, 0);
-    pivot.add(foot);
-
-    void upperLen;
-    legs.push({ pivot, side, baseX: x, baseY: y, baseZ: z });
-  }
-  return legs;
-}
-
-/** Animate walker legs during `move` frames. */
-export function animateWalkerLegs(legs, anim, frameIdx) {
-  for (let i = 0; i < legs.length; i++) {
-    const leg = legs[i];
-    if (anim === "move") {
-      const phase = ((i % 2 === 0 ? 0 : 1) + frameIdx) % 2 === 0 ? 1 : -1;
-      leg.pivot.rotation.y = phase * 0.18;
-      leg.pivot.position.y = leg.baseY + (phase > 0 ? 0.08 : -0.02);
-    } else {
-      leg.pivot.rotation.y = 0;
-      leg.pivot.position.y = leg.baseY;
     }
   }
 }
