@@ -1,0 +1,855 @@
+/**
+ * Batch headless Three.js WebGL HD PBR sprite-sheet & cameo renderer.
+ *
+ * Uses one local HTTP server and one Playwright Chromium session (SwiftShader)
+ * to render all requested units at 2x supersampling into sheet canvases (color,
+ * ground shadow, Z-occluded PBR team mask) + 3/4 heroic DS10 cameos, then runs
+ * `postprocess-hd.py` to downsample with LANCZOS + UnsharpMask + 1px #141418
+ * contour and writes `art/units/<id>/` + `art/cameos/cameo-<id>/`.
+ *
+ * Supports both legacy multi-layer models (`{ root, layers, markers, applyFrame }`)
+ * ported from `local/sprite-work-2026-12-22` and new models (`{ root, applyPose }`).
+ */
+import fs from "fs";
+import path from "path";
+import http from "http";
+import os from "os";
+import { spawnSync } from "child_process";
+import { fileURLToPath } from "url";
+import { chromium } from "playwright";
+import {
+    CAMEO_SPEC,
+    FACTION_PREFIXES,
+    UNIT_ROLES,
+    UNIT_SPECS,
+    getSheetLayout,
+    spriteJsonForCameo,
+    spriteJsonForUnit
+} from "../unitCatalog.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "../../..");
+const MODELS_DIR = path.join(__dirname, "models");
+
+function findChromiumExecutable() {
+    const candidates = [
+        process.env.CHROMIUM_EXECUTABLE_PATH,
+        "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+        "C:\\Users\\marku\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe",
+        "C:\\Users\\marku\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1254\\chrome-headless-shell-win64\\chrome-headless-shell.exe"
+    ].filter(Boolean);
+    for (const p of candidates) {
+        if (fs.existsSync(p)) return p;
+    }
+    return undefined;
+}
+
+function resolveTargets(args) {
+    if (args.length === 0 || args[0] === "all") {
+        const targets = [];
+        for (const prefix of Object.keys(FACTION_PREFIXES)) {
+            for (const role of UNIT_ROLES) {
+                const id = `${prefix}-${role}`;
+                if (fs.existsSync(path.join(MODELS_DIR, `${id}.mjs`))) {
+                    targets.push({ id, prefix, role, faction: FACTION_PREFIXES[prefix] });
+                }
+            }
+        }
+        return targets;
+    }
+    const targets = [];
+    for (const arg of args) {
+        if (arg in FACTION_PREFIXES) {
+            for (const role of UNIT_ROLES) {
+                const id = `${arg}-${role}`;
+                if (fs.existsSync(path.join(MODELS_DIR, `${id}.mjs`))) {
+                    targets.push({ id, prefix: arg, role, faction: FACTION_PREFIXES[arg] });
+                }
+            }
+        } else {
+            const dash = arg.indexOf("-");
+            const prefix = arg.slice(0, dash);
+            const role = arg.slice(dash + 1);
+            if (!(prefix in FACTION_PREFIXES) || !UNIT_SPECS[role]) {
+                throw new Error(`Unknown target unit or faction: ${arg}`);
+            }
+            targets.push({ id: arg, prefix, role, faction: FACTION_PREFIXES[prefix] });
+        }
+    }
+    return targets;
+}
+
+function buildHarnessHtml() {
+    return `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8" /><title>HD Unit Batch Harness</title></head>
+<body style="margin:0;background:transparent;overflow:hidden;">
+<canvas id="gl"></canvas>
+<script type="module">
+import * as THREE from "/three.module.js";
+import { createMaterials } from "/hd/materials.mjs";
+
+const materials = createMaterials(THREE);
+const glCanvas = document.getElementById("gl");
+
+const renderer = new THREE.WebGLRenderer({
+    canvas: glCanvas,
+    alpha: true,
+    antialias: true,
+    preserveDrawingBuffer: true
+});
+renderer.setPixelRatio(1);
+renderer.setClearColor(0x000000, 0);
+if (THREE.SRGBColorSpace) {
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+}
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+
+function createSceneAndLights() {
+    const scene = new THREE.Scene();
+
+    const hemiLight = new THREE.HemisphereLight(0xb8c7d9, 0x4a443c, 0.95);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff5e4, 2.25);
+    dirLight.position.set(-8, 12, -8);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 42;
+    dirLight.shadow.camera.left = -10;
+    dirLight.shadow.camera.right = 10;
+    dirLight.shadow.camera.top = 10;
+    dirLight.shadow.camera.bottom = -10;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight(0x9bb8d8, 0.48);
+    rimLight.position.set(8, 6, 8);
+    scene.add(rimLight);
+
+    const shadowGeo = new THREE.PlaneGeometry(36, 36);
+    shadowGeo.rotateX(-Math.PI / 2);
+    const shadowMat = new THREE.ShadowMaterial({ opacity: 0.42, color: 0x000000 });
+    const shadowPlane = new THREE.Mesh(shadowGeo, shadowMat);
+    shadowPlane.position.y = 0;
+    shadowPlane.receiveShadow = true;
+    shadowPlane.visible = false;
+    scene.add(shadowPlane);
+
+    return { scene, shadowPlane };
+}
+
+function makeCamera(fw, fh, ppm, anchorY, pitchDeg = 50) {
+    const viewW = fw / ppm;
+    const viewH = fh / ppm;
+    const shiftY = ((anchorY ?? 0.5) - 0.5) * viewH;
+    const camera = new THREE.OrthographicCamera(
+        -viewW / 2,
+        viewW / 2,
+        viewH / 2 + shiftY,
+        -viewH / 2 + shiftY,
+        0.1,
+        100
+    );
+    const pitchRad = (pitchDeg * Math.PI) / 180;
+    const camDist = 30;
+    camera.position.set(0, Math.sin(pitchRad) * camDist, Math.cos(pitchRad) * camDist);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+    return camera;
+}
+
+function buildFxGroup(THREE, isVoltaic) {
+    const fx = new THREE.Group();
+    fx.visible = false;
+    fx.userData.isFx = true;
+
+    const flashColor = isVoltaic ? 0x67e8f9 : 0xffdd55;
+    const coreColor = isVoltaic ? 0xe0f2fe : 0xffffff;
+    const flashMat = new THREE.MeshBasicMaterial({ color: flashColor });
+    const coreMat = new THREE.MeshBasicMaterial({ color: coreColor });
+    const smokeMat = new THREE.MeshStandardMaterial({ color: 0x26262a, roughness: 0.95, metalness: 0.0 });
+    const fireMat = new THREE.MeshBasicMaterial({ color: 0xff6b1a });
+
+    const muzzleGroup = new THREE.Group();
+    fx.add(muzzleGroup);
+
+    const blastGroup = new THREE.Group();
+    const coreBlast = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68, 0), coreMat);
+    coreBlast.position.set(0, 1.35, 0);
+    const outerBlast = new THREE.Mesh(new THREE.OctahedronGeometry(1.12, 0), fireMat);
+    outerBlast.position.set(0, 1.25, 0);
+    outerBlast.rotation.set(0.3, 0.5, 0.2);
+    const sideBlast = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), flashMat);
+    sideBlast.position.set(0.52, 1.55, -0.25);
+    const sideBlast2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), flashMat);
+    sideBlast2.position.set(-0.48, 1.40, 0.30);
+    blastGroup.add(outerBlast, coreBlast, sideBlast, sideBlast2);
+    blastGroup.visible = false;
+    fx.add(blastGroup);
+
+    const smokeGroup = new THREE.Group();
+    const s1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 0), smokeMat);
+    s1.position.set(-0.2, 1.25, 0.1);
+    const s2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.48, 0), smokeMat);
+    s2.position.set(0.35, 1.55, -0.2);
+    const s3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), fireMat);
+    s3.position.set(0.05, 0.85, 0.05);
+    smokeGroup.add(s1, s2, s3);
+    smokeGroup.visible = false;
+    fx.add(smokeGroup);
+
+    fx.traverse((c) => {
+        c.userData.isFx = true;
+        c.castShadow = false;
+        c.receiveShadow = false;
+    });
+
+    return { fx, muzzleGroup, blastGroup, smokeGroup, flashMat, coreMat };
+}
+
+function populateMuzzleFlashes(THREE, muzzleGroup, muzzles, scale, flashMat, coreMat) {
+    while (muzzleGroup.children.length > 0) muzzleGroup.remove(muzzleGroup.children[0]);
+    const list = muzzles && muzzles.length > 0 ? muzzles : [new THREE.Vector3(0, 1.1, -2.5)];
+    for (const m of list) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28 * scale, 1.15 * scale, 7), flashMat);
+        cone.rotation.x = -Math.PI / 2;
+        cone.position.set(m.x, m.y, m.z - 0.45 * scale);
+        cone.userData.isFx = true;
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.26 * scale, 8, 6), coreMat);
+        core.position.set(m.x, m.y, m.z - 0.08 * scale);
+        core.userData.isFx = true;
+        muzzleGroup.add(cone, core);
+    }
+}
+
+function autoTagLegacyTeamMeshes(unit, role) {
+    let existing = 0;
+    unit.root.traverse((obj) => {
+        if (obj.isMesh && obj.userData?.team) existing++;
+    });
+    if (existing > 0) return;
+
+    // For legacy vehicles without explicit team tags, select small/medium top accent
+    // or skirt trim plates while preserving the iconic main desert-gold / charcoal body.
+    const candidates = [];
+    const box = new THREE.Box3();
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    unit.root.updateMatrixWorld(true);
+    unit.root.traverse((obj) => {
+        if (!obj.isMesh || obj.userData?.isFx) return;
+        const mat = obj.material;
+        if (!mat || !mat.isMeshStandardMaterial) return;
+        // Skip emissive glows, glass, and dark wheels/treads
+        if (mat.emissive && mat.emissive.getHex() !== 0 && mat.emissiveIntensity > 0.15) return;
+        box.setFromObject(obj);
+        box.getSize(size);
+        box.getCenter(center);
+        // Flat top plates, stripes, hatches, or thin armor trim panels
+        const maxH = Math.max(size.x, size.y, size.z);
+        const minH = Math.min(size.x, size.y, size.z);
+        if (minH <= 0.35 && maxH >= 0.4 && maxH <= 4.8 && center.y > 0.45) {
+            candidates.push({ obj, y: center.y, flatRatio: maxH / Math.max(0.05, minH), area: size.x * size.z });
+        }
+    });
+    candidates.sort((a, b) => b.y - a.y || b.area - a.area);
+    const pickCount = Math.min(4, Math.max(2, Math.floor(candidates.length * 0.28)));
+    for (let i = 0; i < pickCount && i < candidates.length; i++) {
+        candidates[i].obj.userData.team = true;
+    }
+}
+
+window.renderHdUnit = async function(cfg) {
+    const mod = await import("/hd/models/" + cfg.id + ".mjs?v=" + Date.now());
+    const { scene, shadowPlane } = createSceneAndLights();
+
+    const paletteKey = cfg.faction === "factionA" ? "gdi" : cfg.faction === "factionB" ? "nod" : "voltaic";
+    const unit = mod.buildUnit(THREE, materials, {
+        id: cfg.id,
+        role: cfg.role,
+        faction: cfg.faction,
+        palette: materials.PALETTES[paletteKey]
+    });
+
+    const isLegacy = Boolean(unit.layers && typeof unit.applyFrame === "function");
+    const layers = unit.layers || {};
+
+    // Mark legacy fx layer meshes as FX so they never cast shadows or receive team tint
+    if (layers.fx) {
+        layers.fx.traverse((c) => {
+            c.userData = c.userData || {};
+            c.userData.isFx = true;
+            c.castShadow = false;
+            c.receiveShadow = false;
+        });
+    }
+
+    // Align turret pivot for legacy models whose turret layer is at local origin
+    const turretPivotLocal = unit.markers?.turretPivot;
+    if (isLegacy && layers.turret && turretPivotLocal) {
+        // Check if turret meshes sit near y=0 relative to turret group (separate-layer convention)
+        layers.turret.updateMatrixWorld(true);
+        const tb = new THREE.Box3().setFromObject(layers.turret);
+        if (!tb.isEmpty() && tb.min.y < 0.6) {
+            layers.turret.position.copy(turretPivotLocal);
+        }
+    }
+    if (isLegacy && layers.fx && turretPivotLocal && layers.fx.position.lengthSq() === 0) {
+        layers.fx.position.copy(turretPivotLocal);
+    }
+
+    // Tag fallback team panels if model has zero explicit userData.team meshes
+    if (isLegacy && !cfg.isInfantry) {
+        autoTagLegacyTeamMeshes(unit, cfg.role);
+    }
+
+    // Snapshot original materials & build per-mesh pass materials
+    const meshStates = [];
+    unit.root.traverse((obj) => {
+        if (obj.isMesh && !obj.userData?.isFx) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            const origMat = obj.material;
+            const isTeam = !!obj.userData?.team;
+            const teamMat = isTeam ? new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                bumpMap: origMat?.bumpMap || null,
+                bumpScale: origMat?.bumpScale || 0.03,
+                roughness: 0.55,
+                metalness: 0.14
+            }) : null;
+            const charMat = (origMat && origMat.isMeshStandardMaterial) ? origMat.clone() : null;
+            if (charMat) {
+                charMat.color = charMat.color.clone().multiplyScalar(0.32);
+                if (charMat.emissiveIntensity) charMat.emissiveIntensity = 0.0;
+            }
+            const midCharMat = (origMat && origMat.isMeshStandardMaterial) ? origMat.clone() : null;
+            if (midCharMat) {
+                midCharMat.color = midCharMat.color.clone().multiplyScalar(0.58);
+                if (midCharMat.emissiveIntensity) midCharMat.emissiveIntensity *= 0.25;
+            }
+            meshStates.push({ mesh: obj, origMat, teamMat, charMat, midCharMat, isTeam });
+        }
+    });
+
+    const shadowOnlyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    const occluderMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true });
+
+    const pivot = new THREE.Group();
+    pivot.add(unit.root);
+    const fxObj = buildFxGroup(THREE, cfg.faction === "factionC");
+    pivot.add(fxObj.fx);
+    scene.add(pivot);
+
+    const baseRootY = unit.root.position.y;
+    const baseTurretZ = unit.turret ? unit.turret.position.z : 0;
+
+    function applyLegacyPose(anim, frameIdx, totalFrames) {
+        // Default layer visibility
+        if (layers.hull) layers.hull.visible = true;
+        if (layers.turret) layers.turret.visible = true;
+        if (layers.sheet) layers.sheet.visible = true;
+        if (layers.deploy) layers.deploy.visible = false;
+        if (layers.cargo) layers.cargo.visible = true;
+        if (layers.fx) layers.fx.visible = false;
+
+        let charLevel = 0;
+
+        if (cfg.isInfantry && layers.sheet) {
+            let col = 0;
+            if (anim === "idle") {
+                col = 0;
+                unit.root.position.y = baseRootY + (frameIdx % 2 === 1 ? 0.04 : 0);
+            } else if (anim === "move") {
+                const map = [1, 2, 4, 5];
+                col = map[frameIdx % map.length];
+            } else if (anim === "fire") {
+                col = frameIdx === 0 ? 8 : 9;
+            } else if (anim === "prone") {
+                col = 0;
+                unit.root.rotation.x = -1.18;
+                unit.root.position.set(0, 0.42 + (frameIdx % 2) * 0.04, 1.35);
+            } else if (anim === "death") {
+                const dmap = [12, 14, 16];
+                col = dmap[Math.min(frameIdx, dmap.length - 1)];
+                charLevel = frameIdx === 0 ? 0 : frameIdx === 1 ? 1 : 2;
+                if (frameIdx === 0) {
+                    fxObj.fx.visible = true;
+                    fxObj.blastGroup.visible = true;
+                    fxObj.blastGroup.scale.set(0.45, 0.45, 0.45);
+                }
+            }
+            unit.applyFrame("sheet", col, 0);
+            return charLevel;
+        }
+
+        if (anim === "deploy" && layers.deploy) {
+            if (layers.hull) layers.hull.visible = false;
+            layers.deploy.visible = true;
+            const dmap = [0, 2, 5, 7];
+            const col = dmap[Math.min(frameIdx, dmap.length - 1)];
+            unit.applyFrame("deploy", col, 0);
+            return 0;
+        }
+
+        if (anim === "harvest" && layers.cargo) {
+            unit.applyFrame("hull", 2 + (frameIdx % 4), 0);
+            unit.applyFrame("cargo", Math.min(3, 1 + frameIdx), 0);
+            return 0;
+        }
+
+        // Standard legacy vehicle / aircraft
+        if (layers.cargo) {
+            unit.applyFrame("cargo", 2, 0);
+        }
+
+        if (anim === "idle") {
+            if (layers.hull) unit.applyFrame("hull", cfg.isAir ? frameIdx % 2 : 0, 0);
+            if (layers.turret) unit.applyFrame("turret", 0, 0);
+        } else if (anim === "move") {
+            if (layers.hull) unit.applyFrame("hull", cfg.isAir ? 1 + (frameIdx % 2) : frameIdx % 2, 0);
+            if (layers.turret) unit.applyFrame("turret", 0, 0);
+        } else if (anim === "fire") {
+            if (layers.hull) {
+                if (cfg.role === "artillery" && !layers.turret) {
+                    unit.applyFrame("hull", frameIdx === 0 ? 2 : 3, 0);
+                } else {
+                    unit.applyFrame("hull", 0, 0);
+                }
+            }
+            if (layers.turret) unit.applyFrame("turret", frameIdx === 0 ? 1 : 0, 0);
+            if (layers.fx) {
+                layers.fx.visible = true;
+                unit.applyFrame("fx", frameIdx === 0 ? 1 : 0, 0);
+            } else if (!layers.turret && cfg.role !== "artillery") {
+                populateMuzzleFlashes(THREE, fxObj.muzzleGroup, unit.markers?.muzzles, frameIdx === 0 ? 1.0 : 0.45, fxObj.flashMat, fxObj.coreMat);
+                fxObj.fx.visible = true;
+                fxObj.muzzleGroup.visible = true;
+            }
+        } else if (anim === "death") {
+            if (layers.hull) unit.applyFrame("hull", 0, 0);
+            if (layers.turret) unit.applyFrame("turret", 0, 0);
+            if (frameIdx === 0) {
+                unit.root.rotation.set(0.06, 0, -0.05);
+                fxObj.fx.visible = true;
+                fxObj.blastGroup.visible = true;
+                fxObj.blastGroup.scale.set(1.0, 1.0, 1.0);
+                charLevel = 1;
+            } else if (frameIdx === 1) {
+                unit.root.rotation.set(0.14, 0.06, -0.16);
+                unit.root.position.y = baseRootY - 0.08;
+                fxObj.fx.visible = true;
+                fxObj.smokeGroup.visible = true;
+                charLevel = 1;
+            } else {
+                unit.root.rotation.set(0.20, 0.09, -0.22);
+                unit.root.position.y = baseRootY - (cfg.isAir ? 0.78 : 0.16);
+                charLevel = 2;
+            }
+        }
+
+        return charLevel;
+    }
+
+    function applyAnimPose(anim, frameIdx, totalFrames) {
+        unit.root.position.set(0, baseRootY, 0);
+        unit.root.rotation.set(0, 0, 0);
+        if (unit.turret) unit.turret.position.z = baseTurretZ;
+        fxObj.fx.visible = false;
+        fxObj.muzzleGroup.visible = false;
+        fxObj.blastGroup.visible = false;
+        fxObj.smokeGroup.visible = false;
+
+        if (isLegacy) {
+            return applyLegacyPose(anim, frameIdx, totalFrames);
+        }
+
+        if (unit.treadMeshes && unit.treadMatA && unit.treadMatB) {
+            const mat = (anim === "move" && frameIdx % 2 === 1) ? unit.treadMatB : unit.treadMatA;
+            for (const tm of unit.treadMeshes) tm.material = mat;
+        }
+
+        let charLevel = 0;
+        if (typeof unit.applyPose === "function") {
+            unit.applyPose(anim, frameIdx, totalFrames, { THREE });
+        }
+
+        if (anim === "idle") {
+            if (cfg.isAir) unit.root.position.y = baseRootY + (frameIdx % 2 === 1 ? 0.14 : 0);
+            if (unit.rotors) {
+                for (const r of unit.rotors) r.rotation.y = frameIdx * 0.85;
+            }
+        } else if (anim === "move") {
+            if (cfg.isAir) {
+                unit.root.position.y = baseRootY + (frameIdx % 2 === 1 ? 0.12 : 0.04);
+                unit.root.rotation.x = -0.06;
+            } else if (!cfg.isInfantry) {
+                unit.root.position.y = baseRootY + (frameIdx % 2 === 1 ? 0.05 : 0.0);
+            }
+            if (unit.rotors) {
+                for (const r of unit.rotors) r.rotation.y = frameIdx * 1.1 + 0.35;
+            }
+        } else if (anim === "fire") {
+            if (unit.rotors) {
+                for (const r of unit.rotors) r.rotation.y = frameIdx * 0.9;
+            }
+            if (!cfg.isInfantry && unit.turret) {
+                unit.turret.position.z = baseTurretZ + (frameIdx === 0 ? 0.22 : 0.08);
+            }
+            const fScale = frameIdx === 0 ? 1.0 : 0.45;
+            populateMuzzleFlashes(THREE, fxObj.muzzleGroup, unit.muzzles, fScale, fxObj.flashMat, fxObj.coreMat);
+            fxObj.fx.visible = true;
+            fxObj.muzzleGroup.visible = true;
+        } else if (anim === "death") {
+            if (cfg.isInfantry) {
+                if (frameIdx === 0) {
+                    fxObj.fx.visible = true;
+                    fxObj.blastGroup.visible = true;
+                    fxObj.blastGroup.scale.set(0.45, 0.45, 0.45);
+                } else {
+                    charLevel = frameIdx === 1 ? 1 : 2;
+                }
+            } else {
+                if (frameIdx === 0) {
+                    unit.root.rotation.set(0.06, 0, -0.05);
+                    fxObj.fx.visible = true;
+                    fxObj.blastGroup.visible = true;
+                    fxObj.blastGroup.scale.set(1.0, 1.0, 1.0);
+                    charLevel = 1;
+                } else if (frameIdx === 1) {
+                    unit.root.rotation.set(0.14, 0.06, -0.16);
+                    unit.root.position.y = baseRootY - 0.08;
+                    fxObj.fx.visible = true;
+                    fxObj.smokeGroup.visible = true;
+                    charLevel = 1;
+                } else {
+                    unit.root.rotation.set(0.20, 0.09, -0.22);
+                    unit.root.position.y = baseRootY - (cfg.isAir ? 0.78 : 0.16);
+                    charLevel = 2;
+                }
+            }
+        }
+        return charLevel;
+    }
+
+    function setPassMode(mode, charLevel) {
+        if (mode === "color") {
+            shadowPlane.visible = false;
+            for (const st of meshStates) {
+                if (charLevel === 0) {
+                    // Keep dynamic tread material swaps intact when unit isn't charred
+                    if (isLegacy || (unit.treadMeshes && unit.treadMeshes.includes(st.mesh))) {
+                        if (st.mesh.material === shadowOnlyMat || st.mesh.material === occluderMat || st.mesh.material === st.teamMat || st.mesh.material === st.charMat || st.mesh.material === st.midCharMat) {
+                            st.mesh.material = st.origMat;
+                        }
+                        continue;
+                    }
+                    st.mesh.material = st.origMat;
+                } else if (charLevel === 1) {
+                    st.mesh.material = st.midCharMat || st.origMat;
+                } else {
+                    st.mesh.material = st.charMat || st.origMat;
+                }
+            }
+        } else if (mode === "shadow") {
+            fxObj.fx.visible = false;
+            if (layers.fx) layers.fx.visible = false;
+            shadowPlane.visible = true;
+            for (const st of meshStates) st.mesh.material = shadowOnlyMat;
+        } else if (mode === "team") {
+            fxObj.fx.visible = false;
+            if (layers.fx) layers.fx.visible = false;
+            shadowPlane.visible = false;
+            for (const st of meshStates) {
+                st.mesh.material = st.isTeam ? st.teamMat : occluderMat;
+            }
+        }
+    }
+
+    const fw = cfg.frameWidth;
+    const fh = cfg.frameHeight;
+    const ssW = fw * 2;
+    const ssH = fh * 2;
+    const cols = cfg.columns.length;
+    const rows = cfg.facings;
+
+    glCanvas.width = ssW;
+    glCanvas.height = ssH;
+    renderer.setSize(ssW, ssH, false);
+    const camera = makeCamera(fw, fh, cfg.pixelsPerMeter, cfg.anchorY, 50);
+
+    const makeSheetCanvas = () => {
+        const c = document.createElement("canvas");
+        c.width = cols * ssW;
+        c.height = rows * ssH;
+        return c;
+    };
+    const colorSheet = makeSheetCanvas();
+    const shadowSheet = makeSheetCanvas();
+    const teamSheet = makeSheetCanvas();
+    const cCtx = colorSheet.getContext("2d");
+    const sCtx = shadowSheet.getContext("2d");
+    const tCtx = teamSheet.getContext("2d");
+
+    for (let r = 0; r < rows; r++) {
+        // Clockwise from North (-Z): facing 0=N, 4=E (+X), 8=S (+Z), 12=W (-X)
+        const angleY = -(r / rows) * Math.PI * 2;
+        pivot.rotation.set(0, angleY, 0);
+
+        for (let c = 0; c < cols; c++) {
+            const slot = cfg.columns[c];
+            const charLevel = applyAnimPose(slot.animation, slot.frame, slot.totalFrames);
+            const savedLayerFx = layers.fx ? layers.fx.visible : false;
+
+            setPassMode("color", charLevel);
+            renderer.clear();
+            renderer.render(scene, camera);
+            cCtx.drawImage(glCanvas, c * ssW, r * ssH);
+
+            setPassMode("shadow", charLevel);
+            renderer.clear();
+            renderer.render(scene, camera);
+            sCtx.drawImage(glCanvas, c * ssW, r * ssH);
+
+            if (!(slot.animation === "death" && slot.frame === slot.totalFrames - 1)) {
+                setPassMode("team", charLevel);
+                renderer.clear();
+                renderer.render(scene, camera);
+                tCtx.drawImage(glCanvas, c * ssW, r * ssH);
+            }
+
+            if (layers.fx) layers.fx.visible = savedLayerFx;
+        }
+    }
+
+    // DS10 Cameo render (2x = 288x216 -> 144x108), heroic 3/4 facing ESE
+    const cw = cfg.cameoWidth * 2;
+    const ch = cfg.cameoHeight * 2;
+    glCanvas.width = cw;
+    glCanvas.height = ch;
+    renderer.setSize(cw, ch, false);
+    const cameoPpm = cfg.isInfantry
+        ? 25.0
+        : cfg.pixelsPerMeter * (cfg.cameoZoom || 1.6) * (cw / (fw * 2)) * 0.62;
+    const cameoAnchorY = cfg.isInfantry ? 0.85 : 0.62;
+    const cameoPitch = cfg.isInfantry ? 20 : 34;
+    const cameoCam = makeCamera(cfg.cameoWidth, cfg.cameoHeight, cameoPpm, cameoAnchorY, cameoPitch);
+    pivot.rotation.set(0, -(cfg.isInfantry ? 7.2 / 16 : 5.2 / 16) * Math.PI * 2, 0);
+    applyAnimPose("idle", 0, 1);
+
+    setPassMode("color", 0);
+    renderer.clear();
+    renderer.render(scene, cameoCam);
+    const cameoColor = glCanvas.toDataURL("image/png");
+
+    setPassMode("shadow", 0);
+    renderer.clear();
+    renderer.render(scene, cameoCam);
+    const cameoShadow = glCanvas.toDataURL("image/png");
+
+    setPassMode("team", 0);
+    renderer.clear();
+    renderer.render(scene, cameoCam);
+    const cameoTeam = glCanvas.toDataURL("image/png");
+
+    renderer.renderLists.dispose();
+
+    return {
+        colorSheet: colorSheet.toDataURL("image/png"),
+        shadowSheet: shadowSheet.toDataURL("image/png"),
+        teamSheet: teamSheet.toDataURL("image/png"),
+        cameoColor,
+        cameoShadow,
+        cameoTeam
+    };
+};
+</script>
+</body>
+</html>`;
+}
+
+function startServer() {
+    const harnessHtml = buildHarnessHtml();
+    return new Promise((resolve, reject) => {
+        const server = http.createServer((req, res) => {
+            const reqPath = (req.url || "/").split("?")[0];
+            if (reqPath === "/harness.html") {
+                res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+                res.end(harnessHtml);
+                return;
+            }
+            if (reqPath === "/three.module.js" || reqPath === "/three.core.js") {
+                const filePath = path.join(ROOT, "node_modules", "three", "build", reqPath.slice(1));
+                res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
+                fs.createReadStream(filePath).pipe(res);
+                return;
+            }
+            if (reqPath.startsWith("/lib/")) {
+                const filePath = path.join(__dirname, reqPath.slice(5));
+                if (fs.existsSync(filePath)) {
+                    res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
+                    fs.createReadStream(filePath).pipe(res);
+                    return;
+                }
+            }
+            if (reqPath.startsWith("/hd/")) {
+                const filePath = path.join(__dirname, reqPath.slice(4));
+                if (fs.existsSync(filePath)) {
+                    res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
+                    fs.createReadStream(filePath).pipe(res);
+                    return;
+                }
+            }
+            if (reqPath === "/favicon.ico") {
+                res.writeHead(204);
+                res.end();
+                return;
+            }
+            console.error("404 in HD harness:", reqPath);
+            res.writeHead(404);
+            res.end("Not found");
+        });
+        server.on("error", reject);
+        server.listen(0, "127.0.0.1", () => {
+            const addr = server.address();
+            resolve({ server, url: `http://127.0.0.1:${addr.port}/harness.html` });
+        });
+    });
+}
+
+function saveDataUrl(dataUrl, destPath) {
+    const base64 = dataUrl.replace(/^data:image\/png;base64,/, "");
+    fs.writeFileSync(destPath, Buffer.from(base64, "base64"));
+}
+
+async function main() {
+    const args = process.argv.slice(2);
+    const targets = resolveTargets(args);
+    if (targets.length === 0) {
+        console.error("No matching model files found under scripts/art/hd/models/ for args:", args);
+        process.exit(1);
+    }
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cmdind-hd-"));
+    const { server, url } = await startServer();
+    const browser = await chromium.launch({
+        headless: true,
+        executablePath: findChromiumExecutable(),
+        args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+    });
+
+    const manifest = [];
+    try {
+        const page = await browser.newPage({ viewport: { width: 512, height: 512 } });
+        page.on("pageerror", (err) => console.error("[PAGEERROR]", err.message));
+        page.on("console", (msg) => {
+            if (msg.type() === "error") console.error("[CONSOLE]", msg.text());
+        });
+        await page.goto(url, { waitUntil: "domcontentloaded" });
+
+        for (const t of targets) {
+            const t0 = Date.now();
+            const spec = UNIT_SPECS[t.role];
+            const spriteJson = spriteJsonForUnit(t.role, { faction: t.faction });
+            const layout = getSheetLayout(spriteJson);
+            const [cw, ch] = CAMEO_SPEC.size;
+
+            const result = await page.evaluate((cfg) => window.renderHdUnit(cfg), {
+                id: t.id,
+                role: t.role,
+                faction: t.faction,
+                frameWidth: spriteJson.size[0],
+                frameHeight: spriteJson.size[1],
+                anchorY: spriteJson.anchor[1],
+                pixelsPerMeter: spec.pixelsPerMeter,
+                cameoZoom: spec.cameoZoom,
+                cameoWidth: cw,
+                cameoHeight: ch,
+                facings: layout.rows,
+                columns: layout.columns,
+                isAir: spec.isAir,
+                isInfantry: spec.sizeClass === "infantry"
+            });
+
+            const unitTmp = path.join(tmpDir, t.id);
+            fs.mkdirSync(unitTmp, { recursive: true });
+            const colorSheet = path.join(unitTmp, "color.png");
+            const shadowSheet = path.join(unitTmp, "shadow.png");
+            const teamSheet = path.join(unitTmp, "team.png");
+            const cameoColor = path.join(unitTmp, "cameo_color.png");
+            const cameoShadow = path.join(unitTmp, "cameo_shadow.png");
+            const cameoTeam = path.join(unitTmp, "cameo_team.png");
+
+            saveDataUrl(result.colorSheet, colorSheet);
+            saveDataUrl(result.shadowSheet, shadowSheet);
+            saveDataUrl(result.teamSheet, teamSheet);
+            saveDataUrl(result.cameoColor, cameoColor);
+            saveDataUrl(result.cameoShadow, cameoShadow);
+            saveDataUrl(result.cameoTeam, cameoTeam);
+
+            const outUnitDir = path.join(ROOT, "art/units", t.id);
+            const outCameoDir = path.join(ROOT, "art/cameos", `cameo-${t.id}`);
+            fs.mkdirSync(outUnitDir, { recursive: true });
+            fs.mkdirSync(outCameoDir, { recursive: true });
+
+            fs.writeFileSync(path.join(outUnitDir, "sprite.json"), JSON.stringify(spriteJson, null, 2) + "\n");
+            fs.writeFileSync(
+                path.join(outUnitDir, "draw.js"),
+                `import { createSheetDrawer } from "../../../scripts/art/sliceSheet.js";\n` +
+                `import { spriteJsonForUnit } from "../../../scripts/art/unitCatalog.js";\n\n` +
+                `export const drawFrame = createSheetDrawer("${t.id}", spriteJsonForUnit("${t.role}", { faction: "${t.faction}" }));\n`
+            );
+
+            const legacyCameoDraw = path.join(outCameoDir, "draw.js");
+            if (fs.existsSync(legacyCameoDraw)) fs.unlinkSync(legacyCameoDraw);
+            fs.writeFileSync(path.join(outCameoDir, "sprite.json"), JSON.stringify(spriteJsonForCameo(), null, 2) + "\n");
+
+            manifest.push({
+                id: t.id,
+                faction: t.faction,
+                frameWidth: spriteJson.size[0],
+                frameHeight: spriteJson.size[1],
+                cols: layout.cols,
+                rows: layout.rows,
+                cameoWidth: cw,
+                cameoHeight: ch,
+                colorSheet,
+                shadowSheet,
+                teamSheet,
+                cameoColor,
+                cameoShadow,
+                cameoTeam,
+                outUnitDir,
+                outCameoDir
+            });
+
+            console.log(`Rendered ${t.id} (${layout.cols}x${layout.rows}) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+        }
+    } finally {
+        await browser.close();
+        server.close();
+    }
+
+    const manifestPath = path.join(tmpDir, "manifest.json");
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+
+    const py = spawnSync("python", [path.join(__dirname, "postprocess-hd.py"), "--manifest", manifestPath], {
+        stdio: "inherit"
+    });
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    if (py.status !== 0) {
+        process.exit(py.status || 1);
+    }
+}
+
+main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+});

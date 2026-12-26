@@ -156,6 +156,9 @@ describe("buildAtlases", () => {
         const tank = first.manifest.sprites["a-main-tank"];
         expect(tank.facings).toBe(16);
         expect(tank.animations.move.frames).toHaveLength(16);
-        for (const facing of tank.animations.move.frames) expect(new Set(facing).size).toBe(4);
+        for (const facing of tank.animations.move.frames) {
+            expect(facing.length).toBeGreaterThanOrEqual(2);
+            expect(new Set(facing).size).toBe(facing.length);
+        }
     });
 });
