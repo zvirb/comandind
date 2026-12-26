@@ -16,7 +16,6 @@ import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { FACTION_IDS, RESOURCE_IDS, movementClassOf, spriteIdFor } from "../data/gameData.js";
 import {
     ResourceNodeComponent,
-    MineComponent,
     FarmComponent,
     WildGameComponent
 } from "./ResourceComponents.js";
@@ -124,9 +123,7 @@ export class EntityFactory {
         entity.addComponent(new SelectableComponent(5)); // Buildings have lower selection priority
         entity.addComponent(new CommandComponent());
 
-        if (buildingId === "mine") {
-            entity.addComponent(new MineComponent(buildingInfo.miningRadius || 3));
-        } else if (buildingId === "farm") {
+        if (buildingId === "farm") {
             const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : 24;
             entity.addComponent(new FarmComponent(
                 Math.round(x / tile),

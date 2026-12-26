@@ -17,7 +17,6 @@ export { COMMODITY_IDS, MINEABLE_RESOURCE_IDS, ENERGY_IDS, RESOURCE_IDS };
 export const DEFAULT_TRADE_RATIO = 4;
 export const REFINERY_TRADE_RATIO = 3;
 export const DEPOT_TRADE_RATIO = 2;
-export const DEFAULT_MINE_RADIUS_TILES = 3;
 export const MAX_POLLUTION = 100;
 export const CLEAN_GRID_BONUS_THRESHOLD = 0.75;
 
@@ -353,57 +352,9 @@ export function calculateGridStatus({
 }
 
 // ---------------------------------------------------------------- On-Site Mining
-/** Return true iff extracting `resourceType` requires a built Mine nearby. */
+/** Return true iff extracting `resourceType` requires an unpacked mobile mine or oil rig. */
 export function requiresMineForResource(resourceType) {
     return MINEABLE_RESOURCE_IDS.includes(resourceType);
-}
-
-/** Euclidean proximity check between a deposit and a mine position (in pixels). */
-export function isDepositWithinMineRange(depositPos, minePos, maxDistancePx) {
-    if (!depositPos || !minePos) return false;
-    return Math.hypot(depositPos.x - minePos.x, depositPos.y - minePos.y) <= maxDistancePx;
-}
-
-/**
- * Return true iff a Mine can be placed at `candidatePos` — there must be at
- * least one non-depleted mineable deposit within `maxRadiusTiles * tileSize`.
- */
-export function canPlaceMineAt(
-    candidatePos,
-    deposits = [],
-    { tileSize = 24, maxRadiusTiles = DEFAULT_MINE_RADIUS_TILES } = {}
-) {
-    const maxDistancePx = maxRadiusTiles * tileSize;
-    for (const deposit of deposits) {
-        if (!deposit || deposit.depleted) continue;
-        if (!requiresMineForResource(deposit.resourceType)) continue;
-        if (isDepositWithinMineRange(deposit, candidatePos, maxDistancePx)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/**
- * Return true iff `deposit` has an operational Mine within range (optionally
- * filtered to a specific `faction`).
- */
-export function hasOperationalMineNear(
-    deposit,
-    mines = [],
-    { faction = null, tileSize = 24, maxRadiusTiles = DEFAULT_MINE_RADIUS_TILES } = {}
-) {
-    if (!deposit) return false;
-    const maxDistancePx = maxRadiusTiles * tileSize;
-    for (const mine of mines) {
-        if (!mine || mine.operational === false) continue;
-        if (faction && mine.faction && mine.faction !== faction) continue;
-        const radiusPx = mine.miningRadiusTiles ? mine.miningRadiusTiles * tileSize : maxDistancePx;
-        if (isDepositWithinMineRange(deposit, mine, radiusPx)) {
-            return true;
-        }
-    }
-    return false;
 }
 
 // ---------------------------------------------------------------- Farming & Hunting

@@ -13,7 +13,8 @@ import {
     UnitComponent,
     MovementComponent,
     SelectableComponent,
-    CommandComponent
+    CommandComponent,
+    MobileMineComponent
 } from "../ecs/index.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { CommandSystem } from "../core/CommandSystem.js";
@@ -236,6 +237,9 @@ export class GameScene {
                     entity.addComponent(move);
                     entity.addComponent(new SelectableComponent(10));
                     entity.addComponent(new CommandComponent());
+                    if (spec.unitId === "mobile-mine") {
+                        entity.addComponent(new MobileMineComponent());
+                    }
                     this.world.refreshEntity(entity);
                 }
                 if (entity) spawned.push(entity);

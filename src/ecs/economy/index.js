@@ -38,3 +38,18 @@ export {
     computeDockGeometry,
     RefineryDockQueue
 } from "./RefineryDockQueue.js";
+export {
+    MOBILE_MINE_UNIT_ID,
+    SOLID_SEAM_RESOURCES,
+    DEFAULT_MOBILE_MINE_CAPACITY,
+    DEFAULT_MOBILE_MINE_DIG_RATE,
+    DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS,
+    MOBILE_MINE_REASONS,
+    MobileMineComponent,
+    isMobileMineEntity,
+    isSeamTileOccupied,
+    canUnpackMobileMine,
+    unpackMobileMine,
+    packUpMobileMine,
+    MobileMineSystem
+} from "./MobileMineSystem.js";

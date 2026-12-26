@@ -24,6 +24,7 @@ import {
     UnitComponent,
     VelocityComponent
 } from "../ecs/Component.js";
+import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { TileMap } from "../map/TileMap.js";
 
@@ -39,7 +40,8 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     CombatComponent,
     AIComponent,
     SelectableComponent,
-    CommandComponent
+    CommandComponent,
+    MobileMineComponent
 });
 
 // Visual/runtime-only fields that must never enter save JSON.

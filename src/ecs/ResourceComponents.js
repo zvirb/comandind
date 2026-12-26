@@ -6,12 +6,10 @@ import {
     spendResources as spendPoolResources,
     tradeResources as tradePoolResources,
     requiresMineForResource,
-    isDepositWithinMineRange,
     createFarmState,
     upgradeFarmState,
     calculateFarmFoodYield,
     huntWildGame,
-    DEFAULT_MINE_RADIUS_TILES,
     DEFAULT_TRADE_RATIO
 } from "../game/resources.js";
 
@@ -548,35 +546,39 @@ export class EconomyComponent extends Component {
 }
 
 /**
- * Mine Component - On-site extractor required near mineral/fuel deposits.
+ * Mine Component - Tracks the solid strip-mine seam pocket an unpacked mine
+ * occupies (EC13 / Q63). Replaces the legacy 3-tile radius linking rule.
  */
 export class MineComponent extends Component {
-    constructor(miningRadiusTiles = DEFAULT_MINE_RADIUS_TILES) {
+    constructor(options = {}) {
         super();
-        this.miningRadiusTiles = miningRadiusTiles;
-        this.operational = true;
-        this.linkedNodeIds = [];
+        this.operational = options.operational !== false;
+        this.powerRequired = 0;
+        this.stripMineId = options.stripMineId ?? null;
+        this.pocketId = options.pocketId ?? null;
+        this.seamTileX = options.seamTileX ?? null;
+        this.seamTileY = options.seamTileY ?? null;
     }
 
-    /**
-     * Link all mineable resource nodes within range and mark them as established
-     * when this mine is operational.
-     *
-     * @param {{x:number, y:number}} minePos
-     * @param {Array<{id?: *, x:number, y:number, node: ResourceNodeComponent}>} nodesWithPos
-     * @param {number} tileSize
-     */
-    linkNearbyNodes(minePos, nodesWithPos = [], tileSize = 24) {
-        const maxDist = this.miningRadiusTiles * tileSize;
-        this.linkedNodeIds = [];
-        for (const entry of nodesWithPos) {
-            if (!entry || !entry.node || !entry.node.requiresMine) continue;
-            if (isDepositWithinMineRange(entry, minePos, maxDist)) {
-                entry.node.setMineEstablished(this.operational);
-                if (entry.id !== undefined) this.linkedNodeIds.push(entry.id);
-            }
-        }
-        return this.linkedNodeIds;
+    /** Bind this mine to a specific solid strip-mine seam pocket tile. */
+    bindToSeam({ stripMineId = null, pocketId = null, tx = null, ty = null } = {}) {
+        this.stripMineId = stripMineId;
+        this.pocketId = pocketId;
+        this.seamTileX = tx;
+        this.seamTileY = ty;
+    }
+
+    /** Release the currently occupied seam pocket tile. */
+    unbindFromSeam() {
+        this.stripMineId = null;
+        this.pocketId = null;
+        this.seamTileX = null;
+        this.seamTileY = null;
+    }
+
+    /** True iff this mine is currently bound to a seam tile. */
+    isBoundToSeam() {
+        return this.seamTileX !== null && this.seamTileY !== null;
     }
 }
 

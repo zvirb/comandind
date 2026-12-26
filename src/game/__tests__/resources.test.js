@@ -19,8 +19,6 @@ import {
     getSmogTier,
     calculateGridStatus,
     requiresMineForResource,
-    canPlaceMineAt,
-    hasOperationalMineNear,
     createFarmState,
     upgradeFarmState,
     calculateFarmFoodYield,
@@ -29,7 +27,6 @@ import {
     formatCost
 } from "../resources.js";
 import {
-    ResourceNodeComponent,
     MineComponent,
     FarmComponent,
     WildGameComponent
@@ -160,35 +157,15 @@ describe("on-site mines near resource deposits", () => {
         expect(requiresMineForResource("plastics")).toBe(false);
     });
 
-    test("canPlaceMineAt and hasOperationalMineNear enforce proximity", () => {
-        const deposits = [{ x: 100, y: 100, resourceType: "steel", depleted: false }];
-        expect(canPlaceMineAt({ x: 140, y: 100 }, deposits, { tileSize: 24, maxRadiusTiles: 3 })).toBe(true);
-        expect(canPlaceMineAt({ x: 250, y: 100 }, deposits, { tileSize: 24, maxRadiusTiles: 3 })).toBe(false);
-
-        const mines = [{ x: 130, y: 100, operational: true, faction: "factionA", miningRadiusTiles: 3 }];
-        expect(hasOperationalMineNear(deposits[0], mines, { faction: "factionA", tileSize: 24 })).toBe(true);
-        expect(hasOperationalMineNear(deposits[0], mines, { faction: "factionB", tileSize: 24 })).toBe(false);
-
-        mines[0].operational = false;
-        expect(hasOperationalMineNear(deposits[0], mines, { faction: "factionA", tileSize: 24 })).toBe(false);
-    });
-
-    test("ResourceNodeComponent blocks mining until MineComponent establishes it", () => {
-        const node = new ResourceNodeComponent("copper", 100, 10);
-        expect(node.requiresMine).toBe(true);
-        expect(node.canHarvest()).toBe(false);
-        expect(node.harvest(10)).toBe(0);
-
-        const mine = new MineComponent(3);
-        mine.linkNearbyNodes({ x: 50, y: 50 }, [{ id: "n1", x: 70, y: 50, node }], 24);
-        expect(node.canHarvest()).toBe(true);
-        expect(node.harvest(10)).toBe(10);
-        expect(node.currentAmount).toBe(90);
-
-        mine.operational = false;
-        mine.linkNearbyNodes({ x: 50, y: 50 }, [{ id: "n1", x: 70, y: 50, node }], 24);
-        expect(node.canHarvest()).toBe(false);
-        expect(node.harvest(10)).toBe(0);
+    test("MineComponent binds directly to a seam pocket instead of a 3-tile radius (EC13)", () => {
+        const mine = new MineComponent();
+        expect(mine.powerRequired).toBe(0);
+        expect(mine.isBoundToSeam()).toBe(false);
+        mine.bindToSeam({ stripMineId: "steel-p0", pocketId: "pocket-0", tx: 14, ty: 18 });
+        expect(mine.isBoundToSeam()).toBe(true);
+        expect(mine.stripMineId).toBe("steel-p0");
+        mine.unbindFromSeam();
+        expect(mine.isBoundToSeam()).toBe(false);
     });
 });
 
