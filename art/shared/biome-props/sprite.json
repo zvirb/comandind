@@ -1,0 +1,16 @@
+{
+  "size": [64, 64],
+  "anchor": [0.5, 0.78],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "trees-temperate": { "frames": 4, "fps": 1, "loop": false },
+    "trees-desert": { "frames": 4, "fps": 1, "loop": false },
+    "trees-winter": { "frames": 4, "fps": 1, "loop": false },
+    "rocks-temperate": { "frames": 4, "fps": 1, "loop": false },
+    "rocks-desert": { "frames": 4, "fps": 1, "loop": false },
+    "rocks-winter": { "frames": 4, "fps": 1, "loop": false },
+    "ruins": { "frames": 4, "fps": 1, "loop": false },
+    "civ-structures": { "frames": 4, "fps": 1, "loop": false }
+  }
+}
