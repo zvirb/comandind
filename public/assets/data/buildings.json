@@ -455,40 +455,6 @@
       "factionC"
     ]
   },
-  "mine": {
-    "name": "Mine",
-    "width": 2,
-    "height": 2,
-    "tier": 1,
-    "prerequisites": [
-      "power"
-    ],
-    "cost": 500,
-    "costs": {
-      "food": 1,
-      "concrete": 3,
-      "steel": 3,
-      "diesel": 0,
-      "copper": 0,
-      "crystal": 0,
-      "dirty-energy": 2,
-      "clean-energy": 0
-    },
-    "health": 550,
-    "armour": "wood",
-    "power": 0,
-    "powerRequired": 15,
-    "requiresResourceProximity": true,
-    "miningRadius": 3,
-    "terrain": [
-      "clear"
-    ],
-    "factions": [
-      "factionA",
-      "factionB",
-      "factionC"
-    ]
-  },
   "farm": {
     "name": "Farmstead",
     "width": 3,

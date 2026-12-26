@@ -54,7 +54,20 @@ export {
     DEFAULT_REFINERY_RESOURCES,
     computeUnloadPhase,
     computeDockGeometry,
-    RefineryDockQueue
+    RefineryDockQueue,
+    MOBILE_MINE_UNIT_ID,
+    SOLID_SEAM_RESOURCES,
+    DEFAULT_MOBILE_MINE_CAPACITY,
+    DEFAULT_MOBILE_MINE_DIG_RATE,
+    DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS,
+    MOBILE_MINE_REASONS,
+    MobileMineComponent,
+    isMobileMineEntity,
+    isSeamTileOccupied,
+    canUnpackMobileMine,
+    unpackMobileMine,
+    packUpMobileMine,
+    MobileMineSystem
 } from "./economy/index.js";
 export {
     AIR_STATES,
