@@ -696,6 +696,30 @@ Why the recommendation: At 30 concrete / 25 steel, Power -> Refinery -> Factory 
 
 _Queue position 66 · size - · area decision_
 
+## Q64 | May units with strong emotions disobey your orders?
+
+A. Only when they panic  (recommended)
+B. Yes, any strong emotion
+C. Never
+
+Why the recommendation: A terrified unit runs for cover for a few seconds, then obeys again. Angry, proud and loyal units always obey.
+
+**Markus's answer:** Only when they panic
+
+_Queue position 67 · size - · area decision_
+
+## Q65 | How should you see what a unit feels?
+
+A. Mood badge above the unit  (recommended)
+B. Coloured ring on the ground
+C. Body language only
+
+Why the recommendation: The badge is the only one where all four feelings are easy to tell apart at normal game size. Picture: docs/gameplay/how-feelings-show.png
+
+**Markus's answer:** Coloured ring on the ground
+
+_Queue position 68 · size - · area decision_
+
 ## Q66 | Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into?
 
 A. Yes, take them out  (recommended)
@@ -704,7 +728,7 @@ C. Keep them, and let Geneva tame them
 
 Why the recommendation: In the original game they are people changed by Tiberium, so they are mutants too.
 
-_Queue position 67 · size - · area decision_
+_Queue position 69 · size - · area decision_
 
 ## Q67 | Who replaces the mutant sniper as Geneva's hero?
 
@@ -714,7 +738,7 @@ C. No hero for Geneva
 
 Why the recommendation: It keeps the same job on the battlefield without a mutant, so the balance plan stays as it is.
 
-_Queue position 68 · size - · area decision_
+_Queue position 70 · size - · area decision_
 
 ## Q42 | Can I force-push the repo to purge EA files from history?
 
@@ -724,7 +748,7 @@ C. Make a fresh repo instead
 
 **Markus's answer:** No, leave history as is
 
-_Queue position 71 · size - · area decision_
+_Queue position 73 · size - · area decision_
 
 # Foundation
 
@@ -743,7 +767,7 @@ _Queue position 71 · size - · area decision_
 
 **Gate:** Build passes; New Game shows an empty scene with no console errors; screenshot in PR.
 
-_Queue position 69 · size S · area index.html, src/index.js_
+_Queue position 71 · size S · area index.html, src/index.js_
 
 ## F02 | Remove EA files and C&C names from the tree (placeholder ids)
 
@@ -760,7 +784,7 @@ _Queue position 69 · size S · area index.html, src/index.js_
 
 **Starts after:** F01
 
-_Queue position 70 · size M · area public/assets, src_
+_Queue position 72 · size M · area public/assets, src_
 
 ## F03 | Purge EA files from git history
 
@@ -782,7 +806,7 @@ _Queue position 70 · size M · area public/assets, src_
 **Decisions made:**
 - Q42 Can I force-push the repo to purge EA files from history? → No, leave history as is
 
-_Queue position 72 · size S · area git history_
+_Queue position 74 · size S · area git history_
 
 ## F04 | Prune repo clutter
 
@@ -797,7 +821,7 @@ _Queue position 72 · size S · area git history_
 
 **Starts after:** F02
 
-_Queue position 73 · size S · area repo root, docs, tests_
+_Queue position 75 · size S · area repo root, docs, tests_
 
 ## F05 | Fix or delete the failing test suites
 
@@ -811,7 +835,7 @@ _Queue position 73 · size S · area repo root, docs, tests_
 
 **Starts after:** F01
 
-_Queue position 74 · size S · area tests, src/**/__tests___
+_Queue position 76 · size S · area tests, src/**/__tests___
 
 ## F06 | CI on every PR
 
@@ -825,7 +849,7 @@ _Queue position 74 · size S · area tests, src/**/__tests___
 
 **Starts after:** F05
 
-_Queue position 75 · size S · area .github/workflows_
+_Queue position 77 · size S · area .github/workflows_
 
 ## F07 | Scene manager: menu, setup, game, results
 
@@ -840,7 +864,7 @@ _Queue position 75 · size S · area .github/workflows_
 
 **Starts after:** F01
 
-_Queue position 76 · size M · area src/core, src/ui/MainMenu.js_
+_Queue position 78 · size M · area src/core, src/ui/MainMenu.js_
 
 ## F08 | Data-driven config with schema validation
 
@@ -855,7 +879,7 @@ _Queue position 76 · size M · area src/core, src/ui/MainMenu.js_
 
 **Starts after:** F02
 
-_Queue position 77 · size M · area public/assets/data, src/data_
+_Queue position 79 · size M · area public/assets/data, src/data_
 
 ## F09 | Sprite pipeline: source art to packed atlases
 
@@ -870,7 +894,7 @@ _Queue position 77 · size M · area public/assets/data, src/data_
 
 **Starts after:** F02
 
-_Queue position 78 · size M · area scripts, src/rendering/TextureAtlasManager.js_
+_Queue position 80 · size M · area scripts, src/rendering/TextureAtlasManager.js_
 
 ## F10 | Remove debug overlays and noisy logging from the default build
 
@@ -884,7 +908,7 @@ _Queue position 78 · size M · area scripts, src/rendering/TextureAtlasManager.
 
 **Starts after:** F01
 
-_Queue position 79 · size S · area src/utils, index.html_
+_Queue position 81 · size S · area src/utils, index.html_
 
 ## F11 | Developer cheat console
 
@@ -894,7 +918,7 @@ _Queue position 79 · size S · area src/utils, index.html_
 
 **Starts after:** F07
 
-_Queue position 80 · size S · area src/dev_
+_Queue position 82 · size S · area src/dev_
 
 ## F12 | Add Faction C to the game data
 
@@ -910,7 +934,7 @@ _Queue position 80 · size S · area src/dev_
 - Q03 How many factions at launch? → Three
 - Q53 What identity should Faction C have? → Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile
 
-_Queue position 81 · size S · area public/assets/data_
+_Queue position 83 · size S · area public/assets/data_
 
 ## F13 | Rename the map generator's tile ids and OpenRA test group
 
@@ -924,7 +948,7 @@ _Queue position 81 · size S · area public/assets/data_
 
 **Starts after:** F02
 
-_Queue position 82 · size S · area src/mapgen_
+_Queue position 84 · size S · area src/mapgen_
 
 ## F14 | Delete the old validation and phase-10 deploy scripts, then puppeteer
 
@@ -938,7 +962,7 @@ _Queue position 82 · size S · area src/mapgen_
 
 **Starts after:** F04
 
-_Queue position 83 · size S · area scripts, package.json_
+_Queue position 85 · size S · area scripts, package.json_
 
 ## F15 | Move playwright to devDependencies
 
@@ -951,7 +975,7 @@ _Queue position 83 · size S · area scripts, package.json_
 
 **Starts after:** F04
 
-_Queue position 84 · size S · area package.json_
+_Queue position 86 · size S · area package.json_
 
 ## F16 | Clean out leftover demo, tooling and research folders
 
@@ -966,7 +990,7 @@ _Queue position 84 · size S · area package.json_
 
 **Starts after:** F04
 
-_Queue position 85 · size M · area repo_
+_Queue position 87 · size M · area repo_
 
 ## F17 | Take the last old faction names out of the code comments
 
@@ -982,7 +1006,7 @@ _Queue position 85 · size M · area repo_
 
 **Starts after:** F12, DS-OK
 
-_Queue position 114 · size S · area scripts/art/hd/models, src/ecs/deploy_
+_Queue position 116 · size S · area scripts/art/hd/models, src/ecs/deploy_
 
 # Design system
 
@@ -999,7 +1023,7 @@ _Queue position 114 · size S · area scripts/art/hd/models, src/ecs/deploy_
 - Q09 Which camera view? → Three-quarter oblique (classic RTS)
 - Q10 Which art style? → Pre-rendered low-poly 3D to sprites
 
-_Queue position 86 · size S · area docs/design-system, src/theme_
+_Queue position 88 · size S · area docs/design-system, src/theme_
 
 ## DS02 | Faction identity sheets
 
@@ -1018,7 +1042,7 @@ _Queue position 86 · size S · area docs/design-system, src/theme_
 - Q53 What identity should Faction C have? → Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile
 - Q06 How should faction, unit and building names be picked? → Keep role names (e.g. Light Tank) and only name the factions
 
-_Queue position 87 · size S · area docs/design-system, src/theme_
+_Queue position 89 · size S · area docs/design-system, src/theme_
 
 ## DS03 | Colour tokens
 
@@ -1033,7 +1057,7 @@ _Queue position 87 · size S · area docs/design-system, src/theme_
 **Decisions made:**
 - Q51 Interface colour theme? → Faction-coloured: each faction skins the HUD
 
-_Queue position 88 · size S · area docs/design-system, src/theme_
+_Queue position 90 · size S · area docs/design-system, src/theme_
 
 ## DS04 | Typography
 
@@ -1043,7 +1067,7 @@ _Queue position 88 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS01
 
-_Queue position 89 · size S · area docs/design-system, src/theme_
+_Queue position 91 · size S · area docs/design-system, src/theme_
 
 ## DS05 | Spacing, borders, radius, elevation tokens
 
@@ -1053,7 +1077,7 @@ _Queue position 89 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS03
 
-_Queue position 90 · size S · area docs/design-system, src/theme_
+_Queue position 92 · size S · area docs/design-system, src/theme_
 
 ## DS06 | Icon style and base icon set
 
@@ -1063,7 +1087,7 @@ _Queue position 90 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS03
 
-_Queue position 91 · size M · area docs/design-system, src/theme_
+_Queue position 93 · size M · area docs/design-system, src/theme_
 
 ## DS07 | Cursor style
 
@@ -1073,7 +1097,7 @@ _Queue position 91 · size M · area docs/design-system, src/theme_
 
 **Starts after:** DS06
 
-_Queue position 92 · size S · area docs/design-system, src/theme_
+_Queue position 94 · size S · area docs/design-system, src/theme_
 
 ## DS08 | Buttons and controls
 
@@ -1083,7 +1107,7 @@ _Queue position 92 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS05
 
-_Queue position 93 · size S · area docs/design-system, src/theme_
+_Queue position 95 · size S · area docs/design-system, src/theme_
 
 ## DS09 | HUD layout
 
@@ -1098,7 +1122,7 @@ _Queue position 93 · size S · area docs/design-system, src/theme_
 **Decisions made:**
 - Q11 Where should the command interface sit? → Classic right-hand sidebar with build tabs
 
-_Queue position 94 · size M · area docs/design-system, src/theme_
+_Queue position 96 · size M · area docs/design-system, src/theme_
 
 ## DS10 | Build cameo and production tile
 
@@ -1108,7 +1132,7 @@ _Queue position 94 · size M · area docs/design-system, src/theme_
 
 **Starts after:** DS09
 
-_Queue position 95 · size S · area docs/design-system, src/theme_
+_Queue position 97 · size S · area docs/design-system, src/theme_
 
 ## DS11 | Selection and health visuals
 
@@ -1118,7 +1142,7 @@ _Queue position 95 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS03
 
-_Queue position 96 · size S · area docs/design-system, src/theme_
+_Queue position 98 · size S · area docs/design-system, src/theme_
 
 ## DS12 | World feedback visuals
 
@@ -1128,7 +1152,7 @@ _Queue position 96 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS11
 
-_Queue position 97 · size S · area docs/design-system, src/theme_
+_Queue position 99 · size S · area docs/design-system, src/theme_
 
 ## DS13 | Unit art spec
 
@@ -1145,7 +1169,7 @@ _Queue position 97 · size S · area docs/design-system, src/theme_
 - Q10 Which art style? → Pre-rendered low-poly 3D to sprites
 - Q52 How many facing directions for units? → 16
 
-_Queue position 98 · size M · area docs/design-system, src/theme_
+_Queue position 100 · size M · area docs/design-system, src/theme_
 
 ## DS14 | Building art spec
 
@@ -1155,7 +1179,7 @@ _Queue position 98 · size M · area docs/design-system, src/theme_
 
 **Starts after:** DS13
 
-_Queue position 99 · size M · area docs/design-system, src/theme_
+_Queue position 101 · size M · area docs/design-system, src/theme_
 
 ## DS15 | Terrain art spec
 
@@ -1172,7 +1196,7 @@ _Queue position 99 · size M · area docs/design-system, src/theme_
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 - Q41 Fog of war style? → Black shroud for unexplored plus grey fog for out of sight
 
-_Queue position 100 · size M · area docs/design-system, src/theme_
+_Queue position 102 · size M · area docs/design-system, src/theme_
 
 ## DS16 | Effects language
 
@@ -1182,7 +1206,7 @@ _Queue position 100 · size M · area docs/design-system, src/theme_
 
 **Starts after:** DS13
 
-_Queue position 101 · size S · area docs/design-system, src/theme_
+_Queue position 103 · size S · area docs/design-system, src/theme_
 
 ## DS17 | Motion and animation timing
 
@@ -1192,7 +1216,7 @@ _Queue position 101 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS08
 
-_Queue position 102 · size S · area docs/design-system, src/theme_
+_Queue position 104 · size S · area docs/design-system, src/theme_
 
 ## DS18 | Audio language
 
@@ -1208,7 +1232,7 @@ _Queue position 102 · size S · area docs/design-system, src/theme_
 - Q37 Where does music come from? → Procedural / adaptive
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 103 · size S · area docs/design-system, src/theme_
+_Queue position 105 · size S · area docs/design-system, src/theme_
 
 ## DS19 | Gameplay feel targets
 
@@ -1223,7 +1247,7 @@ _Queue position 103 · size S · area docs/design-system, src/theme_
 **Decisions made:**
 - Q26 Default game speed? → Adjustable in setup, medium default
 
-_Queue position 104 · size S · area docs/design-system, src/theme_
+_Queue position 106 · size S · area docs/design-system, src/theme_
 
 ## DS20 | Unit roles and balance framework
 
@@ -1241,7 +1265,7 @@ _Queue position 104 · size S · area docs/design-system, src/theme_
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 - Q18 Is there a unit cap? → Soft cap: upkeep reduces income
 
-_Queue position 105 · size M · area docs/design-system, src/theme_
+_Queue position 107 · size M · area docs/design-system, src/theme_
 
 ## DS21 | Screen flows and wireframes
 
@@ -1251,7 +1275,7 @@ _Queue position 105 · size M · area docs/design-system, src/theme_
 
 **Starts after:** DS09
 
-_Queue position 106 · size M · area docs/design-system, src/theme_
+_Queue position 108 · size M · area docs/design-system, src/theme_
 
 ## DS22 | Accessibility rules
 
@@ -1261,7 +1285,7 @@ _Queue position 106 · size M · area docs/design-system, src/theme_
 
 **Starts after:** DS03
 
-_Queue position 107 · size S · area docs/design-system, src/theme_
+_Queue position 109 · size S · area docs/design-system, src/theme_
 
 ## DS23 | Logo and title screen art direction
 
@@ -1271,7 +1295,7 @@ _Queue position 107 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS02
 
-_Queue position 108 · size S · area docs/design-system, src/theme_
+_Queue position 110 · size S · area docs/design-system, src/theme_
 
 ## DS24 | Theme tokens in code
 
@@ -1281,7 +1305,7 @@ _Queue position 108 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS05, DS17
 
-_Queue position 109 · size S · area docs/design-system, src/theme_
+_Queue position 111 · size S · area docs/design-system, src/theme_
 
 ## DS25 | Component gallery (?debug=ui)
 
@@ -1291,7 +1315,7 @@ _Queue position 109 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS24, DS10, DS11, DS12
 
-_Queue position 110 · size S · area docs/design-system, src/theme_
+_Queue position 112 · size S · area docs/design-system, src/theme_
 
 ## DS26 | Design system docs site
 
@@ -1301,7 +1325,7 @@ _Queue position 110 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS25
 
-_Queue position 111 · size S · area docs/design-system, src/theme_
+_Queue position 113 · size S · area docs/design-system, src/theme_
 
 ## DS27 | Resources, farms, mines and energy: look and rules
 
@@ -1326,7 +1350,7 @@ _Queue position 111 · size S · area docs/design-system, src/theme_
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 112 · size S · area docs/design-system, src/theme_
+_Queue position 114 · size S · area docs/design-system, src/theme_
 
 ## DS-OK | Design system sign-off
 
@@ -1336,7 +1360,7 @@ _Queue position 112 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS01, DS02, DS03, DS04, DS05, DS06, DS07, DS08, DS09, DS10, DS11, DS12, DS13, DS14, DS15, DS16, DS17, DS18, DS19, DS20, DS21, DS22, DS23, DS24, DS25, DS26
 
-_Queue position 113 · size - · area milestone_
+_Queue position 115 · size - · area milestone_
 
 # Engine
 
@@ -1353,7 +1377,7 @@ _Queue position 113 · size - · area milestone_
 
 **Starts after:** F07
 
-_Queue position 115 · size L · area src/core/GameLoop.js, src/ecs_
+_Queue position 117 · size L · area src/core/GameLoop.js, src/ecs_
 
 ## E02 | Seeded random number generator everywhere
 
@@ -1363,7 +1387,7 @@ _Queue position 115 · size L · area src/core/GameLoop.js, src/ecs_
 
 **Starts after:** E01
 
-_Queue position 116 · size M · area src_
+_Queue position 118 · size M · area src_
 
 ## E03 | Command system for all player actions
 
@@ -1373,7 +1397,7 @@ _Queue position 116 · size M · area src_
 
 **Starts after:** E01
 
-_Queue position 117 · size M · area src/core_
+_Queue position 119 · size M · area src/core_
 
 ## E04 | Spatial index for units and buildings
 
@@ -1383,7 +1407,7 @@ _Queue position 117 · size M · area src/core_
 
 **Starts after:** E01
 
-_Queue position 118 · size S · area src/utils/QuadTree.js_
+_Queue position 120 · size S · area src/utils/QuadTree.js_
 
 ## E05 | Entity lifecycle and object pooling
 
@@ -1393,7 +1417,7 @@ _Queue position 118 · size S · area src/utils/QuadTree.js_
 
 **Starts after:** E01
 
-_Queue position 119 · size S · area src/ecs_
+_Queue position 121 · size S · area src/ecs_
 
 ## E06 | Save and load a match
 
@@ -1403,7 +1427,7 @@ _Queue position 119 · size S · area src/ecs_
 
 **Starts after:** E03
 
-_Queue position 120 · size M · area src/core_
+_Queue position 122 · size M · area src/core_
 
 ## E07 | Replay recording and playback
 
@@ -1413,7 +1437,7 @@ _Queue position 120 · size M · area src/core_
 
 **Starts after:** E03
 
-_Queue position 121 · size M · area src/core_
+_Queue position 123 · size M · area src/core_
 
 ## E08 | Game speed and pause
 
@@ -1428,7 +1452,7 @@ _Queue position 121 · size M · area src/core_
 **Decisions made:**
 - Q26 Default game speed? → Adjustable in setup, medium default
 
-_Queue position 122 · size S · area src/core_
+_Queue position 124 · size S · area src/core_
 
 # Map
 
@@ -1440,7 +1464,7 @@ _Queue position 122 · size S · area src/core_
 
 **Starts after:** E01
 
-_Queue position 123 · size M · area src/map_
+_Queue position 125 · size M · area src/map_
 
 ## M02 | Chunked terrain renderer
 
@@ -1450,7 +1474,7 @@ _Queue position 123 · size M · area src/map_
 
 **Starts after:** M01, DS-OK
 
-_Queue position 124 · size M · area src/rendering_
+_Queue position 126 · size M · area src/rendering_
 
 ## M04 | Hook the map generator into New Game
 
@@ -1470,7 +1494,7 @@ _Queue position 124 · size M · area src/rendering_
 - Q19 What map sizes? → One size per player count
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 125 · size M · area src/mapgen_
+_Queue position 127 · size M · area src/mapgen_
 
 ## M05 | Resource field placement and depletion data
 
@@ -1486,7 +1510,7 @@ _Queue position 125 · size M · area src/mapgen_
 - Q07 What is the harvestable resource? → Glowing crystal fields
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 126 · size S · area src/mapgen/ResourcePlacer.js_
+_Queue position 128 · size S · area src/mapgen/ResourcePlacer.js_
 
 ## M06 | Start positions for 2 to N players
 
@@ -1501,7 +1525,7 @@ _Queue position 126 · size S · area src/mapgen/ResourcePlacer.js_
 **Decisions made:**
 - Q22 How many players per match? → Up to 8
 
-_Queue position 127 · size S · area src/mapgen/SymmetricGenerator.js_
+_Queue position 129 · size S · area src/mapgen/SymmetricGenerator.js_
 
 ## M07 | Minimap
 
@@ -1511,7 +1535,7 @@ _Queue position 127 · size S · area src/mapgen/SymmetricGenerator.js_
 
 **Starts after:** M02, DS09
 
-_Queue position 128 · size M · area src/ui_
+_Queue position 130 · size M · area src/ui_
 
 ## M08 | Camera bounds, zoom levels and edge scroll feel
 
@@ -1521,7 +1545,7 @@ _Queue position 128 · size M · area src/ui_
 
 **Starts after:** M02, DS19
 
-_Queue position 129 · size S · area src/core/Camera.js_
+_Queue position 131 · size S · area src/core/Camera.js_
 
 ## M09 | Map file format and loader
 
@@ -1534,7 +1558,7 @@ _Queue position 129 · size S · area src/core/Camera.js_
 
 **Starts after:** M01
 
-_Queue position 130 · size S · area src/map_
+_Queue position 132 · size S · area src/map_
 
 ## LM01 | Very large maps: sizes and limits
 
@@ -1556,7 +1580,7 @@ _Queue position 130 · size S · area src/map_
 - Q19 What map sizes? → One size per player count
 - Q61 How large is one map area? → Very large: 256 x 256 tiles
 
-_Queue position 131 · size M · area public/assets/data/rules.json, src/mapgen_
+_Queue position 133 · size M · area public/assets/data/rules.json, src/mapgen_
 
 ## LM02 | Grow a map: add an area to any side
 
@@ -1574,7 +1598,7 @@ _Queue position 131 · size M · area public/assets/data/rules.json, src/mapgen_
 
 **Starts after:** M01
 
-_Queue position 132 · size M · area src/map_
+_Queue position 134 · size M · area src/map_
 
 ## LM03 | Terrain renderer for very large, growing maps
 
@@ -1591,7 +1615,7 @@ _Queue position 132 · size M · area src/map_
 
 **Starts after:** M02
 
-_Queue position 133 · size M · area src/rendering, src/scenes/GameScene.js_
+_Queue position 135 · size M · area src/rendering, src/scenes/GameScene.js_
 
 ## HM01 | Strip mine sites on maps
 
@@ -1607,7 +1631,7 @@ _Queue position 133 · size M · area src/rendering, src/scenes/GameScene.js_
 
 **Starts after:** M05
 
-_Queue position 134 · size M · area src/map, src/mapgen_
+_Queue position 136 · size M · area src/map, src/mapgen_
 
 ## HM05 | Diesel seeps, wild herds and Blossom Trees on maps
 
@@ -1632,7 +1656,7 @@ _Queue position 134 · size M · area src/map, src/mapgen_
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 157 · size S · area src/map, src/mapgen_
+_Queue position 162 · size S · area src/map, src/mapgen_
 
 ## HM06 | Seams in strip mines
 
@@ -1658,7 +1682,7 @@ _Queue position 157 · size S · area src/map, src/mapgen_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q62 Which resources should always lie in strip mines? → Steel, copper and concrete
 
-_Queue position 158 · size M · area src/map, src/mapgen_
+_Queue position 163 · size M · area src/map, src/mapgen_
 
 ## HM07 | Organic, variable-shape strip mine excavations (>= 12x12) with multi-seam benches
 
@@ -1683,7 +1707,7 @@ _Queue position 158 · size M · area src/map, src/mapgen_
 - Q62 Which resources should always lie in strip mines? → Steel, copper and concrete
 - Q70 How should strip mine pits be shaped and sized? → Organic, variable-shape terraced terrain excavations (minimum 12x12 tiles) holding the seams
 
-_Queue position 159 · size M · area src/map, src/mapgen, src/rendering_
+_Queue position 164 · size M · area src/map, src/mapgen, src/rendering_
 
 ## M11 | Map pool and map picker
 
@@ -1693,7 +1717,7 @@ _Queue position 159 · size M · area src/map, src/mapgen, src/rendering_
 
 **Starts after:** M09, UI08
 
-_Queue position 198 · size S · area src/ui_
+_Queue position 205 · size S · area src/ui_
 
 ## M03 | Autotiling and terrain transitions
 
@@ -1703,7 +1727,7 @@ _Queue position 198 · size S · area src/ui_
 
 **Starts after:** M02, GT01
 
-_Queue position 222 · size M · area src/mapgen/AutoTiler.js_
+_Queue position 229 · size M · area src/mapgen/AutoTiler.js_
 
 ## M10 | Map editor
 
@@ -1718,7 +1742,7 @@ _Queue position 222 · size M · area src/mapgen/AutoTiler.js_
 **Decisions made:**
 - Q20 Where do maps come from? → Generated plus a hand-made map editor
 
-_Queue position 223 · size L · area src/editor_
+_Queue position 230 · size L · area src/editor_
 
 ## HM08 | Offshore water bodies and Marine Oil Seeps on maps
 
@@ -1742,7 +1766,7 @@ _Queue position 223 · size L · area src/editor_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 224 · size M · area src/map, src/mapgen, src/rendering_
+_Queue position 231 · size M · area src/map, src/mapgen, src/rendering_
 
 ## M12 | Props and decorations
 
@@ -1752,7 +1776,7 @@ _Queue position 224 · size M · area src/map, src/mapgen, src/rendering_
 
 **Starts after:** M02, GT04
 
-_Queue position 231 · size S · area src/rendering_
+_Queue position 238 · size S · area src/rendering_
 
 ## M13 | Neutral tech buildings
 
@@ -1767,7 +1791,7 @@ _Queue position 231 · size S · area src/rendering_
 **Decisions made:**
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 
-_Queue position 243 · size M · area src/ecs_
+_Queue position 250 · size M · area src/ecs_
 
 # Unit behaviour
 
@@ -1779,7 +1803,7 @@ _Queue position 243 · size M · area src/ecs_
 
 **Starts after:** M01, DS11
 
-_Queue position 135 · size M · area src/ecs_
+_Queue position 137 · size M · area src/ecs_
 
 ## U02 | Control groups and camera jump
 
@@ -1789,7 +1813,7 @@ _Queue position 135 · size M · area src/ecs_
 
 **Starts after:** U01
 
-_Queue position 136 · size S · area src/ecs_
+_Queue position 138 · size S · area src/ecs_
 
 ## U03 | Pathfinding: A* for single units, flow fields for groups
 
@@ -1804,7 +1828,7 @@ _Queue position 136 · size S · area src/ecs_
 **Decisions made:**
 - Q55 How much room do the bigger vehicles take on the map? → Real size: they need wide gaps
 
-_Queue position 137 · size L · area src/ecs_
+_Queue position 139 · size L · area src/ecs_
 
 ## U04 | Group movement and formations
 
@@ -1819,7 +1843,7 @@ _Queue position 137 · size L · area src/ecs_
 **Decisions made:**
 - Q43 Unit movement extras? → Both
 
-_Queue position 138 · size M · area src/ecs_
+_Queue position 140 · size M · area src/ecs_
 
 ## U05 | Waypoints and command queueing
 
@@ -1834,7 +1858,7 @@ _Queue position 138 · size M · area src/ecs_
 **Decisions made:**
 - Q43 Unit movement extras? → Both
 
-_Queue position 139 · size S · area src/ecs_
+_Queue position 141 · size S · area src/ecs_
 
 ## U06 | Unit separation and collision
 
@@ -1844,7 +1868,7 @@ _Queue position 139 · size S · area src/ecs_
 
 **Starts after:** U03
 
-_Queue position 140 · size M · area src/ecs_
+_Queue position 142 · size M · area src/ecs_
 
 ## U09 | Transports: load and unload
 
@@ -1854,7 +1878,7 @@ _Queue position 140 · size M · area src/ecs_
 
 **Starts after:** U03
 
-_Queue position 141 · size M · area src/ecs_
+_Queue position 143 · size M · area src/ecs_
 
 ## U10 | Deploy: MCV into Construction Yard and back
 
@@ -1864,7 +1888,7 @@ _Queue position 141 · size M · area src/ecs_
 
 **Starts after:** U03
 
-_Queue position 142 · size S · area src/ecs_
+_Queue position 144 · size S · area src/ecs_
 
 ## U11 | Infantry crushing
 
@@ -1879,7 +1903,7 @@ _Queue position 142 · size S · area src/ecs_
 **Decisions made:**
 - Q15 Can vehicles crush infantry? → Yes
 
-_Queue position 143 · size S · area src/ecs_
+_Queue position 145 · size S · area src/ecs_
 
 ## U13 | Helicopters, VTOLs and air support
 
@@ -1894,7 +1918,24 @@ _Queue position 143 · size S · area src/ecs_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 144 · size L · area src/ecs_
+_Queue position 146 · size L · area src/ecs_
+
+## EM01 | Emotion rules and numbers
+
+**Goal:** Plain functions and a data file that work out a unit's fear, anger, pride and loyalty from what happens to it. Nothing in the game uses them yet.
+
+**Read first:** `docs/gameplay/unit-emotions.md`
+
+**Do:**
+1. Put the numbers of section 5 in `public/assets/data/emotions.json` with a schema: events, fading, limits, and which kinds of unit feel (section 4).
+2. Write pure functions in `src/ecs/emotion/`: apply a list of events, fade, panic line, and the damage and rate-of-fire changes.
+3. Whole numbers and simulation milliseconds only (section 6). Don't add the Gamygdala package: section 1 says why.
+
+**Gate:** Tests: each event moves the right feeling; values stay within 0 to 1000; the same events in any order give the same result; a bad data file is refused.
+
+**Starts after:** F08, E01
+
+_Queue position 147 · size S · area src/ecs/emotion_
 
 ## U07 | Stances: aggressive, guard, hold, return fire
 
@@ -1904,7 +1945,7 @@ _Queue position 144 · size L · area src/ecs_
 
 **Starts after:** C03
 
-_Queue position 148 · size S · area src/ecs_
+_Queue position 151 · size S · area src/ecs_
 
 ## U08 | Attack-move and force-fire
 
@@ -1914,7 +1955,7 @@ _Queue position 148 · size S · area src/ecs_
 
 **Starts after:** C03
 
-_Queue position 149 · size S · area src/ecs_
+_Queue position 152 · size S · area src/ecs_
 
 ## U15 | Veterancy
 
@@ -1929,7 +1970,7 @@ _Queue position 149 · size S · area src/ecs_
 **Decisions made:**
 - Q27 Unit veterancy? → Five ranks
 
-_Queue position 150 · size S · area src/ecs_
+_Queue position 153 · size S · area src/ecs_
 
 ## U17 | Commando C4 demolition, Hijacker vehicle theft and sniper heroes
 
@@ -1939,7 +1980,81 @@ _Queue position 150 · size S · area src/ecs_
 
 **Starts after:** U03, C03
 
-_Queue position 151 · size M · area src/ecs_
+_Queue position 154 · size M · area src/ecs_
+
+## EM02 | Units feel what happens around them
+
+**Goal:** Every unit in a match has feelings that rise with hits, kills, deaths and being outnumbered, and fade again. They don't change behaviour yet.
+
+**Read first:** `docs/gameplay/unit-emotions.md`
+
+**Do:**
+1. Add the emotion component and system. Combat reports hits, kills and deaths as events, applied at the end of the turn in unit id order.
+2. Each unit thinks every 0.5 s, spread over the turns. Find neighbours with the combat map grid, never by looping over every unit. C03 sorts `TargetGrid` by side and only looks up enemies, so add a lookup for friends.
+3. Put the feelings in `hashSimState`, the component list of `src/core/SaveLoad.js` and replays. Units come from a pool (E05): a new unit must start with fresh feelings, not those of the one before.
+4. Add a line per selected unit to the debug panel.
+
+**Gate:** Tests: the same battle run twice gives the same state hash, also after a save and load halfway; with 1,000 fighting units the system stays under 1 ms a turn on average. A watched match shows fear rise and fade.
+
+**Starts after:** EM01, C03
+
+_Queue position 155 · size M · area src/ecs/emotion_
+
+## EM03 | Feelings change how units fight
+
+**Goal:** Scared units fire slower, angry ones faster, and proud ones hit harder, within the limits of section 2.
+
+**Read first:** `docs/gameplay/unit-emotions.md`
+
+**Do:**
+1. One function gives a unit's damage and rate of fire. Rank (U15) and feelings are both added there, 25% each way at most together.
+2. Each rank raises loyalty and resting pride (section 5).
+
+**Gate:** Tests for each feeling, for rank and feeling together at the limit, and for a unit that doesn't feel.
+
+**Starts after:** EM02, U15
+
+_Queue position 156 · size S · area src/ecs/emotion_
+
+## EM04 | Panic: run for cover, then obey again
+
+**Goal:** A terrified unit runs for cover for 8 seconds at most, then carries out its latest order. It is the only time a unit disobeys.
+
+**Decisions this job follows:** Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/unit-emotions.md`
+
+**Do:**
+1. Follow section 3: where it runs, when it ends, 20 seconds without a second panic, and a cornered unit fights on.
+2. Keep orders given during panic and carry out the latest one afterwards.
+3. Panic frightens friends within 4 tiles once, by a small amount.
+4. Commandos and heroes never panic. Aircraft return to their pad (`AirUnitSystem`). A harvester gives up its place in the dock queue (`RefineryDockQueue.release`) if it was loading or waiting, runs to the refinery, and goes back to work afterwards.
+
+**Gate:** Tests: runs away from the enemy and towards cover; ends in time; the order given in panic is carried out; no second panic within 20 s; angry, proud and loyal units obey at every value; a cornered unit shoots back. GIF of a squad breaking and coming back.
+
+**Starts after:** EM02, E03, U03, U06, U13, EC03
+
+**Decisions made:**
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 167 · size M · area src/ecs/emotion_
+
+## EM06 | Units without orders act on their feelings
+
+**Goal:** When the player has given no order, feelings steer the unit (vision V2): angry units chase further, scared ones move closer to friends.
+
+**Read first:** `docs/gameplay/unit-emotions.md`
+
+**Do:**
+1. Anger: chase to the edge of what the stance allows, never past it. Hold position never chases.
+2. Fear below the panic line: step back towards the nearest group of friends while still in weapon range, unless the stance is hold.
+3. Any order from the player ends this at once.
+
+**Gate:** Tests per feeling and stance; an ordered unit never does it.
+
+**Starts after:** EM03, EM04, U07
+
+_Queue position 168 · size S · area src/ecs/emotion_
 
 ## U18 | Visceroids: spawning, merging and GEC taming (only if Q66 keeps them)
 
@@ -1954,7 +2069,7 @@ _Queue position 151 · size M · area src/ecs_
 **Decisions made:**
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → NOT ANSWERED: waiting on Markus, do not start
 
-_Queue position 168 · size S · area src/ecs_
+_Queue position 175 · size S · area src/ecs_
 
 ## U14 | Stealth and detection
 
@@ -1964,7 +2079,7 @@ _Queue position 168 · size S · area src/ecs_
 
 **Starts after:** FW01
 
-_Queue position 207 · size M · area src/ecs_
+_Queue position 214 · size M · area src/ecs_
 
 ## SZ05 | Big vehicles take their real room
 
@@ -1980,7 +2095,7 @@ _Queue position 207 · size M · area src/ecs_
 - Q55 How much room do the bigger vehicles take on the map? → Real size: they need wide gaps
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 220 · size M · area src/ecs_
+_Queue position 227 · size M · area src/ecs_
 
 ## U12 | Engineers: capture and repair
 
@@ -1996,7 +2111,24 @@ _Queue position 220 · size M · area src/ecs_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 242 · size M · area src/ecs_
+_Queue position 249 · size M · area src/ecs_
+
+## EM05 | Loyalty: what makes units steadier or shakier
+
+**Goal:** How the player treats units changes their loyalty for the whole match, and loyalty decides how soon they panic.
+
+**Read first:** `docs/gameplay/unit-emotions.md`
+
+**Do:**
+1. Up: repaired, near the headquarters, mission won. Down: hit by their own side, headquarters lost, food at zero. Add each amount to `emotions.json`, small enough that one event never moves loyalty by more than 100.
+2. Nobody deserts or changes sides.
+3. Save loyalty with the unit, so a veteran keeps it in the next campaign mission (CM01).
+
+**Gate:** Tests for each cause; a unit with full loyalty panics later than one with none under the same fire; loyalty survives a save and load.
+
+**Starts after:** EM04, C05, C07, C08, EC04
+
+_Queue position 252 · size M · area src/ecs/emotion_
 
 ## U16 | Unit acknowledgement hooks
 
@@ -2006,7 +2138,7 @@ _Queue position 242 · size M · area src/ecs_
 
 **Starts after:** U01, AU01
 
-_Queue position 553 · size S · area src/ecs_
+_Queue position 564 · size S · area src/ecs_
 
 # Combat
 
@@ -2018,7 +2150,7 @@ _Queue position 553 · size S · area src/ecs_
 
 **Starts after:** F08
 
-_Queue position 145 · size S · area src/ecs/combat_
+_Queue position 148 · size S · area src/ecs/combat_
 
 ## C02 | Armour classes and damage matrix
 
@@ -2028,7 +2160,7 @@ _Queue position 145 · size S · area src/ecs/combat_
 
 **Starts after:** C01, DS20
 
-_Queue position 146 · size S · area src/ecs/combat_
+_Queue position 149 · size S · area src/ecs/combat_
 
 ## C03 | Target acquisition and auto-targeting
 
@@ -2038,7 +2170,7 @@ _Queue position 146 · size S · area src/ecs/combat_
 
 **Starts after:** C02, E04
 
-_Queue position 147 · size M · area src/ecs/combat_
+_Queue position 150 · size M · area src/ecs/combat_
 
 ## C04 | Projectiles: instant, ballistic, homing
 
@@ -2048,7 +2180,7 @@ _Queue position 147 · size M · area src/ecs/combat_
 
 **Starts after:** C03
 
-_Queue position 152 · size M · area src/ecs/combat_
+_Queue position 157 · size M · area src/ecs/combat_
 
 ## C05 | Splash damage and friendly fire rules
 
@@ -2058,7 +2190,7 @@ _Queue position 152 · size M · area src/ecs/combat_
 
 **Starts after:** C04
 
-_Queue position 153 · size S · area src/ecs/combat_
+_Queue position 158 · size S · area src/ecs/combat_
 
 ## C09 | Anti-air rules
 
@@ -2073,7 +2205,7 @@ _Queue position 153 · size S · area src/ecs/combat_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 154 · size S · area src/ecs/combat_
+_Queue position 159 · size S · area src/ecs/combat_
 
 ## C11 | UNCC A-10 napalm air strike and support powers
 
@@ -2088,7 +2220,7 @@ _Queue position 154 · size S · area src/ecs/combat_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 155 · size S · area src/ecs/combat_
+_Queue position 160 · size S · area src/ecs/combat_
 
 ## C10 | Superweapons
 
@@ -2103,7 +2235,7 @@ _Queue position 155 · size S · area src/ecs/combat_
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 179 · size M · area src/ecs/combat_
+_Queue position 186 · size M · area src/ecs/combat_
 
 ## C07 | Building damage states and destruction
 
@@ -2113,7 +2245,7 @@ _Queue position 179 · size M · area src/ecs/combat_
 
 **Starts after:** C04, GV04
 
-_Queue position 241 · size S · area src/ecs/combat_
+_Queue position 248 · size S · area src/ecs/combat_
 
 ## C08 | Repair
 
@@ -2128,7 +2260,7 @@ _Queue position 241 · size S · area src/ecs/combat_
 **Decisions made:**
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
-_Queue position 244 · size S · area src/ecs/combat_
+_Queue position 251 · size S · area src/ecs/combat_
 
 ## C06 | Death, wrecks and debris
 
@@ -2138,7 +2270,7 @@ _Queue position 244 · size S · area src/ecs/combat_
 
 **Starts after:** C04, GV05
 
-_Queue position 254 · size S · area src/ecs/combat_
+_Queue position 263 · size S · area src/ecs/combat_
 
 # Economy
 
@@ -2156,7 +2288,7 @@ _Queue position 254 · size S · area src/ecs/combat_
 - Q07 What is the harvestable resource? → Glowing crystal fields
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 156 · size S · area src/ecs/economy_
+_Queue position 161 · size S · area src/ecs/economy_
 
 ## EC02 | Harvester behaviour loop
 
@@ -2166,7 +2298,7 @@ _Queue position 156 · size S · area src/ecs/economy_
 
 **Starts after:** EC01, U03
 
-_Queue position 160 · size M · area src/ecs/economy_
+_Queue position 165 · size M · area src/ecs/economy_
 
 ## EC03 | Refinery docking and unload queue
 
@@ -2176,7 +2308,7 @@ _Queue position 160 · size M · area src/ecs/economy_
 
 **Starts after:** EC02
 
-_Queue position 161 · size S · area src/ecs/economy_
+_Queue position 166 · size S · area src/ecs/economy_
 
 ## EC04 | Stockpiles, recipe costs and spending
 
@@ -2186,7 +2318,7 @@ _Queue position 161 · size S · area src/ecs/economy_
 
 **Starts after:** EC02
 
-_Queue position 162 · size S · area src/ecs/economy_
+_Queue position 169 · size S · area src/ecs/economy_
 
 ## EC05 | Power system
 
@@ -2201,7 +2333,7 @@ _Queue position 162 · size S · area src/ecs/economy_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 163 · size M · area src/ecs/economy_
+_Queue position 170 · size M · area src/ecs/economy_
 
 ## EC06 | Sell buildings
 
@@ -2211,7 +2343,7 @@ _Queue position 163 · size M · area src/ecs/economy_
 
 **Starts after:** EC04
 
-_Queue position 164 · size S · area src/ecs/economy_
+_Queue position 171 · size S · area src/ecs/economy_
 
 ## EC07 | Upkeep or population cap
 
@@ -2226,7 +2358,7 @@ _Queue position 164 · size S · area src/ecs/economy_
 **Decisions made:**
 - Q18 Is there a unit cap? → Soft cap: upkeep reduces income
 
-_Queue position 165 · size S · area src/ecs/economy_
+_Queue position 172 · size S · area src/ecs/economy_
 
 ## EC08 | Tiberium storage: Refineries and Tiberium Silos
 
@@ -2236,7 +2368,7 @@ _Queue position 165 · size S · area src/ecs/economy_
 
 **Starts after:** EC04
 
-_Queue position 166 · size S · area src/ecs/economy_
+_Queue position 173 · size S · area src/ecs/economy_
 
 ## EC09 | Tiberium infantry hazard
 
@@ -2251,7 +2383,7 @@ _Queue position 166 · size S · area src/ecs/economy_
 **Decisions made:**
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 167 · size S · area src/ecs/economy_
+_Queue position 174 · size S · area src/ecs/economy_
 
 ## EC11 | Pollution and smog
 
@@ -2261,7 +2393,7 @@ _Queue position 167 · size S · area src/ecs/economy_
 
 **Starts after:** EC05, DS27
 
-_Queue position 169 · size M · area src/ecs/economy_
+_Queue position 176 · size M · area src/ecs/economy_
 
 ## EC13 | Mobile mine: unpack on a seam and dig
 
@@ -2276,7 +2408,7 @@ _Queue position 169 · size M · area src/ecs/economy_
 **Decisions made:**
 - Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
 
-_Queue position 170 · size M · area src/ecs/economy_
+_Queue position 177 · size M · area src/ecs/economy_
 
 ## HM04 | Metal truck: from Mobile Mines and onshore Oil Rigs to the refinery
 
@@ -2286,7 +2418,7 @@ _Queue position 170 · size M · area src/ecs/economy_
 
 **Starts after:** EC03, EC13
 
-_Queue position 171 · size M · area src/ecs/economy_
+_Queue position 178 · size M · area src/ecs/economy_
 
 ## EC20 | Mobile mine stays once unpacked: take packing up out
 
@@ -2301,7 +2433,7 @@ _Queue position 171 · size M · area src/ecs/economy_
 **Decisions made:**
 - Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
 
-_Queue position 172 · size S · area src/ecs/economy_
+_Queue position 179 · size S · area src/ecs/economy_
 
 ## EC19 | One mobile mine per patch of seam
 
@@ -2311,7 +2443,7 @@ _Queue position 172 · size S · area src/ecs/economy_
 
 **Starts after:** EC20, HM07
 
-_Queue position 173 · size S · area src/ecs/economy_
+_Queue position 180 · size S · area src/ecs/economy_
 
 ## EC15 | Ten-resource schema (plastics & helium) and Tier 1 mining bootstrap
 
@@ -2328,7 +2460,7 @@ _Queue position 173 · size S · area src/ecs/economy_
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 - Q71 How does Tier 1 mining avoid a steel/concrete soft-lock before the first Vehicle Factory? → Start with 1 free Mobile Mine and 1 Metal Truck alongside the MCV, plus 40 concrete and 35 steel
 
-_Queue position 175 · size M · area src/ecs/economy_
+_Queue position 182 · size M · area src/ecs/economy_
 
 ## EC12 | Trading between resources
 
@@ -2338,7 +2470,7 @@ _Queue position 175 · size M · area src/ecs/economy_
 
 **Starts after:** EC04, EC15
 
-_Queue position 176 · size S · area src/ecs/economy_
+_Queue position 183 · size S · area src/ecs/economy_
 
 ## EC18 | Run mining, hauling, harvesting and unpacking in a real match
 
@@ -2348,7 +2480,7 @@ _Queue position 176 · size S · area src/ecs/economy_
 
 **Starts after:** EC02, EC03, EC04, EC13, HM04, EC15, U10
 
-_Queue position 177 · size M · area src/ecs/economy_
+_Queue position 184 · size M · area src/ecs/economy_
 
 ## EC14 | Farms, wheat, livestock and hunting
 
@@ -2358,7 +2490,7 @@ _Queue position 177 · size M · area src/ecs/economy_
 
 **Starts after:** EC01, B02, HM05
 
-_Queue position 180 · size M · area src/ecs/economy_
+_Queue position 187 · size M · area src/ecs/economy_
 
 ## HM03 | Food harvester: wheat and animals
 
@@ -2368,7 +2500,7 @@ _Queue position 180 · size M · area src/ecs/economy_
 
 **Starts after:** EC02, EC03, EC14
 
-_Queue position 181 · size M · area src/ecs/economy_
+_Queue position 188 · size M · area src/ecs/economy_
 
 ## EC16 | Onshore Mobile Drilling Rig, Offshore Hover-Barge Rig, Hover-Tanker Barge and oil-fire hazard
 
@@ -2383,7 +2515,7 @@ _Queue position 181 · size M · area src/ecs/economy_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 225 · size L · area src/ecs/economy_
+_Queue position 232 · size L · area src/ecs/economy_
 
 ## EC17 | Petrochemical Plant and the 6 Oil Rig technologies (plastics & helium production)
 
@@ -2398,7 +2530,7 @@ _Queue position 225 · size L · area src/ecs/economy_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 226 · size L · area src/ecs/economy_
+_Queue position 233 · size L · area src/ecs/economy_
 
 ## EC10 | GEC wreck salvage and vehicle recycling
 
@@ -2408,7 +2540,7 @@ _Queue position 226 · size L · area src/ecs/economy_
 
 **Starts after:** EC02, C06
 
-_Queue position 255 · size S · area src/ecs/economy_
+_Queue position 264 · size S · area src/ecs/economy_
 
 # Base building
 
@@ -2426,7 +2558,7 @@ _Queue position 255 · size S · area src/ecs/economy_
 - Q17 How deep is the tech tree? → Four tiers
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 174 · size S · area src/ecs/building, src/ui_
+_Queue position 181 · size S · area src/ecs/building, src/ui_
 
 ## B02 | Placement rules and ghost
 
@@ -2436,7 +2568,7 @@ _Queue position 174 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** M01, DS12
 
-_Queue position 178 · size M · area src/ecs/building, src/ui_
+_Queue position 185 · size M · area src/ecs/building, src/ui_
 
 ## B03 | Construction progress and animation
 
@@ -2446,7 +2578,7 @@ _Queue position 178 · size M · area src/ecs/building, src/ui_
 
 **Starts after:** B02
 
-_Queue position 182 · size S · area src/ecs/building, src/ui_
+_Queue position 189 · size S · area src/ecs/building, src/ui_
 
 ## B04 | Production queues
 
@@ -2456,7 +2588,7 @@ _Queue position 182 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** EC04
 
-_Queue position 183 · size M · area src/ecs/building, src/ui_
+_Queue position 190 · size M · area src/ecs/building, src/ui_
 
 ## B05 | Rally points
 
@@ -2466,7 +2598,7 @@ _Queue position 183 · size M · area src/ecs/building, src/ui_
 
 **Starts after:** B04
 
-_Queue position 184 · size S · area src/ecs/building, src/ui_
+_Queue position 191 · size S · area src/ecs/building, src/ui_
 
 ## B06 | Walls: Sandbags, Chain-link and Concrete walls
 
@@ -2476,7 +2608,7 @@ _Queue position 184 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** B02
 
-_Queue position 185 · size S · area src/ecs/building, src/ui_
+_Queue position 192 · size S · area src/ecs/building, src/ui_
 
 ## B07 | Base defences
 
@@ -2486,7 +2618,7 @@ _Queue position 185 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** C03, EC05
 
-_Queue position 186 · size S · area src/ecs/building, src/ui_
+_Queue position 193 · size S · area src/ecs/building, src/ui_
 
 ## B08 | Communications Center unlocks radar minimap
 
@@ -2496,7 +2628,7 @@ _Queue position 186 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** M07, EC05
 
-_Queue position 187 · size S · area src/ecs/building, src/ui_
+_Queue position 194 · size S · area src/ecs/building, src/ui_
 
 ## B09 | NALF Airstrip C-17 cargo-plane vehicle delivery
 
@@ -2506,7 +2638,7 @@ _Queue position 187 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** B04, U13
 
-_Queue position 188 · size S · area src/ecs/building, src/ui_
+_Queue position 195 · size S · area src/ecs/building, src/ui_
 
 # Game modes
 
@@ -2518,7 +2650,7 @@ _Queue position 188 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** UI08
 
-_Queue position 199 · size S · area src/game_
+_Queue position 206 · size S · area src/game_
 
 ## GM02 | Win and lose conditions
 
@@ -2533,7 +2665,7 @@ _Queue position 199 · size S · area src/game_
 **Decisions made:**
 - Q24 What wins a match? → Pick per match
 
-_Queue position 245 · size S · area src/game_
+_Queue position 253 · size S · area src/game_
 
 ## GM03 | Free-for-all and teams
 
@@ -2549,7 +2681,7 @@ _Queue position 245 · size S · area src/game_
 - Q22 How many players per match? → Up to 8
 - Q23 Teams and alliances? → Teams plus in-game alliances
 
-_Queue position 246 · size S · area src/game_
+_Queue position 254 · size S · area src/game_
 
 # Campaign
 
@@ -2573,7 +2705,7 @@ _Queue position 246 · size S · area src/game_
 **Decisions made:**
 - Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
 
-_Queue position 189 · size M · area src/campaign_
+_Queue position 196 · size M · area src/campaign_
 
 ## CM02 | Grow the map for each mission
 
@@ -2594,7 +2726,7 @@ _Queue position 189 · size M · area src/campaign_
 **Decisions made:**
 - Q57 Which side does a campaign map grow on? → Each mission picks the side
 
-_Queue position 190 · size M · area src/campaign_
+_Queue position 197 · size M · area src/campaign_
 
 ## CM03 | Mission files: goals, events and damage to the old base
 
@@ -2610,7 +2742,7 @@ _Queue position 190 · size M · area src/campaign_
 
 **Starts after:** CM02, GM02
 
-_Queue position 247 · size M · area src/campaign_
+_Queue position 255 · size M · area src/campaign_
 
 ## CM04 | Campaign screens and saved progress
 
@@ -2624,7 +2756,7 @@ _Queue position 247 · size M · area src/campaign_
 
 **Starts after:** CM03, UI06, UI11
 
-_Queue position 249 · size S · area src/campaign_
+_Queue position 257 · size S · area src/campaign_
 
 ## CM05 | Faction A campaign: 4 missions
 
@@ -2646,7 +2778,7 @@ _Queue position 249 · size S · area src/campaign_
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 250 · size L · area src/campaign_
+_Queue position 258 · size L · area src/campaign_
 
 ## CM06 | Faction B campaign: 4 missions
 
@@ -2667,7 +2799,7 @@ _Queue position 250 · size L · area src/campaign_
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 251 · size L · area src/campaign_
+_Queue position 259 · size L · area src/campaign_
 
 ## CM07 | Faction C campaign: 4 missions
 
@@ -2688,7 +2820,7 @@ _Queue position 251 · size L · area src/campaign_
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 393 · size L · area src/campaign_
+_Queue position 404 · size L · area src/campaign_
 
 # Interface
 
@@ -2700,7 +2832,7 @@ _Queue position 393 · size L · area src/campaign_
 
 **Starts after:** EC04, EC11, EC12, EC15, DS27, DS-OK
 
-_Queue position 191 · size S · area src/ui_
+_Queue position 198 · size S · area src/ui_
 
 ## UI02 | Sidebar / command card with build tabs
 
@@ -2715,7 +2847,7 @@ _Queue position 191 · size S · area src/ui_
 **Decisions made:**
 - Q11 Where should the command interface sit? → Classic right-hand sidebar with build tabs
 
-_Queue position 192 · size M · area src/ui_
+_Queue position 199 · size M · area src/ui_
 
 ## UI03 | Selection panel
 
@@ -2725,7 +2857,7 @@ _Queue position 192 · size M · area src/ui_
 
 **Starts after:** U01, DS-OK
 
-_Queue position 193 · size S · area src/ui_
+_Queue position 200 · size S · area src/ui_
 
 ## UI04 | Tooltips with stats
 
@@ -2735,7 +2867,7 @@ _Queue position 193 · size S · area src/ui_
 
 **Starts after:** UI02, DS-OK
 
-_Queue position 194 · size S · area src/ui_
+_Queue position 201 · size S · area src/ui_
 
 ## UI06 | Main menu
 
@@ -2745,7 +2877,7 @@ _Queue position 194 · size S · area src/ui_
 
 **Starts after:** F07, DS-OK
 
-_Queue position 195 · size S · area src/ui_
+_Queue position 202 · size S · area src/ui_
 
 ## UI07 | Loading screen with real progress
 
@@ -2755,7 +2887,7 @@ _Queue position 195 · size S · area src/ui_
 
 **Starts after:** F07, DS-OK
 
-_Queue position 196 · size S · area src/ui_
+_Queue position 203 · size S · area src/ui_
 
 ## UI08 | Skirmish setup screen
 
@@ -2765,7 +2897,7 @@ _Queue position 196 · size S · area src/ui_
 
 **Starts after:** F07, DS-OK
 
-_Queue position 197 · size M · area src/ui_
+_Queue position 204 · size M · area src/ui_
 
 ## UI09 | Settings: graphics, audio, controls
 
@@ -2775,7 +2907,7 @@ _Queue position 197 · size M · area src/ui_
 
 **Starts after:** F07, DS-OK
 
-_Queue position 200 · size M · area src/ui_
+_Queue position 207 · size M · area src/ui_
 
 ## UI10 | Pause menu
 
@@ -2785,7 +2917,7 @@ _Queue position 200 · size M · area src/ui_
 
 **Starts after:** E08, DS-OK
 
-_Queue position 201 · size S · area src/ui_
+_Queue position 208 · size S · area src/ui_
 
 ## UI12 | Hotkeys and hotkey reference
 
@@ -2795,7 +2927,7 @@ _Queue position 201 · size S · area src/ui_
 
 **Starts after:** UI02, DS-OK
 
-_Queue position 202 · size S · area src/ui_
+_Queue position 209 · size S · area src/ui_
 
 ## UI15 | Text ready for translation
 
@@ -2812,7 +2944,7 @@ _Queue position 202 · size S · area src/ui_
 **Decisions made:**
 - Q44 Languages? → English only
 
-_Queue position 203 · size S · area src/ui_
+_Queue position 210 · size S · area src/ui_
 
 ## UI16 | Touch controls
 
@@ -2829,7 +2961,7 @@ _Queue position 203 · size S · area src/ui_
 **Decisions made:**
 - Q36 Which platforms? → Desktop browsers only
 
-_Queue position 204 · size M · area src/ui_
+_Queue position 211 · size M · area src/ui_
 
 ## UI17 | Credits and licences screen
 
@@ -2844,7 +2976,7 @@ _Queue position 204 · size M · area src/ui_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 205 · size S · area src/ui_
+_Queue position 212 · size S · area src/ui_
 
 ## UI11 | Victory/defeat and match stats
 
@@ -2854,7 +2986,7 @@ _Queue position 205 · size S · area src/ui_
 
 **Starts after:** GM02, DS-OK
 
-_Queue position 248 · size S · area src/ui_
+_Queue position 256 · size S · area src/ui_
 
 ## UI14 | Tutorial skirmish
 
@@ -2869,7 +3001,31 @@ _Queue position 248 · size S · area src/ui_
 **Decisions made:**
 - Q45 Tutorial? → Short interactive tutorial skirmish
 
-_Queue position 252 · size M · area src/ui_
+_Queue position 260 · size M · area src/ui_
+
+## EM07 | Show what units feel
+
+**Goal:** Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.
+
+**Decisions this job follows:** Q65 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/unit-emotions.md`
+
+**Do:**
+1. Draw the GU-MOOD ring under every unit the player can see, enemies too, only while a feeling is strong (600 or more) or the unit panics. One ring at a time, the first of: panic, anger, pride, loyalty.
+2. The ring lies on the ground: above terrain and shadows, below the unit. It moves with the unit and doesn't pulse under Reduced Motion (DS22).
+3. Loyalty is strong at 900 or more, or it would show on most units.
+4. In the selection panel: four small bars with names, and one line that says why (`Lost 3 friends`). A panicking unit says it will carry out the last order.
+5. Shape and colour both tell feelings apart (DS22). Leave the selection ring, rank pips, health bars, group numbers and the learned glow (DS11) clear.
+
+**Gate:** Screenshots at 100% and 50% zoom of a battle with all four feelings; tests for which feeling shows.
+
+**Starts after:** DS-OK, EM02, UI03, GU-MOOD
+
+**Decisions made:**
+- Q65 How should you see what a unit feels? → Coloured ring on the ground
+
+_Queue position 267 · size S · area src/ui_
 
 ## UI13 | Cursors in the game
 
@@ -2879,7 +3035,7 @@ _Queue position 252 · size M · area src/ui_
 
 **Starts after:** GU-CURSORS, DS-OK
 
-_Queue position 258 · size S · area src/ui_
+_Queue position 269 · size S · area src/ui_
 
 ## UI05 | Alerts and announcer messages
 
@@ -2889,7 +3045,7 @@ _Queue position 258 · size S · area src/ui_
 
 **Starts after:** AU05, DS-OK
 
-_Queue position 558 · size S · area src/ui_
+_Queue position 569 · size S · area src/ui_
 
 # Fog of war
 
@@ -2901,7 +3057,7 @@ _Queue position 558 · size S · area src/ui_
 
 **Starts after:** M01, E01
 
-_Queue position 206 · size M · area src/fog_
+_Queue position 213 · size M · area src/fog_
 
 ## FW02 | Shroud and fog rendering
 
@@ -2916,7 +3072,7 @@ _Queue position 206 · size M · area src/fog_
 **Decisions made:**
 - Q41 Fog of war style? → Black shroud for unexplored plus grey fog for out of sight
 
-_Queue position 208 · size M · area src/fog_
+_Queue position 215 · size M · area src/fog_
 
 ## FW03 | Last-seen enemy buildings
 
@@ -2926,7 +3082,7 @@ _Queue position 208 · size M · area src/fog_
 
 **Starts after:** FW02
 
-_Queue position 209 · size S · area src/fog_
+_Queue position 216 · size S · area src/fog_
 
 ## FW04 | Fog on minimap and hidden enemy units
 
@@ -2936,7 +3092,7 @@ _Queue position 209 · size S · area src/fog_
 
 **Starts after:** FW02, M07
 
-_Queue position 210 · size S · area src/fog_
+_Queue position 217 · size S · area src/fog_
 
 # AI opponent
 
@@ -2948,7 +3104,7 @@ _Queue position 210 · size S · area src/fog_
 
 **Starts after:** E03
 
-_Queue position 211 · size M · area src/ai_
+_Queue position 218 · size M · area src/ai_
 
 ## AI02 | Build orders per faction
 
@@ -2958,7 +3114,7 @@ _Queue position 211 · size M · area src/ai_
 
 **Starts after:** AI01, B04
 
-_Queue position 212 · size S · area src/ai_
+_Queue position 219 · size S · area src/ai_
 
 ## AI04 | Army composition and counters
 
@@ -2968,7 +3124,7 @@ _Queue position 212 · size S · area src/ai_
 
 **Starts after:** AI02
 
-_Queue position 213 · size M · area src/ai_
+_Queue position 220 · size M · area src/ai_
 
 ## AI05 | Attack waves and target choice
 
@@ -2978,7 +3134,7 @@ _Queue position 213 · size M · area src/ai_
 
 **Starts after:** AI04
 
-_Queue position 214 · size M · area src/ai_
+_Queue position 221 · size M · area src/ai_
 
 ## AI06 | Base defence response
 
@@ -2988,7 +3144,7 @@ _Queue position 214 · size M · area src/ai_
 
 **Starts after:** AI05
 
-_Queue position 215 · size S · area src/ai_
+_Queue position 222 · size S · area src/ai_
 
 ## AI07 | Difficulty levels
 
@@ -3003,7 +3159,7 @@ _Queue position 215 · size S · area src/ai_
 **Decisions made:**
 - Q25 How many AI difficulty levels? → Easy / Normal / Hard / Brutal (cheats)
 
-_Queue position 216 · size S · area src/ai_
+_Queue position 223 · size S · area src/ai_
 
 ## AI08 | Headless AI vs AI harness
 
@@ -3013,7 +3169,7 @@ _Queue position 216 · size S · area src/ai_
 
 **Starts after:** AI01
 
-_Queue position 217 · size M · area src/ai_
+_Queue position 224 · size M · area src/ai_
 
 ## AI09 | Scripted micro: focus fire, retreat, kiting
 
@@ -3023,7 +3179,7 @@ _Queue position 217 · size M · area src/ai_
 
 **Starts after:** AI05
 
-_Queue position 218 · size M · area src/ai_
+_Queue position 225 · size M · area src/ai_
 
 ## AI03 | Economy management
 
@@ -3033,7 +3189,22 @@ _Queue position 218 · size M · area src/ai_
 
 **Starts after:** AI02, EC02, HM03, HM04, EC11, EC12, EC16, EC17
 
-_Queue position 227 · size S · area src/ai_
+_Queue position 234 · size S · area src/ai_
+
+## EM09 | Computer players reckon with fear
+
+**Goal:** Computer players pull a shaken army back to recover and press an attack when the other side starts to run. They feel by the same rules as the player.
+
+**Read first:** `docs/gameplay/unit-emotions.md`; `src/ai/tactics/AttackWavePlanner.js`
+
+**Do:**
+1. `AttackWavePlanner` already retreats on bad odds or heavy losses. Give it the share of its own wave that panics, and of the enemies it can see, as one more reason. Don't write a second planner.
+
+**Gate:** Sim test: an army where a third of the units panic retreats and comes back; no extra knowledge of units it can't see.
+
+**Starts after:** AI05, EM05
+
+_Queue position 261 · size S · area src/ai_
 
 # Graphics: shared
 
@@ -3055,7 +3226,7 @@ _Queue position 227 · size S · area src/ai_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 219 · size M · area scripts/art/unitCatalog.js, scripts/art/hd, scripts/atlas, docs/design-system/unit-art-spec.md_
+_Queue position 226 · size M · area scripts/art/unitCatalog.js, scripts/art/hd, scripts/atlas, docs/design-system/unit-art-spec.md_
 
 ## GT01 | Terrain tiles: temperate biome
 
@@ -3070,7 +3241,7 @@ _Queue position 219 · size M · area scripts/art/unitCatalog.js, scripts/art/hd
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 221 · size M · area art/shared_
+_Queue position 228 · size M · area art/shared_
 
 ## GT02 | Terrain tiles: desert biome
 
@@ -3085,7 +3256,7 @@ _Queue position 221 · size M · area art/shared_
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 228 · size M · area art/shared_
+_Queue position 235 · size M · area art/shared_
 
 ## GT03 | Terrain tiles: winter biome
 
@@ -3100,7 +3271,7 @@ _Queue position 228 · size M · area art/shared_
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 229 · size M · area art/shared_
+_Queue position 236 · size M · area art/shared_
 
 ## GT04 | Props: trees, rocks, ruins, civilian structures
 
@@ -3110,7 +3281,7 @@ _Queue position 229 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 230 · size M · area art/shared_
+_Queue position 237 · size M · area art/shared_
 
 ## GT05 | Tiberium crystal fields (green & blue) and Blossom Trees
 
@@ -3126,7 +3297,7 @@ _Queue position 230 · size M · area art/shared_
 - Q07 What is the harvestable resource? → Glowing crystal fields
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 232 · size M · area art/shared_
+_Queue position 239 · size M · area art/shared_
 
 ## GT06 | Neutral buildings: Hospital, Bio-Research Lab, Oil Derrick & Civilian structures
 
@@ -3141,7 +3312,7 @@ _Queue position 232 · size M · area art/shared_
 **Decisions made:**
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 
-_Queue position 233 · size M · area art/shared_
+_Queue position 240 · size M · area art/shared_
 
 ## GT07 | Wheat, pasture, livestock and wild herds
 
@@ -3156,7 +3327,7 @@ _Queue position 233 · size M · area art/shared_
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 234 · size M · area art/shared_
+_Queue position 241 · size M · area art/shared_
 
 ## HM02 | Strip mine pit art
 
@@ -3172,7 +3343,7 @@ _Queue position 234 · size M · area art/shared_
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 - Q70 How should strip mine pits be shaped and sized? → Organic, variable-shape terraced terrain excavations (minimum 12x12 tiles) holding the seams
 
-_Queue position 235 · size M · area art/shared_
+_Queue position 242 · size M · area art/shared_
 
 ## GT08 | Marine oil seeps and burning oil-slick hazard art
 
@@ -3187,7 +3358,7 @@ _Queue position 235 · size M · area art/shared_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 236 · size M · area art/shared_
+_Queue position 243 · size M · area art/shared_
 
 ## GV01 | Effects: muzzle flashes
 
@@ -3197,7 +3368,7 @@ _Queue position 236 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 237 · size M · area art/shared_
+_Queue position 244 · size M · area art/shared_
 
 ## GV02 | Effects: projectiles and trails
 
@@ -3207,7 +3378,7 @@ _Queue position 237 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 238 · size M · area art/shared_
+_Queue position 245 · size M · area art/shared_
 
 ## GV03 | Effects: explosions small/medium/large
 
@@ -3217,7 +3388,7 @@ _Queue position 238 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 239 · size M · area art/shared_
+_Queue position 246 · size M · area art/shared_
 
 ## GV04 | Effects: smoke, fire and building damage
 
@@ -3227,7 +3398,7 @@ _Queue position 239 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 240 · size M · area art/shared_
+_Queue position 247 · size M · area art/shared_
 
 ## GV05 | Effects: wrecks and debris
 
@@ -3237,7 +3408,7 @@ _Queue position 240 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 253 · size M · area art/shared_
+_Queue position 262 · size M · area art/shared_
 
 ## GU-UI-ICONS | Interface icon set
 
@@ -3247,7 +3418,22 @@ _Queue position 253 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 256 · size M · area art/shared_
+_Queue position 265 · size M · area art/shared_
+
+## GU-MOOD | Rings for unit feelings
+
+**Goal:** A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md. Graphics only, following the design system.
+
+**Decisions this job follows:** Q65 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+**Decisions made:**
+- Q65 How should you see what a unit feels? → Coloured ring on the ground
+
+_Queue position 266 · size M · area art/shared_
 
 ## GU-CURSORS | Cursor set
 
@@ -3257,7 +3443,7 @@ _Queue position 256 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 257 · size M · area art/shared_
+_Queue position 268 · size M · area art/shared_
 
 ## GU-HUD | HUD frame art
 
@@ -3273,7 +3459,7 @@ _Queue position 257 · size M · area art/shared_
 - Q11 Where should the command interface sit? → Classic right-hand sidebar with build tabs
 - Q51 Interface colour theme? → Faction-coloured: each faction skins the HUD
 
-_Queue position 259 · size M · area art/shared_
+_Queue position 270 · size M · area art/shared_
 
 ## GU-LOGO | Logo and title screen
 
@@ -3283,7 +3469,7 @@ _Queue position 259 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 260 · size M · area art/shared_
+_Queue position 271 · size M · area art/shared_
 
 # Graphics: Faction A units
 
@@ -3301,7 +3487,7 @@ _Queue position 260 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 261 · size M · area art/a/units/builder_
+_Queue position 272 · size M · area art/a/units/builder_
 
 ## GA-U02 | Faction A graphics: UNCC Tiberium Harvester
 
@@ -3317,7 +3503,7 @@ _Queue position 261 · size M · area art/a/units/builder_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 262 · size M · area art/a/units/harvester_
+_Queue position 273 · size M · area art/a/units/harvester_
 
 ## GA-U03 | Faction A graphics: UNCC Minigunner
 
@@ -3333,7 +3519,7 @@ _Queue position 262 · size M · area art/a/units/harvester_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 263 · size M · area art/a/units/rifle_
+_Queue position 274 · size M · area art/a/units/rifle_
 
 ## GA-U04 | Faction A graphics: UNCC Rocket Soldier
 
@@ -3349,7 +3535,7 @@ _Queue position 263 · size M · area art/a/units/rifle_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 264 · size M · area art/a/units/rocket_
+_Queue position 275 · size M · area art/a/units/rocket_
 
 ## GA-U05 | Faction A graphics: UNCC Engineer
 
@@ -3370,7 +3556,7 @@ _Queue position 264 · size M · area art/a/units/rocket_
 **Decisions made:**
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 265 · size M · area art/a/units/engineer_
+_Queue position 276 · size M · area art/a/units/engineer_
 
 ## GA-U06 | Faction A graphics: UNCC Hum-vee
 
@@ -3386,7 +3572,7 @@ _Queue position 265 · size M · area art/a/units/engineer_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 266 · size M · area art/a/units/scout_
+_Queue position 277 · size M · area art/a/units/scout_
 
 ## GA-U07 | Faction A graphics: UNCC Armoured Personnel Carrier (APC)
 
@@ -3402,7 +3588,7 @@ _Queue position 266 · size M · area art/a/units/scout_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 267 · size M · area art/a/units/apc_
+_Queue position 278 · size M · area art/a/units/apc_
 
 ## GA-U08 | Faction A graphics: UNCC Light Escort Tank
 
@@ -3418,7 +3604,7 @@ _Queue position 267 · size M · area art/a/units/apc_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 268 · size M · area art/a/units/light-tank_
+_Queue position 279 · size M · area art/a/units/light-tank_
 
 ## GA-U09 | Faction A graphics: UNCC Medium Tank
 
@@ -3434,7 +3620,7 @@ _Queue position 268 · size M · area art/a/units/light-tank_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 269 · size M · area art/a/units/main-tank_
+_Queue position 280 · size M · area art/a/units/main-tank_
 
 ## GA-U10 | Faction A graphics: UNCC Mobile Artillery
 
@@ -3450,7 +3636,7 @@ _Queue position 269 · size M · area art/a/units/main-tank_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 270 · size M · area art/a/units/artillery_
+_Queue position 281 · size M · area art/a/units/artillery_
 
 ## GA-U11 | Faction A graphics: UNCC Mobile Rocket Launch System (MLRS)
 
@@ -3466,7 +3652,7 @@ _Queue position 270 · size M · area art/a/units/artillery_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 271 · size M · area art/a/units/aa_
+_Queue position 282 · size M · area art/a/units/aa_
 
 ## GA-U12 | Faction A graphics: UNCC Heavy Siege Rail Tank
 
@@ -3482,7 +3668,7 @@ _Queue position 271 · size M · area art/a/units/aa_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 272 · size M · area art/a/units/special-1_
+_Queue position 283 · size M · area art/a/units/special-1_
 
 ## GA-U13 | Faction A graphics: UNCC Mobile Rig / Command Support Vehicle
 
@@ -3498,7 +3684,7 @@ _Queue position 272 · size M · area art/a/units/special-1_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 273 · size M · area art/a/units/special-2_
+_Queue position 284 · size M · area art/a/units/special-2_
 
 ## GA-U14 | Faction A graphics: UNCC Orca VTOL Assault Craft
 
@@ -3519,7 +3705,7 @@ _Queue position 273 · size M · area art/a/units/special-2_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 274 · size M · area art/a/units/air_
+_Queue position 285 · size M · area art/a/units/air_
 
 ## GA-U15 | Faction A graphics: UNCC Mammoth Tank
 
@@ -3535,7 +3721,7 @@ _Queue position 274 · size M · area art/a/units/air_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 275 · size M · area art/a/units/heavy-tank_
+_Queue position 286 · size M · area art/a/units/heavy-tank_
 
 ## GA-U16 | Faction A graphics: UNCC Heavy Orca Tactical Bomber
 
@@ -3556,7 +3742,7 @@ _Queue position 275 · size M · area art/a/units/heavy-tank_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 276 · size M · area art/a/units/bomber_
+_Queue position 287 · size M · area art/a/units/bomber_
 
 ## GA-U17 | Faction A graphics: UNCC Grenadier
 
@@ -3573,7 +3759,7 @@ _Queue position 276 · size M · area art/a/units/bomber_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 277 · size M · area art/a/units/grenadier_
+_Queue position 288 · size M · area art/a/units/grenadier_
 
 ## GA-U18 | Faction A graphics: UNCC Commando
 
@@ -3590,7 +3776,7 @@ _Queue position 277 · size M · area art/a/units/grenadier_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 278 · size M · area art/a/units/commando_
+_Queue position 289 · size M · area art/a/units/commando_
 
 ## GA-U19 | Faction A graphics: UNCC Chinook Transport Helicopter
 
@@ -3612,7 +3798,7 @@ _Queue position 278 · size M · area art/a/units/commando_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 279 · size M · area art/a/units/chinook_
+_Queue position 290 · size M · area art/a/units/chinook_
 
 ## GA-U20 | Faction A graphics: UNCC A-10 Warthog (air strike support)
 
@@ -3634,7 +3820,7 @@ _Queue position 279 · size M · area art/a/units/chinook_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 280 · size M · area art/a/units/a10_
+_Queue position 291 · size M · area art/a/units/a10_
 
 ## GA-U21 | Faction A graphics: UNCC Food Harvester (wheat and animals)
 
@@ -3652,7 +3838,7 @@ _Queue position 280 · size M · area art/a/units/a10_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 281 · size M · area art/a/units/food-harvester_
+_Queue position 292 · size M · area art/a/units/food-harvester_
 
 ## GA-U22 | Faction A graphics: UNCC Metal Truck (mine to refinery)
 
@@ -3670,7 +3856,7 @@ _Queue position 281 · size M · area art/a/units/food-harvester_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 282 · size M · area art/a/units/mine-truck_
+_Queue position 293 · size M · area art/a/units/mine-truck_
 
 ## GA-U23 | Faction A graphics: UNCC Mobile Mine (unpacks on a metal seam)
 
@@ -3689,7 +3875,7 @@ _Queue position 282 · size M · area art/a/units/mine-truck_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 283 · size M · area art/a/units/mobile-mine_
+_Queue position 294 · size M · area art/a/units/mobile-mine_
 
 ## GA-U24 | Faction A graphics: Mobile Drilling Rig (unpacks on an onshore oil seep)
 
@@ -3712,7 +3898,7 @@ _Queue position 283 · size M · area art/a/units/mobile-mine_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 284 · size M · area art/a/units/oil-rig_
+_Queue position 295 · size M · area art/a/units/oil-rig_
 
 ## GA-U25 | Faction A graphics: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
 
@@ -3735,7 +3921,7 @@ _Queue position 284 · size M · area art/a/units/oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 285 · size M · area art/a/units/offshore-oil-rig_
+_Queue position 296 · size M · area art/a/units/offshore-oil-rig_
 
 ## GA-U26 | Faction A graphics: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
 
@@ -3758,7 +3944,7 @@ _Queue position 285 · size M · area art/a/units/offshore-oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 286 · size M · area art/a/units/tanker-barge_
+_Queue position 297 · size M · area art/a/units/tanker-barge_
 
 ## SZ02 | Re-render every Faction A unit at the new sizes and higher resolution
 
@@ -3773,7 +3959,7 @@ _Queue position 286 · size M · area art/a/units/tanker-barge_
 
 **Starts after:** SZ01
 
-_Queue position 287 · size M · area scripts/art/hd/models/a-*.mjs, art/units, art/cameos_
+_Queue position 298 · size M · area scripts/art/hd/models/a-*.mjs, art/units, art/cameos_
 
 # Graphics: Faction A buildings
 
@@ -3797,7 +3983,7 @@ _Queue position 287 · size M · area scripts/art/hd/models/a-*.mjs, art/units, 
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 288 · size M · area art/a/buildings/hq_
+_Queue position 299 · size M · area art/a/buildings/hq_
 
 ## GA-B02 | Faction A graphics: UNCC Power Plant
 
@@ -3818,7 +4004,7 @@ _Queue position 288 · size M · area art/a/buildings/hq_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 289 · size M · area art/a/buildings/power_
+_Queue position 300 · size M · area art/a/buildings/power_
 
 ## GA-B03 | Faction A graphics: UNCC Advanced Power Plant
 
@@ -3839,7 +4025,7 @@ _Queue position 289 · size M · area art/a/buildings/power_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 290 · size M · area art/a/buildings/power-adv_
+_Queue position 301 · size M · area art/a/buildings/power-adv_
 
 ## GA-B04 | Faction A graphics: UNCC Tiberium Refinery
 
@@ -3861,7 +4047,7 @@ _Queue position 290 · size M · area art/a/buildings/power-adv_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 291 · size M · area art/a/buildings/refinery_
+_Queue position 302 · size M · area art/a/buildings/refinery_
 
 ## GA-B05 | Faction A graphics: UNCC Barracks
 
@@ -3877,7 +4063,7 @@ _Queue position 291 · size M · area art/a/buildings/refinery_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 292 · size M · area art/a/buildings/barracks_
+_Queue position 303 · size M · area art/a/buildings/barracks_
 
 ## GA-B06 | Faction A graphics: UNCC Weapons Factory
 
@@ -3899,7 +4085,7 @@ _Queue position 292 · size M · area art/a/buildings/barracks_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 293 · size M · area art/a/buildings/factory_
+_Queue position 304 · size M · area art/a/buildings/factory_
 
 ## GA-B07 | Faction A graphics: UNCC Communications Center (radar & A-10 uplink)
 
@@ -3915,7 +4101,7 @@ _Queue position 293 · size M · area art/a/buildings/factory_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 294 · size M · area art/a/buildings/radar_
+_Queue position 305 · size M · area art/a/buildings/radar_
 
 ## GA-B08 | Faction A graphics: UNCC Repair Facility
 
@@ -3938,7 +4124,7 @@ _Queue position 294 · size M · area art/a/buildings/radar_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 295 · size M · area art/a/buildings/repair_
+_Queue position 306 · size M · area art/a/buildings/repair_
 
 ## GA-B09 | Faction A graphics: UNCC Tech Center / Research Lab
 
@@ -3954,7 +4140,7 @@ _Queue position 295 · size M · area art/a/buildings/repair_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 296 · size M · area art/a/buildings/tech_
+_Queue position 307 · size M · area art/a/buildings/tech_
 
 ## GA-B10 | Faction A graphics: UNCC Guard Tower
 
@@ -3970,7 +4156,7 @@ _Queue position 296 · size M · area art/a/buildings/tech_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 297 · size M · area art/a/buildings/turret_
+_Queue position 308 · size M · area art/a/buildings/turret_
 
 ## GA-B11 | Faction A graphics: UNCC Advanced Guard Tower (ground & anti-air missiles)
 
@@ -3986,7 +4172,7 @@ _Queue position 297 · size M · area art/a/buildings/turret_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 298 · size M · area art/a/buildings/aa-site_
+_Queue position 309 · size M · area art/a/buildings/aa-site_
 
 ## GA-B12 | Faction A graphics: UNCC Sandbag Wall
 
@@ -4002,7 +4188,7 @@ _Queue position 298 · size M · area art/a/buildings/aa-site_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 299 · size M · area art/a/buildings/wall_
+_Queue position 310 · size M · area art/a/buildings/wall_
 
 ## GA-B13 | Faction A graphics: UNCC Helipad
 
@@ -4023,7 +4209,7 @@ _Queue position 299 · size M · area art/a/buildings/wall_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 300 · size M · area art/a/buildings/airfield_
+_Queue position 311 · size M · area art/a/buildings/airfield_
 
 ## GA-B14 | Faction A graphics: UNCC Advanced Communications Center (Ion Cannon superweapon)
 
@@ -4044,7 +4230,7 @@ _Queue position 300 · size M · area art/a/buildings/airfield_
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 301 · size M · area art/a/buildings/superweapon_
+_Queue position 312 · size M · area art/a/buildings/superweapon_
 
 ## GA-B15 | Faction A graphics: UNCC Tiberium Silo
 
@@ -4060,7 +4246,7 @@ _Queue position 301 · size M · area art/a/buildings/superweapon_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 302 · size M · area art/a/buildings/silo_
+_Queue position 313 · size M · area art/a/buildings/silo_
 
 ## GA-B16 | Faction A graphics: UNCC Concrete Wall & Gate
 
@@ -4076,7 +4262,7 @@ _Queue position 302 · size M · area art/a/buildings/silo_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 303 · size M · area art/a/buildings/concrete-wall_
+_Queue position 314 · size M · area art/a/buildings/concrete-wall_
 
 ## GA-B18 | Faction A graphics: UNCC Farm (wheat, then livestock)
 
@@ -4092,7 +4278,7 @@ _Queue position 303 · size M · area art/a/buildings/concrete-wall_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 304 · size M · area art/a/buildings/farm_
+_Queue position 315 · size M · area art/a/buildings/farm_
 
 ## GA-B19 | Faction A graphics: Petrochemical Plant (plastics cracking & oil rig technologies)
 
@@ -4113,7 +4299,7 @@ _Queue position 304 · size M · area art/a/buildings/farm_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 305 · size M · area art/a/buildings/petrochem_
+_Queue position 316 · size M · area art/a/buildings/petrochem_
 
 # Graphics: Faction B units
 
@@ -4131,7 +4317,7 @@ _Queue position 305 · size M · area art/a/buildings/petrochem_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 306 · size M · area art/b/units/builder_
+_Queue position 317 · size M · area art/b/units/builder_
 
 ## GB-U02 | Faction B graphics: NALF Tiberium Harvester
 
@@ -4147,7 +4333,7 @@ _Queue position 306 · size M · area art/b/units/builder_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 307 · size M · area art/b/units/harvester_
+_Queue position 318 · size M · area art/b/units/harvester_
 
 ## GB-U03 | Faction B graphics: NALF Chem Warrior
 
@@ -4163,7 +4349,7 @@ _Queue position 307 · size M · area art/b/units/harvester_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 308 · size M · area art/b/units/rifle_
+_Queue position 319 · size M · area art/b/units/rifle_
 
 ## GB-U04 | Faction B graphics: NALF Flamethrower Infantry
 
@@ -4179,7 +4365,7 @@ _Queue position 308 · size M · area art/b/units/rifle_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 309 · size M · area art/b/units/rocket_
+_Queue position 320 · size M · area art/b/units/rocket_
 
 ## GB-U05 | Faction B graphics: NALF Engineer
 
@@ -4200,7 +4386,7 @@ _Queue position 309 · size M · area art/b/units/rocket_
 **Decisions made:**
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 310 · size M · area art/b/units/engineer_
+_Queue position 321 · size M · area art/b/units/engineer_
 
 ## GB-U06 | Faction B graphics: NALF Buggy
 
@@ -4216,7 +4402,7 @@ _Queue position 310 · size M · area art/b/units/engineer_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 311 · size M · area art/b/units/scout_
+_Queue position 322 · size M · area art/b/units/scout_
 
 ## GB-U07 | Faction B graphics: NALF Armoured Assault Transport
 
@@ -4232,7 +4418,7 @@ _Queue position 311 · size M · area art/b/units/scout_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 312 · size M · area art/b/units/apc_
+_Queue position 323 · size M · area art/b/units/apc_
 
 ## GB-U08 | Faction B graphics: NALF Light Tank
 
@@ -4248,7 +4434,7 @@ _Queue position 312 · size M · area art/b/units/apc_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 313 · size M · area art/b/units/light-tank_
+_Queue position 324 · size M · area art/b/units/light-tank_
 
 ## GB-U09 | Faction B graphics: NALF Raider Medium Tank
 
@@ -4264,7 +4450,7 @@ _Queue position 313 · size M · area art/b/units/light-tank_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 314 · size M · area art/b/units/main-tank_
+_Queue position 325 · size M · area art/b/units/main-tank_
 
 ## GB-U10 | Faction B graphics: NALF Mobile Artillery
 
@@ -4280,7 +4466,7 @@ _Queue position 314 · size M · area art/b/units/main-tank_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 315 · size M · area art/b/units/artillery_
+_Queue position 326 · size M · area art/b/units/artillery_
 
 ## GB-U11 | Faction B graphics: NALF Recon Bike
 
@@ -4296,7 +4482,7 @@ _Queue position 315 · size M · area art/b/units/artillery_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 316 · size M · area art/b/units/aa_
+_Queue position 327 · size M · area art/b/units/aa_
 
 ## GB-U12 | Faction B graphics: NALF Stealth Tank (Ezekiel's Wheel)
 
@@ -4312,7 +4498,7 @@ _Queue position 316 · size M · area art/b/units/aa_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 317 · size M · area art/b/units/special-1_
+_Queue position 328 · size M · area art/b/units/special-1_
 
 ## GB-U13 | Faction B graphics: NALF Flame Tank
 
@@ -4333,7 +4519,7 @@ _Queue position 317 · size M · area art/b/units/special-1_
 **Decisions made:**
 - Q15 Can vehicles crush infantry? → Yes
 
-_Queue position 318 · size M · area art/b/units/special-2_
+_Queue position 329 · size M · area art/b/units/special-2_
 
 ## GB-U14 | Faction B graphics: NALF Apache Attack Helicopter
 
@@ -4354,7 +4540,7 @@ _Queue position 318 · size M · area art/b/units/special-2_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 319 · size M · area art/b/units/air_
+_Queue position 330 · size M · area art/b/units/air_
 
 ## GB-U15 | Faction B graphics: NALF Devil's Fist Heavy Tank
 
@@ -4370,7 +4556,7 @@ _Queue position 319 · size M · area art/b/units/air_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 320 · size M · area art/b/units/heavy-tank_
+_Queue position 331 · size M · area art/b/units/heavy-tank_
 
 ## GB-U16 | Faction B graphics: NALF Banshee / Stealth Flying-Wing Bomber
 
@@ -4391,7 +4577,7 @@ _Queue position 320 · size M · area art/b/units/heavy-tank_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 321 · size M · area art/b/units/bomber_
+_Queue position 332 · size M · area art/b/units/bomber_
 
 ## GB-U17 | Faction B graphics: NALF Minigunner
 
@@ -4408,7 +4594,7 @@ _Queue position 321 · size M · area art/b/units/bomber_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 322 · size M · area art/b/units/minigunner_
+_Queue position 333 · size M · area art/b/units/minigunner_
 
 ## GB-U18 | Faction B graphics: NALF Rocket Soldier
 
@@ -4425,7 +4611,7 @@ _Queue position 322 · size M · area art/b/units/minigunner_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 323 · size M · area art/b/units/rocket-soldier_
+_Queue position 334 · size M · area art/b/units/rocket-soldier_
 
 ## GB-U19 | Faction B graphics: NALF Commando / Saboteur
 
@@ -4442,7 +4628,7 @@ _Queue position 323 · size M · area art/b/units/rocket-soldier_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 324 · size M · area art/b/units/commando_
+_Queue position 335 · size M · area art/b/units/commando_
 
 ## GB-U20 | Faction B graphics: NALF SSM Launcher (Honest John)
 
@@ -4459,7 +4645,7 @@ _Queue position 324 · size M · area art/b/units/commando_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 325 · size M · area art/b/units/ssm-launcher_
+_Queue position 336 · size M · area art/b/units/ssm-launcher_
 
 ## GB-U21 | Faction B graphics: NALF Chinook Transport Helicopter
 
@@ -4481,7 +4667,7 @@ _Queue position 325 · size M · area art/b/units/ssm-launcher_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 326 · size M · area art/b/units/chinook_
+_Queue position 337 · size M · area art/b/units/chinook_
 
 ## GB-U22 | Faction B graphics: NALF C-17 Cargo Plane (Airstrip vehicle delivery)
 
@@ -4503,7 +4689,7 @@ _Queue position 326 · size M · area art/b/units/chinook_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 327 · size M · area art/b/units/cargo-plane_
+_Queue position 338 · size M · area art/b/units/cargo-plane_
 
 ## GB-U23 | Faction B graphics: NALF Food Harvester (wheat and animals)
 
@@ -4521,7 +4707,7 @@ _Queue position 327 · size M · area art/b/units/cargo-plane_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 328 · size M · area art/b/units/food-harvester_
+_Queue position 339 · size M · area art/b/units/food-harvester_
 
 ## GB-U24 | Faction B graphics: NALF Metal Truck (mine to refinery)
 
@@ -4539,7 +4725,7 @@ _Queue position 328 · size M · area art/b/units/food-harvester_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 329 · size M · area art/b/units/mine-truck_
+_Queue position 340 · size M · area art/b/units/mine-truck_
 
 ## GB-U25 | Faction B graphics: NALF Mobile Mine (unpacks on a metal seam)
 
@@ -4558,7 +4744,7 @@ _Queue position 329 · size M · area art/b/units/mine-truck_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 330 · size M · area art/b/units/mobile-mine_
+_Queue position 341 · size M · area art/b/units/mobile-mine_
 
 ## GB-U26 | Faction B graphics: Mobile Drilling Rig (unpacks on an onshore oil seep)
 
@@ -4581,7 +4767,7 @@ _Queue position 330 · size M · area art/b/units/mobile-mine_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 331 · size M · area art/b/units/oil-rig_
+_Queue position 342 · size M · area art/b/units/oil-rig_
 
 ## GB-U27 | Faction B graphics: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
 
@@ -4604,7 +4790,7 @@ _Queue position 331 · size M · area art/b/units/oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 332 · size M · area art/b/units/offshore-oil-rig_
+_Queue position 343 · size M · area art/b/units/offshore-oil-rig_
 
 ## GB-U28 | Faction B graphics: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
 
@@ -4627,7 +4813,7 @@ _Queue position 332 · size M · area art/b/units/offshore-oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 333 · size M · area art/b/units/tanker-barge_
+_Queue position 344 · size M · area art/b/units/tanker-barge_
 
 ## SZ03 | Re-render every Faction B unit at the new sizes and higher resolution
 
@@ -4642,7 +4828,7 @@ _Queue position 333 · size M · area art/b/units/tanker-barge_
 
 **Starts after:** SZ01
 
-_Queue position 334 · size M · area scripts/art/hd/models/b-*.mjs, art/units, art/cameos_
+_Queue position 345 · size M · area scripts/art/hd/models/b-*.mjs, art/units, art/cameos_
 
 # Graphics: Faction B buildings
 
@@ -4666,7 +4852,7 @@ _Queue position 334 · size M · area scripts/art/hd/models/b-*.mjs, art/units, 
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 335 · size M · area art/b/buildings/hq_
+_Queue position 346 · size M · area art/b/buildings/hq_
 
 ## GB-B02 | Faction B graphics: NALF Power Plant
 
@@ -4687,7 +4873,7 @@ _Queue position 335 · size M · area art/b/buildings/hq_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 336 · size M · area art/b/buildings/power_
+_Queue position 347 · size M · area art/b/buildings/power_
 
 ## GB-B03 | Faction B graphics: NALF Advanced Power Plant
 
@@ -4708,7 +4894,7 @@ _Queue position 336 · size M · area art/b/buildings/power_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 337 · size M · area art/b/buildings/power-adv_
+_Queue position 348 · size M · area art/b/buildings/power-adv_
 
 ## GB-B04 | Faction B graphics: NALF Tiberium Refinery
 
@@ -4730,7 +4916,7 @@ _Queue position 337 · size M · area art/b/buildings/power-adv_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 338 · size M · area art/b/buildings/refinery_
+_Queue position 349 · size M · area art/b/buildings/refinery_
 
 ## GB-B05 | Faction B graphics: NALF Barracks
 
@@ -4746,7 +4932,7 @@ _Queue position 338 · size M · area art/b/buildings/refinery_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 339 · size M · area art/b/buildings/barracks_
+_Queue position 350 · size M · area art/b/buildings/barracks_
 
 ## GB-B06 | Faction B graphics: NALF Airstrip (vehicles delivered by C-17 cargo plane)
 
@@ -4768,7 +4954,7 @@ _Queue position 339 · size M · area art/b/buildings/barracks_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 340 · size M · area art/b/buildings/factory_
+_Queue position 351 · size M · area art/b/buildings/factory_
 
 ## GB-B07 | Faction B graphics: NALF Communications Center (radar)
 
@@ -4784,7 +4970,7 @@ _Queue position 340 · size M · area art/b/buildings/factory_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 341 · size M · area art/b/buildings/radar_
+_Queue position 352 · size M · area art/b/buildings/radar_
 
 ## GB-B08 | Faction B graphics: NALF Repair Facility
 
@@ -4807,7 +4993,7 @@ _Queue position 341 · size M · area art/b/buildings/radar_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 342 · size M · area art/b/buildings/repair_
+_Queue position 353 · size M · area art/b/buildings/repair_
 
 ## GB-B09 | Faction B graphics: NALF Cybernetics Lab (tech centre)
 
@@ -4823,7 +5009,7 @@ _Queue position 342 · size M · area art/b/buildings/repair_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 343 · size M · area art/b/buildings/tech_
+_Queue position 354 · size M · area art/b/buildings/tech_
 
 ## GB-B10 | Faction B graphics: NALF Gun Turret
 
@@ -4839,7 +5025,7 @@ _Queue position 343 · size M · area art/b/buildings/tech_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 344 · size M · area art/b/buildings/turret_
+_Queue position 355 · size M · area art/b/buildings/turret_
 
 ## GB-B11 | Faction B graphics: NALF SAM Site (pop-up surface-to-air missile bunker)
 
@@ -4860,7 +5046,7 @@ _Queue position 344 · size M · area art/b/buildings/turret_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 345 · size M · area art/b/buildings/aa-site_
+_Queue position 356 · size M · area art/b/buildings/aa-site_
 
 ## GB-B12 | Faction B graphics: NALF Chain-Link Fence & Concrete Wall
 
@@ -4876,7 +5062,7 @@ _Queue position 345 · size M · area art/b/buildings/aa-site_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 346 · size M · area art/b/buildings/wall_
+_Queue position 357 · size M · area art/b/buildings/wall_
 
 ## GB-B13 | Faction B graphics: NALF Helipad
 
@@ -4897,7 +5083,7 @@ _Queue position 346 · size M · area art/b/buildings/wall_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 347 · size M · area art/b/buildings/airfield_
+_Queue position 358 · size M · area art/b/buildings/airfield_
 
 ## GB-B14 | Faction B graphics: NALF Missile Bunker (Nuclear Strike superweapon)
 
@@ -4918,7 +5104,7 @@ _Queue position 347 · size M · area art/b/buildings/airfield_
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 348 · size M · area art/b/buildings/superweapon_
+_Queue position 359 · size M · area art/b/buildings/superweapon_
 
 ## GB-B15 | Faction B graphics: NALF Tiberium Silo
 
@@ -4934,7 +5120,7 @@ _Queue position 348 · size M · area art/b/buildings/superweapon_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 349 · size M · area art/b/buildings/silo_
+_Queue position 360 · size M · area art/b/buildings/silo_
 
 ## GB-B16 | Faction B graphics: NALF Obelisk of Light (high-power laser defence tower)
 
@@ -4950,7 +5136,7 @@ _Queue position 349 · size M · area art/b/buildings/silo_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 350 · size M · area art/b/buildings/obelisk_
+_Queue position 361 · size M · area art/b/buildings/obelisk_
 
 ## GB-B18 | Faction B graphics: NALF Farm (wheat, then livestock)
 
@@ -4966,7 +5152,7 @@ _Queue position 350 · size M · area art/b/buildings/obelisk_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 351 · size M · area art/b/buildings/farm_
+_Queue position 362 · size M · area art/b/buildings/farm_
 
 ## GB-B19 | Faction B graphics: Petrochemical Plant (plastics cracking & oil rig technologies)
 
@@ -4987,7 +5173,7 @@ _Queue position 351 · size M · area art/b/buildings/farm_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 352 · size M · area art/b/buildings/petrochem_
+_Queue position 363 · size M · area art/b/buildings/petrochem_
 
 # Graphics: Faction C units
 
@@ -5005,7 +5191,7 @@ _Queue position 352 · size M · area art/b/buildings/petrochem_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 353 · size M · area art/c/units/builder_
+_Queue position 364 · size M · area art/c/units/builder_
 
 ## GC-U02 | Faction C graphics: GEC Crystal-Siphon Harvester (harvests Tiberium)
 
@@ -5021,7 +5207,7 @@ _Queue position 353 · size M · area art/c/units/builder_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 354 · size M · area art/c/units/harvester_
+_Queue position 365 · size M · area art/c/units/harvester_
 
 ## GC-U03 | Faction C graphics: GEC Shock Trooper (lab-security rifleman with arc carbine)
 
@@ -5037,7 +5223,7 @@ _Queue position 354 · size M · area art/c/units/harvester_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 355 · size M · area art/c/units/rifle_
+_Queue position 366 · size M · area art/c/units/rifle_
 
 ## GC-U04 | Faction C graphics: GEC Arc-Lance Trooper (anti-armour)
 
@@ -5053,7 +5239,7 @@ _Queue position 355 · size M · area art/c/units/rifle_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 356 · size M · area art/c/units/rocket_
+_Queue position 367 · size M · area art/c/units/rocket_
 
 ## GC-U05 | Faction C graphics: GEC Engineer (captures, repairs & salvages wrecks)
 
@@ -5074,7 +5260,7 @@ _Queue position 356 · size M · area art/c/units/rocket_
 **Decisions made:**
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 357 · size M · area art/c/units/engineer_
+_Queue position 368 · size M · area art/c/units/engineer_
 
 ## GC-U06 | Faction C graphics: GEC Tracked Recon Skiff
 
@@ -5090,7 +5276,7 @@ _Queue position 357 · size M · area art/c/units/engineer_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 358 · size M · area art/c/units/scout_
+_Queue position 369 · size M · area art/c/units/scout_
 
 ## GC-U07 | Faction C graphics: GEC Domed Troop Carrier (firing ports)
 
@@ -5106,7 +5292,7 @@ _Queue position 358 · size M · area art/c/units/scout_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 359 · size M · area art/c/units/apc_
+_Queue position 370 · size M · area art/c/units/apc_
 
 ## GC-U08 | Faction C graphics: GEC Arc Light Tank
 
@@ -5122,7 +5308,7 @@ _Queue position 359 · size M · area art/c/units/apc_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 360 · size M · area art/c/units/light-tank_
+_Queue position 371 · size M · area art/c/units/light-tank_
 
 ## GC-U09 | Faction C graphics: GEC Coil Tank
 
@@ -5138,7 +5324,7 @@ _Queue position 360 · size M · area art/c/units/light-tank_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 361 · size M · area art/c/units/main-tank_
+_Queue position 372 · size M · area art/c/units/main-tank_
 
 ## GC-U10 | Faction C graphics: GEC Arc-Lobber Artillery (lobs crystal shells)
 
@@ -5154,7 +5340,7 @@ _Queue position 361 · size M · area art/c/units/main-tank_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 362 · size M · area art/c/units/artillery_
+_Queue position 373 · size M · area art/c/units/artillery_
 
 ## GC-U11 | Faction C graphics: GEC Sky-Coil Flak Track
 
@@ -5170,7 +5356,7 @@ _Queue position 362 · size M · area art/c/units/artillery_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 363 · size M · area art/c/units/aa_
+_Queue position 374 · size M · area art/c/units/aa_
 
 ## GC-U12 | Faction C graphics: GEC Heavy Siege Coil
 
@@ -5186,7 +5372,7 @@ _Queue position 363 · size M · area art/c/units/aa_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 364 · size M · area art/c/units/special-1_
+_Queue position 375 · size M · area art/c/units/special-1_
 
 ## GC-U13 | Faction C graphics: GEC Mobile Shield & Capacitor Relay
 
@@ -5202,7 +5388,7 @@ _Queue position 364 · size M · area art/c/units/special-1_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 365 · size M · area art/c/units/special-2_
+_Queue position 376 · size M · area art/c/units/special-2_
 
 ## GC-U14 | Faction C graphics: GEC Twin-Duct Gyrocopter
 
@@ -5223,7 +5409,7 @@ _Queue position 365 · size M · area art/c/units/special-2_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 366 · size M · area art/c/units/air_
+_Queue position 377 · size M · area art/c/units/air_
 
 ## GC-U15 | Faction C graphics: GEC Dreadnought (tracked twin-coil heavy tank)
 
@@ -5239,7 +5425,7 @@ _Queue position 366 · size M · area art/c/units/air_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 367 · size M · area art/c/units/heavy-tank_
+_Queue position 378 · size M · area art/c/units/heavy-tank_
 
 ## GC-U16 | Faction C graphics: GEC Rigid Airship Bomber
 
@@ -5260,7 +5446,7 @@ _Queue position 367 · size M · area art/c/units/heavy-tank_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 368 · size M · area art/c/units/bomber_
+_Queue position 379 · size M · area art/c/units/bomber_
 
 ## GC-U17 | Faction C graphics: GEC Shard Thrower (soldier who throws crystal charges)
 
@@ -5277,7 +5463,7 @@ _Queue position 368 · size M · area art/c/units/bomber_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 369 · size M · area art/c/units/shard-thrower_
+_Queue position 380 · size M · area art/c/units/shard-thrower_
 
 ## GC-U18 | Faction C graphics: GEC Hijacker (soldier who steals enemy vehicles)
 
@@ -5294,7 +5480,7 @@ _Queue position 369 · size M · area art/c/units/shard-thrower_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 370 · size M · area art/c/units/hijacker_
+_Queue position 381 · size M · area art/c/units/hijacker_
 
 ## GC-U19 | Faction C graphics: GEC hero unit (what it is: Q67)
 
@@ -5316,7 +5502,7 @@ _Queue position 370 · size M · area art/c/units/hijacker_
 **Decisions made:**
 - Q67 Who replaces the mutant sniper as Geneva's hero? → NOT ANSWERED: waiting on Markus, do not start
 
-_Queue position 371 · size M · area art/c/units/hero_
+_Queue position 382 · size M · area art/c/units/hero_
 
 ## GC-U20 | Faction C graphics: GEC Tamed Visceroid (only if Q66 keeps Visceroids)
 
@@ -5338,7 +5524,7 @@ _Queue position 371 · size M · area art/c/units/hero_
 **Decisions made:**
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → NOT ANSWERED: waiting on Markus, do not start
 
-_Queue position 372 · size M · area art/c/units/tamed-visceroid_
+_Queue position 383 · size M · area art/c/units/tamed-visceroid_
 
 ## NW01 | No walking machines: shared track base for Faction C vehicles
 
@@ -5363,7 +5549,7 @@ _Queue position 372 · size M · area art/c/units/tamed-visceroid_
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 373 · size S · area scripts/art/hd/voltaic-parts.mjs_
+_Queue position 384 · size S · area scripts/art/hd/voltaic-parts.mjs_
 
 ## GC-U21 | Faction C graphics: GEC Food Harvester (wheat and animals)
 
@@ -5382,7 +5568,7 @@ _Queue position 373 · size S · area scripts/art/hd/voltaic-parts.mjs_
 
 **Starts after:** DS-OK, F09, F12, SZ01, NW01
 
-_Queue position 374 · size M · area art/c/units/food-harvester_
+_Queue position 385 · size M · area art/c/units/food-harvester_
 
 ## GC-U22 | Faction C graphics: GEC Metal Truck (mine to refinery)
 
@@ -5401,7 +5587,7 @@ _Queue position 374 · size M · area art/c/units/food-harvester_
 
 **Starts after:** DS-OK, F09, F12, SZ01, NW01
 
-_Queue position 375 · size M · area art/c/units/mine-truck_
+_Queue position 386 · size M · area art/c/units/mine-truck_
 
 ## GC-U23 | Faction C graphics: GEC Mobile Mine (unpacks on a metal seam)
 
@@ -5421,7 +5607,7 @@ _Queue position 375 · size M · area art/c/units/mine-truck_
 
 **Starts after:** DS-OK, F09, F12, SZ01, NW01
 
-_Queue position 376 · size M · area art/c/units/mobile-mine_
+_Queue position 387 · size M · area art/c/units/mobile-mine_
 
 ## GC-U24 | Faction C graphics: Mobile Drilling Rig (unpacks on an onshore oil seep)
 
@@ -5445,7 +5631,7 @@ _Queue position 376 · size M · area art/c/units/mobile-mine_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 377 · size M · area art/c/units/oil-rig_
+_Queue position 388 · size M · area art/c/units/oil-rig_
 
 ## GC-U25 | Faction C graphics: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
 
@@ -5469,7 +5655,7 @@ _Queue position 377 · size M · area art/c/units/oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 378 · size M · area art/c/units/offshore-oil-rig_
+_Queue position 389 · size M · area art/c/units/offshore-oil-rig_
 
 ## GC-U26 | Faction C graphics: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
 
@@ -5493,7 +5679,7 @@ _Queue position 378 · size M · area art/c/units/offshore-oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 379 · size M · area art/c/units/tanker-barge_
+_Queue position 390 · size M · area art/c/units/tanker-barge_
 
 ## NW02 | No walking machines: take walkers out of the design documents
 
@@ -5517,7 +5703,7 @@ _Queue position 379 · size M · area art/c/units/tanker-barge_
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 380 · size S · area docs/design-system, docs/expansion-2050_
+_Queue position 391 · size S · area docs/design-system, docs/expansion-2050_
 
 ## NW03 | No walking machines: rebuild Faction C scout vehicle on the track base
 
@@ -5538,7 +5724,7 @@ _Queue position 380 · size S · area docs/design-system, docs/expansion-2050_
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 381 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-scout.mjs, art/units/c-scout, art/cameos/cameo-c-scout_
+_Queue position 392 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-scout.mjs, art/units/c-scout, art/cameos/cameo-c-scout_
 
 ## NW04 | No walking machines: rebuild Faction C light tank on the track base
 
@@ -5559,7 +5745,7 @@ _Queue position 381 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 382 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-light-tank.mjs, art/units/c-light-tank, art/cameos/cameo-c-light-tank_
+_Queue position 393 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-light-tank.mjs, art/units/c-light-tank, art/cameos/cameo-c-light-tank_
 
 ## NW05 | No walking machines: rebuild Faction C main battle tank on the track base
 
@@ -5580,7 +5766,7 @@ _Queue position 382 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 383 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-main-tank.mjs, art/units/c-main-tank, art/cameos/cameo-c-main-tank_
+_Queue position 394 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-main-tank.mjs, art/units/c-main-tank, art/cameos/cameo-c-main-tank_
 
 ## NW06 | No walking machines: rebuild Faction C heavy assault tank on the track base
 
@@ -5601,7 +5787,7 @@ _Queue position 383 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 384 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-heavy-tank.mjs, art/units/c-heavy-tank, art/cameos/cameo-c-heavy-tank_
+_Queue position 395 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-heavy-tank.mjs, art/units/c-heavy-tank, art/cameos/cameo-c-heavy-tank_
 
 ## NW07 | No walking machines: rebuild Faction C armoured transport on the track base
 
@@ -5622,7 +5808,7 @@ _Queue position 384 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 385 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-apc.mjs, art/units/c-apc, art/cameos/cameo-c-apc_
+_Queue position 396 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-apc.mjs, art/units/c-apc, art/cameos/cameo-c-apc_
 
 ## NW08 | No walking machines: rebuild Faction C artillery on the track base
 
@@ -5643,7 +5829,7 @@ _Queue position 385 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 386 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-artillery.mjs, art/units/c-artillery, art/cameos/cameo-c-artillery_
+_Queue position 397 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-artillery.mjs, art/units/c-artillery, art/cameos/cameo-c-artillery_
 
 ## NW09 | No walking machines: rebuild Faction C anti-air vehicle on the track base
 
@@ -5664,7 +5850,7 @@ _Queue position 386 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 387 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-aa.mjs, art/units/c-aa, art/cameos/cameo-c-aa_
+_Queue position 398 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-aa.mjs, art/units/c-aa, art/cameos/cameo-c-aa_
 
 ## NW10 | No walking machines: rebuild Faction C harvester on the track base
 
@@ -5685,7 +5871,7 @@ _Queue position 387 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 388 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-harvester.mjs, art/units/c-harvester, art/cameos/cameo-c-harvester_
+_Queue position 399 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-harvester.mjs, art/units/c-harvester, art/cameos/cameo-c-harvester_
 
 ## NW11 | No walking machines: rebuild Faction C builder vehicle (deploys into HQ) on the track base
 
@@ -5706,7 +5892,7 @@ _Queue position 388 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 389 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-builder.mjs, art/units/c-builder, art/cameos/cameo-c-builder_
+_Queue position 400 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-builder.mjs, art/units/c-builder, art/cameos/cameo-c-builder_
 
 ## NW12 | No walking machines: rebuild Faction C signature unit 1 (faction unique) on the track base
 
@@ -5727,7 +5913,7 @@ _Queue position 389 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 390 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-1.mjs, art/units/c-special-1, art/cameos/cameo-c-special-1_
+_Queue position 401 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-1.mjs, art/units/c-special-1, art/cameos/cameo-c-special-1_
 
 ## NW13 | No walking machines: rebuild Faction C signature unit 2 (faction unique) on the track base
 
@@ -5748,7 +5934,7 @@ _Queue position 390 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 391 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-2.mjs, art/units/c-special-2, art/cameos/cameo-c-special-2_
+_Queue position 402 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-2.mjs, art/units/c-special-2, art/cameos/cameo-c-special-2_
 
 ## NW14 | No walking machines: remove the leg code and add a check
 
@@ -5763,7 +5949,7 @@ _Queue position 391 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 
 **Starts after:** NW02, NW03, NW04, NW05, NW06, NW07, NW08, NW09, NW10, NW11, NW12, NW13
 
-_Queue position 392 · size S · area scripts/art/hd/voltaic-parts.mjs, tests_
+_Queue position 403 · size S · area scripts/art/hd/voltaic-parts.mjs, tests_
 
 ## SZ04 | Re-render every Faction C unit at the new sizes and higher resolution
 
@@ -5779,7 +5965,7 @@ _Queue position 392 · size S · area scripts/art/hd/voltaic-parts.mjs, tests_
 
 **Starts after:** SZ01, NW14
 
-_Queue position 394 · size M · area scripts/art/hd/models/c-*.mjs, art/units, art/cameos_
+_Queue position 405 · size M · area scripts/art/hd/models/c-*.mjs, art/units, art/cameos_
 
 # Graphics: Faction C buildings
 
@@ -5803,7 +5989,7 @@ _Queue position 394 · size M · area scripts/art/hd/models/c-*.mjs, art/units, 
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 395 · size M · area art/c/buildings/hq_
+_Queue position 406 · size M · area art/c/buildings/hq_
 
 ## GC-B02 | Faction C graphics: GEC Power Plant (dynamo sphere)
 
@@ -5824,7 +6010,7 @@ _Queue position 395 · size M · area art/c/buildings/hq_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 396 · size M · area art/c/buildings/power_
+_Queue position 407 · size M · area art/c/buildings/power_
 
 ## GC-B03 | Faction C graphics: GEC Crystal Reactor (advanced power; leaks Tiberium on destruction)
 
@@ -5845,7 +6031,7 @@ _Queue position 396 · size M · area art/c/buildings/power_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 397 · size M · area art/c/buildings/power-adv_
+_Queue position 408 · size M · area art/c/buildings/power-adv_
 
 ## GC-B04 | Faction C graphics: GEC Tiberium Refinery
 
@@ -5867,7 +6053,7 @@ _Queue position 397 · size M · area art/c/buildings/power-adv_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 398 · size M · area art/c/buildings/refinery_
+_Queue position 409 · size M · area art/c/buildings/refinery_
 
 ## GC-B05 | Faction C graphics: GEC Barracks
 
@@ -5883,7 +6069,7 @@ _Queue position 398 · size M · area art/c/buildings/refinery_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 399 · size M · area art/c/buildings/barracks_
+_Queue position 410 · size M · area art/c/buildings/barracks_
 
 ## GC-B06 | Faction C graphics: GEC Vehicle Factory
 
@@ -5905,7 +6091,7 @@ _Queue position 399 · size M · area art/c/buildings/barracks_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 400 · size M · area art/c/buildings/factory_
+_Queue position 411 · size M · area art/c/buildings/factory_
 
 ## GC-B07 | Faction C graphics: GEC Signal Mast (radar)
 
@@ -5921,7 +6107,7 @@ _Queue position 400 · size M · area art/c/buildings/factory_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 401 · size M · area art/c/buildings/radar_
+_Queue position 412 · size M · area art/c/buildings/radar_
 
 ## GC-B08 | Faction C graphics: GEC Repair Bay (repairs & recycles captured vehicles)
 
@@ -5944,7 +6130,7 @@ _Queue position 401 · size M · area art/c/buildings/radar_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 402 · size M · area art/c/buildings/repair_
+_Queue position 413 · size M · area art/c/buildings/repair_
 
 ## GC-B09 | Faction C graphics: GEC High-Voltage Research Lab (tech centre)
 
@@ -5960,7 +6146,7 @@ _Queue position 402 · size M · area art/c/buildings/repair_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 403 · size M · area art/c/buildings/tech_
+_Queue position 414 · size M · area art/c/buildings/tech_
 
 ## GC-B10 | Faction C graphics: GEC Arc Turret
 
@@ -5976,7 +6162,7 @@ _Queue position 403 · size M · area art/c/buildings/tech_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 404 · size M · area art/c/buildings/turret_
+_Queue position 415 · size M · area art/c/buildings/turret_
 
 ## GC-B11 | Faction C graphics: GEC Flak & Coil Nest (anti-air defence)
 
@@ -5997,7 +6183,7 @@ _Queue position 404 · size M · area art/c/buildings/turret_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 405 · size M · area art/c/buildings/aa-site_
+_Queue position 416 · size M · area art/c/buildings/aa-site_
 
 ## GC-B12 | Faction C graphics: GEC Wall & Gate
 
@@ -6013,7 +6199,7 @@ _Queue position 405 · size M · area art/c/buildings/aa-site_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 406 · size M · area art/c/buildings/wall_
+_Queue position 417 · size M · area art/c/buildings/wall_
 
 ## GC-B13 | Faction C graphics: GEC Gyro Pad (helipad)
 
@@ -6034,7 +6220,7 @@ _Queue position 406 · size M · area art/c/buildings/wall_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 407 · size M · area art/c/buildings/airfield_
+_Queue position 418 · size M · area art/c/buildings/airfield_
 
 ## GC-B14 | Faction C graphics: GEC Resonance Storm Spire (arc storm superweapon)
 
@@ -6055,7 +6241,7 @@ _Queue position 407 · size M · area art/c/buildings/airfield_
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 408 · size M · area art/c/buildings/superweapon_
+_Queue position 419 · size M · area art/c/buildings/superweapon_
 
 ## GC-B15 | Faction C graphics: GEC Tiberium Silo
 
@@ -6071,7 +6257,7 @@ _Queue position 408 · size M · area art/c/buildings/superweapon_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 409 · size M · area art/c/buildings/silo_
+_Queue position 420 · size M · area art/c/buildings/silo_
 
 ## GC-B16 | Faction C graphics: GEC Spore & Resonance Tower (heavy Tiberium-cloud / arc defence)
 
@@ -6087,7 +6273,7 @@ _Queue position 409 · size M · area art/c/buildings/silo_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 410 · size M · area art/c/buildings/spore-tower_
+_Queue position 421 · size M · area art/c/buildings/spore-tower_
 
 ## GC-B18 | Faction C graphics: GEC Farm (wheat, then livestock)
 
@@ -6103,7 +6289,7 @@ _Queue position 410 · size M · area art/c/buildings/spore-tower_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 411 · size M · area art/c/buildings/farm_
+_Queue position 422 · size M · area art/c/buildings/farm_
 
 ## GC-B19 | Faction C graphics: Petrochemical Plant (plastics cracking & oil rig technologies)
 
@@ -6124,7 +6310,7 @@ _Queue position 411 · size M · area art/c/buildings/farm_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 412 · size M · area art/c/buildings/petrochem_
+_Queue position 423 · size M · area art/c/buildings/petrochem_
 
 # Graphics: Neutral units
 
@@ -6146,7 +6332,7 @@ _Queue position 412 · size M · area art/c/buildings/petrochem_
 **Decisions made:**
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → NOT ANSWERED: waiting on Markus, do not start
 
-_Queue position 413 · size M · area art/n/units/visceroid_
+_Queue position 424 · size M · area art/n/units/visceroid_
 
 ## GN-U02 | Neutral graphics: Civilians (villagers & technicians around neutral buildings)
 
@@ -6161,7 +6347,7 @@ _Queue position 413 · size M · area art/n/units/visceroid_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 414 · size M · area art/n/units/civilian_
+_Queue position 425 · size M · area art/n/units/civilian_
 
 # Stats: Faction A units
 
@@ -6187,7 +6373,7 @@ _Queue position 414 · size M · area art/n/units/civilian_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 415 · size S · area public/assets/data/units.json_
+_Queue position 426 · size S · area public/assets/data/units.json_
 
 ## SA-U02 | Faction A stats and config: UNCC Tiberium Harvester
 
@@ -6211,7 +6397,7 @@ _Queue position 415 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 416 · size S · area public/assets/data/units.json_
+_Queue position 427 · size S · area public/assets/data/units.json_
 
 ## SA-U03 | Faction A stats and config: UNCC Minigunner
 
@@ -6234,7 +6420,7 @@ _Queue position 416 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 417 · size S · area public/assets/data/units.json_
+_Queue position 428 · size S · area public/assets/data/units.json_
 
 ## SA-U04 | Faction A stats and config: UNCC Rocket Soldier
 
@@ -6257,7 +6443,7 @@ _Queue position 417 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 418 · size S · area public/assets/data/units.json_
+_Queue position 429 · size S · area public/assets/data/units.json_
 
 ## SA-U05 | Faction A stats and config: UNCC Engineer
 
@@ -6281,7 +6467,7 @@ _Queue position 418 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 419 · size S · area public/assets/data/units.json_
+_Queue position 430 · size S · area public/assets/data/units.json_
 
 ## SA-U06 | Faction A stats and config: UNCC Hum-vee
 
@@ -6304,7 +6490,7 @@ _Queue position 419 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 420 · size S · area public/assets/data/units.json_
+_Queue position 431 · size S · area public/assets/data/units.json_
 
 ## SA-U07 | Faction A stats and config: UNCC Armoured Personnel Carrier (APC)
 
@@ -6327,7 +6513,7 @@ _Queue position 420 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 421 · size S · area public/assets/data/units.json_
+_Queue position 432 · size S · area public/assets/data/units.json_
 
 ## SA-U08 | Faction A stats and config: UNCC Light Escort Tank
 
@@ -6350,7 +6536,7 @@ _Queue position 421 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 422 · size S · area public/assets/data/units.json_
+_Queue position 433 · size S · area public/assets/data/units.json_
 
 ## SA-U09 | Faction A stats and config: UNCC Medium Tank
 
@@ -6373,7 +6559,7 @@ _Queue position 422 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 423 · size S · area public/assets/data/units.json_
+_Queue position 434 · size S · area public/assets/data/units.json_
 
 ## SA-U10 | Faction A stats and config: UNCC Mobile Artillery
 
@@ -6396,7 +6582,7 @@ _Queue position 423 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 424 · size S · area public/assets/data/units.json_
+_Queue position 435 · size S · area public/assets/data/units.json_
 
 ## SA-U11 | Faction A stats and config: UNCC Mobile Rocket Launch System (MLRS)
 
@@ -6419,7 +6605,7 @@ _Queue position 424 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 425 · size S · area public/assets/data/units.json_
+_Queue position 436 · size S · area public/assets/data/units.json_
 
 ## SA-U12 | Faction A stats and config: UNCC Heavy Siege Rail Tank
 
@@ -6442,7 +6628,7 @@ _Queue position 425 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 426 · size S · area public/assets/data/units.json_
+_Queue position 437 · size S · area public/assets/data/units.json_
 
 ## SA-U13 | Faction A stats and config: UNCC Mobile Rig / Command Support Vehicle
 
@@ -6465,7 +6651,7 @@ _Queue position 426 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 427 · size S · area public/assets/data/units.json_
+_Queue position 438 · size S · area public/assets/data/units.json_
 
 ## SA-U14 | Faction A stats and config: UNCC Orca VTOL Assault Craft
 
@@ -6489,7 +6675,7 @@ _Queue position 427 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 428 · size S · area public/assets/data/units.json_
+_Queue position 439 · size S · area public/assets/data/units.json_
 
 ## SA-U15 | Faction A stats and config: UNCC Mammoth Tank
 
@@ -6512,7 +6698,7 @@ _Queue position 428 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 429 · size S · area public/assets/data/units.json_
+_Queue position 440 · size S · area public/assets/data/units.json_
 
 ## SA-U16 | Faction A stats and config: UNCC Heavy Orca Tactical Bomber
 
@@ -6536,7 +6722,7 @@ _Queue position 429 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 430 · size S · area public/assets/data/units.json_
+_Queue position 441 · size S · area public/assets/data/units.json_
 
 ## SA-U17 | Faction A stats and config: UNCC Grenadier
 
@@ -6559,7 +6745,7 @@ _Queue position 430 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 431 · size S · area public/assets/data/units.json_
+_Queue position 442 · size S · area public/assets/data/units.json_
 
 ## SA-U18 | Faction A stats and config: UNCC Commando
 
@@ -6582,7 +6768,7 @@ _Queue position 431 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 432 · size S · area public/assets/data/units.json_
+_Queue position 443 · size S · area public/assets/data/units.json_
 
 ## SA-U19 | Faction A stats and config: UNCC Chinook Transport Helicopter
 
@@ -6606,7 +6792,7 @@ _Queue position 432 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 433 · size S · area public/assets/data/units.json_
+_Queue position 444 · size S · area public/assets/data/units.json_
 
 ## SA-U20 | Faction A stats and config: UNCC A-10 Warthog (air strike support)
 
@@ -6630,7 +6816,7 @@ _Queue position 433 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 434 · size S · area public/assets/data/units.json_
+_Queue position 445 · size S · area public/assets/data/units.json_
 
 ## SA-U21 | Faction A stats and config: UNCC Food Harvester (wheat and animals)
 
@@ -6654,7 +6840,7 @@ _Queue position 434 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 435 · size S · area public/assets/data/units.json_
+_Queue position 446 · size S · area public/assets/data/units.json_
 
 ## SA-U22 | Faction A stats and config: UNCC Metal Truck (mine to refinery)
 
@@ -6678,7 +6864,7 @@ _Queue position 435 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 436 · size S · area public/assets/data/units.json_
+_Queue position 447 · size S · area public/assets/data/units.json_
 
 ## SA-U23 | Faction A stats and config: UNCC Mobile Mine (unpacks on a metal seam)
 
@@ -6702,7 +6888,7 @@ _Queue position 436 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 437 · size S · area public/assets/data/units.json_
+_Queue position 448 · size S · area public/assets/data/units.json_
 
 ## SA-U24 | Faction A stats and config: Mobile Drilling Rig (unpacks on an onshore oil seep)
 
@@ -6727,7 +6913,7 @@ _Queue position 437 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 438 · size S · area public/assets/data/units.json_
+_Queue position 449 · size S · area public/assets/data/units.json_
 
 ## SA-U25 | Faction A stats and config: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
 
@@ -6752,7 +6938,7 @@ _Queue position 438 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 439 · size S · area public/assets/data/units.json_
+_Queue position 450 · size S · area public/assets/data/units.json_
 
 ## SA-U26 | Faction A stats and config: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
 
@@ -6777,7 +6963,7 @@ _Queue position 439 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 440 · size S · area public/assets/data/units.json_
+_Queue position 451 · size S · area public/assets/data/units.json_
 
 # Stats: Faction A buildings
 
@@ -6803,7 +6989,7 @@ _Queue position 440 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 441 · size S · area public/assets/data/buildings.json_
+_Queue position 452 · size S · area public/assets/data/buildings.json_
 
 ## SA-B02 | Faction A stats and config: UNCC Power Plant
 
@@ -6826,7 +7012,7 @@ _Queue position 441 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 442 · size S · area public/assets/data/buildings.json_
+_Queue position 453 · size S · area public/assets/data/buildings.json_
 
 ## SA-B03 | Faction A stats and config: UNCC Advanced Power Plant
 
@@ -6849,7 +7035,7 @@ _Queue position 442 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 443 · size S · area public/assets/data/buildings.json_
+_Queue position 454 · size S · area public/assets/data/buildings.json_
 
 ## SA-B04 | Faction A stats and config: UNCC Tiberium Refinery
 
@@ -6873,7 +7059,7 @@ _Queue position 443 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 444 · size S · area public/assets/data/buildings.json_
+_Queue position 455 · size S · area public/assets/data/buildings.json_
 
 ## SA-B05 | Faction A stats and config: UNCC Barracks
 
@@ -6895,7 +7081,7 @@ _Queue position 444 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 445 · size S · area public/assets/data/buildings.json_
+_Queue position 456 · size S · area public/assets/data/buildings.json_
 
 ## SA-B06 | Faction A stats and config: UNCC Weapons Factory
 
@@ -6919,7 +7105,7 @@ _Queue position 445 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 446 · size S · area public/assets/data/buildings.json_
+_Queue position 457 · size S · area public/assets/data/buildings.json_
 
 ## SA-B07 | Faction A stats and config: UNCC Communications Center (radar & A-10 uplink)
 
@@ -6941,7 +7127,7 @@ _Queue position 446 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 447 · size S · area public/assets/data/buildings.json_
+_Queue position 458 · size S · area public/assets/data/buildings.json_
 
 ## SA-B08 | Faction A stats and config: UNCC Repair Facility
 
@@ -6966,7 +7152,7 @@ _Queue position 447 · size S · area public/assets/data/buildings.json_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 448 · size S · area public/assets/data/buildings.json_
+_Queue position 459 · size S · area public/assets/data/buildings.json_
 
 ## SA-B09 | Faction A stats and config: UNCC Tech Center / Research Lab
 
@@ -6988,7 +7174,7 @@ _Queue position 448 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 449 · size S · area public/assets/data/buildings.json_
+_Queue position 460 · size S · area public/assets/data/buildings.json_
 
 ## SA-B10 | Faction A stats and config: UNCC Guard Tower
 
@@ -7010,7 +7196,7 @@ _Queue position 449 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 450 · size S · area public/assets/data/buildings.json_
+_Queue position 461 · size S · area public/assets/data/buildings.json_
 
 ## SA-B11 | Faction A stats and config: UNCC Advanced Guard Tower (ground & anti-air missiles)
 
@@ -7032,7 +7218,7 @@ _Queue position 450 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 451 · size S · area public/assets/data/buildings.json_
+_Queue position 462 · size S · area public/assets/data/buildings.json_
 
 ## SA-B12 | Faction A stats and config: UNCC Sandbag Wall
 
@@ -7054,7 +7240,7 @@ _Queue position 451 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 452 · size S · area public/assets/data/buildings.json_
+_Queue position 463 · size S · area public/assets/data/buildings.json_
 
 ## SA-B13 | Faction A stats and config: UNCC Helipad
 
@@ -7077,7 +7263,7 @@ _Queue position 452 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 453 · size S · area public/assets/data/buildings.json_
+_Queue position 464 · size S · area public/assets/data/buildings.json_
 
 ## SA-B14 | Faction A stats and config: UNCC Advanced Communications Center (Ion Cannon superweapon)
 
@@ -7100,7 +7286,7 @@ _Queue position 453 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 454 · size S · area public/assets/data/buildings.json_
+_Queue position 465 · size S · area public/assets/data/buildings.json_
 
 ## SA-B15 | Faction A stats and config: UNCC Tiberium Silo
 
@@ -7122,7 +7308,7 @@ _Queue position 454 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 455 · size S · area public/assets/data/buildings.json_
+_Queue position 466 · size S · area public/assets/data/buildings.json_
 
 ## SA-B16 | Faction A stats and config: UNCC Concrete Wall & Gate
 
@@ -7144,7 +7330,7 @@ _Queue position 455 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 456 · size S · area public/assets/data/buildings.json_
+_Queue position 467 · size S · area public/assets/data/buildings.json_
 
 ## SA-B18 | Faction A stats and config: UNCC Farm (wheat, then livestock)
 
@@ -7166,7 +7352,7 @@ _Queue position 456 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 457 · size S · area public/assets/data/buildings.json_
+_Queue position 468 · size S · area public/assets/data/buildings.json_
 
 ## SA-B19 | Faction A stats and config: Petrochemical Plant (plastics cracking & oil rig technologies)
 
@@ -7189,7 +7375,7 @@ _Queue position 457 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 458 · size S · area public/assets/data/buildings.json_
+_Queue position 469 · size S · area public/assets/data/buildings.json_
 
 # Stats: Faction B units
 
@@ -7215,7 +7401,7 @@ _Queue position 458 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 459 · size S · area public/assets/data/units.json_
+_Queue position 470 · size S · area public/assets/data/units.json_
 
 ## SB-U02 | Faction B stats and config: NALF Tiberium Harvester
 
@@ -7239,7 +7425,7 @@ _Queue position 459 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 460 · size S · area public/assets/data/units.json_
+_Queue position 471 · size S · area public/assets/data/units.json_
 
 ## SB-U03 | Faction B stats and config: NALF Chem Warrior
 
@@ -7262,7 +7448,7 @@ _Queue position 460 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 461 · size S · area public/assets/data/units.json_
+_Queue position 472 · size S · area public/assets/data/units.json_
 
 ## SB-U04 | Faction B stats and config: NALF Flamethrower Infantry
 
@@ -7285,7 +7471,7 @@ _Queue position 461 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 462 · size S · area public/assets/data/units.json_
+_Queue position 473 · size S · area public/assets/data/units.json_
 
 ## SB-U05 | Faction B stats and config: NALF Engineer
 
@@ -7309,7 +7495,7 @@ _Queue position 462 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 463 · size S · area public/assets/data/units.json_
+_Queue position 474 · size S · area public/assets/data/units.json_
 
 ## SB-U06 | Faction B stats and config: NALF Buggy
 
@@ -7332,7 +7518,7 @@ _Queue position 463 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 464 · size S · area public/assets/data/units.json_
+_Queue position 475 · size S · area public/assets/data/units.json_
 
 ## SB-U07 | Faction B stats and config: NALF Armoured Assault Transport
 
@@ -7355,7 +7541,7 @@ _Queue position 464 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 465 · size S · area public/assets/data/units.json_
+_Queue position 476 · size S · area public/assets/data/units.json_
 
 ## SB-U08 | Faction B stats and config: NALF Light Tank
 
@@ -7378,7 +7564,7 @@ _Queue position 465 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 466 · size S · area public/assets/data/units.json_
+_Queue position 477 · size S · area public/assets/data/units.json_
 
 ## SB-U09 | Faction B stats and config: NALF Raider Medium Tank
 
@@ -7401,7 +7587,7 @@ _Queue position 466 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 467 · size S · area public/assets/data/units.json_
+_Queue position 478 · size S · area public/assets/data/units.json_
 
 ## SB-U10 | Faction B stats and config: NALF Mobile Artillery
 
@@ -7424,7 +7610,7 @@ _Queue position 467 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 468 · size S · area public/assets/data/units.json_
+_Queue position 479 · size S · area public/assets/data/units.json_
 
 ## SB-U11 | Faction B stats and config: NALF Recon Bike
 
@@ -7447,7 +7633,7 @@ _Queue position 468 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 469 · size S · area public/assets/data/units.json_
+_Queue position 480 · size S · area public/assets/data/units.json_
 
 ## SB-U12 | Faction B stats and config: NALF Stealth Tank (Ezekiel's Wheel)
 
@@ -7470,7 +7656,7 @@ _Queue position 469 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 470 · size S · area public/assets/data/units.json_
+_Queue position 481 · size S · area public/assets/data/units.json_
 
 ## SB-U13 | Faction B stats and config: NALF Flame Tank
 
@@ -7494,7 +7680,7 @@ _Queue position 470 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q15 Can vehicles crush infantry? → Yes
 
-_Queue position 471 · size S · area public/assets/data/units.json_
+_Queue position 482 · size S · area public/assets/data/units.json_
 
 ## SB-U14 | Faction B stats and config: NALF Apache Attack Helicopter
 
@@ -7518,7 +7704,7 @@ _Queue position 471 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 472 · size S · area public/assets/data/units.json_
+_Queue position 483 · size S · area public/assets/data/units.json_
 
 ## SB-U15 | Faction B stats and config: NALF Devil's Fist Heavy Tank
 
@@ -7541,7 +7727,7 @@ _Queue position 472 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 473 · size S · area public/assets/data/units.json_
+_Queue position 484 · size S · area public/assets/data/units.json_
 
 ## SB-U16 | Faction B stats and config: NALF Banshee / Stealth Flying-Wing Bomber
 
@@ -7565,7 +7751,7 @@ _Queue position 473 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 474 · size S · area public/assets/data/units.json_
+_Queue position 485 · size S · area public/assets/data/units.json_
 
 ## SB-U17 | Faction B stats and config: NALF Minigunner
 
@@ -7588,7 +7774,7 @@ _Queue position 474 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 475 · size S · area public/assets/data/units.json_
+_Queue position 486 · size S · area public/assets/data/units.json_
 
 ## SB-U18 | Faction B stats and config: NALF Rocket Soldier
 
@@ -7611,7 +7797,7 @@ _Queue position 475 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 476 · size S · area public/assets/data/units.json_
+_Queue position 487 · size S · area public/assets/data/units.json_
 
 ## SB-U19 | Faction B stats and config: NALF Commando / Saboteur
 
@@ -7634,7 +7820,7 @@ _Queue position 476 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 477 · size S · area public/assets/data/units.json_
+_Queue position 488 · size S · area public/assets/data/units.json_
 
 ## SB-U20 | Faction B stats and config: NALF SSM Launcher (Honest John)
 
@@ -7657,7 +7843,7 @@ _Queue position 477 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 478 · size S · area public/assets/data/units.json_
+_Queue position 489 · size S · area public/assets/data/units.json_
 
 ## SB-U21 | Faction B stats and config: NALF Chinook Transport Helicopter
 
@@ -7681,7 +7867,7 @@ _Queue position 478 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 479 · size S · area public/assets/data/units.json_
+_Queue position 490 · size S · area public/assets/data/units.json_
 
 ## SB-U22 | Faction B stats and config: NALF C-17 Cargo Plane (Airstrip vehicle delivery)
 
@@ -7705,7 +7891,7 @@ _Queue position 479 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 480 · size S · area public/assets/data/units.json_
+_Queue position 491 · size S · area public/assets/data/units.json_
 
 ## SB-U23 | Faction B stats and config: NALF Food Harvester (wheat and animals)
 
@@ -7729,7 +7915,7 @@ _Queue position 480 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 481 · size S · area public/assets/data/units.json_
+_Queue position 492 · size S · area public/assets/data/units.json_
 
 ## SB-U24 | Faction B stats and config: NALF Metal Truck (mine to refinery)
 
@@ -7753,7 +7939,7 @@ _Queue position 481 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 482 · size S · area public/assets/data/units.json_
+_Queue position 493 · size S · area public/assets/data/units.json_
 
 ## SB-U25 | Faction B stats and config: NALF Mobile Mine (unpacks on a metal seam)
 
@@ -7777,7 +7963,7 @@ _Queue position 482 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 483 · size S · area public/assets/data/units.json_
+_Queue position 494 · size S · area public/assets/data/units.json_
 
 ## SB-U26 | Faction B stats and config: Mobile Drilling Rig (unpacks on an onshore oil seep)
 
@@ -7802,7 +7988,7 @@ _Queue position 483 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 484 · size S · area public/assets/data/units.json_
+_Queue position 495 · size S · area public/assets/data/units.json_
 
 ## SB-U27 | Faction B stats and config: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
 
@@ -7827,7 +8013,7 @@ _Queue position 484 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 485 · size S · area public/assets/data/units.json_
+_Queue position 496 · size S · area public/assets/data/units.json_
 
 ## SB-U28 | Faction B stats and config: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
 
@@ -7852,7 +8038,7 @@ _Queue position 485 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 486 · size S · area public/assets/data/units.json_
+_Queue position 497 · size S · area public/assets/data/units.json_
 
 # Stats: Faction B buildings
 
@@ -7878,7 +8064,7 @@ _Queue position 486 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 487 · size S · area public/assets/data/buildings.json_
+_Queue position 498 · size S · area public/assets/data/buildings.json_
 
 ## SB-B02 | Faction B stats and config: NALF Power Plant
 
@@ -7901,7 +8087,7 @@ _Queue position 487 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 488 · size S · area public/assets/data/buildings.json_
+_Queue position 499 · size S · area public/assets/data/buildings.json_
 
 ## SB-B03 | Faction B stats and config: NALF Advanced Power Plant
 
@@ -7924,7 +8110,7 @@ _Queue position 488 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 489 · size S · area public/assets/data/buildings.json_
+_Queue position 500 · size S · area public/assets/data/buildings.json_
 
 ## SB-B04 | Faction B stats and config: NALF Tiberium Refinery
 
@@ -7948,7 +8134,7 @@ _Queue position 489 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 490 · size S · area public/assets/data/buildings.json_
+_Queue position 501 · size S · area public/assets/data/buildings.json_
 
 ## SB-B05 | Faction B stats and config: NALF Barracks
 
@@ -7970,7 +8156,7 @@ _Queue position 490 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 491 · size S · area public/assets/data/buildings.json_
+_Queue position 502 · size S · area public/assets/data/buildings.json_
 
 ## SB-B06 | Faction B stats and config: NALF Airstrip (vehicles delivered by C-17 cargo plane)
 
@@ -7994,7 +8180,7 @@ _Queue position 491 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 492 · size S · area public/assets/data/buildings.json_
+_Queue position 503 · size S · area public/assets/data/buildings.json_
 
 ## SB-B07 | Faction B stats and config: NALF Communications Center (radar)
 
@@ -8016,7 +8202,7 @@ _Queue position 492 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 493 · size S · area public/assets/data/buildings.json_
+_Queue position 504 · size S · area public/assets/data/buildings.json_
 
 ## SB-B08 | Faction B stats and config: NALF Repair Facility
 
@@ -8041,7 +8227,7 @@ _Queue position 493 · size S · area public/assets/data/buildings.json_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 494 · size S · area public/assets/data/buildings.json_
+_Queue position 505 · size S · area public/assets/data/buildings.json_
 
 ## SB-B09 | Faction B stats and config: NALF Cybernetics Lab (tech centre)
 
@@ -8063,7 +8249,7 @@ _Queue position 494 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 495 · size S · area public/assets/data/buildings.json_
+_Queue position 506 · size S · area public/assets/data/buildings.json_
 
 ## SB-B10 | Faction B stats and config: NALF Gun Turret
 
@@ -8085,7 +8271,7 @@ _Queue position 495 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 496 · size S · area public/assets/data/buildings.json_
+_Queue position 507 · size S · area public/assets/data/buildings.json_
 
 ## SB-B11 | Faction B stats and config: NALF SAM Site (pop-up surface-to-air missile bunker)
 
@@ -8108,7 +8294,7 @@ _Queue position 496 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 497 · size S · area public/assets/data/buildings.json_
+_Queue position 508 · size S · area public/assets/data/buildings.json_
 
 ## SB-B12 | Faction B stats and config: NALF Chain-Link Fence & Concrete Wall
 
@@ -8130,7 +8316,7 @@ _Queue position 497 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 498 · size S · area public/assets/data/buildings.json_
+_Queue position 509 · size S · area public/assets/data/buildings.json_
 
 ## SB-B13 | Faction B stats and config: NALF Helipad
 
@@ -8153,7 +8339,7 @@ _Queue position 498 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 499 · size S · area public/assets/data/buildings.json_
+_Queue position 510 · size S · area public/assets/data/buildings.json_
 
 ## SB-B14 | Faction B stats and config: NALF Missile Bunker (Nuclear Strike superweapon)
 
@@ -8176,7 +8362,7 @@ _Queue position 499 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 500 · size S · area public/assets/data/buildings.json_
+_Queue position 511 · size S · area public/assets/data/buildings.json_
 
 ## SB-B15 | Faction B stats and config: NALF Tiberium Silo
 
@@ -8198,7 +8384,7 @@ _Queue position 500 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 501 · size S · area public/assets/data/buildings.json_
+_Queue position 512 · size S · area public/assets/data/buildings.json_
 
 ## SB-B16 | Faction B stats and config: NALF Obelisk of Light (high-power laser defence tower)
 
@@ -8220,7 +8406,7 @@ _Queue position 501 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 502 · size S · area public/assets/data/buildings.json_
+_Queue position 513 · size S · area public/assets/data/buildings.json_
 
 ## SB-B18 | Faction B stats and config: NALF Farm (wheat, then livestock)
 
@@ -8242,7 +8428,7 @@ _Queue position 502 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 503 · size S · area public/assets/data/buildings.json_
+_Queue position 514 · size S · area public/assets/data/buildings.json_
 
 ## SB-B19 | Faction B stats and config: Petrochemical Plant (plastics cracking & oil rig technologies)
 
@@ -8265,7 +8451,7 @@ _Queue position 503 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 504 · size S · area public/assets/data/buildings.json_
+_Queue position 515 · size S · area public/assets/data/buildings.json_
 
 # Stats: Faction C units
 
@@ -8292,7 +8478,7 @@ _Queue position 504 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 505 · size S · area public/assets/data/units.json_
+_Queue position 516 · size S · area public/assets/data/units.json_
 
 ## SC-U02 | Faction C stats and config: GEC Crystal-Siphon Harvester (harvests Tiberium)
 
@@ -8317,7 +8503,7 @@ _Queue position 505 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 506 · size S · area public/assets/data/units.json_
+_Queue position 517 · size S · area public/assets/data/units.json_
 
 ## SC-U03 | Faction C stats and config: GEC Shock Trooper (lab-security rifleman with arc carbine)
 
@@ -8340,7 +8526,7 @@ _Queue position 506 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 507 · size S · area public/assets/data/units.json_
+_Queue position 518 · size S · area public/assets/data/units.json_
 
 ## SC-U04 | Faction C stats and config: GEC Arc-Lance Trooper (anti-armour)
 
@@ -8363,7 +8549,7 @@ _Queue position 507 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 508 · size S · area public/assets/data/units.json_
+_Queue position 519 · size S · area public/assets/data/units.json_
 
 ## SC-U05 | Faction C stats and config: GEC Engineer (captures, repairs & salvages wrecks)
 
@@ -8387,7 +8573,7 @@ _Queue position 508 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 509 · size S · area public/assets/data/units.json_
+_Queue position 520 · size S · area public/assets/data/units.json_
 
 ## SC-U06 | Faction C stats and config: GEC Tracked Recon Skiff
 
@@ -8411,7 +8597,7 @@ _Queue position 509 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 510 · size S · area public/assets/data/units.json_
+_Queue position 521 · size S · area public/assets/data/units.json_
 
 ## SC-U07 | Faction C stats and config: GEC Domed Troop Carrier (firing ports)
 
@@ -8435,7 +8621,7 @@ _Queue position 510 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 511 · size S · area public/assets/data/units.json_
+_Queue position 522 · size S · area public/assets/data/units.json_
 
 ## SC-U08 | Faction C stats and config: GEC Arc Light Tank
 
@@ -8459,7 +8645,7 @@ _Queue position 511 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 512 · size S · area public/assets/data/units.json_
+_Queue position 523 · size S · area public/assets/data/units.json_
 
 ## SC-U09 | Faction C stats and config: GEC Coil Tank
 
@@ -8483,7 +8669,7 @@ _Queue position 512 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 513 · size S · area public/assets/data/units.json_
+_Queue position 524 · size S · area public/assets/data/units.json_
 
 ## SC-U10 | Faction C stats and config: GEC Arc-Lobber Artillery (lobs crystal shells)
 
@@ -8507,7 +8693,7 @@ _Queue position 513 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 514 · size S · area public/assets/data/units.json_
+_Queue position 525 · size S · area public/assets/data/units.json_
 
 ## SC-U11 | Faction C stats and config: GEC Sky-Coil Flak Track
 
@@ -8531,7 +8717,7 @@ _Queue position 514 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 515 · size S · area public/assets/data/units.json_
+_Queue position 526 · size S · area public/assets/data/units.json_
 
 ## SC-U12 | Faction C stats and config: GEC Heavy Siege Coil
 
@@ -8555,7 +8741,7 @@ _Queue position 515 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 516 · size S · area public/assets/data/units.json_
+_Queue position 527 · size S · area public/assets/data/units.json_
 
 ## SC-U13 | Faction C stats and config: GEC Mobile Shield & Capacitor Relay
 
@@ -8579,7 +8765,7 @@ _Queue position 516 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 517 · size S · area public/assets/data/units.json_
+_Queue position 528 · size S · area public/assets/data/units.json_
 
 ## SC-U14 | Faction C stats and config: GEC Twin-Duct Gyrocopter
 
@@ -8603,7 +8789,7 @@ _Queue position 517 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 518 · size S · area public/assets/data/units.json_
+_Queue position 529 · size S · area public/assets/data/units.json_
 
 ## SC-U15 | Faction C stats and config: GEC Dreadnought (tracked twin-coil heavy tank)
 
@@ -8627,7 +8813,7 @@ _Queue position 518 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 519 · size S · area public/assets/data/units.json_
+_Queue position 530 · size S · area public/assets/data/units.json_
 
 ## SC-U16 | Faction C stats and config: GEC Rigid Airship Bomber
 
@@ -8651,7 +8837,7 @@ _Queue position 519 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 520 · size S · area public/assets/data/units.json_
+_Queue position 531 · size S · area public/assets/data/units.json_
 
 ## SC-U17 | Faction C stats and config: GEC Shard Thrower (soldier who throws crystal charges)
 
@@ -8674,7 +8860,7 @@ _Queue position 520 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 521 · size S · area public/assets/data/units.json_
+_Queue position 532 · size S · area public/assets/data/units.json_
 
 ## SC-U18 | Faction C stats and config: GEC Hijacker (soldier who steals enemy vehicles)
 
@@ -8697,7 +8883,7 @@ _Queue position 521 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 522 · size S · area public/assets/data/units.json_
+_Queue position 533 · size S · area public/assets/data/units.json_
 
 ## SC-U19 | Faction C stats and config: GEC hero unit (what it is: Q67)
 
@@ -8721,7 +8907,7 @@ _Queue position 522 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q67 Who replaces the mutant sniper as Geneva's hero? → NOT ANSWERED: waiting on Markus, do not start
 
-_Queue position 523 · size S · area public/assets/data/units.json_
+_Queue position 534 · size S · area public/assets/data/units.json_
 
 ## SC-U20 | Faction C stats and config: GEC Tamed Visceroid (only if Q66 keeps Visceroids)
 
@@ -8745,7 +8931,7 @@ _Queue position 523 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → NOT ANSWERED: waiting on Markus, do not start
 
-_Queue position 524 · size S · area public/assets/data/units.json_
+_Queue position 535 · size S · area public/assets/data/units.json_
 
 ## SC-U21 | Faction C stats and config: GEC Food Harvester (wheat and animals)
 
@@ -8770,7 +8956,7 @@ _Queue position 524 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 525 · size S · area public/assets/data/units.json_
+_Queue position 536 · size S · area public/assets/data/units.json_
 
 ## SC-U22 | Faction C stats and config: GEC Metal Truck (mine to refinery)
 
@@ -8795,7 +8981,7 @@ _Queue position 525 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 526 · size S · area public/assets/data/units.json_
+_Queue position 537 · size S · area public/assets/data/units.json_
 
 ## SC-U23 | Faction C stats and config: GEC Mobile Mine (unpacks on a metal seam)
 
@@ -8820,7 +9006,7 @@ _Queue position 526 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 527 · size S · area public/assets/data/units.json_
+_Queue position 538 · size S · area public/assets/data/units.json_
 
 ## SC-U24 | Faction C stats and config: Mobile Drilling Rig (unpacks on an onshore oil seep)
 
@@ -8846,7 +9032,7 @@ _Queue position 527 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 528 · size S · area public/assets/data/units.json_
+_Queue position 539 · size S · area public/assets/data/units.json_
 
 ## SC-U25 | Faction C stats and config: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
 
@@ -8872,7 +9058,7 @@ _Queue position 528 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 529 · size S · area public/assets/data/units.json_
+_Queue position 540 · size S · area public/assets/data/units.json_
 
 ## SC-U26 | Faction C stats and config: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
 
@@ -8898,7 +9084,7 @@ _Queue position 529 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 530 · size S · area public/assets/data/units.json_
+_Queue position 541 · size S · area public/assets/data/units.json_
 
 # Stats: Faction C buildings
 
@@ -8924,7 +9110,7 @@ _Queue position 530 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 531 · size S · area public/assets/data/buildings.json_
+_Queue position 542 · size S · area public/assets/data/buildings.json_
 
 ## SC-B02 | Faction C stats and config: GEC Power Plant (dynamo sphere)
 
@@ -8947,7 +9133,7 @@ _Queue position 531 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 532 · size S · area public/assets/data/buildings.json_
+_Queue position 543 · size S · area public/assets/data/buildings.json_
 
 ## SC-B03 | Faction C stats and config: GEC Crystal Reactor (advanced power; leaks Tiberium on destruction)
 
@@ -8970,7 +9156,7 @@ _Queue position 532 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 533 · size S · area public/assets/data/buildings.json_
+_Queue position 544 · size S · area public/assets/data/buildings.json_
 
 ## SC-B04 | Faction C stats and config: GEC Tiberium Refinery
 
@@ -8994,7 +9180,7 @@ _Queue position 533 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 534 · size S · area public/assets/data/buildings.json_
+_Queue position 545 · size S · area public/assets/data/buildings.json_
 
 ## SC-B05 | Faction C stats and config: GEC Barracks
 
@@ -9016,7 +9202,7 @@ _Queue position 534 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 535 · size S · area public/assets/data/buildings.json_
+_Queue position 546 · size S · area public/assets/data/buildings.json_
 
 ## SC-B06 | Faction C stats and config: GEC Vehicle Factory
 
@@ -9040,7 +9226,7 @@ _Queue position 535 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 536 · size S · area public/assets/data/buildings.json_
+_Queue position 547 · size S · area public/assets/data/buildings.json_
 
 ## SC-B07 | Faction C stats and config: GEC Signal Mast (radar)
 
@@ -9062,7 +9248,7 @@ _Queue position 536 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 537 · size S · area public/assets/data/buildings.json_
+_Queue position 548 · size S · area public/assets/data/buildings.json_
 
 ## SC-B08 | Faction C stats and config: GEC Repair Bay (repairs & recycles captured vehicles)
 
@@ -9087,7 +9273,7 @@ _Queue position 537 · size S · area public/assets/data/buildings.json_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 538 · size S · area public/assets/data/buildings.json_
+_Queue position 549 · size S · area public/assets/data/buildings.json_
 
 ## SC-B09 | Faction C stats and config: GEC High-Voltage Research Lab (tech centre)
 
@@ -9109,7 +9295,7 @@ _Queue position 538 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 539 · size S · area public/assets/data/buildings.json_
+_Queue position 550 · size S · area public/assets/data/buildings.json_
 
 ## SC-B10 | Faction C stats and config: GEC Arc Turret
 
@@ -9131,7 +9317,7 @@ _Queue position 539 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 540 · size S · area public/assets/data/buildings.json_
+_Queue position 551 · size S · area public/assets/data/buildings.json_
 
 ## SC-B11 | Faction C stats and config: GEC Flak & Coil Nest (anti-air defence)
 
@@ -9154,7 +9340,7 @@ _Queue position 540 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 541 · size S · area public/assets/data/buildings.json_
+_Queue position 552 · size S · area public/assets/data/buildings.json_
 
 ## SC-B12 | Faction C stats and config: GEC Wall & Gate
 
@@ -9176,7 +9362,7 @@ _Queue position 541 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 542 · size S · area public/assets/data/buildings.json_
+_Queue position 553 · size S · area public/assets/data/buildings.json_
 
 ## SC-B13 | Faction C stats and config: GEC Gyro Pad (helipad)
 
@@ -9199,7 +9385,7 @@ _Queue position 542 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 543 · size S · area public/assets/data/buildings.json_
+_Queue position 554 · size S · area public/assets/data/buildings.json_
 
 ## SC-B14 | Faction C stats and config: GEC Resonance Storm Spire (arc storm superweapon)
 
@@ -9222,7 +9408,7 @@ _Queue position 543 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 544 · size S · area public/assets/data/buildings.json_
+_Queue position 555 · size S · area public/assets/data/buildings.json_
 
 ## SC-B15 | Faction C stats and config: GEC Tiberium Silo
 
@@ -9244,7 +9430,7 @@ _Queue position 544 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 545 · size S · area public/assets/data/buildings.json_
+_Queue position 556 · size S · area public/assets/data/buildings.json_
 
 ## SC-B16 | Faction C stats and config: GEC Spore & Resonance Tower (heavy Tiberium-cloud / arc defence)
 
@@ -9266,7 +9452,7 @@ _Queue position 545 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 546 · size S · area public/assets/data/buildings.json_
+_Queue position 557 · size S · area public/assets/data/buildings.json_
 
 ## SC-B18 | Faction C stats and config: GEC Farm (wheat, then livestock)
 
@@ -9288,7 +9474,7 @@ _Queue position 546 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 547 · size S · area public/assets/data/buildings.json_
+_Queue position 558 · size S · area public/assets/data/buildings.json_
 
 ## SC-B19 | Faction C stats and config: Petrochemical Plant (plastics cracking & oil rig technologies)
 
@@ -9311,7 +9497,7 @@ _Queue position 547 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 548 · size S · area public/assets/data/buildings.json_
+_Queue position 559 · size S · area public/assets/data/buildings.json_
 
 # Stats: Neutral units
 
@@ -9333,7 +9519,7 @@ _Queue position 548 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → NOT ANSWERED: waiting on Markus, do not start
 
-_Queue position 549 · size S · area public/assets/data/units.json_
+_Queue position 560 · size S · area public/assets/data/units.json_
 
 ## SN-U02 | Neutral stats and config: Civilians (villagers & technicians around neutral buildings)
 
@@ -9348,7 +9534,7 @@ _Queue position 549 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
-_Queue position 550 · size S · area public/assets/data/units.json_
+_Queue position 561 · size S · area public/assets/data/units.json_
 
 # Stats milestone
 
@@ -9360,7 +9546,7 @@ _Queue position 550 · size S · area public/assets/data/units.json_
 
 **Starts after:** SA-U01, SA-U02, SA-U03, SA-U04, SA-U05, SA-U06, SA-U07, SA-U08, SA-U09, SA-U10, SA-U11, SA-U12, SA-U13, SA-U14, SA-U15, SA-U16, SA-U17, SA-U18, SA-U19, SA-U20, SA-U21, SA-U22, SA-U23, SA-U24, SA-U25, SA-U26, SA-B01, SA-B02, SA-B03, SA-B04, SA-B05, SA-B06, SA-B07, SA-B08, SA-B09, SA-B10, SA-B11, SA-B12, SA-B13, SA-B14, SA-B15, SA-B16, SA-B18, SA-B19, SB-U01, SB-U02, SB-U03, SB-U04, SB-U05, SB-U06, SB-U07, SB-U08, SB-U09, SB-U10, SB-U11, SB-U12, SB-U13, SB-U14, SB-U15, SB-U16, SB-U17, SB-U18, SB-U19, SB-U20, SB-U21, SB-U22, SB-U23, SB-U24, SB-U25, SB-U26, SB-U27, SB-U28, SB-B01, SB-B02, SB-B03, SB-B04, SB-B05, SB-B06, SB-B07, SB-B08, SB-B09, SB-B10, SB-B11, SB-B12, SB-B13, SB-B14, SB-B15, SB-B16, SB-B18, SB-B19, SC-U01, SC-U02, SC-U03, SC-U04, SC-U05, SC-U06, SC-U07, SC-U08, SC-U09, SC-U10, SC-U11, SC-U12, SC-U13, SC-U14, SC-U15, SC-U16, SC-U17, SC-U18, SC-U19, SC-U20, SC-U21, SC-U22, SC-U23, SC-U24, SC-U25, SC-U26, SC-B01, SC-B02, SC-B03, SC-B04, SC-B05, SC-B06, SC-B07, SC-B08, SC-B09, SC-B10, SC-B11, SC-B12, SC-B13, SC-B14, SC-B15, SC-B16, SC-B18, SC-B19, SN-U01, SN-U02
 
-_Queue position 551 · size - · area milestone_
+_Queue position 562 · size - · area milestone_
 
 # Audio
 
@@ -9372,7 +9558,7 @@ _Queue position 551 · size - · area milestone_
 
 **Starts after:** F07
 
-_Queue position 552 · size S · area src/audio_
+_Queue position 563 · size S · area src/audio_
 
 ## AU02 | UI sounds
 
@@ -9382,7 +9568,7 @@ _Queue position 552 · size S · area src/audio_
 
 **Starts after:** AU01, DS18
 
-_Queue position 554 · size S · area src/audio_
+_Queue position 565 · size S · area src/audio_
 
 ## AU03 | Weapon and explosion sounds
 
@@ -9392,7 +9578,7 @@ _Queue position 554 · size S · area src/audio_
 
 **Starts after:** AU01, DS18
 
-_Queue position 555 · size M · area src/audio_
+_Queue position 566 · size M · area src/audio_
 
 ## AU04 | Unit voice lines
 
@@ -9407,7 +9593,7 @@ _Queue position 555 · size M · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 556 · size M · area src/audio_
+_Queue position 567 · size M · area src/audio_
 
 ## AU05 | Announcer voice
 
@@ -9422,7 +9608,7 @@ _Queue position 556 · size M · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 557 · size S · area src/audio_
+_Queue position 568 · size S · area src/audio_
 
 ## AU06 | Music system
 
@@ -9437,7 +9623,7 @@ _Queue position 557 · size S · area src/audio_
 **Decisions made:**
 - Q37 Where does music come from? → Procedural / adaptive
 
-_Queue position 559 · size M · area src/audio_
+_Queue position 570 · size M · area src/audio_
 
 ## AU07 | Positional audio and voice limits
 
@@ -9447,7 +9633,28 @@ _Queue position 559 · size M · area src/audio_
 
 **Starts after:** AU03
 
-_Queue position 560 · size S · area src/audio_
+_Queue position 571 · size S · area src/audio_
+
+## AU08 | Voice lines for feelings
+
+**Goal:** Units say when they panic, recover, get angry or are proud: 2 lines each for UN Containment Command, Non-Aligned Liberation Front and Geneva Energetics Commission, in the faction's voice (DS18).
+
+**Decisions this job follows:** Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/unit-emotions.md`; `docs/design-system/audio-language.md`
+
+**Do:**
+1. Only the nearest unit in view speaks, with the 2.5 s pause of DS18 and at most one feeling line every 10 s.
+2. An angry or scared unit may answer an order in that tone. It still obeys unless it panics (Q64).
+
+**Gate:** Demo; test that ten units panicking at once give one line.
+
+**Starts after:** AU04, EM04
+
+**Decisions made:**
+- Q38 Unit voice acknowledgements? → Text-to-speech generated lines
+
+_Queue position 572 · size S · area src/audio_
 
 # Performance
 
@@ -9459,7 +9666,7 @@ _Queue position 560 · size S · area src/audio_
 
 **Starts after:** F11
 
-_Queue position 561 · size S · area src/dev_
+_Queue position 573 · size S · area src/dev_
 
 ## P02 | Rendering optimisation pass
 
@@ -9469,7 +9676,7 @@ _Queue position 561 · size S · area src/dev_
 
 **Starts after:** P01, M02
 
-_Queue position 562 · size M · area src/rendering_
+_Queue position 574 · size M · area src/rendering_
 
 ## P03 | Simulation optimisation pass
 
@@ -9479,7 +9686,7 @@ _Queue position 562 · size M · area src/rendering_
 
 **Starts after:** P01, U03
 
-_Queue position 563 · size M · area src/ecs_
+_Queue position 575 · size M · area src/ecs_
 
 ## P04 | Low-end mode
 
@@ -9489,7 +9696,7 @@ _Queue position 563 · size M · area src/ecs_
 
 **Starts after:** P02
 
-_Queue position 564 · size S · area src/rendering_
+_Queue position 576 · size S · area src/rendering_
 
 # Quality
 
@@ -9501,7 +9708,7 @@ _Queue position 564 · size S · area src/rendering_
 
 **Starts after:** GM02, F06
 
-_Queue position 565 · size S · area tests/e2e_
+_Queue position 577 · size S · area tests/e2e_
 
 ## QA02 | Simulation regression suite
 
@@ -9511,7 +9718,24 @@ _Queue position 565 · size S · area tests/e2e_
 
 **Starts after:** AI08
 
-_Queue position 566 · size S · area tests/sim_
+_Queue position 578 · size S · area tests/sim_
+
+## EM08 | Emotion balance test
+
+**Goal:** Emotions make battles richer without deciding them. Tune the numbers in `emotions.json` in the real game until the targets in section 5 hold.
+
+**Read first:** `docs/gameplay/unit-emotions.md`; `src/ai/headless/HeadlessMatchRunner.js`
+
+**Do:**
+1. The headless harness (AI08) works out fights itself instead of using `CombatSystem`. Add a battle mode that runs the real combat and emotion systems.
+2. Run the battles of section 5 in it, with emotions off and on, at least 200 seeds each, 20 or more for 100 against 100.
+3. Also run infantry against vehicles and UN Containment Command, Non-Aligned Liberation Front and Geneva Energetics Commission against each other at equal cost.
+
+**Gate:** Equal armies win 45% to 55%; at most a third of a side runs at once in an equal fight; at most 10% of fighting time is lost to panic; table in the PR and the new numbers on the page.
+
+**Starts after:** EM03, EM05, EM06, AI08
+
+_Queue position 579 · size M · area tests/balance_
 
 ## QA03 | Balance report
 
@@ -9521,7 +9745,7 @@ _Queue position 566 · size S · area tests/sim_
 
 **Starts after:** AI08, ST-ALL
 
-_Queue position 567 · size M · area tests/balance_
+_Queue position 580 · size M · area tests/balance_
 
 ## QA04 | Browser compatibility
 
@@ -9529,7 +9753,7 @@ _Queue position 567 · size M · area tests/balance_
 
 **Gate:** Results table.
 
-_Queue position 568 · size S · area tests_
+_Queue position 581 · size S · area tests_
 
 ## QA05 | Playtest round
 
@@ -9539,7 +9763,7 @@ _Queue position 568 · size S · area tests_
 
 **Starts after:** R01
 
-_Queue position 602 · size S · area docs_
+_Queue position 615 · size S · area docs_
 
 # Ollama advisor
 
@@ -9556,7 +9780,7 @@ _Queue position 602 · size S · area docs_
 **Decisions made:**
 - Q31 Where does Ollama run? → Either, configurable
 
-_Queue position 569 · size S · area src/ai/Ollama*_
+_Queue position 582 · size S · area src/ai/Ollama*_
 
 ## LL02 | Game state summariser
 
@@ -9566,7 +9790,7 @@ _Queue position 569 · size S · area src/ai/Ollama*_
 
 **Starts after:** LL01, EC04
 
-_Queue position 570 · size S · area src/ai/Ollama*_
+_Queue position 583 · size S · area src/ai/Ollama*_
 
 ## LL03 | Advisor panel
 
@@ -9581,7 +9805,7 @@ _Queue position 570 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 571 · size S · area src/ai/Ollama*_
+_Queue position 584 · size S · area src/ai/Ollama*_
 
 ## LL04 | One-click 'do it' build orders
 
@@ -9596,7 +9820,7 @@ _Queue position 571 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 572 · size M · area src/ai/Ollama*_
+_Queue position 585 · size M · area src/ai/Ollama*_
 
 ## LL05 | Offline fallback
 
@@ -9606,7 +9830,7 @@ _Queue position 572 · size M · area src/ai/Ollama*_
 
 **Starts after:** LL03
 
-_Queue position 573 · size S · area src/ai/Ollama*_
+_Queue position 586 · size S · area src/ai/Ollama*_
 
 ## LL06 | LLM strategy for the AI opponent
 
@@ -9621,7 +9845,7 @@ _Queue position 573 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 574 · size M · area src/ai/Ollama*_
+_Queue position 587 · size M · area src/ai/Ollama*_
 
 # Unit learning (ML)
 
@@ -9638,7 +9862,7 @@ _Queue position 574 · size M · area src/ai/Ollama*_
 **Decisions made:**
 - Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
 
-_Queue position 575 · size S · area src/ai (TensorFlow)_
+_Queue position 588 · size S · area src/ai (TensorFlow)_
 
 ## ML02 | Observation and action interface
 
@@ -9648,7 +9872,7 @@ _Queue position 575 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML01
 
-_Queue position 576 · size M · area src/ai (TensorFlow)_
+_Queue position 589 · size M · area src/ai (TensorFlow)_
 
 ## ML03 | Reward functions
 
@@ -9658,7 +9882,7 @@ _Queue position 576 · size M · area src/ai (TensorFlow)_
 
 **Starts after:** ML02
 
-_Queue position 577 · size S · area src/ai (TensorFlow)_
+_Queue position 590 · size S · area src/ai (TensorFlow)_
 
 ## ML04 | Training harness
 
@@ -9668,7 +9892,7 @@ _Queue position 577 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML03, AI08
 
-_Queue position 578 · size M · area src/ai (TensorFlow)_
+_Queue position 591 · size M · area src/ai (TensorFlow)_
 
 ## ML05 | Inference off the main thread
 
@@ -9678,7 +9902,7 @@ _Queue position 578 · size M · area src/ai (TensorFlow)_
 
 **Starts after:** ML04
 
-_Queue position 579 · size M · area src/ai (TensorFlow)_
+_Queue position 592 · size M · area src/ai (TensorFlow)_
 
 ## ML06 | Live adaptation within a match
 
@@ -9693,7 +9917,7 @@ _Queue position 579 · size M · area src/ai (TensorFlow)_
 **Decisions made:**
 - Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
 
-_Queue position 580 · size M · area src/ai (TensorFlow)_
+_Queue position 593 · size M · area src/ai (TensorFlow)_
 
 ## ML07 | Visual indicators for learned units
 
@@ -9708,7 +9932,7 @@ _Queue position 580 · size M · area src/ai (TensorFlow)_
 **Decisions made:**
 - Q29 How should players see that units have learned? → Badge plus a small 'learned' glow and per-unit stats tooltip
 
-_Queue position 581 · size S · area src/ai (TensorFlow)_
+_Queue position 594 · size S · area src/ai (TensorFlow)_
 
 ## ML08 | Evaluation against scripted micro
 
@@ -9718,7 +9942,7 @@ _Queue position 581 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML05
 
-_Queue position 582 · size S · area src/ai (TensorFlow)_
+_Queue position 595 · size S · area src/ai (TensorFlow)_
 
 # Multiplayer
 
@@ -9730,7 +9954,7 @@ _Queue position 582 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** E07
 
-_Queue position 583 · size S · area game-server, src/net_
+_Queue position 596 · size S · area game-server, src/net_
 
 ## MP02 | Server rooms
 
@@ -9746,7 +9970,7 @@ _Queue position 583 · size S · area game-server, src/net_
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 584 · size M · area game-server, src/net_
+_Queue position 597 · size M · area game-server, src/net_
 
 ## MP03 | Lobby UI
 
@@ -9761,7 +9985,7 @@ _Queue position 584 · size M · area game-server, src/net_
 **Decisions made:**
 - Q34 How do players find matches? → Lobby codes only
 
-_Queue position 585 · size M · area game-server, src/net_
+_Queue position 598 · size M · area game-server, src/net_
 
 ## MP04 | Lockstep command transport
 
@@ -9776,7 +10000,7 @@ _Queue position 585 · size M · area game-server, src/net_
 **Decisions made:**
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 
-_Queue position 586 · size L · area game-server, src/net_
+_Queue position 599 · size L · area game-server, src/net_
 
 ## MP05 | Latency handling
 
@@ -9786,7 +10010,7 @@ _Queue position 586 · size L · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 587 · size M · area game-server, src/net_
+_Queue position 600 · size M · area game-server, src/net_
 
 ## MP06 | Disconnect and reconnect
 
@@ -9796,7 +10020,7 @@ _Queue position 587 · size M · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 588 · size M · area game-server, src/net_
+_Queue position 601 · size M · area game-server, src/net_
 
 ## MP07 | In-game chat and pings
 
@@ -9806,7 +10030,7 @@ _Queue position 588 · size M · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 589 · size S · area game-server, src/net_
+_Queue position 602 · size S · area game-server, src/net_
 
 ## MP08 | Spectator mode
 
@@ -9816,7 +10040,7 @@ _Queue position 589 · size S · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 590 · size S · area game-server, src/net_
+_Queue position 603 · size S · area game-server, src/net_
 
 ## MP09 | Player identity
 
@@ -9831,7 +10055,7 @@ _Queue position 590 · size S · area game-server, src/net_
 **Decisions made:**
 - Q35 Do players need accounts? → No, guest names
 
-_Queue position 591 · size S · area game-server, src/net_
+_Queue position 604 · size S · area game-server, src/net_
 
 ## MP10 | Server deployment
 
@@ -9846,7 +10070,7 @@ _Queue position 591 · size S · area game-server, src/net_
 **Decisions made:**
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 592 · size M · area game-server, src/net_
+_Queue position 605 · size M · area game-server, src/net_
 
 # 2050 expansion
 
@@ -9870,7 +10094,7 @@ _Queue position 592 · size M · area game-server, src/net_
 **Decisions made:**
 - Q13 Should there be naval units? → Later, after launch
 
-_Queue position 593 · size M · area public/assets/data, src/data, src/ui_
+_Queue position 606 · size M · area public/assets/data, src/data, src/ui_
 
 ## EX02 | 2050 edition: tiered Tiberium/Cherenkovite ecology, Ion Storms and 2050 Visceroids
 
@@ -9887,7 +10111,7 @@ _Queue position 593 · size M · area public/assets/data, src/data, src/ui_
 
 **Starts after:** EX01, EC09, U18
 
-_Queue position 594 · size L · area src/ecs, src/mapgen_
+_Queue position 607 · size L · area src/ecs, src/mapgen_
 
 ## EX03 | 2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)
 
@@ -9909,7 +10133,7 @@ _Queue position 594 · size L · area src/ecs, src/mapgen_
 **Decisions made:**
 - Q13 Should there be naval units? → Later, after launch
 
-_Queue position 595 · size L · area src/ecs, src/map_
+_Queue position 608 · size L · area src/ecs, src/map_
 
 ## EX04 | 2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs
 
@@ -9926,7 +10150,7 @@ _Queue position 595 · size L · area src/ecs, src/map_
 
 **Starts after:** EX01, C03
 
-_Queue position 596 · size M · area src/ecs_
+_Queue position 609 · size M · area src/ecs_
 
 ## EX05 | 2050 edition graphics & stats: NCZM Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)
 
@@ -9948,7 +10172,7 @@ _Queue position 596 · size M · area src/ecs_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 597 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
+_Queue position 610 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
 
 ## EX06 | 2050 edition graphics & stats: NCZM evolved C&C land & naval roster
 
@@ -9960,7 +10184,7 @@ _Queue position 597 · size L · area scripts/art/hd, art/2050/a, public/assets/
 
 **Starts after:** EX03, EX05
 
-_Queue position 598 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
+_Queue position 611 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
 
 ## EX07 | 2050 edition graphics & stats: ERF evolved C&C land, air & naval roster
 
@@ -9972,7 +10196,7 @@ _Queue position 598 · size L · area scripts/art/hd, art/2050/a, public/assets/
 
 **Starts after:** EX03, EX04
 
-_Queue position 599 · size L · area scripts/art/hd, art/2050/b, public/assets/data_
+_Queue position 612 · size L · area scripts/art/hd, art/2050/b, public/assets/data_
 
 ## EX08 | 2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster
 
@@ -9989,7 +10213,7 @@ _Queue position 599 · size L · area scripts/art/hd, art/2050/b, public/assets/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 600 · size L · area scripts/art/hd, art/2050/c, public/assets/data_
+_Queue position 613 · size L · area scripts/art/hd, art/2050/c, public/assets/data_
 
 # Release
 
@@ -10006,7 +10230,7 @@ _Queue position 600 · size L · area scripts/art/hd, art/2050/c, public/assets/
 **Decisions made:**
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 601 · size S · area deployment_
+_Queue position 614 · size S · area deployment_
 
 ## R02 | Versioning and changelog
 
@@ -10016,7 +10240,7 @@ _Queue position 601 · size S · area deployment_
 
 **Starts after:** F06
 
-_Queue position 603 · size S · area repo_
+_Queue position 616 · size S · area repo_
 
 ## R03 | Licence and attribution
 
@@ -10031,7 +10255,7 @@ _Queue position 603 · size S · area repo_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 604 · size S · area repo_
+_Queue position 617 · size S · area repo_
 
 ## R04 | Landing page
 
@@ -10041,7 +10265,7 @@ _Queue position 604 · size S · area repo_
 
 **Starts after:** R01, DS26
 
-_Queue position 605 · size S · area site_
+_Queue position 618 · size S · area site_
 
 ## R05 | Crash and error reporting (opt-in)
 
@@ -10051,4 +10275,4 @@ _Queue position 605 · size S · area site_
 
 **Starts after:** R01
 
-_Queue position 606 · size S · area src_
+_Queue position 619 · size S · area src_
