@@ -366,11 +366,25 @@ const CHASE_INTERVAL_MS = 500;
  * Combat System - Handles attacking and damage
  */
 export class CombatSystem extends System {
-    constructor(world) {
+    constructor(world, projectileSystem = null) {
         super(world);
         this.requiredComponents = [TransformComponent, CombatComponent];
         this.priority = 3;
         this.targets = null;
+        this.projectileSystem = projectileSystem;
+    }
+
+    getProjectileSystem() {
+        if (this.projectileSystem) return this.projectileSystem;
+        const systems = this.world?.systems;
+        if (!systems) return null;
+        for (let i = 0; i < systems.length; i++) {
+            const s = systems[i];
+            if (typeof s.fire === "function" && typeof s.getActiveProjectiles === "function") {
+                return s;
+            }
+        }
+        return null;
     }
     
     update() {
@@ -441,6 +455,11 @@ export class CombatSystem extends System {
     performAttack(attacker, target) {
         const combat = attacker.getComponent(CombatComponent);
         combat.attack();
+        const projectiles = this.getProjectileSystem();
+        if (projectiles) {
+            projectiles.fire(attacker, target, combat);
+            return;
+        }
         const health = target.getComponent(HealthComponent);
         const damage = health.takeDamage(hitOn(combat, target), combat.damageType);
         log.debug(`Entity ${attacker.id} attacked Entity ${target.id} for ${damage} damage`);
