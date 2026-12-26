@@ -1,0 +1,10 @@
+{
+  "size": [64, 80],
+  "anchor": [0.5, 0.78],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "idle": { "frames": 4, "fps": 4, "loop": true },
+    "vent": { "frames": 6, "fps": 6, "loop": true }
+  }
+}
