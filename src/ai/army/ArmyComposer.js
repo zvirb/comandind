@@ -1,0 +1,370 @@
+/**
+ * Deterministic army composition and fog-honest enemy counter logic (AI04).
+ *
+ * Tracks ONLY seen enemy entities via `ScoutIntel`, classifies them into threat
+ * buckets from `units.json`/`buildings.json`, computes target counter ratios
+ * respecting faction availability and tech prerequisites, and emits
+ * player-identical `COMMAND_TYPES.BUILD` commands through AI01.
+ *
+ * Pure module: no DOM, PIXI, wall-clock timers, or Math.random.
+ */
+
+import { COMMAND_TYPES } from "../../core/CommandSystem.js";
+import { NodeStatus, TreeNode } from "../behaviorTree/TreeNode.js";
+import { arePrerequisitesMet } from "../buildOrders/buildOrders.js";
+
+export const THREAT_BUCKETS = Object.freeze([
+    "infantry",
+    "light-armour",
+    "heavy-armour",
+    "air",
+    "fortification"
+]);
+
+/** Ordered counter preference per enemy threat bucket using real unit ids. */
+export const COUNTER_PRIORITY = Object.freeze({
+    infantry: Object.freeze(["scout", "apc", "rifle"]),
+    "light-armour": Object.freeze(["light-tank", "main-tank", "rocket"]),
+    "heavy-armour": Object.freeze(["heavy-tank", "main-tank", "rocket"]),
+    air: Object.freeze(["aa", "air", "rocket"]),
+    fortification: Object.freeze(["artillery", "bomber", "heavy-tank", "main-tank"])
+});
+
+/** Default faction-flavored army composition before any enemy is scouted. */
+export const FACTION_FALLBACK_MIX = Object.freeze({
+    factionA: Object.freeze({ "main-tank": 0.4, "light-tank": 0.2, rifle: 0.25, rocket: 0.15 }),
+    factionB: Object.freeze({ scout: 0.35, "light-tank": 0.3, rocket: 0.2, rifle: 0.15 }),
+    factionC: Object.freeze({ "main-tank": 0.35, aa: 0.2, rocket: 0.25, scout: 0.2 })
+});
+
+const DEFAULT_BASELINE_BLEND = 0.2;
+const DEFAULT_MAX_INTEL_AGE_MS = 60000;
+
+function lookupDef(defs, id) {
+    if (!defs) return null;
+    if (defs instanceof Map) return defs.get(id) || null;
+    return defs[id] || null;
+}
+
+function readCount(mapOrObj, key) {
+    if (!mapOrObj) return 0;
+    if (mapOrObj instanceof Map) return Math.max(0, Number(mapOrObj.get(key)) || 0);
+    return Math.max(0, Number(mapOrObj[key]) || 0);
+}
+
+function isAvailableToFaction(def, faction) {
+    if (!def) return false;
+    if (!Array.isArray(def.factions)) return true;
+    return def.factions.includes(faction);
+}
+
+/** Determine the producing building type for a unit id. */
+export function getProducerForUnit(unitId, unitDefs = null) {
+    const def = lookupDef(unitDefs, unitId);
+    if (!def) return "factory";
+    if (def.class === "infantry") return "barracks";
+    if (def.class === "air") return "airfield";
+    return "factory";
+}
+
+/**
+ * Classify a seen enemy unit or building into one of `THREAT_BUCKETS`.
+ * Returns `null` for non-combat/unknown items (e.g., unarmed harvesters or HQ).
+ */
+export function classifyThreat(itemId, { unitDefs = null, buildingDefs = null } = {}) {
+    const uDef = lookupDef(unitDefs, itemId);
+    if (uDef) {
+        if (uDef.class === "air" || uDef.armour === "aircraft") return "air";
+        if (uDef.class === "infantry" || uDef.armour === "none") return "infantry";
+        if (uDef.armour === "heavy") return "heavy-armour";
+        if (uDef.armour === "light") return "light-armour";
+        return "light-armour";
+    }
+    const bDef = lookupDef(buildingDefs, itemId);
+    if (bDef) {
+        if (bDef.armour === "concrete" || bDef.weapon) return "fortification";
+    }
+    return null;
+}
+
+/** Build a normalized count map `{ infantry, "light-armour", ... }` from seen enemy counts. */
+export function buildThreatProfile(seenEnemies, defs = {}) {
+    const profile = Object.fromEntries(THREAT_BUCKETS.map((b) => [b, 0]));
+    if (!seenEnemies) return profile;
+
+    const entries = seenEnemies instanceof Map
+        ? seenEnemies.entries()
+        : Object.entries(seenEnemies);
+    for (const [itemId, count] of entries) {
+        const qty = Math.max(0, Number(count) || 0);
+        if (qty <= 0) continue;
+        const bucket = classifyThreat(itemId, defs);
+        if (bucket) profile[bucket] += qty;
+    }
+    return profile;
+}
+
+/**
+ * Fog-of-war honest enemy sighting tracker.
+ * Only enemies explicitly reported via `recordSighting()` influence AI counters.
+ */
+export class ScoutIntel {
+    constructor({ maxAgeMs = DEFAULT_MAX_INTEL_AGE_MS } = {}) {
+        this.maxAgeMs = Math.max(1000, Number(maxAgeMs) || DEFAULT_MAX_INTEL_AGE_MS);
+        this.sightings = new Map(); // entityId -> { itemId, lastSeenMs }
+    }
+
+    /** Record or refresh a sighting of an enemy entity at simulation time `simTimeMs`. */
+    recordSighting(entityId, itemId, simTimeMs = 0) {
+        if (entityId === undefined || entityId === null || !itemId) return;
+        this.sightings.set(entityId, {
+            itemId: String(itemId),
+            lastSeenMs: Number(simTimeMs) || 0
+        });
+    }
+
+    /** Forget an entity (e.g., confirmed destroyed). */
+    removeEntity(entityId) {
+        this.sightings.delete(entityId);
+    }
+
+    /** Drop sightings older than `maxAgeMs`. */
+    pruneStale(simTimeMs = 0, maxAgeMs = this.maxAgeMs) {
+        const cutoff = (Number(simTimeMs) || 0) - maxAgeMs;
+        for (const [entityId, entry] of this.sightings.entries()) {
+            if (entry.lastSeenMs < cutoff) {
+                this.sightings.delete(entityId);
+            }
+        }
+    }
+
+    /** Return `{ [itemId]: count }` of currently remembered seen enemy entities. */
+    getSeenCounts(simTimeMs = null) {
+        if (simTimeMs !== null) {
+            this.pruneStale(simTimeMs);
+        }
+        const counts = {};
+        for (const entry of this.sightings.values()) {
+            counts[entry.itemId] = (counts[entry.itemId] || 0) + 1;
+        }
+        return counts;
+    }
+
+    /** Return threat bucket counts from currently remembered sightings. */
+    getThreatProfile(simTimeMs = null, defs = {}) {
+        return buildThreatProfile(this.getSeenCounts(simTimeMs), defs);
+    }
+
+    clear() {
+        this.sightings.clear();
+    }
+}
+
+/**
+ * Compute desired unit composition ratios summing to 1, blending faction
+ * defaults with strong direct counters to the seen enemy threat profile.
+ */
+export function computeDesiredComposition({
+    faction = "factionA",
+    threatProfile = null,
+    completedBuildings = null,
+    unitDefs = null,
+    buildingDefs = null,
+    baselineBlend = DEFAULT_BASELINE_BLEND
+} = {}) {
+    const canBuild = (unitId) => {
+        const def = lookupDef(unitDefs, unitId);
+        if (unitDefs && !def) return false;
+        if (def && !isAvailableToFaction(def, faction)) return false;
+        const producer = getProducerForUnit(unitId, unitDefs);
+        if (completedBuildings) {
+            const hasProducer = completedBuildings instanceof Set
+                ? completedBuildings.has(producer)
+                : (Array.isArray(completedBuildings) ? completedBuildings.includes(producer) : readCount(completedBuildings, producer) > 0);
+            if (!hasProducer) return false;
+            if (!arePrerequisitesMet(unitId, completedBuildings, buildingDefs, unitDefs)) return false;
+        }
+        return true;
+    };
+
+    const weights = {};
+    const addWeight = (unitId, w) => {
+        if (w <= 0 || !canBuild(unitId)) return;
+        weights[unitId] = (weights[unitId] || 0) + w;
+    };
+
+    const fallback = FACTION_FALLBACK_MIX[faction] || FACTION_FALLBACK_MIX.factionA;
+    const totalThreat = threatProfile
+        ? THREAT_BUCKETS.reduce((sum, b) => sum + Math.max(0, Number(threatProfile[b]) || 0), 0)
+        : 0;
+
+    if (totalThreat <= 0) {
+        for (const [unitId, share] of Object.entries(fallback)) {
+            addWeight(unitId, share);
+        }
+    } else {
+        const counterWeight = 1 - Math.max(0, Math.min(1, baselineBlend));
+        for (const bucket of THREAT_BUCKETS) {
+            const count = Math.max(0, Number(threatProfile[bucket]) || 0);
+            if (count <= 0) continue;
+            const bucketShare = (count / totalThreat) * counterWeight;
+            const candidates = COUNTER_PRIORITY[bucket] || [];
+            const chosen = candidates.find((id) => canBuild(id));
+            if (chosen) {
+                addWeight(chosen, bucketShare);
+            }
+        }
+        for (const [unitId, share] of Object.entries(fallback)) {
+            addWeight(unitId, share * (1 - counterWeight));
+        }
+    }
+
+    // If prerequisites filtered out every preferred unit, fall back to any unlocked combat unit.
+    if (Object.keys(weights).length === 0) {
+        for (const fallbackId of ["rocket", "rifle", "scout", "light-tank", "main-tank"]) {
+            if (canBuild(fallbackId)) {
+                weights[fallbackId] = 1;
+                break;
+            }
+        }
+    }
+
+    const totalWeight = Object.values(weights).reduce((a, b) => a + b, 0);
+    if (totalWeight <= 0) return {};
+
+    const normalized = {};
+    for (const key of Object.keys(weights).sort()) {
+        normalized[key] = weights[key] / totalWeight;
+    }
+    return normalized;
+}
+
+/**
+ * Choose the next combat unit to build to best counter `seenEnemies` while
+ * closing the largest deficit relative to `(ownedUnits + queuedUnits)`.
+ */
+export function chooseNextCounterUnit({
+    faction = "factionA",
+    seenEnemies = null,
+    ownedUnits = {},
+    queuedUnits = {},
+    completedBuildings = null,
+    unitDefs = null,
+    buildingDefs = null,
+    canAffordUnit = null
+} = {}) {
+    const threatProfile = buildThreatProfile(seenEnemies, { unitDefs, buildingDefs });
+    const desired = computeDesiredComposition({
+        faction,
+        threatProfile,
+        completedBuildings,
+        unitDefs,
+        buildingDefs
+    });
+    const desiredIds = Object.keys(desired);
+    if (desiredIds.length === 0) return null;
+
+    // Total current army size counts combat units already owned or queued.
+    const countIds = new Set(desiredIds);
+    for (const key of Object.keys(ownedUnits || {})) {
+        if (lookupDef(unitDefs, key)?.weapon) countIds.add(key);
+    }
+    for (const key of Object.keys(queuedUnits || {})) {
+        if (lookupDef(unitDefs, key)?.weapon) countIds.add(key);
+    }
+    let totalArmy = 0;
+    for (const id of countIds) {
+        totalArmy += readCount(ownedUnits, id) + readCount(queuedUnits, id);
+    }
+
+    let best = null;
+    for (const unitId of desiredIds) {
+        if (typeof canAffordUnit === "function" && !canAffordUnit(unitId)) continue;
+        const currentCount = readCount(ownedUnits, unitId) + readCount(queuedUnits, unitId);
+        const currentShare = totalArmy > 0 ? currentCount / totalArmy : 0;
+        const targetShare = desired[unitId];
+        const deficit = targetShare - currentShare;
+
+        if (
+            !best ||
+            deficit > best.deficit + 1e-9 ||
+            (Math.abs(deficit - best.deficit) <= 1e-9 && targetShare > best.targetShare + 1e-9) ||
+            (Math.abs(deficit - best.deficit) <= 1e-9 && Math.abs(targetShare - best.targetShare) <= 1e-9 && unitId < best.itemId)
+        ) {
+            best = {
+                itemId: unitId,
+                producer: getProducerForUnit(unitId, unitDefs),
+                targetShare,
+                currentShare,
+                deficit
+            };
+        }
+    }
+
+    if (!best) return null;
+
+    const dominantBucket = THREAT_BUCKETS.reduce((top, b) => (
+        threatProfile[b] > (top ? threatProfile[top] : 0) ? b : top
+    ), null);
+    return {
+        itemId: best.itemId,
+        producer: best.producer,
+        reason: dominantBucket ? `counter:${dominantBucket}` : "default-mix",
+        targetShare: best.targetShare,
+        currentShare: best.currentShare
+    };
+}
+
+/**
+ * Behaviour-tree action node that selects a fog-honest counter unit from
+ * blackboard intel and issues a player-identical `COMMAND_TYPES.BUILD` command.
+ */
+export class ArmyCounterActionNode extends TreeNode {
+    constructor({ unitDefs = null, buildingDefs = null, canAffordUnit = null } = {}, name = "ArmyCounterAction") {
+        super(name);
+        this.unitDefs = unitDefs;
+        this.buildingDefs = buildingDefs;
+        this.canAffordUnit = canAffordUnit;
+    }
+
+    tick(_dtMs, context) {
+        if (!context || !context.commandSystem || !context.blackboard) {
+            return NodeStatus.FAILURE;
+        }
+        const bb = context.blackboard;
+        const seenEnemies = bb.get("seenEnemies", null);
+        const ownedUnits = bb.get("ownedCounts", {});
+        const queuedUnits = bb.get("queuedCounts", {});
+        const completedBuildings = bb.get("completedBuildings", ownedUnits);
+        const producerIds = bb.get("producerIds", null);
+        const canEnqueue = bb.get("canEnqueue", null);
+
+        const choice = chooseNextCounterUnit({
+            faction: context.faction,
+            seenEnemies,
+            ownedUnits,
+            queuedUnits,
+            completedBuildings,
+            unitDefs: this.unitDefs,
+            buildingDefs: this.buildingDefs,
+            canAffordUnit: this.canAffordUnit
+        });
+        if (!choice) return NodeStatus.FAILURE;
+        if (typeof canEnqueue === "function" && !canEnqueue(choice.producer)) {
+            return NodeStatus.FAILURE;
+        }
+
+        const buildingId = producerIds ? (producerIds[choice.producer] ?? null) : null;
+        const payload = { itemId: choice.itemId, category: "unit" };
+        if (buildingId !== null && buildingId !== undefined) {
+            payload.buildingId = buildingId;
+        }
+        const cmd = context.issueCommand(COMMAND_TYPES.BUILD, payload);
+        return cmd ? NodeStatus.SUCCESS : NodeStatus.FAILURE;
+    }
+}
+
+/** Convenience factory matching AI01/AI02 style. */
+export function createArmyCounterNode(options) {
+    return new ArmyCounterActionNode(options);
+}
