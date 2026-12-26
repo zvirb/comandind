@@ -14,3 +14,12 @@ export {
     countActiveFactories,
     ProductionQueue
 } from "./ProductionQueue.js";
+export {
+    DEFAULT_BUILD_RADIUS_TILES,
+    PLACEMENT_REASONS,
+    evaluateTileBuildability,
+    footprintDistanceTiles,
+    isNearFriendlyBuilding,
+    evaluateBuildingPlacement,
+    extractFriendlyBuildingFootprints
+} from "./placementRules.js";
