@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 480 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 498 rows.
 
 | File | What it is |
 |---|---|
@@ -33,12 +33,12 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 
 ## Row types
 
-- **Questions (Q01-Q58):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
-- **Design system (DS01-DS26, DS-OK):** small steps covering look, UI/UX, gameplay feel, unit and building art specs, effects, audio language and balance framework. `DS-OK` is the sign-off: every graphics row and interface row waits on it.
+- **Questions (Q01-Q59):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
+- **Design system (DS01-DS27, DS-OK):** small steps covering look, UI/UX, gameplay feel, unit and building art specs, effects, audio language and balance framework. `DS-OK` is the sign-off: every graphics row and interface row waits on it.
 - **Graphics rows (GA-*, GB-*, GC-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction, plus terrain, effects and UI art.
 - **No walking machines (NW01-NW14):** rebuild Faction C's 11 legged vehicles on tracks (Q54), one row per unit.
 - **Vehicle sizes (SZ01-SZ05):** builders at 3x, crystal harvester 1.5x, metal truck 2x, and every unit re-rendered sharper.
-- **Harvesting and mining (RS01, HM01-HM04):** the full resource set, strip mine sites, food harvester, metal truck.
+- **Harvesting and mining (DS27, EC08-EC11, HM01-HM04):** eight resources, Mines, Farms, trading, smog, strip mine sites, food harvester, metal truck.
 - **Very large maps and campaign (LM01-LM02, CM01-CM05):** each mission adds one map area and keeps the base.
 - **Stats rows (SA-*, SB-*, SC-*):** data only, one row per unit and per building per faction.
 - **System jobs:** Foundation, Engine, Map, Unit behaviour, Combat, Economy, Base building, Game modes, Campaign, Interface, Fog of war, AI opponent, Audio, Performance, Quality, Ollama advisor, Unit learning (ML), Multiplayer, Release.

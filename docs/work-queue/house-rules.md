@@ -1,6 +1,6 @@
 # House rules (paste above every job prompt)
 
-You are working on **Command & Independent Thought**, a classic base-building browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.
+You are working on **Command & Independent Thought**, a classic base-building browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish, multiplayer, and a campaign on one growing map (Markus, 26 Dec 2026; rows CM01-CM05).
 
 **Where work lands**
 - Work on the `job/...` branch that `queue_tool.py claim` made from latest `master`. One PR per claim into `master`.
@@ -13,7 +13,7 @@ You are working on **Command & Independent Thought**, a classic base-building br
 - Classic base-building RTS aesthetics (including GDI/Nod/C&C-inspired silhouettes, palettes, and naming) are welcomed — Markus removed the originality restrictions on 26 Dec 2026 so art can capture the classic feel.
 - Unit sprites use the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`), pre-rendered into compact PNG sprite sheets and packed by `npm run atlas`. No ripped binary assets from other games' installations.
 - No walking machines (Markus, 26 Dec 2026): "I don't want any walking units", "Unless they are people". Infantry walk; vehicles never have legs. Where a design page still says walker, follow this rule. Rows NW01-NW14 replace the ones already built.
-- Design system rows (DS01-DS26) need Markus's approval: leave the PR open for him. His merge is the approval.
+- Design system rows (DS01-DS27) need Markus's approval: leave the PR open for him. His merge is the approval.
 - Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).
 
 **More than one agent works here (Claude Code and Antigravity)**

@@ -122,6 +122,9 @@ Q("Q57", "Which side does a campaign map grow on?",
 Q("Q58", "What carries over to the next campaign mission besides buildings?",
   ["Only buildings", "Veterans and part of the stockpile", "Everything that survived"], 0, "", blocks=["CM01"])
 
+Q("Q59", "How do players meet the eight resources in a match?", ["Unlock them with the tech tiers", "All eight from the start"], 0,
+  "Start with food, concrete, steel and dirty energy. Diesel, copper, crystal and clean energy matter as players climb the four tiers (Q17).")
+
 # ---------------------------------------------------------------- Foundation
 J("F01", "Fix the build and boot to an empty game scene", "Foundation", "index.html, src/index.js", "S",
   goal="`npm run build` passes and New Game opens a clean, empty game scene instead of the rotating test squares.",
@@ -235,8 +238,8 @@ J("M04", "Hook the map generator into New Game", "Map", "src/mapgen", "M", ["M01
   goal="Skirmish setup generates a map from a seed with createCompetitiveGenerator. The generator already runs headless in Node (checked 7 Dec 2026), so this is wiring and trimming, not rewriting.",
   do=["Drop ML/OpenRA paths from the default path; keep optional.", "Show and reuse the seed."],
   gate="10 seeds valid via MapValidator; generation under 2 s for large maps.")
-J("M05", "Resource field placement and depletion data", "Map", "src/mapgen/ResourcePlacer.js", "S", ["M04", "RS01"], decisions=["Q07", "Q08"],
-  goal="Fields placed fairly per start position with amounts and regrowth settings.", gate="Fairness test: each start has equal resource value within 5%.")
+J("M05", "Resource field placement and depletion data", "Map", "src/mapgen/ResourcePlacer.js", "S", ["M04"], decisions=["Q07", "Q08"],
+  goal="Deposits of every resource in rules.json (crystal fields that regrow or are rich, steel, copper, concrete, diesel) and wild herds, placed fairly per start position with amounts and regrowth settings. Metal and concrete deposits become strip mine sites in HM01. The resource data comes with PR #70: if it is not on master yet, take another row.", gate="Fairness test: each start has equal resource value within 5%.")
 J("M06", "Start positions for 2 to N players", "Map", "src/mapgen/SymmetricGenerator.js", "S", ["M04"], decisions=["Q22"],
   goal="Symmetric start positions for every supported player count.", gate="Distance and resource fairness tests per player count.")
 J("M07", "Minimap", "Map", "src/ui", "M", ["M02", "DS09"],
@@ -253,7 +256,7 @@ J("M11", "Map pool and map picker", "Map", "src/ui", "S", ["M09", "UI08"],
 J("M12", "Props and decorations", "Map", "src/rendering", "S", ["M02", "GT04"],
   goal="Trees, rocks, ruins placed by the generator; some block movement, some are cosmetic.", gate="Screenshot of a generated map with props.")
 J("M13", "Neutral tech buildings", "Map", "src/ecs", "M", ["M04", "U12"], decisions=["Q48"],
-  goal="Capturable neutral buildings give bonuses (income, vision, healing).", gate="Capture test.")
+  goal="Capturable neutral buildings give bonuses (clean energy substation, diesel derrick, grain silo, trade depot with 2:1 rates, vision, healing).", gate="Capture test.")
 
 J("LM01", "Very large maps: sizes and limits", "Map", "public/assets/data/rules.json, src/mapgen", "M", ["M04"], decisions=["Q19"],
   goal="Maps are very large (Markus, 26 Dec 2026: \"Maps will be very large\"). One size per player count (Q19), from data.",
@@ -271,10 +274,10 @@ J("LM02", "Grow a map: add an area to any side", "Map", "src/map", "M", ["M01"],
       "A cliff or water edge must not wall off the new area: check that a tracked vehicle of the largest width can cross the seam."],
   gate="Tests: grow on each side, and twice in a row; every building stays on the same ground and every order still points at the same place.")
 J("HM01", "Strip mine sites on maps", "Map", "src/map, src/mapgen", "M", ["M05"],
-  goal="Metals come from strip mines that are already on the map (Markus, 26 Dec 2026: \"Mining should exist on maps in existing strip mines\"). Players build a Mine at one.",
+  goal="Metals come from strip mines that are already on the map (Markus, 26 Dec 2026: \"Mining should exist on maps in existing strip mines\"). Players build a Mine at one (EC10).",
   do=["A strip mine site is a stepped pit of about 8x8 tiles with a ramp, a metal (steel or copper) and an amount. The pit floor blocks building; the level rim has room for a Mine (2x2) within the 3-tile reach, and a road out that is wide enough for the metal truck.",
-      "The resource data from RS01 also has concrete and diesel deposits. Concrete quarries use the same pit; diesel stays a seep.",
-      "Place sites fairly per start position: one near each base, richer ones further out. Add them to the map format (M09) and to MapValidator.",
+      "Concrete quarries use the same pit. Diesel stays a seep.",
+      "Place sites fairly per start position: a steel and a concrete site near each base, since both are needed from the start (Q59), copper and richer sites further out. Add them to the map format (M09) and to MapValidator.",
       "Show them on the minimap once the player has seen them."],
   gate="10 seeds: every start has a site it can reach with the metal truck, and value per start is equal within 5%; screenshot.")
 
@@ -317,29 +320,24 @@ C("C10", "Superweapons", "M", ["C05", "B02"], "Charge timer, warning to all play
 
 # ---------------------------------------------------------------- Economy
 E = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Economy", "src/ecs/economy", size, deps, goal=goal, gate=gate, decisions=decisions)
-J("RS01", "Bring in the multi-resource work that is waiting on the laptop", "Economy", "public/assets/data, src/data, src/game/resources.js, src/ecs, docs/work-queue/queue_data.py", "L", ["F08"],
-  goal="The game has more resources than crystals: food, concrete, steel, diesel, copper and crystal, plus clean and dirty energy, with a recipe cost per unit and building. The code, tests and queue rows for it exist only as uncommitted changes in E:\\commandInd on Markus's laptop. Get them onto master.",
-  read=["On the laptop: `git -C E:/commandInd diff --ignore-space-at-eol`, and the new files `src/game/resources.js` and `src/game/__tests__/resources.test.js`"],
-  do=["This row can only be done on the laptop. If E:\\commandInd is not reachable, take another row. Copy the changes into your own worktree. Change, stage, stash and clean nothing in E:\\commandInd.",
-      "Its base is older than master and almost every file shows up as changed because of line endings: carry over only the real changes, about 23 files. Skip its jobs.md and tasks.json, and run seed.py instead.",
-      "Merge its queue rows by hand: DS27, EC08 to EC11, GT07 and the Mine and Farm buildings are new; EC01 to EC07, M05, M13, B02, AI03 and others got new text. Keep both sides, and keep every row and dependency master has gained since.",
-      "Where it disagrees with what Markus said on 26 Dec 2026, his words win: crystals are gathered straight from the field by the crystal harvester, so they need no Mine; mined metal goes from the Mine to the refinery in its own truck (HM04).",
-      "Merged queue text lands with this row. DS27 is a design system row, so it still waits for his approval."],
-  gate="Its own tests and all of master's pass; units and buildings load with recipe costs; the PR lists every file left behind and why; `git status` in E:\\commandInd is the same before and after.")
-E("EC01", "Resource fields: harvest, deplete, regrow", "S", ["M05", "RS01"], "Fields hold amounts; harvesting reduces them; regrowth per Q08.", "Tests.", ["Q07", "Q08"])
+E("EC01", "Resource fields: harvest, deplete, regrow", "S", ["M05"], "Fields and deposits hold amounts; harvesting reduces them; crystal regrowth per Q08. Crystals are gathered straight from the field by the crystal harvester, so set `requiresMine` to false for crystal in rules.json and its tests (Markus, 26 Dec 2026). Steel, copper, concrete and diesel need a Mine (EC10).", "Tests.", ["Q07", "Q08"])
 E("EC02", "Harvester behaviour loop", "M", ["EC01", "U03"], "Wire the existing HarvesterAISystem for the crystal harvester: find crystal field, gather, return, unload, repeat; handle lost refinery/field. Each kind of harvester takes only its own resource (from its data), so HM03 and HM04 can reuse the loop.", "3-minute sim income within expected range.")
 E("EC03", "Refinery docking and unload queue", "S", ["EC02"], "Crystal harvesters, food harvesters and metal trucks queue at the refinery dock and unload their own resource; the dock and the queue fit a vehicle 3 tiles long; unload animation time.", "Tests.")
-E("EC04", "Credits, storage and spending", "S", ["EC02", "RS01"], "Credits balance; spending is deducted progressively as things build.", "Tests.")
-E("EC05", "Power system", "M", ["EC04"], "Power produced/consumed; low power slows production and disables some defences.", "Tests.", ["Q16"])
-E("EC06", "Sell buildings", "S", ["EC04"], "Sell refunds half, with sell animation.", "Test.")
+E("EC04", "Stockpiles, recipe costs and spending", "S", ["EC02"], "A stockpile per faction for food, concrete, steel, diesel, copper, crystal, dirty energy and clean energy (src/game/resources.js). Recipe costs are deducted step by step as things build; clean energy can stand in for dirty; a missing resource pauses the build and is named to the player.", "Tests.")
+E("EC05", "Power system", "M", ["EC04"], "Power produced/consumed, split into dirty (boiler plants, refinery) and clean (advanced plants, captured substations); low power slows production and disables some defences; buildings that need clean energy say so.", "Tests.", ["Q16"])
+E("EC06", "Sell buildings", "S", ["EC04"], "Sell refunds half of the recipe cost, with sell animation.", "Test.")
 E("EC07", "Upkeep or population cap", "S", ["EC04"], "Per Q18.", "Tests.", ["Q18"])
 
-E("HM03", "Food harvester: wheat and animals", "M", ["EC02", "EC03"], "A second harvester for food (Markus, 26 Dec 2026: \"two harvesters, one for crystal mining (1.5x) and one for wheat/animals 1x\"). Unit id `food-harvester`. It reaps ripe wheat fields and collects livestock and wild herds, then unloads food at the refinery. Wheat grows back; a herd grows back slowly while some animals are left. Animals are part of the map, not units a player commands, so the no-walking-machines rule does not touch them. Farms from RS01 are where the wheat and livestock stand.", "Tests: goes only to food, never to crystals; switches between wheat and animals when one runs out; wheat regrows; 3-minute sim income within expected range; GIF.")
-E("HM04", "Metal truck: from the Mine to the refinery", "M", ["EC03", "HM01", "B02"], "Metals are dug by a Mine building at a strip mine site and carried to the refinery by the metal truck (Markus, 26 Dec 2026: \"mining for metals 2x and travels from mining building to harvestor building (refinery)\"). Unit id `mine-truck`. The Mine fills its own store and stops when it is full; the truck loads there, drives to the nearest refinery, unloads and returns. Several trucks share a Mine. If the Mine or the refinery is lost, the truck looks for another or waits at base. The truck never digs, and harvesters never load at a Mine.", "Tests: full round trip; two trucks on one Mine; Mine destroyed and refinery destroyed; metal in the stockpile equals metal dug less what is in transit; GIF.")
+E("EC08", "Pollution and smog", "M", ["EC05", "DS27"], "Match-wide smog from 0 to 100, raised by dirty energy and lowered by clean energy, with the four tiers in src/game/resources.js: Clean Skies, Industrial Haze, Acid Smog, Blackout Crisis. Higher tiers cut farm yield, crystal regrowth, building health and dirty plant output.", "Deterministic sim tests for all four tiers.")
+E("EC09", "Trading between resources", "S", ["EC04"], "Exchange command for the six commodities: 4:1 at first, 3:1 with a working refinery, 2:1 with a captured trade depot (M13). The trade, hunt and energy buttons on the resource bar change match state directly: send them through the command system (E03) instead.", "Tests for each rate, for refused trades and for replay of a trade.")
+E("EC10", "Mines beside deposits", "M", ["EC01", "B02", "HM01"], "Steel, copper, concrete and diesel need a Mine (2x2) built within 3 tiles of the deposit; steel, copper and concrete deposits are strip mine sites (HM01). A working Mine digs into its own store and stops when that is full, when the deposit is empty, or when it has no power. It is the only building allowed far from the base.", "Tests: placement refused and accepted by distance; store fills and stops; digging ends when the Mine is destroyed.")
+E("EC11", "Farms, wheat, livestock and hunting", "M", ["EC01", "B02"], "A Farm grows wheat fields around it (tier 1), then pasture with sheep, pigs and poultry (tier 2), then cattle (tier 3). Fields and animals hold food for the food harvester (HM03) to collect. Armed units can also hunt wild herds: the `Hunt +Food` button on the resource bar gives food without end today, so replace it with a real hunt that uses up animals on the map.", "Tests for each tier, for smog cutting the yield once EC08 is in, and for a herd that runs out.")
+E("HM03", "Food harvester: wheat and animals", "M", ["EC02", "EC03", "EC11"], "A second harvester for food (Markus, 26 Dec 2026: \"two harvesters, one for crystal mining (1.5x) and one for wheat/animals 1x\"). Unit id `food-harvester`. It reaps ripe wheat fields and collects livestock and wild herds, then unloads food at the refinery. Wheat grows back; a herd grows back slowly while some animals are left. Animals are part of the map, not units a player commands, so the no-walking-machines rule does not touch them. Farms and wild herds (EC11) are where the food stands.", "Tests: goes only to food, never to crystals; switches between wheat and animals when one runs out; wheat regrows; 3-minute sim income within expected range; GIF.")
+E("HM04", "Metal truck: from the Mine to the refinery", "M", ["EC03", "EC10"], "Metals are dug by a Mine building at a strip mine site and carried to the refinery by the metal truck (Markus, 26 Dec 2026: \"mining for metals 2x and travels from mining building to harvestor building (refinery)\"). Unit id `mine-truck`. The truck loads from the Mine's store, drives to the nearest refinery, unloads and returns. Several trucks share a Mine. If the Mine or the refinery is lost, the truck looks for another or waits at base. The truck never digs, and harvesters never load at a Mine.", "Tests: full round trip; two trucks on one Mine; Mine destroyed and refinery destroyed; metal in the stockpile equals metal dug less what is in transit; GIF.")
 
 # ---------------------------------------------------------------- Base building
 B = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Base building", "src/ecs/building, src/ui", size, deps, goal=goal, gate=gate, decisions=decisions)
-B("B01", "Tech tree and prerequisites from data", "S", ["F08"], "Build options unlock by owned buildings and tier.", "Tests.", ["Q17"])
+B("B01", "Tech tree and prerequisites from data", "S", ["F08"], "Build options unlock by owned buildings and tier. Resources unlock with the tiers too (Q59): tier 1 needs only food, concrete, steel and dirty energy; diesel, copper, crystal and clean energy come in from tier 2 up. The vehicle that gathers a resource unlocks with it.", "Tests, including one that no tier 1 item costs a resource that is still locked.", ["Q17", "Q59"])
 B("B02", "Placement rules and ghost", "M", ["M01", "DS12"], "Footprint ghost green/red; must be near own buildings, on clear passable ground.", "Tests.")
 B("B03", "Construction progress and animation", "S", ["B02"], "Buildings build up in stages over build time.", "GIF.")
 B("B04", "Production queues", "M", ["EC04"], "Queue up to 5 per factory; extra factories speed up production.", "Tests.")
@@ -357,10 +355,10 @@ FW("FW04", "Fog on minimap and hidden enemy units", "S", ["FW02", "M07"], "Minim
 
 # ---------------------------------------------------------------- UI implementation
 UI = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Interface", "src/ui", size, deps + ["DS-OK"], goal=goal, gate=gate, decisions=decisions)
-UI("UI01", "Resource and power bar", "S", ["EC04"], "Credits, power, unit count per DS09.", "Screenshot.")
+UI("UI01", "Resource and power bar", "S", ["EC04", "EC08", "EC09", "DS27"], "Six commodities, clean and dirty energy, smog, upkeep and the trade drawer per DS09 and DS27. Replaces the first version of the bar in GameScene.", "Screenshot.")
 UI("UI02", "Sidebar / command card with build tabs", "M", ["B04"], "Build and unit tabs, cameos with progress, queue counts, disabled states per DS10.", "GIF.", ["Q11"])
 UI("UI03", "Selection panel", "S", ["U01"], "Selected unit portraits, health, rank; multi-select grid.", "Screenshot.")
-UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, cost, build time, role, strong/weak against.", "Screenshot.")
+UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, recipe cost with missing resources marked, build time, role, strong/weak against.", "Screenshot.")
 UI("UI05", "Alerts and announcer messages", "S", ["AU05"], "Base under attack, unit lost, building complete... with minimap ping and sound.", "Tests for alert throttling.")
 UI("UI06", "Main menu", "S", ["F07"], "Skirmish, Campaign (hidden until CM04), Multiplayer, Map editor, Settings, Credits, Quit per DS22.", "Screenshot.")
 UI("UI07", "Loading screen with real progress", "S", ["F07"], "Shows asset and map generation progress and a tip.", "Screenshot.")
@@ -421,7 +419,7 @@ CM("CM05", "First playable campaign: three missions, one faction", "M", ["CM04",
 A = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "AI opponent", "src/ai", size, deps, goal=goal, gate=gate, decisions=decisions)
 A("AI01", "AI framework: behaviour trees and blackboard", "M", ["E03"], "Opponent issues the same commands as a player via behaviour trees (src/ai/behaviorTree exists).", "Tests.")
 A("AI02", "Build orders per faction", "S", ["AI01", "B04"], "Data-driven openings per faction.", "AI reaches tier 2 in a target time.")
-A("AI03", "Economy management", "S", ["AI02", "EC02", "HM03", "HM04"], "Keeps both kinds of harvester and the metal trucks busy, builds Mines at strip mine sites, expands to new fields, balances power.", "Sim test.")
+A("AI03", "Economy management", "S", ["AI02", "EC02", "HM03", "HM04", "EC08", "EC09"], "Keeps both kinds of harvester and the metal trucks busy, builds Mines at strip mine sites, builds and upgrades Farms, trades what it has too much of, expands to new fields, balances power and moves to clean energy before smog hurts it.", "Sim test.")
 A("AI04", "Army composition and counters", "M", ["AI02"], "Builds counters to what it has seen.", "Sim test.")
 A("AI05", "Attack waves and target choice", "M", ["AI04"], "Gathers, attacks weak points, retreats when losing.", "Sim test.")
 A("AI06", "Base defence response", "S", ["AI05"], "Pulls units home when the base is attacked.", "Sim test.")
@@ -443,7 +441,7 @@ ML("ML08", "Evaluation against scripted micro", "S", ["ML05"], "ML side wins mor
 # ---------------------------------------------------------------- LLM advisor
 LL = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Ollama advisor", "src/ai/Ollama*", size, deps, goal=goal, gate=gate, decisions=decisions)
 LL("LL01", "Ollama client and settings", "S", ["UI09"], "URL and model settings; health check; never blocks the game.", "Mocked tests.", ["Q31"])
-LL("LL02", "Game state summariser", "S", ["LL01", "EC04"], "Compact text summary of the player's situation.", "Snapshot tests.")
+LL("LL02", "Game state summariser", "S", ["LL01", "EC04"], "Compact text summary of the player's situation: stockpiles, deposits without a Mine, energy and smog, forces.", "Snapshot tests.")
 LL("LL03", "Advisor panel", "S", ["LL02"], "1-3 suggestions every 30 s or on request.", "Screenshot.", ["Q30"])
 LL("LL04", "One-click 'do it' build orders", "M", ["LL03", "E03"], "Suggestions map to real commands the player can confirm.", "Tests.", ["Q30"])
 LL("LL05", "Offline fallback", "S", ["LL03"], "Advisor offline state; game unaffected.", "Test with Ollama off.")
@@ -519,6 +517,13 @@ DS("DS23", "Logo and title screen art direction", "S", ["DS02"], "Wordmark direc
 DS("DS24", "Theme tokens in code", "S", ["DS05", "DS17"], "src/theme exports tokens for DOM and PixiJS.")
 DS("DS25", "Component gallery (?debug=ui)", "S", ["DS24", "DS10", "DS11", "DS12"], "Every component and state in one debug page.")
 DS("DS26", "Design system docs site", "S", ["DS25"], "docs/design-system published with the build.")
+DS("DS27", "Resources, farms, mines and energy: look and rules", "S", ["DS03", "DS09", "DS15", "DS20"],
+   "One page for the resource set in rules.json: six commodities, clean and dirty energy, Mines, Farms, trading and smog.",
+   do=["Colour-blind-safe colours, shapes and 24x24 icons (DS06) for each resource, energy kind and smog.",
+       "How a strip mine site, a diesel seep, wheat, pasture, livestock and wild herds look on the ground, and how much each tier yields.",
+       "The smog tiers and their haze, the trade rates, and cost ranges per role and faction.",
+       "Take the rules from src/game/resources.js; where Markus said otherwise on 26 Dec 2026 (sizes, crystals without a Mine, metal truck), his words win."],
+   decisions=["Q01", "Q07", "Q08", "Q16", "Q59"])
 J("DS-OK", "Design system sign-off", "Design system", "milestone", "-",
   ["DS%02d" % i for i in range(1, 27)],
   goal="Markus reviews DS01-DS26 and signs off; that is recorded in `CLOSED`. Every graphics row and interface row depends on this.",
@@ -562,6 +567,7 @@ BUILDINGS = [
     ("refinery", "Refinery"), ("barracks", "Barracks"), ("factory", "Vehicle factory"), ("radar", "Radar / command centre"),
     ("repair", "Repair bay"), ("tech", "Tech centre"), ("turret", "Ground defence turret"), ("aa-site", "Anti-air defence"),
     ("wall", "Wall segment and gate"), ("airfield", "Airfield"), ("superweapon", "Superweapon"),
+    ("mine", "Mine"), ("farm", "Farm (wheat, then livestock)"),
 ]
 FACTIONS = [("A", "Faction A"), ("B", "Faction B"), ("C", "Faction C")]
 GFX_IDS, STAT_IDS = [], []
@@ -583,9 +589,9 @@ for fk, fname in FACTIONS:
              + NEW_UNIT_ART.get(uid, []) + (["It runs on the NW01 track base: no legs (Q54)."] if fk == "C" and uid in NEW_UNIT_ART else []),
           gate=f"`?debug=roster` shows it beside the other {fname} units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.")
         J(sid, f"{fname} stats and config: {uname}", f"Stats: {fname} units", "public/assets/data/units.json", "S",
-          ["DS20", "F08", "C02", "RS01"] + fdeps, decisions=["Q49"] + extra,
+          ["DS20", "F08", "C02", "DS27"] + fdeps, decisions=["Q49", "Q59"] + extra,
           goal=f"Data entry for {fname}'s {uname.lower()}: no art.",
-          do=["Cost, build time, prerequisites, tier.", "HP, armour class, speed, turn rate, sight, movement class.",
+          do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.", "HP, armour class, speed, turn rate, sight, movement class.",
               "Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).",
               "Veterancy bonuses; voice set id; sprite id.", "One-line role and strong/weak-against text for the tooltip."]
              + (["It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips."]
@@ -605,9 +611,9 @@ for fk, fname in FACTIONS:
              + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), with a door, dock or pad that visibly fits the biggest vehicle using it."] if bid in BIG_FOOTPRINTS else []),
           gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
         J(sid, f"{fname} stats and config: {bname}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
-          ["DS20", "F08", "B01", "RS01"] + fdeps, decisions=["Q49"] + extra,
+          ["DS20", "F08", "B01", "DS27"] + fdeps, decisions=["Q49", "Q59"] + extra,
           goal=f"Data entry for {fname}'s {bname.lower()}: no art.",
-          do=["Cost, build time, prerequisites, tier, footprint.", "HP, armour, power use/output, sight.",
+          do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.", "HP, armour, clean or dirty power use/output, emissions, sight.",
               "Production lists (what it builds), weapons for defences, special effects (radar, repair, superweapon charge).", "Tooltip text."]
              + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both."] if bid in BIG_FOOTPRINTS else []),
           gate="Schema valid; tests check prerequisites and production lists.")
@@ -699,15 +705,16 @@ GSH = [
     ("GT02", "Terrain tiles: desert biome", "Second biome per Q21.", ["Q21"]),
     ("GT03", "Terrain tiles: winter biome", "Third biome if chosen in Q21.", ["Q21"]),
     ("GT04", "Props: trees, rocks, ruins, civilian structures", "Blocking and cosmetic props per biome.", []),
-    ("GT05", "Resource field and resource node art", "Growth stages and depletion per Q07/Q08.", ["Q07", "Q08"]),
+    ("GT05", "Resource field and resource node art", "Crystal growth stages and depletion per Q07/Q08, and the diesel seep. Strip mines are HM02.", ["Q07", "Q08"]),
     ("GT06", "Neutral tech buildings", "Capturable neutral buildings.", ["Q48"]),
+    ("GT07", "Wheat, pasture, livestock and wild herds", "Wheat growing and cut, pasture, farm animals per tier and wild herds per biome, per DS27.", ["Q21"]),
     ("HM02", "Strip mine pit art", "Stepped open pit with benches, a ramp, a level rim and a haul road, per biome (Q21), with steel, copper and concrete looks and a worked-out look. Size and shape come from HM01.", ["Q21"]),
     ("GV01", "Effects: muzzle flashes", "Per weapon class, per facing where needed.", []),
     ("GV02", "Effects: projectiles and trails", "Bullets, shells, rockets, missiles, energy if Q01 needs it.", []),
     ("GV03", "Effects: explosions small/medium/large", "Ground and air variants.", []),
     ("GV04", "Effects: smoke, fire and building damage", "Loops for damaged buildings.", []),
     ("GV05", "Effects: wrecks and debris", "Vehicle wrecks, infantry deaths, rubble.", []),
-    ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06.", []),
+    ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the resource, energy and smog icons from DS27.", []),
     ("GU-CURSORS", "Cursor set", "Every cursor from DS07 at 1x and 2x.", []),
     ("GU-HUD", "HUD frame art", "Sidebar/command card frame, minimap frame, bars per DS09.", ["Q11", "Q51"]),
     ("GU-LOGO", "Logo and title screen", "Per DS23.", []),
@@ -779,7 +786,8 @@ ANSWERS = {
     "Q51": "Faction-coloured: each faction skins the HUD",
     "Q52": "16",
     "Q54": "Tracks",  # decision card in the project thread "Replace all walking units", 26 Dec 2026
-    # Q55-Q58: decision cards in the project thread "Grill me on the game design", 26 Dec 2026
+    # Q55-Q59: decision cards in the project thread "Grill me on the game design", 26 Dec 2026
+    "Q59": "Unlock them with the tech tiers",
     "Q55": "Real size: they need wide gaps",
     "Q56": "Grow a lot: HQ and factory 5x5, refinery 4x4",
     "Q57": "Each mission picks the side",
