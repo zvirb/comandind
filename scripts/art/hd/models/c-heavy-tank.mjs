@@ -1,8 +1,9 @@
 /**
- * Faction C Heavy Tank: Behemoth 6-legged Voltaic Dreadnought walker with
- * massive ivory dome, dual Tesla cannons, and twin side coil banks.
+ * Faction C Heavy Tank (NW06 / Q54): Heavy Voltaic dreadnought with massive
+ * ivory dome, dual Tesla cannons, and twin side coil banks mounted on the
+ * shared Voltaic raised-pod track base.
  */
-import { makeVoltaicMaterials, addWalkerLegs, animateWalkerLegs, createArcBarrel, createTeslaCoil } from "/hd/voltaic-parts.mjs";
+import { makeVoltaicMaterials, addTrackBase, animateTrackBase, createArcBarrel, createTeslaCoil } from "/hd/voltaic-parts.mjs";
 
 export function buildUnit(THREE, materials, spec) {
   const pal = spec.palette || materials.PALETTES.voltaic;
@@ -11,7 +12,7 @@ export function buildUnit(THREE, materials, spec) {
 
   const root = new THREE.Group();
   const body = new THREE.Group();
-  body.position.set(0, 1.02, 0);
+  body.position.set(0, 0.86, 0);
   root.add(body);
 
   const lower = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 2.02, 0.62, 8), vm.iron);
@@ -44,24 +45,24 @@ export function buildUnit(THREE, materials, spec) {
     turret.add(bar.group);
   }
 
-  const legs = addWalkerLegs(THREE, root, vm, [
-    { x: -1.42, y: 0.98, z: -1.42, hipOut: 0.70, lowerLen: 1.08, thickness: 0.28, footR: 0.34 },
-    { x: 1.42, y: 0.98, z: -1.42, hipOut: 0.70, lowerLen: 1.08, thickness: 0.28, footR: 0.34 },
-    { x: -1.62, y: 0.98, z: 0.0, hipOut: 0.76, lowerLen: 1.08, thickness: 0.28, footR: 0.34 },
-    { x: 1.62, y: 0.98, z: 0.0, hipOut: 0.76, lowerLen: 1.08, thickness: 0.28, footR: 0.34 },
-    { x: -1.42, y: 0.98, z: 1.42, hipOut: 0.70, lowerLen: 1.08, thickness: 0.28, footR: 0.34 },
-    { x: 1.42, y: 0.98, z: 1.42, hipOut: 0.70, lowerLen: 1.08, thickness: 0.28, footR: 0.34 }
-  ]);
+  const tracks = addTrackBase(THREE, root, vm, {
+    halfWidth: 1.62,
+    halfLength: 2.10,
+    height: 0.92,
+    podWidth: 0.56,
+    wheelCount: 5
+  });
 
   return {
     root,
     turret,
+    tracks,
     muzzles: [
-      new THREE.Vector3(-0.48, 1.92, -3.95),
-      new THREE.Vector3(0.48, 1.92, -3.95)
+      new THREE.Vector3(-0.48, 1.76, -3.95),
+      new THREE.Vector3(0.48, 1.76, -3.95)
     ],
     applyPose(anim, frameIdx) {
-      animateWalkerLegs(legs, anim, frameIdx);
+      animateTrackBase(tracks, anim, frameIdx);
     }
   };
 }

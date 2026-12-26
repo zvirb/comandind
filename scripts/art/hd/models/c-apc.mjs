@@ -1,7 +1,8 @@
 /**
- * Faction C APC: Domed quad-leg armoured personnel walker with porcelain viewports.
+ * Faction C APC (NW07 / Q54): Domed armoured personnel carrier with porcelain
+ * viewports mounted on the shared Voltaic raised-pod track base.
  */
-import { makeVoltaicMaterials, addWalkerLegs, animateWalkerLegs } from "/hd/voltaic-parts.mjs";
+import { makeVoltaicMaterials, addTrackBase, animateTrackBase } from "/hd/voltaic-parts.mjs";
 
 export function buildUnit(THREE, materials, spec) {
   const pal = spec.palette || materials.PALETTES.voltaic;
@@ -10,7 +11,7 @@ export function buildUnit(THREE, materials, spec) {
 
   const root = new THREE.Group();
   const body = new THREE.Group();
-  body.position.set(0, 0.78, 0);
+  body.position.set(0, 0.58, 0);
   root.add(body);
 
   const hull = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.82, 2.75), vm.ivory);
@@ -47,19 +48,21 @@ export function buildUnit(THREE, materials, spec) {
   turret.add(bar);
   body.add(turret);
 
-  const legs = addWalkerLegs(THREE, root, vm, [
-    { x: -0.88, y: 0.76, z: -0.92, hipOut: 0.50, lowerLen: 0.86, thickness: 0.22, footR: 0.26 },
-    { x: 0.88, y: 0.76, z: -0.92, hipOut: 0.50, lowerLen: 0.86, thickness: 0.22, footR: 0.26 },
-    { x: -0.88, y: 0.76, z: 0.92, hipOut: 0.50, lowerLen: 0.86, thickness: 0.22, footR: 0.26 },
-    { x: 0.88, y: 0.76, z: 0.92, hipOut: 0.50, lowerLen: 0.86, thickness: 0.22, footR: 0.26 }
-  ]);
+  const tracks = addTrackBase(THREE, root, vm, {
+    halfWidth: 1.06,
+    halfLength: 1.56,
+    height: 0.64,
+    podWidth: 0.36,
+    wheelCount: 4
+  });
 
   return {
     root,
     turret,
-    muzzles: [new THREE.Vector3(0, 2.22, -1.65)],
+    tracks,
+    muzzles: [new THREE.Vector3(0, 2.02, -1.65)],
     applyPose(anim, frameIdx) {
-      animateWalkerLegs(legs, anim, frameIdx);
+      animateTrackBase(tracks, anim, frameIdx);
     }
   };
 }
