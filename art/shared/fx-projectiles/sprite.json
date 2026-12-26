@@ -1,0 +1,15 @@
+{
+  "size": [48, 48],
+  "anchor": [0.5, 0.5],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "ballistic-tracer": { "frames": 3, "fps": 12, "loop": true },
+    "explosive-shell": { "frames": 3, "fps": 1, "loop": false },
+    "artillery-lob": { "frames": 2, "fps": 4, "loop": false },
+    "bomb": { "frames": 2, "fps": 1, "loop": false },
+    "rocket-trail": { "frames": 3, "fps": 12, "loop": true },
+    "flak-burst": { "frames": 3, "fps": 10, "loop": false },
+    "arc-beam": { "frames": 2, "fps": 3, "loop": true }
+  }
+}
