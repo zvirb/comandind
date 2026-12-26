@@ -33,7 +33,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 
 ## Row types
 
-- **Questions (Q01-Q71):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
+- **Questions (Q01-Q78):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
 - **Design system (DS01-DS27, DS-OK):** small steps covering look, UI/UX, gameplay feel, unit and building art specs, effects, audio language and balance framework. `DS-OK` is the sign-off: every graphics row and interface row waits on it.
 - **Graphics rows (GA-*, GB-*, GC-*, GN-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction (`GA-*` UN Containment Command, `GB-*` Non-Aligned Liberation Front, `GC-*` Geneva Energetics Commission, `GN-*` Neutral), plus terrain, effects and UI art.
 - **No walking machines (NW01-NW14):** rebuild Faction C's 11 legged vehicles on tracks (Q54), one row per unit.
@@ -41,6 +41,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Harvesting, mining, oil rigs and petrochemicals (DS27, EC11-EC20, HM01-HM08, GT08):** ten resources (incl. `plastics` & `helium`), organic variable-shape strip mines (`>= 12x12`), mobile mines that stay where they unpack, onshore & offshore oil rigs, amphibious hover-tanker barges, Petrochemical Plant (6 oil rig techs), metal truck, food harvester, Farms, trading, smog, and Tier 1 bootstrap.
 - **Very large maps and campaign (LM01-LM03, CM01-CM07):** each mission adds one map area and keeps the base.
 - **2050 expansion (EX01-EX08):** selectable 2050 Reclamation War ruleset carrying forward every original C&C Tiberian Dawn unit — headlined by the **Orca 2050 Air Wing** (`EX05`: Orca Mk.IV Assault VTOL, Orca Strike Bomber, Orca Carryall & VTOL Pad) and **Missile Gunboat Mk.III** (`EX03`) — plus the `ERF` and tracked `GOS` rosters.
+- **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
 - **Stats rows (SA-*, SB-*, SC-*, SN-*):** data only, one row per unit and per building per faction.
 - **System jobs:** Foundation, Engine, Map, Unit behaviour, Combat, Economy, Base building, Game modes, Campaign, Interface, Fog of war, AI opponent, Audio, Performance, Quality, Ollama advisor, Unit learning (ML), Multiplayer, 2050 expansion, Release.
 
