@@ -18,7 +18,7 @@ The base game plays in the First Cherenkovite War, 1947 to 1956 ([story](../expa
 | Diesel, propellers, early jets | VTOL, ducted fans, drones, flying wings, hover skirts |
 | Guns, flak, mortars, unguided rockets, napalm; for Geneva also a missile steered by hand along a wire (1955) | Lasers, rail guns, ion cannon, missiles that find their own target |
 | Glass tubes, dials, chemical propellants, rangefinders; for Geneva also cabinet-sized computers, crystal wafers and small batteries | Coil, lightning and magnet weapons, screens, robots, pocket electronics |
-| One atom bomb under a propeller bomber | Ballistic missiles with warheads |
+| One atom bomb under a propeller bomber, and one big rocket each for the Front and Geneva | Rockets that cross continents, weapons in orbit |
 
 Two things are the story's own exaggeration within 1950s physics: what Cherenkovite does in Geneva's hands, and the glare slats of the Front's Mirage Ambush Car. For the UN and the Front it only makes fuel last longer, and neither knows why. Geneva understands it: clean fuel, batteries, and a conductor without loss at room temperature, which makes its computers and instruments small and puts them about ten years ahead (Markus, 27 December 2026). It has no coil, lightning, magnet or beam machines: Markus, 27 December 2026, *No coil, that is unrealistic*. Offshore barges are wheeled or pontoon amphibians, without hover skirts.
 
