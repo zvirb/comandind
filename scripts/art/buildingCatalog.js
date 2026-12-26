@@ -27,7 +27,7 @@ export const BUILDING_SPECS = Object.freeze({
     barracks: Object.freeze({ name: "Barracks", width: 2, height: 2, headroomTiles: 1.6 }),
     factory: Object.freeze({ name: "Vehicle factory", width: 5, height: 5, headroomTiles: 3.0 }),
     radar: Object.freeze({ name: "Radar centre", width: 2, height: 2, headroomTiles: 2.2 }),
-    repair: Object.freeze({ name: "Repair bay", width: 3, height: 3, headroomTiles: 2.0 }),
+    repair: Object.freeze({ name: "Repair bay", width: 5, height: 5, headroomTiles: 2.4 }),
     tech: Object.freeze({ name: "Tech centre", width: 2, height: 2, headroomTiles: 2.0 }),
     turret: Object.freeze({ name: "Ground defence turret", width: 1, height: 1, headroomTiles: 1.2 }),
     "aa-site": Object.freeze({ name: "Anti-air defence", width: 1, height: 1, headroomTiles: 1.3 }),
