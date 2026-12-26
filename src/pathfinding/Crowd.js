@@ -135,7 +135,7 @@ export class Crowd {
             if (!body || body.entity !== entity) {
                 body = {
                     entity, id: entity.id, side: 0, sideTime: 0, slow: 0, tries: 0, calm: 0, closest: Infinity, circling: 0, spot: null, mark: Infinity, path: null, index: 0,
-                    yieldTime: 0, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, held: false, strayed: false, goalX: null, goalY: null
+                    yieldTime: 0, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, held: false, strayed: false, stopped: true, goalX: null, goalY: null
                 };
                 this.bodies.set(entity.id, body);
             }
@@ -157,16 +157,21 @@ export class Crowd {
             body.rank = body.moving ? rankOf(entity) : Infinity;
             body.left = body.moving ? routeLeft(movement, body.x, body.y) : 0;
             body.blocker = null;
-            if (!movement.isMoving) body.spot = null;
-            if (body.moving && (body.goalX !== movement.targetX || body.goalY !== movement.targetY)) {
+            if (!movement.isMoving) {
+                // Whatever it is told next is a new trip, also to the same place: trucks ask again after a stop
+                body.spot = null;
+                body.stopped = true;
+            }
+            if (body.moving && (body.stopped || body.goalX !== movement.targetX || body.goalY !== movement.targetY)) {
                 // A chased enemy moves a little all the time: that is still the same trip
-                const far = body.goalX === null
+                const far = body.stopped
                     || squareTo(movement.targetX, movement.targetY, body.goalX, body.goalY) > CELL * CELL;
                 body.spot = null;
                 if (far) {
-                    body.slow = body.tries = 0;
+                    body.slow = body.tries = body.circling = 0;
                     body.closest = Infinity;
                 }
+                body.stopped = false;
                 body.goalX = movement.targetX;
                 body.goalY = movement.targetY;
             }

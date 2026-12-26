@@ -14,6 +14,7 @@ export {
     countActiveFactories,
     ProductionQueue
 } from "./ProductionQueue.js";
+export { findUnitExit } from "./unitExit.js";
 export {
     DEFAULT_BUILD_RADIUS_TILES,
     PLACEMENT_REASONS,

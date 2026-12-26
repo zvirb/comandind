@@ -103,12 +103,11 @@ export function placeholderShape(kind, def = {}, color = FALLBACK_COLOR, tileSiz
         case "air":
             return { shape: "triangle", width: 22, height: 22, color, label };
         default:
-            // Large vehicles show the ground they take: a 2x one is about 2.7 x 1.7 tiles
-            if (def.navWidth > 1) {
+            if (def.size) {
                 return {
                     shape: "rect",
-                    width: Math.round(def.navWidth * 1.35 * tileSize),
-                    height: Math.round(def.navWidth * 0.85 * tileSize),
+                    width: Math.round(def.size.length * tileSize),
+                    height: Math.round(def.size.width * tileSize),
                     color,
                     label
                 };
@@ -149,4 +148,9 @@ export function placeholderKey(kind, id, factionId) {
 export function movementClassOf(unitInfo) {
     if (unitInfo.movementClass) return unitInfo.movementClass;
     return unitInfo.class === "infantry" || unitInfo.class === "air" ? unitInfo.class : "tracked";
+}
+
+/** Tiles of free ground a unit needs from side to side: a 2.5 tile wide vehicle takes a 3 tile gap, not a 2 tile one. */
+export function navWidthOf(unitInfo) {
+    return unitInfo.navWidth || Math.max(1, Math.ceil(unitInfo.size?.width ?? 1));
 }

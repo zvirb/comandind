@@ -9,9 +9,14 @@ import { HarvesterComponent, ResourceNodeComponent } from "./ResourceComponents.
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./economy/RefineryDockQueue.js";
 import { chooseDropoff, createDockQueue, distanceToEdge, driveTo, isUnderOrders } from "./economy/haulage.js";
 import { addFactionResource, addCredits } from "../game/matchState.js";
-import { worldBounds } from "../map/TileMap.js";
+import { DEFAULT_TILE_SIZE, worldBounds } from "../map/TileMap.js";
 import { SpatialHashGrid } from "../utils/QuadTree.js";
 import { log } from "../utils/logger.js";
+
+/** How near its middle has to come to a crystal: a wide harvester works the tiles beside it, where it can't always drive. */
+function reachOf(node, { navWidth }) {
+    return node.harvestRadius + (navWidth - 1) * DEFAULT_TILE_SIZE;
+}
 
 /**
  * Harvester AI System - manages autonomous gathering loops (EC02).
@@ -337,7 +342,7 @@ export class HarvesterAISystem extends System {
 
         const resTransform = resourceEntity.getComponent(TransformComponent);
         const distance = Math.hypot(transform.x - resTransform.x, transform.y - resTransform.y);
-        if (distance <= harvester.targetResourceNode.harvestRadius) {
+        if (distance <= reachOf(harvester.targetResourceNode, movement)) {
             movement.stop();
             harvester.startHarvesting(harvester.targetResourceNode);
         } else {
@@ -367,7 +372,7 @@ export class HarvesterAISystem extends System {
         if (!harvester.isAtResource) {
             const resTransform = resourceEntity.getComponent(TransformComponent);
             const distance = Math.hypot(transform.x - resTransform.x, transform.y - resTransform.y);
-            if (distance <= harvester.targetResourceNode.harvestRadius) {
+            if (distance <= reachOf(harvester.targetResourceNode, movement)) {
                 movement.stop();
                 harvester.startHarvesting(harvester.targetResourceNode);
             } else {

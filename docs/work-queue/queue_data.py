@@ -1634,6 +1634,18 @@ RUN_CHOICES = [
         "instead_of": ["A rectangle that turns with the vehicle"],
         "why": "A circle can turn on the spot without hitting its neighbours, and tanks can park one to a tile. SZ05 sets the size of the big vehicles.",
     },
+    {
+        "date": "2026-12-26", "job": "SZ05", "question": "How do the big vehicles take their room?",
+        "chose": "Each has a length and width in tiles in units.json. Its width, rounded up, is the gap it needs: the builder takes 3 tiles, the mine, the metal truck and the crystal harvester 2. Other units keep off a circle as wide as that gap, so the nose of a long vehicle can still reach over a neighbour",
+        "instead_of": ["A circle as long as the vehicle", "A long shape that turns with the vehicle"],
+        "why": "Two metal trucks have to pass each other on a 4 tile pit ramp, and vehicles must be able to turn on the spot without getting stuck.",
+    },
+    {
+        "date": "2026-12-26", "job": "SZ05", "question": "What if units stand where the headquarters unpacks?",
+        "chose": "Units of its own side drive off first and the builder waits up to 8 seconds. An enemy on the site stops it, and the player is told why",
+        "instead_of": ["Refuse until the player has moved them", "Unpack on top of them"],
+        "why": "The truck and the mine start right beside the builder, so refusing would spoil the first move of every match.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -1684,4 +1696,5 @@ CLOSED = {
     "EC20": "PR \"EC18, EC20, EC19: Mining, hauling and harvesting run in a match\"",
     "EC19": "PR \"EC18, EC20, EC19: Mining, hauling and harvesting run in a match\"",
     "U06": "Built in the project thread \"Stop units overlapping\", from a claude/ branch",
+    "SZ05": "Built in the project thread \"Give big vehicles their real size\", from a claude/ branch",
 }

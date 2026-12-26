@@ -223,3 +223,25 @@ test("entering and leaving a match 10 times leaves no system behind", () => {
     }
     expect(document.querySelectorAll("#resource-hud, #match-notice")).toHaveLength(0);
 });
+
+test("trucks and harvesters that share one headquarters keep each other moving", () => {
+    start();
+    openForBusiness();
+    for (const { seamTiles } of scene.terrainRenderer.grid.stripMines) for (const seam of seamTiles) seam.amount *= 50;
+    const mine = unit("mobile-mine").getComponent(TransformComponent);
+    const hq = find(BuildingComponent).getComponent(TransformComponent);
+    for (let i = 0; i < 4; i++) {
+        scene.entityFactory.createPlayerUnit("mine-truck", mine.x + 150 + 100 * (i % 3), mine.y + 150 + 100 * Math.floor(i / 3), "factionA");
+    }
+    for (let i = 0; i < 2; i++) {
+        const harvester = scene.entityFactory.createPlayerUnit("harvester", hq.x - 200 + 200 * i, hq.y + 260, "factionA");
+        harvester.getComponent(HarvesterComponent).maxCapacity = 100;
+    }
+    run(150);
+    // The last stretch counts: jams build up slowly
+    const { steel: before, crystal } = { ...getFactionResources(scene.match, "factionA") };
+    run(90);
+    const after = getFactionResources(scene.match, "factionA");
+    expect(after.steel - before).toBeGreaterThan(500);
+    expect(after.crystal - crystal).toBeGreaterThan(400);
+});
