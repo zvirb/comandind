@@ -1,24 +1,26 @@
-# DS27 Resources, farms, mines and energy
+# DS27 Resources, farms, mines, oil rigs and energy
 
-**Status: approved by Markus on 26 December 2026.**
+**Status: approved by Markus on 26 December 2026 (updated with Oil Rigs, Offshore Barges, Plastics, Helium, organic strip-mine terraces, and Tier 1 bootstrap).**
 
 **Decisions this page follows**
 
 | Question / Choice | Markus's decision | What it means here |
 |---|---|---|
-| Q01 Setting | Alternate-history dieselpunk (1950s tech gone wild) | Industrial strip mines, riveted steel silos, diesel seeps, copper busbars, glowing crystal fields and heavy smokestacks. |
-| Q07 Resource | Glowing crystal fields | `crystal` (Tiberium) is one of the eight resources — bright faceted shards with soft halo glow. |
-| Q08 Regrowth | Both: some fields regrow, rich ones don't | Green `crystal` fields and `food` regrow; rich blue `crystal` and mineral deposits (`concrete`, `steel`, `diesel`, `copper`) do not. |
+| Q01 Setting | Alternate-history dieselpunk (1950s tech gone wild) | Industrial strip mines, riveted steel silos, onshore & offshore oil rigs, polymer crackers, diesel seeps, copper busbars, glowing crystal fields and heavy smokestacks. |
+| Q07 Resource | Glowing crystal fields | `crystal` (Tiberium) is one of the ten resources — bright faceted shards with soft halo glow. |
+| Q08 Regrowth | Both: some fields regrow, rich ones don't | Green `crystal` fields and `food` regrow; rich blue `crystal` and mineral/hydrocarbon deposits (`concrete`, `steel`, `diesel`, `copper`, `helium`) do not. |
 | Q16 Power system | Low power slows production and disables defences | Live grid status from `calculateGridStatus()`: low power drops production to `50%–100%` and disables defences; `>= 75%` clean share grants a `+10%` clean-grid bonus. |
-| Q59 Tech-tier unlock | Unlock the eight resources with the tech tiers | Start with `food`, `concrete`, `steel`, and `dirty-energy`. `diesel`, `copper`, `crystal`, and `clean-energy` unlock as tech tiers advance. |
+| Q59 Tech-tier unlock | Unlock resources with the tech tiers | Tier 1: `food`, `concrete`, `steel`, `dirty-energy`. Tier 2: `diesel`, `copper`, `crystal`, `clean-energy`. Tier 3: `plastics`, `helium`. |
 | EC01 (26 Dec 2026) | Tiberium is `crystal`; costs are recipes, not credits | Every unit and building has a multi-resource recipe cost; credits remain legacy fallback only. |
-| Strip mines (26 Dec 2026) | "There needs to be a seam for the metal and then you unpack a mine (a type of harvestor) on the seam tile" | The mine is a vehicle, not a building. `steel`, `copper` and `concrete` lie in seams inside strip mines that are part of the terrain (`HM06`). A **mobile mine** drives in and unpacks on a seam tile (`EC13`). |
-| Q62 Where resources lie | Steel, copper and concrete in strip mines | Diesel stays a seep; crystals and wheat stay in open fields. |
-| Q63 Unpacked mines | They stay once unpacked | When the seam runs out the mine is spent, and the player builds a new one for the next seam. |
-| HM04 (26 Dec 2026) | One metal truck carries everything a mobile mine digs | `steel`, `copper`, `concrete`, and `diesel` all haul from an unpacked mobile mine to a Refinery in the single metal truck. |
+| Strip mines (`Q62`, `Q70`, `HM06`–`HM07`) | Solid seams in organic, variable-shape terraced excavations (`>= 12×12`) | `steel`, `copper` and `concrete` lie in seam pockets inside organic, variable-sized terraced terrain excavations (`12×12` minimum up to `~20×28` basins/canyons with 1–3 wide `>= 4`-tile ramps). A **mobile mine** drives in and unpacks on a seam tile (`EC13`). |
+| Q63 Unpacked mines & rigs | Yes, packs up like the builder | Unpacked `mobile-mine` (solid seams only) and `oil-rig` / `offshore-oil-rig` (oil seeps) run **off-grid (`0` base power)** and can **pack back up and relocate**, keeping whatever is in their onboard store. |
+| Q68 Player-built Oil Rigs | Onshore Mobile Drilling Rig + Offshore Amphibious Hover-Barge Rig | **Mobile Drilling Rig (`oil-rig`, `2×`, T2)** unpacks on land diesel seeps (hauled by `mine-truck`). **Offshore Hover-Barge Rig (`offshore-oil-rig`, `2×` amphibious, T3)** unpacks on marine oil seeps (hauled by amphibious `tanker-barge`). Destroying an active rig or loaded tanker triggers a temporary **burning oil-slick hazard**, leaving the seep intact. |
+| Q69 Plastics, Helium & Oil Tech | Full Tier 3 commodities + Petrochemical Plant | `plastics` (cracked from `diesel`) and `helium` (co-extracted via rig wellhead separators, `2×` yield offshore/deep) are full Tier 3 stockpile commodities. The `3×3` **Petrochemical Plant (`petrochem`)** hosts all 6 Oil Rig technologies. |
+| Q71 Tier 1 bootstrap | Start with 1 free Mobile Mine + 1 Metal Truck + `40` concrete / `35` steel | Prevents Tier 1 steel/concrete soft-locks before the first Vehicle Factory is built. |
+| HM04 (26 Dec 2026) | Metal truck hauls solid ore and onshore oil/helium | `steel`, `copper`, and `concrete` haul from unpacked `mobile-mine` units, and onshore `diesel` (plus co-extracted `helium`) hauls from unpacked `oil-rig` units, to a friendly Refinery in the single `mine-truck`. |
 | Markus (26 Dec 2026) | Crystals harvested without a mine; larger footprints | Crystal fields are harvested directly by the crystal harvester. `rules.json` has `crystal.requiresMine: false` since `EC01`. |
 
-All gameplay constants below come verbatim from `src/game/resources.js` and `public/assets/data/rules.json`. Where Markus overruled a value on 26 December 2026, his direction is flagged and wins. The code still links deposits to a Mine building within 3 tiles (`DEFAULT_MINE_RADIUS_TILES`); `EC13` replaces that rule.
+All base constants come from `src/game/resources.js` and `public/assets/data/rules.json`. Where Markus overruled or expanded a value on 26 December 2026 (`Q63`, `Q68`–`Q71`), his direction wins and is queued in `EC13`, `EC15`–`EC17`, `HM04`, `HM07`–`HM08`, and `UI01`.
 
 ---
 
@@ -26,14 +28,16 @@ All gameplay constants below come verbatim from `src/game/resources.js` and `pub
 
 Every resource, energy kind, and smog readout pairs a distinct **colour** (tested for deuteranopia/protanopia separation against dark HUD surfaces `#151916`–`#1B2229`), a distinct **geometric silhouette**, and a `24×24` monochrome `currentColor` icon following `DS06` (`2px` stroke, square cap, miter join, `2px` safe margin, no embedded gradients or drop shadows).
 
-| ID | Label | Kind | Tech unlock (`Q59`) | Colour | Shape cue (`DS22`) | Regrows? | Mobile mine needed? | `load` / `field` (`rules.json`) | Start pool |
+| ID | Label | Kind | Tech unlock (`Q59`) | Colour | Shape cue (`DS22`) | Regrows? | Collector / Extraction | `load` / `field` (`rules.json`) | Start pool |
 |---|---|---|---|---|---|---|---|---|---|
-| `food` | Food | Commodity | Tier 1 | `#EAB308` | Wheat sheaf / grain oval | Yes | No (Farm / herd) | `4` / `200` | `25` |
-| `concrete` | Concrete | Commodity | Tier 1 | `#94A3B8` | Stacked cinder block | No | Yes (strip mine seam) | `5` / `250` | `30` |
-| `steel` | Rolled Steel | Commodity | Tier 1 | `#6E9BB8` | I-beam flange | No | Yes (strip mine seam) | `5` / `250` | `25` |
-| `diesel` | Crude Diesel | Commodity | Tier 2 | `#D97706` | Teardrop / fuel drum | No | Yes (diesel seep) | `5` / `220` | `0` |
-| `copper` | Copper & Tubes | Commodity | Tier 2 | `#D97B4F` | Wound coil / ring | No | Yes (strip mine seam) | `4` / `180` | `0` |
-| `crystal` | Resonance Crystal | Commodity | Tier 2 | `#2EE6B8` (rich `#4CB8FF`) | Tall faceted crystal shard | Yes (green) / No (rich blue) | **No** (crystal harvester) | `4` / `200` | `0` |
+| `food` | Food | Commodity | Tier 1 | `#EAB308` | Wheat sheaf / grain oval | Yes | Farm / herd (`food-harvester`) | `4` / `200` | `25` |
+| `concrete` | Concrete | Commodity | Tier 1 | `#94A3B8` | Stacked cinder block | No | `mobile-mine` on strip-mine seam | `5` / `250` | `40` |
+| `steel` | Rolled Steel | Commodity | Tier 1 | `#6E9BB8` | I-beam flange | No | `mobile-mine` on strip-mine seam | `5` / `250` | `35` |
+| `diesel` | Crude Diesel | Commodity | Tier 2 | `#D97706` | Teardrop / fuel drum | No | `oil-rig` (land seep) / `offshore-oil-rig` (marine seep) | `5` / `220` (`360` marine) | `0` |
+| `copper` | Copper & Tubes | Commodity | Tier 2 | `#D97B4F` | Wound coil / ring | No | `mobile-mine` on strip-mine seam | `4` / `180` | `0` |
+| `crystal` | Resonance Crystal | Commodity | Tier 2 | `#2EE6B8` (rich `#4CB8FF`) | Tall faceted crystal shard | Yes (green) / No (rich blue) | Crystal Harvester directly (**no mine**) | `4` / `200` | `0` |
+| `plastics` | Polymer Plastics | Commodity | Tier 3 | `#C084FC` | Hexagonal polymer link / plate | No | Petrochemical Plant (`diesel` cracking) | `4` / `—` (refined) | `0` |
+| `helium` | Wellhead Helium | Commodity | Tier 3 | `#67E8F9` | Pressurized twin cylinder / aerostat | No | Oil Rig + Helium Separator (`2×` offshore/deep) | `3` / `160` | `0` |
 | `dirty-energy` | Dirty Energy | Energy | Tier 1 | `#E67322` | Smokestack + bolt | Flow | Generator | `4` / `100` (`+2` smog/load) | `12` |
 | `clean-energy` | Clean Energy | Energy | Tier 2 | `#22C55E` | Sun/turbine + leaf bolt | Flow | Clean plant | `4` / `100` (`-1` smog/load) | `0` |
 | `smog` | Smog / Pollution | Hazard meter | Always shown | Tiered (`#38BDF8` → `#EAB308` → `#EA580C` → `#DC2626`) | Cloud with gauge bars | Global `0–100` | — | — | `0` |
@@ -52,6 +56,8 @@ All icons use `viewBox="0 0 24 24"`, `currentColor`, `2px` uniform strokes, and 
 | **`res-diesel`** | `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"><path d="M12 3C9 8 6 11.2 6 14.5a6 6 0 0 0 12 0C18 11.2 15 8 12 3z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg>` |
 | **`res-copper`** | `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/><path d="M19 12h2M3 12h2"/></svg>` |
 | **`res-crystal`** | `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"><polygon points="12,2.5 19,8 16.5,21 7.5,21 5,8"/><path d="M5 8h14M12 2.5l-3 5.5 3 13 3-13-3-5.5z"/></svg>` |
+| **`res-plastics`** | `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"><polygon points="8,4 14,4 17,9 14,14 8,14 5,9"/><path d="M14 14l2.5 4.5M17 9h4M11 14l-1.5 6"/></svg>` |
+| **`res-helium`** | `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><ellipse cx="12" cy="9" rx="6" ry="6.5"/><path d="M10 15.5h4M12 15.5V21M9 8a3 3 0 0 1 3-3"/></svg>` |
 | **`res-dirty-energy`** | `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 20V10h5v10M10 14h9v6H5"/><path d="M15 4v5M12.5 6.5L15 4l2.5 2.5"/><path d="M5 7c0-1.5 1.5-2.5 3-2.5"/></svg>` |
 | **`res-clean-energy`** | `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2.2 2.2M16.8 16.8L19 19M19 5l-2.2 2.2M7.2 16.8L5 19"/></svg>` |
 | **`res-smog`** | `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 16a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6-1.4A3.8 3.8 0 0 1 18 16H6z"/><path d="M7 20h10"/></svg>` |
@@ -60,12 +66,13 @@ All icons use `viewBox="0 0 24 24"`, `currentColor`, `2px` uniform strokes, and 
 
 ## 2. World appearance on the ground and yields
 
-Every ground site reads cleanly at `1×` zoom in all three biomes (`temperate`, `desert`, `winter`) and pairs a clear shape silhouette with distinct surface tinting:
+Every ground and marine site reads cleanly at `1×` zoom in all three biomes (`temperate`, `desert`, `winter`) and pairs a clear shape silhouette with distinct surface tinting:
 
 | Site / Resource | Ground silhouette & footprint | Visual details | Hauler / Collector | Yield / cycle or depletion |
 |---|---|---|---|---|
-| **Strip mine site** (`concrete`, `steel`, `copper`) | Stepped terraced pit, **`~8 × 8` tiles** or larger, with a ramp and a floor wide enough to drive on (`HM01`, `HM06`) | Dark excavation benches, seam tiles that stand out along the benches and floor (`#94A3B8` concrete limestone, `#6E9BB8` steel ironstone, `#D97B4F` copper vein), hazard posts at the ramp top; a used-up seam tile turns to bare rock, and the spent mine on it looks shut down (`Q63`) | **Mobile mine** (2×, about 2.7 × 1.7 tiles) unpacked for good on a seam tile (`EC13`) + **metal truck** that drives in to load (`HM04`) | `5`/load (`concrete`, `steel`), `4`/load (`copper`); non-regrowing |
-| **Diesel seep** (`diesel`) | Dark bubbling pool + oily sheen ring, **`~4 × 4` tiles**, with one seep tile the mobile mine unpacks on (`HM05`) | Glossy pitch core (`#1C1917`), amber iridescence rim (`#D97706`), low rising vapor wisps | **Mobile mine** unpacked on the seep tile (`EC13`) + **metal truck** (`HM04`) | `5`/load, `220`/deposit; non-regrowing |
+| **Strip mine site** (`concrete`, `steel`, `copper`) | Organic, variable-shape terraced terrain excavation, **min `12 × 12` up to `~20 × 28` tiles** (canyons/basins, non-rectangular stepped contours, 1–3 `>= 4`-tile two-lane ramps; `HM07`) | Dark stepped benches holding 2–4 distinct seam pockets (`#94A3B8` concrete limestone, `#6E9BB8` steel ironstone, `#D97B4F` copper vein); hazard posts at ramp crests; used-up seam turns to bare rock. Wide enough for two `2×` trucks to pass and multiple (even rival) rigs on separate seams | **Mobile mine** (`2×`, ~`3 × 2` tiles) unpacked off-grid on a seam tile (packs up & relocates, `Q63`, `EC13`) + **metal truck** (`HM04`) | `5`/load (`concrete`, `steel`), `4`/load (`copper`); non-regrowing |
+| **Diesel seep — onshore** (`diesel`, + `helium` w/ separator) | Dark bubbling pool + oily sheen ring, **`~4 × 4` tiles**, with a clear seep tile (`HM05`) | Glossy pitch core (`#1C1917`), amber iridescence rim (`#D97706`), low rising vapor wisps; brief **burning oil-fire** hazard if an active rig is destroyed (seep stays intact) | **Mobile Drilling Rig (`oil-rig`, `2×`, T2)** unpacked off-grid (relocateable) + **metal truck** (`HM04`) | `5`/load, `220`/deposit (deep-core reserve unlockable via *Deep-Drill Tech*); non-regrowing |
+| **Marine oil seep — offshore** (`diesel` + rich `helium`) | Dark iridescent subsea slick & gas-bubble plume, **`~4 × 4` tiles** in coastal bays, seas or deep lakes (`HM08`) | Deep oil-black core (`#0F172A`), rainbow-amber sheen rings, rising white/cyan bubble rings; **burning water-slick** hazard if destroyed | **Offshore Hover-Barge Rig (`offshore-oil-rig`, `2×` amphibious, T3)** + **Hover-Tanker Barge (`tanker-barge`, `2×` amphibious, T3)** | `360`/deposit (`diesel`) + **`2×` wellhead `helium`** yield with Separator; non-regrowing |
 | **Crystal field — green** (`crystal`) | Organic cluster of faceted glowing emerald shards (`#2EE6B8`) | Multi-height shards with soft translucent halo (`0.2` alpha) over stained ground; regenerates from **Blossom Trees** | **Crystal Harvester** directly (**no mine needed**) | `4`/load, `200`/field (`M05`: `100` amount/tile, `regrowRate: 2`/s); **regrows** |
 | **Crystal field — rich blue** (`crystal`) | Tight crystalline ridge of luminous blue shards (`#4CB8FF`) | Taller sharp shards, stronger halo, placed at contested map center | **Crystal Harvester** directly (**no mine needed**) | `3×` value (`M05`: `300` amount/tile); **does not regrow** (`Q08`) |
 | **Farm Tier 1 — Grain Fields** (`food`) | Rectangular furrowed wheat plot (`r = 2` tiles) | Golden stalks (`#EAB308`) swaying gently with dirt path borders | **Food Harvester** | **`4` food/cycle**; upgrade cost: base farm (`upgradeCost: null`) |
@@ -79,7 +86,7 @@ Every ground site reads cleanly at `1×` zoom in all three biomes (`temperate`, 
 
 ## 3. Smog tiers and battlefield haze (`0–100`)
 
-Match-wide smog (`0–100`) is raised by burning `diesel` (`burnDieselForDirtyEnergy`: `2 diesel → 3 dirty-energy, +3 pollution`) and scrubbed by `clean-energy` synthesis (`synthesizeCleanEnergy`: `1 copper + 1 crystal → 3 clean-energy, -2 pollution`) and clean power plants (`-1` smog/load).
+Match-wide smog (`0–100`) is raised by burning `diesel` (`burnDieselForDirtyEnergy`: `2 diesel → 3 dirty-energy, +3 pollution`) and **Petrochemical Plant** cracking, and scrubbed by `clean-energy` synthesis (`synthesizeCleanEnergy`: `1 copper + 1 crystal → 3 clean-energy, -2 pollution`), clean power plants (`-1` smog/load), and *Scrubbed Cracking & Pipeline* tech (`-50%` smog from diesel & cracking).
 
 | Smog tier | Pollution | Visual haze overlay | Sight penalty | Crystal regrowth | Harvest mult. | Farm yield mult. | Dirty plant output | Corrosion / tick |
 |---|---|---|---|---|---|---|---|---|
@@ -92,12 +99,13 @@ Match-wide smog (`0–100`) is raised by burning `diesel` (`burnDieselForDirtyEn
 - **Clean-grid bonus (`>= 75%` clean share, no shortage):** `productionSpeedMultiplier = 1.10×`.
 - **Normal (`>= demand` and `cleanSupply >= cleanDemand`):** `1.00×`.
 - **Low power (`totalSupply < demand` or `cleanSupply < cleanDemand`):** `0.50×–1.00×` clamped ratio; defences disabled (`Q16`).
+- **Off-grid field rigs:** Unpacked `mobile-mine`, `oil-rig`, and `offshore-oil-rig` units draw **`0` base power**. The base `petrochem` building draws base power and slows under low power.
 
 ---
 
 ## 4. Trading ratios (Catan-style bank trades)
 
-From `src/game/resources.js` (`getTradeRatio` / `tradeResources`): players give `ratio` units of one commodity/energy to receive `1` unit of any other distinct resource.
+From `src/game/resources.js` (`getTradeRatio` / `tradeResources`): players give `ratio` units of one commodity/energy to receive `1` unit of any other distinct resource (applies to all **8 commodities** once `EC15` lands).
 
 | Structure owned | Active ratio | Constant |
 |---|---|---|
@@ -107,32 +115,54 @@ From `src/game/resources.js` (`getTradeRatio` / `tradeResources`): players give 
 
 ---
 
-## 5. Recipe cost ranges per role and faction (`Q04`, `Q05`, `Q53`, `DS20`)
+## 5. Oil Rig & Petrochemical technology tree (`petrochem`, `3×3`, Tier 3)
 
-Every unit and building is priced in multi-resource recipes rather than flat credits (`EC01`). Ranges below guide the `S*` stats rows and preserve the three-way faction triangle:
+Built at the base (`petrochem`, requires `refinery` + at least one unpacked `oil-rig` or `offshore-oil-rig`, draws base power). Hosts all **6 Oil Rig & Petrochemical technologies** and cracks `diesel` into `plastics`:
 
-| Role | Tech tier | Faction A (Heavy Armour / GDI) | Faction B (Speed & Stealth / Nod) | Faction C (Experimental / Forgotten) |
-|---|---|---|---|---|
-| **Basic infantry** (`rifle`, `rocket`) | T1 | `2–4 food`, `0–1 steel` | `2–3 food`, `0–1 steel` | `2–3 food`, `0–1 crystal` |
-| **Specialist infantry** (`engineer`) | T1–T2 | `3–4 food`, `2 steel`, `1 diesel` | `3 food`, `1 steel`, `1 diesel` | `3 food`, `1 copper`, `1 crystal` |
-| **Light vehicles** (`scout`, `apc`, `aa`) | T1–T2 | `4–6 concrete/steel`, `2–4 diesel` | `3–5 steel`, `2–4 diesel` | `3–5 steel`, `1–2 copper`, `1–2 crystal` |
-| **Main battle tank** (`main-tank`) | T2 | `8–10 steel`, `4–5 diesel`, `2 copper` | `6–8 steel`, `4 diesel`, `2 copper` | `6–7 steel`, `3 copper`, `3 crystal` |
-| **Heavy / artillery / special** | T3 | `12–16 steel`, `6–8 diesel`, `3–5 copper`, `2–4 crystal` | `10–13 steel`, `5–7 diesel`, `3–4 copper`, `3–5 crystal` | `9–12 steel`, `4–6 copper`, `5–8 crystal`, `2–4 clean-energy` |
-| **Harvesters, metal truck & mobile mine** | T1–T2 | `5–8 steel`, `3–4 diesel`, `2 concrete` | `4–7 steel`, `3–4 diesel`, `2 concrete` | `4–7 steel`, `2 copper`, `2 crystal` |
-| **Core economy buildings** (`power`, `farm`, `refinery`) | T1–T2 | `6–12 concrete`, `4–8 steel`, `1–3 copper` | `5–10 concrete`, `4–7 steel`, `1–3 copper` | `5–10 concrete`, `4–7 steel`, `2–4 copper`, `1–3 crystal` |
-| **Aircraft & bomber** | T3–T4 | `10–16 steel`, `6–10 diesel`, `4–6 copper`, `3–5 crystal` | `9–14 steel`, `6–9 diesel`, `3–5 copper`, `3–4 crystal` | `8–12 steel`, `5–8 copper`, `5–8 crystal`, `3–5 clean-energy` |
-| **Superweapon** (`Q14`) | T4 | `24–30 concrete`, `20–26 steel`, `10–14 copper`, `10–14 crystal`, `8–10 clean-energy` | `20–26 concrete`, `18–24 steel`, `10–12 copper`, `12–16 crystal`, `6–8 clean-energy` | `18–24 concrete`, `16–22 steel`, `12–16 copper`, `16–20 crystal`, `10–14 clean-energy` |
+| Technology | Effect | Unlocks / Synergy |
+|---|---|---|
+| **1. Deep-Drill & Offshore Platform** | Unlocks deep-core second reserves on depleted land seeps and enables offshore marine drilling | Builds `offshore-oil-rig` & `tanker-barge` from Vehicle Factory |
+| **2. Wellhead Helium Separator** | Equips unpacked onshore & offshore Oil Rigs to co-extract `helium` alongside crude `diesel` | `2×` `helium` yield on offshore marine & deep-core wells |
+| **3. Polymer Cracking** | Activates continuous/batch `diesel → plastics` cracking at the Petrochemical Plant | Supplies Tier 3–4 composite armour, hover skirts, stealth & airframes |
+| **4. High-Octane Refining** | `+15%` move speed and acceleration for friendly diesel-powered ground vehicles | Strong synergy for armoured thrusts and fast raider flanks |
+| **5. Napalm & Chem-Fuel Munitions** | Unlocks and boosts flame, napalm, and volatile chemical weapons across factions | Buffs air napalm strikes, flame tanks/troopers, and slag shells |
+| **6. Scrubbed Cracking & Pipeline** | `+50%` dirty-energy per `diesel` burned with `-50%` smog, halves `petrochem` smog emissions | Enables direct pipeline trickle from nearby onshore rigs to Refinery |
 
 ---
 
-## 6. Do / Don't checklist
+## 6. Recipe cost ranges per role, tier and faction (`Q04`, `Q05`, `Q53`, `Q59`, `DS20`)
+
+Every unit and building is priced in multi-resource recipes rather than flat credits (`EC01`). Tier 1 rows **never** spend Tier 2+ resources (`diesel`, `copper`, `crystal`, `plastics`, `helium`, `clean-energy`).
+
+| Role | Tech tier | Faction A (Heavy Armour) | Faction B (Speed & Stealth) | Faction C (Experimental) |
+|---|---|---|---|---|
+| **Basic infantry** (`rifle`, `rocket`) | **T1** | `2–4 food`, `0–1 steel` | `2–3 food`, `0–1 steel` | `2–3 food`, `0–1 steel` |
+| **Harvesters, metal truck & mobile mine** (`food-harvester`, `mine-truck`, `mobile-mine`) | **T1** | `2–3 food`, `3–5 concrete`, `5–7 steel` | `2 food`, `2–4 concrete`, `4–6 steel` | `2 food`, `2–4 concrete`, `4–6 steel` |
+| **Core T1 buildings** (`power`, `farm`, `barracks`, `refinery`, `factory`) | **T1** | `2–3 food`, `4–10 concrete`, `4–9 steel`, `0–5 dirty-energy` | `1–2 food`, `3–9 concrete`, `3–8 steel`, `0–4 dirty-energy` | `1–2 food`, `3–9 concrete`, `3–8 steel`, `0–4 dirty-energy` |
+| **Specialist infantry** (`engineer`) | **T2** | `3–4 food`, `2 steel`, `1 diesel` | `3 food`, `1 steel`, `1 diesel` | `3 food`, `1 copper`, `1 crystal` |
+| **Crystal harvester & onshore oil rig** (`harvester`, `oil-rig`) | **T2** | `2 food`, `2 concrete`, `5–7 steel`, `3–4 diesel`, `1–2 copper` | `2 food`, `2 concrete`, `4–6 steel`, `3–4 diesel`, `1–2 copper` | `2 food`, `2 concrete`, `4–6 steel`, `2 copper`, `2 crystal` |
+| **Light vehicles** (`scout`, `apc`, `aa`) | **T2** | `4–6 concrete/steel`, `2–4 diesel` | `3–5 steel`, `2–4 diesel` | `3–5 steel`, `1–2 copper`, `1–2 crystal` |
+| **Main battle tank** (`main-tank`) | **T2** | `8–10 steel`, `4–5 diesel`, `2 copper` | `6–8 steel`, `4 diesel`, `2 copper` | `6–7 steel`, `3 copper`, `3 crystal` |
+| **Petrochemical Plant & Offshore rigs/barges** (`petrochem`, `offshore-oil-rig`, `tanker-barge`) | **T3** | `8–12 concrete`, `8–12 steel`, `4–6 diesel`, `3–5 copper`, `2–4 plastics` | `7–10 concrete`, `7–10 steel`, `4–6 diesel`, `3–4 copper`, `2–4 plastics` | `7–10 concrete`, `6–9 steel`, `3–5 copper`, `3–4 crystal`, `2–4 plastics`, `1–2 helium` |
+| **Heavy / artillery / special** | **T3** | `12–16 steel`, `6–8 diesel`, `3–5 copper`, `2–4 crystal`, `2–4 plastics` | `10–13 steel`, `5–7 diesel`, `3–4 copper`, `3–5 crystal`, `2–4 plastics` | `9–12 steel`, `4–6 copper`, `5–8 crystal`, `2–4 clean-energy`, `2–3 plastics`, `1–2 helium` |
+| **Aircraft, dirigibles & bomber** | **T3–T4** | `10–16 steel`, `6–10 diesel`, `4–6 copper`, `3–5 crystal`, `3–5 plastics`, `2–3 helium` | `9–14 steel`, `6–9 diesel`, `3–5 copper`, `3–4 crystal`, `3–5 plastics`, `2–3 helium` | `8–12 steel`, `5–8 copper`, `5–8 crystal`, `3–5 clean-energy`, `3–4 plastics`, `3–5 helium` |
+| **Superweapon** (`Q14`) | **T4** | `24–30 concrete`, `20–26 steel`, `10–14 copper`, `10–14 crystal`, `8–10 plastics`, `4–6 helium`, `8–10 clean-energy` | `20–26 concrete`, `18–24 steel`, `10–12 copper`, `12–16 crystal`, `8–10 plastics`, `4–6 helium`, `6–8 clean-energy` | `18–24 concrete`, `16–22 steel`, `12–16 copper`, `16–20 crystal`, `8–10 plastics`, `6–8 helium`, `10–14 clean-energy` |
+
+---
+
+## 7. Do / Don't checklist
 
 - **Do** show both the `24×24` shape icon and the numeric count for every resource readout — never colour alone (`DS22`).
+- **Do** give each player `1` free `mobile-mine` and `1` free `mine-truck` at match start alongside `40` concrete / `35` steel (`Q71`).
+- **Do** keep Tier 1 units and buildings strictly within Tier 1 resources (`food`, `concrete`, `steel`, `dirty-energy`).
 - **Do** treat **crystal fields** as directly harvestable by the Crystal Harvester without a mine (Markus, 26 Dec 2026).
-- **Do** draw seam tiles so that players can see where a mobile mine can unpack, and what it will dig.
-- **Do** render **clean-energy** and **dirty-energy** as separate gauges alongside the `0–100` smog dial so players immediately see why defences slow or smog climbs.
+- **Do** generate strip mines as **organic, variable-shape terraced terrain excavations** (`>= 12×12`) holding distinct ore seam pockets (`HM07`), never identical rigid squares.
+- **Do** allow unpacked `mobile-mine`, `oil-rig`, and `offshore-oil-rig` units to run off-grid (`0` base power) and **pack up and relocate** with their onboard cargo (`Q63`, `Q68`).
+- **Do** trigger a brief **burning oil-fire / slick** when an active Oil Rig or loaded Tanker Barge is destroyed while leaving the underlying seep intact to re-tap.
+- **Do** render **clean-energy** and **dirty-energy** as separate gauges alongside the `0–100` smog dial, and reveal `plastics` & `helium` cleanly at Tier 3 (`Q59`, `Q69`).
 - **Do** keep smog haze translucent (`<= 24%` alpha at Blackout Crisis) so unit silhouettes and team masks remain readable.
 - **Don't** substitute `dirty-energy` for a `clean-energy` requirement.
 - **Don't** make rich blue crystal fields regrow (`Q08`).
-- **Don't** add separate hauling trucks per mineral — one metal truck hauls `steel`, `copper`, `concrete`, and `diesel` from mobile mines (`HM04`).
-- **Don't** show the mine as a building: no foundations, no build-menu entry, no placement radius.
+- **Don't** deploy a `mobile-mine` on oil/diesel seeps — solid seams use `mobile-mine`, onshore oil seeps use `oil-rig`, and marine oil seeps use `offshore-oil-rig` (`Q68`).
+- **Don't** add separate land trucks per mineral or oil — one `mine-truck` hauls `steel`, `copper`, `concrete`, onshore `diesel`, and onshore `helium`; amphibious `tanker-barge` hauls offshore `diesel` and `helium` (`HM04`, `Q68`).
+- **Don't** show the mine or oil rig as build-menu buildings: they are vehicles that unpack in the field.

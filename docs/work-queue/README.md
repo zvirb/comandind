@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 567 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 601 rows.
 
 | File | What it is |
 |---|---|
@@ -33,12 +33,12 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 
 ## Row types
 
-- **Questions (Q01-Q63):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
+- **Questions (Q01-Q63, Q68-Q71):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
 - **Design system (DS01-DS27, DS-OK):** small steps covering look, UI/UX, gameplay feel, unit and building art specs, effects, audio language and balance framework. `DS-OK` is the sign-off: every graphics row and interface row waits on it.
 - **Graphics rows (GA-*, GB-*, GC-*, GN-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction (`GA-*` GDI, `GB-*` Brotherhood of Nod, `GC-*` The Forgotten, `GN-*` Neutral: Visceroid & Civilians), plus terrain, effects and UI art.
 - **No walking machines (NW01-NW14):** rebuild Faction C's 11 legged vehicles on tracks (Q54), one row per unit.
 - **Vehicle sizes (SZ01-SZ05):** builders at 3x, crystal harvester 1.5x, metal truck 2x, and every unit re-rendered sharper.
-- **Harvesting and mining (DS27, EC11-EC14, HM01-HM06):** eight resources, strip mines with seams, mobile mine, metal truck, food harvester, Farms, trading, smog.
+- **Harvesting, mining, oil rigs and petrochemicals (DS27, EC11-EC17, HM01-HM08, GT08):** ten resources (incl. `plastics` & `helium`), organic variable-shape strip mines (`>= 12x12`), relocateable mobile mines, onshore & offshore oil rigs, amphibious hover-tanker barges, Petrochemical Plant (6 oil rig techs), metal truck, food harvester, Farms, trading, smog, and Tier 1 bootstrap.
 - **Very large maps and campaign (LM01-LM03, CM01-CM07):** each mission adds one map area and keeps the base.
 - **2050 expansion (EX01-EX08):** selectable 2050 Reclamation War ruleset carrying forward every original C&C Tiberian Dawn unit — headlined by the **GDI Orca 2050 Air Wing** (`EX05`: Orca Mk.IV Assault VTOL, Orca Strike Bomber, Orca Carryall & VTOL Pad) and **GDI Missile Gunboat Mk.III** (`EX03`) — plus evolved Nod (`ERF`) and tracked Forgotten (`GOS`) rosters.
 - **Stats rows (SA-*, SB-*, SC-*, SN-*):** data only, one row per unit and per building per faction.
