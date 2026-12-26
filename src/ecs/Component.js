@@ -1,5 +1,6 @@
 import { log } from "../utils/logger.js";
 import { toFixed, fromFixed, isqrt } from "../core/fixedPoint.js";
+import { LAYERS, canTarget } from "./combat/weapons.js";
 
 /**
  * Base Component class
@@ -362,15 +363,17 @@ export class MovementComponent extends Component {
  * Combat Component - Attack capabilities
  */
 export class CombatComponent extends Component {
-    constructor(damage = 10, range = 100, attackSpeed = 1.0) {
+    /** @param {object|null} weapon - definition from weapons.json, when the entity has one */
+    constructor(damage = 10, range = 100, attackSpeed = 1.0, weapon = null) {
         super();
+        this.weapon = weapon;
         this.damage = damage;
         this.range = range;
         this.attackSpeed = attackSpeed; // attacks per second
         this.lastAttackTime = 0;
         this.target = null;
-        this.canAttackGround = false;
-        this.canAttackAir = true;
+        this.canAttackGround = weapon ? canTarget(weapon, LAYERS.GROUND) : true;
+        this.canAttackAir = weapon ? canTarget(weapon, LAYERS.AIR) : false;
         this.ammo = -1; // -1 = unlimited
         this.damageType = "normal";
     }

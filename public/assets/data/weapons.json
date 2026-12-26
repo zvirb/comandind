@@ -1,13 +1,18 @@
 {
-  "_note": "Placeholder values only. Real stats arrive with the S* stats rows (docs/work-queue). Range is in tiles, reload in seconds; 'versus' multiplies damage per armour class.",
+  "_note": "Placeholder values only. Real stats arrive with the S* stats rows (docs/work-queue). Ranges and splash radius are in tiles, reload in seconds, projectile speed in tiles per second; 'versus' multiplies damage per armour class; 'edgeDamage' is the share of damage left at the edge of the splash.",
   "rifle": {
     "name": "Rifle",
     "damage": 8,
     "range": 3,
+    "minRange": 0,
     "reload": 1.0,
     "targets": [
       "ground"
     ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
     "versus": {
       "infantry": 1.0,
       "light": 0.5,
@@ -20,11 +25,17 @@
     "name": "Anti-armour rocket",
     "damage": 18,
     "range": 4,
+    "minRange": 0,
     "reload": 1.5,
     "targets": [
       "ground",
       "air"
     ],
+    "projectile": {
+      "type": "homing",
+      "speed": 10
+    },
+    "splash": null,
     "versus": {
       "infantry": 0.4,
       "light": 1.0,
@@ -37,10 +48,15 @@
     "name": "Vehicle machine gun",
     "damage": 10,
     "range": 4,
+    "minRange": 0,
     "reload": 0.8,
     "targets": [
       "ground"
     ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
     "versus": {
       "infantry": 1.0,
       "light": 0.6,
@@ -53,10 +69,15 @@
     "name": "Light gun",
     "damage": 8,
     "range": 3,
+    "minRange": 0,
     "reload": 1.0,
     "targets": [
       "ground"
     ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
     "versus": {
       "infantry": 1.0,
       "light": 1.0,
@@ -69,10 +90,16 @@
     "name": "Light cannon",
     "damage": 20,
     "range": 4,
+    "minRange": 0,
     "reload": 1.2,
     "targets": [
       "ground"
     ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 20
+    },
+    "splash": null,
     "versus": {
       "infantry": 0.5,
       "light": 1.0,
@@ -85,10 +112,16 @@
     "name": "Main cannon",
     "damage": 30,
     "range": 5,
+    "minRange": 0,
     "reload": 1.5,
     "targets": [
       "ground"
     ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 20
+    },
+    "splash": null,
     "versus": {
       "infantry": 0.5,
       "light": 1.0,
@@ -101,10 +134,19 @@
     "name": "Artillery shell",
     "damage": 45,
     "range": 8,
+    "minRange": 3,
     "reload": 3.0,
     "targets": [
       "ground"
     ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 8
+    },
+    "splash": {
+      "radius": 1.5,
+      "edgeDamage": 0.25
+    },
     "versus": {
       "infantry": 1.25,
       "light": 1.0,
@@ -117,10 +159,18 @@
     "name": "Flak cannon",
     "damage": 20,
     "range": 6,
+    "minRange": 0,
     "reload": 1.0,
     "targets": [
       "air"
     ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": {
+      "radius": 1,
+      "edgeDamage": 0.5
+    },
     "versus": {
       "infantry": 1.0,
       "light": 1.0,
@@ -133,10 +183,16 @@
     "name": "Special weapon 1",
     "damage": 35,
     "range": 5,
+    "minRange": 0,
     "reload": 2.0,
     "targets": [
       "ground"
     ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 20
+    },
+    "splash": null,
     "versus": {
       "infantry": 1.0,
       "light": 1.0,
@@ -149,10 +205,15 @@
     "name": "Special weapon 2",
     "damage": 30,
     "range": 5,
+    "minRange": 0,
     "reload": 1.5,
     "targets": [
       "ground"
     ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
     "versus": {
       "infantry": 1.0,
       "light": 1.0,
@@ -165,10 +226,16 @@
     "name": "Air-to-ground missile",
     "damage": 30,
     "range": 5,
+    "minRange": 0,
     "reload": 2.0,
     "targets": [
       "ground"
     ],
+    "projectile": {
+      "type": "homing",
+      "speed": 12
+    },
+    "splash": null,
     "versus": {
       "infantry": 1.0,
       "light": 1.0,
@@ -181,10 +248,16 @@
     "name": "Turret gun",
     "damage": 20,
     "range": 6,
+    "minRange": 0,
     "reload": 1.2,
     "targets": [
       "ground"
     ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 20
+    },
+    "splash": null,
     "versus": {
       "infantry": 0.6,
       "light": 1.0,
@@ -197,10 +270,16 @@
     "name": "Anti-air missile",
     "damage": 20,
     "range": 6,
+    "minRange": 0,
     "reload": 1.0,
     "targets": [
       "air"
     ],
+    "projectile": {
+      "type": "homing",
+      "speed": 16
+    },
+    "splash": null,
     "versus": {
       "infantry": 1.0,
       "light": 1.0,
@@ -213,10 +292,16 @@
     "name": "Heavy assault cannon",
     "damage": 50,
     "range": 6,
+    "minRange": 0,
     "reload": 2.0,
     "targets": [
       "ground"
     ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 18
+    },
+    "splash": null,
     "versus": {
       "infantry": 0.7,
       "light": 1.1,
@@ -229,10 +314,19 @@
     "name": "Heavy bomb payload",
     "damage": 80,
     "range": 4.5,
+    "minRange": 0,
     "reload": 3.5,
     "targets": [
       "ground"
     ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 5
+    },
+    "splash": {
+      "radius": 2,
+      "edgeDamage": 0.25
+    },
     "versus": {
       "infantry": 0.9,
       "light": 1.15,
