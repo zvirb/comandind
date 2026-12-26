@@ -16848,9 +16848,10 @@ _Queue position 939 · size M · area src/ecs, src/mapgen_
 
 **Do:**
 1. Generate the 16 Storyboard II keyframe & orbital/drone-HUD telemetry plates and wire them with `AU09` cues into the `CM08` Chronicle & Codex viewer under the `2050 Reclamation War` tab.
-2. Add 4 selectable 2050 Skirmish Scenario presets (`50th Parallel Frost Breach`, `Scorched Border & Proving Ground`, `Gibraltar & Helios-4 Sea-Platform`, `Primary Crater Convergence`) configuring map biome, sea mode, Xeno-Ecosystem intensity and starting forces without altering `VISION.md`'s campaign scope note.
+2. Build both endings of panel 4.4 and the ERF player's choice in panel 3.4, to tell the world about 1956 or keep it quiet (Markus, 27 Dec 2026). Save the choice with the match. The Chronicle viewer shows both endings side by side; the `Primary Crater Convergence` preset asks an ERF player before the battle, applies the table under panel 4.4 and plays the matching ending.
+3. Add 4 selectable 2050 Skirmish Scenario presets (`50th Parallel Frost Breach`, `Scorched Border & Proving Ground`, `Gibraltar & Helios-4 Sea-Platform`, `Primary Crater Convergence`) configuring map biome, sea mode, Xeno-Ecosystem intensity and starting forces without altering `VISION.md`'s campaign scope note.
 
-**Gate:** All 16 2050 panels play in Chronicle viewer; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.
+**Gate:** All 16 2050 panels and both endings play in Chronicle viewer; tests cover the choice, its saving and each ending; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.
 
 **Starts after:** EX06, EX07, EX08, EX09, EX11, EX12, CM08
 

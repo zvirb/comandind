@@ -144,7 +144,10 @@ The Front's successors find the copy that the young Geneva chemist hid in Storyb
 - **Audio / SFX:** High-speed tape-reel spin blended with solid-state drive hum; crisp completion beep; cold orbital hydraulic slide.
 - **VO / Dialogue:**
   > **ERF ENGINEER:** *"Archive verified — full 1956 deep-core harmonics downloaded. Transmit to the fleet!"*
+  > **YOUNG ERF CHEMIST (holding the strip from the tin against the screen):** *"It matches, to the second. All three of us did it. Do we tell them?"*
   > **GOS ORBITAL COMMAND:** *"We lost Helios-4. No more proxies. Align the primary orbital lance over the Mediterranean crater and wait for their array to surface."*
+
+**The player's choice.** The vault proves that the strip from the tin (1.3) is real. An ERF player now decides, for everyone: **tell the world** or **keep it quiet**. Neither answer is marked as the right one, and the game says only that it can't be taken back. A player who commands another side doesn't get the choice: the ERF keeps quiet, and the first either of the others hears of it is a rumour (Markus, 27 December 2026).
 
 ---
 
@@ -185,3 +188,12 @@ The Front's successors find the copy that the young Geneva chemist hid in Storyb
 - **Audio / SFX:** Slow gentle wind over quiet surf; faint metallic cooling ticks; single distant gull cry — breaking silence over a century. Warm low brass + subtle synth cadence swells briefly to close.
 - **VO / Dialogue:**
   > **EPILOGUE NARRATOR (calm, grounded):** *"At the Primary Crater, the broadcast worked. For the first time in ninety-four years, the Blueglass died faster than it grew. Yet across six continents, billions of tons still remain — and nobody agrees who owns the soil that comes back next. Choose your command."*
+
+The crystal dies in both endings. What changes is the last picture before the camera rises.
+
+| | **If you told** | **If you kept it quiet** |
+|---|---|---|
+| **During the battle (4.2)** | The strip is read out on every channel. The Syndicate calls it a forgery. One Mandate battery stops firing, because its gunners have read the line about the guns. Two southern towns leave the ERF, because they have read the line about the cooling. | Nobody hesitates. The towns stand behind the ERF, and all of the Mandate's guns keep firing. |
+| **The last picture** | A table in the grey dust with three chairs. A Mandate gunner sits down, then the young chemist. The third chair is still empty, and somebody is walking towards it. | The commander is carried on shoulders. Behind the crowd an officer locks the tin in a steel locker marked *2050-A*. The young chemist lays a white coat over a chair and walks out. |
+| **The last words** | **GUNNER:** *"Is it true?"* **CHEMIST:** *"All of it. Ours too."* | **CHEMIST:** *"People should know."* **COMMANDER:** *"They won. There is nothing to add."* |
+| **What it costs** | The ERF is no longer the side that did nothing wrong. | The same secret as in 1956, with a new owner. |
