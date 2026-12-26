@@ -1,0 +1,18 @@
+{
+  "size": [48, 48],
+  "anchor": [0, 0],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "water": { "frames": 4, "fps": 4, "loop": true },
+    "shore": { "frames": 4, "fps": 1, "loop": false },
+    "ground": { "frames": 4, "fps": 1, "loop": false },
+    "earth": { "frames": 4, "fps": 1, "loop": false },
+    "road": { "frames": 4, "fps": 1, "loop": false },
+    "water-shore": { "frames": 16, "fps": 1, "loop": false },
+    "shore-ground": { "frames": 16, "fps": 1, "loop": false },
+    "ground-earth": { "frames": 16, "fps": 1, "loop": false },
+    "earth-road": { "frames": 16, "fps": 1, "loop": false },
+    "cliff": { "frames": 12, "fps": 1, "loop": false }
+  }
+}
