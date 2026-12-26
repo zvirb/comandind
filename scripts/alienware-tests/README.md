@@ -52,6 +52,6 @@ type errors it hides today.
 
 | Left out | Why |
 |---|---|
-| `tests/unit/test_backend_optimizations.js`, `test_performance_optimization.js`, `scripts/validation/validate-tensorflow.js` | They cannot start on any machine: broken import paths or syntax |
+| `tests/unit/test_backend_optimizations.js`, `test_performance_optimization.js` | They cannot start on any machine: broken import paths or syntax |
 | `validate-ai-systems`, `validate-phase6-evidence`, `quick-evidence-validation` | They search the code for words; they do not test how it behaves |
 | `mcp_servers` tests, `production-validation-phase11`, `validate-csp-fix`, `scripts/deployment` | They need a running server or Docker |
