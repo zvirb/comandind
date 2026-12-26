@@ -317,6 +317,13 @@ J("M12", "Props and decorations", "Map", "src/rendering", "S", ["M02", "GT04"],
   goal="Trees, rocks, ruins placed by the generator; some block movement, some are cosmetic.", gate="Screenshot of a generated map with props.")
 J("M13", "Neutral tech buildings", "Map", "src/ecs", "M", ["M04", "U12"], decisions=["Q48"],
   goal="Capturable neutral tech and civilian buildings: Hospital (healing), Bio-Research Lab (tech), Oil Derrick (diesel), grain silo (food), clean energy substation, trade depot (2:1 rates), and civilian structures.", gate="Capture test.")
+J("M14", "Draw the real terrain tiles in matches", "Map", "src/rendering, src/scenes/GameScene.js", "S", ["M03", "GT01"],
+  goal="Matches draw the finished terrain tiles instead of plain coloured squares (Markus, 26 Dec 2026: \"add it to the queue, but also do the work yourself now\"). Only the map editor used them.",
+  read=["src/rendering/ChunkedTerrainRenderer.js", "src/rendering/TerrainTileAtlas.js", "src/mapgen/AutoTiler.js"],
+  do=["Give the match's terrain renderer the packed `terrain-<biome>` tiles. A biome without art keeps its plain colours, so desert and winter switch over by themselves once their tiles are packed.",
+      "Blend materials over the whole map, so that neighbouring tiles always match. Roads stay whole across grass and beach, and water is never painted as land.",
+      "Trees, crystals and bridges are drawn on top of the ground tiles."],
+  gate="Tests; no console errors; before and after screenshots of a match.")
 
 J("LM01", "Very large maps: sizes and limits", "Map", "public/assets/data/rules.json, src/mapgen", "M", ["M04"], decisions=["Q19", "Q61"],
   goal="Maps are very large (Markus, 26 Dec 2026: \"Maps will be very large\"). One size per player count (Q19), from data.",
@@ -1426,6 +1433,12 @@ RUN_CHOICES = [
         "instead_of": ["Its centre"],
         "why": "The HQ and factory grow to 5x5 tiles, so a rifle with a range of 3 tiles could not hit them from a corner.",
     },
+    {
+        "date": "2026-12-26", "job": "M14", "question": "What does a road look like where it crosses a beach or runs beside water?",
+        "chose": "The road stays whole and the ground beside it steps up to meet it. Within three tiles of water it narrows to earth, because water always keeps its place",
+        "instead_of": ["Let the beach cover the road, as the blending did before", "Draw new road-on-sand tiles"],
+        "why": "Units drive faster on roads, so a player has to see them. The approved art only blends road with earth.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -1468,6 +1481,7 @@ CLOSED = {
     "U03": "PR \"U03: Pathfinding by vehicle width, shared group routes and sector planning\"",
     "LM02": "PR \"LM02: Grow a map on any side\"",
     "LM01": "PR \"LM01: Very large maps\"",
+    "M14": "PR \"M14: Draw the real terrain tiles in matches\"",
     "F14": "PR \"F14, F15: Vite 8, coverage off by default, unused packages out\"",
     "F15": "PR \"F14, F15: Vite 8, coverage off by default, unused packages out\"",
 }

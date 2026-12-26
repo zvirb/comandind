@@ -17,6 +17,7 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 |---|---|
 | Menus | `menu`, `setup` |
 | A match | `game` (the same map every time; `--seed` picks another) |
+| A part of the map | `game` with `--look 128,90` (a tile) |
 | Chosen units in a match | `game` with `--cheat "spawn main-tank 3 a"` |
 | Sample units and a building | `"game?debug=sprites"` |
 | Unit art | `"roster?faction=factionC&view=facings&team=2"` |

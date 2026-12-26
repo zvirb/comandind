@@ -19,13 +19,15 @@ jest.mock("pixi.js", () => {
         destroy() {}
     }
     class MockSprite {
-        constructor({ texture }) { this.texture = texture; this.x = 0; this.y = 0; this.visible = true; this.parent = null; }
+        constructor({ texture }) { this.texture = texture; this.x = 0; this.y = 0; this.visible = true; this.parent = null; this.position = { set: (x, y) => { this.x = x; this.y = y; } }; }
+        setSize() {}
         destroy() {}
     }
     return {
         Container: MockContainer,
         Graphics: MockGraphics,
         Sprite: MockSprite,
+        AnimatedSprite: MockSprite,
         RenderTexture: {
             create: ({ width, height }) => ({
                 width,
@@ -54,6 +56,8 @@ import {
     tileHash
 } from "../terrainChunkMath.js";
 import { ChunkedTerrainRenderer } from "../ChunkedTerrainRenderer.js";
+import { TerrainTileAtlas } from "../TerrainTileAtlas.js";
+import { TextureAtlasManager } from "../TextureAtlasManager.js";
 
 function createMockPixiRenderer() {
     return {
@@ -306,5 +310,58 @@ describe("ChunkedTerrainRenderer bounded cache & growing maps (LM03 gate)", () =
         expect(after.rebuilds).toBeGreaterThan(initialRebuilds);
         expect(terrain.chunks.has(terrain._chunkKey(3, 3))).toBe(true);
         terrain.destroy();
+    });
+});
+
+describe("Drawn terrain tiles in a match", () => {
+    /** An atlas manager that has loaded temperate art only, as the game has today. */
+    function temperateAtlas() {
+        const atlases = new TextureAtlasManager();
+        const animations = {};
+        const textures = new Map();
+        const names = ["water", "shore", "ground", "earth", "road", "water-shore", "shore-ground", "ground-earth", "earth-road", "cliff"];
+        for (const name of names) {
+            const frames = Array.from({ length: 16 }, () => {
+                textures.set(textures.size, `${name}-${textures.size}`);
+                return textures.size - 1;
+            });
+            animations[name] = { frames: [frames] };
+        }
+        atlases.manifest = { sprites: { "terrain-temperate": { animations } } };
+        atlases.sprites.set("terrain-temperate", textures);
+        return new TerrainTileAtlas(atlases);
+    }
+
+    function drawnTiles(biome, tiles = new Uint8Array(16 * 16).fill(TERRAIN.GROUND)) {
+        const drawn = [];
+        const renderer = { render: ({ container }) => drawn.push(...(container.children || []).map((s) => s.texture)) };
+        const grid = { width: 16, height: 16, tileSize: 48, biome, tiles, stripMines: [] };
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, { tileAtlas: temperateAtlas() });
+        terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
+        return { drawn, terrain };
+    }
+
+    test("draws a tile for every square, also under trees, crystals and bridges", () => {
+        const tiles = new Uint8Array(16 * 16).fill(TERRAIN.GROUND);
+        tiles[20] = TERRAIN.TREES;
+        tiles[40] = TERRAIN.CRYSTAL;
+        tiles[60] = TERRAIN.BRIDGE;
+        const { drawn } = drawnTiles("temperate", tiles);
+        expect(drawn).toHaveLength(256);
+        expect(drawn.every(Boolean)).toBe(true);
+    });
+
+    test("keeps the plain colours for a biome without art", () => {
+        expect(drawnTiles("desert").drawn).toHaveLength(0);
+        expect(drawnTiles("winter").drawn).toHaveLength(0);
+    });
+
+    test("a changed tile redraws with new blends", () => {
+        const { drawn, terrain } = drawnTiles("temperate");
+        drawn.length = 0;
+        terrain.grid.tiles[5 * 16 + 5] = TERRAIN.WATER;
+        terrain.invalidateTile(5, 5);
+        terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
+        expect(drawn.filter((t) => t.startsWith("water-shore"))).not.toHaveLength(0);
     });
 });
