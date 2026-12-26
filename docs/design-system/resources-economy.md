@@ -111,7 +111,7 @@ From `src/game/resources.js` (`getTradeRatio` / `tradeResources`): players give 
 
 Every unit and building is priced in multi-resource recipes rather than flat credits (`EC01`). Ranges below guide the `S*` stats rows and preserve the three-way faction triangle:
 
-| Role | Tech tier | Faction A (Heavy Armour / GDI) | Faction B (Speed & Stealth / Nod) | Faction C (Experimental / Forgotten) |
+| Role | Tech tier | Faction A (Heavy Armour / UNCC) | Faction B (Speed & Stealth / NALF) | Faction C (Experimental / GEC) |
 |---|---|---|---|---|
 | **Basic infantry** (`rifle`, `rocket`) | T1 | `2–4 food`, `0–1 steel` | `2–3 food`, `0–1 steel` | `2–3 food`, `0–1 crystal` |
 | **Specialist infantry** (`engineer`) | T1–T2 | `3–4 food`, `2 steel`, `1 diesel` | `3 food`, `1 steel`, `1 diesel` | `3 food`, `1 copper`, `1 crystal` |
