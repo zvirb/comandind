@@ -6,6 +6,7 @@ import {
     UnitMovementSystem,
     CombatSystem,
     ProjectileSystem,
+    BuildingDamageSystem,
     AISystem,
     SelectionSystem,
     TransformComponent,
@@ -170,6 +171,8 @@ export class GameScene {
             tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.projectileSystem);
+        this.buildingDamageSystem = new BuildingDamageSystem(this.world);
+        this.world.addSystem(this.buildingDamageSystem);
         this.world.addSystem(new AISystem(this.world));
         // Sprites go into the Application's layers for correct z-order
         this.world.addSystem(new RenderingSystem(this.world, application));
