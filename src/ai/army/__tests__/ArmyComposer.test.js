@@ -1,0 +1,145 @@
+/**
+ * Simulation gate tests for AI04: Army composition and fog-honest counters.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { COMMAND_TYPES, CommandSystem } from "../../../core/CommandSystem.js";
+import { AIOpponent, createArmyCounterNode } from "../../behaviorTree/index.js";
+import {
+    ScoutIntel,
+    chooseNextCounterUnit,
+    classifyThreat,
+    getProducerForUnit
+} from "../ArmyComposer.js";
+
+const DATA_DIR = path.resolve(process.cwd(), "public/assets/data");
+const readJson = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, name), "utf8"));
+
+const UNITS = readJson("units.json");
+const BUILDINGS = readJson("buildings.json");
+
+/** Simulate N build decisions using AI01 + AI04 + CommandSystem. */
+function runCompositionSim({ faction = "factionA", completedBuildings, intel, decisions = 12, simTimeMs = 10000 }) {
+    const commandSystem = new CommandSystem({ defaultPlayerId: faction });
+    const ai = new AIOpponent({
+        playerId: faction,
+        faction,
+        root: createArmyCounterNode({ unitDefs: UNITS, buildingDefs: BUILDINGS }),
+        decisionIntervalMs: 100
+    });
+    const ownedCounts = {};
+    const built = [];
+
+    for (let i = 0; i < decisions; i++) {
+        ai.blackboard.set("seenEnemies", intel.getSeenCounts(simTimeMs));
+        ai.blackboard.set("ownedCounts", { ...ownedCounts });
+        ai.blackboard.set("queuedCounts", {});
+        ai.blackboard.set("completedBuildings", new Set(completedBuildings));
+        ai.update(100, { commandSystem, tick: i + 1 });
+
+        for (const cmd of commandSystem.queue.drainForTick(i + 1)) {
+            if (cmd.type === COMMAND_TYPES.BUILD) {
+                const { itemId } = cmd.payload;
+                ownedCounts[itemId] = (ownedCounts[itemId] || 0) + 1;
+                built.push(itemId);
+            }
+        }
+    }
+    return { ownedCounts, built };
+}
+
+describe("ArmyComposer (AI04)", () => {
+    test("classifies real units and fortifications into threat buckets", () => {
+        const defs = { unitDefs: UNITS, buildingDefs: BUILDINGS };
+        expect(classifyThreat("rifle", defs)).toBe("infantry");
+        expect(classifyThreat("scout", defs)).toBe("light-armour");
+        expect(classifyThreat("main-tank", defs)).toBe("heavy-armour");
+        expect(classifyThreat("heavy-tank", defs)).toBe("heavy-armour");
+        expect(classifyThreat("air", defs)).toBe("air");
+        expect(classifyThreat("bomber", defs)).toBe("air");
+    });
+
+    test("builds anti-air counters when enemy air is scouted", () => {
+        const intel = new ScoutIntel();
+        for (let i = 1; i <= 5; i++) intel.recordSighting(`e-air-${i}`, "bomber", 10000);
+
+        const { ownedCounts } = runCompositionSim({
+            completedBuildings: ["hq", "power", "refinery", "barracks", "factory"],
+            intel,
+            decisions: 10
+        });
+        expect((ownedCounts.aa || 0) / 10).toBeGreaterThanOrEqual(0.6);
+    });
+
+    test("builds anti-armour counters against scouted heavy tanks", () => {
+        const intel = new ScoutIntel();
+        for (let i = 1; i <= 6; i++) intel.recordSighting(`e-ht-${i}`, "heavy-tank", 10000);
+
+        const { ownedCounts } = runCompositionSim({
+            completedBuildings: ["hq", "power", "refinery", "barracks", "factory"],
+            intel,
+            decisions: 10
+        });
+        const antiArmour = (ownedCounts["heavy-tank"] || 0) + (ownedCounts["main-tank"] || 0) + (ownedCounts.rocket || 0);
+        expect(antiArmour / 10).toBeGreaterThanOrEqual(0.7);
+    });
+
+    test("builds anti-infantry counters against scouted infantry swarms", () => {
+        const intel = new ScoutIntel();
+        for (let i = 1; i <= 8; i++) intel.recordSighting(`e-inf-${i}`, "rifle", 10000);
+
+        const { ownedCounts } = runCompositionSim({
+            faction: "factionB",
+            completedBuildings: ["hq", "power", "refinery", "barracks", "factory"],
+            intel,
+            decisions: 10
+        });
+        expect((ownedCounts.scout || 0) / 10).toBeGreaterThanOrEqual(0.6);
+    });
+
+    test("respects fog of war: ignores unseen air until reported to ScoutIntel", () => {
+        const intel = new ScoutIntel();
+        // Before sighting, AI follows faction fallback mix (no AA preemptively).
+        const before = runCompositionSim({
+            faction: "factionA",
+            completedBuildings: ["hq", "power", "refinery", "barracks", "factory"],
+            intel,
+            decisions: 6
+        });
+        expect(before.ownedCounts.aa || 0).toBe(0);
+
+        // Once enemy bombers are sighted, AI immediately pivots to AA counters.
+        for (let i = 1; i <= 4; i++) intel.recordSighting(`e-bomber-${i}`, "bomber", 10000);
+        const after = runCompositionSim({
+            faction: "factionA",
+            completedBuildings: ["hq", "power", "refinery", "barracks", "factory"],
+            intel,
+            decisions: 6
+        });
+        expect(after.ownedCounts.aa || 0).toBeGreaterThanOrEqual(4);
+    });
+
+    test("falls back to unlocked Tier 1 rocket infantry before factory exists", () => {
+        const choice = chooseNextCounterUnit({
+            faction: "factionA",
+            seenEnemies: { "heavy-tank": 4 },
+            ownedUnits: {},
+            queuedUnits: {},
+            completedBuildings: new Set(["hq", "power", "barracks"]),
+            unitDefs: UNITS,
+            buildingDefs: BUILDINGS
+        });
+        expect(choice).not.toBeNull();
+        expect(choice.itemId).toBe("rocket");
+        expect(choice.producer).toBe(getProducerForUnit("rocket", UNITS));
+        expect(choice.reason).toBe("counter:heavy-armour");
+    });
+
+    test("expires stale enemy sightings after maxAgeMs", () => {
+        const intel = new ScoutIntel({ maxAgeMs: 5000 });
+        intel.recordSighting("e-1", "air", 1000);
+        expect(intel.getSeenCounts(4000)).toEqual({ air: 1 });
+        expect(intel.getSeenCounts(7000)).toEqual({});
+    });
+});
