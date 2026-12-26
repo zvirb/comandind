@@ -54,3 +54,10 @@ export {
     AttackWaveActionNode,
     createAttackWaveNode
 } from "../tactics/index.js";
+export {
+    detectBaseThreats,
+    selectDefenders,
+    BaseDefenceResponder,
+    BaseDefenceActionNode,
+    createBaseDefenceNode
+} from "../tactics/index.js";

@@ -7,3 +7,10 @@ export {
     AttackWaveActionNode,
     createAttackWaveNode
 } from "./AttackWavePlanner.js";
+export {
+    detectBaseThreats,
+    selectDefenders,
+    BaseDefenceResponder,
+    BaseDefenceActionNode,
+    createBaseDefenceNode
+} from "./BaseDefenceResponder.js";
