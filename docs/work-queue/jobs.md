@@ -3582,15 +3582,17 @@ _Queue position 299 · size L · area src/ecs/economy_
 
 ## EC24 | Geneva's power contracts
 
-**Goal:** A town that Geneva lights with clean power pays it in food and copper.
+**Goal:** Geneva lights a town for free, then sends it a bill in food and copper, and can switch it off (Markus, 27 Dec 2026: "Free power for all, until we start to charge them and switching them off"; storyboard-1950-first-war.md, panels 4.6 and 4.7).
 
 **Read first:** `docs/gameplay/power-and-transport.md`
 
 **Do:**
-1. The pay follows the power delivered and stops with it. Only clean power counts.
-2. It works whether or not Win the towns is ticked.
+1. A town that Geneva lights with clean power pays nothing at first and likes Geneva more for it. After a free period, set in `rules.json`, the bill starts by itself. The town panel shows how long the light is still free.
+2. The pay follows the power delivered and stops with it. Only clean power counts.
+3. The Geneva player can switch a town off and on again at any time. A town that was switched off stops paying and likes Geneva less, and another side that lights it can win it over.
+4. It works whether or not Win the towns is ticked.
 
-**Gate:** Tests for pay, dirty power, a cut line and saves.
+**Gate:** Tests for the free period, pay, switching off and on, the town's opinion, dirty power, a cut line and saves.
 
 **Starts after:** GM05, EC21
 

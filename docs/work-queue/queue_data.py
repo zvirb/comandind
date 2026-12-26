@@ -942,9 +942,12 @@ J("AB16", "Saboteur taps an enemy pipeline", "Unit behaviour", "src/ecs", "S", [
       "The diesel goes to the Front's nearest base, or fills vehicles that stop at the tap. Nothing is made: what the Front gains the owner loses. One tap per stretch of pipe."],
   gate="Tests: the diesel adds up on both sides, finding and removing a tap, what each side is told; GIF.")
 J("EC24", "Geneva's power contracts", "Economy", "src/ecs/economy", "S", ["GM05", "EC21"], read=[TRANSPORT],
-  goal="A town that Geneva lights with clean power pays it in food and copper.",
-  do=["The pay follows the power delivered and stops with it. Only clean power counts.", "It works whether or not Win the towns is ticked."],
-  gate="Tests for pay, dirty power, a cut line and saves.")
+  goal="Geneva lights a town for free, then sends it a bill in food and copper, and can switch it off (Markus, 27 Dec 2026: \"Free power for all, until we start to charge them and switching them off\"; storyboard-1950-first-war.md, panels 4.6 and 4.7).",
+  do=["A town that Geneva lights with clean power pays nothing at first and likes Geneva more for it. After a free period, set in `rules.json`, the bill starts by itself. The town panel shows how long the light is still free.",
+      "The pay follows the power delivered and stops with it. Only clean power counts.",
+      "The Geneva player can switch a town off and on again at any time. A town that was switched off stops paying and likes Geneva less, and another side that lights it can win it over.",
+      "It works whether or not Win the towns is ticked."],
+  gate="Tests for the free period, pay, switching off and on, the town's opinion, dirty power, a cut line and saves.")
 J("EC30", "A little crystal in the fuel tank", "Economy", "src/ecs/supply, public/assets/data", "S", ["FU01", "EC15"], read=["docs/gameplay/fuel-and-supply.md"],
   goal="UN Command and the Front stir a little Cherenkovite into their diesel, so that it burns longer. They don't know why it works.",
   do=["A tier 2 upgrade for these two sides, beside Geneva's own fuel rules: filling a vehicle also takes a little crystal, and it then drives further. The player can switch it off to save crystal, and without crystal vehicles fill up with plain diesel as before.",
