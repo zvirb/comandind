@@ -284,31 +284,79 @@ export class ChunkedTerrainRenderer {
                     ? 0xc4e2f7
                     : 0xe2e8f0;
 
-            // Level excavation rim outline
-            g.lineStyle(2, 0x3b352c, 0.85);
-            g.beginFill(0x8a7d65, 0.35);
-            g.drawRect(sx, sy, sw, sh);
-            g.endFill();
+            // Draw organic stepped pit silhouette when pitTiles are present (HM07)
+            if (Array.isArray(site.pitTiles) && site.pitTiles.length > 0) {
+                const depthByKey = new Map();
+                for (const pt of site.pitTiles) {
+                    depthByKey.set(`${pt.x},${pt.y}`, pt.depth || 1);
+                }
+                // Level rim halo around each organic pit tile
+                g.lineStyle(0);
+                g.beginFill(0x8a7d65, 0.3);
+                for (const pt of site.pitTiles) {
+                    g.drawRect(pt.x * tileSize - originX - 4, pt.y * tileSize - originY - 4, tileSize + 8, tileSize + 8);
+                }
+                g.endFill();
 
-            // Outer stepped bench terrace (-1, drivable)
-            const px = site.pitBounds.x * tileSize - originX;
-            const py = site.pitBounds.y * tileSize - originY;
-            const pw = site.pitBounds.width * tileSize;
-            const ph = site.pitBounds.height * tileSize;
-            g.lineStyle(2, 0x262320, 0.9);
-            g.beginFill(0x524c44, 0.92);
-            g.drawRect(px, py, pw, ph);
-            g.endFill();
+                // Bench terrace (depth 1) & deep floor (depth 2) fills
+                for (const pt of site.pitTiles) {
+                    const tx = pt.x * tileSize - originX;
+                    const ty = pt.y * tileSize - originY;
+                    const isDeep = (pt.depth || 1) >= 2;
+                    g.beginFill(isDeep ? 0x3a3632 : 0x524c44, isDeep ? 0.95 : 0.92);
+                    g.drawRect(tx, ty, tileSize, tileSize);
+                    g.endFill();
+                }
 
-            // Inner deep pit floor (-2, drivable for mobile mine + passing trucks)
-            const cx = site.coreBounds.x * tileSize - originX;
-            const cy = site.coreBounds.y * tileSize - originY;
-            const cw = site.coreBounds.width * tileSize;
-            const ch = site.coreBounds.height * tileSize;
-            g.lineStyle(2, 0x1a1816, 0.92);
-            g.beginFill(0x3a3632, 0.94);
-            g.drawRect(cx, cy, cw, ch);
-            g.endFill();
+                // Crisp stepped cliff bevel edges along contour transitions
+                const drawEdge = (tx, ty, dir, color, width) => {
+                    g.lineStyle(width, color, 0.92);
+                    if (dir === "n") g.moveTo(tx, ty).lineTo(tx + tileSize, ty);
+                    else if (dir === "s") g.moveTo(tx, ty + tileSize).lineTo(tx + tileSize, ty + tileSize);
+                    else if (dir === "w") g.moveTo(tx, ty).lineTo(tx, ty + tileSize);
+                    else if (dir === "e") g.moveTo(tx + tileSize, ty).lineTo(tx + tileSize, ty + tileSize);
+                };
+                for (const pt of site.pitTiles) {
+                    const tx = pt.x * tileSize - originX;
+                    const ty = pt.y * tileSize - originY;
+                    const d = pt.depth || 1;
+                    const n = depthByKey.get(`${pt.x},${pt.y - 1}`) || 0;
+                    const s = depthByKey.get(`${pt.x},${pt.y + 1}`) || 0;
+                    const w = depthByKey.get(`${pt.x - 1},${pt.y}`) || 0;
+                    const e = depthByKey.get(`${pt.x + 1},${pt.y}`) || 0;
+                    const edgeColor = d >= 2 ? 0x1a1816 : 0x262320;
+                    const edgeW = d >= 2 ? 2 : 3;
+                    if (n < d) drawEdge(tx, ty, "n", edgeColor, edgeW);
+                    if (s < d) drawEdge(tx, ty, "s", edgeColor, edgeW);
+                    if (w < d) drawEdge(tx, ty, "w", edgeColor, edgeW);
+                    if (e < d) drawEdge(tx, ty, "e", edgeColor, edgeW);
+                }
+                g.lineStyle(0);
+            } else {
+                // Legacy rectangular fallback
+                g.lineStyle(2, 0x3b352c, 0.85);
+                g.beginFill(0x8a7d65, 0.35);
+                g.drawRect(sx, sy, sw, sh);
+                g.endFill();
+
+                const px = site.pitBounds.x * tileSize - originX;
+                const py = site.pitBounds.y * tileSize - originY;
+                const pw = site.pitBounds.width * tileSize;
+                const ph = site.pitBounds.height * tileSize;
+                g.lineStyle(2, 0x262320, 0.9);
+                g.beginFill(0x524c44, 0.92);
+                g.drawRect(px, py, pw, ph);
+                g.endFill();
+
+                const cx = site.coreBounds.x * tileSize - originX;
+                const cy = site.coreBounds.y * tileSize - originY;
+                const cw = site.coreBounds.width * tileSize;
+                const ch = site.coreBounds.height * tileSize;
+                g.lineStyle(2, 0x1a1816, 0.92);
+                g.beginFill(0x3a3632, 0.94);
+                g.drawRect(cx, cy, cw, ch);
+                g.endFill();
+            }
 
             // Wide haul ramp connecting rim to pit floor
             g.lineStyle(0);

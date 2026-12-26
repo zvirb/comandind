@@ -532,6 +532,27 @@ class MapValidator {
                     });
                 }
             }
+            if (site.width < 12 || site.height < 12) {
+                issues.push({
+                    type: 'strip_mine_too_small',
+                    severity: 'high',
+                    message: `Strip mine ${site.id} bounding size ${site.width}x${site.height} is below 12x12 minimum (HM07)`
+                });
+            }
+            if ((site.rampWidth || 0) < 4) {
+                issues.push({
+                    type: 'strip_mine_ramp_narrow',
+                    severity: 'high',
+                    message: `Strip mine ${site.id} ramp width ${site.rampWidth} is below 4-tile minimum`
+                });
+            }
+            if (Array.isArray(site.seamPockets) && site.seamPockets.length < 2) {
+                issues.push({
+                    type: 'strip_mine_few_pockets',
+                    severity: 'high',
+                    message: `Strip mine ${site.id} has fewer than 2 distinct seam pockets`
+                });
+            }
             if ('minePad' in site) {
                 issues.push({
                     type: 'legacy_mine_pad',

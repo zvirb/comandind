@@ -139,21 +139,33 @@ export function rasterizeTerrainToRGBA(grid, outWidth, outHeight) {
         }
     }
 
-    // Stamp strip mines so excavation pits read clearly even on 1024x1024 maps
+    // Stamp strip mines preserving organic pitTile silhouettes (HM07)
     if (Array.isArray(grid.stripMines)) {
         for (const site of grid.stripMines) {
             const rgb = hexToRgb(STRIP_MINE_DEFAULTS[site.resourceType]?.color ?? 0x94a3b8);
-            const sx0 = Math.max(0, Math.floor((site.x / mapW) * w));
-            const sy0 = Math.max(0, Math.floor((site.y / mapH) * h));
-            const sx1 = Math.min(w, Math.max(sx0 + 2, Math.ceil(((site.x + site.width) / mapW) * w)));
-            const sy1 = Math.min(h, Math.max(sy0 + 2, Math.ceil(((site.y + site.height) / mapH) * h)));
-            for (let py = sy0; py < sy1; py++) {
-                for (let px = sx0; px < sx1; px++) {
+            if (Array.isArray(site.pitTiles) && site.pitTiles.length > 0) {
+                for (const pt of site.pitTiles) {
+                    const px = Math.min(w - 1, Math.max(0, Math.floor((pt.x / mapW) * w)));
+                    const py = Math.min(h - 1, Math.max(0, Math.floor((pt.y / mapH) * h)));
                     const o = (py * w + px) * 4;
                     rgba[o] = rgb[0];
                     rgba[o + 1] = rgb[1];
                     rgba[o + 2] = rgb[2];
                     rgba[o + 3] = 255;
+                }
+            } else {
+                const sx0 = Math.max(0, Math.floor((site.x / mapW) * w));
+                const sy0 = Math.max(0, Math.floor((site.y / mapH) * h));
+                const sx1 = Math.min(w, Math.max(sx0 + 2, Math.ceil(((site.x + site.width) / mapW) * w)));
+                const sy1 = Math.min(h, Math.max(sy0 + 2, Math.ceil(((site.y + site.height) / mapH) * h)));
+                for (let py = sy0; py < sy1; py++) {
+                    for (let px = sx0; px < sx1; px++) {
+                        const o = (py * w + px) * 4;
+                        rgba[o] = rgb[0];
+                        rgba[o + 1] = rgb[1];
+                        rgba[o + 2] = rgb[2];
+                        rgba[o + 3] = 255;
+                    }
                 }
             }
         }
