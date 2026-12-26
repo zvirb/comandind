@@ -23,7 +23,7 @@ All rings sit beneath the unit sprite (above ground/shadows) using `signal-selec
 | **Infantry** | Flattened ellipse | `10 × 6 px` | `1.5 px` solid |
 | **Light vehicle** | Flattened ellipse | `22 × 14 px` | `2.0 px` solid |
 | **Medium vehicle** | Flattened ellipse | `28 × 17 px` | `2.0 px` solid |
-| **Heavy / Walker / Builder** | Flattened ellipse + corner ticks | `36 × 22 px` | `2.5 px` solid |
+| **Heavy / Raised-Track / Builder** | Flattened ellipse + corner ticks | `36 × 22 px` | `2.5 px` solid |
 | **Aircraft (`air` / `bomber`)** | Ground projection ring + dashed altitude link | Ground `24 × 15 px` (`air`) / `34 × 21 px` (`bomber`) | `1.5 px` dashed + subtle vertical bracket beside aircraft |
 | **Buildings (`1×1`–`3×3`)** | Four crisp L-shaped corner brackets | Matches exact tile footprint (`48 px × tiles`) | `2.5 px` solid, `10 px` arm length |
 
@@ -42,7 +42,7 @@ All rings sit beneath the unit sprite (above ground/shadows) using `signal-selec
 | **Infantry** | `18 px` | `3 px` | Above helmet (`-26 px`) |
 | **Light vehicle** | `30 px` | `3 px` | Above turret/hull (`-28 px`) |
 | **Medium vehicle** | `38 px` | `4 px` | Above turret/hull (`-34 px`) |
-| **Heavy / Walker / Builder** | `48 px` | `4 px` | Above crown (`-44 px`) |
+| **Heavy / Raised-Track / Builder** | `48 px` | `4 px` | Above crown (`-44 px`) |
 | **Aircraft** | `36 px` / `48 px` | `3 px` | Directly above airframe |
 | **Buildings** | `tileWidth × 0.72` | `5 px` | Top-centre of building footprint |
 
