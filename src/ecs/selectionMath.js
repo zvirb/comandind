@@ -90,6 +90,21 @@ export function getSelectionShapeSpec(entity) {
         };
     }
 
+    const { length = 0, width = 0 } = entity?.getComponent(SelectableComponent) || {};
+    if (length > 0) {
+        // Seen from above at an angle, like the art. The bar clears the vehicle when it stands upright
+        return {
+            kind: "ellipse",
+            rx: Math.round(length / 2) + 4,
+            ry: Math.round(width / 2) + 4,
+            strokeWidth: 2.5,
+            dashed: false,
+            cornerTicks: true,
+            color: SIGNAL_COLORS["signal-select"],
+            hp: { width: Math.round(length * 0.72), height: 4, offsetY: -Math.round(length / 2) - 12 }
+        };
+    }
+
     const typeKey = getEntityTypeKey(entity) || "";
     if (INFANTRY_TYPES.has(typeKey)) {
         return {
@@ -180,6 +195,13 @@ export function entityContainsPoint(entity, x, y) {
 
     const dx = x - transform.x;
     const dy = y - transform.y;
+    if (selectable.length > 0) {
+        // The vehicle as it stands, turned with its heading
+        const cos = Math.cos(transform.rotation);
+        const sin = Math.sin(transform.rotation);
+        return Math.abs(dx * cos + dy * sin) <= selectable.length / 2
+            && Math.abs(dy * cos - dx * sin) <= selectable.width / 2;
+    }
     const radius = selectable.selectableRadius ?? 20;
     return (dx * dx + dy * dy) <= (radius * radius);
 }

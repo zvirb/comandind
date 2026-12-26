@@ -20,6 +20,10 @@
     },
     "health": 600,
     "speed": 20,
+    "size": {
+      "length": 4,
+      "width": 2.5
+    },
     "armour": "heavy",
     "weapon": null,
     "factions": [
@@ -48,6 +52,10 @@
     },
     "health": 700,
     "speed": 18,
+    "size": {
+      "length": 2,
+      "width": 1.5
+    },
     "armour": "heavy",
     "weapon": null,
     "factions": [
@@ -76,9 +84,12 @@
     },
     "health": 650,
     "speed": 14,
+    "size": {
+      "length": 2.7,
+      "width": 1.7
+    },
     "armour": "heavy",
     "movementClass": "tracked",
-    "navWidth": 2,
     "weapon": null,
     "factions": [
       "factionA",
@@ -106,9 +117,12 @@
     },
     "health": 450,
     "speed": 22,
+    "size": {
+      "length": 2.7,
+      "width": 1.7
+    },
     "armour": "light",
     "movementClass": "wheeled",
-    "navWidth": 2,
     "weapon": null,
     "factions": [
       "factionA",

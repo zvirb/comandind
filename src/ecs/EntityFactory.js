@@ -13,7 +13,7 @@ import {
     CommandComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { FACTION_IDS, RESOURCE_IDS, movementClassOf, spriteIdFor } from "../data/gameData.js";
+import { FACTION_IDS, RESOURCE_IDS, movementClassOf, navWidthOf, spriteIdFor } from "../data/gameData.js";
 import {
     ResourceNodeComponent,
     FarmComponent,
@@ -107,9 +107,11 @@ export class EntityFactory {
         entity.addComponent(unitComp);
         const movement = new MovementComponent();
         movement.movementClass = movementClassOf(unitInfo);
-        movement.navWidth = unitInfo.navWidth || 1;
+        movement.navWidth = navWidthOf(unitInfo);
         entity.addComponent(movement);
-        entity.addComponent(new SelectableComponent(10)); // Units have higher selection priority
+        const selectable = new SelectableComponent(10); // Units have higher selection priority
+        if (unitInfo.size) selectable.setSize(unitInfo.size.length * DEFAULT_TILE_SIZE, unitInfo.size.width * DEFAULT_TILE_SIZE);
+        entity.addComponent(selectable);
         entity.addComponent(new CommandComponent());
 
         const Economy = ECONOMY_COMPONENTS[unitId];
