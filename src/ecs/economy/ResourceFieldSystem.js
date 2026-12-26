@@ -96,14 +96,33 @@ export class ResourceFieldSystem extends System {
         tileMap = null,
         tileSize = DEFAULT_TILE_SIZE,
         getRegrowthMultiplier = null,
-        onSeedCrystal = null
+        onSeedCrystal = null,
+        onDepletedChange = null
     } = {}) {
         super(world);
         this.tileMap = tileMap;
         this.tileSize = tileSize;
         this.getRegrowthMultiplier = getRegrowthMultiplier;
         this.onSeedCrystal = onSeedCrystal;
+        this.onDepletedChange = onDepletedChange;
+        this.knownDepleted = new Set();
         this.priority = 35;
+    }
+
+    /** The map grew and is drawn again, so every used-up node has to be reported again. */
+    shiftPosition() {
+        this.knownDepleted.clear();
+    }
+
+    /** Tell the renderer which nodes ran out or came back since the last step. */
+    reportDepleted(nodeEntries) {
+        if (!this.onDepletedChange) return;
+        for (const { node, pos } of nodeEntries) {
+            if (!pos || node.depleted === this.knownDepleted.has(node)) continue;
+            if (node.depleted) this.knownDepleted.add(node);
+            else this.knownDepleted.delete(node);
+            this.onDepletedChange(pos, node.depleted);
+        }
     }
 
     update(deltaTime) {
@@ -127,6 +146,8 @@ export class ResourceFieldSystem extends System {
                 }
             }
         }
+
+        this.reportDepleted(nodeEntries);
 
         // 2. Blossom Tree regrowth boost and periodic seeding pulses.
         const trees = this.world.getEntitiesWith(BlossomTreeComponent, TransformComponent);

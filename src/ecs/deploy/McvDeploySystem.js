@@ -392,6 +392,7 @@ export class McvDeploySystem extends System {
         const world = isOptsObj ? (worldOrOptions.world || null) : worldOrOptions;
         const cfg = isOptsObj ? worldOrOptions : options;
         super(world);
+        this.priority = 0.4; // Before anything moves
         this.tileMap = cfg.tileMap || null;
         this.entityFactory = cfg.entityFactory || null;
         this.onEvent = cfg.onEvent || null;
@@ -409,6 +410,8 @@ export class McvDeploySystem extends System {
         for (const entity of entities) {
             const cmdComp = entity.getComponent(CommandComponent);
             if (!cmdComp || cmdComp.currentCommand !== "deploy") continue;
+            // Mobile mines take their own deploy orders (MobileMineSystem)
+            if (!isMcvEntity(entity) && !isConstructionYardEntity(entity)) continue;
             const target = cmdComp.commandTarget || {};
             cmdComp.clearCommands();
 

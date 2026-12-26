@@ -56,6 +56,66 @@
       "factionC"
     ]
   },
+  "mobile-mine": {
+    "name": "Mobile mine",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 1200,
+    "costs": {
+      "food": 2,
+      "concrete": 3,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 3,
+      "clean-energy": 0
+    },
+    "health": 650,
+    "speed": 14,
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "navWidth": 2,
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "mine-truck": {
+    "name": "Mine truck",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 700,
+    "costs": {
+      "food": 1,
+      "concrete": 1,
+      "steel": 4,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "health": 450,
+    "speed": 22,
+    "armour": "light",
+    "movementClass": "wheeled",
+    "navWidth": 2,
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
   "rifle": {
     "name": "Rifle infantry",
     "class": "infantry",

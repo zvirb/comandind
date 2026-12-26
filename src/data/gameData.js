@@ -103,6 +103,16 @@ export function placeholderShape(kind, def = {}, color = FALLBACK_COLOR, tileSiz
         case "air":
             return { shape: "triangle", width: 22, height: 22, color, label };
         default:
+            // Large vehicles show the ground they take: a 2x one is about 2.7 x 1.7 tiles
+            if (def.navWidth > 1) {
+                return {
+                    shape: "rect",
+                    width: Math.round(def.navWidth * 1.35 * tileSize),
+                    height: Math.round(def.navWidth * 0.85 * tileSize),
+                    color,
+                    label
+                };
+            }
             return { shape: "rect", width: 22, height: 16, color, label };
     }
 }

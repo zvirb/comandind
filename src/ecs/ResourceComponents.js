@@ -1,4 +1,5 @@
 import { Component } from "./Component.js";
+import { DEFAULT_DROPOFF_RADIUS, DEFAULT_DROPOFF_TYPES } from "./economy/haulage.js";
 import {
     createResourcePool,
     addResource as addPoolResource,
@@ -182,9 +183,9 @@ export class HarvesterComponent extends Component {
             : (options.resourceType ? [options.resourceType] : ["crystal"]);
         this.dropoffTypes = Array.isArray(options.dropoffTypes)
             ? [...options.dropoffTypes]
-            : ["refinery", "construction_yard"];
+            : [...DEFAULT_DROPOFF_TYPES];
         this.creditsPerUnit = options.creditsPerUnit ?? 1;
-        this.dropoffRadius = options.dropoffRadius ?? 64;
+        this.dropoffRadius = options.dropoffRadius ?? DEFAULT_DROPOFF_RADIUS;
 
         // AI State
         this.state = "idle"; // idle, seeking, moving_to_resource, harvesting, returning, waiting_for_refinery, queued_for_dock, unloading
@@ -198,6 +199,7 @@ export class HarvesterComponent extends Component {
         this.lastSearchTime = -this.searchCooldown; // ready to search immediately
 
         // Movement & dock queue state
+        this.driveOrder = null; // where it was last sent, so it asks for a route only once
         this.moveToResourceTime = 0;
         this.isAtResource = false;
         this.unloadStartTime = 0;
@@ -205,6 +207,11 @@ export class HarvesterComponent extends Component {
         this.unloadProgress = 0;
         this.unloadPhase = null;
         this.dockQueueSlot = -1;
+    }
+
+    /** The map grew: the last drive order points at the same ground. */
+    shiftPosition(shift) {
+        this.driveOrder = shift.point(this.driveOrder);
     }
 
     /** True iff this harvester is allowed to gather `resourceType`. */

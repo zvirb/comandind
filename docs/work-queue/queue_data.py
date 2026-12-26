@@ -1452,6 +1452,42 @@ RUN_CHOICES = [
         "why": "Units drive faster on roads, so a player has to see them. The approved art only blends road with earth.",
     },
     {
+        "date": "2026-12-26", "job": "EC18", "question": "Where does cargo go before a refinery stands?",
+        "chose": "To the headquarters, and to the refinery as soon as there is one",
+        "instead_of": ["Nowhere until a refinery stands"],
+        "why": "Matches can't build a refinery yet, and a first load should always count for something.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC18", "question": "How does the player tell a vehicle to unpack?",
+        "chose": "Key U, or the Unpack button in the resource bar",
+        "instead_of": ["A double click on the vehicle"],
+        "why": "One order for the builder, the headquarters and the mobile mine, and U clashes with no other key.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC18", "question": "What if a mine isn't exactly on a seam tile?",
+        "chose": "It unpacks on the nearest free seam tile within one tile of its middle",
+        "instead_of": ["Refuse the order"],
+        "why": "The mine is 2.7 x 1.7 tiles and a seam tile is 1, so a player can't be expected to aim that well.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC18", "question": "What does a truck or harvester do when the player sends it somewhere?",
+        "chose": "It drives there first, then goes back to work",
+        "instead_of": ["It stays there until told to work again", "It ignores the player"],
+        "why": "The player's order always counts, and no vehicle is left idle by mistake.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC18", "question": "Do unarmed units guard the place where they were made?",
+        "chose": "No, only units with a weapon do",
+        "instead_of": ["All units, as before"],
+        "why": "Guarding pulls a unit back when it goes too far, so trucks and harvesters never reached their work.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC20", "question": "What happens to what a spent mine still has in its store?",
+        "chose": "Trucks fetch it, then look for another mine",
+        "instead_of": ["It is lost"],
+        "why": "The seam was dug and paid for with a mine.",
+    },
+    {
         "date": "2026-12-26", "job": "U06", "question": "What happens when a unit's way is blocked by another unit?",
         "chose": "It slides past, keeping right. A standing friend steps aside, an enemy or an unpacked mine does not. If that fails it waits and after a moment looks for a way round. When two friends meet where neither can pass, the one with the later order backs off",
         "instead_of": ["Units drive through each other when stuck", "Units push enemies away too"],
@@ -1509,5 +1545,8 @@ CLOSED = {
     "F14": "PR \"F14, F15: Vite 8, coverage off by default, unused packages out\"",
     "F15": "PR \"F14, F15: Vite 8, coverage off by default, unused packages out\"",
     "C05": "Area damage and friendly fire, built on a project thread's claude/ branch",
+    "EC18": "PR \"EC18, EC20, EC19: Mining, hauling and harvesting run in a match\"",
+    "EC20": "PR \"EC18, EC20, EC19: Mining, hauling and harvesting run in a match\"",
+    "EC19": "PR \"EC18, EC20, EC19: Mining, hauling and harvesting run in a match\"",
     "U06": "Built in the project thread \"Stop units overlapping\", from a claude/ branch",
 }
