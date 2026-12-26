@@ -12,11 +12,11 @@ import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { CommandSystem } from "../core/CommandSystem.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
-import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
+import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
 import { SCENES } from "../core/SceneManager.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { keyScroll, edgeScrollVelocity, END_MATCH_KEY } from "./gameInput.js";
-import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS } from "../data/gameData.js";
+import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf } from "../data/gameData.js";
 import {
     createMatchState,
     getFactionResources,
@@ -54,6 +54,7 @@ export class GameScene {
         this.mapData = null;
         this.mapSeed = null;
         this.mapBiome = "temperate";
+        this.tileMap = null; // the ground units drive on
         this.terrainRenderer = null;
         this.christmas = null; // only while params.christmas is set
         this.playerFaction = FACTION_IDS[0];
@@ -89,6 +90,7 @@ export class GameScene {
         if (this.mapData && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
             const renderTileSize = Math.max(gameData.getTileSize(), DEFAULT_TILE_SIZE);
             const tileGrid = mapDataToTileGrid(this.mapData, renderTileSize);
+            this.tileMap = TileMap.fromTileGrid(tileGrid);
             this.terrainRenderer = new ChunkedTerrainRenderer(application.renderer, tileGrid, {
                 biome: this.mapBiome
             });
@@ -113,7 +115,11 @@ export class GameScene {
 
         // Systems in priority order
         this.world.addSystem(new MovementSystem(this.world));
-        this.pathfindingSystem = new PathfindingSystem(this.world, 2000, 2000);
+        this.pathfindingSystem = new PathfindingSystem(this.world, this.tileMap);
+        this.pathfindingSystem.prepare(gameData.getAvailableUnits().map((unit) => ({
+            movementClass: movementClassOf(unit),
+            navWidth: unit.navWidth || 1
+        })));
         this.world.addSystem(this.pathfindingSystem);
         this.world.addSystem(new UnitMovementSystem(this.world));
         this.selectionSystem = new SelectionSystem(
@@ -501,6 +507,7 @@ export class GameScene {
         if (this.commandSystem) this.commandSystem.clear();
         this.commandSystem = null;
         this.mapData = null;
+        this.tileMap = null;
         this.mapSeed = null;
         this.world = null;
         this.match = null;

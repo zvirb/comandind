@@ -488,6 +488,18 @@ export class TileMap {
         return map;
     }
 
+    /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask }). */
+    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask }) {
+        const map = new TileMap({ width, height, tileSize, biome });
+        map.terrain.set(tiles);
+        if (richMask) {
+            for (let i = 0; i < richMask.length; i++) {
+                if (richMask[i]) map.flags[i] |= TILE_FLAGS.RESOURCE_RICH;
+            }
+        }
+        return map;
+    }
+
     hash() {
         let h = 0x811c9dc5;
         const mix = (n) => {

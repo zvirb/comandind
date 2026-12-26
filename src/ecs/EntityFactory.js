@@ -13,7 +13,7 @@ import {
     CommandComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { FACTION_IDS, RESOURCE_IDS, spriteIdFor } from "../data/gameData.js";
+import { FACTION_IDS, RESOURCE_IDS, movementClassOf, spriteIdFor } from "../data/gameData.js";
 import {
     ResourceNodeComponent,
     MineComponent,
@@ -74,7 +74,10 @@ export class EntityFactory {
         const unitComp = new UnitComponent(unitId, faction, unitInfo.cost || 0);
         if (unitInfo.costs) unitComp.costs = { ...unitInfo.costs };
         entity.addComponent(unitComp);
-        entity.addComponent(new MovementComponent());
+        const movement = new MovementComponent();
+        movement.movementClass = movementClassOf(unitInfo);
+        movement.navWidth = unitInfo.navWidth || 1;
+        entity.addComponent(movement);
         entity.addComponent(new SelectableComponent(10)); // Units have higher selection priority
         entity.addComponent(new CommandComponent());
 
@@ -114,6 +117,9 @@ export class EntityFactory {
         entity.addComponent(new HealthComponent(buildingInfo.health || 200, buildingInfo.armour));
         const buildingComp = new BuildingComponent(buildingId, faction, buildingInfo.cost || 0);
         if (buildingInfo.costs) buildingComp.costs = { ...buildingInfo.costs };
+        const tileSize = this.gameData.getTileSize ? this.gameData.getTileSize() : 24;
+        buildingComp.footprintWidth = (buildingInfo.width || 1) * tileSize;
+        buildingComp.footprintHeight = (buildingInfo.height || 1) * tileSize;
         entity.addComponent(buildingComp);
         entity.addComponent(new SelectableComponent(5)); // Buildings have lower selection priority
         entity.addComponent(new CommandComponent());

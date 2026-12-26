@@ -336,6 +336,8 @@ export class MovementComponent extends Component {
         this.speed = 50; // pixels per second
         this.turnRate = 180; // degrees per second
         this.arrivalDistance = 5; // pixels
+        this.movementClass = "tracked"; // infantry, wheeled, tracked, air or naval (TileMap)
+        this.navWidth = 1; // tiles of free ground the unit needs from side to side
     }
     
     /**

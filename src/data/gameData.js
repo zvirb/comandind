@@ -119,3 +119,9 @@ export function placeholderLayout({ width, height }, labelWidth, fontSize) {
 export function placeholderKey(kind, id, factionId) {
     return `placeholder:${kind}:${id}:${factionId || NEUTRAL_FACTION}`;
 }
+
+/** Movement class of a unit definition: its own `movementClass`, or the usual one for its class. */
+export function movementClassOf(unitInfo) {
+    if (unitInfo.movementClass) return unitInfo.movementClass;
+    return unitInfo.class === "infantry" || unitInfo.class === "air" ? unitInfo.class : "tracked";
+}
