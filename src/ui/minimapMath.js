@@ -163,8 +163,10 @@ export function rasterizeTerrainToRGBA(grid, outWidth, outHeight) {
     if (Array.isArray(grid.dieselSeeps)) {
         const dieselRgb = parseHexStringToRgb("#D97706");
         for (const seep of grid.dieselSeeps) {
-            const px = Math.min(w - 1, Math.max(0, Math.floor(((seep.x + 1) / mapW) * w)));
-            const py = Math.min(h - 1, Math.max(0, Math.floor(((seep.y + 1) / mapH) * h)));
+            const sx = seep.seepTile ? seep.seepTile.x : seep.x;
+            const sy = seep.seepTile ? seep.seepTile.y : seep.y;
+            const px = Math.min(w - 1, Math.max(0, Math.floor(((sx + 0.5) / mapW) * w)));
+            const py = Math.min(h - 1, Math.max(0, Math.floor(((sy + 0.5) / mapH) * h)));
             const o = (py * w + px) * 4;
             rgba[o] = dieselRgb[0];
             rgba[o + 1] = dieselRgb[1];
