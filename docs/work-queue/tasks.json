@@ -10063,8 +10063,145 @@
    ]
   },
   {
-   "id": "R01",
+   "id": "EX01",
    "order": 551,
+   "kind": "job",
+   "title": "2050 edition: era selector ('classic' vs '2050') and data schema",
+   "group": "2050 expansion",
+   "area": "public/assets/data, src/data, src/ui",
+   "size": "M",
+   "dependsOn": [
+    "Q13",
+    "F08",
+    "UI08"
+   ],
+   "prompt": "## EX01 | 2050 edition: era selector ('classic' vs '2050') and data schema\n\n**Goal:** Add an era ruleset selector ('classic' 1950s vs '2050' Reclamation War) to data schemas, loader and Skirmish Setup, mapping faction slots to GDI / NCZM (`factionA`), Brotherhood of Nod / ERF (`factionB`) and The Forgotten / GOS (`factionC`).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Add `era: 'classic' | '2050'` filtering in `src/data/gameData.js` and JSON schemas.\n2. Add 2050 faction display names, HUD skins and unit/building overrides in `public/assets/data/`.\n3. Expose era toggle in Skirmish Setup (`UI08`).\n\n**Gate:** Schema and loader tests pass for both eras; screenshot of Skirmish Setup era toggle.\n\n**Starts after:** F08, UI08",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "EX02",
+   "order": 552,
+   "kind": "job",
+   "title": "2050 edition: tiered Tiberium/Cherenkovite ecology, Ion Storms and 2050 Visceroids",
+   "group": "2050 expansion",
+   "area": "src/ecs, src/mapgen",
+   "size": "L",
+   "dependsOn": [
+    "U18",
+    "EC09",
+    "EX01"
+   ],
+   "prompt": "## EX02 | 2050 edition: tiered Tiberium/Cherenkovite ecology, Ion Storms and 2050 Visceroids\n\n**Goal:** Implement 2050 Yellow/Amber/Red tiered crystal biomes, razor-vein thickets, seismic spore-vents, piezoelectric Ion Storms (grounding aircraft, boosting GOS power), and wild/tamed 2050 Visceroids.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Add contamination tier layer, creep tick and razor-vein/spore-vent hazards.\n2. Implement Ion Storm telegraph/active/dissipation cycle that forces VTOLs/Orcas to land and boosts GOS capacitor output.\n3. Wire wild Visceroid spawning/merging and Forgotten/GOS taming (`U26`).\n\n**Gate:** Deterministic sim tests for creep, vents, Ion Storms and Visceroid merging.\n\n**Starts after:** EX01, EC09, U18",
+   "decisions": []
+  },
+  {
+   "id": "EX03",
+   "order": 553,
+   "kind": "job",
+   "title": "2050 edition: amphibious hover and blue-water naval layer (incl. GDI Missile Gunboat)",
+   "group": "2050 expansion",
+   "area": "src/ecs, src/map",
+   "size": "L",
+   "dependsOn": [
+    "Q13",
+    "M01",
+    "U03",
+    "EX01"
+   ],
+   "prompt": "## EX03 | 2050 edition: amphibious hover and blue-water naval layer (incl. GDI Missile Gunboat)\n\n**Goal:** Add hover-amphibious and blue-water naval navigation layers, coastal Shipyard (`B15`) placement, and the 4 naval roles (`N01` GDI Missile Gunboat Mk.III, `N02` Landing Transport/Hover Ferry, `N03` Missile Corvette, `N04` Capital Cruiser).\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Extend passability and pathfinding for `hover` (land + surf + razor-veins) and `naval` (deep water).\n2. Validate half-shore/half-water Shipyard placement and beaching unload for `N02`.\n3. Wire `N01` GDI Missile Gunboat Mk.III as the direct 2050 evolution of Tiberian Dawn's classic GDI Gunboat.\n\n**Gate:** Pathfinding and Shipyard tests pass; coastal test map GIF.\n\n**Starts after:** EX01, M01, U03",
+   "decisions": [
+    "Q13"
+   ]
+  },
+  {
+   "id": "EX04",
+   "order": 554,
+   "kind": "job",
+   "title": "2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs",
+   "group": "2050 expansion",
+   "area": "src/ecs",
+   "size": "M",
+   "dependsOn": [
+    "C03",
+    "EX01"
+   ],
+   "prompt": "## EX04 | 2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs\n\n**Goal:** Implement 2050 tactical roles: autonomous `U18` Drone Carriers, polymorphic `U17` Reclamation Rigs (firebreak/soil reclaim/crystal overcharge), `U19` C-UAS Microwave EW umbrella, and `B16` Sonic Inhibitor / Reclamation Post.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Add autonomous drone swarm lifecycle and carrier rebuild cooldown.\n2. Add faction-polymorphic tile actions for `U17` and storm-relay/microwave aura for `U19`.\n3. Add creep pushback / storm-harvest aura for `B16`.\n\n**Gate:** Unit tests cover drone rebuild, EW counter aura and reclamation tile transitions.\n\n**Starts after:** EX01, C03",
+   "decisions": []
+  },
+  {
+   "id": "EX05",
+   "order": 555,
+   "kind": "job",
+   "title": "2050 edition graphics & stats: GDI Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)",
+   "group": "2050 expansion",
+   "area": "scripts/art/hd, art/2050/a, public/assets/data",
+   "size": "L",
+   "dependsOn": [
+    "Q12",
+    "F09",
+    "U13",
+    "DS-OK",
+    "EX01"
+   ],
+   "prompt": "## EX05 | 2050 edition graphics & stats: GDI Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)\n\n**Goal:** Flagship 2050 air wing requested by Markus: Three.js WebGL HD PBR 3D models, animations, cameos and 2050 stats for the iconic **GDI ORCA Mk.IV Assault VTOL** (`U14`), **ORCA Strike Bomber** (`U16`), **ORCA Carryall / Chinook Heavy VTOL Transport** (`U24`), and **2050 Orca VTOL Pad** (`B13`).\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Model `a-2050-orca`, `a-2050-orca-bomber`, `a-2050-orca-carryall` and `a-2050-orca-pad` in `scripts/art/hd/` with tilting twin/quad ducted turbofans, glowing blue-gold exhaust rings, shark-nose canopy, chin 30mm chain gun and ventral Hellfire-2050 missile pods.\n2. Include idle hover, bank/fly, fire, flare-dodge and Ion Storm emergency landing animations plus DS10 cameos.\n3. Add 2050 `units.json`/`buildings.json` stats inside the `docs/expansion-2050/units-buildings-and-naval-2050.md` envelopes.\n\n**Gate:** `?debug=roster` shows all 3 Orca airframes and the pad at every facing, 0 clipped cells; live hover/re-arm/storm-landing test and screenshots in PR.\n\n**Starts after:** EX01, U13, DS-OK, F09",
+   "decisions": [
+    "Q12"
+   ]
+  },
+  {
+   "id": "EX06",
+   "order": 556,
+   "kind": "job",
+   "title": "2050 edition graphics & stats: GDI (NCZM) evolved C&C land & naval roster",
+   "group": "2050 expansion",
+   "area": "scripts/art/hd, art/2050/a, public/assets/data",
+   "size": "L",
+   "dependsOn": [
+    "EX03",
+    "EX05"
+   ],
+   "prompt": "## EX06 | 2050 edition graphics & stats: GDI (NCZM) evolved C&C land & naval roster\n\n**Goal:** 2050 HD PBR models, cameos and stats for GDI (`NCZM` / `factionA`) evolved classic C&C units and buildings: MCV, Harvester, Exo-Minigunner, Smart-Rocket Trooper, Engineer, Sonic/EMP Grenadier, Ghost Commando, Hum-vee Mk.IV, Amphibious APC, Light Tank, Medium Tank (X-66 Predator), **Mammoth Tank Mk.IV (X-666)**, MLRS, Juggernaut Rail Tank, Mobile Rig, A-10II Strike Jet, **GDI Missile Gunboat Mk.III** fleet, Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink, Shipyard and Vulcan-Rail Bastion.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Gate:** `?debug=roster` shows the full 2050 GDI roster at every facing; schema valid; PR screenshots.\n\n**Starts after:** EX03, EX05",
+   "decisions": []
+  },
+  {
+   "id": "EX07",
+   "order": 557,
+   "kind": "job",
+   "title": "2050 edition graphics & stats: Brotherhood of Nod (ERF) evolved C&C land, air & naval roster",
+   "group": "2050 expansion",
+   "area": "scripts/art/hd, art/2050/b, public/assets/data",
+   "size": "L",
+   "dependsOn": [
+    "EX03",
+    "EX04"
+   ],
+   "prompt": "## EX07 | 2050 edition graphics & stats: Brotherhood of Nod (ERF) evolved C&C land, air & naval roster\n\n**Goal:** 2050 HD PBR models, cameos and stats for Brotherhood of Nod (`ERF` / `factionB`) evolved classic C&C units and buildings: MCV, Harvester, Militia Rifleman, Rocket Raider, Engineer, Black Hand Flamethrower & Chem-Warrior, Cyborg/Black Hand Commando, Raider Buggy, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Flame Tank (Devil's Tongue)**, Mobile Artillery, **SSM Launcher Mk.II**, **Apache / Venom Stealth VTOL**, Banshee Bomber, Chinook, C-17 Drop-Jet, Hydrofoil naval fleet, Hand of Nod, Airstrip, SAM Site, Silo, **Obelisk of Light Mk.III**, **Temple of Nod** and Shipyard.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Gate:** `?debug=roster` shows the full 2050 Nod roster at every facing; schema valid; PR screenshots.\n\n**Starts after:** EX03, EX04",
+   "decisions": []
+  },
+  {
+   "id": "EX08",
+   "order": 558,
+   "kind": "job",
+   "title": "2050 edition graphics & stats: Forgotten (GOS) 2050 tracked crystal-tech, air & naval roster",
+   "group": "2050 expansion",
+   "area": "scripts/art/hd, art/2050/c, public/assets/data",
+   "size": "L",
+   "dependsOn": [
+    "Q54",
+    "NW01",
+    "EX03",
+    "EX04"
+   ],
+   "prompt": "## EX08 | 2050 edition graphics & stats: Forgotten (GOS) 2050 tracked crystal-tech, air & naval roster\n\n**Goal:** 2050 HD PBR models, cameos and stats for The Forgotten / GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Salvage Crawler, Siphon Harvester, Scavenger, Arc-Lance, Salvager, Shard Thrower, Hijacker, Umagon Sniper, **Tamed Apex Visceroid**, Tracked LIDAR Skiff, Battle Bus, Patchwork/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Bloom Spire / Orbital Lance and Shipyard.\n\n**Decisions this job follows:** Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Gate:** `?debug=roster` shows the full 2050 Forgotten/GOS roster with zero walker legs; schema valid; PR screenshots.\n\n**Starts after:** EX03, EX04, NW01",
+   "decisions": [
+    "Q54"
+   ]
+  },
+  {
+   "id": "R01",
+   "order": 559,
    "kind": "job",
    "title": "Production build and hosting",
    "group": "Release",
@@ -10081,7 +10218,7 @@
   },
   {
    "id": "QA05",
-   "order": 552,
+   "order": 560,
    "kind": "job",
    "title": "Playtest round",
    "group": "Quality",
@@ -10095,7 +10232,7 @@
   },
   {
    "id": "R02",
-   "order": 553,
+   "order": 561,
    "kind": "job",
    "title": "Versioning and changelog",
    "group": "Release",
@@ -10109,7 +10246,7 @@
   },
   {
    "id": "R03",
-   "order": 554,
+   "order": 562,
    "kind": "job",
    "title": "Licence and attribution",
    "group": "Release",
@@ -10126,7 +10263,7 @@
   },
   {
    "id": "R04",
-   "order": 555,
+   "order": 563,
    "kind": "job",
    "title": "Landing page",
    "group": "Release",
@@ -10141,7 +10278,7 @@
   },
   {
    "id": "R05",
-   "order": 556,
+   "order": 564,
    "kind": "job",
    "title": "Crash and error reporting (opt-in)",
    "group": "Release",
