@@ -12,7 +12,7 @@
 flowchart LR
     A1["Act I (1947–1949)<br/>The Subtropical Fall<br/>Cyrenaica, Levant & S. Asia"]
     A2["Act II (1950–1952)<br/>Cordon & Ambush<br/>Walls vs. Camouflaged Raiders vs. Oscillating Tanks"]
-    A3["Act III (1953–1955)<br/>The Energetics Addiction<br/>Blueglass Arms Race & Spires"]
+    A3["Act III (1953–1955)<br/>The Energetics Addiction<br/>Blueglass Arms Race & Catalytic Towers"]
     A4["Act IV (1956)<br/>Alpine Resonance Catastrophe<br/>Jet-Stream Spore Release"]
 
     A1 -->|"Quarantine rejected;<br/>charter granted"| A2
@@ -23,7 +23,7 @@ flowchart LR
 ### Key recurring locations
 - **Cyrenaica Basin (North Africa):** First surveyed 1947 bolide crater; site of the initial UNCC quarantine wall and NALF counter-raids.
 - **Suez–Levant Corridor:** Contested refinery and shipping chokepoint linking Mediterranean impact fields to South Asian bolide zones.
-- **Geneva–Valais Alpine Ring:** Hydroelectric valley and Basel chemical-energetics corridor converted by GEC into a continental Cherenkovite synthesis and resonance-spire complex.
+- **Geneva–Valais Alpine Ring:** Hydroelectric valley and Basel chemical-energetics corridor converted by GEC into a continental Cherenkovite synthesis and catalytic-resonance tower complex.
 
 ---
 
@@ -124,23 +124,23 @@ flowchart LR
 - **VO / Dialogue:**
   > **FIELD GEOLOGIST (voice recorder):** *"The concrete didn't break from shelling. It's growing back inside the old footings — shallower than the crater cores, faster every rain season. If it adapts to windborne dispersal, walls stop being walls."*
 
-### Panel 3.3 — *The Alpine Spire Network*
+### Panel 3.3 — *The Alpine Catalytic Tower Network*
 - **Date & Location:** 14 November 1954 — Valais Pass, Swiss Alps
 - **Framing Type:** Engineering Cutaway / Construction Montage
-- **Visual Composition & Lighting:** High aerial oblique shot across snow-dusted granite peaks lit by sodium floodlights. A chain of soaring tapered GEC Resonance Storm Spires wrapped in graduated copper torus rings rises above concrete dam vaults, linked by thick porcelain-insulated busbars leading down toward the hazy Mediterranean horizon. On the access road below, the first Coil Tanks out of the laboratories stand guard: precision-tank hulls with ivory domes and bare copper coils where the guns used to be.
-- **Audio / SFX:** Deep generator drone harmonising with steel-cable winches; crackling corona hiss rising in pitch; faint echoing avalanche rumble.
+- **Visual Composition & Lighting:** High aerial oblique shot across snow-dusted granite peaks lit by sodium floodlights. A chain of soaring tapered steel-and-concrete GEC Catalytic Resonance Towers rises above pressurized reagent vaults and stainless Hortonspheres, linked by insulated high-pressure chemical pipelines and heavy steel busbars leading down toward the hazy Mediterranean horizon. On the access road below, the first Coil Tanks out of the laboratories stand guard: precision-tank hulls with ivory domes and bare copper coils where the guns used to be.
+- **Audio / SFX:** Deep compressor drone harmonising with steel-cable winches; pressurised valve hiss rising in pitch; faint echoing avalanche rumble.
 - **VO / Dialogue:**
-  > **GEC DIRECTOR (council address):** *"Our competitors see a weapon. We see a tuning fork. One harmonic phase-inversion across the Alpine–Mediterranean link will collapse every active lattice node into inert silicate. All we need is uninterrupted power for ninety seconds."*
+  > **GEC DIRECTOR (council address):** *"Our competitors see a weapon. We see a catalyst. One synchronised reagent-pressure pulse across the Alpine–Mediterranean link will collapse every active lattice node into inert silicate. All we need is uninterrupted pressure and thermal control for ninety seconds."*
 
 ### Panel 3.4 — *Ultimatum Across Three Channels*
 - **Date & Location:** 06 May 1956 — Triple Split Command Desks
 - **Framing Type:** Three-Way Command Desk
-- **Visual Composition & Lighting:** Triptych panel showing three commanders watching synchronized wall clocks tick toward `04:00`. Left: riveted steel UNCC bunker with glowing amber launch-readiness bulbs for its stratospheric railway siege guns. Centre: dim canvas-and-chrome NALF mobile command trailer plotting coastal saboteur routes onto the Valais power grid. Right: bright ivory GEC control gallery bathed in rising ozone-blue light from a massive vault core behind thick borosilicate glass.
-- **Audio / SFX:** Three different clock ticks slightly out of sync, snapping into tension beneath a rising brass/tube oscillator chord.
+- **Visual Composition & Lighting:** Triptych panel showing three commanders watching synchronized wall clocks tick toward `04:00`. Left: riveted steel UNCC bunker with glowing amber launch-readiness bulbs for its stratospheric railway siege guns. Centre: dim canvas-and-chrome NALF mobile command trailer plotting coastal saboteur routes onto the Valais pressure-manifold network. Right: bright slate-ivory GEC control gallery bathed in rising cyan-white indicator light from a colossal pressurized catalytic synthesis core behind thick armoured borosilicate glass.
+- **Audio / SFX:** Three different clock ticks slightly out of sync, snapping into tension beneath a rising brass/turbine alarm tone.
 - **VO / Dialogue:**
-  > **UNCC HIGH COMMAND:** *"Geneva is charging a continental weapon. Fire the stratospheric cluster on my mark."*
-  > **NALF OPERATIONS:** *"If that spire locks the grid, they own every watt on Earth. Cut the feeder stations now."*
-  > **GEC DIRECTOR:** *"Lock busbars. Begin harmonic inversion. Ignore the radar — we are thirty seconds from saving the world."*
+  > **UNCC HIGH COMMAND:** *"Geneva is priming a continental weapon. Fire the stratospheric salvo on my mark."*
+  > **NALF OPERATIONS:** *"If that tower locks the basins, they own every harvest and watt on Earth. Blow the relief manifolds now."*
+  > **GEC DIRECTOR:** *"Lock the transfer valves. Begin catalytic inversion. Ignore the radar — we are thirty seconds from neutralising the belt."*
 
 ---
 
@@ -148,19 +148,19 @@ flowchart LR
 
 *Focus: Three rational choices collide into a single irreversible planetary failure.*
 
-### Panel 4.1 — *Phase Inversion*
-- **Date & Location:** 07 May 1956, 04:00:12 UTC — Valais Primary Spire Array
+### Panel 4.1 — *Catalytic Inversion*
+- **Date & Location:** 07 May 1956, 04:00:12 UTC — Valais Primary Catalytic Tower Array
 - **Framing Type:** Battlefield Cutaway (Wide Establishing)
-- **Visual Composition & Lighting:** Deep night above snowfields. Every Resonance Storm Spire ignites in sequence from alpine peak to distant coast, linking in blinding ozone-blue plasma filaments that bend downward toward the Mediterranean basin. Snow flashes to steam around porcelain pylons; camera vibrates subtly from magnetic interference.
-- **Audio / SFX:** Massive deafening bass thrum climbing into a crystalline harmonic ring; glass cracking across distant instrument rooms.
+- **Visual Composition & Lighting:** Deep night above snowfields. Every Catalytic Resonance Tower vents luminous cyan-white vapour plumes as high-pressure manifolds lock in sequence from alpine peak to distant coast, driving cascading exothermic shockwaves toward the Mediterranean basin. Snow flashes to steam around steel relief stacks; camera vibrates subtly from ground shock.
+- **Audio / SFX:** Massive deafening compressor roar climbing into a crystalline pressure shriek; gauge glass cracking across distant instrument rooms.
 - **VO / Dialogue:**
-  > **GEC CONTROL OPERATOR (distorted intercom):** *"Grid resonance achieved — field coherence at one-hundred-twelve percent! Wait — telemetry is feeding back from the Mediterranean crater! It isn't collapsing, it's amplifying!"*
+  > **GEC CONTROL OPERATOR (distorted intercom):** *"Catalytic phase lock achieved — chamber pressure at one-hundred-twelve percent! Wait — exothermic feedback is racing back from the Mediterranean crater! It isn't quenching, it's run-away!"*
 
 ### Panel 4.2 — *Three Strikes at Zero Hour*
-- **Date & Location:** 07 May 1956, 04:01:05 UTC — Valais Substation & Primary Core
+- **Date & Location:** 07 May 1956, 04:01:05 UTC — Valais Relief Manifold & Primary Core
 - **Framing Type:** Battlefield Cutaway (Action Climax)
-- **Visual Composition & Lighting:** Rapid cross-cut keyframe. Left: NALF saboteur charges detonate at the base of two outer copper relay pylons, throwing wild violet-white arcs skyward. Right: heavy streaks of descending UNCC stratospheric railway-gun shells tear through the charged clouds, slamming dead-centre into the over-pressurised glass containment dome of the Mediterranean primary core.
-- **Audio / SFX:** Whistling supersonic artillery dive; sharp double detonation; catastrophic shattering glass roar amplified through stone valleys.
+- **Visual Composition & Lighting:** Rapid cross-cut keyframe. Left: NALF saboteur charges detonate at the base of two outer pressure-relief manifolds, hurling plumes of flaming hypergolic vapour skyward. Right: heavy streaks of descending UNCC stratospheric railway-gun shells tear through the charged clouds, slamming dead-centre into the over-pressurised borosilicate containment dome of the Mediterranean primary core.
+- **Audio / SFX:** Whistling supersonic artillery dive; sharp double chemical detonation; catastrophic shattering glass roar amplified through stone valleys.
 - **VO / Dialogue:**
   > **UNCC SPOTTER (static-shredded radio):** *"Impact confirmed on primary bore! My God — the ground isn't burning, it's ringing! All instruments dead — compasses spinning — pull back!"*
 
