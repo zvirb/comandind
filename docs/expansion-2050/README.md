@@ -12,7 +12,7 @@ This directory defines the lore timeline, narrative storyboards, 2050 faction ev
 
 | Document | Scope |
 |---|---|
-| [storyboard-1950-first-war.md](storyboard-1950-first-war.md) | **Storyboard I (1947–1956):** 4-act, 16-panel war chronicle of the First Cherenkovite War (`UNCC`, `NALF`, `GEC`) culminating in the Alpine Resonance Catastrophe. |
+| [storyboard-1950-first-war.md](storyboard-1950-first-war.md) | **Storyboard I (1947–1956):** 4-act, 17-panel war chronicle of the First Cherenkovite War (`UNCC`, `NALF`, `GEC`) culminating in the Alpine Resonance Catastrophe. |
 | [storyboard-2050-reclamation-war.md](storyboard-2050-reclamation-war.md) | **Storyboard II (2050):** 4-act, 16-panel war chronicle of the Reclamation War (`NCZM`, `ERF`, `GOS`), from the Dead-Lattice breakthrough to the Primary Crater convergence. |
 | [factions-and-xeno-ecology-2050.md](factions-and-xeno-ecology-2050.md) | **2050 Faction Identity Sheets & Hostile Xeno-Ecosystem:** `DS02`-grade silhouette, material, HUD, and superweapon specs for `NCZM`, `ERF`, and `GOS`, plus Tier 1–3 crystal zones, razor-veins, spore-vents, vitrified fauna, and piezoelectric Ion Storms. |
 | [units-buildings-and-naval-2050.md](units-buildings-and-naval-2050.md) | **2050 Unit, Naval & Building Roster (`DS20` extension):** Armour/weapon matrix, **30 unit roles** (`U01`–`U26` + `N01`–`N04`) carrying forward **every original C&C Tiberian Dawn unit** — headlined by the **2050 NCZM Orca Air Wing** (`Orca Mk.IV Assault VTOL`, `Orca Strike Bomber`, `Orca Carryall`) and **NCZM Missile Gunboat Mk.III** — plus **18 building envelopes** (`B01`–`B18`), per-faction asymmetry breakdown, autonomy/veterancy notes, and counter chart. |
@@ -40,7 +40,7 @@ flowchart TD
 | Period | Milestone | Strategic consequence |
 |---|---|---|
 | **1947** | Cyrenaica, Levant & South Asian meteor shower | Cherenkovite discovered; ozone-blue luminescence named in Geneva; atomic R&D budgets diverted into crystal energetics. |
-| **1948–1949** | Quarantine Charter & Three-Way Split | UN Security Council forms **UN Containment Command (`UNCC`)**. Impact-belt nations form the **Non-Aligned Liberation Front (`NALF`)**. Alpine physics consortium wins treaty autonomy as the **Geneva Energetics Commission (`GEC`)**. |
+| **1948–1949** | Quarantine Charter & Three-Way Split | UN Security Council forms **UN Containment Command (`UNCC`)**. Impact-belt nations form the **Non-Aligned Liberation Front (`NALF`)**. Alpine physics consortium wins treaty autonomy as the **Geneva Energetics Commission (`GEC`)**. Without coal or oil, Geneva heats its cities with crystal; when the UN cuts it off in the winter of 1949, it goes to war for its supply. |
 | **1950–1952** | Cordon & Ambush | Concrete quarantine walls meet glare-slat/oil-smoke ambush cars and Swiss/French oscillating-turret precision tanks. |
 | **1953–1955** | The Energetics Addiction | All three blocs quietly burn raw Blueglass to sustain Tier 3–4 war economies; shallow blooms begin outpacing containment aprons. |
 | **1956** | Alpine Resonance Catastrophe | Simultaneous catalytic phase-inversion, sabotage, and stratospheric railway-gun fire shatter deep meteor cores into stratospheric vapour plumes. |
@@ -90,7 +90,7 @@ These phases are **proposed future epics**, not active queue rows. No code or `q
 | **Phase 3** | Amphibious/Hover & Blue-Water Naval Layer | Separate navigation layers (`ground`, `hover-amphib`, `naval`, `air`), coastal `B15 shipyard` placement validator, shore-to-sea unloading for `N02 amphibious-transport`, and shallow-water crossing transitions. | `src/pathfinding/NavMap.js`, `src/ecs/PathfindingSystem.js`. |
 | **Phase 4** | Drone Swarms, Reclamation Rigs & EW Systems | Sub-entity/loitering munition lifecycle for `U18 drone-carrier`, faction-polymorphic terrain actions for `U17 reclamation-rig` (clear/burn/overcharge), C-UAS microwave/jamming aura for `U19 ew-rig`, and `B16` reclamation/coastal structure. | `src/ecs`, `src/ai` autonomy & Q-learning hooks. |
 | **Phase 5** | 2050 Pre-Rendered Low-Poly Sprite Pipeline | Dedicated 2050 low-poly 3D model set, 16-facing renders (`Q52`), team-colour masks, cameos, and `audio-language` expansion bank (composite/VTOL/drone/sonar SFX + TTS voice packs). | `scripts/atlas`, `docs/design-system/unit-art-spec.md`, `Q10`. |
-| **Phase 6** | Briefing Codex & Optional Mission Gate | In-game illustrated briefing viewer for both 16-panel storyboards; optional scripted skirmish-mission mode **only if** Markus approves amending `VISION.md`. | `src/ui`, explicit Markus approval. |
+| **Phase 6** | Briefing Codex & Optional Mission Gate | In-game illustrated briefing viewer for both storyboards; optional scripted skirmish-mission mode **only if** Markus approves amending `VISION.md`. | `src/ui`, explicit Markus approval. |
 
 ---
 
