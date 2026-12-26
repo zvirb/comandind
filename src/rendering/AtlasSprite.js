@@ -22,6 +22,12 @@ export class AtlasSprite extends PIXI.AnimatedSprite {
         this.teamLayer = null;
         this.onFrameChange = () => this.updateTeamLayer();
         this.anchor.set(sprite.anchor[0], sprite.anchor[1]);
+        this.displayScale = typeof sprite.displayScale === "number" && sprite.displayScale > 0
+            ? sprite.displayScale
+            : 1;
+        if (this.displayScale !== 1) {
+            this.scale.set(this.displayScale);
+        }
         if (sprite.animations[name].team) {
             this.allowChildren = true;
             this.teamLayer = this.addChild(new PIXI.Sprite({ roundPixels: true }));

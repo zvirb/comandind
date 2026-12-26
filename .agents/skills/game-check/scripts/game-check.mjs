@@ -27,6 +27,7 @@ Options:
   --name <file>         PNG name without .png, once per page in order (default: from the page)
   --cheat <command>     run in the game page only, repeatable: "spawn <unit> <count> <a|b|c>"
                         (a wrong unit name fails and lists the right ones)
+  --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
   --seed <number>       map seed for setup and game, so pictures can be compared (default 1)
   --wait-text <text>    also wait for this text in the page's HTML (not text drawn in the canvas)
   --allow-error <text>  ignore errors containing this text, repeatable (favicon 404 always ignored)
@@ -57,7 +58,7 @@ function options() {
     let parsed;
     try {
         parsed = parseArgs({ allowPositionals: true, options: {
-            out: text, overwrite: flag, name: many, cheat: many, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
+            out: text, overwrite: flag, name: many, cheat: many, look: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
             build: flag, "allow-stale": flag, browser: text, root: text, help: flag
         } });
@@ -76,6 +77,8 @@ function options() {
         if (page === "game" && o.cheat.length) params.set("debug", "1");
         return { page, raw, query: params.toString() };
     });
+    if (o.look !== undefined && !/^\d{1,4},\d{1,4}$/.test(o.look)) throw new CannotRun(`--look must be a tile like 128,90, got "${o.look}"`);
+    if (o.look && !pages.some((p) => p.page === "game")) throw new CannotRun("--look needs the game page");
     if (o.cheat.length && !pages.some((p) => p.page === "game")) throw new CannotRun("--cheat needs the game page");
     if (o.name.length && !o.out) throw new CannotRun("--name needs --out");
     if (o.name.length > pages.length) throw new CannotRun("More --name values than pages");
@@ -183,6 +186,17 @@ async function runCheats(page, commands) {
     }
 }
 
+/** Move the match's camera at once to the middle of a tile. */
+async function lookAt(page, tile) {
+    await page.evaluate(([x, y]) => {
+        const scene = window.game.sceneManager.current;
+        const { camera } = scene.services;
+        const size = scene.tileMap.tileSize;
+        camera.centerOn((x + 0.5) * size, (y + 0.5) * size);
+        camera.setPosition(camera.targetX, camera.targetY);
+    }, tile.split(",").map(Number));
+}
+
 async function openPage(page, target, o) {
     if (target.page === "ui") {
         await page.waitForFunction(() => document.documentElement.dataset.galleryReady === "true", null, { timeout: o.ms })
@@ -201,6 +215,7 @@ async function openPage(page, target, o) {
         if (target.page === "game") {
             await clickButton(page, "Start match");
             await waitForScene(page, "game", o.ms);
+            if (o.look) await lookAt(page, o.look);
             await runCheats(page, o.cheat);
         }
     }

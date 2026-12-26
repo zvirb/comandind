@@ -150,6 +150,65 @@ export function enforceAdjacentOrder(cornerGrid, width, height) {
 }
 
 /**
+ * Keep roads whole. The art only blends neighbouring materials, so without this the
+ * order pass wears a road down to earth, or to grass where it crosses a beach. Every
+ * corner of a road tile becomes road, and the ground beside it steps up to meet it.
+ * Corners that touch water stay as they are: water is never painted as land.
+ */
+export function raiseRoadShoulders(cornerGrid, materialGrid, width, height) {
+    const cw = width + 1;
+    const ch = height + 1;
+
+    let edge = [];
+    for (let ty = 0; ty < height; ty++) {
+        for (let tx = 0; tx < width; tx++) {
+            if (materialGrid[ty * width + tx] !== 4) continue;
+            for (const [cx, cy] of [[tx, ty], [tx + 1, ty], [tx + 1, ty + 1], [tx, ty + 1]]) {
+                if (cornerGrid[cy * cw + cx] === 0) continue;
+                cornerGrid[cy * cw + cx] = 4;
+                edge.push(cy * cw + cx);
+            }
+        }
+    }
+    for (let level = 3; level >= 2; level--) {
+        const next = [];
+        for (const i of edge) {
+            const cx = i % cw;
+            const cy = (i - cx) / cw;
+            for (let ny = Math.max(0, cy - 1); ny <= Math.min(ch - 1, cy + 1); ny++) {
+                for (let nx = Math.max(0, cx - 1); nx <= Math.min(cw - 1, cx + 1); nx++) {
+                    const n = ny * cw + nx;
+                    if (cornerGrid[n] >= level || cornerGrid[n] === 0) continue; // 0 touches water
+                    cornerGrid[n] = level;
+                    next.push(n);
+                }
+            }
+        }
+        edge = next;
+    }
+    return cornerGrid;
+}
+
+/** Rock with rock on all four sides is the top of a plateau: it shows ground, not another cliff face. */
+function isEnclosed(isSolidAt, x, y, width, height) {
+    return x > 0 && y > 0 && x < width - 1 && y < height - 1
+        && isSolidAt(x, y - 1) && isSolidAt(x, y + 1) && isSolidAt(x - 1, y) && isSolidAt(x + 1, y);
+}
+
+/** The finished corner grid of a whole map, for `resolveAutotileTileAt` (`grid.cornerGrid`). */
+export function buildCornerGrid({ tiles, width, height }) {
+    const materials = new Uint8Array(width * height);
+    for (let i = 0; i < materials.length; i++) materials[i] = tileToMaterialIndex(tiles[i]);
+    return cornerGridFromMaterials(materials, width, height);
+}
+
+function cornerGridFromMaterials(materials, width, height) {
+    const corners = deriveCornerGrid(materials, width, height);
+    raiseRoadShoulders(corners, materials, width, height);
+    return enforceAdjacentOrder(corners, width, height);
+}
+
+/**
  * Pick DS15 cliff/ramp frame index (`0..11`) from 4-connected neighbor queries.
  * Explicit `explicitDir` (for ramps) or `explicitVariant` (for cliff edges)
  * override neighbor inference when map metadata supplies them.
@@ -295,7 +354,7 @@ export function resolveAutotileGrid(input) {
     const { width, height, cliffs, ramps, plateaus, biome, biomeCornerGrid, rampDirections, cliffVariants } = g;
     const cornerGrid = g.cornerGrid
         ? enforceAdjacentOrder(new Uint8Array(g.cornerGrid), width, height)
-        : enforceAdjacentOrder(deriveCornerGrid(g.materials, width, height), width, height);
+        : cornerGridFromMaterials(g.materials, width, height);
 
     const cw = width + 1;
     const tiles = new Array(width * height);
@@ -350,7 +409,7 @@ export function resolveAutotileGrid(input) {
                 continue;
             }
 
-            if (cliffs[idx] === 1) {
+            if (cliffs[idx] === 1 && !isEnclosed(isSolidAt, x, y, width, height)) {
                 const frame = resolveCliffFrame(
                     isSolidAt, isRampAt, x, y, width, height,
                     cliffVariants ? cliffVariants.get(idx) : null, null
@@ -470,7 +529,7 @@ export function resolveAutotileTileAt(grid, x, y) {
         return { animation: 'cliff', frame, kind: 'ramp', mask: 0, lowMaterial: 'ground', highMaterial: 'ground', biome, biomeEdge };
     }
 
-    if (isCliffAt(x, y)) {
+    if (isCliffAt(x, y) && !isEnclosed(isSolidAt, x, y, width, height)) {
         const frame = resolveCliffFrame(
             isSolidAt, isRampAt, x, y, width, height,
             cliffVars ? cliffVars.get(idx) : null, null

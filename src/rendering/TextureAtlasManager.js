@@ -88,6 +88,12 @@ export class TextureAtlasManager {
         return this.sprites.has(id) ? this.manifest.sprites[id] : null;
     }
 
+    /** One picture of a loaded sprite, or null. */
+    getFrameTexture(id, animation, frame = 0) {
+        const index = this.getSpriteConfig(id)?.animations[animation]?.frames[0][frame];
+        return index === undefined ? null : this.sprites.get(id).get(index);
+    }
+
     /**
      * @param {string} id sprite id
      * @param {string} animation falls back to idle if the sprite lacks it

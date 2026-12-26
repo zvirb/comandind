@@ -140,3 +140,4 @@ export {
     RubbleComponent,
     BuildingDamageSystem
 } from "./combat/BuildingDamageSystem.js";
+export { splashShare, splashHits } from "./combat/splash.js";

@@ -172,8 +172,15 @@ export async function openRosterViewer() {
             ...FACTION_META.filter((f) => availablePrefixes.has(f.prefix)).map((f) => [f.id, f.label]),
             ...(availablePrefixes.size > 1 ? [["all", "All 3 Factions"]] : [])
         ];
+        const hasBuildings = Object.values(manifest.sprites).some((s) => s.group === "buildings");
+        const viewItems = [
+            ["overview", "Overview"],
+            ["facings", "16 Facings"],
+            ["silhouette", "Silhouette"],
+            ...(hasBuildings ? [["buildings", "Buildings"]] : [])
+        ];
         bar.appendChild(mkGroup("Faction", factionItems, state.faction, (k) => { state.faction = k; render(); }));
-        bar.appendChild(mkGroup("View", [["overview", "Overview"], ["facings", "16 Facings"], ["silhouette", "Silhouette"]], state.view, (k) => { state.view = k; render(); }));
+        bar.appendChild(mkGroup("View", viewItems, state.view, (k) => { state.view = k; render(); }));
         bar.appendChild(mkGroup("Anim", [["idle", "Idle"], ["move", "Move"], ["fire", "Fire"], ["death", "Death"]], state.anim, (k) => { state.anim = k; render(); }));
 
         const tg = document.createElement("div");
@@ -192,6 +199,79 @@ export async function openRosterViewer() {
         });
         bar.appendChild(tg);
         root.appendChild(bar);
+
+        if (state.view === "buildings") {
+            const bSprites = Object.entries(manifest.sprites)
+                .filter(([, s]) => s.group === "buildings")
+                .sort(([a], [b]) => a.localeCompare(b));
+            const list = document.createElement("div");
+            list.className = "rv-facings-grid";
+            const states = [
+                ["build", 0, "Build 0"],
+                ["build", 3, "Build 3"],
+                ["build", 7, "Build 7"],
+                ["idle", 0, "Idle"],
+                ["active", 2, "Active"],
+                ["unpowered", 0, "Unpowered"],
+                ["damaged", 0, "Damaged"],
+                ["critical", 0, "Critical"],
+                ["destroyed", 0, "Rubble"]
+            ];
+            for (const [id, sprite] of bSprites) {
+                const row = document.createElement("div");
+                row.className = "rv-facing-row";
+                const lbl = document.createElement("div");
+                lbl.className = "rv-facing-label";
+                lbl.textContent = `${id} (${sprite.size[0]}×${sprite.size[1]})`;
+                row.appendChild(lbl);
+                for (const [animName, fIdx, sLabel] of states) {
+                    if (!sprite.animations[animName]) continue;
+                    const wrap = document.createElement("div");
+                    wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:#b7b8aa;";
+                    const c = document.createElement("canvas");
+                    const scale = Math.min(1, 140 / Math.max(sprite.size[0], sprite.size[1]));
+                    c.width = Math.round(sprite.size[0] * scale);
+                    c.height = Math.round(sprite.size[1] * scale);
+                    const ctx = c.getContext("2d");
+                    drawCompositeFrame(ctx, manifest, pages, sprite, animName, 0, fIdx, tintHex, { scale });
+                    // 48 px tile footprint grid overlay
+                    ctx.strokeStyle = "rgba(121, 192, 255, 0.25)";
+                    ctx.lineWidth = 1;
+                    const step = 48 * scale;
+                    const m = 8 * scale;
+                    const ay = sprite.size[1] * scale - m;
+                    for (let gx = m; gx <= c.width - m + 1; gx += step) {
+                        ctx.beginPath();
+                        ctx.moveTo(gx, 0);
+                        ctx.lineTo(gx, ay);
+                        ctx.stroke();
+                    }
+                    for (let gy = ay; gy >= 0; gy -= step) {
+                        ctx.beginPath();
+                        ctx.moveTo(m, gy);
+                        ctx.lineTo(c.width - m, gy);
+                        ctx.stroke();
+                    }
+                    wrap.appendChild(c);
+                    const sl = document.createElement("span");
+                    sl.textContent = sLabel;
+                    wrap.appendChild(sl);
+                    row.appendChild(wrap);
+                }
+                const cameo = manifest.sprites[`cameo-${id}`];
+                if (cameo) {
+                    const cc = document.createElement("canvas");
+                    cc.width = 72;
+                    cc.height = 54;
+                    cc.className = "rv-cameo";
+                    drawCompositeFrame(cc.getContext("2d"), manifest, pages, cameo, "idle", 0, 0, tintHex, { scale: 0.5 });
+                    row.appendChild(cc);
+                }
+                list.appendChild(row);
+            }
+            root.appendChild(list);
+            return;
+        }
 
         if (state.faction === "all") {
             const grid = document.createElement("div");
@@ -213,10 +293,11 @@ export async function openRosterViewer() {
                     cell.className = "rv-compare-cell";
                     const sprite = manifest.sprites[`${f.prefix}-${role}`];
                     if (sprite) {
+                        const ds = sprite.displayScale || 1;
                         const c = document.createElement("canvas");
-                        c.width = sprite.size[0];
-                        c.height = sprite.size[1];
-                        drawCompositeFrame(c.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: state.view === "silhouette" });
+                        c.width = Math.round(sprite.size[0] * ds);
+                        c.height = Math.round(sprite.size[1] * ds);
+                        drawCompositeFrame(c.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: state.view === "silhouette", scale: ds });
                         cell.appendChild(c);
                         const cameo = manifest.sprites[`cameo-${f.prefix}-${role}`];
                         if (cameo && state.view !== "silhouette") {
@@ -281,18 +362,22 @@ export async function openRosterViewer() {
             const box = document.createElement("div");
             box.className = "rv-sprite-box";
 
-            // 100% scale (facing 2 = front-right 3/4 view for strongest silhouette read)
+            const ds = sprite.displayScale || 1;
+            const gw = Math.round(sprite.size[0] * ds);
+            const gh = Math.round(sprite.size[1] * ds);
+
+            // 100% game scale (facing 3 = front-right 3/4 view for strongest silhouette read)
             const c100 = document.createElement("canvas");
-            c100.width = sprite.size[0];
-            c100.height = sprite.size[1];
-            drawCompositeFrame(c100.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil });
+            c100.width = gw;
+            c100.height = gh;
+            drawCompositeFrame(c100.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil, scale: ds });
             box.appendChild(c100);
 
-            // 50% scale
+            // 50% game scale
             const c50 = document.createElement("canvas");
-            c50.width = Math.round(sprite.size[0] * 0.5);
-            c50.height = Math.round(sprite.size[1] * 0.5);
-            drawCompositeFrame(c50.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil, scale: 0.5 });
+            c50.width = Math.round(gw * 0.5);
+            c50.height = Math.round(gh * 0.5);
+            drawCompositeFrame(c50.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil, scale: ds * 0.5 });
             box.appendChild(c50);
 
             row.appendChild(box);

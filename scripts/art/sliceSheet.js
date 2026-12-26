@@ -33,10 +33,10 @@ function loadPngSync(pngPath) {
  * `draw.js` files work in both Node ESM and Jest CommonJS transforms without
  * `import.meta.url`.
  */
-export function createSheetDrawer(unitIdOrDir, spriteJson) {
+export function createSheetDrawer(unitIdOrDir, spriteJson, group = "units") {
     const unitDir = path.isAbsolute(unitIdOrDir)
         ? unitIdOrDir
-        : path.resolve(process.cwd(), "art/units", unitIdOrDir);
+        : path.resolve(process.cwd(), "art", group, unitIdOrDir);
     const layout = getSheetLayout(spriteJson);
     const basePath = path.join(unitDir, "sheet.png");
     const teamPath = path.join(unitDir, "sheet.team.png");

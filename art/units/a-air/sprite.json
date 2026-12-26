@@ -1,7 +1,7 @@
 {
   "size": [
-    88,
-    88
+    176,
+    176
   ],
   "anchor": [
     0.5,
@@ -30,5 +30,8 @@
       "fps": 12,
       "loop": false
     }
-  }
+  },
+  "density": 2,
+  "displayScale": 0.5,
+  "sizeFactor": 1
 }

@@ -9,6 +9,7 @@
     "techTiers",
     "mapSizes",
     "startingCredits",
+    "friendlyFire",
     "tileSize"
   ],
   "additionalProperties": false,
@@ -275,6 +276,10 @@
     "startingCredits": {
       "type": "integer",
       "minimum": 0
+    },
+    "friendlyFire": {
+      "type": "boolean",
+      "description": "Whether area damage also hurts the shooter's own side. The shooter itself is never hurt."
     },
     "tileSize": {
       "type": "integer",

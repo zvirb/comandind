@@ -23,6 +23,7 @@ import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { CommandSystem } from "../core/CommandSystem.js";
 import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
+import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { Minimap } from "../ui/Minimap.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
@@ -124,7 +125,8 @@ export class GameScene {
             const tileGrid = mapDataToTileGrid(this.mapData, renderTileSize);
             this.tileMap = TileMap.fromTileGrid(tileGrid);
             this.terrainRenderer = new ChunkedTerrainRenderer(application.renderer, tileGrid, {
-                biome: this.mapBiome
+                biome: this.mapBiome,
+                tileAtlas: new TerrainTileAtlas(textureAtlasManager)
             });
             application.layers.terrain.addChild(this.terrainRenderer.container);
             const worldW = tileGrid.width * tileGrid.tileSize;
@@ -166,7 +168,8 @@ export class GameScene {
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world));
         this.projectileSystem = new ProjectileSystem(this.world, {
-            tileSize: gameData.getTileSize()
+            tileSize: gameData.getTileSize(),
+            friendlyFire: gameData.rules.friendlyFire
         });
         this.world.addSystem(this.projectileSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);

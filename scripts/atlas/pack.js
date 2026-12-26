@@ -43,7 +43,15 @@ export function normalizeSpriteConfig(raw) {
         normalized[name] = { frames, fps, loop: loop !== false };
     }
 
-    return { config: { size, anchor, facings, team, placeholder: placeholder === true, animations: normalized }, errors };
+    const config = { size, anchor, facings, team, placeholder: placeholder === true, animations: normalized };
+    for (const key of ["density", "displayScale", "sizeFactor"]) {
+        if (src[key] !== undefined) {
+            if (typeof src[key] === "number" && src[key] > 0) config[key] = src[key];
+            else errors.push(`${key} must be a positive number`);
+        }
+    }
+
+    return { config, errors };
 }
 
 /** Every frame a sprite needs, as {animation, facing, frame}. */

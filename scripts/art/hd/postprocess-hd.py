@@ -18,17 +18,20 @@ CONTOUR_RGB = (20, 20, 24)  # #141418
 CONTOUR_ALPHA = 220
 
 
-def apply_1px_contour(rgba_img: Image.Image) -> Image.Image:
-    """Apply crisp 1px #141418 exterior silhouette contour around opaque unit pixels."""
+def apply_1px_contour(rgba_img: Image.Image, width_px: int = 1) -> Image.Image:
+    """Apply crisp #141418 exterior silhouette contour (scaled to 1 game px at density > 1)."""
+    steps = max(1, int(width_px))
     arr = np.array(rgba_img, dtype=np.uint8)
     alpha = arr[:, :, 3]
     solid = alpha > 96
 
     dilated = solid.copy()
-    dilated[1:, :] |= solid[:-1, :]
-    dilated[:-1, :] |= solid[1:, :]
-    dilated[:, 1:] |= solid[:, :-1]
-    dilated[:, :-1] |= solid[:, 1:]
+    for _ in range(steps):
+        step_src = dilated.copy()
+        dilated[1:, :] |= step_src[:-1, :]
+        dilated[:-1, :] |= step_src[1:, :]
+        dilated[:, 1:] |= step_src[:, :-1]
+        dilated[:, :-1] |= step_src[:, 1:]
 
     outline = dilated & (alpha < 48)
     arr[outline, 0] = CONTOUR_RGB[0]
@@ -47,13 +50,23 @@ def sharpen_rgba(img: Image.Image) -> Image.Image:
     return Image.merge("RGBA", (sr, sg, sb, a))
 
 
-def polish_frame(color_crop: Image.Image, shadow_crop: Image.Image | None, fw: int, fh: int) -> Image.Image:
-    color = color_crop.convert("RGBA").resize((fw, fh), Image.Resampling.LANCZOS)
+def polish_frame(
+    color_crop: Image.Image,
+    shadow_crop: Image.Image | None,
+    fw: int,
+    fh: int,
+    contour_px: int = 1,
+) -> Image.Image:
+    color = color_crop.convert("RGBA")
+    if color.size != (fw, fh):
+        color = color.resize((fw, fh), Image.Resampling.LANCZOS)
     color = sharpen_rgba(color)
-    color = apply_1px_contour(color)
+    color = apply_1px_contour(color, width_px=contour_px)
 
     if shadow_crop is not None:
-        shadow = shadow_crop.convert("RGBA").resize((fw, fh), Image.Resampling.LANCZOS)
+        shadow = shadow_crop.convert("RGBA")
+        if shadow.size != (fw, fh):
+            shadow = shadow.resize((fw, fh), Image.Resampling.LANCZOS)
         canvas = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
         canvas = Image.alpha_composite(canvas, shadow)
         canvas = Image.alpha_composite(canvas, color)
@@ -122,6 +135,8 @@ def process_unit(entry: dict) -> dict:
     cols = int(entry["cols"])
     rows = int(entry["rows"])
     faction = entry["faction"]
+    ss = max(1, int(entry.get("supersample", 2)))
+    density = max(1, int(entry.get("density", 1)))
 
     color_2x = Image.open(entry["colorSheet"]).convert("RGBA")
     shadow_2x = Image.open(entry["shadowSheet"]).convert("RGBA")
@@ -130,7 +145,7 @@ def process_unit(entry: dict) -> dict:
     out_sheet = Image.new("RGBA", (cols * fw, rows * fh), (0, 0, 0, 0))
     out_team = Image.new("RGBA", (cols * fw, rows * fh), (0, 0, 0, 0))
 
-    ss_w, ss_h = fw * 2, fh * 2
+    ss_w, ss_h = fw * ss, fh * ss
     clipped_cells = 0
 
     for r in range(rows):
@@ -140,14 +155,15 @@ def process_unit(entry: dict) -> dict:
             s_crop = shadow_2x.crop(box)
             t_crop = team_2x.crop(box)
 
-            frame = polish_frame(c_crop, s_crop, fw, fh)
+            frame = polish_frame(c_crop, s_crop, fw, fh, contour_px=density)
             out_sheet.paste(frame, (c * fw, r * fh))
 
-            team_frame = t_crop.resize((fw, fh), Image.Resampling.LANCZOS)
+            team_frame = t_crop if t_crop.size == (fw, fh) else t_crop.resize((fw, fh), Image.Resampling.LANCZOS)
             out_team.paste(team_frame, (c * fw, r * fh))
 
             # Quick border-clip diagnostic on color frame (before shadow)
-            raw_a = np.array(c_crop.resize((fw, fh), Image.Resampling.LANCZOS))[:, :, 3]
+            raw_resized = c_crop if c_crop.size == (fw, fh) else c_crop.resize((fw, fh), Image.Resampling.LANCZOS)
+            raw_a = np.array(raw_resized)[:, :, 3]
             if (raw_a[0, :] > 128).any() or (raw_a[-1, :] > 128).any() or (raw_a[:, 0] > 128).any() or (raw_a[:, -1] > 128).any():
                 clipped_cells += 1
 

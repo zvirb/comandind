@@ -30,5 +30,8 @@
       "fps": 12,
       "loop": false
     }
-  }
+  },
+  "density": 1,
+  "displayScale": 1,
+  "sizeFactor": 1
 }
