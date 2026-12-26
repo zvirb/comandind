@@ -10,14 +10,20 @@ export class Entity {
     
     constructor() {
         this.id = Entity.nextId++;
+        this.world = null;
         this.components = new Map();
         this.active = true;
         this.destroyed = false;
-        this.creationTime = Date.now();
-        this.lastAccessTime = Date.now();
+        this.creationTime = 0;
+        this.lastAccessTime = 0;
         
         // Track living entities
         Entity.livingEntities.add(this);
+    }
+
+    /** Current deterministic simulation clock in milliseconds (E01). */
+    simNow() {
+        return this.world ? this.world.simTimeMs : 0;
     }
     
     /**
@@ -50,7 +56,7 @@ export class Entity {
             configurable: true
         });
         
-        this.lastAccessTime = Date.now();
+        this.lastAccessTime = this.simNow();
         return this;
     }
     
@@ -100,7 +106,7 @@ export class Entity {
             delete component.entity;
             
             this.components.delete(componentName);
-            this.lastAccessTime = Date.now();
+            this.lastAccessTime = this.simNow();
         }
         return this;
     }
@@ -109,7 +115,7 @@ export class Entity {
      * Get all components
      */
     getAllComponents() {
-        this.lastAccessTime = Date.now();
+        this.lastAccessTime = this.simNow();
         return Array.from(this.components.values());
     }
     
@@ -131,8 +137,8 @@ export class Entity {
             destroyed: this.destroyed,
             creationTime: this.creationTime,
             lastAccessTime: this.lastAccessTime,
-            age: Date.now() - this.creationTime,
-            timeSinceLastAccess: Date.now() - this.lastAccessTime
+            age: this.simNow() - this.creationTime,
+            timeSinceLastAccess: this.simNow() - this.lastAccessTime
         };
     }
     
@@ -165,6 +171,6 @@ export class Entity {
         this.components.clear();
         
         // Final cleanup
-        this.lastAccessTime = Date.now();
+        this.lastAccessTime = this.simNow();
     }
 }

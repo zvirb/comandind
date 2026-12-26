@@ -12,10 +12,12 @@ export class World {
         this.entitiesToRemove = new Set();
         this.systemsNeedSorting = false;
         this.destroyed = false;
-        this.creationTime = Date.now();
+        this.tick = 0;
+        this.simTimeMs = 0;
+        this.creationTime = 0;
         this.memoryLeakDetection = {
             enabled: true,
-            lastCheck: Date.now(),
+            lastCheck: 0,
             checkInterval: 10000, // 10 seconds
             entityLifetimeThreshold: 300000, // 5 minutes
             unusedEntityThreshold: 60000 // 1 minute
@@ -27,6 +29,9 @@ export class World {
      */
     createEntity() {
         const entity = new Entity();
+        entity.world = this;
+        entity.creationTime = this.simTimeMs;
+        entity.lastAccessTime = this.simTimeMs;
         this.entities.add(entity);
         
         // Notify all systems about the new entity
@@ -132,6 +137,8 @@ export class World {
      * Update all systems (fixed timestep)
      */
     update(deltaTime) {
+        this.tick++;
+        this.simTimeMs += Math.round(deltaTime * 1000);
         this.sortSystems();
         
         // Update all systems
@@ -148,6 +155,11 @@ export class World {
         
         // Clean up removed entities
         this.cleanupEntities();
+    }
+
+    /** Alias for running one explicit fixed simulation step (E01). */
+    stepFixedTick(dtSeconds) {
+        this.update(dtSeconds);
     }
     
     /**
@@ -271,10 +283,9 @@ export class World {
     /**
      * Memory leak detection - identifies potential memory leaks
      */
-    detectMemoryLeaks() {
+    detectMemoryLeaks(now = this.simTimeMs) {
         if (!this.memoryLeakDetection.enabled) return null;
         
-        const now = Date.now();
         if (now - this.memoryLeakDetection.lastCheck < this.memoryLeakDetection.checkInterval) {
             return null;
         }
@@ -344,7 +355,7 @@ export class World {
         console.log(`Entities: ${this.entities.size}`);
         console.log(`Systems: ${this.systems.length}`);
         console.log(`Pending removal: ${this.entitiesToRemove.size}`);
-        console.log(`World age: ${Date.now() - this.creationTime}ms`);
+        console.log(`World age: ${this.simTimeMs - this.creationTime}ms`);
         
         // Print system info
         console.log("Systems:");

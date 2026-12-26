@@ -29,7 +29,7 @@ export class BackendSystemIntegrator {
         // Performance monitoring
         this.performanceMonitor = {
             frameCount: 0,
-            lastPerformanceCheck: Date.now(),
+            lastPerformanceCheck: 0,
             performanceHistory: []
         };
         
@@ -177,9 +177,9 @@ export class BackendSystemIntegrator {
         if (this.optimizedSelectionSystem) {
             const originalGetEntityAtPosition = this.optimizedSelectionSystem.getEntityAtPosition.bind(this.optimizedSelectionSystem);
             this.optimizedSelectionSystem.getEntityAtPosition = (x, y) => {
-                const startTime = performance.now();
+                const startTime = this.world?.simTimeMs ?? 0;
                 const result = originalGetEntityAtPosition(x, y);
-                const endTime = performance.now();
+                const endTime = this.world?.simTimeMs ?? 0;
 
                 this.recordPerformanceMetric("selection", endTime - startTime);
                 return result;
@@ -191,9 +191,9 @@ export class BackendSystemIntegrator {
         if (pathfindingSystem && pathfindingSystem.calculatePath) {
             const originalCalculatePath = pathfindingSystem.calculatePath.bind(pathfindingSystem);
             pathfindingSystem.calculatePath = (entity) => {
-                const startTime = performance.now();
+                const startTime = this.world?.simTimeMs ?? 0;
                 const result = originalCalculatePath(entity);
-                const endTime = performance.now();
+                const endTime = this.world?.simTimeMs ?? 0;
 
                 this.recordPerformanceMetric("pathfinding", endTime - startTime);
                 return result;
@@ -205,7 +205,7 @@ export class BackendSystemIntegrator {
      * Record performance metric
      */
     recordPerformanceMetric(type, time) {
-        const now = Date.now();
+        const now = this.world?.simTimeMs ?? 0;
         this.performanceMonitor.performanceHistory.push({
             type,
             time,
@@ -406,7 +406,7 @@ export class BackendSystemIntegrator {
         }
 
         // Periodic performance reporting
-        const now = Date.now();
+        const now = this.world?.simTimeMs ?? 0;
         if (now - this.performanceMonitor.lastPerformanceCheck > 5000) { // Every 5 seconds
             this.reportPerformanceStatus();
             this.performanceMonitor.lastPerformanceCheck = now;

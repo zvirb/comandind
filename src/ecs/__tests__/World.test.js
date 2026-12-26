@@ -111,7 +111,9 @@ describe("ECS World", () => {
             expect(world.systems).toEqual([]);
             expect(world.entitiesToRemove).toBeInstanceOf(Set);
             expect(world.destroyed).toBe(false);
-            expect(world.creationTime).toBeGreaterThan(0);
+            expect(world.creationTime).toBe(0);
+            expect(world.tick).toBe(0);
+            expect(world.simTimeMs).toBe(0);
             expect(world.memoryLeakDetection.enabled).toBe(true);
         });
 
@@ -412,13 +414,14 @@ describe("ECS World", () => {
 
     describe("Memory Management and Leak Detection", () => {
         beforeEach(() => {
-            // The check is throttled from world creation; pretend the interval has elapsed.
+            // Advance deterministic sim clock past the check interval.
+            world.simTimeMs = 500000;
             world.memoryLeakDetection.lastCheck = 0;
         });
 
         test("should detect long-lived entities", () => {
             const entity = world.createEntity();
-            entity.creationTime = Date.now() - 400000; // 400 seconds ago
+            entity.creationTime = world.simTimeMs - 400000; // 400 seconds ago
       
             const leaks = world.detectMemoryLeaks();
       
@@ -429,7 +432,7 @@ describe("ECS World", () => {
 
         test("should detect unused entities", () => {
             const entity = world.createEntity();
-            entity.lastAccessTime = Date.now() - 70000; // 70 seconds ago
+            entity.lastAccessTime = world.simTimeMs - 70000; // 70 seconds ago
       
             const leaks = world.detectMemoryLeaks();
       
@@ -453,7 +456,7 @@ describe("ECS World", () => {
         });
 
         test("should respect memory leak detection interval", () => {
-            world.memoryLeakDetection.lastCheck = Date.now();
+            world.memoryLeakDetection.lastCheck = world.simTimeMs;
       
             const leaks = world.detectMemoryLeaks();
       

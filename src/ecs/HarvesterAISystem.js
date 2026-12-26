@@ -416,7 +416,7 @@ export class HarvesterAISystem extends System {
         const harvester = entity.getComponent(HarvesterComponent);
 
         // Check if unloading is complete
-        const now = Date.now();
+        const now = this.world?.simTimeMs ?? 0;
         if (now - harvester.unloadStartTime >= harvester.unloadTime) {
             const creditsDelivered = harvester.completeUnloading();
 
@@ -446,14 +446,14 @@ export class HarvesterAISystem extends System {
      * Update harvester AI with time-slicing optimization
      */
     update(deltaTime) {
-        const now = Date.now();
+        const now = this.world?.simTimeMs ?? 0;
 
         // Skip update if not enough time has passed
         if (now - this.lastUpdate < this.updateInterval) {
             return;
         }
 
-        const startTime = performance.now();
+        const startTime = this.world?.simTimeMs ?? 0;
 
         // Build update queue if empty
         if (this.harvesterUpdateQueue.length === 0) {
@@ -518,7 +518,7 @@ export class HarvesterAISystem extends System {
         }
 
         // Update performance statistics
-        const processingTime = performance.now() - startTime;
+        const processingTime = (this.world?.simTimeMs ?? 0) - startTime;
         this.performanceStats.harvestersProcessed = processedCount;
         this.performanceStats.averageProcessingTime =
             (this.performanceStats.averageProcessingTime * 0.9) + (processingTime * 0.1);

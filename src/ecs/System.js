@@ -1,5 +1,6 @@
 import { log } from "../utils/logger.js";
 import * as PIXI from "pixi.js";
+import { toFixed, fpMul } from "../core/fixedPoint.js";
 import { 
     TransformComponent, 
     VelocityComponent, 
@@ -173,13 +174,15 @@ export class MovementSystem extends System {
             // Store previous position for interpolation
             transform.storePrevious();
             
-            // Apply velocity
-            transform.x += velocity.vx * deltaTime;
-            transform.y += velocity.vy * deltaTime;
+            // Apply velocity in integer fixed-point math (E01)
+            const dtFp = toFixed(deltaTime);
+            transform.fx += fpMul(velocity.fvx, dtFp);
+            transform.fy += fpMul(velocity.fvy, dtFp);
             
-            // Apply friction
-            velocity.vx *= velocity.friction;
-            velocity.vy *= velocity.friction;
+            // Apply friction (integer milli-unit scaling)
+            const frictionFp = toFixed(velocity.friction);
+            velocity.fvx = fpMul(velocity.fvx, frictionFp);
+            velocity.fvy = fpMul(velocity.fvy, frictionFp);
             
             // Clamp to max speed
             velocity.clampToMaxSpeed();
