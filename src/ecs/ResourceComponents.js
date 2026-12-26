@@ -19,23 +19,60 @@ import {
  * Resource Node Component - harvestable resource fields
  */
 export class ResourceNodeComponent extends Component {
-    constructor(resourceType = "crystal", amount = 1000, harvestRate = 25) {
+    constructor(resourceType = "crystal", amount = 1000, harvestRate = 25, options = {}) {
         super();
         this.resourceType = resourceType;
         this.requiresMine = requiresMineForResource(resourceType);
         this.mineEstablished = !this.requiresMine;
+        this.variant = options.variant || (resourceType === "crystal" ? "green" : null);
+        this.rich = Boolean(options.rich || this.variant === "blue");
+        this.regrows = options.regrows !== undefined
+            ? Boolean(options.regrows)
+            : (resourceType === "crystal" && !this.rich);
         this.maxAmount = amount;
         this.currentAmount = amount;
-        this.harvestRate = harvestRate; // Credits per harvest action
+        this.harvestRate = harvestRate; // Amount per harvest action
         this.harvestTime = 3000; // 3 seconds per harvest
-        this.depleted = false;
-        this.regenerationRate = 0; // Some nodes regenerate
+        this.depleted = amount <= 0;
+        this.regenerationRate = options.regenerationRate !== undefined
+            ? options.regenerationRate
+            : (this.regrows ? 2 : 0);
         this.lastRegenTime = 0;
+        this.stageCount = options.stageCount || 12;
+        this.stage = this.computeStage();
         
         // Spatial optimization
         this.harvestRadius = 32; // Radius for harvester positioning
         this.occupied = false;
         this.reservedBy = null; // Entity ID that reserved this node
+    }
+
+    /**
+     * Discrete depletion/density stage in [0, stageCount] (0 when depleted).
+     */
+    computeStage() {
+        if (!Number.isFinite(this.currentAmount) || !Number.isFinite(this.maxAmount) || this.maxAmount <= 0 || this.currentAmount <= 0) {
+            return 0;
+        }
+        return Math.min(this.stageCount, Math.max(1, Math.ceil((this.currentAmount / this.maxAmount) * this.stageCount)));
+    }
+
+    /**
+     * Adjust amount deterministically, updating depleted flag and visual stage.
+     */
+    addAmount(delta) {
+        if (!Number.isFinite(delta) || delta === 0) return this.currentAmount;
+        this.currentAmount = Math.max(0, Math.min(this.maxAmount, this.currentAmount + delta));
+        if (this.currentAmount <= 0) {
+            this.currentAmount = 0;
+            this.depleted = true;
+            this.occupied = false;
+            this.reservedBy = null;
+        } else {
+            this.depleted = false;
+        }
+        this.stage = this.computeStage();
+        return this.currentAmount;
     }
     
     /**
@@ -64,6 +101,7 @@ export class ResourceNodeComponent extends Component {
             this.occupied = false;
             this.reservedBy = null;
         }
+        this.stage = this.computeStage();
         
         return actualHarvest;
     }
@@ -121,6 +159,7 @@ export class ResourceNodeComponent extends Component {
                 if (this.currentAmount > 0) {
                     this.depleted = false;
                 }
+                this.stage = this.computeStage();
             }
         }
     }
