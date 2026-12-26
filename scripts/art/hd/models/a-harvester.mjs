@@ -1,14 +1,14 @@
 ﻿/**
- * Tiberium Harvester (shared-harvester)
+ * Cherenkovite Harvester (shared-harvester)
  * Spec: specs/units/shared-harvester.spec.json
  * Facing North (-Z), +Y up, +X East. 12.0 px/m inside 128x128 (10.667m x 10.667m).
  *
  * Layers:
  *  - hull (cols 0..5):
  *      0,1: move (alternating knobby tire tread phase & wheel lug rotation)
- *      2..5: harvest (front rotary Tiberium scoop spinning, side intake jaws oscillating, green Tiberium sparks)
+ *      2..5: harvest (front rotary Cherenkovite scoop spinning, side intake jaws oscillating, green Cherenkovite sparks)
  *  - cargo (cols 0..3):
- *      0..3: glowing green (#39FF14) Tiberium crystal load stepping from compact starter cluster to overflowing mound
+ *      0..3: glowing green (#39FF14) Cherenkovite crystal load stepping from compact starter cluster to overflowing mound
  */
 
 export function buildUnit(THREE, materials, spec) {
@@ -29,7 +29,7 @@ export function buildUnit(THREE, materials, spec) {
   const treadMatA = materials.createTreadMaterial(0.0, pal.darkSteel);
   const treadMatB = materials.createTreadMaterial(0.5, pal.darkSteel);
 
-  // Tiberium crystal & dust materials (balanced emissive so ACES tone mapping preserves vivid #39FF14 green)
+  // Cherenkovite crystal & dust materials (balanced emissive so ACES tone mapping preserves vivid #39FF14 green)
   const tibCoreMat = new THREE.MeshStandardMaterial({
     color: "#148C10",
     emissive: "#22D814",
@@ -40,7 +40,7 @@ export function buildUnit(THREE, materials, spec) {
   });
   const tibCrystalMat = new THREE.MeshStandardMaterial({
     color: "#2BE816",
-    emissive: pal.tiberiumGreen,
+    emissive: pal.cherenkoviteGreen,
     emissiveIntensity: 0.72,
     roughness: 0.22,
     metalness: 0.12,
@@ -48,7 +48,7 @@ export function buildUnit(THREE, materials, spec) {
   });
   const tibBrightMat = new THREE.MeshStandardMaterial({
     color: "#6AFF3B",
-    emissive: pal.tiberiumGreen,
+    emissive: pal.cherenkoviteGreen,
     emissiveIntensity: 0.95,
     roughness: 0.18,
     metalness: 0.08,
@@ -275,7 +275,7 @@ export function buildUnit(THREE, materials, spec) {
     hull.add(heatShield);
   }
 
-  // --- Articulated Front Rotary Tiberium Scoop & Side Intake Jaws (-Z) ---
+  // --- Articulated Front Rotary Cherenkovite Scoop & Side Intake Jaws (-Z) ---
   const scoopRig = new THREE.Group();
   hull.add(scoopRig);
 
@@ -308,7 +308,7 @@ export function buildUnit(THREE, materials, spec) {
     scoopRig.add(cylPiston);
   }
 
-  // Rotating front Tiberium scoop drum
+  // Rotating front Cherenkovite scoop drum
   const drumPivot = new THREE.Group();
   drumPivot.position.set(0, 0.44, -2.74);
   scoopRig.add(drumPivot);
@@ -369,7 +369,7 @@ export function buildUnit(THREE, materials, spec) {
     jawGrp.add(jawTooth);
   }
 
-  // Subtle green Tiberium dust & crystal spark clusters at scoop (harvest cols 2..5)
+  // Subtle green Cherenkovite dust & crystal spark clusters at scoop (harvest cols 2..5)
   const sparkFrames = [];
   const sparkLayouts = [
     [[-0.55, 0.46, -2.92, 0.10], [0.40, 0.64, -2.86, 0.08], [-0.10, 0.78, -2.72, 0.09], [0.76, 0.42, -2.90, 0.07]],
@@ -472,12 +472,12 @@ export function buildUnit(THREE, materials, spec) {
   }
 
   // ==========================================================
-  // CARGO LAYER (Tiberium Crystal Load seated inside Hopper)
+  // CARGO LAYER (Cherenkovite Crystal Load seated inside Hopper)
   // ==========================================================
   const cargo = new THREE.Group();
   root.add(cargo);
 
-  // Helper to build a sharp faceted hexagonal Tiberium crystal spire
+  // Helper to build a sharp faceted hexagonal Cherenkovite crystal spire
   function createCrystalSpire(radius, height, mat, tiltX = 0, tiltZ = 0, yaw = 0) {
     const grp = new THREE.Group();
     const shaftH = height * 0.62;
@@ -558,7 +558,7 @@ export function buildUnit(THREE, materials, spec) {
     stage1.add(sp);
   }
 
-  // Stage 2: Three-quarter fill dense Tiberium formation
+  // Stage 2: Three-quarter fill dense Cherenkovite formation
   const stage2 = new THREE.Group();
   cargo.add(stage2);
   cargoStages.push(stage2);
@@ -594,7 +594,7 @@ export function buildUnit(THREE, materials, spec) {
     stage2.add(sp);
   }
 
-  // Stage 3: Full / overflowing angular Tiberium crystal mound (kept clear of cab canopy)
+  // Stage 3: Full / overflowing angular Cherenkovite crystal mound (kept clear of cab canopy)
   const stage3 = new THREE.Group();
   cargo.add(stage3);
   cargoStages.push(stage3);
@@ -662,7 +662,7 @@ export function buildUnit(THREE, materials, spec) {
           const jawSwing = Math.sin((hStep / 4) * Math.PI * 2) * 0.18;
           leftJaw.rotation.y = jawSwing;
           rightJaw.rotation.y = -jawSwing;
-          // Green Tiberium dust sparks around scoop
+          // Green Cherenkovite dust sparks around scoop
           for (let i = 0; i < sparkFrames.length; i++) {
             sparkFrames[i].visible = (i === hStep);
           }

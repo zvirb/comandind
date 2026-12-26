@@ -123,7 +123,7 @@ The 2050 planet is **not** a passive backdrop. **Cherenkovite** (*Blueglass*) fu
    - Shreds wheeled scouts, APCs, and infantry crossing without clearance; **zero penalty** for `hover` units (`U20`), `aircraft`, `drone`s, or high-clearance raised-track `GOS` rigs (`Q54`). Can be permanently cut through by `U17` or bulldozed by `U15 heavy-tank`.
 
 3. **Vitrified Fauna & Wild Visceroids (Territorial Neutral Hazards — Amber/Red Hyper-Cores):**
-   - Non-sentient terrestrial wildlife and **Wild Visceroids** (small & merged large protoplasmic Tiberium creatures spawned when unprotected infantry die in toxic crystal fields or from Chem Warriors) nesting strictly inside `6` tiles of live Red Hyper-Cores.
+   - Non-sentient terrestrial wildlife and **Wild Visceroids** (small & merged large protoplasmic Cherenkovite creatures spawned when unprotected infantry die in toxic crystal fields or from Chem Troopers) nesting strictly inside `6` tiles of live Red Hyper-Cores.
    - **Never captures buildings, never forms coordinated armies, never marches on player bases.** Aggros strictly on vibration/harvesting inside its nest radius, attacking closest harvesters, light vehicles, or noisy artillery.
    - Easily cleared by sustained rifle/autocannon fire or reclaimed out of habitat by destroying the adjacent Hyper-Core/spore-vent. Two small wild Visceroids merge into a large Visceroid; no faction can tame or command them (Q66). Grants minor veterancy XP (`Q27`) when cleared.
 

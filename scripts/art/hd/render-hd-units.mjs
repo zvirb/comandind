@@ -45,39 +45,23 @@ function findChromiumExecutable() {
     return undefined;
 }
 
+/** Drawing sets: "" is the 2050 set (`a-scout`), "1950-" the 1950s base game (`a-1950-scout`). */
+const ART_SETS = ["", "1950-"];
+
+function targetsOf(prefix, sets = ART_SETS) {
+    return sets.flatMap((set) => UNIT_ROLES.map((role) => ({ id: `${prefix}-${set}${role}`, prefix, role, faction: FACTION_PREFIXES[prefix] })))
+        .filter(({ id }) => fs.existsSync(path.join(MODELS_DIR, `${id}.mjs`)));
+}
+
+/** `all`, a faction (`a`), the 1950s set of a faction (`a-1950`) or a unit (`a-scout`, `a-1950-scout`). */
 function resolveTargets(args) {
-    if (args.length === 0 || args[0] === "all") {
-        const targets = [];
-        for (const prefix of Object.keys(FACTION_PREFIXES)) {
-            for (const role of UNIT_ROLES) {
-                const id = `${prefix}-${role}`;
-                if (fs.existsSync(path.join(MODELS_DIR, `${id}.mjs`))) {
-                    targets.push({ id, prefix, role, faction: FACTION_PREFIXES[prefix] });
-                }
-            }
-        }
-        return targets;
-    }
-    const targets = [];
-    for (const arg of args) {
-        if (arg in FACTION_PREFIXES) {
-            for (const role of UNIT_ROLES) {
-                const id = `${arg}-${role}`;
-                if (fs.existsSync(path.join(MODELS_DIR, `${id}.mjs`))) {
-                    targets.push({ id, prefix: arg, role, faction: FACTION_PREFIXES[arg] });
-                }
-            }
-        } else {
-            const dash = arg.indexOf("-");
-            const prefix = arg.slice(0, dash);
-            const role = arg.slice(dash + 1);
-            if (!(prefix in FACTION_PREFIXES) || !UNIT_SPECS[role]) {
-                throw new Error(`Unknown target unit or faction: ${arg}`);
-            }
-            targets.push({ id: arg, prefix, role, faction: FACTION_PREFIXES[prefix] });
-        }
-    }
-    return targets;
+    if (args.length === 0 || args[0] === "all") return Object.keys(FACTION_PREFIXES).flatMap((prefix) => targetsOf(prefix));
+    return args.flatMap((arg) => {
+        const [, prefix, , set, role] = /^([a-z])(-(1950))?(?:-(.+))?$/.exec(arg) ?? [];
+        if (prefix in FACTION_PREFIXES && !role) return targetsOf(prefix, set ? ["1950-"] : ART_SETS);
+        if (!(prefix in FACTION_PREFIXES) || !UNIT_SPECS[role]) throw new Error(`Unknown target unit or faction: ${arg}`);
+        return [{ id: arg, prefix, role, faction: FACTION_PREFIXES[prefix] }];
+    });
 }
 
 function buildHarnessHtml() {

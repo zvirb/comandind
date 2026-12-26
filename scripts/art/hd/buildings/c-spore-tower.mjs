@@ -2,7 +2,7 @@
  * Faction C Spore & Resonance Tower (GC-B16, sprite id `c-spore-tower`, 2x2 tiles).
  * DS02 Voltaic / GEC aesthetic: exact 2x2 warm stone ground plate supporting an
  * ivory & porcelain hexagonal pedestal with team-colored copper collar shields,
- * tall copper-ribbed bioluminescent Tiberium-spore containment spire, counter-
+ * tall copper-ribbed bioluminescent Cherenkovite-spore containment spire, counter-
  * rotating copper resonance rings, and a glowing emerald-green / electric-cyan
  * apex emitter bulb with pulsing spore discharge nodules.
  */
@@ -89,7 +89,7 @@ export function buildBuilding(THREE, materials, { widthTiles = 2, heightTiles = 
     markTeam(baseCollar);
     body.add(baseCollar);
 
-    // Tall copper-ribbed bioluminescent Tiberium-spore containment spire
+    // Tall copper-ribbed bioluminescent Cherenkovite-spore containment spire
     const coreChamber = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.34, 1.18, 12), sporeGreen);
     coreChamber.position.set(0, 1.36, 0.0);
     body.add(coreChamber);

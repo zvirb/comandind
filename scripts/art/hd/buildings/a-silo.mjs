@@ -1,8 +1,8 @@
 /**
- * Faction A Tiberium Silo (GA-B15, sprite id `a-silo`, 2x2 tiles).
+ * Faction A Cherenkovite Silo (GA-B15, sprite id `a-silo`, 2x2 tiles).
  * DS02 UNCC aesthetic: exact 2x2 concrete apron with hazard perimeter rim
  * supporting twin fortified sandy-gold circular containment vats with glowing
- * green Tiberium sight-ports, connecting steel transfer catwalk, manifold pipes,
+ * green Cherenkovite sight-ports, connecting steel transfer catwalk, manifold pipes,
  * and team-colored collar bands & catwalk roof plates.
  */
 import {
@@ -53,7 +53,7 @@ export function buildBuilding(THREE, materials, { widthTiles = 2, heightTiles = 
     hazardRim.position.set(0, 0.20, 0.0);
     body.add(hazardRim);
 
-    // Twin fortified sandy-gold circular Tiberium containment vats
+    // Twin fortified sandy-gold circular Cherenkovite containment vats
     const gaugeBars = [];
     for (const sx of [-0.46, 0.46]) {
         const vatBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.22, 16), darkSteel);
@@ -76,7 +76,7 @@ export function buildBuilding(THREE, materials, { widthTiles = 2, heightTiles = 
         rim.position.set(sx, 1.12, 0.0);
         body.add(rim);
 
-        // Recessed glowing green Tiberium crystal storage sight-port
+        // Recessed glowing green Cherenkovite crystal storage sight-port
         const core = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.10, 16), tibGreen);
         core.position.set(sx, 1.10, 0.0);
         body.add(core);

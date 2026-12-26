@@ -6,6 +6,7 @@
  *   - Overview mode: 100% sprite, 50% sprite, and DS10 cameo side-by-side
  *   - 16-Facing turntable mode: all 16 clockwise facings (Q52)
  *   - Silhouette mode: solid-black fill at 100% and 50% (DS01 Pillar 1 check)
+ *   - Set (`&set=1950` or `&set=2050`): the 1950s units, the 2050 ones, or each pair side by side
  *   - Live DS03 team-colour mask tinting (Players 1-8)
  */
 
@@ -120,6 +121,7 @@ export async function openRosterViewer() {
         faction: params.get("faction") || "factionA",
         view: params.get("view") || "overview",
         anim: params.get("anim") || "idle",
+        set: ["1950", "2050"].includes(params.get("set")) ? params.get("set") : "both",
         team: Math.max(0, Math.min(TEAM_COLORS.length - 1, Number(params.get("team") ?? 0) || 0))
     };
 
@@ -139,6 +141,11 @@ export async function openRosterViewer() {
         const first = FACTION_META.find((f) => availablePrefixes.has(f.prefix));
         if (first) state.faction = first.id;
     }
+
+    /** Sprite ids of a role that are drawn and belong to the chosen set, the 1950s one first. */
+    const idsOf = (prefix, role) => [["1950", `${prefix}-1950-${role}`], ["2050", `${prefix}-${role}`]]
+        .filter(([set, id]) => (state.set === "both" || state.set === set) && manifest.sprites[id]?.group === "units")
+        .map(([, id]) => id);
 
     const render = () => {
         const tintHex = TEAM_COLORS[state.team].base;
@@ -182,6 +189,8 @@ export async function openRosterViewer() {
         bar.appendChild(mkGroup("Faction", factionItems, state.faction, (k) => { state.faction = k; render(); }));
         bar.appendChild(mkGroup("View", viewItems, state.view, (k) => { state.view = k; render(); }));
         bar.appendChild(mkGroup("Anim", [["idle", "Idle"], ["move", "Move"], ["fire", "Fire"], ["death", "Death"]], state.anim, (k) => { state.anim = k; render(); }));
+
+        bar.appendChild(mkGroup("Set", [["both", "Both"], ["1950", "1950s"], ["2050", "2050"]], state.set, (k) => { state.set = k; render(); }));
 
         const tg = document.createElement("div");
         tg.className = "rv-group";
@@ -291,15 +300,15 @@ export async function openRosterViewer() {
                 for (const f of FACTION_META) {
                     const cell = document.createElement("div");
                     cell.className = "rv-compare-cell";
-                    const sprite = manifest.sprites[`${f.prefix}-${role}`];
-                    if (sprite) {
+                    for (const id of idsOf(f.prefix, role)) {
+                        const sprite = manifest.sprites[id];
                         const ds = sprite.displayScale || 1;
                         const c = document.createElement("canvas");
                         c.width = Math.round(sprite.size[0] * ds);
                         c.height = Math.round(sprite.size[1] * ds);
                         drawCompositeFrame(c.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: state.view === "silhouette", scale: ds });
                         cell.appendChild(c);
-                        const cameo = manifest.sprites[`cameo-${f.prefix}-${role}`];
+                        const cameo = manifest.sprites[`cameo-${id}`];
                         if (cameo && state.view !== "silhouette") {
                             const cc = document.createElement("canvas");
                             cc.width = 72;
@@ -318,8 +327,7 @@ export async function openRosterViewer() {
 
         const meta = FACTION_META.find((f) => f.id === state.faction) || FACTION_META[0];
         const sprites = ROLE_ORDER
-            .map((role) => [role, `${meta.prefix}-${role}`, manifest.sprites[`${meta.prefix}-${role}`]])
-            .filter(([, , s]) => s && s.group === "units");
+            .flatMap((role) => idsOf(meta.prefix, role).map((id) => [role, id, manifest.sprites[id]]));
 
         if (state.view === "facings") {
             const list = document.createElement("div");

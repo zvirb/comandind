@@ -1,7 +1,7 @@
 /**
  * Faction C Advanced Power Plant / Crystal Reactor (GC-B03, sprite id `c-power-adv`, 2x3 tiles).
  * DS02 Voltaic / GEC aesthetic: elongated ivory & copper containment terrace
- * cradling a large vivid-green Tiberium crystal reactor sphere encircled by
+ * cradling a large vivid-green Cherenkovite crystal reactor sphere encircled by
  * counter-rotating copper induction rings, flanked by porcelain electric-cyan
  * arc pylons. Leaks glowing green crystal splatter shards on critical & destroyed states.
  */
@@ -65,7 +65,7 @@ export function buildBuilding(THREE, materials, { widthTiles = 2, heightTiles = 
   markTeam(southTab);
   body.add(southTab);
 
-  // Central green Tiberium Crystal Reactor Sphere in copper cradle
+  // Central green Cherenkovite Crystal Reactor Sphere in copper cradle
   const cradle = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.62, 0.42, 10), darkSteel);
   cradle.position.set(0, 1.06, -0.08);
   body.add(cradle);
@@ -148,7 +148,7 @@ export function buildBuilding(THREE, materials, { widthTiles = 2, heightTiles = 
   critLeak.visible = false;
   body.add(critLeak);
 
-  // Scaffold, damage scorches, rubble (with leaked Tiberium crystal cluster!)
+  // Scaffold, damage scorches, rubble (with leaked Cherenkovite crystal cluster!)
   const scaffold = createScaffoldGroup(THREE, materials, widthTiles, heightTiles, 2.55, 658);
   root.add(scaffold);
 

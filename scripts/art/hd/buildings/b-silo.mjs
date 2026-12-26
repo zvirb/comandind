@@ -1,8 +1,8 @@
 /**
- * Faction B Tiberium Silo (GB-B15, sprite id `b-silo`, 2x2 tiles).
+ * Faction B Cherenkovite Silo (GB-B15, sprite id `b-silo`, 2x2 tiles).
  * DS02 NALF aesthetic: exact 2x2 lightened slate/obsidian armored apron with
- * an octagonal Tiberium containment silo bunker featuring twin recessed
- * emerald-green glowing Tiberium sight-ports, front level gauge bars, angled
+ * an octagonal Cherenkovite containment silo bunker featuring twin recessed
+ * emerald-green glowing Cherenkovite sight-ports, front level gauge bars, angled
  * stealth transfer pipes, crimson beacon, and team-colored collar bands & fins.
  */
 import {
@@ -71,7 +71,7 @@ export function buildBuilding(THREE, materials, { widthTiles = 2, heightTiles = 
     upperCap.position.set(0, 0.92, 0.0);
     body.add(upperCap);
 
-    // Twin recessed emerald-green glowing Tiberium containment sight-ports
+    // Twin recessed emerald-green glowing Cherenkovite containment sight-ports
     const gaugeBars = [];
     for (const sx of [-0.30, 0.30]) {
         const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.10, 8), darkSteel);

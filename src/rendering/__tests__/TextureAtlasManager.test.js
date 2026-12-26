@@ -136,3 +136,10 @@ test("the sprite test opens only with ?debug=sprites", () => {
     expect(isSpriteTest("?debug=1")).toBe(false);
     expect(isSpriteTest("")).toBe(false);
 });
+
+test("a match leaves out a 2050 drawing once its unit has a 1950s one", () => {
+    const manager = new TextureAtlasManager();
+    const sprites = Object.fromEntries(["a-1950-scout", "a-scout", "a-apc", "cameo-a-1950-scout", "cameo-a-scout", "a-hq"].map((id) => [id, {}]));
+    manager.manifest = { sprites };
+    expect(manager.getMatchSpriteIds()).toEqual(["a-1950-scout", "a-apc", "cameo-a-1950-scout", "a-hq"]);
+});

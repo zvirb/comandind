@@ -26,7 +26,7 @@ const RESOURCE_LABELS = Object.freeze({
     steel: "Steel",
     diesel: "Diesel",
     copper: "Copper",
-    crystal: "Crystal",
+    crystal: "Cherenkovite",
     plastics: "Plastics",
     helium: "Helium",
     "dirty-energy": "Dirty Energy",

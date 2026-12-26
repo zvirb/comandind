@@ -7,11 +7,11 @@
 | Question / Choice | Markus's decision | What it means here |
 |---|---|---|
 | Q01 Setting | Alternate-history dieselpunk (1950s tech gone wild) | Industrial strip mines, riveted steel silos, onshore & offshore oil rigs, polymer crackers, diesel seeps, copper busbars, glowing crystal fields and heavy smokestacks. |
-| Q07 Resource | Glowing crystal fields | `crystal` (Tiberium) is one of the ten resources — bright faceted shards with soft halo glow. |
+| Q07 Resource | Glowing crystal fields | `crystal` (Cherenkovite, or Blueglass) is one of the ten resources — bright faceted shards with soft halo glow. |
 | Q08 Regrowth | Both: some fields regrow, rich ones don't | Green `crystal` fields and `food` regrow; rich blue `crystal` and mineral/hydrocarbon deposits (`concrete`, `steel`, `diesel`, `copper`, `helium`) do not. |
 | Q16 Power system | Low power slows production and disables defences | Live grid status from `calculateGridStatus()`: low power drops production to `50%–100%` and disables defences; `>= 75%` clean share grants a `+10%` clean-grid bonus. |
 | Q59 Tech-tier unlock | Unlock resources with the tech tiers | Tier 1: `food`, `concrete`, `steel`, `dirty-energy`. Tier 2: `diesel`, `copper`, `crystal`, `clean-energy`. Tier 3: `plastics`, `helium`. |
-| EC01 (26 Dec 2026) | Tiberium is `crystal`; costs are recipes, not credits | Every unit and building has a multi-resource recipe cost; credits remain legacy fallback only. |
+| EC01 (26 Dec 2026) | Cherenkovite is `crystal`; costs are recipes, not credits | Every unit and building has a multi-resource recipe cost; credits remain legacy fallback only. |
 | Strip mines (`Q62`, `Q70`, `HM06`–`HM07`) | Solid seams in organic, variable-shape terraced excavations (`>= 12×12`) | `steel`, `copper` and `concrete` lie in seam pockets inside organic, variable-sized terraced terrain excavations (`12×12` minimum up to `~20×28` basins/canyons with 1–3 wide `>= 4`-tile ramps). A **mobile mine** drives in and unpacks on a seam tile (`EC13`). |
 | Q63 Unpacked mines & rigs | No, they stay once unpacked | Unpacked `mobile-mine` (solid seams only) and `oil-rig` / `offshore-oil-rig` (oil seeps) run **off-grid (`0` base power)** and **stay where they unpack**. A used-up mine is spent: build a new one for the next seam, and another rig for the next seep. |
 | Q68 Player-built Oil Rigs | Onshore Mobile Drilling Rig + Offshore Amphibious Hover-Barge Rig | **Mobile Drilling Rig (`oil-rig`, `2×`, T2)** unpacks on land diesel seeps (hauled by `mine-truck`). **Offshore Hover-Barge Rig (`offshore-oil-rig`, `2×` amphibious, T3)** unpacks on marine oil seeps (hauled by amphibious `tanker-barge`). Destroying an active rig or loaded tanker triggers a temporary **burning oil-slick hazard**, leaving the seep intact. |
@@ -35,7 +35,7 @@ Every resource, energy kind, and smog readout pairs a distinct **colour** (teste
 | `steel` | Rolled Steel | Commodity | Tier 1 | `#6E9BB8` | I-beam flange | No | `mobile-mine` on strip-mine seam | `5` / `250` | `35` |
 | `diesel` | Crude Diesel | Commodity | Tier 2 | `#D97706` | Teardrop / fuel drum | No | `oil-rig` (land seep) / `offshore-oil-rig` (marine seep) | `5` / `220` (`360` marine) | `0` |
 | `copper` | Copper & Tubes | Commodity | Tier 2 | `#D97B4F` | Wound coil / ring | No | `mobile-mine` on strip-mine seam | `4` / `180` | `0` |
-| `crystal` | Resonance Crystal | Commodity | Tier 2 | `#2EE6B8` (rich `#4CB8FF`) | Tall faceted crystal shard | Yes (green) / No (rich blue) | Crystal Harvester directly (**no mine**) | `4` / `200` | `0` |
+| `crystal` | Cherenkovite | Commodity | Tier 2 | `#2EE6B8` (rich `#4CB8FF`) | Tall faceted crystal shard | Yes (green) / No (rich blue) | Crystal Harvester directly (**no mine**) | `4` / `200` | `0` |
 | `plastics` | Polymer Plastics | Commodity | Tier 3 | `#C084FC` | Hexagonal polymer link / plate | No | Petrochemical Plant (`diesel` cracking) | `4` / `—` (refined) | `0` |
 | `helium` | Wellhead Helium | Commodity | Tier 3 | `#67E8F9` | Pressurized twin cylinder / aerostat | No | Oil Rig + Helium Separator (`2×` offshore/deep) | `3` / `160` | `0` |
 | `dirty-energy` | Dirty Energy | Energy | Tier 1 | `#E67322` | Smokestack + bolt | Flow | Generator | `4` / `100` (`+2` smog/load) | `12` |

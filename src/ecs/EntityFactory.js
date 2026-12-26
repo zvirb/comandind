@@ -13,7 +13,7 @@ import {
     CommandComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { FACTION_IDS, RESOURCE_IDS, movementClassOf, navWidthOf, spriteIdFor } from "../data/gameData.js";
+import { BASE_GAME_ART, FACTION_IDS, RESOURCE_IDS, movementClassOf, navWidthOf, spriteIdFor } from "../data/gameData.js";
 import {
     ResourceNodeComponent,
     FarmComponent,
@@ -51,8 +51,10 @@ export class EntityFactory {
     }
 
     createDisplayObject(kind, id, faction) {
-        const spriteId = spriteIdFor(faction, id);
-        if (this.textureAtlasManager && this.textureAtlasManager.getSpriteConfig?.(spriteId)) {
+        // The 1950s drawing if there is one, else the drawing that was made first, which belongs to 2050.
+        const spriteId = [spriteIdFor(faction, id, BASE_GAME_ART), spriteIdFor(faction, id)]
+            .find((candidate) => this.textureAtlasManager?.getSpriteConfig?.(candidate));
+        if (spriteId) {
             const animated = this.textureAtlasManager.createAnimatedSprite(
                 spriteId,
                 kind === "unit" ? "move" : "idle",

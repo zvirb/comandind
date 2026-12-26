@@ -267,6 +267,15 @@ J("F17", "Take the last old faction names out of the code comments", "Foundation
   gate="`grep -rnE \"\\bGDI\\b|\\bNod\\b|Forgotten\" scripts src public/assets/data` finds nothing; build and jest pass.")
 
 # ---------------------------------------------------------------- Engine
+J("F18", "Two art sets: 1950s units beside the 2050 ones", "Engine", "scripts/art, scripts/atlas, src/ecs/EntityFactory.js, src/dev/rosterViewer.js", "S", ["F09"],
+  goal="Artists can add a 1950s drawing for a role without touching the one that exists. Markus, 27 Dec 2026: the units drawn so far suit 2050; keep them for part two, and give the 1950s base game its own.",
+  read=["docs/gameplay/units-1950.md", "scripts/art/unitCatalog.js", "scripts/atlas/cli.js", "scripts/art/hd/render-hd-units.mjs"],
+  do=["`a-1950-scout` is a valid sprite id beside `a-scout`, for units and cameos of all three factions, with the size, frames and density of its role.",
+      "`render-hd-units.mjs a-1950-scout` renders the model `a-1950-scout.mjs`; `npm run atlas` packs it.",
+      "A match draws the 1950s sprite when it exists and the drawing used today until then, so no unit turns into a coloured box.",
+      "`?debug=roster` can show either set, and both side by side.",
+      "Keep unit textures under 256 MB per faction: a match loads one set. Rename, move and delete nothing that exists."],
+  gate="Test with a stand-in 1950s sprite: it is drawn in a match, and a role without one still shows today's drawing; roster screenshot.")
 J("E01", "Fixed-tick deterministic simulation loop", "Engine", "src/core/GameLoop.js, src/ecs", "L", ["F07"],
   goal="Simulation runs on fixed ticks (e.g. 15 Hz) separated from 60 FPS interpolated rendering, so the same commands always give the same result. Needed early so every later system is written deterministically.",
   do=["Sim tick vs render interpolation.", "Ban Date.now/performance.now in sim code (lint rule).", "Integer or fixed-point positions in sim."],
@@ -299,7 +308,7 @@ J("M04", "Hook the map generator into New Game", "Map", "src/mapgen", "M", ["M01
   do=["Drop ML/OpenRA paths from the default path; keep optional.", "Show and reuse the seed."],
   gate="10 seeds valid via MapValidator; generation under 2 s for large maps.")
 J("M05", "Resource field placement and depletion data", "Map", "src/mapgen/ResourcePlacer.js", "S", ["M04"], decisions=["Q07", "Q08"],
-  goal="Deposits of every resource in rules.json: Tiberium (the `crystal` resource: green fields that regrow around Blossom Trees, richer blue deposits that do not), steel, copper, concrete and diesel, plus wild herds, placed fairly per start position with amounts and regrowth settings. Metal and concrete deposits become strip mine sites in HM01. The resources, their costs and `requiresMine` are in rules.json and src/game/resources.js.", gate="Fairness test: each start has equal resource value within 5%.")
+  goal="Deposits of every resource in rules.json: Cherenkovite (the crystal of the story, resource id `crystal`: green fields that regrow around Blossom Trees, richer blue deposits that do not), steel, copper, concrete and diesel, plus wild herds, placed fairly per start position with amounts and regrowth settings. Metal and concrete deposits become strip mine sites in HM01. The resources, their costs and `requiresMine` are in rules.json and src/game/resources.js.", gate="Fairness test: each start has equal resource value within 5%.")
 J("M06", "Start positions for 2 to N players", "Map", "src/mapgen/SymmetricGenerator.js", "S", ["M04"], decisions=["Q22"],
   goal="Symmetric start positions for every supported player count.", gate="Distance and resource fairness tests per player count.")
 J("M07", "Minimap", "Map", "src/ui", "M", ["M02", "DS09"],
@@ -413,12 +422,12 @@ U("FU01", "Vehicle fuel and resupply", "L", ["U03", "C03", "EC18"],
   "Tests for each way to run out and to refuel; mining still runs; screenshot.")
 U("U11", "Infantry crushing", "S", ["U06"], "Tracked vehicles crush enemy infantry they drive over.", "Test.", ["Q15"])
 U("U12", "Engineers: capture and repair", "M", ["U03", "C07"], "Engineer enters building: instant/timed capture of enemy or neutral buildings, repair own buildings; GEC engineers also strip vehicle wrecks (EC10).", "Tests.", ["Q46", "Q47"])
-U("U13", "Helicopters, VTOLs and air support", "L", ["U03"], "Helicopters and VTOLs (UNCC Orca, NALF Apache, Chinook transports, GEC gyrocopter, heavy bombers) fly over terrain and rearm on Helipads; support aircraft (UNCC A-10 napalm strike, NALF C-17 cargo plane) fly passes across the map.", "Tests.", ["Q12"])
-U("U14", "Stealth and detection", "M", ["FW01"], "Cloaked units (NALF Stealth Tank, stealth raiders) shimmer when firing/damaged and stay hidden unless adjacent to infantry or inside a detector's radius (Guard Tower, Advanced Guard Tower, Obelisk, Comm Center).", "Tests.")
+U("U13", "Helicopters, VTOLs and air support", "L", ["U03"], "Aircraft of the 1950s set (UNCC Twin-Boom Gunship, NALF Swept-Wing Jet, GEC Experimental Gyroplane, transport helicopters, bombers) fly over terrain and rearm on their pads; support aircraft (UNCC Dive Bomber napalm strike, NALF Propeller Cargo Plane) fly passes across the map. The rules go by role, so the 2050 set (Orca, Apache, VTOLs) uses the same code.", "Tests.", ["Q12"])
+U("U14", "Stealth and detection", "M", ["FW01"], "Cloaked units (NALF Mirage Raider; the Stealth Tank in 2050) shimmer when firing/damaged and stay hidden unless adjacent to infantry or inside a detector's radius (Guard Tower, Advanced Guard Tower, Obelisk, Comm Center).", "Tests.")
 U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
 U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
 U("U17", "Commando C4 demolition, Hijacker vehicle theft and sniper heroes", "M", ["U03", "C03"], "UNCC and NALF Commandos and the GEC Arc Sniper (Q67) snipe infantry, the Arc Sniper from the longest range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.", "Tests per ability.")
-U("U18", "Wild Visceroids: spawning, merging and roaming near Tiberium", "S", ["EC09"], "Unprotected infantry killed in Tiberium or by Chem Warriors can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Tiberium and attack every faction; nobody can tame or command them (Q66).", "Tests.")
+U("U18", "Wild Visceroids: spawning, merging and roaming near Cherenkovite", "S", ["EC09"], "Unprotected infantry killed in Cherenkovite or by Chem Troopers can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Cherenkovite and attack every faction; nobody can tame or command them (Q66).", "Tests.")
 
 # Unit emotions. Markus, 26 Dec 2026, picked "Full emotions": "Units feel fear, anger, pride and loyalty, and act on them. Richer,
 # but more to build and harder to balance." Every row follows docs/gameplay/unit-emotions.md. Looks and sounds are GU-MOOD and AU08.
@@ -472,19 +481,19 @@ C("C07", "Building damage states and destruction", "S", ["C04", "GV04"], "Buildi
 C("C08", "Repair", "S", ["C07"], "Repair per Q46: button, engineer, repair bay.", "Tests.", ["Q46"])
 C("C09", "Anti-air rules", "S", ["C03", "U13"], "Air units only hit by AA-capable weapons.", "Tests.", ["Q12"])
 C("C10", "Superweapons", "M", ["C05", "B02"], "Superweapons per faction: UNCC Ion Cannon (from Advanced Communications Center), NALF Nuclear Strike (from Missile Bunker), GEC arc storm (from Resonance Storm Spire, DS02) — charge timer, global EVA warning, targeting cursor, dramatic effect.", "Tests and GIF.", ["Q14"])
-C("C11", "UNCC A-10 napalm air strike and support powers", "S", ["C04", "U13"], "Powered Communications Center charges periodic support powers such as the UNCC A-10 twin-plane napalm strike along a target line.", "Tests and GIF.", ["Q12"])
+C("C11", "UNCC napalm air strike and support powers", "S", ["C04", "U13"], "Powered Communications Center charges periodic support powers such as the UNCC strike by two Propeller Dive Bombers with napalm along a target line.", "Tests and GIF.", ["Q12"])
 
 # ---------------------------------------------------------------- Economy
 E = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Economy", "src/ecs/economy", size, deps, goal=goal, gate=gate, decisions=decisions)
-E("EC01", "Resource fields: harvest, deplete, Blossom Tree regrowth", "S", ["M05"], "Fields and deposits hold amounts; harvesting reduces them stage by stage. Tiberium is the `crystal` resource: green fields regrow, seeded slowly by Blossom Trees, and rich blue deposits do not (Q08). Crystals are gathered straight from the field by the crystal harvester, so set `requiresMine` to false for crystal in rules.json and its tests (Markus, 26 Dec 2026). Steel, copper, concrete and diesel need a Mine (EC13).", "Tests.", ["Q07", "Q08"])
+E("EC01", "Resource fields: harvest, deplete, Blossom Tree regrowth", "S", ["M05"], "Fields and deposits hold amounts; harvesting reduces them stage by stage. Cherenkovite is the `crystal` resource: green fields regrow, seeded slowly by Blossom Trees, and rich blue deposits do not (Q08). Crystals are gathered straight from the field by the crystal harvester, so set `requiresMine` to false for crystal in rules.json and its tests (Markus, 26 Dec 2026). Steel, copper, concrete and diesel need a Mine (EC13).", "Tests.", ["Q07", "Q08"])
 E("EC02", "Harvester behaviour loop", "M", ["EC01", "U03"], "Wire the existing HarvesterAISystem for the crystal harvester: find crystal field, gather, return, unload, repeat; handle lost refinery/field. Each kind of harvester takes only its own resource (from its data), so HM03 and HM04 can reuse the loop.", "3-minute sim income within expected range.")
 E("EC03", "Refinery docking and unload queue", "S", ["EC02"], "Crystal harvesters, food harvesters and metal trucks queue at the refinery dock and unload their own resource; the dock and the queue fit a vehicle 3 tiles long; unload animation time.", "Tests.")
 E("EC04", "Stockpiles, recipe costs and spending", "S", ["EC02"], "A stockpile per faction for food, concrete, steel, diesel, copper, crystal, dirty energy and clean energy (src/game/resources.js). Recipe costs are deducted step by step as things build; clean energy can stand in for dirty; a missing resource pauses the build and is named to the player.", "Tests.")
 E("EC05", "Power system", "M", ["EC04"], "Power produced/consumed, split into dirty (boiler plants, refinery) and clean (advanced plants, captured substations); low power slows production and disables some defences; buildings that need clean energy say so.", "Tests.", ["Q16"])
 E("EC06", "Sell buildings", "S", ["EC04"], "Sell refunds half of the recipe cost, with sell animation.", "Test.")
 E("EC07", "Upkeep or population cap", "S", ["EC04"], "Per Q18.", "Tests.", ["Q18"])
-E("EC08", "Tiberium storage: Refineries and Tiberium Silos", "S", ["EC04"], "Tiberium Refineries and Silos set how much Tiberium (`crystal`) a faction can store; excess harvested Tiberium requires silos; destroying or capturing filled silos spills/transfers stored Tiberium as in classic C&C.", "Tests.")
-E("EC09", "Tiberium infantry hazard", "S", ["EC01"], "Unprotected infantry taking a path across Tiberium take crystal toxin damage (Chem Warriors in their sealed suits and vehicles are immune; nobody heals in it).", "Tests.", ["Q08"])
+E("EC08", "Cherenkovite storage: Refineries and Cherenkovite Silos", "S", ["EC04"], "Cherenkovite Refineries and Silos set how much Cherenkovite (`crystal`) a faction can store; excess harvested Cherenkovite requires silos; destroying or capturing filled silos spills/transfers stored Cherenkovite as in classic C&C.", "Tests.")
+E("EC09", "Cherenkovite infantry hazard", "S", ["EC01"], "Unprotected infantry taking a path across Cherenkovite take crystal toxin damage (Chem Troopers in their sealed suits and vehicles are immune; nobody heals in it).", "Tests.", ["Q08"])
 E("EC10", "GEC wreck salvage and vehicle recycling", "S", ["EC02", "C06"], "GEC harvesters and engineers strip battlefield vehicle wrecks for bonus steel and copper, and the GEC repair bay recycles captured/stolen enemy vehicles into part of their recipe.", "Tests.")
 
 E("EC11", "Pollution and smog", "M", ["EC05", "DS27"], "Match-wide smog from 0 to 100, raised by dirty energy and lowered by clean energy, with the four tiers in src/game/resources.js: Clean Skies, Industrial Haze, Acid Smog, Blackout Crisis. Higher tiers cut farm yield, crystal regrowth, building health and dirty plant output.", "Deterministic sim tests for all four tiers.")
@@ -579,7 +588,7 @@ B("B05", "Rally points", "S", ["B04"], "Produced units go to the factory's rally
 B("B06", "Walls: Sandbags, Chain-link and Concrete walls", "S", ["B02"], "Place wall segments (Sandbags, Chain-link fence, Concrete wall, GEC wall) that auto-connect to neighbours and block ground fire/movement per C&C rules; optional gates open for own units.", "Tests.")
 B("B07", "Base defences", "S", ["C03", "EC05"], "Base defences target per weapon data and power rules: UNCC Guard Tower & Advanced Guard Tower (ground + AA missiles), NALF Gun Turret, power-hungry Obelisk of Light (charge-up humming capacitor + instant laser beam) & pop-up SAM Site, GEC Arc Turret, Spore Tower & Flak Nest.", "Tests.")
 B("B08", "Communications Center unlocks radar minimap", "S", ["M07", "EC05"], "Minimap display requires an active, powered Communications Center (or GEC Signal Mast); losing power switches the radar offline.", "Test.")
-B("B09", "NALF Airstrip C-17 cargo-plane vehicle delivery", "S", ["B04", "U13"], "NALF vehicles ordered from the Airstrip are flown in and dropped off on the runway by a C-17 cargo plane instead of rolling out of a factory door.", "Test and GIF.")
+B("B09", "NALF Airstrip cargo-plane vehicle delivery", "S", ["B04", "U13"], "NALF vehicles ordered from the Airstrip are flown in and dropped off on the runway by a Propeller Cargo Plane instead of rolling out of a factory door.", "Test and GIF.")
 
 # ---------------------------------------------------------------- Fog
 FW = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Fog of war", "src/fog", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -825,7 +834,7 @@ UNITS = [
 FACTION_UNITS = {
     "A": [
         ("builder", "UNCC Mobile Construction Vehicle (MCV)", "vehicle", []),
-        ("harvester", "UNCC Tiberium Harvester", "vehicle", []),
+        ("harvester", "UNCC Cherenkovite Harvester", "vehicle", []),
         ("rifle", "UNCC Minigunner", "infantry", []),
         ("rocket", "UNCC Rocket Soldier", "infantry", []),
         ("engineer", "UNCC Engineer", "infantry", ["Q47"]),
@@ -842,12 +851,12 @@ FACTION_UNITS = {
         ("bomber", "UNCC Heavy Orca Tactical Bomber", "air", ["Q12"]),
         ("grenadier", "UNCC Grenadier", "infantry", []),
         ("commando", "UNCC Commando", "infantry", []),
-        ("chinook", "UNCC Chinook Transport Helicopter", "air", ["Q12"]),
-        ("a10", "UNCC A-10 Warthog (air strike support)", "air", ["Q12"]),
+        ("transport-helicopter", "UNCC Tandem-Rotor Transport Helicopter", "air", ["Q12"]),
+        ("dive-bomber", "UNCC Propeller Dive Bomber (napalm air strike support)", "air", ["Q12"]),
     ],
     "B": [
         ("builder", "NALF Mobile Construction Vehicle (MCV)", "vehicle", []),
-        ("harvester", "NALF Tiberium Harvester", "vehicle", []),
+        ("harvester", "NALF Cherenkovite Harvester", "vehicle", []),
         ("rifle", "NALF Chem Warrior", "infantry", []),
         ("rocket", "NALF Flamethrower Infantry", "infantry", []),
         ("engineer", "NALF Engineer", "infantry", ["Q47"]),
@@ -862,16 +871,16 @@ FACTION_UNITS = {
         ("air", "NALF Apache Attack Helicopter", "air", ["Q12"]),
         ("heavy-tank", "NALF Devil's Fist Heavy Tank", "vehicle", []),
         ("bomber", "NALF Banshee / Stealth Flying-Wing Bomber", "air", ["Q12"]),
-        ("minigunner", "NALF Minigunner", "infantry", []),
-        ("rocket-soldier", "NALF Rocket Soldier", "infantry", []),
-        ("commando", "NALF Commando / Saboteur", "infantry", []),
-        ("ssm-launcher", "NALF SSM Launcher (Honest John)", "vehicle", []),
-        ("chinook", "NALF Chinook Transport Helicopter", "air", ["Q12"]),
-        ("cargo-plane", "NALF C-17 Cargo Plane (Airstrip vehicle delivery)", "air", ["Q12"]),
+        ("chem-trooper", "NALF Chem Trooper (gas mask and crystal-dust sprayer)", "infantry", []),
+        ("flamethrower", "NALF Flamethrower Soldier", "infantry", []),
+        ("commando", "NALF Saboteur (commando)", "infantry", []),
+        ("ssm-launcher", "NALF Ballistic Rocket Truck (one big Honest John rocket)", "vehicle", []),
+        ("transport-helicopter", "NALF Light Transport Helicopter", "air", ["Q12"]),
+        ("cargo-plane", "NALF Propeller Cargo Plane (Airstrip vehicle delivery)", "air", ["Q12"]),
     ],
     "C": [
         ("builder", "GEC Mobile Coil Foundry (MCV)", "vehicle", []),
-        ("harvester", "GEC Crystal-Siphon Harvester (harvests Tiberium)", "vehicle", []),
+        ("harvester", "GEC Crystal-Siphon Harvester (harvests Cherenkovite)", "vehicle", []),
         ("rifle", "GEC Shock Trooper (lab-security rifleman with arc carbine)", "infantry", []),
         ("rocket", "GEC Arc-Lance Trooper (anti-armour)", "infantry", []),
         ("engineer", "GEC Engineer (captures, repairs & salvages wrecks)", "infantry", ["Q47"]),
@@ -893,15 +902,78 @@ FACTION_UNITS = {
     ],
 }
 
+# Two eras (Markus, 27 Dec 2026): "The units appear to be appropriate for the 2050 version, but not the 1950s version." and "Please
+# keep the existing units for part two/the expansion but read the story and update the unit list to better reflect the timeline
+# proposed." So the first 16 drawings of each faction above are the 2050 set. Below is what the same role is in the 1950s base
+# game, with a line for the artist: (name, look). GA-V01.. draw them; the SA-U01.. stats rows are for them.
+# The page a person reads is docs/gameplay/units-1950.md.
+UNITS_1950 = {
+    "A": {
+        "builder": ("Construction Crawler", "A steel works on two broad tracks: folded crane boom, boiler-plate cab, twin diesel stacks and concrete forms strapped to its sides."),
+        "harvester": ("Cherenkovite Harvester", "The broad-shouldered heavy harvester of panel 2.2: tracked, thick side plates, a toothed scoop in front and rear bins that glow pale blue."),
+        "rifle": ("Rifleman", "Steel helmet, padded greatcoat and a wooden-stocked battle rifle."),
+        "rocket": ("Bazooka Soldier", "Steel helmet and greatcoat, with a plain steel bazooka tube on the shoulder and two rockets on the back."),
+        "engineer": ("Engineer", "Canvas overalls, flat steel helmet, tool chest and a gas welding bottle on the back."),
+        "scout": ("Armoured Car", "Stubby four-wheeled car with a sloped, riveted nose and a small turning machine-gun cup. No jeep shape."),
+        "apc": ("Tracked Troop Carrier", "A riveted steel box on tracks with firing slits, a rear ramp and one ring-mounted machine gun."),
+        "light-tank": ("Light Escort Tank", "Small cast hull, round turret, thin gun, spare track links bolted to the front."),
+        "main-tank": ("Battle Tank", "Wide slab hull with skirts, a big rounded cast turret, one long thick gun and twin upright exhaust stacks."),
+        "artillery": ("Siege Howitzer", "A long tracked chassis with an open rear deck, a short fat gun at a high angle and two recoil spades that dig in when it fires."),
+        "aa": ("Quad Flak Carrier", "Tracked carrier with an open tub and four flak barrels that swing up. Guns, not missiles."),
+        "special-1": ("Bunker Breaker", "Very thick sloped prow, no turret, a giant mortar in the hull and folding spades at the back (DS02, Heavy Siege Tank). No rail gun."),
+        "special-2": ("Field Bastion", "Armoured workshop on tracks with a crane, a welding rig and machine-gun slits all round (DS02, Repair Cruiser)."),
+        "air": ("Twin-Boom Gunship", "Propeller gunship with two tail booms, thick wings, bare rivets and rocket pods under the wings. No VTOL."),
+        "heavy-tank": ("Fortress Tank", "The biggest land hull of the war: two pairs of tracks, one wide turret with two heavy guns and a smaller gun turret in front."),
+        "bomber": ("Four-Engine Bomber", "High-altitude carpet bomber with four propellers, a glass nose and gun blisters."),
+    },
+    "B": {
+        "builder": ("Camouflaged Builder Truck", "A long eight-wheeled truck under canvas and netting, with a folding crane and a streamlined cab."),
+        "harvester": ("Fast Cherenkovite Harvester", "Low six-wheeled harvester with a teardrop nose, open louvers and a covered bin that glows pale blue at the seams."),
+        "rifle": ("Militia Rifleman", "Lean fighter in a scarf, goggles and chest harness, with a light carbine."),
+        "rocket": ("Recoilless Rifle Soldier", "Lean fighter with a long, thin recoilless rifle and shells across the chest."),
+        "engineer": ("Engineer", "Mechanic in rolled sleeves and goggles, with a satchel of tools and a coil of cable."),
+        "scout": ("Wedge Scout Car", "The fast wedge-shaped car of panel 1.4: pointed nose, open wheels, a tail fin and two small guns behind the driver."),
+        "apc": ("Fast Half-Track", "Wheels in front, short tracks behind, low sloped sides and a canvas roof."),
+        "light-tank": ("Raider Light Tank", "Very low wedge hull with chrome strips, a flat turret and a long thin gun."),
+        "main-tank": ("Wedge Battle Tank", "Low pointed hull with chevron fenders and a swept turret that runs back into a short fin."),
+        "artillery": ("Rocket Rail Truck", "Truck with a sloped rack of unguided rockets angled forward over the cab."),
+        "aa": ("Twin Flak Truck", "Light truck with two long flak barrels and a gunner's seat on the bed."),
+        "special-1": ("Mirage Raider", "The raider of panel 2.2: a low wedge tank with six-sided mirror plates that unfold and make it shimmer out of sight. Bare bolts and hinges, no smooth facets."),
+        "special-2": ("Smoke Raider", "Fast light car with smoke canisters along both sides, a signal-jamming aerial and a short burst gun (DS02, Disruptor)."),
+        "air": ("Swept-Wing Jet", "Early jet fighter: open nose intake, bubble canopy, swept wings and a tall tail fin."),
+        "heavy-tank": ("Twin-Gun Breakthrough Tank", "The Front's heaviest hull, still long and low: two guns side by side in a flat turret and louvers along the engine deck."),
+        "bomber": ("Twin-Jet Fast Bomber", "Slim bare-metal bomber with a jet engine under each wing and a glass nose. No flying wing."),
+    },
+    "C": {
+        "builder": ("Coil Workshop Crawler", "A domed laboratory on narrow raised tracks with a folding lattice crane and hand-wound copper coils in the open."),
+        "harvester": ("Magnet Harvester", "Two copper magnet prongs in front pull crystals into a thick glass vat that glows blue."),
+        "rifle": ("Arc Carbine Guard", "Laboratory guard in a rubber coat and domed helmet, with a backpack of glass batteries wired to a boxy carbine."),
+        "rocket": ("Coil Lance Trooper", "Guard with a long insulated lance: porcelain rings, a copper tip and a cable to a heavy backpack."),
+        "engineer": ("Laboratory Engineer", "White laboratory coat over rubber boots, insulated gloves and a meter case."),
+        "scout": ("Glass-Nose Scout", "Small raised-track car with a glass observation ball in front and a whip aerial."),
+        "apc": ("Laboratory Troop Carrier", "Ivory enamel van body on raised tracks with round portholes and a rear ramp."),
+        "light-tank": ("Spark Tank", "Light raised-track hull with one open spark coil on top and a glass tube glowing beside it."),
+        "main-tank": ("Coil Tank", "The tank of panel 2.3: tall and ringed, narrow raised tracks with copper road wheels, an ivory dome and two copper coils that throw blue arcs."),
+        "artillery": ("Crystal Mortar Carrier", "Tall tracked frame that unfolds two focusing rings and lobs a glowing crystal shell; a bank of capacitors behind."),
+        "aa": ("Arc Flak Track", "Raised-track hull with a tall ringed mast and two horns that throw sparks at the sky."),
+        "special-1": ("Twin-Coil Arc Tank", "Towering laboratory tank with two oversized copper coils; its arcs jump from one steel target to the next (DS02)."),
+        "special-2": ("Crystal Beam Rig", "Fragile carrier with a large crystal lens in a swinging frame and cooling pipes around it (DS02)."),
+        "air": ("Experimental Gyroplane", "Open steel-tube frame with two ringed rotors, a glass cockpit and a copper coil slung below."),
+        "heavy-tank": ("Storm Generator Tank", "A power station on wide tracks: a glass and copper dynamo sphere amidships with two heavy coil barrels in front."),
+        "bomber": ("Helium Airship Bomber", "Rigid airship with a ribbed ivory hull, four propeller pods and a bomb gondola under a copper ring."),
+    },
+}
+NAMES_2050 = {"A": ("UNCC", "NCZM"), "B": ("NALF", "ERF"), "C": ("GEC", "GOS")}
+
 FACTION_BUILDINGS = {
     "A": [
         ("hq", "UNCC Construction Yard", []),
         ("power", "UNCC Power Plant", ["Q16"]),
         ("power-adv", "UNCC Advanced Power Plant", ["Q16"]),
-        ("refinery", "UNCC Tiberium Refinery", []),
+        ("refinery", "UNCC Cherenkovite Refinery", []),
         ("barracks", "UNCC Barracks", []),
         ("factory", "UNCC Weapons Factory", []),
-        ("radar", "UNCC Communications Center (radar & A-10 uplink)", []),
+        ("radar", "UNCC Communications Center (radar & air strike call)", []),
         ("repair", "UNCC Repair Facility", ["Q46"]),
         ("tech", "UNCC Tech Center / Research Lab", []),
         ("turret", "UNCC Guard Tower", []),
@@ -909,16 +981,16 @@ FACTION_BUILDINGS = {
         ("wall", "UNCC Sandbag Wall", []),
         ("airfield", "UNCC Helipad", ["Q12"]),
         ("superweapon", "UNCC Advanced Communications Center (Ion Cannon superweapon)", ["Q14"]),
-        ("silo", "UNCC Tiberium Silo", []),
+        ("silo", "UNCC Cherenkovite Silo", []),
         ("concrete-wall", "UNCC Concrete Wall & Gate", []),
     ],
     "B": [
         ("hq", "NALF Construction Yard", []),
         ("power", "NALF Power Plant", ["Q16"]),
         ("power-adv", "NALF Advanced Power Plant", ["Q16"]),
-        ("refinery", "NALF Tiberium Refinery", []),
+        ("refinery", "NALF Cherenkovite Refinery", []),
         ("barracks", "NALF Barracks", []),
-        ("factory", "NALF Airstrip (vehicles delivered by C-17 cargo plane)", []),
+        ("factory", "NALF Airstrip (vehicles delivered by cargo plane)", []),
         ("radar", "NALF Communications Center (radar)", []),
         ("repair", "NALF Repair Facility", ["Q46"]),
         ("tech", "NALF Cybernetics Lab (tech centre)", []),
@@ -927,14 +999,14 @@ FACTION_BUILDINGS = {
         ("wall", "NALF Chain-Link Fence & Concrete Wall", []),
         ("airfield", "NALF Helipad", ["Q12"]),
         ("superweapon", "NALF Missile Bunker (Nuclear Strike superweapon)", ["Q14"]),
-        ("silo", "NALF Tiberium Silo", []),
+        ("silo", "NALF Cherenkovite Silo", []),
         ("obelisk", "NALF Obelisk of Light (high-power laser defence tower)", []),
     ],
     "C": [
         ("hq", "GEC Construction Yard (domed central laboratory)", []),
         ("power", "GEC Power Plant (dynamo sphere)", ["Q16"]),
-        ("power-adv", "GEC Crystal Reactor (advanced power; leaks Tiberium on destruction)", ["Q16"]),
-        ("refinery", "GEC Tiberium Refinery", []),
+        ("power-adv", "GEC Crystal Reactor (advanced power; leaks Cherenkovite on destruction)", ["Q16"]),
+        ("refinery", "GEC Cherenkovite Refinery", []),
         ("barracks", "GEC Barracks", []),
         ("factory", "GEC Vehicle Factory", []),
         ("radar", "GEC Signal Mast (radar)", []),
@@ -945,13 +1017,13 @@ FACTION_BUILDINGS = {
         ("wall", "GEC Wall & Gate", []),
         ("airfield", "GEC Gyro Pad (helipad)", ["Q12"]),
         ("superweapon", "GEC Resonance Storm Spire (arc storm superweapon)", ["Q14"]),
-        ("silo", "GEC Tiberium Silo", []),
-        ("spore-tower", "GEC Spore & Resonance Tower (heavy Tiberium-cloud / arc defence)", []),
+        ("silo", "GEC Cherenkovite Silo", []),
+        ("spore-tower", "GEC Spore & Resonance Tower (heavy Cherenkovite-cloud / arc defence)", []),
     ],
 }
 
 NEUTRAL_UNITS = [
-    ("visceroid", "Wild Visceroid (small and merged large Tiberium creature)", "creature", []),
+    ("visceroid", "Wild Visceroid (small and merged large Cherenkovite creature)", "creature", []),
     ("civilian", "Civilians (villagers & technicians around neutral buildings)", "infantry", []),
 ]
 
@@ -975,7 +1047,7 @@ for _fk in ("A", "B", "C"):
     ]
 # Ships, naval yard and pier (Markus, 27 Dec 2026: "We need ships as well and a pier and a naval yard"). Appended last, so no id moves.
 SHIP_NAMES = {
-    "A": ["UNCC Patrol Gunboat", "UNCC Landing Ship", "UNCC Missile Frigate", "UNCC Battle Cruiser"],
+    "A": ["UNCC Patrol Gunboat", "UNCC Landing Ship", "UNCC Flak Frigate", "UNCC Battle Cruiser"],
     "B": ["NALF Torpedo Boat", "NALF Landing Barge", "NALF Raider Frigate", "NALF Rocket Cruiser"],
     "C": ["GEC Arc Launch", "GEC Drop Catamaran", "GEC Coil Frigate", "GEC Storm Cruiser"],
 }
@@ -1045,26 +1117,44 @@ for fk, fname in FACTIONS:
         extra = list(uextra)
         gid, sid = f"G{fk}-U{i:02d}", f"S{fk}-U{i:02d}"
         GFX_IDS.append(gid); STAT_IDS.append(sid)
-        J(gid, f"{fname} graphics: {uname}", f"Graphics: {fname} units", f"art/{fk.lower()}/units/{uid}", "M",
+        gname, v = uname, None
+        if uid in UNITS_1950[fk]:  # the drawing that exists is the 2050 one; the 1950s one has a row of its own
+            now, later = NAMES_2050[fk]
+            name50, look = UNITS_1950[fk][uid]
+            gname, uname, v = f"{uname.replace(now, later)} (2050 set)", f"{now} {name50}", f"G{fk}-V{i:02d}"
+            GFX_IDS.append(v)
+            J(v, f"{fname} 1950s graphics: {uname}", f"Graphics: {fname} units", f"art/units/{fk.lower()}-1950-{uid}", "M",
+              ["DS-OK", "F09", "F18"], decisions=["Q01"] + extra,
+              goal=f"The 1950s base game's {uname} ({cls}, role `{uid}`), graphics only. Look: {look}",
+              read=["docs/gameplay/units-1950.md", "docs/design-system/faction-identity-sheets.md", "docs/design-system/unit-art-spec.md",
+                    "docs/expansion-2050/storyboard-1950-first-war.md"],
+              do=[f"A new model and new sprites under the id `{fk.lower()}-1950-{uid}`. The existing `{fk.lower()}-{uid}` is the 2050 unit: don't change, replace or delete its model, sheets or cameo (Markus, 27 Dec 2026).",
+                  "It must look built between 1947 and 1956: rivets, cast steel, canvas, glass tubes and dials. No smooth composite armour, no guided missiles, no lasers or rail guns, no VTOL, no screens.",
+                  "Facings, frames, team mask, shadow, size and pixel density exactly as the role has now (DS13, SZ01); a cameo per DS10."]
+                 + (["Loaded crystals glow blue (GT09), never green."] if uid == "harvester" else [])
+                 + (["Narrow raised tracks, no legs (Q54)."] if fk == "C" and uid in LEGGED else []),
+              gate="`?debug=roster` shows it at every facing in the 1950s set, beside the 2050 unit of the same role; the two can't be mistaken for each other; silhouette reads at 100% and 50% zoom; a match shows the new one; screenshot in PR.")
+        J(gid, f"{fname} graphics: {gname}", f"Graphics: {fname} units", f"art/{fk.lower()}/units/{uid}", "M",
           ["DS-OK", "F09"] + fdeps + (["SZ01"] + (["NW01"] if fk == "C" else []) if uid in NEW_UNIT_ART else ["SZ01"] if uid in SHIP_ART else []), decisions=extra,
-          goal=f"Sprite art for {fname}'s {uname} ({cls}), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the {fname} identity sheet (DS02).",
+          goal=f"Sprite art for {fname}'s {gname} ({cls}), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the {fname} identity sheet (DS02).",
           do=["Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).",
               "Team-colour mask layer; shadow; consistent scale vs other units.",
               "Production cameo icon per DS10.", f"Register frames under sprite id `{fk.lower()}-{uid}` via the F09 pipeline (`npm run atlas`)."]
              + NEW_UNIT_ART.get(uid, [])
              + (SHIP_ART[uid] + ["It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.",
                                  "1950s hull in the faction's own style (DS02), never the same ship recoloured."] if uid in SHIP_ART else [])
-             + (["It runs on the NW01 track base: no legs (Q54)."] if fk == "C" and uid in NEW_UNIT_ART else [])
+             + (["It runs on the NW01 track base: no legs (Q54)."] if fk == "C" and uid in NEW_UNIT_ART and "barge" not in uname.lower() else [])
+             + (["It belongs to the 1950s set: see docs/gameplay/units-1950.md. Rivets, cast steel and canvas; no composite armour, guided missiles or VTOL."] if v is None else [])
              + (["If SZ01 is on master, render at its pixel density and detail."] if i > 16 and uid not in NEW_UNIT_ART and uid not in SHIP_ART else []),
           gate=f"`?debug=roster` shows it beside the other {fname} units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.")
         J(sid, f"{fname} stats and config: {uname}", f"Stats: {fname} units", "public/assets/data/units.json", "S",
           ["DS20", "F08", "C02", "DS27"] + fdeps + (["NV01"] if uid in SHIP_ART else []), decisions=["Q49", "Q59"] + extra,
-          goal=f"Data entry for {fname}'s {uname}: no art.",
+          goal=f"Data entry for {fname}'s {uname}: no art." + (f" These are the 1950s numbers, for the drawing in {v}; the 2050 unit gets its own in the EX rows." if v else ""),
           do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.", "HP, armour class, speed, turn rate, sight, movement class.",
               "Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).",
               "Veterancy bonuses; voice set id; sprite id.", "One-line role and strong/weak-against text for the tooltip."]
              + (["It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips."]
-                if fk == "C" and (uid in LEGGED or uid in NEW_UNIT_ART) else [])
+                if fk == "C" and (uid in LEGGED or uid in NEW_UNIT_ART) and "barge" not in uname.lower() else [])
              + ([f"It is drawn at {UNIT_SCALE[uid]}x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower."]
                 if uid in UNIT_SCALE else [])
              + (["Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md)."]
@@ -1089,7 +1179,7 @@ for fk, fname in FACTIONS:
           ["DS20", "F08", "B01", "DS27"] + fdeps + (["NV01"] if bid in DOCK_ART else []), decisions=["Q49", "Q59"] + extra,
           goal=f"Data entry for {fname}'s {bname}: no art.",
           do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.", "HP, armour, clean or dirty power use/output, emissions, sight.",
-              "Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).", "Tooltip text."]
+              "Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, airstrip delivery by cargo plane, Obelisk charge, superweapon charge).", "Tooltip text."]
              + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both."] if bid in BIG_FOOTPRINTS else [])
              + (["It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Tier 2."] if bid in DOCK_ART else [])
              + (["First numbers are in buildings.json (EC21). Keep `powerRange`, `buildMenu` and the footprint; the price of a line is `lines` in rules.json."] if bid in POWER_ART else []),
@@ -1108,7 +1198,7 @@ for i, (uid, uname, cls, uextra) in enumerate(NEUTRAL_UNITS, 1):
       ["DS20", "F08", "C02"], decisions=list(uextra),
       goal=f"Data entry for Neutral {uname}: no art.",
       do=["HP, armour class, speed, sight, movement class.",
-          "Weapons/abilities (for Visceroids: roam near Tiberium, attack every faction, small-to-large merge, no taming (Q66); for civilians: unarmed behaviour).",
+          "Weapons/abilities (for Visceroids: roam near Cherenkovite, attack every faction, small-to-large merge, no taming (Q66); for civilians: unarmed behaviour).",
           "Sprite id; tooltip text."],
       gate="Schema valid; unit test spawns it and checks its neutral behaviour.")
 
@@ -1199,7 +1289,8 @@ GSH = [
     ("GT02", "Terrain tiles: desert biome", "Second biome per Q21.", ["Q21"]),
     ("GT03", "Terrain tiles: winter biome", "Third biome if chosen in Q21.", ["Q21"]),
     ("GT04", "Props: trees, rocks, ruins, civilian structures", "Blocking and cosmetic props per biome.", []),
-    ("GT05", "Tiberium crystal fields (green & blue) and Blossom Trees", "Green and Blue Tiberium crystal growth stages (12 density frames) plus pulsing Blossom Trees that vent spores, per DS15 and Q07/Q08, and the diesel seep. Strip mines are HM02.", ["Q07", "Q08"]),
+    ("GT05", "Cherenkovite crystal fields (green & blue) and Blossom Trees", "Green and Blue Cherenkovite crystal growth stages (12 density frames) plus pulsing Blossom Trees that vent spores, per DS15 and Q07/Q08, and the diesel seep. Strip mines are HM02.", ["Q07", "Q08"]),
+    ("GT09", "Cherenkovite in the story's colours", "The crystal of the story glows blue (docs/expansion-2050/storyboard-1950-first-war.md, panels 1.1 and 1.2), and the fields that exist are green. Draw the fields that regrow in pale cyan-blue and the rich ones in deep violet-blue, clearly apart in brightness and shape too, for players who can't tell the colours apart. Blossom Trees and their dust follow. Keep every frame, size and animation, and keep the green drawings in the repository. Check the resource colours in rules.json and docs/design-system/resources-economy.md: crystal must stay apart from diesel, clean energy and Faction A's blue. Refineries, silos and harvesters that show green crystals are listed in the PR, not redrawn here.", ["Q07", "Q08"]),
     ("GT06", "Neutral buildings: Hospital, Bio-Research Lab, Oil Derrick & Civilian structures", "Classic C&C capturable tech buildings (Civilian Hospital, Bio-Research Lab, Oil Derrick, Church/houses/sandbagged outposts).", ["Q48"]),
     ("GT07", "Wheat, pasture, livestock and wild herds", "Wheat growing and cut, pasture, farm animals per tier and wild herds per biome, per DS27.", ["Q21"]),
     ("HM02", "Strip mine pit art", "Organic, variable-shape stepped open pits (min 12x12 up to ~20x28 canyons/basins) with benches, 1-3 wide haul ramps and haul roads, per biome (Q21), with steel, copper and concrete seams that stand out along the benches, and a worked-out bare-rock look for exhausted seams. Shape rules come from HM07.", ["Q21", "Q70"]),
@@ -1234,12 +1325,12 @@ EX = lambda id, title, area, size, deps, goal, do=(), gate="", decisions=(): J(
     do=do, gate=gate, decisions=decisions)
 EX("EX01", "2050 edition: era selector ('classic' vs '2050') and data schema",
    "public/assets/data, src/data, src/ui", "M", ["F08", "UI08"],
-   goal="Add an era ruleset selector ('classic' 1950s vs '2050' Reclamation War) to data schemas, loader and Skirmish Setup, mapping faction slots to the Northern Clean-Zone Mandate, NCZM (`factionA`), the Equatorial Reclamation Front, ERF (`factionB`) and the Geneva-Orbital Syndicate, GOS (`factionC`).",
+   goal="The base game is the 1950s set and part two is the 2050 set (Markus, 27 Dec 2026; docs/gameplay/units-1950.md). Add an era ruleset selector ('classic' 1950s vs '2050' Reclamation War) to data schemas, loader and Skirmish Setup, mapping faction slots to the Northern Clean-Zone Mandate, NCZM (`factionA`), the Equatorial Reclamation Front, ERF (`factionB`) and the Geneva-Orbital Syndicate, GOS (`factionC`).",
    do=["Add `era: 'classic' | '2050'` filtering in `src/data/gameData.js` and JSON schemas.",
        "Add 2050 faction display names, HUD skins and unit/building overrides in `public/assets/data/`.",
        "Expose era toggle in Skirmish Setup (`UI08`)."],
    gate="Schema and loader tests pass for both eras; screenshot of Skirmish Setup era toggle.", decisions=["Q13"])
-EX("EX02", "2050 edition: tiered Tiberium/Cherenkovite ecology, Ion Storms and 2050 Visceroids",
+EX("EX02", "2050 edition: tiered Cherenkovite ecology, Ion Storms and 2050 Visceroids",
    "src/ecs, src/mapgen", "L", ["EX01", "EC09", "U18"],
    goal="Implement 2050 Yellow/Amber/Red tiered crystal biomes, razor-vein thickets, seismic spore-vents, piezoelectric Ion Storms (grounding aircraft, boosting GOS power), and wild 2050 Visceroids that nobody controls (Q66).",
    do=["Add contamination tier layer, creep tick and razor-vein/spore-vent hazards.",
@@ -1262,22 +1353,22 @@ EX("EX04", "2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and
    gate="Unit tests cover drone rebuild, EW counter aura and reclamation tile transitions.")
 EX("EX05", "2050 edition graphics & stats: NCZM Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)",
    "scripts/art/hd, art/2050/a, public/assets/data", "L", ["EX01", "U13", "DS-OK", "F09"],
-   goal="Flagship 2050 air wing requested by Markus: Three.js WebGL HD PBR 3D models, animations, cameos and 2050 stats for the iconic **NCZM ORCA Mk.IV Assault VTOL** (`U14`), **ORCA Strike Bomber** (`U16`), **ORCA Carryall / Chinook Heavy VTOL Transport** (`U24`), and **2050 Orca VTOL Pad** (`B13`).",
+   goal="Flagship 2050 air wing requested by Markus. The Orca and the Orca bomber that exist (`a-air`, `a-bomber`) are its first drawings: start from them and delete nothing. Three.js WebGL HD PBR 3D models, animations, cameos and 2050 stats for the iconic **NCZM ORCA Mk.IV Assault VTOL** (`U14`), **ORCA Strike Bomber** (`U16`), **ORCA Carryall / Chinook Heavy VTOL Transport** (`U24`), and **2050 Orca VTOL Pad** (`B13`).",
    do=["Model `a-2050-orca`, `a-2050-orca-bomber`, `a-2050-orca-carryall` and `a-2050-orca-pad` in `scripts/art/hd/` with tilting twin/quad ducted turbofans, glowing blue-gold exhaust rings, shark-nose canopy, chin 30mm chain gun and ventral Hellfire-2050 missile pods.",
        "Include idle hover, bank/fly, fire, flare-dodge and Ion Storm emergency landing animations plus DS10 cameos.",
        "Add 2050 `units.json`/`buildings.json` stats inside the `docs/expansion-2050/units-buildings-and-naval-2050.md` envelopes."],
    gate="`?debug=roster` shows all 3 Orca airframes and the pad at every facing, 0 clipped cells; live hover/re-arm/storm-landing test and screenshots in PR.", decisions=["Q12"])
 EX("EX06", "2050 edition graphics & stats: NCZM evolved C&C land & naval roster",
    "scripts/art/hd, art/2050/a, public/assets/data", "L", ["EX03", "EX05"],
-   goal="2050 HD PBR models, cameos and stats for the NCZM (`factionA`) evolved classic C&C units and buildings: MCV, Harvester, Exo-Minigunner, Smart-Rocket Trooper, Engineer, Sonic/EMP Grenadier, Ghost Commando, Hum-vee Mk.IV, Amphibious APC, Light Tank, Medium Tank (X-66 Predator), **Mammoth Tank Mk.IV (X-666)**, MLRS, Juggernaut Rail Tank, Mobile Rig, A-10II Strike Jet, **NCZM Missile Gunboat Mk.III** fleet, Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink, Shipyard and Vulcan-Rail Bastion.",
+   goal="The drawings that exist for this faction (`a-<role>`, 16 units) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the NCZM (`factionA`) evolved classic C&C units and buildings: MCV, Harvester, Exo-Minigunner, Smart-Rocket Trooper, Engineer, Sonic/EMP Grenadier, Ghost Commando, Hum-vee Mk.IV, Amphibious APC, Light Tank, Medium Tank (X-66 Predator), **Mammoth Tank Mk.IV (X-666)**, MLRS, Juggernaut Rail Tank, Mobile Rig, A-10II Strike Jet, **NCZM Missile Gunboat Mk.III** fleet, Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink, Shipyard and Vulcan-Rail Bastion.",
    gate="`?debug=roster` shows the full 2050 NCZM roster at every facing; schema valid; PR screenshots.")
 EX("EX07", "2050 edition graphics & stats: ERF evolved C&C land, air & naval roster",
    "scripts/art/hd, art/2050/b, public/assets/data", "L", ["EX03", "EX04"],
-   goal="2050 HD PBR models, cameos and stats for the ERF (`factionB`) evolved classic C&C units and buildings: MCV, Harvester, Militia Rifleman, Rocket Raider, Engineer, Flamethrower & Chem-Warrior, Cyborg Commando, Raider Buggy, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Flame Tank (Devil's Tongue)**, Mobile Artillery, **SSM Launcher Mk.II**, **Apache / Venom Stealth VTOL**, Banshee Bomber, Chinook, C-17 Drop-Jet, Hydrofoil naval fleet, Barracks, Airstrip, SAM Site, Silo, **Obelisk of Light Mk.III**, **Missile Bunker** and Shipyard.",
+   goal="The drawings that exist for this faction (`b-<role>`, 16 units) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the ERF (`factionB`) evolved classic C&C units and buildings: MCV, Harvester, Militia Rifleman, Rocket Raider, Engineer, Flamethrower & Chem-Warrior, Cyborg Commando, Raider Buggy, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Flame Tank (Devil's Tongue)**, Mobile Artillery, **SSM Launcher Mk.II**, **Apache / Venom Stealth VTOL**, Banshee Bomber, Chinook, C-17 Drop-Jet, Hydrofoil naval fleet, Barracks, Airstrip, SAM Site, Silo, **Obelisk of Light Mk.III**, **Missile Bunker** and Shipyard.",
    gate="`?debug=roster` shows the full 2050 ERF roster at every facing; schema valid; PR screenshots.")
 EX("EX08", "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster",
    "scripts/art/hd, art/2050/c, public/assets/data", "L", ["EX03", "EX04", "NW01"],
-   goal="2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, Arc Sniper, Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.",
+   goal="The drawings that exist for this faction (`c-<role>`, 16 units) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, Arc Sniper, Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.",
    gate="`?debug=roster` shows the full 2050 GOS roster with zero walker legs; schema valid; PR screenshots.", decisions=["Q54"])
 
 # ---------------------------------------------------------------- Markus's answers
@@ -1730,6 +1821,24 @@ RUN_CHOICES = [
         "instead_of": ["Trucks wait until the power is back"],
         "why": "A player who loses the last power plant could otherwise never earn the steel for a new one.",
     },
+    {
+        "date": "2026-12-27", "job": "F18", "question": "Which units belong to the 1950s, and which to 2050?",
+        "chose": "All 48 drawings that exist are the 2050 set. The 1950s base game gets a new drawing for each of those roles, and the units nobody has drawn yet become 1950s designs",
+        "instead_of": ["Keep Geneva's drawings in both eras", "Rename the drawings and keep them in the 1950s"],
+        "why": "Markus, 27 Dec 2026: the units suit 2050, not the 1950s; keep them for part two. Until a 1950s drawing exists, matches show today's.",
+    },
+    {
+        "date": "2026-12-27", "job": "GT09", "question": "What is the crystal called?",
+        "chose": "Cherenkovite, or Blueglass in everyday speech, as in the story. It replaces the name Tiberium everywhere, and the crystal turns blue",
+        "instead_of": ["Blueglass only", "Keep green fields"],
+        "why": "Markus asked for the storyline's name, and there it is named after its blue glow. Fields that regrow and rich fields stay two different blues, so Q08 still holds.",
+    },
+    {
+        "date": "2026-12-27", "job": "GB-U17", "question": "Where do the Front's chemical and flame soldiers go?",
+        "chose": "The basic soldiers become a Militia Rifleman and a Recoilless Rifle Soldier; the Chem Trooper and the Flamethrower Soldier are extra units",
+        "instead_of": ["Keep chemical and flame soldiers as the basic infantry"],
+        "why": "In the story the Front is made of militias and raiders.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -1749,9 +1858,7 @@ PRIORITY = [
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
-HOLDS = {i: {"reason": "The 1950s unit list is being rewritten to match the story (Markus, 27 Dec 2026: the units drawn so far suit the 2050 "
-                       "edition, not the 1950s). Draw no unit and fill in no unit stats until that is merged. Nothing already drawn is removed.", "until": None}
-         for i in GFX_IDS + STAT_IDS if i[1] in "ABCN" and i[2:4] == "-U"}
+HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
@@ -1782,6 +1889,7 @@ CLOSED = {
     "EC20": "PR \"EC18, EC20, EC19: Mining, hauling and harvesting run in a match\"",
     "EC19": "PR \"EC18, EC20, EC19: Mining, hauling and harvesting run in a match\"",
     "U06": "Built in the project thread \"Stop units overlapping\", from a claude/ branch",
+    "F18": "PR \"Two eras: 1950s unit list from the story, and Cherenkovite instead of Tiberium\"",
     "FU01": "Built in the project thread \"Add vehicle fuel and resupply\", from a claude/ branch",
     "SZ05": "Built in the project thread \"Give big vehicles their real size\", from a claude/ branch",
     "EC21": "Built in the project thread \"Add power range and transport networks\", from a claude/ branch",

@@ -106,11 +106,14 @@ describe("All 3 factions HD PBR art (48 units + 48 cameos + 48 models)", () => {
         }
     );
 
-    test("art/units contains exactly 48 unit models and zero placeholder sprites", () => {
+    test("art/units keeps the 48 units of the 2050 set, and only finished art", () => {
         const dirs = fs.readdirSync(path.join(ROOT, "art/units"), { withFileTypes: true })
             .filter((d) => d.isDirectory())
             .map((d) => d.name);
-        expect(dirs).toHaveLength(48);
+        // 1950s units (`a-1950-scout`) and roles that came later may be added; these 48 may never go (Markus, 27 Dec 2026).
+        const first = ["a", "b", "c"].flatMap((prefix) => UNIT_ROLES.map((role) => `${prefix}-${role}`));
+        expect(first).toHaveLength(48);
+        expect(dirs).toEqual(expect.arrayContaining(first));
         for (const name of dirs) {
             const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "art/units", name, "sprite.json"), "utf8"));
             expect(cfg.placeholder).toBeUndefined();

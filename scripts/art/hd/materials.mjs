@@ -36,7 +36,7 @@ export const PALETTES = {
     metal: "#5E656E",
     darkSteel: "#292D33",
     accent: "#3BA4E8",
-    tiberiumGreen: "#39FF14",
+    cherenkoviteGreen: "#39FF14",
     contour: "#141418"
   },
   voltaic: {

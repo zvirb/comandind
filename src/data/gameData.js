@@ -71,11 +71,17 @@ export function colorToHex(color) {
     return `#${(color >>> 0).toString(16).padStart(6, "0").slice(-6)}`;
 }
 
-/** Sprite id used by the graphics rows: `factionA` + `main-tank` -> `a-main-tank`. */
-export function spriteIdFor(factionId, entityId) {
+/** Name of the drawing set for the 1950s base game. Drawings without a set in their id are the 2050 ones. */
+export const BASE_GAME_ART = "1950";
+
+/**
+ * Sprite id used by the graphics rows: `factionA` + `main-tank` -> `a-main-tank`,
+ * and with the 1950s set `a-1950-main-tank` (docs/gameplay/units-1950.md).
+ */
+export function spriteIdFor(factionId, entityId, artSet = "") {
     const match = /^faction([A-Z])$/.exec(factionId || "");
     const prefix = match ? match[1].toLowerCase() : "n";
-    return `${prefix}-${entityId}`;
+    return artSet ? `${prefix}-${artSet}-${entityId}` : `${prefix}-${entityId}`;
 }
 
 /**

@@ -1,12 +1,12 @@
 /**
- * Automated checks for GT05 Tiberium crystals, diesel seep, and Blossom Trees.
+ * Automated checks for GT05 Cherenkovite crystals, diesel seep, and Blossom Trees.
  */
 
 import fs from "fs";
 import path from "path";
 import { createCanvas } from "canvas";
 import { expectedFrames, normalizeSpriteConfig } from "../scripts/atlas/pack.js";
-import { drawFrame as drawTib } from "../art/shared/tiberium-field/draw.js";
+import { drawFrame as drawCrystals } from "../art/shared/tiberium-field/draw.js";
 import { drawFrame as drawBlossom } from "../art/shared/blossom-tree/draw.js";
 import { BLOSSOM_H, BLOSSOM_W, TIB_SIZE } from "../scripts/art/resourceArt.js";
 
@@ -35,16 +35,16 @@ describe("GT05 resource & Blossom Tree art (DS15 / Q07 / Q08)", () => {
 
         for (const { animation, frame } of expectedFrames(config)) {
             const total = config.animations[animation].frames;
-            const first = render(drawTib, TIB_SIZE, TIB_SIZE, animation, frame, total);
-            const second = render(drawTib, TIB_SIZE, TIB_SIZE, animation, frame, total);
+            const first = render(drawCrystals, TIB_SIZE, TIB_SIZE, animation, frame, total);
+            const second = render(drawCrystals, TIB_SIZE, TIB_SIZE, animation, frame, total);
             expect(Buffer.from(first).equals(Buffer.from(second))).toBe(true);
             expect(opaqueCount(first)).toBeGreaterThan(40);
         }
 
         for (const color of ["green", "blue"]) {
-            const f0 = opaqueCount(render(drawTib, TIB_SIZE, TIB_SIZE, color, 0, 12));
-            const f5 = opaqueCount(render(drawTib, TIB_SIZE, TIB_SIZE, color, 5, 12));
-            const f11 = opaqueCount(render(drawTib, TIB_SIZE, TIB_SIZE, color, 11, 12));
+            const f0 = opaqueCount(render(drawCrystals, TIB_SIZE, TIB_SIZE, color, 0, 12));
+            const f5 = opaqueCount(render(drawCrystals, TIB_SIZE, TIB_SIZE, color, 5, 12));
+            const f11 = opaqueCount(render(drawCrystals, TIB_SIZE, TIB_SIZE, color, 11, 12));
             expect(f5).toBeGreaterThan(f0);
             expect(f11).toBeGreaterThan(f5);
         }
