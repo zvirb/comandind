@@ -249,7 +249,7 @@ class AdvancedMapGenerator {
                 resources,
                 stripMines
             })
-            : { dieselSeeps: [], wildHerds: [], blossomTrees: [] };
+            : { dieselSeeps: [], wildHerds: [], blossomTrees: [], marineOilSeeps: [] };
         this.onProgress(0.8);
         
         // Step 6: Create complete result
@@ -261,6 +261,7 @@ class AdvancedMapGenerator {
             dieselSeeps: features.dieselSeeps,
             wildHerds: features.wildHerds,
             blossomTrees: features.blossomTrees,
+            marineOilSeeps: features.marineOilSeeps || [],
             metadata: {
                 width: config.width,
                 height: config.height,

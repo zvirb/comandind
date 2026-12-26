@@ -194,6 +194,7 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
         richMask,
         stripMines: Array.isArray(mapData.stripMines) ? mapData.stripMines : [],
         dieselSeeps: Array.isArray(mapData.dieselSeeps) ? mapData.dieselSeeps : [],
+        marineOilSeeps: Array.isArray(mapData.marineOilSeeps) ? mapData.marineOilSeeps : [],
         wildHerds: Array.isArray(mapData.wildHerds) ? mapData.wildHerds : [],
         blossomTrees: Array.isArray(mapData.blossomTrees) ? mapData.blossomTrees : []
     };
