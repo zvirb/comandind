@@ -5,3 +5,4 @@ export {
     BlossomTreeComponent,
     ResourceFieldSystem
 } from "./ResourceFieldSystem.js";
+export { HarvesterAISystem } from "../HarvesterAISystem.js";

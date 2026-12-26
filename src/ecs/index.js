@@ -38,6 +38,7 @@ export {
 } from "./System.js";
 
 export { SelectionSystem } from "./SelectionSystem.js";
+export { HarvesterAISystem } from "./HarvesterAISystem.js";
 export {
     RESOURCE_STAGE_COUNT,
     CRYSTAL_VARIANTS,
