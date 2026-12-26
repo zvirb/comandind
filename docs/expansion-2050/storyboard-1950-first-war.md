@@ -1,6 +1,6 @@
 # Storyboard I — The First Cherenkovite War (1947–1956)
 
-**Format:** Unified 4-Act War Chronicle (18 panels: 5 each in Acts I and II, 4 each in Acts III and IV). Designed in classic RTS command-briefing style mixing theater maps, archival newsreels, command-desk scenes, and battlefield cutaways.
+**Format:** Unified 5-Act War Chronicle (26 panels: 5, 4, 4, 8 and 5). Designed in classic RTS command-briefing style mixing theater maps, archival newsreels, command-desk scenes, and battlefield cutaways.
 
 **Canon role:** Backstory and worldbuilding storyboard for the 1950s base game of **Command & Independent Thought**, establishing how the alternate-history divergence of **1947** creates **UN Containment Command (`UNCC`)**, the **Non-Aligned Liberation Front (`NALF`)**, and the **Geneva Energetics Commission (`GEC`)**, and why their 1956 climax triggers the 100-year takeover of Earth by **Cherenkovite** (*Blueglass*).
 
@@ -10,14 +10,16 @@
 
 ```mermaid
 flowchart LR
-    A1["Act I (1947–1949)<br/>The Subtropical Fall<br/>Cyrenaica, Levant, S. Asia & the two faces of Geneva"]
-    A2["Act II (1950–1952)<br/>Cordon & Ambush<br/>Walls vs. Camouflaged Raiders vs. Oscillating Tanks"]
-    A3["Act III (1953–1955)<br/>The Energetics Addiction<br/>Blueglass Arms Race & Geneva's Power Towers"]
-    A4["Act IV (1956)<br/>Alpine Resonance Catastrophe<br/>Jet-Stream Spore Release"]
+    A1["Act I (1947–1949)<br/>The Subtropical Fall<br/>The crystal lands, three sides form"]
+    A2["Act II (1950–1951)<br/>The Wall<br/>UN missions 1–4"]
+    A3["Act III (1950–1952)<br/>The Other Side of the Wall<br/>Front missions 1–4"]
+    A4["Act IV (1952–1956)<br/>Three-Way War<br/>Geneva sells light to Europe"]
+    A5["Act V (May 1956)<br/>Alpine Resonance Catastrophe<br/>Jet-Stream Spore Release"]
 
-    A1 -->|"Quarantine rejected;<br/>charter granted"| A2
-    A2 -->|"Energy yields eclipse<br/>coal, oil & uranium"| A3
-    A3 -->|"Simultaneous strike on<br/>active harmonic core"| A4
+    A1 -->|"Quarantine: a town<br/>has to leave"| A2
+    A2 -->|"The wall cracks; Geneva is<br/>invited in to clean up"| A3
+    A3 -->|"The photographs come out;<br/>the UN throws Geneva out"| A4
+    A4 -->|"Three strikes<br/>in one minute"| A5
 ```
 
 ### What the story is about
@@ -26,11 +28,45 @@ flowchart LR
 | Act | Who decides | Who was never asked |
 |---|---|---|
 | I | The Security Council draws the rings | The people who live inside them |
-| II | Three armies draw the front lines | The village that walks out past the wall |
-| III | A board in Geneva sells the light | Everyone whose crystal it burns |
-| IV | Three commanders, each sure of being right, within one minute | The whole world |
+| II | The UN builds a wall, then signs with Geneva | The people it moved out, who hear of it from a sentry |
+| III | Geneva decides where the crystal really goes | Everyone who was told that it is destroyed, the UN included |
+| IV | A board in Geneva decides who has light | Everyone whose crystal it burns, and every city on its switchboard |
+| V | Three commanders, each sure of being right, within one minute | The whole world |
 
-**Recurring image: the empty chair.** One chair at every table where something is decided, never explained and never pointed out: in the Council chamber (1.3), at the Cairo table (1.4), in the Geneva boardroom (3.3) and in the control gallery (3.4). The camera passes it each time.
+**Recurring image: the empty chair.** One chair at every table where something is decided, never explained and never pointed out: in the Council chamber (1.3), at the Cairo table (1.4), at the clean-up signing (2.4), in the UN chamber when the photographs come out (3.4, where it is Geneva's own), in the Geneva boardroom (4.6) and in the control gallery (4.8). The camera passes it each time.
+
+### How the war starts, step by step
+Markus, 27 December 2026: Geneva's tanks came too early. Geneva now begins as the UN's guest, and the three-way war begins only when its promise turns out to be a lie.
+
+| When | What happens | Who fights whom |
+|---|---|---|
+| May 1950 | The UN walls off the crater and moves the town out | Nobody yet |
+| September 1950 | The Front starts to raid the UN's convoys | Front against UN |
+| February 1951 | Crystal cracks the wall from the inside | Front against UN |
+| April 1951 | Geneva offers to clean up. The UN agrees, if everything is destroyed | Front against UN and Geneva |
+| January 1952 | The Front photographs cold furnaces and full trucks | Front against UN and Geneva |
+| March 1952 | The front page. The UN throws Geneva out, and Geneva keeps the crater | **Everyone against everyone** |
+
+### How the campaigns follow the story
+You play the UN first, then the Front, then the last part of the war. Each part has four missions.
+
+| Mission | UN Containment Command (Act II) | Liberation Front (Act III) |
+|---|---|---|
+| 1 | **Build the wall** round the crater and get everyone out (2.1) | **Out through the gate:** get the families to a safe camp and start with nothing (3.1) |
+| 2 | **Keep the road open** for the harvesters against raiders (2.2) | **Two armies, one flag:** raid a convoy that Geneva's tanks now guard (3.2) |
+| 3 | **Hold the cracked wall** while the crystal grows through it (2.3) | **Follow the night trucks** to the harbour without being seen, and take the photographs (3.3) |
+| 4 | **Guard the clean-up:** protect Geneva's scientists and furnaces (2.4) | **Get the film to Cairo** through both armies (3.4) |
+
+In UN mission 4 the player protects the very trucks that the Front photographs later. The furnaces make no smoke there either, for anyone who looks. **The last four missions are Geneva's** (Markus, 27 December 2026). The player causes the ending, sure of being right.
+
+| Mission | Geneva Energetics Commission (Acts IV and V) |
+|---|---|
+| 9 | **Keep the crater** when the UN comes to throw you out (4.1) |
+| 10 | **The exact weapon:** break the stalemate with the splitting missile, then send harvesters to clear the crystal it leaves before it chokes your own supply line (4.5) |
+| 11 | **Light Europe:** build the chain of towers up to Station One, and keep them fed. The light is free until every city hangs on it. Then you choose whom to charge and whom to switch off (4.6, 4.7) |
+| 12 | **Full power at four:** hold off both armies and switch on all twelve. The machine advises waiting. The mission is won, and then comes 5.3 (4.8 to 5.2) |
+
+**The people of Marsa Zarqa.** The town itself appears only in 1.1. Its people come back: the fisherman with the compass and the child from the roof walk out past the wall (2.1, 3.1), and the compass that spun on the first night is what proves that the trucks are full (3.3). The child grows up in the Front. In 1950 the child asks who decides when it is safe (3.1). In 1956, at eighteen, the same child blows up the cooling station in the Alps, sure of being right and without asking anybody (4.8, 5.2). Geneva's Station One is built on the crater behind their town, so the war ends where the story began.
 
 ### What each side believes
 | | UN Containment Command | Non-Aligned Liberation Front | Geneva Energetics Commission |
@@ -47,15 +83,27 @@ No side is simply right. Each is right about one thing that the other two refuse
 | Act | Who runs Geneva | What they want |
 |---|---|---|
 | I | Chemists and physicists | To understand the crystal, and to keep that knowledge to themselves |
-| II | The same people, in better suits | To sell to both armies. Peace is welcome too, whenever it pays better |
-| III | A board and its shareholders | To light all of Europe, so that everyone is a customer |
-| IV | A chairman with contracts to keep | To switch on in time, whatever the machine says |
+| II | The same people, as invited experts | To get inside the wall. They promise to destroy the crystal |
+| III | The same people, in better suits | To take home as much as they can before anybody notices |
+| IV | A board and its shareholders | To sell to both armies, and then to light all of Europe for free, until nobody can do without it, and send the bill. Peace is welcome too, whenever it pays better |
+| V | A chairman with contracts to keep | To switch on in time, whatever the machine says |
 | 2050 | A group of rival corporations, the Geneva-Orbital Syndicate | To own the energy, the data and the high ground, in war or in peace |
 
+### Inside Geneva: who knows, and who means well
+Markus, 27 December 2026: "even within Geneva not everyone knows the plan and many scientists are truely motivated by serving mankind".
+
+| Circle | What they know | What they want |
+|---|---|---|
+| The Commissioner, later the chairman, and a few directors | Everything: the trucks, the price list, the warning | To use as much crystal as they can, and to be paid for it |
+| Salesmen, column commanders, clerks | Their own order, and never the reason for it | To do the job well |
+| Most of the scientists | That the crystal can feed, heat and light the world. They learn the rest from the newspaper, like everybody else | To serve mankind |
+
+**The young chemist** is their face. She has no name in the story, and she keeps asking the question nobody wants. She is the assistant in 1.2, builds the clean-up furnaces and expects them to burn (2.4), wonders why they are cold (3.3), stands in the hotel corridor (4.3), believes in the free light (4.6), reads the warning out loud (5.1) and walks out (5.4). In 2050 terms she is the first of the Basel chemists who leave Geneva and later help the Front's successors to find a cure for the crystal.
+
 ### Key recurring locations
-- **Cyrenaica Basin (North Africa):** First surveyed 1947 bolide crater; site of the initial UNCC quarantine wall and NALF counter-raids.
+- **Cyrenaica Basin (North Africa):** First surveyed 1947 bolide crater; site of the UNCC quarantine wall, the NALF raids, Geneva's clean-up and, from 1954, Station One.
 - **Suez–Levant Corridor:** Contested refinery and shipping chokepoint linking Mediterranean impact fields to South Asian bolide zones.
-- **Geneva–Valais Alpine Ring:** Hydroelectric valley and Basel chemical-energetics corridor where GEC builds its laboratories, its computers and a chain of twelve crystal power towers. The largest, Station One, stands on the Mediterranean crater.
+- **Geneva–Valais Alpine Ring:** Hydroelectric valley and Basel chemical-energetics corridor where GEC builds its laboratories, its computers and a chain of twelve crystal power towers. The largest, Station One, stands on the Cyrenaica crater.
 
 ---
 
@@ -80,7 +128,7 @@ No side is simply right. Each is right about one thing that the other two refuse
 - **Audio / SFX:** Vacuum-pump thrum; the faint ring of the spinning magnet; fountain pen on paper; a safe door closing.
 - **VO / Dialogue:**
   > **CHIEF CHEMIST (University of Geneva):** *"No cold, no pressure, no loss. Current runs through it for ever, at room temperature. A pinch of it makes fuel burn as nothing has burned before. Call it Cherenkovite, after the glow. The press can have Blueglass."*
-  > **ASSISTANT:** *"And what do we tell the press, sir?"*
+  > **YOUNG CHEMIST (his assistant):** *"It could light every house on Earth. What do we tell the press, sir?"*
   > **CHIEF CHEMIST:** *"That it is dangerous. Which is true. Lock up the rest."*
 
 ### Panel 1.3 — *The Blue Sickness*
@@ -113,20 +161,20 @@ No side is simply right. Each is right about one thing that the other two refuse
   > **CHIEF ENGINEER (below):** *"Fuel with no smoke. Wires with no loss. A machine that thinks faster than a hundred clerks. We are ten years ahead of them."*
   > **GEC COMMISSIONER (below, coat still on):** *"And the stock?"*
   > **CHIEF ENGINEER:** *"Four months, at this rate."*
-  > **GEC COMMISSIONER:** *"Then we need a crater of our own."*
+  > **GEC COMMISSIONER:** *"Then somebody will have to invite us to a crater."*
 
 ---
 
-## Act II — Cordon & Ambush (1950–1952)
+## Act II — The Wall (1950–1951)
 
-*Focus: Three asymmetric military doctrines collide across the hot subtropical rim. The UN fights to lock the crystal in, the Front to own what fell on its land, and Geneva to use as much of it as it can, while it preaches caution in public.*
+*Focus: The UN builds the wall, defends it, and finds out that it cannot hold. **Playable: the UN's four missions.***
 
-**What the crystal does for each side:** The UN and the Front stir a little into diesel and petrol. It works as a catalyst, so fuel burns longer and hotter, and neither side can say why. Geneva has worked it out. Its synthetic fuel burns clean, its batteries are small, and crystal wafers act as a superconductor at room temperature. That gives it computers, small precise instruments and more electricity than anyone, while its machines need less. None of it is a lightning weapon.
+**What the crystal does for each side:** The UN and the Front stir a little into diesel and petrol. It works as a catalyst, so fuel burns longer and hotter, and neither side can say why. Geneva has worked it out. Its synthetic fuel burns clean, its batteries are small, and crystal wafers act as a superconductor at room temperature. That gives it computers, small precise instruments and more electricity than anyone, while its machines need less. None of it is a lightning weapon. Its great weapon is exact: the Splinter Missile splits in the air and sends a steel dart to every single building, tank and soldier on a list (4.5). The crystal in the darts stays behind and grows through roads, rails and pipes until harvesters clear it.
 
 ### Panel 2.1 — *The Concrete Belt*
 - **Date & Location:** 11 May 1950 — Cyrenaica Exclusion Line
 - **Framing Type:** World / Tactical Sector Map
-- **Visual Composition & Lighting:** High 3/4 oblique camera sliding slowly along a miles-long line of stepped grey concrete blast walls, hexagonal pillboxes, and twin-barrel artillery emplacements. Inside the perimeter, faint blue-lit crystal seams creep outward across olive scrubland toward the trench apron; dust trails rise from three approaching UNCC columns. Along the foot of the wall a village walks out with its goats, mattresses and a carried door. Soldiers in blue helmets hand each family the same blanket, the same ration box and the same numbered card.
+- **Visual Composition & Lighting:** High 3/4 oblique camera sliding slowly along a miles-long line of stepped grey concrete blast walls, hexagonal pillboxes, and twin-barrel artillery emplacements. Inside the perimeter, faint blue-lit crystal seams creep outward across olive scrubland toward the trench apron; dust trails rise from three approaching UNCC columns. Along the foot of the wall the people of Marsa Zarqa walk out with its goats, mattresses and a carried door. Soldiers in blue helmets hand each family the same blanket, the same ration box and the same numbered card.
 - **Audio / SFX:** Heavy diesel engine throb; steel track clank; distant muffled howling wind across stone ridges.
 - **VO / Dialogue:**
   > **UNCC FIELD COMMANDER (warm tube radio):** *"Wall Sector Four is sealed. Pour the aprons double-thick and keep the harvesters inside the turret arc. Nothing leaves this basin without a clearance stamp."*
@@ -143,99 +191,191 @@ No side is simply right. Each is right about one thing that the other two refuse
   > **LONDON RADIO:** *"Terrorists have struck a relief convoy."*
   > **CAIRO RADIO:** *"Our sons have taken back what was stolen."*
 
-### Panel 2.3 — *Precision Tanks on the Rim*
-- **Date & Location:** 17 March 1951 — Sinai Basin Impact Crater
+### Panel 2.3 — *The First Crack*
+- **Date & Location:** 19 February 1951, the rainy season — Wall Sector Four, Cyrenaica
+- **Framing Type:** Battlefield Cutaway (Environmental Warning)
+- **Visual Composition & Lighting:** Quiet overcast daylight. The wall is nine months old. It is cracked down its centre, pushed outward by towering jagged clusters of luminous Blueglass that erupt through the concrete apron. UN engineers pour new concrete into the gap, and the crystal lifts it while it is still wet. Behind them a clean ivory car has stopped, and a man in a slate coat takes notes. He is the only one who does not look surprised. Fine crystalline dust drifts visibly upward on a warm thermal breeze, settling in shimmering specks on nearby olive scrub that is turning translucent grey-blue at the leaf tips.
+- **Audio / SFX:** Faint glassy creaking as crystals expand inside concrete; wind sifting dry mineral powder; eerie hollow birdless silence.
+- **VO / Dialogue:**
+  > **FIELD GEOLOGIST (voice recorder):** *"The concrete didn't break from shelling. It's growing back inside the old footings — shallower than the crater cores, faster every time it rains. If it adapts to windborne dispersal, walls stop being walls."*
+  > **GENEVA SCIENTIST:** *"We have been studying it for three years, Commander. We can clean this up."*
+
+### Panel 2.4 — *The Clean-Up Agreement*
+- **Date & Location:** 17 April 1951 — UN field headquarters, Cyrenaica
+- **Framing Type:** Command Desk, opening out to the gate in the wall
+- **Visual Composition & Lighting:** A trestle table in a tent. Rain runs down the canvas, and through the flap we see the crack in the wall, a hand wider than yesterday. The UN commander, an American paymaster and the Geneva Commissioner sign one sheet of paper. The commander signs last, and holds the pen for a long time. One line is underlined twice: *all mineral removed is to be destroyed on site.* A fourth chair stands empty, with nobody from the camps in it. Cut to the gate. It rolls open, and Geneva drives in: scientists in white suits, crystal cutters, tall sealed furnaces on low loaders, and quiet ivory tanks to guard them. A soldier paints a pale blue UN band around each turret. The paint is still wet.
+- **Audio / SFX:** Pens on paper; a polite handshake; then engines so quiet that the soldiers at the gate look at each other.
+- **VO / Dialogue:**
+  > **UN ENGINEER (low):** *"We don't know how it grows, sir. They are the only ones who do."*
+  > **UNCC FIELD COMMANDER:** *"I don't like it. But that wall won't last another winter, and there is nobody else to ask."* He turns to the Commissioner. *"And it will be destroyed. All of it."*
+  > **GEC COMMISSIONER:** *"Every gram. You have the word of science."*
+  > **YOUNG CHEMIST (patting a furnace, and meaning it):** *"I built these myself. They will burn all of it."*
+  > **AMERICAN PAYMASTER:** *"Then send us the bill."*
+  > **SENTRY (at the gate):** *"Has anyone told the people in the camp?"*
+
+---
+
+## Act III — The Other Side of the Wall (1950–1952)
+
+*Focus: The same months again, seen by the people who had to leave. They become the Front, fight the UN and the Geneva tanks that serve under its flag, and find out where the crystal goes. **Playable: the Front's four missions.***
+
+### Panel 3.1 — *Outside Our Own Gate*
+- **Date & Location:** 11 May 1950 — the same morning as Panel 2.1, from the other side
+- **Framing Type:** Civilian Eyewitness (the shot of Panel 2.1, reversed)
+- **Visual Composition & Lighting:** Eye height, among the families of Marsa Zarqa. The wall fills the frame and takes the sun. A soldier hands over a blanket, kindly. The gate shuts, and the town behind it is gone from view; we never see it again. The fisherman from the first night takes out his compass. The needle points at the wall. Beside him stands the child from the roof. In the camp that evening an imam and a priest share one lamp, and people begin to sit down around it.
+- **Audio / SFX:** The same diesel engines as in 2.1, now frightening; the gate; then only wind and a low prayer in two languages.
+- **VO / Dialogue:**
+  > **UN SOLDIER:** *"It is only until it is safe."*
+  > **CHILD (from the roof):** *"Who decides when it is safe?"*
+  > **FISHERMAN:** *"Not us. Not yet."*
+
+### Panel 3.2 — *Blue Bands, White Tanks*
+- **Date & Location:** 23 September 1951 — haul road below Wall Sector Four
+- **Framing Type:** Battlefield Cutaway
+- **Visual Composition & Lighting:** Late sun, low dust. Front raiders come over the rise as they did at dusk in Panel 2.2, but the convoy has changed. Between the heavy blue-grey UN tanks roll slim ivory ones with a pale blue band around the turret. They stop, and hit from twice as far away. A raider's car burns. Its driver crawls to a ditch and looks up at the truck he was after: it has no UN number on it.
+- **Audio / SFX:** Twin-carburettor whine; one razor-sharp gun crack from very far off; a long silence after it.
+- **VO / Dialogue:**
+  > **NALF RAID LEADER (radio):** *"Those are not UN tanks. Same flag, different guns. Break off, break off!"*
+  > **GEC COLUMN COMMANDER (radio):** *"Clean-up escort to Wall Command. Road is clear. Please log it as one of yours."*
+  > **NALF DRIVER:** *"If they burn the crystal in there, what is in the trucks?"*
+
+### Panel 3.3 — *The Night Trucks*
+- **Date & Location:** 14 January 1952, 02:40 — above the clean-up site, then a small harbour to the west
+- **Framing Type:** Night Surveillance, seen through a camera viewfinder
+- **Visual Composition & Lighting:** From a ridge, through a long lens. The Geneva furnaces stand in a row, floodlit, with no smoke from any chimney. Behind them harvesters tip glowing crystal into covered trucks, one after another, and the line of lamps runs down to a ship at the quay. The fisherman holds his compass flat on his palm. The needle swings after each truck that passes. Next to him a photographer changes film with numb fingers. Click: the empty furnace. Click: the open tailgate. Click: the name on the crates, *GENEVA*.
+- **Audio / SFX:** A shutter, far too loud; idling engines; a ship's winch; a dog that barks once.
+- **VO / Dialogue:**
+  > **FISHERMAN:** *"Look at the compass. That is no empty truck."*
+  > **PHOTOGRAPHER:** *"They told the world they were burning it."*
+  > **FISHERMAN:** *"Then let us tell the world."*
+  > **YOUNG CHEMIST (far below, to a driver):** *"Why are my furnaces cold?"* The driver shrugs. Nobody told him either.
+
+### Panel 3.4 — *The Front Page*
+- **Date & Location:** 3 March 1952 — a newspaper in Cairo, then breakfast tables, then the UN in New York
+- **Framing Type:** Archival Newsreel / Spinning Front Page
+- **Visual Composition & Lighting:** Hands pass a roll of film across a counter, and presses start to run. The front page fills the frame: the photograph of the open truck, the row of cold furnaces, and the headline *WHERE DOES IT GO?* It turns up on a café table, on a tram in London, on a kitchen table in Ohio. At the UN a delegate holds it up in a chamber that is shouting. For once the picture came from the people in the camp. The Geneva seat is empty: the Commissioner has already left for the airport.
+- **Audio / SFX:** Rotary presses; newsboys in Arabic, English and French; a gavel nobody listens to.
+- **VO / Dialogue:**
+  > **NEWSREEL ANNOUNCER (1952):** *"Three hundred truckloads. Not one of them burned. The harvesters load by night, the ships sail north, and every road ends at the Geneva laboratories."*
+  > **AMERICAN DELEGATE:** *"We paid for that. We paid for every mile of it."*
+  > **UN SECRETARY:** *"Get them out of our crater. Today."*
+  > **NALF SPOKESPERSON:** *"Now you are angry. We have been telling you for four years whose it is."*
+
+---
+
+## Act IV — Three-Way War (1952–1956)
+
+*Focus: The UN throws Geneva out, and Geneva will not go. From here on each side fights both others, and every one of them needs more crystal to do it.*
+
+### Panel 4.1 — *Thrown Out*
+- **Date & Location:** 17 March 1952 — the rim of the Cyrenaica crater, behind Marsa Zarqa
 - **Framing Type:** Battlefield Cutaway (Vertical Reveal)
-- **Visual Composition & Lighting:** Dramatic upward-tilted 3/4 view across jagged glowing crystal shelves. Crisp narrow GEC oscillating-turret tanks in alpine slate-ivory and olive-grey steel hold the crater lip, wide stereoscopic rangefinder ears wired to a small gun computer, and twin brass autoloader drums gleaming above long muzzle-braked 90 mm barrels and pressurized propellant bustles. High-velocity hypergolic rounds punch straight through a UNCC tank column below with sharp white-orange chemical flashes — while one damaged lead prototype erupts in a sudden blinding shockwave from its ruptured propellant manifold.
+- **Visual Composition & Lighting:** Dawn. A UN column drives up to the clean-up site with an order to leave by noon. On the crater lip a Geneva crewman wipes the pale blue band off his turret with a rag and solvent, and the ivory shows through. The deadline passes. Dramatic upward-tilted 3/4 view across jagged glowing crystal shelves. Crisp narrow GEC oscillating-turret tanks in alpine slate-ivory and olive-grey steel hold the lip, wide stereoscopic rangefinder ears wired to a small gun computer, and twin brass autoloader drums gleaming above long muzzle-braked 90 mm barrels and pressurized propellant bustles. High-velocity hypergolic rounds punch straight through a UNCC tank column below with sharp white-orange chemical flashes — while one damaged lead prototype erupts in a sudden blinding shockwave from its ruptured propellant manifold.
 - **Audio / SFX:** An engine note far too quiet for a tank, with no exhaust smoke; rapid metallic autoloader clacks; razor-sharp supersonic gun cracks echoing off crater stone; sudden violent chemical boom as a manifold cooks off.
 - **VO / Dialogue:**
-  > **GEC COLUMN COMMANDER (radio):** *"Officially, this is a survey expedition. We hold the rim until the trucks are full."*
+  > **UNCC FIELD COMMANDER (loudhailer):** *"You came in under our flag. You will leave under it, and the trucks stay here."*
+  > **GEC COLUMN COMMANDER (radio):** *"Take the bands off. Commissioner says the crater is ours now. Nobody else knows what to do with it."*
   > **GEC TEST ENGINEER (intercom):** *"The machine has the range before I do. Lock at eighteen hundred metres — autoloader feeding clean. Two hits before their heavy hulls even traversed. Wait — lead vehicle took grazing shrapnel to the reagent bustle! Pressure spike — cook-off! Log that instability threshold."*
 
-### Panel 2.4 — *Three-Front Stalemate*
-- **Date & Location:** 02 December 1952 — Mediterranean–Suez Theater Map
+### Panel 4.2 — *Three-Front Stalemate*
+- **Date & Location:** 02 December 1952 — Mediterranean–Suez Theater Map, nine months into the three-way war
 - **Framing Type:** Theater World Map
-- **Visual Composition & Lighting:** Overhead cartographic view under moody amber overhead desk lamps. Steel-blue UNCC frontlines hold coastal fortresses; sharp red NALF arrows slice deep into desert interiors around glowing crystal pockets; ivory-and-cyan GEC triangles guard one thin supply road, from the Sinai crater through Suez to the Alpine passes. Noticeably, the pale blue Cherenkovite stippling has **doubled** in area since Panel 1.3.
+- **Visual Composition & Lighting:** Overhead cartographic view under moody amber overhead desk lamps. Steel-blue UNCC frontlines hold coastal fortresses; sharp red NALF arrows slice deep into desert interiors around glowing crystal pockets; ivory-and-cyan GEC triangles hold the Cyrenaica crater and one thin supply line, by sea to Genoa and up to the Alpine passes. Noticeably, the pale blue Cherenkovite stippling has **doubled** in area since Panel 1.3.
 - **Audio / SFX:** Clicking brass dividers on acetate map overlay; muted radio chatter in three languages overlapping.
 - **VO / Dialogue:**
   > **HISTORICAL CHRONICLE VO:** *"By winter fifty-two, every commander assumed time stood on his side. Nobody plotted the growth rings on the same map as the troop arrows."*
 
-### Panel 2.5 — *Good Customers*
+### Panel 4.3 — *Good Customers*
 - **Date & Location:** 29 December 1952 — a grand hotel in Zurich, neutral ground
 - **Framing Type:** Split Interior (one corridor, two rooms)
-- **Visual Composition & Lighting:** Cut-open view of two hotel suites with one wall between them. On the left a UNCC quartermaster signs for clean fuel and gunsights. On the right a NALF buyer signs for the same crates. In the corridor stands the same Geneva man, once a chemist, now in a good suit, changing the flag pin on his lapel before he opens the next door. On his order book the old seal of the Commission is half covered by a new company stamp.
+- **Visual Composition & Lighting:** Cut-open view of two hotel suites with one wall between them. On the left a UNCC quartermaster, whose army has been at war with Geneva since March, signs for clean fuel and gunsights. On the right a NALF buyer signs for the same crates. In the corridor stands the same Geneva man, once a chemist, now in a good suit, changing the flag pin on his lapel before he opens the next door. On his order book the old seal of the Commission is half covered by a new company stamp.
 - **Audio / SFX:** A dance band far below; two fountain pens; a champagne cork that makes both buyers reach for their holsters.
 - **VO / Dialogue:**
-  > **GENEVA SALESMAN (left room):** *"Naturally, we would never sell to the other side."*
+  > **UNCC QUARTERMASTER:** *"This meeting never happened."*
+  > **GENEVA SALESMAN (left room):** *"Naturally. And naturally, we would never sell to the other side."*
   > **GENEVA SALESMAN (right room):** *"Naturally, we would never sell to the other side."*
-  > **YOUNG CHEMIST (corridor):** *"And if they make peace?"*
+  > **YOUNG CHEMIST (corridor):** *"I thought we were doing this for mankind. What if they make peace?"*
   > **GENEVA SALESMAN:** *"Then we sell them refrigerators. This quarter, war pays better."*
 
----
-
-## Act III — The Energetics Addiction (1953–1955)
-
-*Focus: Short-term military survival traps all three powers into accelerating the crystal bloom.*
-
-### Panel 3.1 — *Intercepted Manifest*
+### Panel 4.4 — *Intercepted Manifest*
 - **Date & Location:** 19 August 1953 — UNCC Intelligence Vault / Teletype Feed
 - **Framing Type:** Command Desk / Teletype Intercept
 - **Visual Composition & Lighting:** Tight macro shot of yellow pin-fed teletype paper spilling from an olive steel receiver beside a half-empty brass mug and a stamp reading *RESTRICTED — ENERGY ALLOCATION*. Red grease-pencil circles mark Blueglass tonnage climbing in all three blocs. The longest column, circled twice, belongs to Geneva.
 - **Audio / SFX:** Relentless mechanical teletype clatter; slow ceiling-fan thump; heavy exhale of a clerk.
 - **VO / Dialogue:**
-  > **INTELLIGENCE ANALYST (tape log):** *"We told the public we were containing the mineral, and we put a spoonful in every fuel tank we own. So does the Front. Neither of us knows why it works. But look at Geneva. The people who tell us all to be careful use more than both armies together. What are they building?"*
+  > **INTELLIGENCE ANALYST (tape log):** *"We told the public we were containing the mineral, and we put a spoonful in every fuel tank we own. So does the Front. Neither of us knows why it works. Then look at Geneva. Since the front page we know where the trucks went. We never asked what for. They use more than both armies together. What are they building?"*
 
-### Panel 3.2 — *Overgrown Apron*
-- **Date & Location:** 28 April 1954 — Abandoned Forward Refinery, Levant Belt
-- **Framing Type:** Battlefield Cutaway (Environmental Warning)
-- **Visual Composition & Lighting:** Quiet overcast daylight. A thick UNCC concrete blast wall stands cracked down its centre, pushed outward by towering jagged clusters of luminous Blueglass erupting through asphalt pads and rusted fuel hoppers. Fine crystalline dust drifts visibly upward on a warm thermal breeze, settling in shimmering specks on nearby olive scrub that is turning translucent grey-blue at the leaf tips.
-- **Audio / SFX:** Faint glassy creaking as crystals expand inside concrete; wind sifting dry mineral powder; eerie hollow birdless silence.
+### Panel 4.5 — *The Exact Weapon*
+- **Date & Location:** 8 June 1954, first light — the Suez–Levant Corridor, then the same ground three days later
+- **Framing Type:** Battlefield Cutaway, then Civilian Eyewitness
+- **Visual Composition & Lighting:** One tall white rocket, the Splinter Missile, climbs out of a round concrete shaft in the Alps on a clean flame. High over the corridor its nose opens like a flower and dozens of steel darts fall out. They carry no explosive. A computer in Geneva has worked out one path for each, and every one finds what it was sent for: a radar, a fuel depot, a bridge, a tank in a column, a machine gun and the man behind it. Between two buildings that are torn open a third stands without a broken window. It lasts four seconds. Cut to three days later. Blue crystal grows from every hole, up through the road, the rails and the water pipe. A woman holds an empty bucket under a tap that has turned to glass. Far off, harvesters crawl in to clear it.
+- **Audio / SFX:** A thin rising whistle that splits into many; dozens of small cracks almost as one; silence; then a creak like ice under the street.
 - **VO / Dialogue:**
-  > **FIELD GEOLOGIST (voice recorder):** *"The concrete didn't break from shelling. It's growing back inside the old footings — shallower than the crater cores, faster every rain season. If it adapts to windborne dispersal, walls stop being walls."*
+  > **GEC GUNNERY COMPUTER OPERATOR:** *"Sixty targets. Sixty hits. Nothing else touched."*
+  > **GEC CHAIRMAN:** *"The most humane weapon ever built. Put that in the brochure."*
+  > **WOMAN AT THE TAP:** *"You hit nothing else? Then what is growing in my street?"*
+  > **GENEVA SALESMAN:** *"We can clean this up."*
 
-### Panel 3.3 — *Geneva's Power Towers*
+### Panel 4.6 — *Geneva's Power Towers*
 - **Date & Location:** 14 November 1954 — Valais Pass, Swiss Alps
 - **Framing Type:** Engineering Cutaway / Construction Montage
-- **Visual Composition & Lighting:** High aerial oblique shot across snow-dusted peaks at night. A chain of soaring tapered steel-and-concrete towers rises over the passes: giant power stations, each turning crystal heat into more electricity than a whole nation makes. A cutaway shows turbines around a ring of crystal in which the current circles without loss, stored until it is wanted. Thin cables, far thinner than they should be, run down to valleys where every window, tram and factory is lit. The line of towers marches south to the largest of all, Station One, built straight onto the crater that Geneva holds on the Mediterranean coast.
+- **Visual Composition & Lighting:** High aerial oblique shot across snow-dusted peaks at night. A chain of soaring tapered steel-and-concrete towers rises over the passes: giant power stations, each turning crystal heat into more electricity than a whole nation makes. A cutaway shows turbines around a ring of crystal in which the current circles without loss, stored until it is wanted. Thin cables, far thinner than they should be, run down to valleys where every window, tram and factory is lit. The line of towers marches south to the largest of all, Station One, built straight onto the Cyrenaica crater that Geneva was once invited to clean.
 - **Audio / SFX:** Deep smooth turbine drone; steel-cable winches; wind; a distant town alive at midnight.
 - **VO / Dialogue:**
-  > **GEC CHAIRMAN (board meeting):** *"One tower lights Switzerland. Twelve will light Europe. And whoever lights Europe need never ask it for anything again."*
-  > **SHAREHOLDER (sitting next to an empty chair):** *"And what do we tell the public?"*
-  > **GEC CHAIRMAN:** *"Cheap light for every home. And a word about caution. Nobody needs to hear how much crystal it takes."*
+  > **GEC CHAIRMAN (board meeting):** *"One tower lights Switzerland. Twelve will light Europe. And for the first year it is free. For everyone."*
+  > **SHAREHOLDER (sitting next to an empty chair):** *"Free? Then what are we selling?"*
+  > **GEC CHAIRMAN:** *"The second year. Whoever lights Europe need never ask it for anything again."*
+  > **SHAREHOLDER:** *"And what do we tell the public?"*
+  > **GEC CHAIRMAN:** *"Free light for every home. And a word about caution. Nobody needs to hear how much crystal it takes. Not our own people either."*
+  > **YOUNG CHEMIST (outside, looking up at the first lit tower):** *"Free light, for everyone. It was worth it after all."*
 
-### Panel 3.4 — *Ultimatum Across Three Channels*
+### Panel 4.7 — *The First Bill*
+- **Date & Location:** 12 January 1956, a freezing night — the Commission's switching hall, Geneva, and a European capital
+- **Framing Type:** Split Interior and City Panorama
+- **Visual Composition & Lighting:** A long marble switchboard with a brass handle for every city in Europe. The old coal plants have been closed for a year, because the light was free. Now a clerk goes down a list with two columns, *PAID* and *VOTED*. He pulls one handle. Through the window of a parliament the city goes out street by street: trams stop, a hospital falls back to candles, a baker's oven cools. Across the river the next country, which has signed, shines on as if nothing had happened.
+- **Audio / SFX:** A hum that has been there so long that nobody hears it, until it stops; one heavy switch; a whole city going quiet.
+- **VO / Dialogue:**
+  > **GENEVA CLERK:** *"Nobody has been switched off, Minister. You have simply not been switched on."*
+  > **MINISTER:** *"You said that it was free."*
+  > **GENEVA CLERK:** *"It was. Shall we say noon? Prices go up at noon."*
+  > **DOCTOR (with a candle):** *"Who gave them the switch?"*
+
+### Panel 4.8 — *Ultimatum Across Three Channels*
 - **Date & Location:** 06 May 1956 — Triple Split Command Desks
 - **Framing Type:** Three-Way Command Desk
-- **Visual Composition & Lighting:** Triptych panel showing three commanders watching synchronized wall clocks tick toward `04:00`. Left: riveted steel UNCC bunker with glowing amber launch-readiness bulbs for its stratospheric railway siege guns. Centre: dim canvas-and-chrome NALF mobile command trailer plotting saboteur routes to the cooling stations of the towers. Right: bright slate-ivory GEC control gallery, quiet and modern, where a wall of small computers counts down to the first full-power run of all twelve towers. The chair in front of the warning printer is empty.
+- **Visual Composition & Lighting:** Triptych panel showing three commanders watching synchronized wall clocks tick toward `04:00`. Left: riveted steel UNCC bunker with glowing amber launch-readiness bulbs for its stratospheric railway siege guns. Centre: dim canvas-and-chrome NALF mobile command trailer plotting saboteur routes to the cooling stations of the towers. On the radio is the leader of the Alpine team: the child from the roof, eighteen now, with the fisherman's old compass on a string round the neck. Right: bright slate-ivory GEC control gallery, quiet and modern, where a wall of small computers counts down to the first full-power run of all twelve towers. The chair in front of the warning printer is empty.
 - **Audio / SFX:** Three different clock ticks slightly out of sync, snapping into tension beneath a rising brass/turbine alarm tone.
 - **VO / Dialogue:**
-  > **UNCC HIGH COMMAND:** *"Twelve towers, and every one of them charging. Nobody needs that much power for street lamps. That is a weapon. The council has voted. We protect everyone, or we protect no one. Fire the stratospheric salvo on my mark."*
+  > **UNCC HIGH COMMAND:** *"Twelve towers, and every one of them charging. They have already put out a capital because it voted the wrong way. That is a weapon. The council has voted. We protect everyone, or we protect no one. Fire the stratospheric salvo on my mark."*
   > **NALF OPERATIONS:** *"Their biggest tower stands on our land and nobody asked us. Pray, then go. Blow the cooling stations now."*
+  > **CHILD FROM THE ROOF (now 18, radio, in the snow):** *"We are in place. Tell them at home that they will sleep in their own beds."*
   > **GEC CHAIRMAN:** *"The machine advises waiting. The machine has no customers. Full power at four, as the contracts say."*
 
 ---
 
-## Act IV — The Alpine Resonance Catastrophe (1956)
+## Act V — The Alpine Resonance Catastrophe (1956)
 
 *Focus: Three rational choices collide into a single irreversible planetary failure.*
 
-### Panel 4.1 — *The Night Europe Lit Up*
+### Panel 5.1 — *The Night Europe Lit Up*
 - **Date & Location:** 07 May 1956, 04:00:12 UTC — Valais towers, looking south
 - **Framing Type:** Battlefield Cutaway (Wide Establishing)
 - **Visual Composition & Lighting:** Deep night above snowfields. One after another, from the Alps to the coast, twelve towers come to full power and glow a steady cyan-white. Below them valley after valley lights up, brighter than day, until the snow itself shines. It is the most beautiful picture in the story. In the control gallery a strip of paper runs out of a computer with one line printed over and over: *RING LOAD ABOVE LIMIT.*
-- **Audio / SFX:** Turbines rising to one pure chord; far-off cheering; the dry tick of a printer nobody is reading.
+- **Audio / SFX:** Turbines rising to one pure chord; far-off cheering; the dry tick of a printer, and one voice reading it out.
 - **VO / Dialogue:**
-  > **GEC CONTROL OPERATOR (intercom):** *"All twelve on line. The rings are holding more current than there is in the rest of the world. Sir, the machine still says to stop."*
+  > **YOUNG CHEMIST (at the control desk):** *"All twelve on line. The rings are holding more current than there is in the rest of the world. Sir, the machine still says to stop."*
 
-### Panel 4.2 — *Three Strikes at Zero Hour*
-- **Date & Location:** 07 May 1956, 04:01:05 UTC — cooling stations in the Valais, and Station One on the Mediterranean crater
+### Panel 5.2 — *Three Strikes at Zero Hour*
+- **Date & Location:** 07 May 1956, 04:01:05 UTC — cooling stations in the Valais, and Station One on the Cyrenaica crater
 - **Framing Type:** Battlefield Cutaway (Action Climax)
-- **Visual Composition & Lighting:** Rapid cross-cut keyframe. Left: in the Alps, NALF saboteur charges blow up two cooling stations, and the crystal rings start to warm. Right: heavy streaks of descending UNCC stratospheric railway-gun shells slam into the glass-and-steel dome of Station One, above the deepest crystal core on Earth. The rings can no longer carry their current. All the power they hold turns to heat in the same second.
+- **Visual Composition & Lighting:** Rapid cross-cut keyframe. Left: in the Alps, in deep snow, the child from the roof looks once at the compass, then pushes the plunger. The charges blow up two cooling stations, and the crystal rings start to warm. Right: heavy streaks of descending UNCC stratospheric railway-gun shells slam into the glass-and-steel dome of Station One, above the deepest crystal core on Earth. The rings can no longer carry their current. All the power they hold turns to heat in the same second.
 - **Audio / SFX:** Whistling supersonic artillery dive; sharp double detonation; the pure chord of the towers bending out of tune; catastrophic shattering glass roar amplified through stone valleys.
 - **VO / Dialogue:**
   > **UNCC SPOTTER (static-shredded radio):** *"Impact confirmed on Station One! My God — the ground isn't burning, it's ringing! All instruments dead — compasses spinning — pull back!"*
+  > **YOUNG SABOTEUR (in the snow, as the whole southern sky turns blue):** *"Look. It's morning."*
+  > **CHILD FROM THE ROOF (the needle is spinning):** *"No."*
 
-### Panel 4.3 — *The Shattered Core*
+### Panel 5.3 — *The Shattered Core*
 - **Date & Location:** 07 May 1956, 04:04:00 UTC — Upper Atmosphere Over Southern Europe
 - **Framing Type:** Orbital / High-Altitude Weather Telemetry
 - **Visual Composition & Lighting:** Calm, terrifying high-altitude pullback looking down at the curve of the Mediterranean. Where Station One and its crater were, a colossal silent column of luminous cyan-white mineral vapour punches straight through the troposphere, flattening into a glowing anvil cloud dragged eastward and northward by high-altitude jet-stream ribbons.
@@ -243,10 +383,26 @@ No side is simply right. Each is right about one thing that the other two refuse
 - **VO / Dialogue:**
   > **NO DIALOGUE — Silent atmospheric beat (4 seconds) before final panel.**
 
-### Panel 4.4 — *Jet Stream*
+### Panel 5.4 — *Three Front Pages*
+- **Date & Location:** 9 May 1956 — news stands in London, Cairo and Geneva
+- **Framing Type:** Archival Newsreel / Three Front Pages
+- **Visual Composition & Lighting:** The same blue sky over three streets, and the same photograph of it on three front pages. London: *SABOTEURS!* Cairo: *GENEVA'S GREED*. Geneva: *UN GUNS DID THIS*. In each street people nod, fold the paper and look up. Every headline is true, and every one is a third of the truth. Cut to the control gallery in the Alps. The young chemist holds out a long strip of printed paper: *RING LOAD ABOVE LIMIT*, a hundred times over. The chairman reads it, folds it and locks it in a brass vault marked *1956-B*. She takes off her white coat, lays it over the empty chair and walks out into the blue morning.
+- **Audio / SFX:** Three languages reading three headlines over each other until no word can be made out; a vault door closing; footsteps in snow.
+- **VO / Dialogue:**
+  > **LONDON RADIO:** *"The Front blew up the cooling stations."*
+  > **GENEVA RADIO:** *"The United Nations shelled a power station."*
+  > **CAIRO RADIO:** *"Geneva built it on our land, and ran it past its limit."*
+  > **YOUNG CHEMIST:** *"It told us to stop. People should know."*
+  > **GEC CHAIRMAN:** *"Do they blame us?"*
+  > **YOUNG CHEMIST:** *"Some of them. Some blame the others."*
+  > **GEC CHAIRMAN:** *"Then there is nothing to add."*
+
+Each side blames another, and Geneva hides its part (Markus, 27 December 2026). A handful of people in Geneva know about the warning, and even they never see that it took all three sides. Only the player knows, because the player has been all three. The hatred lasts until 2050, and the vault is the Geneva archive that everybody hunts for then.
+
+### Panel 5.5 — *Jet Stream*
 - **Date & Location:** 1956–2049 Time-Lapse Epilogue — Global Projection Map
 - **Framing Type:** Theater World Map -> Title Transition
 - **Visual Composition & Lighting:** Overhead global map beginning in 1956 with three small glowing subtropical patches. Rapid decades roll across the corner clock (`1965... 1982... 2010... 2049`): translucent cyan spore plumes ride global winds into the Americas, East Asia, central Africa, and Australia. Yellow blooms deepen to Amber corridors and dense Red vitrified zones until **70% of the continents glow muted blue-ochre**, leaving only narrow northern bands above the 50th parallel, fortified coastal archipelagos, and high-altitude Alpine pinpoints in natural earth tones. Fade to black, then white serif stamp: **`2050`**.
 - **Audio / SFX:** Low steady wind crossfading from 1950s radio static into clean modern digital telemetry ping; single resolute sonar pulse over black.
 - **VO / Dialogue:**
-  > **EPILOGUE NARRATOR (calm, grounded):** *"No alien army ever crossed the sky. There was no one to bargain with and no fleet to shoot down. One side decided to protect everyone. One decided for its own land. One decided for its customers. Each of them was right about something, and none of them asked. The wind carried the answer to people who had never heard the question. Ninety-four years later there is a table again. Look who is sitting at it."*
+  > **EPILOGUE NARRATOR (calm, grounded):** *"No alien army ever crossed the sky. There was no one to bargain with and no fleet to shoot down. One side decided to protect everyone. One decided for its own land. One decided for its customers. Each of them was right about something, and none of them asked. Afterwards each of them blamed another. The wind carried the answer to people who had never heard the question. Ninety-four years later there is a table again. Look who is sitting at it."*
