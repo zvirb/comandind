@@ -1,4 +1,6 @@
 import { FACTION_IDS, RESOURCE_IDS } from "../data/gameData.js";
+import { FuelComponent } from "../ecs/supply/fuel.js";
+import { UnitComponent } from "../ecs/Component.js";
 import { addCredits, addFactionResource, addPollution, getMatchSmogTier, MIN_SPEED, MAX_SPEED } from "../game/matchState.js";
 
 /**
@@ -74,6 +76,22 @@ export const COMMANDS = {
             const value = parseNumber(amount, { name: "amount", min: -MAX_CREDITS, max: MAX_CREDITS, integer: true });
             const side = parseFaction(faction);
             return `${side} now has ${addFactionResource(scene.match, side, type, value)} ${type}`;
+        }
+    },
+    fuel: {
+        usage: "fuel <percent> [a|b|c]",
+        help: "Fill the tanks of a side's vehicles to this level, 0 is empty",
+        run(scene, [percent, faction]) {
+            const value = parseNumber(percent, { name: "percent", min: 0, max: 100 });
+            const side = parseFaction(faction);
+            let count = 0;
+            for (const entity of scene.world.entities) {
+                const fuel = entity.getComponent(FuelComponent);
+                if (!fuel || entity.getComponent(UnitComponent)?.faction !== side) continue;
+                fuel.amount = (fuel.capacity * value) / 100;
+                count++;
+            }
+            return `${count} vehicles of ${side} have ${value}% fuel`;
         }
     },
     pollution: {

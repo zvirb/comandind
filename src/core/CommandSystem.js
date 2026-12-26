@@ -20,6 +20,7 @@ import {
     TransformComponent,
     UnitComponent
 } from "../ecs/Component.js";
+import { FuelComponent } from "../ecs/supply/fuel.js";
 import { addCredits } from "../game/matchState.js";
 
 /** All simulation command types. Selection is local and intentionally excluded. */
@@ -39,7 +40,9 @@ export const COMMAND_TYPES = Object.freeze({
     SET_RALLY: "set_rally",
     HARVEST: "harvest",
     DEPLOY: "deploy",
-    SUPERWEAPON: "superweapon"
+    SUPERWEAPON: "superweapon",
+    REFUEL: "refuel",
+    AIR_DROP: "air_drop"
 });
 
 const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
@@ -126,6 +129,7 @@ function sanitizePayload(type, rawPayload = {}) {
         return out;
     }
     case COMMAND_TYPES.STOP:
+    case COMMAND_TYPES.REFUEL:
         return { entityIds: normalizeEntityIds(p.entityIds) };
     case COMMAND_TYPES.GUARD: {
         const out = {
@@ -217,6 +221,8 @@ function sanitizePayload(type, rawPayload = {}) {
             x: p.x,
             y: p.y
         };
+    case COMMAND_TYPES.AIR_DROP:
+        return { x: p.x, y: p.y };
     default:
         return { ...p };
     }
@@ -268,6 +274,7 @@ export function validateCommand(cmd) {
         }
         break;
     case COMMAND_TYPES.STOP:
+    case COMMAND_TYPES.REFUEL:
         validateEntityIds(p, errors);
         break;
     case COMMAND_TYPES.GUARD:
@@ -333,6 +340,9 @@ export function validateCommand(cmd) {
         if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) {
             errors.push("superweapon requires finite numeric x and y");
         }
+        break;
+    case COMMAND_TYPES.AIR_DROP:
+        if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) errors.push("air_drop requires finite numeric x and y");
         break;
     default:
         break;
@@ -473,7 +483,8 @@ export function executeCommand(command, context = {}) {
         onEvent = null,
         sellRefundRate = DEFAULT_SELL_REFUND_RATE,
         enforceOwnership = false,
-        pathfindingSystem = null
+        pathfindingSystem = null,
+        supplySystem = null
     } = context;
 
     if (!world) {
@@ -561,6 +572,25 @@ export function executeCommand(command, context = {}) {
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.REFUEL: {
+        const affectedIds = [];
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            const fuel = entity.getComponent(FuelComponent);
+            const orders = entity.getComponent(CommandComponent);
+            if (!fuel || !orders) continue;
+            entity.getComponent(MovementComponent)?.stop();
+            orders.issueCommand("refuel");
+            fuel.returnTo = fuel.driveOrder = null; // it stays there: the player says where it goes next
+            affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.AIR_DROP: {
+        const { ok, reason } = supplySystem?.requestAirDrop(playerId, payload.x, payload.y) ?? { ok: false, reason: "no_supply_system" };
+        return { ...base, ok, affectedIds: [], ...(reason ? { reason } : {}) };
     }
 
     case COMMAND_TYPES.GUARD: {

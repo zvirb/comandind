@@ -9,10 +9,15 @@ export const EDGE_THRESHOLD = 50;
 /** Temporary way to end a match until game modes and the pause menu land. */
 export const END_MATCH_KEY = "End";
 
+const plainKey = (letter) => ({ key, ctrlKey, metaKey, altKey }) =>
+    key?.toLowerCase() === letter && !ctrlKey && !metaKey && !altKey;
+
 /** Unpack the selected builder or mobile mine. */
-export function isUnpackKey({ key, ctrlKey, metaKey, altKey }) {
-    return (key === "u" || key === "U") && !ctrlKey && !metaKey && !altKey;
-}
+export const isUnpackKey = plainKey("u");
+/** Send the selected vehicles to the nearest fuel. */
+export const isRefuelKey = plainKey("f");
+/** Choose where a plane drops fuel. */
+export const isAirDropKey = plainKey("g");
 
 const KEY_AXES = {
     ArrowLeft: ["x", -1], a: ["x", -1], A: ["x", -1],

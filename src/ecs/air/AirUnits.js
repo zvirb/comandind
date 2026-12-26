@@ -162,6 +162,14 @@ export class AircraftComponent extends Component {
         this.passengers = [];
         this.ammoProgress = 0;
     }
+
+    shiftPosition(shift) {
+        for (const [x, y] of [["targetX", "targetY"], ["exitX", "exitY"]]) {
+            if (this[x] === null) continue;
+            this[x] += shift.x;
+            this[y] += shift.y;
+        }
+    }
 }
 
 /** True iff `weapon` can hit air-layer units (`Q12`). */

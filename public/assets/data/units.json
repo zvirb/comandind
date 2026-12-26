@@ -30,7 +30,11 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 400,
+      "tank": 3
+    }
   },
   "harvester": {
     "name": "Harvester",
@@ -62,7 +66,11 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 400,
+      "tank": 2
+    }
   },
   "mobile-mine": {
     "name": "Mobile mine",
@@ -95,7 +103,11 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 400,
+      "tank": 2
+    }
   },
   "mine-truck": {
     "name": "Mine truck",
@@ -128,7 +140,49 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 500,
+      "tank": 2
+    }
+  },
+  "supply-truck": {
+    "name": "Supply truck",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 500,
+    "costs": {
+      "food": 1,
+      "concrete": 1,
+      "steel": 3,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "health": 300,
+    "speed": 24,
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 500,
+      "tank": 1
+    },
+    "supply": {
+      "capacity": 12,
+      "radius": 3,
+      "fillSeconds": 10
+    }
   },
   "rifle": {
     "name": "Rifle infantry",
@@ -242,7 +296,12 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 320,
+      "shots": 150,
+      "tank": 1
+    }
   },
   "apc": {
     "name": "Armoured transport",
@@ -270,7 +329,12 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 280,
+      "shots": 120,
+      "tank": 2
+    }
   },
   "light-tank": {
     "name": "Light tank",
@@ -298,7 +362,12 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 240,
+      "shots": 100,
+      "tank": 1
+    }
   },
   "main-tank": {
     "name": "Main battle tank",
@@ -326,7 +395,12 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 200,
+      "shots": 80,
+      "tank": 2
+    }
   },
   "artillery": {
     "name": "Artillery",
@@ -355,7 +429,12 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 180,
+      "shots": 40,
+      "tank": 2
+    }
   },
   "aa": {
     "name": "Anti-air vehicle",
@@ -383,7 +462,12 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 240,
+      "shots": 120,
+      "tank": 2
+    }
   },
   "special-1": {
     "name": "Signature unit 1",
@@ -412,7 +496,12 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 200,
+      "shots": 60,
+      "tank": 2
+    }
   },
   "special-2": {
     "name": "Signature unit 2",
@@ -441,7 +530,12 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 240,
+      "shots": 80,
+      "tank": 2
+    }
   },
   "air": {
     "name": "Attack aircraft",
@@ -498,7 +592,12 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 150,
+      "shots": 60,
+      "tank": 4
+    }
   },
   "bomber": {
     "name": "Bomber",

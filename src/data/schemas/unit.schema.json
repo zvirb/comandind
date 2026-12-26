@@ -121,6 +121,28 @@
       "maximum": 8,
       "description": "Tiles of free ground the unit needs from side to side. Left out: its width, rounded up."
     },
+    "fuel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["range", "tank"],
+      "properties": {
+        "range": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles on a full tank." },
+        "shots": { "type": "integer", "minimum": 1, "description": "Shots on a full tank without driving. Left out: unarmed." },
+        "tank": { "type": "number", "exclusiveMinimum": 0, "description": "Diesel, or energy for faction C, that fills it." }
+      },
+      "description": "Without fuel the unit neither drives nor shoots. Left out: it needs none."
+    },
+    "supply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capacity", "radius", "fillSeconds"],
+      "properties": {
+        "capacity": { "type": "number", "exclusiveMinimum": 0, "description": "Diesel, or energy, it carries for others." },
+        "radius": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles from it in which vehicles refuel." },
+        "fillSeconds": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "description": "Refuels the vehicles of its side near it."
+    },
     "canHunt": {
       "type": "boolean"
     },

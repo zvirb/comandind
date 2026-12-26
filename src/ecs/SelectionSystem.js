@@ -56,6 +56,7 @@ export class SelectionSystem extends System {
         this.boxSelectStart = { x: 0, y: 0 };
         this.boxSelectEnd = { x: 0, y: 0 };
         this.selectionBox = null;
+        this.onPointPicked = null; // set while the player chooses a place on the map
 
         // Performance tracking (replaces OptimizedSelectionSystem stats API)
         this.performanceStats = {
@@ -115,7 +116,11 @@ export class SelectionSystem extends System {
 
         // Create bound handlers for proper cleanup
         const mousedownHandler = (event) => {
-            if (this.isDestroyed || this.toolActive) return;
+            if (this.isDestroyed) return;
+            if (this.toolActive) {
+                this.onPointPicked = null; // the player went on to build something
+                return;
+            }
             if (event.button === 0) { // Left click
                 this.handleLeftMouseDown(event);
             } else if (event.button === 2) { // Right click
@@ -161,6 +166,12 @@ export class SelectionSystem extends System {
      */
     handleLeftMouseDown(event) {
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
+        if (this.onPointPicked) {
+            const picked = this.onPointPicked;
+            this.onPointPicked = null;
+            picked(worldPos);
+            return;
+        }
 
         this.isBoxSelecting = true;
         this.boxSelectStart = { x: event.clientX, y: event.clientY };
@@ -201,6 +212,11 @@ export class SelectionSystem extends System {
         }
     }
 
+    /** The next left click calls `callback({ x, y })` instead of selecting. Right click or Escape cancels. */
+    pickPoint(callback) {
+        this.onPointPicked = callback;
+    }
+
     /**
      * Handle left mouse button up: commit box selection when drag exceeds threshold.
      */
@@ -227,6 +243,10 @@ export class SelectionSystem extends System {
      * Handle right mouse button down (issue commands)
      */
     handleRightMouseDown(event) {
+        if (this.onPointPicked) {
+            this.onPointPicked = null; // changed their mind
+            return;
+        }
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
         
         const target = this.getEntityAtPosition(worldPos.x, worldPos.y);
@@ -288,7 +308,8 @@ export class SelectionSystem extends System {
         
         // Escape - Clear selection
         if (event.key === "Escape") {
-            this.clearSelection();
+            if (this.onPointPicked) this.onPointPicked = null;
+            else this.clearSelection();
         }
         
         // Delete - Destroy selected units (for testing)
@@ -567,6 +588,10 @@ export class SelectionSystem extends System {
                 // Only what can unpack: the rest of the group keeps its orders
                 const deployable = Array.from(this.selectedEntities).filter(canTakeDeployOrder).map((entity) => entity.id);
                 if (deployable.length > 0) this.commandSystem.enqueue(COMMAND_TYPES.DEPLOY, { entityIds: deployable }, { tick });
+                return;
+            }
+            if (command === "refuel") {
+                this.commandSystem.enqueue(COMMAND_TYPES.REFUEL, { entityIds }, { tick });
                 return;
             }
             if (command === "stop") {
