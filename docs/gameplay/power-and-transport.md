@@ -1,4 +1,4 @@
-# Power by distance
+# Power and transport by distance
 
 Markus, 27 Dec 2026: "power can only reach a certain distance from power plants", and "power can reach to other locations using substations and high power lines."
 
@@ -12,7 +12,7 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 ## Power lines
 
 - A line runs from one substation to another. Its numbers are in `rules.json` under `lines`.
-- The game suggests a path and bends it round water that is too wide. The player can drag it anywhere, or set every pylon by hand.
+- The game suggests the shortest path that can stand. The player can drag it anywhere, or set every pylon by hand.
 - It crosses water, cliffs and woods, as long as no gap between two pylons is too wide.
 - Every pylon can be shot. The line carries nothing until all of its pylons stand. Laying it again costs only the missing ones.
 - When a substation is gone for good, its lines come down.
@@ -26,4 +26,38 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 | Power bar, **global** | All power plants and all buildings of the player added up. |
 | Bolt with a line through it | This building has no power. |
 
-In code: `PowerNetwork.js` works out the networks, `NetworkLines.js` the lines, `PowerSystem.js` keeps them up to date, `BaseBuildingSystem.js` carries out the orders and `BaseControls.js` draws it all.
+## Every base has its own stock
+
+- A headquarters or refinery and everything within 20 tiles is one **base**. What trucks and harvesters bring goes into the stock of that base, and only that base can spend it.
+- **Global** is all bases added up. Goods on a train count in no stock.
+- Energy is one pool for all bases, since no line carries it.
+- When a base is destroyed, its goods are gone. The goods of the last base wait for the next one.
+
+## Lines for goods
+
+| Line | From and to | Carries | Lies on |
+|---|---|---|---|
+| Oil pipeline | headquarters or refinery | diesel | land, gaps up to 8 tiles |
+| Undersea oil pipe | headquarters or refinery | diesel | water |
+| Undersea power cable | substation | power | water |
+| Railway | railway station | steel, copper, concrete, food, crystal | land, gaps up to 4 tiles |
+
+- They are laid like power lines: the game suggests a path, the player drags it or sets every part by hand. They go round buildings, and vehicles drive over them.
+- A line works **by itself**. It first brings a base what it is building with, then evens out the stocks. A base never gives away what it still needs itself.
+- **Click a line** to send goods one way only, stop it, or keep a material off the train.
+- **Trains also carry fuel** for vehicles beside the track, see [fuel-and-supply.md](fuel-and-supply.md).
+- Every part can be shot. The train can be shot too: its cargo is lost, and a new train comes after half a minute.
+
+## Upgrades, built by the headquarters
+
+| Upgrade | Who | Tier | Effect |
+|---|---|---|---|
+| Stronger pumps and engines | everyone | 2 | pipes and trains 1.5 times as fast |
+| Longer lines | everyone | 2 | lines 1.5 times as long |
+| Armoured trains | UN Command | 3 | trains take 3 times the damage, lines a third longer |
+| Buried cables and pipes | Liberation Front | 3 | enemies can't see or hit power lines and pipelines |
+| Power through the air | Geneva | 3 | substations within 40 tiles join without pylons |
+
+All numbers are in `rules.json` under `lines` and `upgrades`.
+
+In code: `PowerNetwork.js` works out the networks, `NetworkLines.js` the lines, `PowerSystem.js` keeps them up to date, `BaseBuildingSystem.js` carries out the orders `baseStocks.js` keeps the stocks, `TransportSystem.js` moves the goods, and `BaseControls.js` draws it all.

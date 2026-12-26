@@ -168,7 +168,7 @@ export class Minimap {
                 if (!t) continue;
                 const unit = entity.getComponent(UnitComponent);
                 const bldg = unit ? null : entity.getComponent(BuildingComponent);
-                if (!unit && !bldg) continue;
+                if ((!unit && !bldg) || bldg?.buried) continue;
                 const faction = unit?.faction ?? bldg?.faction ?? "neutral";
                 const pt = worldToMinimapPoint(t.x, t.y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize);
                 ctx.fillStyle = getUnitMinimapColor(faction);

@@ -1,6 +1,6 @@
 /**
- * Lines that join two places of a network: high voltage lines between
- * substations today, other kinds from the `lines` table in rules.json.
+ * Lines that join two places of a network. The `lines` table in rules.json has
+ * the kinds: power lines, pipelines, undersea lines and railways.
  *
  * A line is a row of small posts. Every post is a building of its own, so it
  * can be shot, and the line carries only while both ends and all posts stand.
@@ -11,6 +11,19 @@
 
 import { BuildingComponent, Component, TransformComponent } from "../Component.js";
 import { evaluateTileBuildability } from "../building/placementRules.js";
+import { TERRAIN } from "../../map/TileMap.js";
+
+/** From a point to the nearest place between two others. */
+export const distanceToSegment = (p, a, b) => {
+    const [dx, dy] = [b.x - a.x, b.y - a.y];
+    const t = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
+};
+
+/** From a point to the nearest place on a path of points. */
+export function distanceToPath(p, points) {
+    return Math.min(...points.slice(1).map((point, i) => distanceToSegment(p, points[i], point)));
+}
 
 export const LINE_REASONS = Object.freeze({
     OK: "ok",
@@ -78,7 +91,7 @@ export function standingLinks(world, faction, kind) {
 }
 
 /** The free tile nearest to a point, or null. Ties go to the top left. */
-function freeTileNear(tileMap, px, py, taken) {
+function freeTileNear(ground, px, py, taken) {
     const cx = Math.floor(px);
     const cy = Math.floor(py);
     let best = null;
@@ -86,7 +99,7 @@ function freeTileNear(tileMap, px, py, taken) {
         for (let tx = cx - POST_SHIFT_TILES; tx <= cx + POST_SHIFT_TILES; tx++) {
             const distance = Math.hypot(tx + 0.5 - px, ty + 0.5 - py);
             if (distance > POST_SHIFT_TILES || (best && distance >= best.distance)) continue;
-            if (taken.has(`${tx},${ty}`) || !evaluateTileBuildability(tileMap, tx, ty).free) continue;
+            if (taken.has(`${tx},${ty}`) || !ground.free(tx, ty)) continue;
             best = { tx, ty, distance };
         }
     }
@@ -102,48 +115,164 @@ function between(p, q, every) {
     });
 }
 
-/** How far the suggested path may bend away from the straight line, in tiles, and in which steps. */
-const MAX_DETOUR_TILES = 24;
-const DETOUR_STEP_TILES = 3;
+/** Steps to the eight tiles around one, straight ones first. */
+const STEPS = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
+/** A tile without ground for a post costs this much more, so that a route only bridges what it must. */
+const BRIDGE_COST = 2;
 
 /**
- * planLine, and when the straight line meets a gap that is too wide, the
- * smallest bend to either side that gets round it. `via` is then the bend.
+ * The shortest way round what is in between: tiles from one point to another,
+ * where stretches without ground for a post stay under `maxSpan`.
+ * @returns {{x: number, y: number}[]} points in the middle of tiles where a post can stand, or an empty list
  */
-export function suggestLine(options) {
-    const plan = planLine(options);
-    if (plan.ok || plan.reason !== LINE_REASONS.BLOCKED || options.manual || options.via?.length > 0) return plan;
-    const { tileSize } = options.tileMap;
-    const [p, q] = [options.a, options.b].map((end) => end.getComponent(TransformComponent));
-    const length = Math.hypot(q.x - p.x, q.y - p.y);
-    const [nx, ny] = [-(q.y - p.y) / length, (q.x - p.x) / length];
-    for (let offset = DETOUR_STEP_TILES; offset <= MAX_DETOUR_TILES; offset += DETOUR_STEP_TILES) {
-        for (const side of [offset, -offset]) {
-            const via = [[
-                Math.floor((p.x + q.x) / 2 / tileSize + nx * side),
-                Math.floor((p.y + q.y) / 2 / tileSize + ny * side)
-            ]];
-            const bent = planLine({ ...options, via });
-            if (bent.ok) return { ...bent, via };
+function route(ground, p, q, rule, maxTiles) {
+    const [sx, sy, gx, gy] = [p.x, p.y, q.x, q.y].map(Math.floor);
+    const gapSteps = Math.max(1, Math.ceil(rule.maxSpan));
+    const estimate = (x, y) => Math.hypot(gx - x, gy - y);
+    // Every tile can be reached with a longer or shorter gap behind it, and a shorter gap may be worth a longer way
+    const best = new Map();
+    const heap = new Heap();
+    heap.push({ x: sx, y: sy, gap: 0, cost: 0, length: 0, rank: estimate(sx, sy), from: null });
+    while (heap.size > 0) {
+        const at = heap.pop();
+        if (at.x === gx && at.y === gy) {
+            const points = [];
+            for (let step = at.from; step?.from; step = step.from) {
+                if (step.gap === 0) points.push({ x: step.x + 0.5, y: step.y + 0.5 });
+            }
+            return points.reverse();
+        }
+        const known = best.get(`${at.x},${at.y}`);
+        if (known !== undefined && known <= at.gap) continue;
+        best.set(`${at.x},${at.y}`, at.gap);
+        for (const [dx, dy] of STEPS) {
+            const [x, y] = [at.x + dx, at.y + dy];
+            const step = dx && dy ? Math.SQRT2 : 1;
+            const length = at.length + step;
+            if (length + estimate(x, y) > maxTiles || ground.walled(x, y)) continue;
+            const isGoal = x === gx && y === gy;
+            const gap = ground.free(x, y) ? 0 : at.gap + step;
+            if (gap >= gapSteps && !isGoal) continue;
+            const cost = at.cost + step * (gap > 0 ? BRIDGE_COST : 1);
+            heap.push({ x, y, gap, cost, length, rank: cost + estimate(x, y), from: at });
         }
     }
-    return plan;
+    return [];
+}
+
+/** A binary heap by `rank`; between equal ranks the older entry comes first, so that routes never depend on chance. */
+class Heap {
+    constructor() {
+        this.items = [];
+        this.count = 0;
+    }
+
+    get size() {
+        return this.items.length;
+    }
+
+    less(i, j) {
+        const [a, b] = [this.items[i], this.items[j]];
+        return a.rank < b.rank || (a.rank === b.rank && a.order < b.order);
+    }
+
+    swap(i, j) {
+        [this.items[i], this.items[j]] = [this.items[j], this.items[i]];
+    }
+
+    push(item) {
+        item.order = this.count++;
+        this.items.push(item);
+        for (let i = this.items.length - 1; i > 0;) {
+            const up = (i - 1) >> 1;
+            if (!this.less(i, up)) break;
+            this.swap(i, up);
+            i = up;
+        }
+    }
+
+    pop() {
+        const top = this.items[0];
+        const last = this.items.pop();
+        if (this.items.length > 0) {
+            this.items[0] = last;
+            for (let i = 0; ;) {
+                let next = i;
+                for (const child of [2 * i + 1, 2 * i + 2]) {
+                    if (child < this.items.length && this.less(child, next)) next = child;
+                }
+                if (next === i) break;
+                this.swap(i, next);
+                i = next;
+            }
+        }
+        return top;
+    }
+}
+
+/** Whether a straight stretch, in tiles, runs over a tile that `hits` names. */
+export function crosses(p, q, hits) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) * 3));
+    for (let i = 0; i <= steps; i++) {
+        if (hits(Math.floor(p.x + (q.x - p.x) * i / steps), Math.floor(p.y + (q.y - p.y) * i / steps))) return true;
+    }
+    return false;
+}
+
+/**
+ * The ground a kind of line stands on, with the answers kept for as long as one plan is made.
+ * Tracks and pipes lie on it, so other buildings than the two ends are in their way; wires hang over them.
+ */
+function groundOf(tileMap, rule, ends) {
+    const seen = new Map();
+    const check = rule.ground === "water"
+        ? (tx, ty) => tileMap.inBounds(tx, ty) && tileMap.getTerrain(tx, ty) === TERRAIN.WATER && tileMap.getBuildingAt(tx, ty) === 0
+        : (tx, ty) => evaluateTileBuildability(tileMap, tx, ty).free;
+    return {
+        walled(tx, ty) {
+            const building = rule.carries && tileMap.inBounds(tx, ty) ? tileMap.getBuildingAt(tx, ty) : 0;
+            return building !== 0 && !ends.includes(building);
+        },
+        free(tx, ty) {
+            const key = ty * 65536 + tx;
+            if (!seen.has(key)) seen.set(key, check(tx, ty));
+            return seen.get(key);
+        }
+    };
+}
+
+/** From a list of points, those that a post is needed on: about `every` apart, at both sides of each gap, and round corners. */
+function thin(points, start, end, every, walled) {
+    const kept = [];
+    let last = start;
+    points.forEach((point, i) => {
+        const next = points[i + 1];
+        const isEdge = next && Math.hypot(next.x - point.x, next.y - point.y) > 1.5;
+        const afterGap = i > 0 && Math.hypot(points[i - 1].x - point.x, points[i - 1].y - point.y) > 1.5;
+        const isCorner = crosses(last, next ?? end, walled);
+        if (!isEdge && !afterGap && !isCorner && Math.hypot(point.x - last.x, point.y - last.y) < every - 0.5) return;
+        kept.push(point);
+        last = point;
+    });
+    return kept;
 }
 
 /**
  * Plan the posts of a line between two buildings.
  *
- * Without `via` the line runs straight. Every tile in `via` pins one post, so
- * the player can drag the path anywhere, and with `manual` those are the only
- * posts. Where a post finds no ground, the line spans the gap, up to `maxSpan`
- * tiles: that carries it over cliffs, woods and water.
+ * Without `via` the line runs straight, or takes the shortest way round where a
+ * straight one can't stand. Every tile in `via` pins one post, so the player can
+ * drag the path anywhere, and with `manual` those are the only posts. Where a
+ * post finds no ground, the line spans the gap, up to `maxSpan` tiles: that
+ * carries it over cliffs, woods and water.
  *
  * @param {object} rule - an entry of `rules.lines`
+ * @param {number} [options.length] - factor on the longest line, from upgrades
  * @param {[number, number][]} [options.via] - tiles, in order from `a` to `b`
  * @returns {{ok: boolean, reason: string, from?: number, to?: number, tiles?: [number, number][], posts?: object[],
  *   costs?: object, points: {x: number, y: number}[]}} `points` is the whole path in tiles, also of a refused line, so that it can be drawn
  */
-export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], manual = false }) {
+export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], manual = false, length = 1 }) {
     const { tileSize } = tileMap;
     const middle = (end) => {
         const { x, y } = end.getComponent(TransformComponent);
@@ -163,11 +292,26 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
     const old = linesOf(world, faction).find((line) => line.kind === kind && line.from === from && line.to === to);
     if (old?.stands) return fail(LINE_REASONS.STANDS);
 
+    const ground = groundOf(tileMap, rule, [a.id, b.id]);
+    const maxTiles = rule.maxTiles * length;
     const taken = new Set();
     const claim = (point) => {
-        const tile = freeTileNear(tileMap, point.x, point.y, taken);
+        const tile = freeTileNear(ground, point.x, point.y, taken);
         if (tile) taken.add(`${tile.tx},${tile.ty}`);
         return tile;
+    };
+    /** The posts between two anchors: straight if they can stand like that, else the way round. */
+    const stretch = (p, q) => {
+        const before = new Set(taken);
+        const straight = between(p, q, rule.postEvery).map(claim).filter(Boolean);
+        const chain = [p, ...straight.map(({ tx, ty }) => ({ x: tx + 0.5, y: ty + 0.5 })), q];
+        if (chain.every((point, i) => i === 0 || (Math.hypot(point.x - chain[i - 1].x, point.y - chain[i - 1].y) <= rule.maxSpan
+            && !crosses(chain[i - 1], point, ground.walled)))) return straight;
+        const round = route(ground, p, q, rule, maxTiles);
+        if (round.length === 0) return straight;
+        taken.clear();
+        for (const key of before) taken.add(key);
+        return thin(round, p, q, rule.postEvery, ground.walled).map(claim).filter(Boolean);
     };
     let tiles;
     let missing; // indexes of the posts to put up
@@ -184,14 +328,15 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
     } else {
         const pins = via.map(([tx, ty]) => ({ x: tx + 0.5, y: ty + 0.5, pinned: true }));
         const anchors = [middle(a), ...pins, middle(b)];
-        const wanted = [];
+        tiles = [];
         for (let i = 1; i < anchors.length; i++) {
-            if (!manual) wanted.push(...between(anchors[i - 1], anchors[i], rule.postEvery));
-            if (i < anchors.length - 1) wanted.push(anchors[i]);
+            const [p, q] = [anchors[i - 1], anchors[i]];
+            if (!manual) tiles.push(...stretch(p, q));
+            if (i < anchors.length - 1) tiles.push(claim(q));
         }
         // Every line has a post, or an enemy could not cut it
-        if (wanted.length === 0) wanted.push(...between(anchors[0], anchors[1], Math.hypot(anchors[1].x - anchors[0].x, anchors[1].y - anchors[0].y) / 2 || 1));
-        tiles = wanted.map(claim).filter(Boolean).map(({ tx, ty }) => [tx, ty]);
+        if (!tiles.some(Boolean)) tiles = [claim({ x: (anchors[0].x + anchors[1].x) / 2, y: (anchors[0].y + anchors[1].y) / 2 })];
+        tiles = tiles.filter(Boolean).map(({ tx, ty }) => [tx, ty]);
         if (a.id > b.id) tiles.reverse();
         missing = tiles.map((_, index) => index);
     }
@@ -199,9 +344,11 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
     const [first, last] = a.id < b.id ? [a, b] : [b, a];
     const points = [middle(first), ...tiles.map(([tx, ty]) => ({ x: tx + 0.5, y: ty + 0.5 })), middle(last)];
     const spans = points.slice(1).map((point, i) => Math.hypot(point.x - points[i].x, point.y - points[i].y));
-    if (spans.reduce((sum, span) => sum + span, 0) > rule.maxTiles) return fail(LINE_REASONS.TOO_LONG, points);
+    if (spans.reduce((sum, span) => sum + span, 0) > maxTiles) return fail(LINE_REASONS.TOO_LONG, points);
     if (tiles.length === 0) return fail(LINE_REASONS.BLOCKED, points);
     if (spans.some((span) => span > rule.maxSpan)) return fail(manual ? LINE_REASONS.SPAN : LINE_REASONS.BLOCKED, points);
+
+    if (points.some((point, i) => i > 0 && crosses(points[i - 1], point, ground.walled))) return fail(LINE_REASONS.BLOCKED, points);
 
     const costs = Object.fromEntries(Object.entries(rule.costPerPost).map(([id, amount]) => [id, amount * missing.length]));
     return {

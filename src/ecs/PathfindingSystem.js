@@ -94,6 +94,7 @@ export class PathfindingSystem extends System {
         if (!this.nav || !entity.hasComponent(BuildingComponent)) return;
         const { x, y } = entity.getComponent(TransformComponent);
         const building = entity.getComponent(BuildingComponent);
+        if (!building.blocksGround) return;
         const { tileSize } = this.tileMap;
         const halfW = (building.footprintWidth || tileSize) / 2;
         const halfH = (building.footprintHeight || tileSize) / 2;

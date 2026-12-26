@@ -73,6 +73,35 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     emit("keydown", { key: "o" });
     expect(scene.baseControls.rangeShown).toBe(true);
 
+    // The stock of the base in view, and of all bases
+    const steel = () => [find("[data-local-value=steel]").textContent, find("[data-resource-value=steel]").textContent];
+    const total = String(Math.floor(scene.match.resources.factionA.steel));
+    expect(steel()).toEqual([total, total]);
+
+    // A pipeline to a second base: click it to change what it does
+    const far = scene.entityFactory.createBuilding("hq", (base.x - 50) * T, (base.y + 2) * T, "factionA");
+    put("refinery", 6, -6, 4, 4);
+    run(10);
+    const from = scene.base.yardsOf("factionA")[0].id;
+    scene.base.buildLine("factionA", { kind: "pipeline", fromId: from, toId: far.id });
+    run(30);
+    const [pipe] = scene.transport.lines.get("factionA");
+    expect(pipe.stands).toBe(true);
+    const middle = pipe.points[1];
+    const click = { ...at(middle.x / T, middle.y / T) };
+    emit("mousedown", click);
+    emit("mouseup", click);
+    find("[data-mode=off]").click();
+    run(15);
+    expect(find("[data-mode=off]").getAttribute("aria-pressed")).toBe("true");
+    expect(Object.values(scene.match.lineOrders.factionA)).toEqual([{ mode: "off", stopped: [] }]);
+    emit("keydown", { key: "Escape" });
+    expect(find("#line-modes").closest("[hidden]")).not.toBeNull();
+    camera.centerOn((base.x - 50) * T, (base.y + 2) * T);
+    camera.setPosition(camera.targetX, camera.targetY);
+    run(15);
+    expect(steel()[0]).toBe("0");
+
     scene.exit();
     expect(find("#base-panel")).toBeNull();
 }, 30000);

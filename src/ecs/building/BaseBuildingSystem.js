@@ -3,17 +3,22 @@
  * after another, and a finished one waits until the player puts it down.
  * Lines between two buildings (see NetworkLines) are paid and put up at once.
  *
+ * Each headquarters pays from the stock of its own base (see baseStocks.js).
+ *
  * Everything comes in as commands, so it replays and saves like other orders.
  * The queue and the finished buildings live in `match.construction`.
  */
 
-import { BuildingComponent, HealthComponent } from "../Component.js";
+import { BuildingComponent, HealthComponent, TransformComponent } from "../Component.js";
 import { System } from "../System.js";
 import { COMMAND_TYPES } from "../../core/CommandSystem.js";
 import { FACTION_IDS } from "../../data/gameData.js";
+import { atBase, baseAt, baseOfDepot, basesOf } from "../../game/baseStocks.js";
+import { setLineOrder } from "../../game/lineOrders.js";
 import { canFactionAfford, getFactionResources, spendFactionResources } from "../../game/matchState.js";
 import { getMissingResources } from "../../game/resources.js";
-import { LINE_REASONS, LinePostComponent, linesOf, suggestLine } from "../economy/NetworkLines.js";
+import { addUpgrade, hasUpgrade, upgradeEffects, upgradesFor } from "../../game/upgrades.js";
+import { LINE_REASONS, LinePostComponent, crosses, linesOf, planLine } from "../economy/NetworkLines.js";
 import { getResourceDisplayName } from "../economy/StockpileSpending.js";
 import { PLACEMENT_REASONS, evaluateBuildingPlacement, extractFriendlyBuildingFootprints } from "./placementRules.js";
 import { ProductionQueue, countActiveFactories } from "./ProductionQueue.js";
@@ -35,10 +40,10 @@ export const BUILD_MESSAGES = Object.freeze({
     [PLACEMENT_REASONS.OCCUPIED_UNIT]: "A unit is in the way.",
     [PLACEMENT_REASONS.TOO_FAR_FROM_BASE]: "Too far from your base.",
     [LINE_REASONS.SAME_END]: "Pick two different buildings for the line.",
-    [LINE_REASONS.WRONG_END]: "This line runs from one of your substations to another.",
-    [LINE_REASONS.TOO_LONG]: "Too far apart for one line. Put another substation on the way.",
-    [LINE_REASONS.SPAN]: "Two pylons are too far apart. Put one in between.",
-    [LINE_REASONS.BLOCKED]: "The gap is too wide to cross here. Drag the line another way.",
+    [LINE_REASONS.WRONG_END]: "This line can't end at that building.",
+    [LINE_REASONS.TOO_LONG]: "Too far apart for one line.",
+    [LINE_REASONS.SPAN]: "Two posts are too far apart. Put one in between.",
+    [LINE_REASONS.BLOCKED]: "No way through here. Drag the line another way.",
     [LINE_REASONS.STANDS]: "These two are already joined."
 });
 
@@ -80,11 +85,67 @@ export class BaseBuildingSystem extends System {
         return buildOptions(defs, this.rules.techTiers, ownedBuildings(this.entities, faction));
     }
 
+    /** The transport upgrades the faction can still get, with what is missing. */
+    upgradeOptionsOf(faction) {
+        const open = upgradesFor(this.rules, faction).filter(({ id }) => !hasUpgrade(this.match, faction, id));
+        return buildOptions(open, this.rules.techTiers, ownedBuildings(this.entities, faction));
+    }
+
+    /** Buildings still needed before this kind of line can be laid. */
+    missingForLine(faction, kind) {
+        const owned = ownedBuildings(this.entities, faction);
+        return this.buildingDefs.get(this.rules.lines[kind].post).prerequisites.filter((id) => !owned.has(id));
+    }
+
+    /** What the item in the queue is: a building or an upgrade. */
+    itemOf(id) {
+        return this.buildingDefs.get(id) ?? this.rules.upgrades?.[id] ?? null;
+    }
+
+    unitHealth(unitId) {
+        return this.entityFactory.gameData.getUnitInfo(unitId).health;
+    }
+
+    // ---- who pays ----------------------------------------------------------
+
+    /** The headquarters that stand, oldest first. */
+    yardsOf(faction) {
+        return [...this.entities].filter((entity) => {
+            const building = entity.getComponent(BuildingComponent);
+            return entity.active && building.faction === faction && building.buildingType === BUILDER_TYPE && !building.constructing;
+        }).sort((a, b) => a.id - b.id);
+    }
+
+    /** The base that pays for a queue entry: the one of the headquarters it was ordered at, else the oldest with one. */
+    payingBase(faction, { payer }) {
+        return baseOfDepot(this.match, faction, payer)
+            ?? baseOfDepot(this.match, faction, this.yardsOf(faction)[0]?.id)
+            ?? basesOf(this.match, faction)[0] ?? null;
+    }
+
+    /** What the buildings ordered at a base still cost: `{ resource: amount }`. */
+    needOf(faction, base) {
+        const need = {};
+        if (!this.match.construction[faction]) return need;
+        for (const entry of this.yardOf(faction).queue.items) {
+            if (this.payingBase(faction, entry) !== base) continue;
+            for (const step of entry.build.schedule.slice(entry.build.completedSteps)) {
+                for (const [type, amount] of Object.entries(step)) need[type] = (need[type] || 0) + amount;
+            }
+        }
+        return need;
+    }
+
+    payFrom(faction) {
+        return (match, entry, pay) => atBase(match, faction, this.payingBase(faction, entry), pay);
+    }
+
     /** Where this building type may be put: near any own building; a substation also within a line of another source. */
     footprintsNear(faction, buildingType) {
         const own = extractFriendlyBuildingFootprints(this.entities, faction, this.tileMap.tileSize, this.buildingDefs);
         const bases = own.filter((building) => this.buildingDefs.get(building.buildingType)?.buildMenu !== false);
-        const reach = Object.values(this.rules.lines || {}).find((line) => line.ends.includes(buildingType))?.maxTiles;
+        const reach = Object.values(this.rules.lines || {}).find((line) => !line.carries && line.ends.includes(buildingType))?.maxTiles
+            * upgradeEffects(this.match, faction, this.rules).length;
         if (!reach) return bases;
         return bases.map((building) => (this.buildingDefs.get(building.buildingType).powerRange
             // Edge to edge is a little less than the middle to middle that a line is measured by
@@ -94,16 +155,34 @@ export class BaseBuildingSystem extends System {
 
     evaluate(faction, buildingType, tx, ty) {
         const { width, height } = this.buildingDefs.get(buildingType);
-        return evaluateBuildingPlacement({
+        const check = evaluateBuildingPlacement({
             tileMap: this.tileMap, tx, ty, width, height, friendlyBuildings: this.footprintsNear(faction, buildingType)
         });
+        if (check.valid && this.isOnLine(check.footprint)) return { ...check, valid: false, reason: PLACEMENT_REASONS.OCCUPIED_BUILDING };
+        return check;
+    }
+
+    /** Tracks and pipes don't block vehicles, but nothing can be built on them. */
+    isOnLine({ tx, ty, width, height }) {
+        const inside = (x, y) => x >= tx && y >= ty && x < tx + width && y < ty + height;
+        const { tileSize } = this.tileMap;
+        return FACTION_IDS.some((faction) => linesOf(this.world, faction).some((line) => {
+            if (!this.rules.lines[line.kind]?.carries) return false;
+            const ends = [line.from, line.to].map((id) => this.world.getEntityById(id)?.getComponent(TransformComponent));
+            const points = [ends[0] && { x: ends[0].x / tileSize, y: ends[0].y / tileSize }, ...line.tiles.map(([x, y]) => ({ x: x + 0.5, y: y + 0.5 })),
+                ends[1] && { x: ends[1].x / tileSize, y: ends[1].y / tileSize }].filter(Boolean);
+            return points.some((point, i) => i > 0 && crosses(points[i - 1], point, inside));
+        }));
     }
 
     planLine(faction, { kind, fromId, toId, via, manual }) {
         const rule = this.rules.lines?.[kind];
         if (!rule) return { ok: false, reason: LINE_REASONS.WRONG_END, points: [] };
         const [a, b] = [fromId, toId].map((id) => this.world.getEntityById(id));
-        return suggestLine({ world: this.world, tileMap: this.tileMap, kind, rule, a, b, faction, via, manual });
+        return planLine({
+            world: this.world, tileMap: this.tileMap, kind, rule, a, b, faction, via, manual,
+            length: upgradeEffects(this.match, faction, this.rules).length
+        });
     }
 
     refuse(faction, reason) {
@@ -114,16 +193,20 @@ export class BaseBuildingSystem extends System {
     /** Take a command's event (see executeCommand). Returns whether it was carried out. */
     handleCommand({ type, playerId: faction, ...order }) {
         if (!FACTION_IDS.includes(faction)) return false;
-        if (type === COMMAND_TYPES.BUILD && order.category === "building") return this.startBuilding(faction, order.itemId);
+        if (type === COMMAND_TYPES.BUILD && order.category !== "unit") return this.startBuilding(faction, order.itemId, order.category, order.buildingId);
         if (type === COMMAND_TYPES.CANCEL_BUILD) return this.cancelBuilding(faction, order.itemId);
         if (type === COMMAND_TYPES.PLACE_BUILDING) return this.placeBuilding(faction, order.buildingType, order.tileX, order.tileY);
         if (type === COMMAND_TYPES.BUILD_LINE) return this.buildLine(faction, order);
+        if (type === COMMAND_TYPES.SET_LINE) return this.setLine(faction, order);
         return false;
     }
 
-    startBuilding(faction, buildingType) {
-        if (countActiveFactories(this.entities, faction, BUILDER_TYPE) === 0) return this.refuse(faction, "no-headquarters");
-        const option = this.optionsOf(faction).find(({ id }) => id === buildingType);
+    /** `yardId` is the headquarters whose base pays; without it the oldest one does. */
+    startBuilding(faction, itemId, category = "building", yardId = null) {
+        const yards = this.yardsOf(faction);
+        if (yards.length === 0) return this.refuse(faction, "no-headquarters");
+        const isUpgrade = category === "upgrade";
+        const option = (isUpgrade ? this.upgradeOptionsOf(faction) : this.optionsOf(faction)).find(({ id }) => id === itemId);
         if (!option) return false;
         if (!option.unlocked) {
             const names = option.missing.map((id) => this.buildingDefs.get(id)?.name || id);
@@ -131,17 +214,19 @@ export class BaseBuildingSystem extends System {
         }
         const { queue, ready } = this.yardOf(faction);
         if (queue.length + ready.length >= queue.maxLength) return this.refuse(faction, "queue-full");
-        const def = this.buildingDefs.get(buildingType);
+        if (isUpgrade && queue.items.some((entry) => entry.itemId === itemId)) return false;
+        const def = this.itemOf(itemId);
         return queue.enqueue({
-            itemId: buildingType,
-            category: "building",
+            itemId,
+            category,
+            payer: (yards.find(({ id }) => id === yardId) ?? yards[0]).id,
             costs: def.costs,
             buildTimeMs: this.match.instantBuild ? 1 : buildTimeMs(def)
         }).ok;
     }
 
     cancelBuilding(faction, buildingType) {
-        return this.yardOf(faction).queue.cancel(this.match, buildingType).ok;
+        return this.yardOf(faction).queue.cancel(this.match, buildingType, this.payFrom(faction)).ok;
     }
 
     placeBuilding(faction, buildingType, tx, ty) {
@@ -164,15 +249,23 @@ export class BaseBuildingSystem extends System {
 
     buildLine(faction, order) {
         const { kind } = order;
+        const missing = this.rules.lines?.[kind] ? this.missingForLine(faction, kind) : [];
+        if (missing.length > 0) {
+            return this.refuse(faction, `Build first: ${missing.map((id) => this.buildingDefs.get(id)?.name || id).join(", ")}.`);
+        }
         const plan = this.planLine(faction, order);
         if (!plan.ok) return this.refuse(faction, plan.reason);
-        if (!canFactionAfford(this.match, faction, plan.costs)) {
-            const missing = getMissingResources(getFactionResources(this.match, faction), plan.costs);
-            const short = Object.entries(missing).filter(([, amount]) => amount > 0)
+        // The base at the end the player started from pays
+        const { x, y } = this.world.getEntityById(order.fromId).getComponent(TransformComponent);
+        const short = atBase(this.match, faction, baseAt(this.match, faction, x, y), (stock) => {
+            if (canFactionAfford(stock, faction, plan.costs)) {
+                spendFactionResources(stock, faction, plan.costs);
+                return null;
+            }
+            return Object.entries(getMissingResources(getFactionResources(stock, faction), plan.costs)).filter(([, amount]) => amount > 0)
                 .map(([id, amount]) => `${Math.ceil(amount)} ${getResourceDisplayName(id).toLowerCase()}`);
-            return this.refuse(faction, `This line needs ${short.join(" and ")} more.`);
-        }
-        spendFactionResources(this.match, faction, plan.costs);
+        });
+        if (short) return this.refuse(faction, `This line needs ${short.join(" and ")} more at this base.`);
         for (const { index, tx, ty } of plan.posts) {
             const post = this.putUp(this.rules.lines[kind].post, faction, { tx, ty, width: 1, height: 1 });
             post.addComponent(new LinePostComponent(kind, plan.from, plan.to, index, plan.tiles));
@@ -182,6 +275,13 @@ export class BaseBuildingSystem extends System {
         const line = linesOf(this.world, faction).find(({ from, to, kind: k }) => k === kind && from === plan.from && to === plan.to);
         for (const post of line.posts.values()) post.getComponent(LinePostComponent).tiles = plan.tiles;
         if (this.power) this.power.dirty = true;
+        return true;
+    }
+
+    setLine(faction, { kind, fromId, toId, mode, stopped }) {
+        const [from, to] = [Math.min(fromId, toId), Math.max(fromId, toId)];
+        if (!linesOf(this.world, faction).some((line) => line.kind === kind && line.from === from && line.to === to)) return false;
+        setLineOrder(this.match, faction, { kind, from, to }, { mode, stopped });
         return true;
     }
 
@@ -200,10 +300,15 @@ export class BaseBuildingSystem extends System {
             const { queue, ready } = this.yardOf(faction);
             if (queue.length === 0) continue;
             const yards = countActiveFactories(this.entities, faction, BUILDER_TYPE);
-            const { completed } = queue.update(deltaTime * 1000, this.match, yards);
-            for (const { itemId } of completed) {
-                ready.push(itemId);
-                this.onReady?.(faction, itemId);
+            const { completed } = queue.update(deltaTime * 1000, this.match, yards, this.payFrom(faction));
+            for (const { itemId, category } of completed) {
+                if (category === "upgrade") {
+                    addUpgrade(this.match, faction, itemId);
+                    if (this.power) this.power.dirty = true;
+                } else {
+                    ready.push(itemId);
+                }
+                this.onReady?.(faction, itemId, category);
             }
         }
     }

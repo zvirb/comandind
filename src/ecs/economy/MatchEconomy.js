@@ -165,7 +165,8 @@ export class MatchEconomy {
         const { tileSize } = this.tileMap;
         for (const entity of this.world.getEntitiesWith(BuildingComponent, TransformComponent)) {
             const { x, y } = entity.getComponent(TransformComponent);
-            const { footprintWidth, footprintHeight } = entity.getComponent(BuildingComponent);
+            const { footprintWidth, footprintHeight, blocksGround } = entity.getComponent(BuildingComponent);
+            if (!blocksGround) continue;
             this.tileMap.setBuildingOccupancy(
                 entity.id,
                 Math.round((x - footprintWidth / 2) / tileSize),

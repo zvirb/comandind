@@ -18,7 +18,7 @@
  */
 
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
-import { addFactionResource } from "../../game/matchState.js";
+import { deliverAt } from "../../game/baseStocks.js";
 import {
     BuildingComponent,
     Component,
@@ -381,7 +381,8 @@ export class MetalTruckSystem extends System {
             this.stats.totalDelivered += amount;
             this.stats.deliveredByType[type] = (this.stats.deliveredByType[type] || 0) + amount;
             if (this.matchState && faction && type in (this.matchState.resources?.[faction] || {})) {
-                addFactionResource(this.matchState, faction, type, amount);
+                const { x, y } = truckEntity.getComponent(TransformComponent);
+                deliverAt(this.matchState, faction, x, y, type, amount);
             }
             if (typeof this.onEvent === "function") {
                 this.onEvent({
