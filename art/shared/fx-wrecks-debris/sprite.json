@@ -1,0 +1,15 @@
+{
+  "size": [64, 64],
+  "anchor": [0.5, 0.65],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "wreck-light": { "frames": 3, "fps": 1, "loop": false },
+    "wreck-medium": { "frames": 3, "fps": 1, "loop": false },
+    "wreck-heavy": { "frames": 3, "fps": 1, "loop": false },
+    "infantry-death": { "frames": 4, "fps": 8, "loop": false },
+    "rubble": { "frames": 3, "fps": 1, "loop": false },
+    "debris": { "frames": 2, "fps": 8, "loop": true },
+    "scorch": { "frames": 2, "fps": 1, "loop": false }
+  }
+}
