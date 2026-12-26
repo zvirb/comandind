@@ -1081,6 +1081,18 @@ RUN_CHOICES = [
         "why": "Sharp big vehicles beside soft tanks would look like two different games.",
     },
     {
+        "date": "2026-12-26", "job": "B01", "question": "What opens each tech tier?",
+        "chose": "Tier 2: refinery and vehicle factory. Tier 3: radar. Tier 4: tech centre and repair bay",
+        "instead_of": ["Tier 4 with the tech centre alone", "Pay for a tier upgrade at the headquarters"],
+        "why": "It follows the original game, where buildings open the next step. DS20 lets the tech centre open both tier 3 units and tier 4, so without the repair bay the last two tiers would arrive together.",
+    },
+    {
+        "date": "2026-12-26", "job": "B01", "question": "When do diesel, copper, crystal and clean energy come in?",
+        "chose": "All four at tier 2, with none in the starting stockpile. The crystal harvester moves from tier 1 (DS20) to tier 2 with them",
+        "instead_of": ["Diesel and copper at tier 2, crystal and clean energy at tier 3"],
+        "why": "Tier 2 vehicles and the radar already need all four, and Q59 says the vehicle that gathers a resource unlocks with it.",
+    },
+    {
         "date": "2026-12-26", "job": "F17", "question": "How should the queue adopt original Command & Conquer units, buildings and names while keeping merged work?",
         "chose": "Keep Faction A/B/C slot ids, all 144 merged rows and NW01-NW14 intact, map A=GDI, B=Brotherhood of Nod, C=The Forgotten, add Neutral Visceroid & Civilians plus missing classic C&C units, buildings and mechanics rows",
         "instead_of": ["Rename every GA-/GB-/GC- row id and discard merged progress", "Keep generic role-only names"],
