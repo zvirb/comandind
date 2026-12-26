@@ -17,7 +17,8 @@
  */
 
 import * as PIXI from "pixi.js";
-import { normalizeDefinitions } from "../data/gameData.js";
+import { FACTION_IDS, normalizeDefinitions } from "../data/gameData.js";
+import { ownedBuildings } from "../ecs/building/techTree.js";
 import { canPlaceMineAt, DEFAULT_MINE_RADIUS_TILES } from "../game/resources.js";
 
 export class BuildingPlacementUI {
@@ -39,7 +40,8 @@ export class BuildingPlacementUI {
             snapToGrid: options.snapToGrid !== false,
             showGrid: options.showGrid !== false,
             showRadius: options.showRadius !== false,
-            enableSounds: options.enableSounds !== false
+            enableSounds: options.enableSounds !== false,
+            faction: options.faction || FACTION_IDS[0]
         };
         
         // Placement state
@@ -648,20 +650,8 @@ export class BuildingPlacementUI {
     hasPrerequisites(prerequisites) {
         if (!this.world || prerequisites.length === 0) return true;
         
-        const buildings = this.world.entities.filter(entity => 
-            entity.hasComponent("BuildingComponent") && entity.active
-        );
-        
-        for (const prereq of prerequisites) {
-            const hasPrereq = buildings.some(building => {
-                const buildingComp = building.getComponent("BuildingComponent");
-                return buildingComp && buildingComp.type === prereq;
-            });
-            
-            if (!hasPrereq) return false;
-        }
-        
-        return true;
+        const owned = ownedBuildings(this.world.entities, this.config.faction);
+        return prerequisites.every((id) => owned.has(id));
     }
     
     /**

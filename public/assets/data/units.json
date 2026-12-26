@@ -3,15 +3,19 @@
   "builder": {
     "name": "Builder vehicle",
     "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
     "cost": 1500,
     "costs": {
       "food": 2,
-      "concrete": 3,
-      "steel": 5,
-      "diesel": 3,
-      "copper": 2,
-      "crystal": 1,
-      "dirty-energy": 2,
+      "concrete": 4,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
       "clean-energy": 0
     },
     "health": 600,
@@ -27,6 +31,10 @@
   "harvester": {
     "name": "Harvester",
     "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
     "cost": 1000,
     "costs": {
       "food": 2,
@@ -51,6 +59,10 @@
   "rifle": {
     "name": "Rifle infantry",
     "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
     "cost": 100,
     "costs": {
       "food": 2,
@@ -65,7 +77,7 @@
     "canHunt": true,
     "health": 80,
     "speed": 14,
-    "armour": "infantry",
+    "armour": "none",
     "weapon": "rifle",
     "factions": [
       "factionA",
@@ -76,20 +88,24 @@
   "rocket": {
     "name": "Anti-armour infantry",
     "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
     "cost": 250,
     "costs": {
       "food": 2,
       "concrete": 0,
-      "steel": 2,
-      "diesel": 1,
-      "copper": 1,
+      "steel": 3,
+      "diesel": 0,
+      "copper": 0,
       "crystal": 0,
-      "dirty-energy": 0,
+      "dirty-energy": 1,
       "clean-energy": 0
     },
     "health": 70,
     "speed": 12,
-    "armour": "infantry",
+    "armour": "none",
     "weapon": "rocket",
     "factions": [
       "factionA",
@@ -100,20 +116,24 @@
   "engineer": {
     "name": "Engineer",
     "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
     "cost": 400,
     "costs": {
-      "food": 2,
+      "food": 3,
       "concrete": 1,
-      "steel": 1,
+      "steel": 3,
       "diesel": 0,
-      "copper": 2,
+      "copper": 0,
       "crystal": 0,
       "dirty-energy": 0,
-      "clean-energy": 1
+      "clean-energy": 0
     },
     "health": 60,
     "speed": 14,
-    "armour": "infantry",
+    "armour": "none",
     "weapon": null,
     "factions": [
       "factionA",
@@ -124,15 +144,19 @@
   "scout": {
     "name": "Scout vehicle",
     "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
     "cost": 350,
     "costs": {
       "food": 1,
       "concrete": 0,
-      "steel": 2,
-      "diesel": 2,
-      "copper": 1,
+      "steel": 3,
+      "diesel": 0,
+      "copper": 0,
       "crystal": 0,
-      "dirty-energy": 1,
+      "dirty-energy": 3,
       "clean-energy": 0
     },
     "canHunt": true,
@@ -149,6 +173,10 @@
   "apc": {
     "name": "Armoured transport",
     "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
     "cost": 600,
     "costs": {
       "food": 2,
@@ -173,6 +201,10 @@
   "light-tank": {
     "name": "Light tank",
     "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
     "cost": 600,
     "costs": {
       "food": 1,
@@ -197,6 +229,10 @@
   "main-tank": {
     "name": "Main battle tank",
     "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
     "cost": 900,
     "costs": {
       "food": 2,
@@ -221,6 +257,11 @@
   "artillery": {
     "name": "Artillery",
     "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
     "cost": 800,
     "costs": {
       "food": 2,
@@ -245,6 +286,10 @@
   "aa": {
     "name": "Anti-air vehicle",
     "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
     "cost": 700,
     "costs": {
       "food": 1,
@@ -269,6 +314,11 @@
   "special-1": {
     "name": "Signature unit 1",
     "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
     "cost": 1200,
     "costs": {
       "food": 2,
@@ -293,6 +343,11 @@
   "special-2": {
     "name": "Signature unit 2",
     "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
     "cost": 1100,
     "costs": {
       "food": 2,
@@ -317,6 +372,11 @@
   "air": {
     "name": "Attack aircraft",
     "class": "air",
+    "tier": 3,
+    "prerequisites": [
+      "airfield",
+      "tech"
+    ],
     "cost": 1200,
     "costs": {
       "food": 1,
@@ -341,6 +401,10 @@
   "heavy-tank": {
     "name": "Heavy assault tank",
     "class": "vehicle",
+    "tier": 4,
+    "prerequisites": [
+      "factory"
+    ],
     "cost": 1700,
     "costs": {
       "food": 3,
@@ -365,6 +429,10 @@
   "bomber": {
     "name": "Bomber",
     "class": "air",
+    "tier": 4,
+    "prerequisites": [
+      "airfield"
+    ],
     "cost": 2000,
     "costs": {
       "food": 2,

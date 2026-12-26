@@ -6,6 +6,8 @@
   "required": [
     "name",
     "class",
+    "tier",
+    "prerequisites",
     "cost",
     "costs",
     "health",
@@ -26,6 +28,12 @@
         "vehicle",
         "air"
       ]
+    },
+    "tier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "description": "Tech tier that opens this item. See techTiers in rules.json."
     },
     "cost": {
       "type": "integer",

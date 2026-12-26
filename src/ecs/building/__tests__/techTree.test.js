@@ -1,0 +1,121 @@
+import fs from "fs";
+import path from "path";
+import { buildOptions, currentTier, missingBuildings, ownedBuildings, unlockedResources } from "../techTree.js";
+import { formatDataError, validateGameData } from "../../../data/dataValidation.js";
+import { DATA_FILES, RESOURCE_IDS, normalizeDefinitions } from "../../../data/gameData.js";
+import { canAfford, createResourcePool, spendResources } from "../../../game/resources.js";
+import { BuildingComponent } from "../../Component.js";
+import { World } from "../../World.js";
+
+const DATA_DIR = path.resolve(__dirname, "../../../../public/assets/data");
+const loadAll = () => Object.fromEntries(DATA_FILES.map((name) =>
+    [name, JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${name}.json`), "utf8"))]));
+
+const { units: rawUnits, buildings: rawBuildings, rules } = loadAll();
+const units = normalizeDefinitions(rawUnits);
+const buildings = normalizeDefinitions(rawBuildings);
+const { techTiers, resources } = rules;
+const items = [...units.values(), ...buildings.values()];
+
+describe("tiers", () => {
+    test("open one after another as buildings are added", () => {
+        const owned = new Set(["hq"]);
+        const climb = ["refinery", "factory", "radar", "tech", "repair"].map((id) => currentTier(techTiers, owned.add(id)));
+        expect(climb).toEqual([1, 2, 3, 3, 4]);
+    });
+
+    test("a later tier's building does not skip the tiers before it", () => {
+        expect(currentTier(techTiers, new Set(["radar", "tech", "repair"]))).toBe(1);
+    });
+
+    test("losing a building closes the tier it opened", () => {
+        const owned = new Set(["refinery", "factory", "radar"]);
+        owned.delete("factory");
+        expect(currentTier(techTiers, owned)).toBe(1);
+    });
+});
+
+describe("build options", () => {
+    test("name what is missing, first the tier's buildings and then the item's own", () => {
+        expect(missingBuildings(units.get("artillery"), techTiers, new Set(["refinery"]))).toEqual(["factory", "radar", "tech"]);
+    });
+
+    test("with only an HQ, the power plant can be built and the tank cannot", () => {
+        const options = buildOptions(items, techTiers, new Set(["hq"]));
+        const of = (id) => options.find((option) => option.id === id);
+        expect(of("power")).toEqual({ id: "power", tier: 1, unlocked: true, missing: [] });
+        expect(of("main-tank")).toEqual({ id: "main-tank", tier: 2, unlocked: false, missing: ["refinery", "factory"] });
+    });
+
+    test("only a faction's own finished buildings count", () => {
+        const world = new World();
+        const add = (type, faction, constructing = false) => {
+            const building = new BuildingComponent(type, faction);
+            building.constructing = constructing;
+            world.createEntity().addComponent(building);
+        };
+        add("hq", "factionA");
+        add("power", "factionA", true);
+        add("refinery", "factionB");
+        world.createEntity();
+        expect([...ownedBuildings(world.entities, "factionA")]).toEqual(["hq"]);
+    });
+});
+
+describe("resources by tier (Q59)", () => {
+    const FIRST = ["food", "concrete", "steel", "dirty-energy"];
+
+    test("tier 1 has four resources, tier 2 has all eight", () => {
+        expect(unlockedResources(resources, 1).sort()).toEqual([...FIRST].sort());
+        expect(unlockedResources(resources, 2).sort()).toEqual([...RESOURCE_IDS].sort());
+    });
+
+    test("no tier 1 item costs a resource that is still locked", () => {
+        const tier1 = items.filter((item) => item.tier === 1);
+        expect(tier1.length).toBeGreaterThan(10);
+        for (const { id, costs } of tier1) {
+            const used = Object.keys(costs).filter((resource) => costs[resource] > 0);
+            expect([id, used.filter((resource) => !FIRST.includes(resource))]).toEqual([id, []]);
+        }
+    });
+
+    test("the starting stockpile holds only tier 1 resources", () => {
+        const held = Object.keys(rules.startingResources).filter((id) => rules.startingResources[id] > 0);
+        expect(held.sort()).toEqual([...FIRST].sort());
+    });
+
+    test("data with a locked resource in a cost is refused at load", () => {
+        const raw = loadAll();
+        raw.units.rifle.costs.crystal = 1;
+        expect(validateGameData(raw).map(formatDataError)).toEqual([
+            "units.json: rifle.costs.crystal uses a resource from tier 2, but the item is tier 1"
+        ]);
+    });
+});
+
+describe("the shipped tech tree", () => {
+    test("every item can be reached from an HQ, and each tier's items wait for that tier", () => {
+        const owned = new Set(["hq"]);
+        const reached = new Map();
+        for (let grew = true; grew;) {
+            grew = false;
+            for (const { id, unlocked, tier } of buildOptions(items, techTiers, owned)) {
+                if (!unlocked || reached.has(id)) continue;
+                expect(tier).toBeLessThanOrEqual(currentTier(techTiers, owned));
+                reached.set(id, tier);
+                if (buildings.has(id)) owned.add(id);
+                grew = true;
+            }
+        }
+        expect([...reached.keys()].sort()).toEqual(items.map(({ id }) => id).sort());
+    });
+
+    test("the starting stockpile pays for the way to tier 2", () => {
+        const pool = createResourcePool(rules.startingResources);
+        for (const id of ["power", "barracks", "refinery", "factory"]) {
+            const { costs } = buildings.get(id);
+            expect([id, canAfford(pool, costs)]).toEqual([id, true]);
+            spendResources(pool, costs);
+        }
+    });
+});

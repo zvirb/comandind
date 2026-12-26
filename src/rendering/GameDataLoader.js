@@ -13,9 +13,10 @@ import {
     placeholderShape
 } from "../data/gameData.js";
 import { DataValidationError, resolveWeapons, validateGameData } from "../data/dataValidation.js";
+import { resolveWarheads } from "../ecs/combat/damage.js";
 
 /**
- * Loads unit, building, weapon, armour, faction and rules data from
+ * Loads unit, building, weapon, warhead, armour, faction and rules data from
  * `public/assets/data`, validates it against `src/data/schemas` (startup fails
  * with a readable DataValidationError), and draws coloured placeholder shapes
  * for entities that have no art yet.
@@ -61,7 +62,7 @@ export class GameDataLoader {
         const errors = validateGameData(raw);
         if (errors.length > 0) throw new DataValidationError(errors);
 
-        this.weapons = normalizeDefinitions(raw.weapons);
+        this.weapons = resolveWarheads(normalizeDefinitions(raw.weapons), normalizeDefinitions(raw.warheads));
         this.armour = normalizeDefinitions(raw.armour);
         this.units = resolveWeapons(normalizeDefinitions(raw.units), this.weapons);
         this.buildings = resolveWeapons(normalizeDefinitions(raw.buildings), this.weapons);

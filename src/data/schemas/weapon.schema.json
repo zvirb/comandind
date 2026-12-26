@@ -1,15 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Weapon",
-  "description": "One weapon in weapons.json. Range in tiles, reload in seconds.",
+  "description": "One weapon in weapons.json. Ranges and splash radius in tiles, reload in seconds, projectile speed in tiles per second.",
   "type": "object",
   "required": [
     "name",
     "damage",
     "range",
+    "minRange",
     "reload",
     "targets",
-    "versus"
+    "projectile",
+    "splash",
+    "warhead"
   ],
   "additionalProperties": false,
   "properties": {
@@ -26,6 +29,11 @@
       "exclusiveMinimum": 0,
       "maximum": 30
     },
+    "minRange": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Targets closer than this cannot be hit. Must be less than range."
+    },
     "reload": {
       "type": "number",
       "exclusiveMinimum": 0
@@ -41,9 +49,59 @@
         ]
       }
     },
+    "projectile": {
+      "type": "object",
+      "description": "How the shot travels. 'instant' hits at once and has no speed; 'ballistic' flies to where the target was; 'homing' follows it.",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "instant",
+            "ballistic",
+            "homing"
+          ]
+        },
+        "speed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "splash": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Area damage, or null for a weapon that hits one target. 'edgeDamage' is the share of damage left at the edge of the radius.",
+      "required": [
+        "radius",
+        "edgeDamage"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10
+        },
+        "edgeDamage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "warhead": {
+      "type": "string",
+      "x-ref": "warheads"
+    },
     "versus": {
       "type": "object",
-      "description": "Damage multiplier per armour id.",
+      "description": "Damage multipliers that replace the warhead's for this weapon, per armour id.",
       "propertyNames": {
         "x-ref": "armour"
       },
