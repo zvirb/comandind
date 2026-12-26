@@ -1,6 +1,6 @@
 # DS27 Resources, farms, mines and energy
 
-**Status: proposed — awaiting Markus's approval.** Merging this PR approves `DS27` and unblocks the dependent economy, UI, map and audio rows.
+**Status: approved by Markus on 26 December 2026.**
 
 **Decisions this page follows**
 
@@ -12,10 +12,13 @@
 | Q16 Power system | Low power slows production and disables defences | Live grid status from `calculateGridStatus()`: low power drops production to `50%–100%` and disables defences; `>= 75%` clean share grants a `+10%` clean-grid bonus. |
 | Q59 Tech-tier unlock | Unlock the eight resources with the tech tiers | Start with `food`, `concrete`, `steel`, and `dirty-energy`. `diesel`, `copper`, `crystal`, and `clean-energy` unlock as tech tiers advance. |
 | EC01 (26 Dec 2026) | Tiberium is `crystal`; costs are recipes, not credits | Every unit and building has a multi-resource recipe cost; credits remain legacy fallback only. |
-| HM04 (26 Dec 2026) | One metal truck carries everything a Mine digs | `steel`, `copper`, `concrete`, and `diesel` all haul from a Mine to a Refinery in the single metal truck. |
-| Markus (26 Dec 2026) | Crystals harvested without a Mine; larger footprints | Override note: `rules.json` currently has `crystal.requiresMine: true` — **Markus's 26 Dec 2026 direction wins**: crystal fields are harvested directly by the crystal harvester with no Mine required. |
+| Strip mines (26 Dec 2026) | "There needs to be a seam for the metal and then you unpack a mine (a type of harvestor) on the seam tile" | The mine is a vehicle, not a building. `steel`, `copper` and `concrete` lie in seams inside strip mines that are part of the terrain (`HM06`). A **mobile mine** drives in and unpacks on a seam tile (`EC13`). |
+| Q62 Where resources lie | Steel, copper and concrete in strip mines | Diesel stays a seep; crystals and wheat stay in open fields. |
+| Q63 Unpacked mines | They stay once unpacked | When the seam runs out the mine is spent, and the player builds a new one for the next seam. |
+| HM04 (26 Dec 2026) | One metal truck carries everything a mobile mine digs | `steel`, `copper`, `concrete`, and `diesel` all haul from an unpacked mobile mine to a Refinery in the single metal truck. |
+| Markus (26 Dec 2026) | Crystals harvested without a mine; larger footprints | Crystal fields are harvested directly by the crystal harvester. `rules.json` has `crystal.requiresMine: false` since `EC01`. |
 
-All gameplay constants below come verbatim from `src/game/resources.js` and `public/assets/data/rules.json`. Where Markus overruled a placeholder value on 26 December 2026, his direction is explicitly flagged and wins.
+All gameplay constants below come verbatim from `src/game/resources.js` and `public/assets/data/rules.json`. Where Markus overruled a value on 26 December 2026, his direction is flagged and wins. The code still links deposits to a Mine building within 3 tiles (`DEFAULT_MINE_RADIUS_TILES`); `EC13` replaces that rule.
 
 ---
 
@@ -23,16 +26,16 @@ All gameplay constants below come verbatim from `src/game/resources.js` and `pub
 
 Every resource, energy kind, and smog readout pairs a distinct **colour** (tested for deuteranopia/protanopia separation against dark HUD surfaces `#151916`–`#1B2229`), a distinct **geometric silhouette**, and a `24×24` monochrome `currentColor` icon following `DS06` (`2px` stroke, square cap, miter join, `2px` safe margin, no embedded gradients or drop shadows).
 
-| ID | Label | Kind | Tech unlock (`Q59`) | Colour | Shape cue (`DS22`) | Regrows? | Mine needed? | `load` / `field` (`rules.json`) | Start pool |
+| ID | Label | Kind | Tech unlock (`Q59`) | Colour | Shape cue (`DS22`) | Regrows? | Mobile mine needed? | `load` / `field` (`rules.json`) | Start pool |
 |---|---|---|---|---|---|---|---|---|---|
 | `food` | Food | Commodity | Tier 1 | `#EAB308` | Wheat sheaf / grain oval | Yes | No (Farm / herd) | `4` / `200` | `25` |
-| `concrete` | Concrete | Commodity | Tier 1 | `#94A3B8` | Stacked cinder block | No | Yes (Strip Mine) | `5` / `250` | `30` |
-| `steel` | Rolled Steel | Commodity | Tier 1 | `#6E9BB8` | I-beam flange | No | Yes (Strip Mine) | `5` / `250` | `25` |
-| `diesel` | Crude Diesel | Commodity | Tier 2 | `#D97706` | Teardrop / fuel drum | No | Yes (Derrick / Mine) | `5` / `220` | `20` |
-| `copper` | Copper & Tubes | Commodity | Tier 2 | `#D97B4F` | Wound coil / ring | No | Yes (Strip Mine) | `4` / `180` | `12` |
-| `crystal` | Resonance Crystal | Commodity | Tier 3 | `#2EE6B8` (rich `#4CB8FF`) | Tall faceted crystal shard | Yes (green) / No (rich blue) | **No** *(Markus 26 Dec override)* | `4` / `200` | `10` |
+| `concrete` | Concrete | Commodity | Tier 1 | `#94A3B8` | Stacked cinder block | No | Yes (strip mine seam) | `5` / `250` | `30` |
+| `steel` | Rolled Steel | Commodity | Tier 1 | `#6E9BB8` | I-beam flange | No | Yes (strip mine seam) | `5` / `250` | `25` |
+| `diesel` | Crude Diesel | Commodity | Tier 2 | `#D97706` | Teardrop / fuel drum | No | Yes (diesel seep) | `5` / `220` | `0` |
+| `copper` | Copper & Tubes | Commodity | Tier 2 | `#D97B4F` | Wound coil / ring | No | Yes (strip mine seam) | `4` / `180` | `0` |
+| `crystal` | Resonance Crystal | Commodity | Tier 2 | `#2EE6B8` (rich `#4CB8FF`) | Tall faceted crystal shard | Yes (green) / No (rich blue) | **No** (crystal harvester) | `4` / `200` | `0` |
 | `dirty-energy` | Dirty Energy | Energy | Tier 1 | `#E67322` | Smokestack + bolt | Flow | Generator | `4` / `100` (`+2` smog/load) | `12` |
-| `clean-energy` | Clean Energy | Energy | Tier 3 | `#22C55E` | Sun/turbine + leaf bolt | Flow | Clean plant | `4` / `100` (`-1` smog/load) | `6` |
+| `clean-energy` | Clean Energy | Energy | Tier 2 | `#22C55E` | Sun/turbine + leaf bolt | Flow | Clean plant | `4` / `100` (`-1` smog/load) | `0` |
 | `smog` | Smog / Pollution | Hazard meter | Always shown | Tiered (`#38BDF8` → `#EAB308` → `#EA580C` → `#DC2626`) | Cloud with gauge bars | Global `0–100` | — | — | `0` |
 
 > **Substitution rule (`src/game/resources.js`):** Spare `clean-energy` can pay a `dirty-energy` shortfall, never the reverse.
@@ -61,10 +64,10 @@ Every ground site reads cleanly at `1×` zoom in all three biomes (`temperate`, 
 
 | Site / Resource | Ground silhouette & footprint | Visual details | Hauler / Collector | Yield / cycle or depletion |
 |---|---|---|---|---|
-| **Strip mine site** (`concrete`, `steel`, `copper`) | Stepped terraced pit, **`~8 × 8` tiles** with one ramp entry (`HM01`) | Dark excavation benches, exposed ore seams (`#94A3B8` concrete limestone, `#6E9BB8` steel ironstone, `#D97B4F` copper vein), hazard posts at the ramp top | Built **Mine** within `3` tiles (`DEFAULT_MINE_RADIUS_TILES`) + **Metal Truck** (`HM04`) | `5`/load (`concrete`, `steel`), `4`/load (`copper`); non-regrowing |
-| **Diesel seep** (`diesel`) | Dark bubbling pool + oily sheen ring, **`~4 × 4` tiles** | Glossy pitch core (`#1C1917`), amber iridescence rim (`#D97706`), low rising vapor wisps | Built **Mine / Derrick** within `3` tiles + **Metal Truck** (`HM04`) | `5`/load, `220`/deposit; non-regrowing |
-| **Crystal field — green** (`crystal`) | Organic cluster of faceted glowing emerald shards (`#2EE6B8`) | Multi-height shards with soft translucent halo (`0.2` alpha) over stained ground; regenerates from **Blossom Trees** | **Crystal Harvester** directly (**no Mine needed**) | `4`/load, `200`/field (`M05`: `100` amount/tile, `regrowRate: 2`/s); **regrows** |
-| **Crystal field — rich blue** (`crystal`) | Tight crystalline ridge of luminous blue shards (`#4CB8FF`) | Taller sharp shards, stronger halo, placed at contested map center | **Crystal Harvester** directly (**no Mine needed**) | `3×` value (`M05`: `300` amount/tile); **does not regrow** (`Q08`) |
+| **Strip mine site** (`concrete`, `steel`, `copper`) | Stepped terraced pit, **`~8 × 8` tiles** or larger, with a ramp and a floor wide enough to drive on (`HM01`, `HM06`) | Dark excavation benches, seam tiles that stand out along the benches and floor (`#94A3B8` concrete limestone, `#6E9BB8` steel ironstone, `#D97B4F` copper vein), hazard posts at the ramp top; a used-up seam tile turns to bare rock, and the spent mine on it looks shut down (`Q63`) | **Mobile mine** (2×, about 2.7 × 1.7 tiles) unpacked for good on a seam tile (`EC13`) + **metal truck** that drives in to load (`HM04`) | `5`/load (`concrete`, `steel`), `4`/load (`copper`); non-regrowing |
+| **Diesel seep** (`diesel`) | Dark bubbling pool + oily sheen ring, **`~4 × 4` tiles**, with one seep tile the mobile mine unpacks on (`HM05`) | Glossy pitch core (`#1C1917`), amber iridescence rim (`#D97706`), low rising vapor wisps | **Mobile mine** unpacked on the seep tile (`EC13`) + **metal truck** (`HM04`) | `5`/load, `220`/deposit; non-regrowing |
+| **Crystal field — green** (`crystal`) | Organic cluster of faceted glowing emerald shards (`#2EE6B8`) | Multi-height shards with soft translucent halo (`0.2` alpha) over stained ground; regenerates from **Blossom Trees** | **Crystal Harvester** directly (**no mine needed**) | `4`/load, `200`/field (`M05`: `100` amount/tile, `regrowRate: 2`/s); **regrows** |
+| **Crystal field — rich blue** (`crystal`) | Tight crystalline ridge of luminous blue shards (`#4CB8FF`) | Taller sharp shards, stronger halo, placed at contested map center | **Crystal Harvester** directly (**no mine needed**) | `3×` value (`M05`: `300` amount/tile); **does not regrow** (`Q08`) |
 | **Farm Tier 1 — Grain Fields** (`food`) | Rectangular furrowed wheat plot (`r = 2` tiles) | Golden stalks (`#EAB308`) swaying gently with dirt path borders | **Food Harvester** | **`4` food/cycle**; upgrade cost: base farm (`upgradeCost: null`) |
 | **Farm Tier 2 — Green Pastures & Livestock** (`food`) | Fenced meadow (`r = 2` tiles) | Lush grass (`#5C7F43`), timber fences, grazing **sheep, pigs, poultry** | **Food Harvester** | **`7` food/cycle**; upgrade: `{ food: 4, concrete: 2, steel: 1, clean-energy: 1 }` |
 | **Farm Tier 3 — Cattle Ranch & Grazing Herds** (`food`) | Large corrals & barn pad (`r = 3` tiles) | Broad grazing paddocks, watering trough, **cattle, sheep, horses** | **Food Harvester** | **`11` food/cycle**; upgrade: `{ food: 6, concrete: 3, steel: 2, copper: 1, clean-energy: 2 }` |
@@ -115,8 +118,8 @@ Every unit and building is priced in multi-resource recipes rather than flat cre
 | **Light vehicles** (`scout`, `apc`, `aa`) | T1–T2 | `4–6 concrete/steel`, `2–4 diesel` | `3–5 steel`, `2–4 diesel` | `3–5 steel`, `1–2 copper`, `1–2 crystal` |
 | **Main battle tank** (`main-tank`) | T2 | `8–10 steel`, `4–5 diesel`, `2 copper` | `6–8 steel`, `4 diesel`, `2 copper` | `6–7 steel`, `3 copper`, `3 crystal` |
 | **Heavy / artillery / special** | T3 | `12–16 steel`, `6–8 diesel`, `3–5 copper`, `2–4 crystal` | `10–13 steel`, `5–7 diesel`, `3–4 copper`, `3–5 crystal` | `9–12 steel`, `4–6 copper`, `5–8 crystal`, `2–4 clean-energy` |
-| **Harvesters & metal truck** | T1–T2 | `5–8 steel`, `3–4 diesel`, `2 concrete` | `4–7 steel`, `3–4 diesel`, `2 concrete` | `4–7 steel`, `2 copper`, `2 crystal` |
-| **Core economy buildings** (`power`, `farm`, `mine`, `refinery`) | T1–T2 | `6–12 concrete`, `4–8 steel`, `1–3 copper` | `5–10 concrete`, `4–7 steel`, `1–3 copper` | `5–10 concrete`, `4–7 steel`, `2–4 copper`, `1–3 crystal` |
+| **Harvesters, metal truck & mobile mine** | T1–T2 | `5–8 steel`, `3–4 diesel`, `2 concrete` | `4–7 steel`, `3–4 diesel`, `2 concrete` | `4–7 steel`, `2 copper`, `2 crystal` |
+| **Core economy buildings** (`power`, `farm`, `refinery`) | T1–T2 | `6–12 concrete`, `4–8 steel`, `1–3 copper` | `5–10 concrete`, `4–7 steel`, `1–3 copper` | `5–10 concrete`, `4–7 steel`, `2–4 copper`, `1–3 crystal` |
 | **Aircraft & bomber** | T3–T4 | `10–16 steel`, `6–10 diesel`, `4–6 copper`, `3–5 crystal` | `9–14 steel`, `6–9 diesel`, `3–5 copper`, `3–4 crystal` | `8–12 steel`, `5–8 copper`, `5–8 crystal`, `3–5 clean-energy` |
 | **Superweapon** (`Q14`) | T4 | `24–30 concrete`, `20–26 steel`, `10–14 copper`, `10–14 crystal`, `8–10 clean-energy` | `20–26 concrete`, `18–24 steel`, `10–12 copper`, `12–16 crystal`, `6–8 clean-energy` | `18–24 concrete`, `16–22 steel`, `12–16 copper`, `16–20 crystal`, `10–14 clean-energy` |
 
@@ -125,9 +128,11 @@ Every unit and building is priced in multi-resource recipes rather than flat cre
 ## 6. Do / Don't checklist
 
 - **Do** show both the `24×24` shape icon and the numeric count for every resource readout — never colour alone (`DS22`).
-- **Do** treat **crystal fields** as directly harvestable by the Crystal Harvester without a Mine, overriding the placeholder `requiresMine: true` in `rules.json` (Markus, 26 Dec 2026).
+- **Do** treat **crystal fields** as directly harvestable by the Crystal Harvester without a mine (Markus, 26 Dec 2026).
+- **Do** draw seam tiles so that players can see where a mobile mine can unpack, and what it will dig.
 - **Do** render **clean-energy** and **dirty-energy** as separate gauges alongside the `0–100` smog dial so players immediately see why defences slow or smog climbs.
 - **Do** keep smog haze translucent (`<= 24%` alpha at Blackout Crisis) so unit silhouettes and team masks remain readable.
 - **Don't** substitute `dirty-energy` for a `clean-energy` requirement.
 - **Don't** make rich blue crystal fields regrow (`Q08`).
-- **Don't** add separate hauling trucks per mineral — one metal truck hauls `steel`, `copper`, `concrete`, and `diesel` from Mines (`HM04`).
+- **Don't** add separate hauling trucks per mineral — one metal truck hauls `steel`, `copper`, `concrete`, and `diesel` from mobile mines (`HM04`).
+- **Don't** show the mine as a building: no foundations, no build-menu entry, no placement radius.
