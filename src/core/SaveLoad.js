@@ -24,6 +24,8 @@ import {
     UnitComponent,
     VelocityComponent
 } from "../ecs/Component.js";
+import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
+import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { TileMap } from "../map/TileMap.js";
 
@@ -39,7 +41,9 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     CombatComponent,
     AIComponent,
     SelectableComponent,
-    CommandComponent
+    CommandComponent,
+    MobileMineComponent,
+    MetalTruckComponent
 });
 
 // Visual/runtime-only fields that must never enter save JSON.
@@ -134,6 +138,7 @@ export function serializeMatch({
     tileMap = null,
     stripMines = null,
     dieselSeeps = null,
+    marineOilSeeps = null,
     meta = null
 } = {}) {
     if (!world) {
@@ -161,6 +166,7 @@ export function serializeMatch({
         tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON() : null,
         stripMines: Array.isArray(stripMines) ? clonePlain(stripMines) : [],
         dieselSeeps: Array.isArray(dieselSeeps) ? clonePlain(dieselSeeps) : [],
+        marineOilSeeps: Array.isArray(marineOilSeeps) ? clonePlain(marineOilSeeps) : [],
         meta: meta ? clonePlain(meta) : null
     };
 
@@ -271,6 +277,7 @@ export function deserializeMatch(json, { world, commandSystem = null } = {}) {
         tileMap,
         stripMines: Array.isArray(data.stripMines) ? clonePlain(data.stripMines) : [],
         dieselSeeps: Array.isArray(data.dieselSeeps) ? clonePlain(data.dieselSeeps) : [],
+        marineOilSeeps: Array.isArray(data.marineOilSeeps) ? clonePlain(data.marineOilSeeps) : [],
         meta: data.meta ? clonePlain(data.meta) : null
     };
 }

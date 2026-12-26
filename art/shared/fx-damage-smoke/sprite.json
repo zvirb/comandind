@@ -1,0 +1,10 @@
+{
+  "size": [48, 64],
+  "anchor": [0.5, 0.85],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "thin": { "frames": 8, "fps": 8, "loop": true },
+    "heavy": { "frames": 8, "fps": 10, "loop": true }
+  }
+}

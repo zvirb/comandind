@@ -1,0 +1,491 @@
+/**
+ * Settings screen with 6 DS21 tabs: Controls, Hotkeys, Sound, Display,
+ * Accessibility, and Advisor (UI09, DS08, DS21, DS22, AU01).
+ *
+ * Persists every change locally via `settingsStore.js`, supports hotkey
+ * rebinding with duplicate detection (Swap / Cancel), per-tab reset, live UI
+ * scale and reduced-motion application, and Escape to close.
+ */
+
+import { AUDIO_BUSES } from "../audio/audioSettings.js";
+import { applyTheme, installTheme } from "../theme/index.js";
+import { UI_SCALES } from "../theme/layout.js";
+import { button, dropdown, el, panel, slider, tabs, toggle } from "./kit/controls.js";
+import {
+    COLOR_VISION_MODES,
+    DEFAULT_HOTKEYS,
+    HEALTH_BAR_MODES,
+    HOTKEY_LABELS,
+    QUALITY_LEVELS,
+    SETTINGS_TABS,
+    formatKeyLabel,
+    loadSettings,
+    rebindHotkey,
+    resetSettingsSection,
+    saveSettings,
+    swapHotkeys
+} from "./settingsStore.js";
+
+const STYLE_ID = "settings-screen-styles";
+const BUS_LABELS = Object.freeze({
+    master: "Master volume",
+    music: "Music volume",
+    effects: "World effects",
+    voice: "Voices & announcer",
+    ui: "Interface sounds"
+});
+
+const VISION_LABELS = Object.freeze({
+    off: "Full colour",
+    deuteranopia: "Deuteranopia",
+    protanopia: "Protanopia",
+    tritanopia: "Tritanopia",
+    grey: "Greyscale"
+});
+
+const SETTINGS_CSS = `
+.settings-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-3);
+    background: var(--color-scrim);
+}
+.settings-overlay[hidden] { display: none; }
+.settings-panel {
+    width: min(52rem, calc(100vw - 1.5rem));
+    max-height: calc(100vh - 1.5rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+}
+.settings-body {
+    flex: 1 1 auto;
+    min-height: 16rem;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-right: 0.25rem;
+}
+.settings-fields {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+.settings-hotkey-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: 0.25rem 0;
+    border-bottom: var(--border-hairline) solid rgba(255, 255, 255, 0.06);
+}
+.settings-hotkey-row.is-conflict {
+    background: rgba(245, 158, 11, 0.14);
+}
+.settings-conflict-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: var(--border-hairline) solid var(--status-power-warn);
+    border-radius: var(--radius-sm);
+    background: rgba(245, 158, 11, 0.12);
+}
+.settings-conflict-bar span { flex: 1 1 auto; }
+.settings-input {
+    width: 100%;
+    min-height: 2rem;
+    padding: 0 var(--space-2);
+    background: var(--hud-surface-sunken);
+    border: var(--border-hairline) solid var(--hud-ink-muted);
+    border-radius: var(--radius-sm);
+    color: var(--hud-ink-primary);
+    font: 500 0.8125rem/1 var(--font-mono);
+}
+.settings-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+    border-top: var(--border-hairline) solid var(--hud-border);
+}
+`;
+
+function injectStyles(doc) {
+    if (doc.getElementById(STYLE_ID)) return;
+    const style = doc.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = SETTINGS_CSS;
+    doc.head.appendChild(style);
+}
+
+export class SettingsScreen {
+    constructor({
+        storage = (typeof localStorage !== "undefined" ? localStorage : null),
+        settings = null,
+        initialTab = "controls",
+        onChange = () => {},
+        onClose = () => {},
+        doc = document
+    } = {}) {
+        this.doc = doc;
+        this.storage = storage;
+        this.settings = settings || loadSettings(storage);
+        this.activeTab = SETTINGS_TABS.some((t) => t.id === initialTab) ? initialTab : "controls";
+        this.onChange = onChange;
+        this.onClose = onClose;
+
+        this.listeningAction = null;
+        this.pendingConflict = null; // { action, otherAction, keyCode }
+
+        this.root = null;
+        this.bodyEl = null;
+        this.doneBtn = null;
+
+        this.handleKeyDown = (event) => {
+            if (this.listeningAction) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (event.key === "Escape") {
+                    this.listeningAction = null;
+                    this.renderTab();
+                    return;
+                }
+                const code = event.code || event.key;
+                const result = rebindHotkey(this.settings, this.listeningAction, code);
+                if (result.ok) {
+                    this.pendingConflict = null;
+                    this.listeningAction = null;
+                    this.persistAndNotify();
+                } else if (result.conflict) {
+                    this.pendingConflict = {
+                        action: this.listeningAction,
+                        otherAction: result.conflict,
+                        keyCode: code
+                    };
+                    this.listeningAction = null;
+                }
+                this.renderTab();
+                return;
+            }
+            if (event.key === "Escape" && !event.defaultPrevented) {
+                event.preventDefault();
+                this.onClose(this.settings);
+            }
+        };
+
+        installTheme(this.doc);
+        injectStyles(this.doc);
+        this.build();
+        this.applyVisualSettings();
+    }
+
+    build() {
+        const heading = el("h2", { class: "font-display-lg" }, "Settings");
+        const tabBar = tabs({
+            label: "Settings",
+            items: SETTINGS_TABS,
+            selected: this.activeTab,
+            onSelect: (id) => {
+                this.activeTab = id;
+                this.listeningAction = null;
+                this.pendingConflict = null;
+                this.renderTab();
+            }
+        });
+
+        this.bodyEl = el("div", { class: "settings-body" });
+
+        const resetBtn = button({
+            label: "Reset this page",
+            onClick: () => {
+                this.settings = resetSettingsSection(this.settings, this.activeTab);
+                this.listeningAction = null;
+                this.pendingConflict = null;
+                this.applyVisualSettings();
+                this.persistAndNotify();
+                this.renderTab();
+            }
+        });
+        this.doneBtn = button({
+            label: "Done",
+            kind: "primary",
+            onClick: () => this.onClose(this.settings)
+        });
+        const footer = el("footer", { class: "settings-footer" }, resetBtn, this.doneBtn);
+
+        const card = panel(null, heading, tabBar, this.bodyEl, footer);
+        card.classList.add("settings-panel");
+
+        this.root = el(
+            "div",
+            {
+                id: "settings-screen",
+                class: "ui settings-overlay",
+                role: "dialog",
+                "aria-modal": "true",
+                "aria-label": "Settings",
+                hidden: true
+            },
+            card
+        );
+
+        this.renderTab();
+        this.doc.body.appendChild(this.root);
+    }
+
+    applyVisualSettings() {
+        applyTheme({
+            scale: this.settings.display.uiScale,
+            reducedMotion: this.settings.accessibility.reducedMotion
+        }, this.doc.documentElement);
+    }
+
+    persistAndNotify() {
+        saveSettings(this.settings, this.storage);
+        this.onChange(this.settings);
+    }
+
+    renderTab() {
+        this.bodyEl.replaceChildren();
+        if (this.activeTab === "controls") {
+            const fields = el(
+                "div",
+                { class: "settings-fields" },
+                el("span", {}, "Scroll speed"),
+                slider({
+                    label: "Scroll speed",
+                    value: Math.round(this.settings.controls.scrollSpeed * 100),
+                    min: 50,
+                    max: 200,
+                    step: 5,
+                    onChange: (pct) => {
+                        this.settings.controls.scrollSpeed = Number((pct / 100).toFixed(2));
+                        this.persistAndNotify();
+                    }
+                }),
+                el("span", {}, "Edge scroll"),
+                toggle({
+                    label: "Pan at screen edges",
+                    on: this.settings.controls.edgeScroll,
+                    onChange: (on) => {
+                        this.settings.controls.edgeScroll = on;
+                        this.persistAndNotify();
+                    }
+                }),
+                el("span", {}, "Zoom direction"),
+                toggle({
+                    label: "Invert mouse wheel zoom",
+                    on: this.settings.controls.invertZoom,
+                    onChange: (on) => {
+                        this.settings.controls.invertZoom = on;
+                        this.persistAndNotify();
+                    }
+                })
+            );
+            this.bodyEl.appendChild(fields);
+        } else if (this.activeTab === "hotkeys") {
+            if (this.pendingConflict) {
+                const { action, otherAction, keyCode } = this.pendingConflict;
+                this.bodyEl.appendChild(el(
+                    "div",
+                    { class: "settings-conflict-bar", role: "alert" },
+                    el("span", {}, `${formatKeyLabel(keyCode)} is already bound to "${HOTKEY_LABELS[otherAction]}".`),
+                    button({
+                        label: "Swap",
+                        kind: "primary",
+                        onClick: () => {
+                            swapHotkeys(this.settings, action, otherAction);
+                            this.pendingConflict = null;
+                            this.persistAndNotify();
+                            this.renderTab();
+                        }
+                    }),
+                    button({
+                        label: "Cancel",
+                        onClick: () => {
+                            this.pendingConflict = null;
+                            this.renderTab();
+                        }
+                    })
+                ));
+            }
+            for (const action of Object.keys(DEFAULT_HOTKEYS)) {
+                const isConflict = this.pendingConflict
+                    && (this.pendingConflict.action === action || this.pendingConflict.otherAction === action);
+                const isListening = this.listeningAction === action;
+                const row = el(
+                    "div",
+                    { class: `settings-hotkey-row${isConflict ? " is-conflict" : ""}`, "data-action": action },
+                    el("span", {}, HOTKEY_LABELS[action]),
+                    button({
+                        label: isListening ? "Press key..." : formatKeyLabel(this.settings.hotkeys[action]),
+                        pressed: isListening,
+                        onClick: () => {
+                            this.listeningAction = action;
+                            this.pendingConflict = null;
+                            this.renderTab();
+                        }
+                    })
+                );
+                this.bodyEl.appendChild(row);
+            }
+        } else if (this.activeTab === "sound") {
+            this.bodyEl.appendChild(toggle({
+                label: "Mute all audio",
+                on: this.settings.sound.muted,
+                onChange: (on) => {
+                    this.settings.sound.muted = on;
+                    this.persistAndNotify();
+                }
+            }));
+            for (const bus of AUDIO_BUSES) {
+                this.bodyEl.appendChild(slider({
+                    label: BUS_LABELS[bus],
+                    value: Math.round(this.settings.sound.volumes[bus] * 100),
+                    min: 0,
+                    max: 100,
+                    step: 1,
+                    onChange: (pct) => {
+                        this.settings.sound.volumes[bus] = Number((pct / 100).toFixed(2));
+                        this.persistAndNotify();
+                    }
+                }));
+            }
+        } else if (this.activeTab === "display") {
+            this.bodyEl.appendChild(el(
+                "div",
+                { class: "settings-fields" },
+                el("span", {}, "Interface size"),
+                dropdown({
+                    label: "Interface size",
+                    options: UI_SCALES.map((s) => ({ id: String(s), label: `${Math.round(s * 100)}%` })),
+                    selected: String(this.settings.display.uiScale),
+                    onSelect: (id) => {
+                        this.settings.display.uiScale = Number(id);
+                        this.applyVisualSettings();
+                        this.persistAndNotify();
+                    }
+                }),
+                el("span", {}, "Graphics quality"),
+                dropdown({
+                    label: "Graphics quality",
+                    options: QUALITY_LEVELS.map((q) => ({ id: q, label: q[0].toUpperCase() + q.slice(1) })),
+                    selected: this.settings.display.quality,
+                    onSelect: (id) => {
+                        this.settings.display.quality = id;
+                        this.persistAndNotify();
+                    }
+                }),
+                el("span", {}, "Frame rate counter"),
+                toggle({
+                    label: "Show FPS",
+                    on: this.settings.display.showFps,
+                    onChange: (on) => {
+                        this.settings.display.showFps = on;
+                        this.persistAndNotify();
+                    }
+                })
+            ));
+        } else if (this.activeTab === "accessibility") {
+            this.bodyEl.appendChild(el(
+                "div",
+                { class: "settings-fields" },
+                el("span", {}, "Colour vision"),
+                dropdown({
+                    label: "Colour vision",
+                    options: COLOR_VISION_MODES.map((m) => ({ id: m, label: VISION_LABELS[m] })),
+                    selected: this.settings.accessibility.colorVision,
+                    onSelect: (id) => {
+                        this.settings.accessibility.colorVision = id;
+                        this.persistAndNotify();
+                    }
+                }),
+                el("span", {}, "Health bars"),
+                dropdown({
+                    label: "Health bars",
+                    options: HEALTH_BAR_MODES.map((m) => ({ id: m, label: m[0].toUpperCase() + m.slice(1) })),
+                    selected: this.settings.accessibility.healthBars,
+                    onSelect: (id) => {
+                        this.settings.accessibility.healthBars = id;
+                        this.persistAndNotify();
+                    }
+                }),
+                el("span", {}, "Motion"),
+                toggle({
+                    label: "Reduce motion",
+                    on: this.settings.accessibility.reducedMotion,
+                    onChange: (on) => {
+                        this.settings.accessibility.reducedMotion = on;
+                        this.applyVisualSettings();
+                        this.persistAndNotify();
+                    }
+                }),
+                el("span", {}, "Player shapes"),
+                toggle({
+                    label: "Shapes on every player colour",
+                    on: this.settings.accessibility.shapeCues,
+                    onChange: (on) => {
+                        this.settings.accessibility.shapeCues = on;
+                        this.persistAndNotify();
+                    }
+                })
+            ));
+        } else if (this.activeTab === "advisor") {
+            const endpointInput = el("input", {
+                type: "text",
+                class: "settings-input",
+                value: this.settings.advisor.endpoint,
+                "aria-label": "Ollama endpoint URL",
+                onchange: () => {
+                    this.settings.advisor.endpoint = endpointInput.value.trim() || "http://localhost:11434";
+                    this.persistAndNotify();
+                }
+            });
+            this.bodyEl.appendChild(el(
+                "div",
+                { class: "settings-fields" },
+                el("span", {}, "Strategic advisor"),
+                toggle({
+                    label: "Enable AI advisor",
+                    on: this.settings.advisor.enabled,
+                    onChange: (on) => {
+                        this.settings.advisor.enabled = on;
+                        this.persistAndNotify();
+                    }
+                }),
+                el("span", {}, "Ollama endpoint"),
+                endpointInput
+            ));
+        }
+    }
+
+    show() {
+        if (!this.root) return;
+        this.root.hidden = false;
+        this.doc.defaultView?.addEventListener("keydown", this.handleKeyDown);
+        this.doneBtn?.focus();
+    }
+
+    hide() {
+        if (!this.root) return;
+        this.root.hidden = true;
+        this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
+    }
+
+    destroy() {
+        this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
+        if (this.root?.parentNode) this.root.parentNode.removeChild(this.root);
+        this.root = null;
+        this.bodyEl = null;
+        this.doneBtn = null;
+    }
+}

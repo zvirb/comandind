@@ -21,6 +21,7 @@ import ResourcePlacer from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
 import { START_DISTANCE, expansionFields, skirmishTerrain } from './SkirmishTerrain.js';
+import { createRngFn, generateFreshSeed } from '../core/seededRandom.js';
 import { placeStripMineSites } from '../map/stripMines.js';
 import { placeMapFeatures } from '../map/mapFeatures.js';
 import { tileKind, baseTile, TILE_KINDS } from './TileIds.js';
@@ -103,7 +104,7 @@ class AdvancedMapGenerator {
         if (config.seed === undefined || !Number.isFinite(Number(config.seed))) {
             config.seed = this.config.seed !== undefined && Number.isFinite(Number(this.config.seed))
                 ? (Math.trunc(Number(this.config.seed)) >>> 0)
-                : Math.floor(Math.random() * 1000000);
+                : generateFreshSeed();
         } else {
             config.seed = Math.trunc(Number(config.seed)) >>> 0;
         }
@@ -248,7 +249,7 @@ class AdvancedMapGenerator {
                 resources,
                 stripMines
             })
-            : { dieselSeeps: [], wildHerds: [], blossomTrees: [] };
+            : { dieselSeeps: [], wildHerds: [], blossomTrees: [], marineOilSeeps: [] };
         this.onProgress(0.8);
         
         // Step 6: Create complete result
@@ -260,6 +261,7 @@ class AdvancedMapGenerator {
             dieselSeeps: features.dieselSeeps,
             wildHerds: features.wildHerds,
             blossomTrees: features.blossomTrees,
+            marineOilSeeps: features.marineOilSeeps || [],
             metadata: {
                 width: config.width,
                 height: config.height,
@@ -1178,7 +1180,7 @@ class AdvancedMapGenerator {
         }
     }
 
-    applyDesertEffects(terrain, rng = Math.random) {
+    applyDesertEffects(terrain, rng = createRngFn(this.config.seed)) {
         // Convert some terrain to more desert-appropriate tiles
         for (let y = 0; y < terrain.length; y++) {
             for (let x = 0; x < terrain[y].length; x++) {
@@ -1205,7 +1207,7 @@ class AdvancedMapGenerator {
         }
     }
 
-    applyVolcanicEffects(terrain, rng = Math.random) {
+    applyVolcanicEffects(terrain, rng = createRngFn(this.config.seed)) {
         // Add darker, more volcanic terrain
         for (let y = 0; y < terrain.length; y++) {
             for (let x = 0; x < terrain[y].length; x++) {

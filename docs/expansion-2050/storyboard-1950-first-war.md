@@ -11,7 +11,7 @@
 ```mermaid
 flowchart LR
     A1["Act I (1947–1949)<br/>The Subtropical Fall<br/>Cyrenaica, Levant & S. Asia"]
-    A2["Act II (1950–1952)<br/>Cordon & Ambush<br/>Walls vs. Raiders vs. Walkers"]
+    A2["Act II (1950–1952)<br/>Cordon & Ambush<br/>Walls vs. Raiders vs. Coil Tanks"]
     A3["Act III (1953–1955)<br/>The Energetics Addiction<br/>Blueglass Arms Race & Spires"]
     A4["Act IV (1956)<br/>Alpine Resonance Catastrophe<br/>Jet-Stream Spore Release"]
 
@@ -86,13 +86,13 @@ flowchart LR
 - **VO / Dialogue:**
   > **NALF RAID LEADER (clipped aviation radio):** *"Heavy convoy boxed inside marker six. Pop baffles, strip the escort, grab the haulage crates. Three minutes on target — go dark before their gunships turn."*
 
-### Panel 2.3 — *Walkers on the Rim*
+### Panel 2.3 — *Coil Tanks on the Rim*
 - **Date & Location:** 17 March 1951 — Sinai Basin Impact Crater
 - **Framing Type:** Battlefield Cutaway (Vertical Reveal)
-- **Visual Composition & Lighting:** Dramatic upward-tilted 3/4 view across jagged glowing crystal shelves. Tall, skeletal GEC biped and tripod walkers step cleanly over fractured slabs, ivory enamel domes catching bright cyan reflection from below. Overhead, crackling ozone-blue arcs jump from twin copper coils directly onto a stalled UNCC tank column below the rim.
-- **Audio / SFX:** Deep hydraulic strut thumps; rising glass-capacitor whine; sharp snapping electric thunderclap rolling across crater rock.
+- **Visual Composition & Lighting:** Dramatic upward-tilted 3/4 view across jagged glowing crystal shelves. Tall, ringed GEC coil tanks on narrow raised track pods with copper road wheels clear fractured slabs cleanly, ivory enamel domes catching bright cyan reflection from below. Overhead, crackling ozone-blue arcs jump from twin copper coils directly onto a stalled UNCC tank column below the rim.
+- **Audio / SFX:** Steady diesel-track clatter and copper suspension hum; rising glass-capacitor whine; sharp snapping electric thunderclap rolling across crater rock.
 - **VO / Dialogue:**
-  > **GEC TEST ENGINEER (intercom resonance):** *"Output holding at ninety-two percent. Walker chassis stepped cleanly past the crystal shelf. Caution — secondary arc jumped to the lead steel hull. Log that conductivity curve."*
+  > **GEC TEST ENGINEER (intercom resonance):** *"Output holding at ninety-two percent. Raised-track chassis cleared the crystal shelf cleanly. Caution — secondary arc jumped to the lead steel hull. Log that conductivity curve."*
 
 ### Panel 2.4 — *Three-Front Stalemate*
 - **Date & Location:** 02 December 1952 — Mediterranean–Suez Theater Map

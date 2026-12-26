@@ -1,7 +1,8 @@
 /**
- * Faction C Scout: Agile tripedal strider with brass sensor dome & light arc prod.
+ * Faction C Scout (NW03 / Q54): Agile tracked scout chassis with glass-fronted
+ * sensor dome & light arc prod mounted on the lightest shared Voltaic track base.
  */
-import { makeVoltaicMaterials, addWalkerLegs, animateWalkerLegs, createTeslaCoil } from "/hd/voltaic-parts.mjs";
+import { makeVoltaicMaterials, addTrackBase, animateTrackBase, createTeslaCoil } from "/hd/voltaic-parts.mjs";
 
 export function buildUnit(THREE, materials, spec) {
   const pal = spec.palette || materials.PALETTES.voltaic;
@@ -10,7 +11,7 @@ export function buildUnit(THREE, materials, spec) {
 
   const root = new THREE.Group();
   const body = new THREE.Group();
-  body.position.set(0, 0.92, 0);
+  body.position.set(0, 0.52, 0);
   root.add(body);
 
   const hull = new THREE.Mesh(new THREE.SphereGeometry(0.92, 12, 8), vm.ivory);
@@ -31,17 +32,20 @@ export function buildUnit(THREE, materials, spec) {
   mast.group.position.set(0, 0.92, 0.32);
   body.add(mast.group);
 
-  const legs = addWalkerLegs(THREE, root, vm, [
-    { x: -0.78, y: 0.90, z: -0.72, hipOut: 0.48, lowerLen: 0.98, thickness: 0.18, footR: 0.22 },
-    { x: 0.78, y: 0.90, z: -0.72, hipOut: 0.48, lowerLen: 0.98, thickness: 0.18, footR: 0.22 },
-    { x: 0.0, y: 0.90, z: 0.96, hipOut: 0.45, lowerLen: 0.98, thickness: 0.18, footR: 0.22 }
-  ]);
+  const tracks = addTrackBase(THREE, root, vm, {
+    halfWidth: 0.78,
+    halfLength: 1.05,
+    height: 0.56,
+    podWidth: 0.30,
+    wheelCount: 3
+  });
 
   return {
     root,
-    muzzles: [new THREE.Vector3(0, 1.34, -1.2)],
+    tracks,
+    muzzles: [new THREE.Vector3(0, 0.94, -1.2)],
     applyPose(anim, frameIdx) {
-      animateWalkerLegs(legs, anim, frameIdx);
+      animateTrackBase(tracks, anim, frameIdx);
       mast.orb.scale.setScalar(anim === "idle" && frameIdx % 2 === 1 ? 1.25 : 1.0);
     }
   };

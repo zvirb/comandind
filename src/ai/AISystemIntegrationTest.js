@@ -5,6 +5,7 @@
  */
 
 import { World } from "../ecs/World.js";
+import { createSeededRng } from "../core/seededRandom.js";
 import { AISystem } from "./systems/AISystem.js";
 import { AIComponent } from "./components/AIComponent.js";
 import { 
@@ -284,11 +285,12 @@ export class AISystemIntegrationTest {
      */
     createTestEntity(aiType = "combatUnit") {
         const entity = this.world.createEntity();
+        const rng = this.rng || (this.rng = createSeededRng(1));
         
         // Add basic components
         entity.addComponent(new TransformComponent(
-            Math.random() * 800, 
-            Math.random() * 600
+            rng.next() * 800, 
+            rng.next() * 600
         ));
         entity.addComponent(new VelocityComponent());
         entity.addComponent(new HealthComponent(100));

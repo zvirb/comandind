@@ -9,6 +9,129 @@
 
 export const FACINGS = 16;
 
+/**
+ * SZ01 role size factors (Markus, 26 Dec 2026):
+ * builder 3x, crystal harvester 1.5x, food harvester 1x, metal truck 2x,
+ * mobile mine 2x (the three new vehicles measured against the base harvester);
+ * all other roles 1x.
+ */
+export const ROLE_SIZE_FACTORS = Object.freeze({
+    builder: 3,
+    harvester: 1.5,
+    "food-harvester": 1,
+    "metal-truck": 2,
+    "mobile-mine": 2,
+    rifle: 1,
+    rocket: 1,
+    engineer: 1,
+    scout: 1,
+    apc: 1,
+    "light-tank": 1,
+    "main-tank": 1,
+    artillery: 1,
+    aa: 1,
+    "special-1": 1,
+    "special-2": 1,
+    air: 1,
+    "heavy-tank": 1,
+    bomber: 1
+});
+
+/** Per-faction unit texture memory ceiling in bytes (masks included). */
+export const MAX_FACTION_TEXTURE_BYTES = 256 * 1024 * 1024;
+
+/** Conservative bounding-box fill ratio after transparent-edge trimming. */
+export const ESTIMATED_TRIM_RATIO = 0.45;
+
+/**
+ * SZ01 pixel density per role (atlas pixels per game pixel).
+ * Density 2 keeps combat units razor-sharp at 200% zoom and HiDPI screens.
+ * Oversized vehicles (`builder` 300px, `harvester` 126px, `metal-truck` 168px,
+ * `mobile-mine` 168px, `bomber` 108px) use density 1 so every faction stays
+ * under the 256 MB texture budget (masks included) while still gaining huge
+ * pixel counts over the old renders.
+ */
+export const DEFAULT_DENSITY_BY_ROLE = Object.freeze({
+    builder: 1,
+    harvester: 1,
+    "metal-truck": 1,
+    "mobile-mine": 1,
+    bomber: 1
+});
+
+export function getRoleSizeFactor(role) {
+    return ROLE_SIZE_FACTORS[role] ?? 1;
+}
+
+export function getRoleDensity(role) {
+    return DEFAULT_DENSITY_BY_ROLE[role] ?? 2;
+}
+
+/**
+ * Compute scaled game-pixel frame, atlas-pixel frame, anchor, and PPM for a role
+ * applying SZ01 size factors and pixel density.
+ */
+export function getUnitRenderSpec(role) {
+    const spec = UNIT_SPECS[role];
+    if (!spec) throw new Error(`Unknown unit role: ${role}`);
+    const sizeFactor = getRoleSizeFactor(role);
+    const density = getRoleDensity(role);
+    const gameWidth = Math.round(spec.size[0] * sizeFactor);
+    const gameHeight = Math.round(spec.size[1] * sizeFactor);
+    const atlasWidth = gameWidth * density;
+    const atlasHeight = gameHeight * density;
+    return {
+        role,
+        sizeFactor,
+        density,
+        displayScale: 1 / density,
+        gameSize: Object.freeze([gameWidth, gameHeight]),
+        atlasSize: Object.freeze([atlasWidth, atlasHeight]),
+        anchor: spec.anchor,
+        pixelsPerMeter: spec.pixelsPerMeter * sizeFactor * density,
+        basePixelsPerMeter: spec.pixelsPerMeter
+    };
+}
+
+/**
+ * Estimate RGBA texture memory for a faction (color + team masks included).
+ */
+export function estimateFactionTextureMemory({
+    roles = UNIT_ROLES,
+    trimRatio = ESTIMATED_TRIM_RATIO,
+    includeTeamMasks = true
+} = {}) {
+    const layerMult = includeTeamMasks ? 2 : 1;
+    let untrimmedBytes = 0;
+    const byRole = {};
+    for (const role of roles) {
+        const spec = UNIT_SPECS[role];
+        if (!spec) continue;
+        const render = getUnitRenderSpec(role);
+        const framesPerFacing = Object.values(spec.animations).reduce((sum, a) => sum + a.frames, 0);
+        const totalFrames = framesPerFacing * FACINGS;
+        const rawBytes = render.atlasSize[0] * render.atlasSize[1] * 4 * totalFrames * layerMult;
+        untrimmedBytes += rawBytes;
+        byRole[role] = {
+            gameSize: render.gameSize,
+            atlasSize: render.atlasSize,
+            density: render.density,
+            totalFrames,
+            untrimmedBytes: rawBytes,
+            estimatedTrimmedBytes: Math.round(rawBytes * trimRatio)
+        };
+    }
+    const estimatedTrimmedBytes = Math.round(untrimmedBytes * trimRatio);
+    return {
+        untrimmedBytes,
+        estimatedTrimmedBytes,
+        untrimmedMB: untrimmedBytes / (1024 * 1024),
+        estimatedTrimmedMB: estimatedTrimmedBytes / (1024 * 1024),
+        withinBudget: estimatedTrimmedBytes <= MAX_FACTION_TEXTURE_BYTES,
+        byRole
+    };
+}
+
 export const UNIT_ROLES = Object.freeze([
     "builder",
     "harvester",
@@ -271,8 +394,8 @@ export const UNIT_SPECS = Object.freeze({
     })
 });
 
-/** Build the sprite.json object for a unit role (DS13). */
-export function spriteJsonForUnit(role, { faction } = {}) {
+/** Build the sprite.json object for a unit role (DS13 / SZ01). */
+export function spriteJsonForUnit(role, { faction, applyNewSizes = false } = {}) {
     const spec = UNIT_SPECS[role];
     if (!spec) throw new Error(`Unknown unit role: ${role}`);
     const animations = faction === "factionC" && !spec.isAir && spec.sizeClass !== "infantry"
@@ -281,8 +404,9 @@ export function spriteJsonForUnit(role, { faction } = {}) {
             idle: { frames: 2, fps: 4, loop: true }
         }
         : spec.animations;
-    return {
-        size: [...spec.size],
+    const render = applyNewSizes ? getUnitRenderSpec(role) : null;
+    const out = {
+        size: render ? [...render.atlasSize] : [...spec.size],
         anchor: [...spec.anchor],
         facings: FACINGS,
         team: true,
@@ -290,6 +414,12 @@ export function spriteJsonForUnit(role, { faction } = {}) {
             Object.entries(animations).map(([name, cfg]) => [name, { ...cfg }])
         )
     };
+    if (render) {
+        out.density = render.density;
+        out.displayScale = render.displayScale;
+        out.sizeFactor = render.sizeFactor;
+    }
+    return out;
 }
 
 /** Build the sprite.json object for a DS10 cameo icon. */

@@ -15,6 +15,7 @@
  */
 
 import { tilesOf } from './TileIds.js';
+import { generateFreshSeed } from '../core/seededRandom.js';
 
 /** Default resource field properties (Q07 crystal fields, Q08 regrowth). */
 export const RESOURCE_DEFAULTS = Object.freeze({
@@ -203,7 +204,7 @@ class ResourcePlacer {
         // Random seed for deterministic placement
         this.seed = options.seed !== undefined && Number.isFinite(Number(options.seed))
             ? (Math.trunc(Number(options.seed)) >>> 0)
-            : Math.floor(Math.random() * 1000000);
+            : generateFreshSeed();
         this.rng = this.createSeededRNG(this.seed);
     }
 

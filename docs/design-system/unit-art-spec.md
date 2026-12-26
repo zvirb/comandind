@@ -7,7 +7,8 @@
 | Question / Row | Decision | What it means for unit art |
 |---|---|---|
 | Q01 Setting | Alternate-history dieselpunk (1950s tech gone wild) | Chunky riveted plate, cast steel, brass, copper coils, glass tubes, enamel paint — no modern stealth or neon sci-fi. |
-| Q02 Asymmetry | Fully asymmetric rosters | Three unmistakable silhouette families (`DS02`): boxy blocks (`A`), sleek wedges (`B`), tall walkers/coils (`C`). |
+| Q02 Asymmetry | Fully asymmetric rosters | Three unmistakable silhouette families (`DS02`): boxy blocks (`A`), sleek wedges (`B`), tall ringed domes on narrow raised track pods (`C`). |
+| Q54 No walking machines | Tracks replace all legs | **No machine has legs.** All 1950s `factionC` and 2050 `GOS` heavy ground vehicles run on narrow raised track pods with copper road wheels (distinct from `factionA`'s wide low tracks); infantry and creatures still walk. |
 | Q09 Camera | Three-quarter oblique (classic RTS) | Orthographic `45°` elevation; every unit shows top and one side simultaneously with zero perspective warp. |
 | Q10 Art style | Pre-rendered low-poly 3D to sprites | Flat-shaded / bevelled low-poly 3D models rendered deterministically into packed 2D sprite atlases (`F09`). |
 | Q49 Roster | 16 units per faction (48 total) | Consistent scale, animation counts and `sprite.json` schema across all 48 unit ids. |
@@ -22,16 +23,22 @@
 
 Logical/render tile size is **`48 × 48 px`** at `1.0×` default zoom. *(Note: the early placeholder `rules.json` value `tileSize: 24` upgrades to `48` alongside `DS15` and `M02` so 1950s mechanical detail and silhouettes stay razor sharp.)*
 
-| Size class | Role IDs | Frame canvas (`[w, h]`) | Anchor (`[x, y]`) | Visible hull / figure size | Notes |
-|---|---|---|---|---|---|
-| **Infantry** | `rifle`, `rocket`, `engineer` | `[32, 32]` | `[0.50, 0.72]` | `18–22 px` tall | Anchor sits between boots |
-| **Light vehicle** | `scout`, `apc`, `light-tank`, `aa` | `[56, 56]` | `[0.50, 0.58]` | `34–42 px` longest span | Fits cleanly inside `1` tile |
-| **Medium vehicle** | `main-tank`, `artillery`, `harvester`, `special-2` | `[64, 64]` | `[0.50, 0.58]` | `44–52 px` longest span | Strong frontline presence (~`1.0×` tile) |
-| **Heavy / Walker / Builder** | `builder`, `heavy-tank`, `special-1` | `[80, 80]` | `[0.50, 0.62]` | `56–68 px` span / height | Dominant silhouette (~`1.3–1.4×` tiles) |
-| **Attack aircraft** | `air` | `[72, 72]` | `[0.50, 0.50]` | `48–56 px` wingspan | Ground shadow rendered separately at altitude offset |
-| **Bomber** | `bomber` | `[96, 96]` | `[0.50, 0.50]` | `68–80 px` wingspan | Largest airborne unit |
+| Size class | Role IDs | Size factor (`SZ01`) | Density | Game frame (`[w, h]`) | Atlas frame (`[w, h]`) | Anchor (`[x, y]`) |
+|---|---|---|---|---|---|---|
+| **Infantry** | `rifle`, `rocket`, `engineer` | `1.0×` | `2` | `[48, 48]` | `[96, 96]` | `[0.50, 0.72]` |
+| **Light vehicle** | `scout`, `apc`, `light-tank`, `aa` | `1.0×` | `2` | `[72, 72]` | `[144, 144]` | `[0.50, 0.58]` |
+| **Medium vehicle** | `main-tank`, `artillery`, `special-2` | `1.0×` | `2` | `[84, 84]` | `[168, 168]` | `[0.50, 0.58]` |
+| **Food harvester** | `food-harvester` | `1.0×` (vs harvester) | `2` | `[84, 84]` | `[168, 168]` | `[0.50, 0.58]` |
+| **Crystal harvester** | `harvester` | `1.5×` | `1` | `[126, 126]` | `[126, 126]` | `[0.50, 0.58]` |
+| **Metal truck / Mobile mine** | `metal-truck`, `mobile-mine` | `2.0×` (vs harvester) | `1` | `[168, 168]` | `[168, 168]` | `[0.50, 0.60]` |
+| **Heavy / Special 1** | `heavy-tank`, `special-1` | `1.0×` | `2` | `[100, 100]` | `[200, 200]` | `[0.50, 0.60]` |
+| **Builder vehicle** | `builder` | `3.0×` | `1` | `[300, 300]` | `[300, 300]` | `[0.50, 0.60]` |
+| **Attack aircraft** | `air` | `1.0×` | `2` | `[88, 88]` | `[176, 176]` | `[0.50, 0.50]` |
+| **Bomber** | `bomber` | `1.0×` | `1` | `[108, 108]` | `[108, 108]` | `[0.50, 0.50]` |
 
-> **Scale invariant:** Place a `rifle` trooper (`~20 px`) beside a `main-tank` (`~48 px`) and a `heavy-tank` (`~64 px`) in `?debug=roster` — threat level must read instantly from footprint and outline alone.
+> **Pixel density & memory budget (`SZ01`):** Combat units render at **`density: 2`** (2 image pixels per game pixel, displayed at `displayScale: 0.5`) so silhouettes stay razor-sharp at `200%` zoom and on HiDPI displays. Oversized utility/bomber roles (`builder` `300×300`, `harvester` `126×126`, `metal-truck` `168×168`, `mobile-mine` `168×168`, `bomber` `108×108`) use **`density: 1`** so each faction remains strictly under the **`256 MB`** unit-texture ceiling (color + team masks included, after empty-edge trimming). Outlines remain **`1 game pixel`** (`#141418`).
+
+> **Scale invariant:** Place a `rifle` trooper (`~20 px`) beside a `main-tank` (`~48 px`), a `harvester` (`1.5×`), and a `builder` (`3×`) in `?debug=roster` — threat and utility role read instantly from footprint and outline alone.
 
 ---
 
@@ -45,7 +52,7 @@ Logical/render tile size is **`48 × 48 px`** at `1.0×` default zoom. *(Note: t
   - `8` = South (`+Y` / down)
   - `12` = West (`-X` / left)
   - Step = **`22.5°`** clockwise (`angle = (facing / 16) * 2π`).
-- **Optional independent turret layer:** Vehicles with rotating turrets (`main-tank`, `light-tank`, `aa`, `special-1`, `special-2`, `heavy-tank`) and `factionC` walkers (upper torso) may split into base hull (`<id>`) + turret/torso (`<id>-turret`), both 16-facing, sharing the same frame canvas and aligned pivot anchor.
+- **Optional independent turret layer:** Vehicles with rotating turrets (`main-tank`, `light-tank`, `aa`, `special-1`, `special-2`, `heavy-tank`) may split into base hull (`<id>`) + turret (`<id>-turret`), both 16-facing, sharing the same frame canvas and aligned pivot anchor.
 
 ---
 
@@ -70,7 +77,7 @@ Every sprite in the game shares **one fixed light rig** (`DS01` Pillar 3) so sha
 |---|---|---|
 | **Key Sun** | Azimuth **`315°`** (upper-left), Elevation **`52°`**, colour `#FFF4E0`, intensity `1.00` | Carves crisp bright top/left facets vs darker lower-right facets |
 | **Sky Fill** | Cool hemisphere light `#9AB4D6`, intensity `0.32` | Keeps shadow sides legible without crushing to pure black |
-| **Ground Bounce** | Subtle warm bottom bounce `#C8BFA8`, intensity `0.12` | Seats heavy underbellies and walker legs naturally |
+| **Ground Bounce** | Subtle warm bottom bounce `#C8BFA8`, intensity `0.12` | Seats heavy underbellies and raised track pods naturally |
 | **Silhouette Outline** | **`1 px`** dark tinted outline (`#14181D` @ `85%` alpha) | Guarantees sharp separation against temperate grass, desert sand and winter snow (`DS03`) |
 | **Contact Shadow** | Projected softly toward bottom-right (**`135°`**), `rgba(8, 10, 14, 0.45)` | Grounds vehicles/infantry; aircraft cast offset soft shadow `(+16, +26) px` scaled down slightly |
 
@@ -83,7 +90,7 @@ Every sprite in the game shares **one fixed light rig** (`DS01` Pillar 3) so sha
 - **Coverage target:** **`20%–35%`** of the visible top/oblique silhouette — big flat readable plates matching `DS02`:
   - `factionA`: upper glacis, turret roof cheeks, wide side armour skirts.
   - `factionB`: swept dorsal hood cowling, racing-stripe fairings, twin tailfins.
-  - `factionC`: domed carapace hood, walker shoulder plates, curved arch fins (kept cleanly separate from glowing cyan crystals/coils).
+  - `factionC`: domed carapace hood, turret shoulder plates, curved arch fins (kept cleanly separate from glowing cyan crystals/coils).
 - **Never mask:** tracks, tyres, gun barrels, glass canopies, exhaust soot, glowing crystals, or dark outline pixels.
 
 ---
@@ -93,10 +100,10 @@ Every sprite in the game shares **one fixed light rig** (`DS01` Pillar 3) so sha
 | Role | Faction A (*UNCC*) | Faction B (*NALF*) | Faction C (*GEC*) |
 |---|---|---|---|
 | **Infantry** | Steel pot helmet, broad trench coat | Visor aero-helmet, lean sprint pose | Domed insulated helmet, copper backpack coil |
-| **Scout / Light** | Boxy sloped armoured car / stub tank | Low wedge record-car / chevron hull | Agile tripod/biped strider with glass dome |
-| **Main Tank** | Broad dual-track slab, twin rear stacks | Low swept wedge, rear bustle fin | Raised biped walker, twin-ring emitter cannon |
-| **Artillery** | Heavy braced siege howitzer + spades | Fast sloped rocket-pod half-track | Elevated tripod crystal-focusing projector |
-| **Heavy / Special 1** | Quad-track bunker prow, giant barrel | Low faceted stealth-shroud raider | Towering quad-coil arc walker |
+| **Scout / Light** | Boxy sloped armoured car / stub tank | Low wedge record-car / chevron hull | Agile raised-track chassis with glass dome |
+| **Main Tank** | Broad dual-track slab, twin rear stacks | Low swept wedge, rear bustle fin | Narrow raised-track hull with domed turret and twin-ring emitter cannon |
+| **Artillery** | Heavy braced siege howitzer + spades | Fast sloped rocket-pod half-track | Elevated raised-track crystal-focusing projector |
+| **Heavy / Special 1** | Quad-track bunker prow, giant barrel | Low faceted stealth-shroud raider | Towering quad-coil tracked arc tank |
 | **Aircraft / Bomber** | Thick twin-boom armoured gunship | Sleek swept-wing dart / stealth delta | Ducted-rotor lift-pod with slung coils |
 
 ---
@@ -107,8 +114,8 @@ Frame counts are shared across all three factions so timing and atlas budgets st
 
 | Unit class | Animation | Frames | FPS | Loop | Notes |
 |---|---|---|---|---|---|
-| **Vehicles / Walkers** | `idle` | `1` *(C coils: `2`)* | `4` | Yes | Gentle engine/coil shimmer only where appropriate |
-| | `move` | `4` | `12` | Yes | Stepping track links / spinning wheels / 4-phase walker stride |
+| **Vehicles** | `idle` | `1` *(C coils: `2`)* | `4` | Yes | Gentle engine/coil shimmer only where appropriate |
+| | `move` | `4` | `12` | Yes | Stepping track links / spinning wheels / copper road wheels on raised pods |
 | | `fire` | `3` | `12` | No | Muzzle recoil kick → recovery → rest |
 | | `death` | `4` | `10` | No | Split hull flash → slump/charred wreck transition (`GV05`) |
 | **Builder** *(extra)* | `deploy` | `6` | `8` | No | Hydraulic braces fold out → HQ unpack transition |

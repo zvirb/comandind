@@ -1,8 +1,9 @@
 /**
- * Faction C Builder: Heavy 6-legged mobile Tesla-foundry walker.
- * Unfolds copper coil tower and braces legs during 4-frame deploy animation.
+ * Faction C Builder (NW11 / Q54): Heavy tracked mobile Tesla-foundry vehicle.
+ * Unfolds copper coil tower during 4-frame deploy animation on the shared
+ * Voltaic raised-pod track base.
  */
-import { makeVoltaicMaterials, addWalkerLegs, animateWalkerLegs, createTeslaCoil } from "/hd/voltaic-parts.mjs";
+import { makeVoltaicMaterials, addTrackBase, animateTrackBase, createTeslaCoil } from "/hd/voltaic-parts.mjs";
 
 export function buildUnit(THREE, materials, spec) {
   const pal = spec.palette || materials.PALETTES.voltaic;
@@ -11,7 +12,7 @@ export function buildUnit(THREE, materials, spec) {
 
   const root = new THREE.Group();
   const body = new THREE.Group();
-  body.position.set(0, 0.95, 0);
+  body.position.set(0, 0.82, 0);
   root.add(body);
 
   // Heavy domed enamel foundry chassis
@@ -49,20 +50,19 @@ export function buildUnit(THREE, materials, spec) {
     body.add(drum);
   }
 
-  // 6 heavy walker legs
-  const legs = addWalkerLegs(THREE, root, vm, [
-    { x: -1.42, y: 0.92, z: -1.35, hipOut: 0.72, lowerLen: 1.05, thickness: 0.28, footR: 0.34 },
-    { x: 1.42, y: 0.92, z: -1.35, hipOut: 0.72, lowerLen: 1.05, thickness: 0.28, footR: 0.34 },
-    { x: -1.62, y: 0.92, z: 0.0, hipOut: 0.80, lowerLen: 1.05, thickness: 0.28, footR: 0.34 },
-    { x: 1.62, y: 0.92, z: 0.0, hipOut: 0.80, lowerLen: 1.05, thickness: 0.28, footR: 0.34 },
-    { x: -1.42, y: 0.92, z: 1.35, hipOut: 0.72, lowerLen: 1.05, thickness: 0.28, footR: 0.34 },
-    { x: 1.42, y: 0.92, z: 1.35, hipOut: 0.72, lowerLen: 1.05, thickness: 0.28, footR: 0.34 }
-  ]);
+  const tracks = addTrackBase(THREE, root, vm, {
+    halfWidth: 1.68,
+    halfLength: 2.15,
+    height: 0.90,
+    podWidth: 0.58,
+    wheelCount: 5
+  });
 
   return {
     root,
+    tracks,
     applyPose(anim, frameIdx) {
-      animateWalkerLegs(legs, anim, frameIdx);
+      animateTrackBase(tracks, anim, frameIdx);
       if (anim === "deploy") {
         const t = (frameIdx + 1) / 4;
         spire.group.position.y = 1.55 + t * 0.85;

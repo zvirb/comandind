@@ -1,8 +1,9 @@
 /**
- * Faction C Main Battle Tank: Broad-stance quad-leg Tesla tank with twin copper
- * coil drums and porcelain-ringed projector barrel.
+ * Faction C Main Battle Tank (NW05 / Q54): domed Tesla tank with
+ * twin copper coil drums and porcelain-ringed projector barrel mounted on the
+ * shared Voltaic raised-pod track base.
  */
-import { makeVoltaicMaterials, addWalkerLegs, animateWalkerLegs, createArcBarrel } from "/hd/voltaic-parts.mjs";
+import { makeVoltaicMaterials, addTrackBase, animateTrackBase, createArcBarrel } from "/hd/voltaic-parts.mjs";
 
 export function buildUnit(THREE, materials, spec) {
   const pal = spec.palette || materials.PALETTES.voltaic;
@@ -11,7 +12,7 @@ export function buildUnit(THREE, materials, spec) {
 
   const root = new THREE.Group();
   const body = new THREE.Group();
-  body.position.set(0, 0.88, 0);
+  body.position.set(0, 0.64, 0);
   root.add(body);
 
   const lower = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.56, 0.56, 8), vm.iron);
@@ -43,23 +44,25 @@ export function buildUnit(THREE, materials, spec) {
   markTeam(topCap);
   turret.add(topCap);
 
-  const barrel = createArcBarrel(THREE, vm, { length: 2.35, radius: 0.15, rings: 3 });
-  barrel.group.position.set(0, 0.42, -0.96);
+  const barrel = createArcBarrel(THREE, vm, { length: 1.95, radius: 0.15, rings: 3 });
+  barrel.group.position.set(0, 0.42, -0.82);
   turret.add(barrel.group);
 
-  const legs = addWalkerLegs(THREE, root, vm, [
-    { x: -1.08, y: 0.86, z: -1.08, hipOut: 0.62, lowerLen: 0.98, thickness: 0.25, footR: 0.30 },
-    { x: 1.08, y: 0.86, z: -1.08, hipOut: 0.62, lowerLen: 0.98, thickness: 0.25, footR: 0.30 },
-    { x: -1.08, y: 0.86, z: 1.08, hipOut: 0.62, lowerLen: 0.98, thickness: 0.25, footR: 0.30 },
-    { x: 1.08, y: 0.86, z: 1.08, hipOut: 0.62, lowerLen: 0.98, thickness: 0.25, footR: 0.30 }
-  ]);
+  const tracks = addTrackBase(THREE, root, vm, {
+    halfWidth: 1.16,
+    halfLength: 1.60,
+    height: 0.70,
+    podWidth: 0.42,
+    wheelCount: 4
+  });
 
   return {
     root,
     turret,
-    muzzles: [new THREE.Vector3(0, 1.78, -3.45)],
+    tracks,
+    muzzles: [new THREE.Vector3(0, 1.54, -2.85)],
     applyPose(anim, frameIdx) {
-      animateWalkerLegs(legs, anim, frameIdx);
+      animateTrackBase(tracks, anim, frameIdx);
       barrel.tip.scale.setScalar(anim === "idle" && frameIdx % 2 === 1 ? 1.32 : 1.0);
     }
   };

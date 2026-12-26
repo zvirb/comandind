@@ -1,7 +1,8 @@
 /**
- * Faction C Artillery: Braced quad-leg mortar walker with high-elevation brass arc-lobber.
+ * Faction C Artillery (NW08 / Q54): Braced tracked mortar platform with
+ * high-elevation brass arc-lobber on the shared Voltaic raised-pod track base.
  */
-import { makeVoltaicMaterials, addWalkerLegs, animateWalkerLegs, createArcBarrel } from "/hd/voltaic-parts.mjs";
+import { makeVoltaicMaterials, addTrackBase, animateTrackBase, createArcBarrel } from "/hd/voltaic-parts.mjs";
 
 export function buildUnit(THREE, materials, spec) {
   const pal = spec.palette || materials.PALETTES.voltaic;
@@ -10,7 +11,7 @@ export function buildUnit(THREE, materials, spec) {
 
   const root = new THREE.Group();
   const body = new THREE.Group();
-  body.position.set(0, 0.82, 0);
+  body.position.set(0, 0.66, 0);
   root.add(body);
 
   const deck = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.56, 2.75), vm.ivory);
@@ -40,19 +41,21 @@ export function buildUnit(THREE, materials, spec) {
   mortar.group.position.set(0, 0.30, -0.15);
   turret.add(mortar.group);
 
-  const legs = addWalkerLegs(THREE, root, vm, [
-    { x: -0.96, y: 0.80, z: -1.10, hipOut: 0.62, lowerLen: 0.92, thickness: 0.24, footR: 0.30 },
-    { x: 0.96, y: 0.80, z: -1.10, hipOut: 0.62, lowerLen: 0.92, thickness: 0.24, footR: 0.30 },
-    { x: -0.96, y: 0.80, z: 1.10, hipOut: 0.62, lowerLen: 0.92, thickness: 0.24, footR: 0.30 },
-    { x: 0.96, y: 0.80, z: 1.10, hipOut: 0.62, lowerLen: 0.92, thickness: 0.24, footR: 0.30 }
-  ]);
+  const tracks = addTrackBase(THREE, root, vm, {
+    halfWidth: 1.24,
+    halfLength: 1.68,
+    height: 0.72,
+    podWidth: 0.44,
+    wheelCount: 4
+  });
 
   return {
     root,
     turret,
-    muzzles: [new THREE.Vector3(0, 3.15, -2.45)],
+    tracks,
+    muzzles: [new THREE.Vector3(0, 2.99, -2.45)],
     applyPose(anim, frameIdx) {
-      animateWalkerLegs(legs, anim, frameIdx);
+      animateTrackBase(tracks, anim, frameIdx);
       mortar.tip.scale.setScalar(anim === "idle" && frameIdx % 2 === 1 ? 1.25 : 1.0);
     }
   };

@@ -1,0 +1,245 @@
+/**
+ * Gate tests for U01: Selection (click, shift, box, double-click by type)
+ * and removal of duplicate OptimizedSelectionSystem.
+ */
+
+import fs from "fs";
+import path from "path";
+
+jest.mock("pixi.js", () => {
+    class MockContainer {
+        constructor() { this.children = []; this.position = { set: jest.fn() }; this.scale = { set: jest.fn() }; this.visible = true; }
+        addChild(c) { this.children.push(c); return c; }
+        removeChild(c) { const i = this.children.indexOf(c); if (i !== -1) this.children.splice(i, 1); return c; }
+        destroy() { this.children = []; }
+    }
+    class MockGraphics extends MockContainer {
+        clear() { return this; }
+        lineStyle() { return this; }
+        beginFill() { return this; }
+        endFill() { return this; }
+        drawRect() { return this; }
+        drawEllipse() { return this; }
+        drawCircle() { return this; }
+        moveTo() { return this; }
+        lineTo() { return this; }
+    }
+    class MockAnimatedSprite extends MockContainer {}
+    return { Container: MockContainer, Graphics: MockGraphics, Sprite: MockContainer, AnimatedSprite: MockAnimatedSprite };
+});
+import {
+    BuildingComponent,
+    Entity,
+    HealthComponent,
+    SelectableComponent,
+    TransformComponent,
+    UnitComponent,
+    World
+} from "../index.js";
+import {
+    computeDragBox,
+    getHealthBarColor,
+    getSelectionShapeSpec,
+    hitTestBox,
+    hitTestPoint,
+    isOwnSelectable,
+    selectSameTypeInViewport
+} from "../selectionMath.js";
+import { SelectionSystem } from "../SelectionSystem.js";
+import { SIGNAL_COLORS, STATUS_COLORS } from "../../theme/colors.js";
+
+function spawnUnit(world, x, y, { unitType = "main-tank", faction = "factionA", radius = 20, health = 100, priority = 10 } = {}) {
+    const e = world.createEntity();
+    e.addComponent(new TransformComponent(x, y));
+    e.addComponent(new UnitComponent(unitType, faction, 500));
+    e.addComponent(new HealthComponent(health));
+    const sel = new SelectableComponent(priority);
+    sel.selectableRadius = radius;
+    e.addComponent(sel);
+    world.refreshEntity(e);
+    return e;
+}
+
+function spawnBuilding(world, x, y, { buildingType = "hq", faction = "factionA", width = 144, height = 144, priority = 5 } = {}) {
+    const e = world.createEntity();
+    e.addComponent(new TransformComponent(x, y));
+    const b = new BuildingComponent(buildingType, faction, 1000);
+    b.footprintWidth = width;
+    b.footprintHeight = height;
+    e.addComponent(b);
+    e.addComponent(new HealthComponent(1000));
+    e.addComponent(new SelectableComponent(priority));
+    world.refreshEntity(e);
+    return e;
+}
+
+describe("U01 selection hit-testing and DS11 geometry", () => {
+    beforeEach(() => {
+        Entity.nextId = 1;
+    });
+
+    test("duplicate OptimizedSelectionSystem.js is deleted", () => {
+        expect(fs.existsSync(path.resolve(__dirname, "../OptimizedSelectionSystem.js"))).toBe(false);
+    });
+
+    test("isOwnSelectable filters out enemy, dead, inactive, and destroyed entities", () => {
+        const world = new World();
+        const own = spawnUnit(world, 50, 50, { faction: "factionA" });
+        const enemy = spawnUnit(world, 50, 50, { faction: "factionB" });
+        const dead = spawnUnit(world, 50, 50, { faction: "factionA", health: 100 });
+        dead.getComponent(HealthComponent).currentHealth = 0;
+        dead.getComponent(HealthComponent).isDead = true;
+        const inactive = spawnUnit(world, 50, 50, { faction: "factionA" });
+        inactive.active = false;
+
+        expect(isOwnSelectable(own, "factionA")).toBe(true);
+        expect(isOwnSelectable(enemy, "factionA")).toBe(false);
+        expect(isOwnSelectable(dead, "factionA")).toBe(false);
+        expect(isOwnSelectable(inactive, "factionA")).toBe(false);
+    });
+
+    test("hitTestPoint prefers higher priority units over buildings and enforces requireOwn", () => {
+        const world = new World();
+        const hq = spawnBuilding(world, 100, 100, { width: 144, height: 144, priority: 5 });
+        const tank = spawnUnit(world, 105, 100, { faction: "factionA", radius: 22, priority: 10 });
+        const enemy = spawnUnit(world, 300, 300, { faction: "factionB", radius: 22, priority: 10 });
+
+        expect(hitTestPoint(world.entities, 105, 100, { playerFaction: "factionA", requireOwn: true })).toBe(tank);
+        expect(hitTestPoint(world.entities, 150, 150, { playerFaction: "factionA", requireOwn: true })).toBe(hq);
+        expect(hitTestPoint(world.entities, 300, 300, { playerFaction: "factionA", requireOwn: true })).toBeNull();
+        expect(hitTestPoint(world.entities, 300, 300, { playerFaction: "factionA", requireOwn: false })).toBe(enemy);
+        expect(hitTestPoint(world.entities, 600, 600, { playerFaction: "factionA", requireOwn: true })).toBeNull();
+    });
+
+    test("computeDragBox distinguishes click vs drag and normalizes reversed corners", () => {
+        expect(computeDragBox({ x: 10, y: 10 }, { x: 14, y: 13 }).isDrag).toBe(false);
+        expect(computeDragBox({ x: 100, y: 90 }, { x: 20, y: 10 })).toEqual({
+            minX: 20,
+            minY: 10,
+            maxX: 100,
+            maxY: 90,
+            width: 80,
+            height: 80,
+            isDrag: true
+        });
+    });
+
+    test("hitTestBox selects only own units when mixed with enemies and buildings", () => {
+        const world = new World();
+        const t1 = spawnUnit(world, 100, 100, { unitType: "main-tank", faction: "factionA" });
+        const t2 = spawnUnit(world, 140, 120, { unitType: "scout", faction: "factionA" });
+        spawnUnit(world, 120, 110, { unitType: "main-tank", faction: "factionB" });
+        const b1 = spawnBuilding(world, 110, 110, { faction: "factionA" });
+        spawnUnit(world, 400, 400, { unitType: "main-tank", faction: "factionA" });
+
+        const mixed = hitTestBox(world.entities, 50, 50, 200, 200, { playerFaction: "factionA" });
+        expect(mixed.map((e) => e.id)).toEqual([t1.id, t2.id]);
+
+        const buildingOnly = hitTestBox(world.entities, 108, 108, 112, 112, { playerFaction: "factionA" });
+        expect(buildingOnly.map((e) => e.id)).toEqual([b1.id]);
+    });
+
+    test("selectSameTypeInViewport selects only same-type own units inside the viewport", () => {
+        const world = new World();
+        const t1 = spawnUnit(world, 100, 100, { unitType: "main-tank", faction: "factionA" });
+        const t2 = spawnUnit(world, 220, 180, { unitType: "main-tank", faction: "factionA" });
+        spawnUnit(world, 150, 150, { unitType: "scout", faction: "factionA" });
+        spawnUnit(world, 180, 180, { unitType: "main-tank", faction: "factionB" });
+        spawnUnit(world, 950, 150, { unitType: "main-tank", faction: "factionA" }); // off-screen
+
+        const viewport = { x: 0, y: 0, width: 640, height: 480 };
+        const picked = selectSameTypeInViewport(world.entities, t1, viewport, { playerFaction: "factionA" });
+        expect(picked.map((e) => e.id)).toEqual([t1.id, t2.id]);
+    });
+
+    test("DS11 selection specs and health bar color stops match approved tokens", () => {
+        const world = new World();
+        const inf = spawnUnit(world, 0, 0, { unitType: "rifle" });
+        const hvy = spawnUnit(world, 0, 0, { unitType: "builder" });
+        const air = spawnUnit(world, 0, 0, { unitType: "air" });
+        const bld = spawnBuilding(world, 0, 0, { width: 144, height: 144 });
+
+        expect(getSelectionShapeSpec(inf)).toMatchObject({ kind: "ellipse", rx: 10, ry: 6, color: SIGNAL_COLORS["signal-select"] });
+        expect(getSelectionShapeSpec(hvy)).toMatchObject({ kind: "ellipse", rx: 36, ry: 22, cornerTicks: true });
+        expect(getSelectionShapeSpec(air)).toMatchObject({ kind: "ellipse", dashed: true });
+        expect(getSelectionShapeSpec(bld)).toMatchObject({ kind: "brackets", width: 144, height: 144, arm: 10 });
+
+        expect(getHealthBarColor(0.8)).toBe(STATUS_COLORS["status-hp-high"]);
+        expect(getHealthBarColor(0.5)).toBe(STATUS_COLORS["status-hp-mid"]);
+        expect(getHealthBarColor(0.2)).toBe(STATUS_COLORS["status-hp-low"]);
+    });
+
+    test("SelectionSystem handles click, Shift+click, box drag, Shift+box, and double-click end-to-end", () => {
+        const world = new World();
+        const stage = { addChild: jest.fn(), removeChild: jest.fn(), children: [] };
+        const camera = {
+            x: 0,
+            y: 0,
+            scale: 1,
+            screenWidth: 800,
+            screenHeight: 600,
+            screenToWorld: (x, y) => ({ x, y })
+        };
+        const listeners = {};
+        const input = {
+            on: (type, fn) => { listeners[type] = fn; },
+            off: jest.fn(),
+            isAlive: () => true
+        };
+        let clock = 1000;
+        const sys = new SelectionSystem(world, input, camera, stage, null, null, {
+            playerFaction: "factionA",
+            nowFn: () => clock
+        });
+        world.addSystem(sys);
+
+        const t1 = spawnUnit(world, 100, 100, { unitType: "main-tank", faction: "factionA" });
+        const t2 = spawnUnit(world, 200, 100, { unitType: "main-tank", faction: "factionA" });
+        const s1 = spawnUnit(world, 300, 100, { unitType: "scout", faction: "factionA" });
+        spawnUnit(world, 400, 100, { unitType: "main-tank", faction: "factionB" });
+
+        // 1. Single click selects t1
+        listeners.mousedown({ button: 0, clientX: 100, clientY: 100, shiftKey: false, ctrlKey: false });
+        listeners.mouseup({ button: 0, clientX: 100, clientY: 100, shiftKey: false });
+        expect([...sys.selectedEntities].map((e) => e.id)).toEqual([t1.id]);
+
+        // 2. Shift+click adds s1
+        clock += 500;
+        listeners.mousedown({ button: 0, clientX: 300, clientY: 100, shiftKey: true, ctrlKey: false });
+        listeners.mouseup({ button: 0, clientX: 300, clientY: 100, shiftKey: true });
+        expect([...sys.selectedEntities].map((e) => e.id).sort()).toEqual([t1.id, s1.id]);
+
+        // 3. Shift+click toggles t1 off
+        clock += 500;
+        listeners.mousedown({ button: 0, clientX: 100, clientY: 100, shiftKey: true, ctrlKey: false });
+        listeners.mouseup({ button: 0, clientX: 100, clientY: 100, shiftKey: true });
+        expect([...sys.selectedEntities].map((e) => e.id)).toEqual([s1.id]);
+
+        // 4. Double-click on t1 selects all own main-tanks in viewport (t1, t2; excludes s1 & enemy)
+        clock += 500;
+        listeners.mousedown({ button: 0, clientX: 100, clientY: 100, shiftKey: false, ctrlKey: false });
+        listeners.mouseup({ button: 0, clientX: 100, clientY: 100, shiftKey: false });
+        clock += 120;
+        listeners.mousedown({ button: 0, clientX: 102, clientY: 101, shiftKey: false, ctrlKey: false });
+        listeners.mouseup({ button: 0, clientX: 102, clientY: 101, shiftKey: false });
+        expect([...sys.selectedEntities].map((e) => e.id).sort()).toEqual([t1.id, t2.id]);
+
+        // 5. Box drag across all 4 units selects only own (t1, t2, s1)
+        listeners.mousedown({ button: 0, clientX: 50, clientY: 50, shiftKey: false, ctrlKey: false });
+        listeners.mousemove({ clientX: 450, clientY: 150 });
+        listeners.mouseup({ button: 0, clientX: 450, clientY: 150, shiftKey: false });
+        expect([...sys.selectedEntities].map((e) => e.id).sort()).toEqual([t1.id, t2.id, s1.id]);
+
+        // 6. Click on enemy clears selection
+        clock += 500;
+        listeners.mousedown({ button: 0, clientX: 400, clientY: 100, shiftKey: false, ctrlKey: false });
+        listeners.mouseup({ button: 0, clientX: 400, clientY: 100, shiftKey: false });
+        expect(sys.selectedEntities.size).toBe(0);
+
+        // 7. Performance stats API still present (replaces OptimizedSelectionSystem)
+        expect(sys.getPerformanceStats()).toMatchObject({ selectedEntities: 0 });
+        expect(sys.getPerformanceStats().spatialQueries).toBeGreaterThan(0);
+
+        sys.destroy();
+    });
+});
