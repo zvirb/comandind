@@ -11,6 +11,7 @@ import {
     AIComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
+import { damageAgainst } from "./combat/damage.js";
 
 /**
  * Base System class
@@ -433,7 +434,9 @@ export class CombatSystem extends System {
         
         // Perform attack
         attackerCombat.attack();
-        const damage = targetHealth.takeDamage(attackerCombat.damage, attackerCombat.damageType);
+        const { weapon } = attackerCombat;
+        const hit = weapon ? damageAgainst(weapon, targetHealth.armorType) : attackerCombat.damage;
+        const damage = targetHealth.takeDamage(hit, attackerCombat.damageType);
         
         log.debug(`Entity ${attacker.id} attacked Entity ${target.id} for ${damage} damage`);
         

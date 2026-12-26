@@ -8,12 +8,14 @@
 import unitSchema from "./schemas/unit.schema.json";
 import buildingSchema from "./schemas/building.schema.json";
 import weaponSchema from "./schemas/weapon.schema.json";
+import warheadSchema from "./schemas/warhead.schema.json";
 import armourSchema from "./schemas/armour.schema.json";
 import factionSchema from "./schemas/faction.schema.json";
 import rulesSchema from "./schemas/rules.schema.json";
 import { validateSchema, show } from "./schemaValidator.js";
 import { lockedCostErrors } from "../ecs/building/techTree.js";
 import { fireRate, weaponFieldErrors } from "../ecs/combat/weapons.js";
+import { missingArmourErrors } from "../ecs/combat/damage.js";
 
 /** Ids: lower-case words joined by `-` (`main-tank`), or camelCase faction ids (`factionA`). */
 export const ID_PATTERN = /^[A-Za-z][A-Za-z0-9]*(-[a-z0-9]+)*$/;
@@ -26,6 +28,7 @@ export const DATA_SCHEMAS = Object.freeze({
     units: { schema: unitSchema, collection: true },
     buildings: { schema: buildingSchema, collection: true },
     weapons: { schema: weaponSchema, collection: true },
+    warheads: { schema: warheadSchema, collection: true },
     armour: { schema: armourSchema, collection: true },
     factions: { schema: factionSchema, collection: true },
     rules: { schema: rulesSchema, collection: false }
@@ -88,6 +91,9 @@ export function validateGameData(raw = {}) {
             }
             if (name === "weapons") {
                 for (const { path, message } of weaponFieldErrors(definition)) errors.push({ file, path: `${id}.${path}`, message });
+            }
+            if (name === "warheads") {
+                for (const { path, message } of missingArmourErrors(definition, refs.armour)) errors.push({ file, path: `${id}.${path}`, message });
             }
         }
     }

@@ -12,7 +12,7 @@
     "targets",
     "projectile",
     "splash",
-    "versus"
+    "warhead"
   ],
   "additionalProperties": false,
   "properties": {
@@ -95,9 +95,13 @@
         }
       }
     },
+    "warhead": {
+      "type": "string",
+      "x-ref": "warheads"
+    },
     "versus": {
       "type": "object",
-      "description": "Damage multiplier per armour id.",
+      "description": "Damage multipliers that replace the warhead's for this weapon, per armour id.",
       "propertyNames": {
         "x-ref": "armour"
       },

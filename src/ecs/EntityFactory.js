@@ -70,7 +70,7 @@ export class EntityFactory {
         entity.addComponent(new VelocityComponent(0, 0, unitInfo.speed || 50));
         // Units render above terrain but below UI.
         entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), "units"));
-        entity.addComponent(new HealthComponent(unitInfo.health || 100));
+        entity.addComponent(new HealthComponent(unitInfo.health || 100, unitInfo.armour));
         const unitComp = new UnitComponent(unitId, faction, unitInfo.cost || 0);
         if (unitInfo.costs) unitComp.costs = { ...unitInfo.costs };
         entity.addComponent(unitComp);
@@ -111,7 +111,7 @@ export class EntityFactory {
         entity.addComponent(new TransformComponent(x, y));
         // Buildings render beneath units but above terrain.
         entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), "buildings"));
-        entity.addComponent(new HealthComponent(buildingInfo.health || 200));
+        entity.addComponent(new HealthComponent(buildingInfo.health || 200, buildingInfo.armour));
         const buildingComp = new BuildingComponent(buildingId, faction, buildingInfo.cost || 0);
         if (buildingInfo.costs) buildingComp.costs = { ...buildingInfo.costs };
         entity.addComponent(buildingComp);

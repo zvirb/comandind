@@ -1081,6 +1081,12 @@ RUN_CHOICES = [
         "why": "Sharp big vehicles beside soft tanks would look like two different games.",
     },
     {
+        "date": "2026-12-26", "job": "C02", "question": "How do the original armour classes and warheads fit the approved DS20 damage table?",
+        "chose": "Armour is none, wood, light, heavy, concrete and aircraft. Six warheads hold the DS20 values, and a weapon can replace single ones where DS20 lists it apart",
+        "instead_of": ["The original five classes and one table per warhead only", "Keep the DS20 table per weapon without warheads"],
+        "why": "Markus approved the DS20 numbers and later asked for the original classes. DS20's one building class is wood here; walls and defences are concrete. Aircraft stay apart because DS20 gives anti-air fire its own strength.",
+    },
+    {
         "date": "2026-12-26", "job": "B01", "question": "What opens each tech tier?",
         "chose": "Tier 2: refinery and vehicle factory. Tier 3: radar. Tier 4: tech centre and repair bay",
         "instead_of": ["Tier 4 with the tech centre alone", "Pay for a tier upgrade at the headquarters"],

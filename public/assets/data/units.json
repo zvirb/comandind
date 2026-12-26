@@ -77,7 +77,7 @@
     "canHunt": true,
     "health": 80,
     "speed": 14,
-    "armour": "infantry",
+    "armour": "none",
     "weapon": "rifle",
     "factions": [
       "factionA",
@@ -105,7 +105,7 @@
     },
     "health": 70,
     "speed": 12,
-    "armour": "infantry",
+    "armour": "none",
     "weapon": "rocket",
     "factions": [
       "factionA",
@@ -133,7 +133,7 @@
     },
     "health": 60,
     "speed": 14,
-    "armour": "infantry",
+    "armour": "none",
     "weapon": null,
     "factions": [
       "factionA",

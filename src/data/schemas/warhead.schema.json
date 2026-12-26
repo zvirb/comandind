@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Warhead",
+  "description": "One warhead in warheads.json: how a kind of hit does against each armour class.",
+  "type": "object",
+  "required": [
+    "name",
+    "versus"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "versus": {
+      "type": "object",
+      "description": "Damage multiplier per armour id. Every armour class needs one.",
+      "propertyNames": {
+        "x-ref": "armour"
+      },
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
+    }
+  }
+}
