@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 603 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 605 rows.
 
 | File | What it is |
 |---|---|
