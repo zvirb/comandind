@@ -119,7 +119,7 @@ describe("validateGameData", () => {
         ["a wrong resource id", (d) => { d.rules.resource.id = "gold"; },
             'rules.json: resource.id must be "resource", got "gold"'],
         ["an unknown resource in unit costs", (d) => { d.units.rifle.costs.wood = 2; },
-            /^units\.json: rifle\.costs\.wood is not a known field \(known: food, concrete, steel, diesel, copper, crystal, dirty-energy, clean-energy\)$/],
+            /^units\.json: rifle\.costs\.wood is not a known field \(known: food, concrete, steel, diesel, copper, crystal, plastics, helium, dirty-energy, clean-energy\)$/],
         ["a negative resource cost on a building", (d) => { d.buildings.hq.costs.concrete = -1; },
             "buildings.json: hq.costs.concrete must be at least 0, got -1"],
         ["missing startingResources entry", (d) => { delete d.rules.startingResources.food; },

@@ -70,14 +70,14 @@ Units must feel weighty according to their class and faction — never weightles
 | **Scout / Light vehicle** | `0.25 s` | `0.20 s` | `240°/s` | `360°/s` | `8 px` | Snappy raiders, tight turning circles |
 | **Medium tank / Transport** | `0.45 s` | `0.30 s` | `140°/s` | `200°/s` | `10 px` | Clear tracked inertia; turret tracks ahead of hull |
 | **Heavy armour / Artillery** | `0.70 s` | `0.45 s` | `90°/s` | `130°/s` | `12 px` | Deliberate, unstoppable mass |
-| **Walkers (`factionC`)** | `0.30 s` | `0.22 s` | `180°/s` (legs) | `260°/s` (torso) | `10 px` | Steady stride; upper torso rotates smoothly independent of legs |
+| **Raised-track chassis (`factionC`)** | `0.30 s` | `0.22 s` | `180°/s` (hull) | `260°/s` (turret) | `10 px` | Steady track roll; upper turret rotates smoothly independent of hull |
 | **Aircraft (Q12)** | `0.60 s` | `0.80 s` | `160°/s` (banking) | — | `20 px` | Wide sweeping attack runs; no instant reverse in mid-air |
 
 ### Faction feel bias (aligns with DS02 / Q04 / Q05 / Q53)
 
 - **`factionA` (Heavy armour):** `+15%` longer acceleration/brake times, `-10%` hull turn rate — every vehicle feels bolted to the earth.
 - **`factionB` (Speed & stealth):** `-25%` acceleration/brake times, `+20%` hull turn rate — rapid hit-and-run snaps and evasions.
-- **`factionC` (Experimental tech):** Walkers pivot upper hulls quickly while legs maintain steady cadence; fragile hovering/ducted craft accelerate smoothly and bank cleanly.
+- **`factionC` (Experimental tech):** Raised-track chassis pivot upper turrets quickly while narrow copper-wheeled track pods maintain steady pace; fragile hovering/ducted craft accelerate smoothly and bank cleanly.
 
 ### 16-facing sprite snapping (Q52)
 

@@ -1,7 +1,8 @@
 /**
- * Faction C Light Tank: Nimble quad-leg arc-skirmisher walker.
+ * Faction C Light Tank (NW04 / Q54): Nimble tracked arc-skirmisher with domed
+ * turret and single arc barrel mounted on the shared Voltaic raised-pod track base.
  */
-import { makeVoltaicMaterials, addWalkerLegs, animateWalkerLegs, createArcBarrel } from "/hd/voltaic-parts.mjs";
+import { makeVoltaicMaterials, addTrackBase, animateTrackBase, createArcBarrel } from "/hd/voltaic-parts.mjs";
 
 export function buildUnit(THREE, materials, spec) {
   const pal = spec.palette || materials.PALETTES.voltaic;
@@ -10,7 +11,7 @@ export function buildUnit(THREE, materials, spec) {
 
   const root = new THREE.Group();
   const body = new THREE.Group();
-  body.position.set(0, 0.78, 0);
+  body.position.set(0, 0.58, 0);
   root.add(body);
 
   const chassis = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.24, 0.48, 8), vm.iron);
@@ -33,19 +34,21 @@ export function buildUnit(THREE, materials, spec) {
   arc.group.position.set(0, 0.36, -0.78);
   turret.add(arc.group);
 
-  const legs = addWalkerLegs(THREE, root, vm, [
-    { x: -0.82, y: 0.78, z: -0.82, hipOut: 0.50, lowerLen: 0.88, thickness: 0.21, footR: 0.25 },
-    { x: 0.82, y: 0.78, z: -0.82, hipOut: 0.50, lowerLen: 0.88, thickness: 0.21, footR: 0.25 },
-    { x: -0.82, y: 0.78, z: 0.82, hipOut: 0.50, lowerLen: 0.88, thickness: 0.21, footR: 0.25 },
-    { x: 0.82, y: 0.78, z: 0.82, hipOut: 0.50, lowerLen: 0.88, thickness: 0.21, footR: 0.25 }
-  ]);
+  const tracks = addTrackBase(THREE, root, vm, {
+    halfWidth: 1.00,
+    halfLength: 1.40,
+    height: 0.66,
+    podWidth: 0.36,
+    wheelCount: 4
+  });
 
   return {
     root,
     turret,
-    muzzles: [new THREE.Vector3(0, 1.54, -2.72)],
+    tracks,
+    muzzles: [new THREE.Vector3(0, 1.34, -2.72)],
     applyPose(anim, frameIdx) {
-      animateWalkerLegs(legs, anim, frameIdx);
+      animateTrackBase(tracks, anim, frameIdx);
       arc.tip.scale.setScalar(anim === "idle" && frameIdx % 2 === 1 ? 1.28 : 1.0);
     }
   };

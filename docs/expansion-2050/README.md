@@ -25,7 +25,7 @@ This directory defines the lore timeline, narrative storyboards, 2050 faction ev
 flowchart TD
     A["1947: Subtropical Bolide Fall<br/>Cherenkovite ('Blueglass') deposited across<br/>Mediterranean, North Africa, Levant & S. Asia"]
     B["1948–1949: Institutional Fracture<br/>UNCC formed for quarantine; NALF rejects mandate;<br/>GEC granted autonomous Alpine research charter"]
-    C["1950–1955: First Cherenkovite War<br/>Dieselpunk armour, stealth raids & tripod coils<br/>fuelled by open-air Blueglass refining"]
+    C["1950–1955: First Cherenkovite War<br/>Dieselpunk armour, stealth raids & raised-track coil rigs<br/>fuelled by open-air Blueglass refining"]
     D["1956: Alpine Resonance Catastrophe<br/>GEC stabilization pulse collides with NALF raid &<br/>UNCC siege barrage; spores enter jet stream"]
     E["1957–2019: The Spreading Century<br/>Unchecked xeno-ecology consumes ~70% of land;<br/>UNCC collapses; maritime trade & arcologies rise"]
     F["2020–2049: Global Realignment<br/>Northern Clean-Zone Mandate (NCZM) walls 50th parallel;<br/>Equatorial Reclamation Front (ERF) unites basin survivors;<br/>Geneva-Orbital Syndicate (GOS) monopolises power"]
@@ -38,7 +38,7 @@ flowchart TD
 |---|---|---|
 | **1947** | Cyrenaica, Levant & South Asian meteor shower | Cherenkovite discovered; ozone-blue luminescence named in Geneva; atomic R&D budgets diverted into crystal energetics. |
 | **1948–1949** | Quarantine Charter & Three-Way Split | UN Security Council forms **UN Containment Command (`UNCC`)**. Impact-belt nations form the **Non-Aligned Liberation Front (`NALF`)**. Alpine physics consortium wins treaty autonomy as the **Geneva Energetics Commission (`GEC`)**. |
-| **1950–1952** | Cordon & Ambush | Concrete quarantine walls meet fast optical-baffle raiders and experimental tripod striders. |
+| **1950–1952** | Cordon & Ambush | Concrete quarantine walls meet fast optical-baffle raiders and experimental raised-track coil tanks. |
 | **1953–1955** | The Energetics Addiction | All three blocs quietly burn raw Blueglass to sustain Tier 3–4 war economies; shallow blooms begin outpacing containment aprons. |
 | **1956** | Alpine Resonance Catastrophe | Simultaneous harmonic discharge, sabotage, and stratospheric siege fire shatter deep meteor cores into stratospheric spore plumes. |
 | **1957–1989** | Collapse of the Cordons | Multi-continent Yellow Spore Blooms emerge along mid-latitude wind belts; conventional agriculture collapses south of 45°N; **UNCC** dissolves into regional emergency authorities. |

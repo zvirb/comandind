@@ -11,7 +11,7 @@
 | Q03 Factions at launch | Three | `factionA`, `factionB` and `factionC` each receive a full independent identity and roster. |
 | Q04 Faction A identity | Heavy armour and fortification: slow, tough, expensive | Wide, low-slung cast-steel blocks, broad dual tracks, bunker-like fortifications, heavy firepower. |
 | Q05 Faction B identity | Speed and stealth: raiders, hit-and-run, cloaking | Sleek, tapered aerodynamic hulls, swept fins, light frames, high mobility and low-profile stealth shrouds. |
-| Q53 Faction C identity | Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile | Tall, skeletal, vertical silhouettes with articulated walker legs, ribbed porcelain insulators, copper coils and crystal-containment globes. |
+| Q53 Faction C identity | Experimental tech: tesla coils, raised-track chassis and crystal-powered weapons; powerful but power-hungry and fragile | Tall, ringed, domed silhouettes on narrow raised track pods with copper road wheels, ribbed porcelain insulators, copper coils and crystal-containment globes (no legs, Q54). |
 | Q06 Naming | Keep role names (e.g. Light Tank) and only name the factions | Units and buildings use universal role names across all factions; only the three factions carry proper names. |
 
 Other answers noted here without designing them yet: glowing crystal resource fields — designated **Cherenkovite** (*Blueglass*) in 1947 surveys (Q07), full air layer with AA counters (Q12), one superweapon per faction toggled in skirmish setup (Q14), four-tier tech tree (Q17), about 16 units and 14 buildings per faction (Q49), faction-coloured HUD (Q51), and 16 unit facing directions (Q52). Exact hex palettes belong to DS03; sprite framing, masks and lighting belong to DS13–DS14; numerical stats belong to DS20 and the `S*` rows.
@@ -24,7 +24,7 @@ Units and buildings keep clear, universal role names in every faction (for examp
 |---|---|---|---|---|
 | `factionA` | **UN Containment Command** (`UNCC`) | North Atlantic Containment Pact | Joint Quarantine Directorate | UN-mandated heavy quarantine army, industrial steelworks, civil-defence fortifications |
 | `factionB` | **Non-Aligned Liberation Front** (`NALF`) | Meridian Liberation Coalition | Southern Freeholds Front | Resource-rich post-colonial nations, covert militias, speed trials, aerodynamic stealth raids |
-| `factionC` | **Geneva Energetics Commission** (`GEC`) | European Research Council | Alpine Energetics Directorate | Autonomous European high-voltage laboratories, ambitious walker prototypes, Cherenkovite research |
+| `factionC` | **Geneva Energetics Commission** (`GEC`) | European Research Council | Alpine Energetics Directorate | Autonomous European high-voltage laboratories, ambitious raised-track prototypes, Cherenkovite research |
 
 > **Selection rule:** Code, data files and sprite folders continue using `factionA` / `factionB` / `factionC` (prefix `a-`, `b-`, `c-`) so faction display names can be changed in `public/assets/data/factions.json` without touching art or logic.
 
@@ -51,7 +51,7 @@ Units and buildings keep clear, universal role names in every faction (for examp
 
 - **Envelope:** Wide, grounded, rectangular-trapezoidal blocks with a low centre of gravity. Width-to-height ratio typically `1.3:1` to `1.5:1`.
 - **Stance:** Planted and immovable. Tracks extend wider than the hull; buildings sit firmly on thick stepped concrete plinths.
-- **At 100% and 50% zoom (solid black):** Reads as flat-topped, chamfered, broad-shouldered wedges and boxes with bold barrels and twin vertical exhaust stacks. No spindly legs, swept needle noses or exposed fragile trusses.
+- **At 100% and 50% zoom (solid black):** Reads as flat-topped, chamfered, broad-shouldered wedges and boxes with bold barrels and twin vertical exhaust stacks. No narrow raised pods, swept needle noses or exposed fragile trusses.
 
 ### Shape motifs (DS01 Pillar 2)
 
@@ -150,30 +150,30 @@ Units and buildings keep clear, universal role names in every faction (for examp
 
 ## Faction C — Geneva Energetics Commission (`factionC`)
 
-*Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile.*
+*Experimental tech: tesla coils, raised-track chassis and crystal-powered weapons; powerful but power-hungry and fragile.*
 
 ### Playstyle and asymmetric mechanics
 
-- **Core fantasy:** Ambition pushing past 1950s safety limits. Faction C fields towering walker machines, crackling arc coils and crystal-charged beams that chew through heavy armour — provided the player feeds their enormous power appetite and screens their delicate frames.
+- **Core fantasy:** Ambition pushing past 1950s safety limits. Faction C fields towering raised-track machines, crackling arc coils and crystal-charged beams that chew through heavy armour — provided the player feeds their enormous power appetite and screens their delicate frames.
 - **Economy & power feel:** Harvesters feature magnetic Cherenkovite (*Blueglass*) extraction prongs and glow strongly when loaded; power plants are giant, fragile high-voltage reactors with high output and dramatic chain-reaction risk if neglected or destroyed.
-- **Tier 1–4 progression feel:** Tier 1 relies on fragile light infantry and coil pylons that demand early power expansion; Tier 2 brings nimble biped walkers and arc-discharge weaponry; Tier 3 deploys crystal-beam artillery and power-boosting relays; Tier 4 unleashes giant multi-legged experimental walkers and the faction superweapon.
+- **Tier 1–4 progression feel:** Tier 1 relies on fragile light infantry and coil pylons that demand early power expansion; Tier 2 brings nimble raised-track chassis and arc-discharge weaponry; Tier 3 deploys crystal-beam artillery and power-boosting relays; Tier 4 unleashes giant heavy-tracked experimental coil tanks and the faction superweapon.
 - **Air layer role (Q12):** High-visibility experimental airships, twin-rotor ducted craft or crystal-lit saucer/gyroplanes with fragile lift frames and heavy energy-discharge payloads.
 - **Signature units (role concepts):**
-  - `special-1` *(Heavy Arc Walker)*: Towering quadruped/biped laboratory walker carrying oversized twin copper induction coils that chain lightning jumps between nearby steel targets.
+  - `special-1` *(Heavy Arc Tank)*: Towering raised-track laboratory tank carrying oversized twin copper induction coils that chain lightning jumps between nearby steel targets.
   - `special-2` *(Crystal Beam Rig)*: Delicate mobile projector mounting a gimballed glowing-crystal lens that fires a concentrated thermal-arc beam, devastating heavy armour while running hot.
 - **Superweapon (Q14):** *Resonance Storm Spire* (1950s high-voltage lab tower aesthetic) — a soaring needle spire wrapped in graduated copper rings and glass capacitors that charges visibly before triggering a localised high-voltage arc discharge.
-- **Strengths:** Highest burst DPS and anti-armour potency; unique chain-arc and crystal-beam effects; walkers step cleanly over tight clutter and rotate upper hulls freely; dramatic battlefield control when fully powered.
+- **Strengths:** Highest burst DPS and anti-armour potency; unique chain-arc and crystal-beam effects; narrow raised track pods with copper road wheels clear tight clutter smoothly and turrets rotate freely of the hull; dramatic battlefield control when fully powered.
 - **Weaknesses:** Highest power consumption (low power cripples defences and key weapons immediately per Q16); fragile chassis and high cost per unit; tall silhouettes are easy to spot; losing power plants cripples both offence and defence simultaneously.
 
 ### Silhouette language (DS01 Pillar 1)
 
-- **Envelope:** Tall, narrow, articulated vertical silhouettes with visible daylight under legs, beneath gantry trusses and between coil rings. Height-to-width ratio typically `1.2:1` to `1.8:1` (taller than both other factions in 3/4 oblique view).
-- **Stance:** Elevated, poised and slightly top-heavy. Walkers stand on articulated biped/tripod hydraulic struts; buildings rise into tiered spheres, ribbed porcelain towers and open steel lattice masts.
-- **At 100% and 50% zoom (solid black):** Reads as legged machines, ringed spires, stacked ceramic insulators, glass orbs and open frames — unmistakable against Faction A's blocks and Faction B's flat wedges.
+- **Envelope:** Tall, narrow, ringed and domed vertical silhouettes perched on narrow raised track pods with copper road wheels (distinct from Faction A's broad, low heavy tracks), open space beneath gantry trusses and between coil rings. Height-to-width ratio typically `1.2:1` to `1.8:1` (taller than both other factions in 3/4 oblique view).
+- **Stance:** Elevated, poised and slightly top-heavy. Vehicles ride on narrow raised track pods with exposed copper road wheels (no machine has legs, Q54); buildings rise into tiered spheres, ribbed porcelain towers and open steel lattice masts.
+- **At 100% and 50% zoom (solid black):** Reads as tall domed hulls over narrow raised track pods, ringed spires, stacked ceramic insulators, glass orbs and open frames — unmistakable against Faction A's broad-tracked blocks and Faction B's flat wedges.
 
 ### Shape motifs (DS01 Pillar 2)
 
-- Articulated biped, tripod and quadruped walker legs with visible hydraulic pistons and round hip joints.
+- Narrow raised track pods with exposed copper road wheels and visible vertical suspension housings (no legs, Q54).
 - Ribbed porcelain high-voltage insulator stacks.
 - Stacked copper/brass toroidal induction coils and lightning-rod corona spheres.
 - Thick cylindrical glass containment vessels housing glowing resource crystals.
@@ -185,7 +185,7 @@ Units and buildings keep clear, universal role names in every faction (for examp
 - **Primary materials:** Glossy cream/ivory industrial enamel plating, bare brushed copper and brass windings, glazed white/slate porcelain insulators, dark wrought-iron truss frames.
 - **Secondary trim:** Thick greenish/clear borosilicate glass domes, rubber high-voltage cabling, bakelite switch panels, glowing ozone-blue/cyan crystal cores (DS01 Pillar 3 reserves glow for crystals, experimental tech and effects).
 - **Wear cues:** Heat-blued copper rings, light ozone scorch marks around coil tips and clean lab-maintained enamel panels with sharp caution striping.
-- **Team-colour panels (DS13 mask):** Curved ivory carapace domes, upper walker torso hoods, shoulder cowls and broad structural arch fins — kept separate from the glowing crystal/arc areas so team colour and energy glow never fight each other.
+- **Team-colour panels (DS13 mask):** Curved ivory carapace domes, upper turret hoods, shoulder cowls and broad structural arch fins — kept separate from the glowing crystal/arc areas so team colour and energy glow never fight each other.
 
 ### Colour and HUD skin direction (handoff to DS03 & Q51)
 
@@ -197,9 +197,9 @@ Units and buildings keep clear, universal role names in every faction (for examp
 | Role | Silhouette notes |
 |---|---|
 | Rifle Infantry | Lab-security trooper in domed insulated helmet, coiled copper backpack capacitor and boxy arc-projector carbine. |
-| Scout Vehicle | Lightweight tripod strider walker with a bulbous glass-fronted cockpit dome and agile twin hydraulic legs. |
-| Main Battle Tank | Mid-size biped combat walker: curved domed upper hull, visible hip actuators and underslung twin-ring emitter cannon. |
-| Artillery | Elevated tripod siege platform unfolding tall vertical crystal-focusing rings and an exposed rear capacitor bank. |
+| Scout Vehicle | Lightweight raised-track scout chassis with a bulbous glass-fronted cockpit dome and exposed copper road wheels. |
+| Main Battle Tank | Mid-size raised-track combat tank: curved domed upper hull over narrow track pods, exposed copper road wheels and underslung twin-ring emitter cannon. |
+| Artillery | Elevated wide-stanced tracked siege platform unfolding tall vertical crystal-focusing rings and an exposed rear capacitor bank. |
 | Attack Aircraft | Twin-ducted-rotor experimental gyro-craft or ringed lift-pod carrying suspended copper discharge coils underneath. |
 | Headquarters | Circular domed central laboratory flanked by open gantry arches, spinning induction ring and glowing crystal core chamber. |
 | Power Plant | Tall glass-and-copper dynamo sphere perched atop an open truss pedestal with stacked ribbed porcelain insulators. |
@@ -214,11 +214,11 @@ Units and buildings keep clear, universal role names in every faction (for examp
 | **Core identity** | Heavy armour & fortification | Speed, stealth & hit-and-run | Experimental tech & high voltage |
 | **Silhouette geometry** | Wide, flat, chamfered monoliths | Long, low, sharp swept wedges | Tall, open, ringed & articulated |
 | **Typical proportions** | Wide & squat (`1.3–1.5 : 1` W:H) | Long & compressed (`1.6–2.0 : 1` L:W) | Tall & vertical (`1.2–1.8 : 1` H:W) |
-| **Primary locomotion** | Broad dual/quad tracks | High-speed wheels, half-tracks, low wedges | Articulated biped/tripod/quad walkers |
+| **Primary locomotion** | Broad dual/quad tracks | High-speed wheels, half-tracks, low wedges | Narrow raised track pods with copper road wheels (no legs, Q54) |
 | **Signature mechanical detail** | Rivets, twin exhaust stacks, concrete plinths | Louvers, chrome speed-strips, swept fins | Copper coils, porcelain insulators, crystal glass |
 | **Materials** | Rolled steel, cast iron, concrete, brass | Anodised slate, aluminium, chrome, plexiglass | Enamel ivory, copper/brass, iron truss, glass |
 | **Glow budget (DS01 P3)** | None / amber hazard lamps only | Minimal / cockpit glint & faint vents | Controlled ozone-blue crystals & coil arcs |
-| **Team-colour panels** | Upper glacis, turret cheeks, side skirts | Racing stripes, dorsal hoods, tailfins | Domed carapaces, walker shoulders, arch fins |
+| **Team-colour panels** | Upper glacis, turret cheeks, side skirts | Racing stripes, dorsal hoods, tailfins | Domed carapaces, turret shoulders, arch fins |
 | **Air layer flavour (Q12)** | Heavy armoured gunships & bombers | Sleek swept-wing interceptors & stealth craft | Ducted-rotor / experimental coil-craft |
 | **HUD skin feel (Q51)** | Riveted enamel & brass pressure dials | Streamlined aviation cockpit & needle gauges | Lab desk with bakelite dials & vacuum tubes |
 | **Primary strength** | Durability, base defence, repair synergy | Mobility, flanking, cloaking, scouting | Burst DPS, anti-armour arcs, crystal beams |
@@ -232,7 +232,7 @@ The three silhouettes below illustrate how the **same universal role name** (`Ma
 
 - **Faction A `Main Battle Tank`:** Broad rectangular dual-track footprint → chamfered slab glacis → wide flat-topped turret → thick barrel → twin vertical rear stacks.
 - **Faction B `Main Battle Tank`:** Narrow elongated wedge footprint → pointed fender skirts → low sloped aerodynamic turret → sleek medium barrel → swept rear bustle fin.
-- **Faction C `Main Battle Tank`:** Raised oval leg stance (open daylight beneath hull) → curved domed torso → side-mounted copper coil drums → twin-ringed crystal projector barrel.
+- **Faction C `Main Battle Tank`:** Narrow raised track pods with copper road wheels → curved domed rotating turret → side-mounted copper coil drums → twin-ringed crystal projector barrel.
 
 The same distinction applies to **Headquarters**, **Power Plant** and **Superweapon**: a player glancing at any silhouette on the map identifies both **which faction** owns it and **what role** it performs.
 
