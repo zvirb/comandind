@@ -163,6 +163,29 @@ Q("Q71", "How does Tier 1 mining avoid a steel/concrete soft-lock before the fir
   "At 30 concrete / 25 steel, Power -> Refinery -> Factory leaves only 6 steel, which cannot afford both a mobile mine and a metal truck.",
   blocks=["EC15"])
 
+# Q72-Q78: decision cards in the project thread "Grill me on the game plan", 27 Dec 2026
+Q("Q72", "How long should a normal match against one opponent last?",
+  ["About 20 to 30 minutes", "About 45 to 60 minutes", "Two hours or more"], 1,
+  "A main tank needs about 6 minutes to cross the map, and railways and fuel supply only pay off in a longer match.")
+Q("Q73", "What should fill a match of two hours or more?",
+  ["Many bases and fronts", "A slow climb through the tiers", "Hard-to-kill bases"], 0,
+  "The slow climb means about 30 minutes per tier: early tanks matter for longer, and superweapons and the biggest units only come at the end.")
+Q("Q74", "What must a player do to reach the next tier?",
+  ["Research it with resources", "Hold key places on the map", "Wait for the clock"], 0,
+  "A lab spends a large pile of materials over several minutes. A bigger economy climbs faster, so raiding mines slows a rival.")
+Q("Q75", "When do players on maps with a sea get their first ships?",
+  ["Basic ships from the start", "Keep ships in tier 2", "Landing craft only at first"], 0,
+  "Gunboat, landing craft and naval yard are tier 1 on every map with a sea. Frigates and cruisers still come in tiers 3 and 4.", blocks=["NV01"])
+Q("Q76", "What do your other bases do while you fight elsewhere?",
+  ["Follow a standing order you set", "Only what you click", "Run by a computer commander"], 0,
+  "Tell each base to defend, supply or build up. It repairs, refuels and replaces losses by itself, but never expands or attacks.")
+Q("Q77", "Which superweapons does the 1950s game have?",
+  ["A different 1950s weapon per side", "The atom bomb for all three", "An ion cannon, a nuclear missile and an arc storm"], 0,
+  "UN: an atom bomb dropped by a bomber you can shoot down. Front: a rocket that spreads crystal gas. Geneva: a tower that calls an arc storm.")
+Q("Q78", "What happens when someone must leave a long online match?",
+  ["Save it and resume together", "A computer player takes over", "They lose"], 0,
+  "The match is saved on every player's computer, and the same lobby code picks it up another day. If one drops out, the rest can vote to go on.")
+
 Q("Q64", "May units with strong emotions disobey your orders?", ["Only when they panic", "Yes, any strong emotion", "Never"], 0,
   "A terrified unit runs for cover for a few seconds, then obeys again. Angry, proud and loyal units always obey.", blocks=["EM04"])
 
@@ -520,9 +543,10 @@ NV = lambda id, title, group, area, size, deps, goal, do, gate, decisions=("Q13"
     do=do, gate=gate, decisions=decisions)
 NV("NV01", "Ship and dock rules and numbers", "Unit behaviour", "docs/gameplay, public/assets/data", "S", ["F08", "C02", "DS20"],
    "One short page of rules (`docs/gameplay/ships-and-docks.md`) and the shared data that every ship, naval yard and pier row builds on.",
-   ["Four ship roles per faction: `gunboat` (tier 2, fast and cheap, near-shore fights), `landing-craft` (tier 2, carries units, barely armed), `frigate` (tier 3, anti-air and anti-ship escort), `cruiser` (tier 4, slow, shells the shore from far away).",
+   ["Four ship roles per faction: `gunboat` (tier 1, fast and cheap, near-shore fights), `landing-craft` (tier 1, carries units, barely armed), `frigate` (tier 3, anti-air and anti-ship escort), `cruiser` (tier 4, slow, shells the shore from far away).",
     "Real size on the water in tiles, length x width: gunboat 3x1, landing craft 5x3, frigate 5x2, cruiser 8x3.",
-    "Two buildings, both tier 2: `naval-yard` (6x4 tiles, half on the shore and half in the water, makes and repairs ships) and `pier` (2x6 tiles, the first 2 on land and the other 4 over water, loads and unloads).",
+    "Two buildings: `naval-yard` (tier 1, 6x4 tiles, half on the shore and half in the water, makes and repairs ships) and `pier` (tier 2, 2x6 tiles, the first 2 on land and the other 4 over water, loads and unloads).",
+    "Tier 1 ships and the naval yard are only offered on maps with a sea (Q75), and need no building above tier 1.",
     "Add a `naval` armour class to armour.json and its multipliers to warheads.json. Give target cost, health, speed, range and damage bands per role, costing only resources their tier has unlocked (Q59).",
     "The hover barges of EC16 stay as they are: they need neither a naval yard nor a pier to work."],
    "The data tests pass with the new armour class; every warhead has a multiplier for it.", ["Q13", "Q59"])
@@ -590,6 +614,31 @@ B("B07", "Base defences", "S", ["C03", "EC05"], "Base defences target per weapon
 B("B08", "Communications Center unlocks radar minimap", "S", ["M07", "EC05"], "Minimap display requires an active, powered Communications Center (or GEC Signal Mast); losing power switches the radar offline.", "Test.")
 B("B09", "NALF Airstrip cargo-plane vehicle delivery", "S", ["B04", "U13"], "NALF vehicles ordered from the Airstrip are flown in and dropped off on the runway by a Propeller Cargo Plane instead of rolling out of a factory door.", "Test and GIF.")
 
+# ---- Long matches (Markus, 27 Dec 2026: Q72-Q74, Q76)
+J("B10", "Research the next tier with resources", "Base building", "src/ecs/building, src/ui, src/ai/buildOrders", "M", ["B01", "B04", "EC04"], decisions=["Q17", "Q59", "Q73", "Q74"],
+  goal="A tier opens when its research is finished, not as soon as its buildings stand. Research spends a large pile of materials over several minutes, so a bigger economy climbs faster and raiding mines slows a rival.",
+  read=["public/assets/data/rules.json", "src/ecs/building", "src/ai/buildOrders/buildOrders.js"],
+  do=["The buildings in `techTiers` (rules.json) stay as the condition for starting the research. Add cost per resource and time per tier to the data. A tier's research costs only resources that are already unlocked (Q59).",
+      "Research runs at the headquarters. It takes its materials bit by bit: when one runs out it waits and goes on by itself. Losing the headquarters stops it, and what was paid stays paid.",
+      "Show the current tier, what the next one needs, progress and what it is waiting for. Starting and cancelling are commands (E03), so that saves, replays and lockstep keep working.",
+      "Computer players and the headless harness research tiers by the same rules.",
+      "First numbers aim at tier 2, 3 and 4 after about 30, 60 and 90 minutes of normal play. QA06 tunes them."],
+  gate="Tests: no tier opens without research; research waits when a material runs out and resumes; a saved match keeps its progress; a computer player reaches tier 2. Screenshot.")
+J("B11", "Standing orders for bases", "Base building", "src/ecs/building, src/ui", "L", ["B04", "C08", "EC18", "EC21", "FU01"], decisions=["Q76"],
+  goal="The player tells each base to defend, supply or build up, and it looks after itself while the player fights elsewhere. It never expands or attacks: the player sets the goal, and the computer doesn't play the match.",
+  do=["A base is what the power and materials bars already treat as one. Without an order a base does only what the player clicks, as now.",
+      "Every order: repair damaged buildings, refuel vehicles, and rebuild buildings and replace units that were lost there since the order was given.",
+      "Defend: losses among turrets and guards come first, and guards return to their posts. Supply: harvesters, mines, trucks and lines come first. Build up: keep the production queues that the player set repeating.",
+      "It spends only that base's stock, down to a reserve the player can set. It places nothing on new ground, and sends no unit outside the base except to supply.",
+      "Show each base's order on the map and in the panel, and warn when it can't be carried out and why. Any click by the player comes first. Orders are commands (E03) and are saved with the match."],
+  gate="Tests per order, for the reserve, for never expanding or attacking, and for a player's order coming first; played in a real match with two bases; screenshot.")
+J("EC23", "Seam, seep and field amounts for long matches", "Economy", "public/assets/data, src/map, src/mapgen", "M", ["HM07", "EC13", "EC18", "B10"], decisions=["Q08", "Q72", "Q73"],
+  goal="Resources last for a match of two hours or more. On 26 Dec 2026 a generated steel patch held about 126 steel, which one mobile mine dug out in about 10 seconds (seed 5, 2 players).",
+  do=["Set amounts, digging speed, truck loads and field regrowth together, in data, from what a base spends per minute.",
+      "Aim: the patches near a start last about one tier (30 minutes) with one mine each, and the richer ones further out last longer, so that every tier gives a reason to expand.",
+      "Amounts stay fair per start position (HM06)."],
+  gate="A table in the PR with minutes until empty per patch for 5 seeds, measured with the real mining systems; the fairness tests still pass.")
+
 # ---------------------------------------------------------------- Fog
 FW = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Fog of war", "src/fog", size, deps, goal=goal, gate=gate, decisions=decisions)
 FW("FW01", "Visibility grid with reference counting", "M", ["M01", "E01"], "Per-player visibility counts updated when units cross tiles.", "Tests.")
@@ -616,6 +665,7 @@ UI("UI06", "Main menu", "S", ["F07"], "Skirmish, Campaign (hidden until CM04), M
 UI("UI07", "Loading screen with real progress", "S", ["F07"], "Shows asset and map generation progress and a tip.", "Screenshot.")
 UI("UI08", "Skirmish setup screen", "M", ["F07"], "Players, factions, colours, teams, AI difficulty, map, start credits, speed, win condition.", "Screenshot.")
 UI("UI09", "Settings: graphics, audio, controls", "M", ["F07"], "Volume sliders, scroll speed, UI scale, key rebinding saved locally.", "Tests for persistence.")
+UI("UI20", "Save, load and autosave in a skirmish", "M", ["E06", "UI10"], "Matches last two hours or more and are played over several sittings (Q72): named save slots with date, map and playing time, loading from the main menu and the pause menu, and an autosave every 5 minutes and when the page closes. Keep the last 3 autosaves. Say so plainly when the browser has no room left.", "Tests; save, reload the page and go on in the real game; screenshot.", ["Q72"])
 UI("UI10", "Pause menu", "S", ["E08"], "Resume, settings, save, surrender, quit.", "Screenshot.")
 UI("UI11", "Victory/defeat and match stats", "S", ["GM02"], "Outcome, time, units built/lost, income graph.", "Screenshot.")
 UI("UI12", "Hotkeys and hotkey reference", "S", ["UI02"], "Every command has a default key; overlay lists them.", "Test.")
@@ -731,11 +781,12 @@ MP("MP02", "Server rooms", "M", ["E03"], "Replace the 52-line Colyseus stub with
 MP("MP03", "Lobby UI", "M", ["MP02", "UI08"], "Create/join, ready, faction/colour/team, chat.", "Two-browser test.", ["Q34"])
 MP("MP04", "Lockstep command transport", "L", ["MP02", "MP01"], "Command batches per tick; advance when all inputs arrive.", "Two headless clients finish a match.", ["Q32"])
 MP("MP05", "Latency handling", "M", ["MP04"], "Adaptive input delay; smooth under 150 ms.", "Simulated latency test.")
-MP("MP06", "Disconnect and reconnect", "M", ["MP04"], "Pause, reconnect within 60 s, else forfeit.", "Test.")
+MP("MP06", "Disconnect and reconnect", "M", ["MP04"], "When a player drops out, the match pauses and they can reconnect. After 60 s the others vote: go on without them, or save and stop (MP11). Nobody forfeits because of a bad connection.", "Test for reconnecting, for going on and for saving.", ["Q78"])
 MP("MP07", "In-game chat and pings", "S", ["MP04"], "All/team chat and map pings.", "Test.")
 MP("MP08", "Spectator mode", "S", ["MP04"], "Watch live with full vision.", "Test.")
 MP("MP09", "Player identity", "S", ["MP03"], "Per Q35.", "Test.", ["Q35"])
 MP("MP10", "Server deployment", "M", ["MP04"], "Deploy per Q33 with health checks.", "Live test.", ["Q33"])
+MP("MP11", "Save an online match and resume it another day", "L", ["MP03", "MP06", "E06"], "Any player can ask to save and stop; when the others agree, all save the same tick. Every player's computer keeps the save, and the same lobby code picks the match up again with each player back on their own side. Before it goes on, the lobby compares the saves by state hash and names the player whose copy differs, who then gets the right one from the others. Players who can't come may be voted out as in MP06.", "Two headless clients save, restart, resume and end with the same hash as an uninterrupted match; test for a save that differs and for a missing player.", ["Q34", "Q35", "Q72", "Q78"])
 
 # ---------------------------------------------------------------- Performance & QA
 J("P01", "Performance budget and benchmark scene", "Performance", "src/dev", "S", ["F11"], goal="Benchmark: 300 units fighting on a 512x512 map, and a 1024x1024 map as a late campaign has, records FPS, sim ms, memory.", gate="Numbers in PR; CI stores them.")
@@ -751,6 +802,9 @@ J("EM08", "Emotion balance test", "Quality", "tests/balance", "M", ["EM03", "EM0
       "Also run infantry against vehicles and UN Containment Command, Non-Aligned Liberation Front and Geneva Energetics Commission against each other at equal cost."],
   gate="Equal armies win 45% to 55%; at most a third of a side runs at once in an equal fight; at most 10% of fighting time is lost to panic; table in the PR and the new numbers on the page.")
 J("QA03", "Balance report", "Quality", "tests/balance", "M", ["AI08", "ST-ALL"], goal="Automated matchups: each unit vs each at equal cost; faction win rates across 50 AI matches.", gate="Report in PR; flags outliers.")
+J("QA06", "Match length test", "Quality", "tests/balance", "M", ["AI07", "AI08", "B10", "EC23"], goal="A normal match against one opponent lasts two hours or more, climbs a tier about every 30 minutes and still ends. Tune research costs, build times and amounts until it does.", decisions=["Q72", "Q73"],
+  do=["Run at least 20 computer matches at full speed with the real economy on 256x256 maps, and record when each tier opens, when the first fight and the end come, and how many never end.", "AI08's own limit of 20 game minutes was only for proving that the harness works. Give this test a limit of 4 game hours."],
+  gate="Median match 2 to 3 hours; tier 2, 3 and 4 at about 30, 60 and 90 minutes; first fight within 15 minutes; no match without an end at 4 hours. Table in the PR.")
 J("QA04", "Browser compatibility", "Quality", "tests", "S", ["QA01"], goal="Chrome, Firefox, Safari, Edge smoke runs.", gate="Results table.")
 J("QA05", "Playtest round", "Quality", "docs", "S", ["R01"], goal="Feedback form and a 5-person playtest; findings become new rows.", gate="Findings doc.")
 
@@ -1449,6 +1503,14 @@ ANSWERS = {
     "Q56": "Grow a lot: HQ and factory 5x5, refinery 4x4",
     "Q57": "Each mission picks the side",
     "Q58": "Veterans and part of the stockpile",
+    # Q72-Q78: decision cards in the project thread "Grill me on the game plan", 27 Dec 2026
+    "Q72": "Two hours or more",
+    "Q73": "A slow climb through the tiers",
+    "Q74": "Research it with resources",
+    "Q75": "Basic ships from the start",
+    "Q76": "Follow a standing order you set",
+    "Q77": "A different 1950s weapon per side",
+    "Q78": "Save it and resume together",
     "Q53": "Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile",
 }
 
@@ -1589,7 +1651,7 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-26", "job": "B01", "question": "What opens each tech tier?",
-        "chose": "Tier 2: refinery and vehicle factory. Tier 3: radar. Tier 4: tech centre and repair bay",
+        "chose": "Tier 2: refinery and vehicle factory. Tier 3: radar. Tier 4: tech centre and repair bay. Since Markus's answer Q74 (27 Dec 2026) these buildings only allow the research; B10 adds the research that opens the tier",
         "instead_of": ["Tier 4 with the tech centre alone", "Pay for a tier upgrade at the headquarters"],
         "why": "It follows the original game, where buildings open the next step. DS20 lets the tech centre open both tier 3 units and tier 4, so without the repair bay the last two tiers would arrive together.",
     },
@@ -1709,7 +1771,7 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "NV01", "question": "When can you build ships?",
-        "chose": "Naval yard, pier, gunboat and landing craft at tier 2, frigate at tier 3, cruiser at tier 4",
+        "chose": "Overruled by Markus on 27 Dec 2026 (Q75): naval yard, gunboat and landing craft are tier 1. Still standing: pier at tier 2, frigate at tier 3, cruiser at tier 4",
         "instead_of": ["Everything at tier 3"],
         "why": "Island maps need a way across early on, and the strongest ship should come last.",
     },
