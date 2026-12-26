@@ -98,4 +98,4 @@ These phases are **proposed future epics**, not active queue rows. No code or `q
 | **Core technology** | Riveted steel, heavy diesel, brass dials, glass vacuum tubes, early copper coils | NBC-sealed composite armour, active protection systems, autonomous drones, VTOLs, hovercraft, rail/beam rigs, warships |
 | **Atmosphere** | Post-war optimism pushing 1950s engineering too far; localized glowing craters | Hard-SF utilitarian survival on an ecologically overtaken Earth; overcast spore skies, crackling Ion Storms, blue-water ocean corridors |
 | **Resource presence** | Bright isolated crystal fields (`Q07`/`Q08`) standing out against calm terrain | Planet-spanning Yellow/Amber/Red tiered contamination biomes with live encroachment and hazardous ecology |
-| **Combat domains** | Land + Air (`Q12`), naval deferred (`Q13`) | Full Land + Hover/Amphibious + Air/VTOL + Drone/EW + Blue-Water Naval |
+| **Combat domains** | Land + Air (`Q12`), ships with a naval yard and pier (`Q13`) | Full Land + Hover/Amphibious + Air/VTOL + Drone/EW + Blue-Water Naval |

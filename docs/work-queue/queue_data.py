@@ -55,7 +55,7 @@ Q("Q10", "Which art style?",
 Q("Q11", "Where should the command interface sit?",
   ["Classic right-hand sidebar with build tabs", "Bottom command card (modern RTS)", "Minimal: floating build wheel"], 0)
 Q("Q12", "Should there be air units?", ["No air units at launch", "Limited air: a few aircraft from an airfield", "Full air layer with AA counters"], 1)
-Q("Q13", "Should there be naval units?", ["No", "Later, after launch"], 0)
+Q("Q13", "Should there be naval units?", ["No", "Later, after launch", "Yes, in the base game, with a naval yard and a pier"], 0)
 Q("Q14", "Should there be superweapons?", ["No", "One per faction, toggle in skirmish setup", "One per faction, always on"], 1)
 Q("Q15", "Can vehicles crush infantry?", ["Yes", "No"], 0)
 Q("Q16", "Should there be a power system?", ["Yes: low power slows production and disables defences", "No power system"], 0)
@@ -495,6 +495,73 @@ E("EC18", "Run mining, hauling, harvesting and unpacking in a real match", "M", 
 E("EC20", "Mobile mine stays once unpacked: take packing up out", "S", ["EC13", "HM04"], "Markus decided on 26 Dec 2026 that choosing a seam is final: a mine that runs out is spent, and the player builds a new one for the next seam (Q63). EC13 was built with packing up and moving. Take `packUpMobileMine` out of `src/ecs/economy/MobileMineSystem.js` and its exports, together with its state, events and tests, and the case in `src/ecs/economy/MetalTruckSystem.js` for a mine that packed up. A `deploy` order with `deployed: false` on a mine does nothing and gives a reason. A spent mine stays standing with whatever is left in its store, so that a truck can still fetch it, and it doesn't dig again. Only the packing up goes: the mine itself stays, and the builder still packs up (U10).", "Tests: an unpacked mine refuses to pack up or drive off; when its seam runs out it is spent, and trucks empty its store and then look for another mine; a saved match with an unpacked mine loads; `grep -rn packUpMobileMine src` finds nothing.", ["Q63"])
 E("EC19", "One mobile mine per patch of seam", "S", ["EC20", "HM07"], "A pit has a few separate patches of metal, and each patch takes one mine (Markus picked \"Several, one per patch of seam\" on 26 Dec 2026: \"A pit has a few separate patches of metal. More mines dig it out faster, and rivals can share or fight over one pit.\"). Today `isSeamTileOccupied` in `src/ecs/economy/MobileMineSystem.js` only refuses the very same tile, so several mines fit on one patch. Refuse a patch (`pocketId`) that holds any unpacked mine, own or rival, and let the unpacked mine dig every tile of its patch, one after another, so that no ore is left out of reach. The patch is free again when its mine is destroyed.", "Tests: a second mine is refused on another tile of the same patch and accepted on the next patch of the same pit; the same with a rival's mine; one mine empties its whole patch; a destroyed mine frees the patch; the total dug equals the patch's amount.")
 
+# ---------------------------------------------------------------- Ships and docks (Markus, 27 Dec 2026: "We need ships as well and a pier and a naval yard")
+# Unit ids: gunboat, landing-craft, frigate, cruiser. Building ids: naval-yard, pier. Their art and stats are per-faction rows below.
+SHIPS_DOC = "docs/gameplay/ships-and-docks.md"
+NV = lambda id, title, group, area, size, deps, goal, do, gate, decisions=("Q13",): J(
+    id, title, group, area, size, deps, goal=goal, read=[SHIPS_DOC] if id != "NV01" else
+    ["docs/design-system/unit-roles-balance.md", "src/map/TileMap.js", "src/map/mapFeatures.js", "docs/expansion-2050/units-buildings-and-naval-2050.md"],
+    do=do, gate=gate, decisions=decisions)
+NV("NV01", "Ship and dock rules and numbers", "Unit behaviour", "docs/gameplay, public/assets/data", "S", ["F08", "C02", "DS20"],
+   "One short page of rules (`docs/gameplay/ships-and-docks.md`) and the shared data that every ship, naval yard and pier row builds on.",
+   ["Four ship roles per faction: `gunboat` (tier 2, fast and cheap, near-shore fights), `landing-craft` (tier 2, carries units, barely armed), `frigate` (tier 3, anti-air and anti-ship escort), `cruiser` (tier 4, slow, shells the shore from far away).",
+    "Real size on the water in tiles, length x width: gunboat 3x1, landing craft 5x3, frigate 5x2, cruiser 8x3.",
+    "Two buildings, both tier 2: `naval-yard` (6x4 tiles, half on the shore and half in the water, makes and repairs ships) and `pier` (2x6 tiles, the first 2 on land and the other 4 over water, loads and unloads).",
+    "Add a `naval` armour class to armour.json and its multipliers to warheads.json. Give target cost, health, speed, range and damage bands per role, costing only resources their tier has unlocked (Q59).",
+    "The hover barges of EC16 stay as they are: they need neither a naval yard nor a pier to work."],
+   "The data tests pass with the new armour class; every warhead has a multiplier for it.", ["Q13", "Q59"])
+NV("NV02", "Ships sail: water routes, turning and collisions", "Unit behaviour", "src/pathfinding, src/ecs", "M", ["NV01", "U03", "U06"],
+   "Ships move by water only, on the `naval` movement class that TileMap and NavMap already have.",
+   ["Routes by ship width, so that a cruiser never enters a channel narrower than itself. Long routes are planned in sectors, like land routes.",
+    "Ships turn in an arc instead of on the spot, keep clear of each other, piers, naval yards and offshore oil rigs, and never overlap the shore.",
+    "Bridges stop ships. An order onto land sends the ship to the nearest water it can reach; an order to another sea with no way through is refused, with the reason."],
+   "Tests: each ship size takes a channel that fits and refuses one that is too narrow; 30 ships cross a 512x512 map without a jam; GIF.")
+NV("NV03", "Build on the coast: naval yard and pier placement", "Base building", "src/ecs/building, src/ui", "M", ["NV01", "B02"],
+   "The naval yard and the pier can only stand on a coast, turned to face the water.",
+   ["The placement ghost turns to fit any of the 4 shore directions by itself; a key turns it by hand. Land tiles must be buildable shore or ground, water tiles must be open water.",
+    "Refuse a place where the water side can't be reached by ship from the open sea, or where the new building would close a channel, and say why.",
+    "Land units can walk and drive on the pier's deck. The water under it is blocked for ships. Update the routes when either is built or destroyed."],
+   "Tests per direction, for each refusal and for the routes after a pier is destroyed; screenshot of the green and red ghost.")
+NV("NV04", "Naval yard makes and repairs ships", "Base building", "src/ecs/building, src/ui", "M", ["NV02", "NV03", "B04", "B05"],
+   "The naval yard is the factory for ships, and the only place that repairs them.",
+   ["Ships get their own tab in the build menu. It is greyed out, with the reason, until the player owns a naval yard.",
+    "A finished ship leaves on the water side and sails to the rally point. If its exit is blocked it waits, without losing the build.",
+    "A damaged ship sent to a yard docks and is repaired for a price, one ship at a time per yard, others wait in line.",
+    "Extra yards speed up production like extra factories do."],
+   "Tests for building, a blocked exit, rally points, repair and its cost; GIF.")
+NV("NV05", "Landing craft: load, land on a beach and unload", "Unit behaviour", "src/ecs", "M", ["NV02", "U09", "SZ05"],
+   "Landing craft carry an army across the water and put it ashore on any beach, without a pier.",
+   ["A craft holds 6 soldiers, or 2 heavy vehicles, or 3 light ones. A builder fills a whole craft.",
+    "It pushes its ramp onto a `shore` tile. Units drive off one after another to free ground. If there is no room they stay aboard and the player is told.",
+    "Soldiers and vehicles load at a beach the same way. If the craft sinks, everyone aboard is lost."],
+   "Tests per kind of cargo, for a full beach and for a sunk craft; GIF of a landing.")
+NV("NV06", "Pier: fast loading and a drop-off for tanker barges", "Base building", "src/ecs/building, src/ecs/economy", "M", ["NV03", "NV05", "EC16"],
+   "The pier is where land and sea meet: it makes loading much faster and takes in cargo from the water.",
+   ["Ships moor on either long side, so two at a time. Units ordered to board drive onto the deck and board there, about 3 times as fast as on a beach.",
+    "A hover-tanker barge may unload diesel and helium at a pier instead of going all the way to the refinery: it goes to whichever is nearer. The cargo goes into the stockpile that the resource bar shows.",
+    "A pier belongs to one player, can be captured by engineers, and can't make or repair ships. Units on the deck are lost when it is destroyed."],
+   "Tests: two ships load at once and a third waits; the barge picks the nearer drop-off; a captured pier serves its new owner; GIF.", ["Q13", "Q68"])
+NV("NV07", "Ship combat: sea, shore and air", "Combat", "src/ecs", "M", ["NV02", "C03", "C05", "C09"],
+   "Ships fight ships, the shore and aircraft, and the shore can fight back.",
+   ["Gunboats and frigates shoot ships and near-shore targets, frigates also aircraft. A cruiser shells buildings from outside the range of base defences, needs a spotter to see that far, and can't hit anything close by.",
+    "Tanks, artillery, base defences and aircraft can hit ships in range; soldiers with small arms do next to nothing.",
+    "Several turrets on one ship aim on their own. A destroyed ship sinks over a few seconds and leaves no wreck in the way."],
+   "Tests per ship role against a ship, a building, a tank and an aircraft; a cruiser alone loses to two gunboats; GIF.")
+NV("NV08", "Maps with a sea that ships can use", "Map", "src/map, src/mapgen", "M", ["NV01", "HM08"],
+   "Generated maps offer a real sea for ships, next to every start, not only the ponds with oil that HM08 makes.",
+   ["Skirmish setup gets a water choice: `Land` (as now), `Coast` (one shared sea that every start can reach) and `Islands` (starts parted by water, each with its own strip mine, seep and fields).",
+    "On `Coast` and `Islands`, every start has a stretch of straight shore that fits a naval yard and a pier within 40 tiles, and channels are wide enough for a cruiser. No bridge cuts the sea.",
+    "MapValidator checks this, and that every start has equally good access. A map that grows for the campaign keeps its sea connected.",
+    "The minimap shows the sea clearly."],
+   "10 seeds for each choice with 2, 4, 6 and 8 players pass the validator; screenshot of each choice.")
+NV("NV09", "Ships and docks run in a real match", "Unit behaviour", "src/scenes, src/ecs", "M",
+   ["NV04", "NV05", "NV06", "NV07", "NV08", "SA-U27", "SA-U28", "SA-U29", "SA-U30", "SA-B20", "SA-B21"],
+   "Join the ship systems to the match, because systems that only run in tests do nothing when you play (see EC18).",
+   ["Add the ship systems to GameScene in a fixed order, with the match's own map, stockpile, fog and build menu.",
+    "Saves and replays keep ships, docks, cargo and repair queues.",
+    "Play one match on a `Coast` map: build a naval yard and a pier, make each ship, land an army and sink an enemy ship. Fix what breaks."],
+   "A scripted match does all of that through player commands and passes; replay gives the same result; screenshots in PR.")
+
 # ---------------------------------------------------------------- Base building
 B = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Base building", "src/ecs/building, src/ui", size, deps, goal=goal, gate=gate, decisions=decisions)
 B("B01", "Tech tree and prerequisites from data", "S", ["F08"], "Build options unlock by owned buildings and tier. Resources unlock with the tiers too (Q59): tier 1 needs only food, concrete, steel and dirty energy; diesel, copper, crystal and clean energy come in from tier 2 up. The vehicle that gathers a resource unlocks with it.", "Tests, including one that no tier 1 item costs a resource that is still locked.", ["Q17", "Q59"])
@@ -597,6 +664,7 @@ A("AI03", "Economy management", "S", ["AI02", "EC02", "HM03", "HM04", "EC11", "E
 A("AI04", "Army composition and counters", "M", ["AI02"], "Builds counters to what it has seen.", "Sim test.")
 A("AI05", "Attack waves and target choice", "M", ["AI04"], "Gathers, attacks weak points, retreats when losing.", "Sim test.")
 A("AI06", "Base defence response", "S", ["AI05"], "Pulls units home when the base is attacked.", "Sim test.")
+A("NV10", "Computer players use ships", "M", ["AI05", "NV09"], "On maps with a sea, the opponent builds a naval yard and a pier, guards its coast and its offshore oil rigs, shells bases from the water and lands an army on a beach. On `Islands` maps it always does, since there is no other way across. On `Land` maps it never spends on ships.", "Sim test per kind of map.", ["Q13"])
 A("AI07", "Difficulty levels", "S", ["AI06"], "Levels per Q25 differ in reaction time, efficiency and (Brutal) bonuses.", "Win-rate ladder test.", ["Q25"])
 A("AI08", "Headless AI vs AI harness", "M", ["AI01"], "Runs matches headless at max speed and reports winner, length, stats.", "3 seeds finish within 20 game minutes.")
 A("AI09", "Scripted micro: focus fire, retreat, kiting", "M", ["AI05"], "Unit-level tactics for the AI side.", "Sim test.")
@@ -898,6 +966,28 @@ for _fk in ("A", "B", "C"):
     FACTION_BUILDINGS[_fk] += [
         ("petrochem", "Petrochemical Plant (plastics cracking & oil rig technologies)", ["Q69"]),
     ]
+# Ships, naval yard and pier (Markus, 27 Dec 2026: "We need ships as well and a pier and a naval yard"). Appended last, so no id moves.
+SHIP_NAMES = {
+    "A": ["UNCC Patrol Gunboat", "UNCC Landing Ship", "UNCC Missile Frigate", "UNCC Battle Cruiser"],
+    "B": ["NALF Torpedo Boat", "NALF Landing Barge", "NALF Raider Frigate", "NALF Rocket Cruiser"],
+    "C": ["GEC Arc Launch", "GEC Drop Catamaran", "GEC Coil Frigate", "GEC Storm Cruiser"],
+}
+SHIP_ART = {
+    "gunboat": ["3x1 tiles, the smallest ship: low and fast, one turret in front."],
+    "landing-craft": ["5x3 tiles, flat and wide, with an open deck that visibly fits a builder. Animations: the bow ramp opens and closes; an empty and a loaded look."],
+    "frigate": ["5x2 tiles, slim, with a mast and launchers that point at the sky, so it reads as the anti-air ship."],
+    "cruiser": ["8x3 tiles, the biggest unit in the game: several big turrets that turn on their own, so draw each turret as a separate part."],
+}
+DOCK_ART = {
+    "naval-yard": ["6x4 tiles: 2 rows on the shore with halls and a crane, 2 rows in the water with a slipway and an open dock where a damaged ship lies during repair.",
+                   "Draw it for each of the 4 shore directions. Active animations: crane, welding sparks."],
+    "pier": ["2x6 tiles: the first 2 on land, the other 4 on piles over the water, with a deck that vehicles drive on, bollards and a small loading crane.",
+             "Draw it for each of the 4 shore directions; water shows between the piles."],
+}
+for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
+    FACTION_UNITS[_fk] += [(_id, _ship, "ship", ["Q13"]) for _id, _ship in zip(SHIP_ART, SHIP_NAMES[_fk])]
+    FACTION_BUILDINGS[_fk] += [("naval-yard", f"{_name} Naval Yard (makes and repairs ships)", ["Q13"]),
+                               ("pier", f"{_name} Pier (loads and unloads)", ["Q13"])]
 # Size against the unit's first 48-unit render (Markus, 26 Dec 2026). The new vehicles are measured against the first harvester.
 UNIT_SCALE = {"builder": 3, "harvester": 1.5, "food-harvester": 1, "mine-truck": 2, "mobile-mine": 2,
               "oil-rig": 2, "offshore-oil-rig": 2, "tanker-barge": 2}
@@ -934,16 +1024,19 @@ for fk, fname in FACTIONS:
         gid, sid = f"G{fk}-U{i:02d}", f"S{fk}-U{i:02d}"
         GFX_IDS.append(gid); STAT_IDS.append(sid)
         J(gid, f"{fname} graphics: {uname}", f"Graphics: {fname} units", f"art/{fk.lower()}/units/{uid}", "M",
-          ["DS-OK", "F09"] + fdeps + (["SZ01"] + (["NW01"] if fk == "C" else []) if uid in NEW_UNIT_ART else []), decisions=extra,
+          ["DS-OK", "F09"] + fdeps + (["SZ01"] + (["NW01"] if fk == "C" else []) if uid in NEW_UNIT_ART else ["SZ01"] if uid in SHIP_ART else []), decisions=extra,
           goal=f"Sprite art for {fname}'s {uname} ({cls}), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the {fname} identity sheet (DS02).",
           do=["Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).",
               "Team-colour mask layer; shadow; consistent scale vs other units.",
               "Production cameo icon per DS10.", f"Register frames under sprite id `{fk.lower()}-{uid}` via the F09 pipeline (`npm run atlas`)."]
-             + NEW_UNIT_ART.get(uid, []) + (["It runs on the NW01 track base: no legs (Q54)."] if fk == "C" and uid in NEW_UNIT_ART else [])
-             + (["If SZ01 is on master, render at its pixel density and detail."] if i > 16 and uid not in NEW_UNIT_ART else []),
+             + NEW_UNIT_ART.get(uid, [])
+             + (SHIP_ART[uid] + ["It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.",
+                                 "1950s hull in the faction's own style (DS02), never the same ship recoloured."] if uid in SHIP_ART else [])
+             + (["It runs on the NW01 track base: no legs (Q54)."] if fk == "C" and uid in NEW_UNIT_ART else [])
+             + (["If SZ01 is on master, render at its pixel density and detail."] if i > 16 and uid not in NEW_UNIT_ART and uid not in SHIP_ART else []),
           gate=f"`?debug=roster` shows it beside the other {fname} units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.")
         J(sid, f"{fname} stats and config: {uname}", f"Stats: {fname} units", "public/assets/data/units.json", "S",
-          ["DS20", "F08", "C02", "DS27"] + fdeps, decisions=["Q49", "Q59"] + extra,
+          ["DS20", "F08", "C02", "DS27"] + fdeps + (["NV01"] if uid in SHIP_ART else []), decisions=["Q49", "Q59"] + extra,
           goal=f"Data entry for {fname}'s {uname}: no art.",
           do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.", "HP, armour class, speed, turn rate, sight, movement class.",
               "Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).",
@@ -951,7 +1044,9 @@ for fk, fname in FACTIONS:
              + (["It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips."]
                 if fk == "C" and (uid in LEGGED or uid in NEW_UNIT_ART) else [])
              + ([f"It is drawn at {UNIT_SCALE[uid]}x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower."]
-                if uid in UNIT_SCALE else []),
+                if uid in UNIT_SCALE else [])
+             + (["Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md)."]
+                if uid in SHIP_ART else []),
           gate="Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.")
     for i, entry in enumerate(FACTION_BUILDINGS[fk], 1):
         if entry is None:
@@ -965,14 +1060,16 @@ for fk, fname in FACTIONS:
           goal=f"Building art for {fname}'s {bname}, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.",
           do=["Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.",
               "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Register frames under sprite id `{fk.lower()}-{bid}` via `npm run atlas`."]
-             + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), with a door, dock or pad that visibly fits the biggest vehicle using it."] if bid in BIG_FOOTPRINTS else []),
+             + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), with a door, dock or pad that visibly fits the biggest vehicle using it."] if bid in BIG_FOOTPRINTS else [])
+             + DOCK_ART.get(bid, []),
           gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
         J(sid, f"{fname} stats and config: {bname}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
-          ["DS20", "F08", "B01", "DS27"] + fdeps, decisions=["Q49", "Q59"] + extra,
+          ["DS20", "F08", "B01", "DS27"] + fdeps + (["NV01"] if bid in DOCK_ART else []), decisions=["Q49", "Q59"] + extra,
           goal=f"Data entry for {fname}'s {bname}: no art.",
           do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.", "HP, armour, clean or dirty power use/output, emissions, sight.",
               "Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).", "Tooltip text."]
-             + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both."] if bid in BIG_FOOTPRINTS else []),
+             + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both."] if bid in BIG_FOOTPRINTS else [])
+             + (["It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Tier 2."] if bid in DOCK_ART else []),
           gate="Schema valid; tests check prerequisites and production lists.")
 
 for i, (uid, uname, cls, uextra) in enumerate(NEUTRAL_UNITS, 1):
@@ -1088,6 +1185,7 @@ GSH = [
     ("GV02", "Effects: projectiles and trails", "Bullets, shells, rockets, missiles, energy if Q01 needs it.", []),
     ("GV03", "Effects: explosions small/medium/large", "Ground and air variants.", []),
     ("GV04", "Effects: smoke, fire and building damage", "Loops for damaged buildings.", []),
+    ("GV06", "Effects: wakes, splashes and sinking ships", "Bow waves and wakes per ship size, shell splashes in water, and a sinking ship with foam and an oil patch that fades.", ["Q13"]),
     ("GV05", "Effects: wrecks and debris", "Vehicle wrecks, infantry deaths, rubble.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the resource, energy and smog icons from DS27.", []),
     ("GU-MOOD", "Rings for unit feelings", "A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md.", ["Q65"]),
@@ -1125,10 +1223,10 @@ EX("EX02", "2050 edition: tiered Tiberium/Cherenkovite ecology, Ion Storms and 2
        "Wire wild Visceroid spawning and merging (`U26`); no faction tames them (Q66)."],
    gate="Deterministic sim tests for creep, vents, Ion Storms and Visceroid merging.")
 EX("EX03", "2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)",
-   "src/ecs, src/map", "L", ["EX01", "M01", "U03"],
-   goal="Add hover-amphibious and blue-water naval navigation layers, coastal Shipyard (`B15`) placement, and the 4 naval roles (`N01` NCZM Missile Gunboat Mk.III, `N02` Landing Transport/Hover Ferry, `N03` Missile Corvette, `N04` Capital Cruiser).",
-   do=["Extend passability and pathfinding for `hover` (land + surf + razor-veins) and `naval` (deep water).",
-       "Validate half-shore/half-water Shipyard placement and beaching unload for `N02`.",
+   "src/ecs, src/map", "L", ["EX01", "M01", "U03", "NV09"],
+   goal="Build on the base game's ships, naval yard and pier (NV01-NV09), which already sail, dock, land and fight: don't write a second ship system. Add hover-amphibious and blue-water naval navigation layers, coastal Shipyard (`B15`) placement, and the 4 naval roles (`N01` NCZM Missile Gunboat Mk.III, `N02` Landing Transport/Hover Ferry, `N03` Missile Corvette, `N04` Capital Cruiser).",
+   do=["Extend passability and pathfinding for `hover` (land + surf + razor-veins); `naval` comes from NV02.",
+       "Give the 2050 Shipyard and `N02` the coast placement and beach landing of NV03 and NV05.",
        "Wire `N01` NCZM Missile Gunboat Mk.III as the direct 2050 evolution of Tiberian Dawn's classic Gunboat."],
    gate="Pathfinding and Shipyard tests pass; coastal test map GIF.", decisions=["Q13"])
 EX("EX04", "2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs",
@@ -1178,7 +1276,8 @@ ANSWERS = {
     "Q10": "Pre-rendered low-poly 3D to sprites",
     "Q11": "Classic right-hand sidebar with build tabs",
     "Q12": "Full air layer with AA counters",
-    "Q13": "Later, after launch",
+    # Markus, 27 Dec 2026: "We need ships as well and a pier and a naval yard" (it was "Later, after launch" until then)
+    "Q13": "Yes, in the base game, with a naval yard and a pier",
     "Q14": "One per faction, toggle in skirmish setup",
     "Q15": "Yes",
     "Q16": "Yes: low power slows production and disables defences",
@@ -1486,6 +1585,42 @@ RUN_CHOICES = [
         "chose": "Trucks fetch it, then look for another mine",
         "instead_of": ["It is lost"],
         "why": "The seam was dug and paid for with a mine.",
+    },
+    {
+        "date": "2026-12-27", "job": "NV01", "question": "Which ships does each side get?",
+        "chose": "Four each: gunboat, landing craft, frigate and cruiser",
+        "instead_of": ["Two each: a gunboat and a landing craft", "A different set of ships per side"],
+        "why": "It covers the four jobs a navy has (raid, carry, protect, shell the shore) and matches the four ships planned for 2050. Each side still gets its own designs.",
+    },
+    {
+        "date": "2026-12-27", "job": "NV01", "question": "When can you build ships?",
+        "chose": "Naval yard, pier, gunboat and landing craft at tier 2, frigate at tier 3, cruiser at tier 4",
+        "instead_of": ["Everything at tier 3"],
+        "why": "Island maps need a way across early on, and the strongest ship should come last.",
+    },
+    {
+        "date": "2026-12-27", "job": "NV06", "question": "What is the pier for?",
+        "chose": "Fast loading of units onto ships, and a drop-off for tanker barges",
+        "instead_of": ["Only decoration beside the naval yard", "A second place to build ships"],
+        "why": "It gives players a reason to build one, and the naval yard stays the place for ships.",
+    },
+    {
+        "date": "2026-12-27", "job": "NV05", "question": "Can an army land without a pier?",
+        "chose": "Yes, on any beach, but slower",
+        "instead_of": ["Only at a pier"],
+        "why": "Otherwise you could never land on an enemy's coast.",
+    },
+    {
+        "date": "2026-12-27", "job": "NV08", "question": "Does every map get a sea?",
+        "chose": "No, players choose Land, Coast or Islands when they set up a match",
+        "instead_of": ["Every map has a sea"],
+        "why": "Land maps stay as they are, and nobody pays for ships that have nowhere to sail.",
+    },
+    {
+        "date": "2026-12-27", "job": "NV02", "question": "Can ships pass under bridges?",
+        "chose": "No, bridges stop ships, and no map puts a bridge across its sea",
+        "instead_of": ["Small ships can"],
+        "why": "The map code already treats bridges as blocked for ships, and it is easy for players to read.",
     },
 ]
 
