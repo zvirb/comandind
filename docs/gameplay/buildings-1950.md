@@ -16,7 +16,7 @@ Markus chose a different one per side on 27 December 2026.
 |---|---|---|
 | UN Containment Command (UNCC) | **Atomic Bomber Field** | Superweapon: readies one bomber with an atom bomb. It flies to the target in plain sight and can be shot down. |
 | Non-Aligned Liberation Front (NALF) | **Crystal Gas Rocket Site** | Superweapon: a rocket that spreads crystal gas over the target. Everyone sees it being raised. |
-| Geneva Energetics Commission (GEC) | **Catalytic Resonance Tower** | Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. |
+| Geneva Energetics Commission (GEC) | **Splinter Missile Site** | Superweapon: one missile that splits high above the target into dozens of steel darts with fins. Geneva's computer gives each dart its own path, so every one hits a building, a tank or a soldier. Crystal grows where they land, and damages what stands beside it until a harvester takes it away. |
 
 ## UN Containment Command (UNCC)
 
@@ -101,11 +101,12 @@ Bright laboratories and Alpine works that look ten years newer than anyone else'
 | W14 | **Alpine Airfield & Mooring Mast** | 3x2 | 3 | Builds, fuels and arms turboprop strike planes and helium airships. | Compact mountain tarmac strip with an arched hangar and folding helium mooring mast. | Swiss Alpine military airfields |
 | W15 | **Pressurized Reagent Silo** | 2x2 | 2 | Stores refined Cherenkovite slurry under pressure. Explodes violently if cracked. | Four spherical steel-and-brass Hortonspheres on braced legs inside a curbed concrete basin. | 1950s spherical chemical pressure tanks |
 | W16 | **Heavy Hypergolic Casemate** | 2x2 | 3 | Long-range 105 mm liquid-propellant fortress turret that breaks approaching heavy armour. | Armoured steel cupola with stereoscopic rangefinder ears and a long muzzle-braked 105 mm barrel. | Swiss fortress 10.5 cm Turmkanone emplacements |
-| W17 | **Catalytic Resonance Tower** | 3x3 | 4 | Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. | The tower of story panels 4.6 and 5.1: soaring steel-and-concrete catalytic stack above pressurized reagent vaults and stainless Hortonspheres. | Story panels 4.6 and 5.1; Basel high-pressure synthesis towers |
+| W17 | **Splinter Missile Site** | 3x3 | 4 | Superweapon: one missile that splits high above the target into dozens of steel darts with fins. Geneva's computer gives each dart its own path, so every one hits a building, a tank or a soldier. Crystal grows where they land, and damages what stands beside it until a harvester takes it away. | A round shaft in clean pale concrete with two half-moon steel doors, a slim, smooth ivory rocket rising out of it, a service arm, a low computer bunker with a long window and lamps, and one thin cable between them. No patches, no nets, no tower. | Story panel 4.5; Markus's choice of 27 December; early launch shafts, and the Lazy Dog steel darts without explosive, tested in 1951 and 1952 |
 | W18 | **Terraced Greenhouses** | 3x3 | 1 | Food under glass, in any climate. | Three long glasshouses with heating pipes, a small boiler house and a concrete water cistern. | Alpine agricultural research stations |
 | W19 | **Basel Petrochemical & Propellant Works** | 3x3 | 3 | Makes plastics from oil and clean synthetic fuel from crystal: research it and Geneva's vehicles drive twice as far (Synthetic Catalytic Fuel). | Clean slate-ivory block with glass-clad fractionation columns, enamel reagent tanks and colour-coded pipes. | Basel petrochemical and propellant plants |
 | W20 | **Marine Test Slipway** | 6x4 | 1 | Builds and repairs ships. | Covered concrete boat hall with precision overhead crane and steel slipway rails. | Lake Geneva and Rhine shipyards |
 | W21 | **Precision Loading Quay** | 2x6 | 2 | Loads ships quickly and unloads amphibious oil tankers. | Slim reinforced-concrete quay with a diesel-hydraulic jib crane and reagent pipe manifolds. | Rhine chemical terminal quays |
+| W22 | **Crystal Power Tower** | 3x3 | 4 | Makes more clean power than any other building, for a whole region. When it is destroyed, all the power stored in it turns to heat at once. | The tower of story panel 4.6: a soaring tapered steel and concrete tower over a round turbine hall, a ring of small cyan windows that grows brighter with the load, a cooling station at its foot and cables far thinner than they should be. No sparks, no coils. | Story panel 4.6; Alpine power stations and cooling towers of the 1950s |
 
 ## Power lines and railways
 

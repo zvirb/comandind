@@ -150,11 +150,12 @@ export const ROSTER_1950 = {
             "tactical-airfield": { "name": "Alpine Airfield & Mooring Mast", "width": 3, "height": 2, "headroomTiles": 2.4, "facings": 1, "covers": "airfield" },
             "reagent-silo": { "name": "Pressurized Reagent Silo", "width": 2, "height": 2, "headroomTiles": 1.8, "facings": 1, "covers": null },
             "hypergolic-casemate": { "name": "Heavy Hypergolic Casemate", "width": 2, "height": 2, "headroomTiles": 1.8, "facings": 1, "covers": null },
-            "catalytic-tower": { "name": "Catalytic Resonance Tower", "width": 3, "height": 3, "headroomTiles": 4.0, "facings": 1, "covers": "superweapon" },
+            "splinter-missile-site": { "name": "Splinter Missile Site", "width": 3, "height": 3, "headroomTiles": 4.0, "facings": 1, "covers": "superweapon" },
             "alpine-greenhouse": { "name": "Terraced Greenhouses", "width": 3, "height": 3, "headroomTiles": 1.6, "facings": 1, "covers": "farm" },
             "chemistry-works": { "name": "Basel Petrochemical & Propellant Works", "width": 3, "height": 3, "headroomTiles": 2.6, "facings": 1, "covers": null },
             "marine-slipway": { "name": "Marine Test Slipway", "width": 6, "height": 4, "headroomTiles": 2.2, "facings": 4, "covers": null },
-            "research-pier": { "name": "Precision Loading Quay", "width": 2, "height": 6, "headroomTiles": 1.6, "facings": 4, "covers": null }
+            "research-pier": { "name": "Precision Loading Quay", "width": 2, "height": 6, "headroomTiles": 1.6, "facings": 4, "covers": null },
+            "power-tower": { "name": "Crystal Power Tower", "width": 3, "height": 3, "headroomTiles": 4.0, "facings": 1, "covers": null }
         }
     }
 };

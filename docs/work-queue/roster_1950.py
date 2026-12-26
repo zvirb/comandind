@@ -579,10 +579,10 @@ BUILDINGS_1950 = {
           "Long-range 105 mm liquid-propellant fortress turret that breaks approaching heavy armour.",
           "Armoured steel cupola with stereoscopic rangefinder ears and a long muzzle-braked 105 mm barrel.",
           "Swiss fortress 10.5 cm Turmkanone emplacements"),
-        B("catalytic-tower", "Catalytic Resonance Tower", 4, 3, 3, 4.0, "superweapon",
-          "Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone.",
-          "The tower of story panels 4.6 and 5.1: soaring steel-and-concrete catalytic stack above pressurized reagent vaults and stainless Hortonspheres.",
-          "Story panels 4.6 and 5.1; Basel high-pressure synthesis towers"),
+        B("splinter-missile-site", "Splinter Missile Site", 4, 3, 3, 4.0, "superweapon",
+          "Superweapon: one missile that splits high above the target into dozens of steel darts with fins. Geneva's computer gives each dart its own path, so every one hits a building, a tank or a soldier. Crystal grows where they land, and damages what stands beside it until a harvester takes it away.",
+          "A round shaft in clean pale concrete with two half-moon steel doors, a slim, smooth ivory rocket rising out of it, a service arm, a low computer bunker with a long window and lamps, and one thin cable between them. No patches, no nets, no tower.",
+          "Story panel 4.5; Markus's choice of 27 December; early launch shafts, and the Lazy Dog steel darts without explosive, tested in 1951 and 1952"),
         B("alpine-greenhouse", "Terraced Greenhouses", 1, 3, 3, 1.6, "farm",
           "Food under glass, in any climate.",
           "Three long glasshouses with heating pipes, a small boiler house and a concrete water cistern.",
@@ -599,6 +599,10 @@ BUILDINGS_1950 = {
           "Loads ships quickly and unloads amphibious oil tankers.",
           "Slim reinforced-concrete quay with a diesel-hydraulic jib crane and reagent pipe manifolds.",
           "Rhine chemical terminal quays"),
+        B("power-tower", "Crystal Power Tower", 4, 3, 3, 4.0, None,
+          "Makes more clean power than any other building, for a whole region. When it is destroyed, all the power stored in it turns to heat at once.",
+          "The tower of story panel 4.6: a soaring tapered steel and concrete tower over a round turbine hall, a ring of small cyan windows that grows brighter with the load, a cooling station at its foot and cables far thinner than they should be. No sparks, no coils.",
+          "Story panel 4.6; Alpine power stations and cooling towers of the 1950s"),
     ],
 }
 
@@ -719,7 +723,7 @@ def units_page():
         ("Diesel, propellers, early jets", "VTOL, ducted fans, drones, flying wings, hover skirts"),
         ("Guns, flak, mortars, unguided rockets, napalm; for Geneva also a missile steered by hand along a wire (1955)", "Lasers, rail guns, ion cannon, missiles that find their own target"),
         ("Glass tubes, dials, chemical propellants, rangefinders; for Geneva also cabinet-sized computers, crystal wafers and small batteries", "Coil, lightning and magnet weapons, screens, robots, pocket electronics"),
-        ("One atom bomb under a propeller bomber", "Ballistic missiles with warheads")])
+        ("One atom bomb under a propeller bomber, and one big rocket each for the Front and Geneva", "Rockets that cross continents, weapons in orbit")])
     o += ["Two things are the story's own exaggeration within 1950s physics: what Cherenkovite does in Geneva's hands, and the glare slats of the Front's Mirage Ambush Car. For the UN and the Front it only makes fuel last longer, and neither knows why. Geneva understands it: clean fuel, batteries, and a conductor without loss at room temperature, which makes its computers and instruments small and puts them about ten years ahead (Markus, 27 December 2026). It has no coil, lightning, magnet or beam machines: Markus, 27 December 2026, *No coil, that is unrealistic*. Offshore barges are wheeled or pontoon amphibians, without hover skirts.", "",
           "## What each side answers with", ""] + _table(["", "UNCC", "NALF", "GEC"], ANSWERS_1950)
     for f in "ABC":
