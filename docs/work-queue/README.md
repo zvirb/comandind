@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 555 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 557 rows.
 
 | File | What it is |
 |---|---|
@@ -38,7 +38,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Graphics rows (GA-*, GB-*, GC-*, GN-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction (`GA-*` GDI, `GB-*` Brotherhood of Nod, `GC-*` The Forgotten, `GN-*` Neutral: Visceroid & Civilians), plus terrain, effects and UI art.
 - **No walking machines (NW01-NW14):** rebuild Faction C's 11 legged vehicles on tracks (Q54), one row per unit.
 - **Vehicle sizes (SZ01-SZ05):** builders at 3x, crystal harvester 1.5x, metal truck 2x, and every unit re-rendered sharper.
-- **Harvesting and mining (DS27, EC11-EC14, HM01-HM05):** eight resources, Mines, Farms, trading, smog, strip mine sites, food harvester, metal truck.
+- **Harvesting and mining (DS27, EC11-EC14, HM01-HM06):** eight resources, strip mines with seams, mobile mine, metal truck, food harvester, Farms, trading, smog.
 - **Very large maps and campaign (LM01-LM03, CM01-CM07):** each mission adds one map area and keeps the base.
 - **Stats rows (SA-*, SB-*, SC-*, SN-*):** data only, one row per unit and per building per faction.
 - **System jobs:** Foundation, Engine, Map, Unit behaviour, Combat, Economy, Base building, Game modes, Campaign, Interface, Fog of war, AI opponent, Audio, Performance, Quality, Ollama advisor, Unit learning (ML), Multiplayer, Release.
