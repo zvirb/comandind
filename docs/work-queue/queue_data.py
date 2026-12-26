@@ -1487,6 +1487,18 @@ RUN_CHOICES = [
         "instead_of": ["It is lost"],
         "why": "The seam was dug and paid for with a mine.",
     },
+    {
+        "date": "2026-12-26", "job": "U06", "question": "What happens when a unit's way is blocked by another unit?",
+        "chose": "It slides past, keeping right. A standing friend steps aside, an enemy or an unpacked mine does not. If that fails it waits and after a moment looks for a way round. When two friends meet where neither can pass, the one with the later order backs off",
+        "instead_of": ["Units drive through each other when stuck", "Units push enemies away too"],
+        "why": "Nobody ever stands on anybody, lines of enemies really block a way, and in the tests every group still arrives.",
+    },
+    {
+        "date": "2026-12-26", "job": "U06", "question": "How much room does a unit take?",
+        "chose": "A circle: vehicles their width in tiles less 2 pixels a side, infantry 18 pixels across. Aircraft only keep clear of other aircraft",
+        "instead_of": ["A rectangle that turns with the vehicle"],
+        "why": "A circle can turn on the spot without hitting its neighbours, and tanks can park one to a tile. SZ05 sets the size of the big vehicles.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -1536,4 +1548,5 @@ CLOSED = {
     "EC18": "PR \"EC18, EC20, EC19: Mining, hauling and harvesting run in a match\"",
     "EC20": "PR \"EC18, EC20, EC19: Mining, hauling and harvesting run in a match\"",
     "EC19": "PR \"EC18, EC20, EC19: Mining, hauling and harvesting run in a match\"",
+    "U06": "Built in the project thread \"Stop units overlapping\", from a claude/ branch",
 }
