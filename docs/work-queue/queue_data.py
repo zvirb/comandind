@@ -1271,4 +1271,6 @@ CLOSED = {
     "U03": "PR \"U03: Pathfinding by vehicle width, shared group routes and sector planning\"",
     "LM02": "PR \"LM02: Grow a map on any side\"",
     "LM01": "PR \"LM01: Very large maps\"",
+    "F14": "PR \"F14, F15: Vite 8, coverage off by default, unused packages out\"",
+    "F15": "PR \"F14, F15: Vite 8, coverage off by default, unused packages out\"",
 }
