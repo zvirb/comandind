@@ -1,0 +1,298 @@
+#!/usr/bin/env node
+// Opens the built game in headless Chromium, waits until each page is really ready,
+// collects errors and optionally saves screenshots. JSON goes to stdout, progress to stderr.
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { homedir } from "node:os";
+import { basename, dirname, extname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+const HELP = `game-check: open the built game in a headless browser, check for errors, take screenshots.
+
+Usage: node .agents/skills/game-check/scripts/game-check.mjs [options] [page ...]
+
+Pages (default: menu game). Add a query string for options, quoted in the shell:
+  menu, setup, game     clicks through the real menus; game waits for the sprites to load
+  roster                unit viewer   "roster?faction=factionC&view=facings&team=2"
+                        view: overview, facings, silhouette; anim: idle, move, fire, death; team: 0-7
+  ui                    design gallery "ui?section=hud"
+  Example with sample units: "game?debug=sprites"
+
+Options:
+  --out <folder>        save one PNG per page here (without it, nothing is written)
+  --overwrite           allow replacing PNGs that already exist
+  --name <file>         PNG name without .png, once per page in order (default: from the page)
+  --cheat <command>     run in the game page only, repeatable: "spawn <unit> <count> <a|b|c>"
+                        (a wrong unit name fails and lists the right ones)
+  --seed <number>       map seed for setup and game, so pictures can be compared (default 1)
+  --wait-text <text>    also wait for this text in the page's HTML (not text drawn in the canvas)
+  --allow-error <text>  ignore errors containing this text, repeatable (favicon 404 always ignored)
+  --full-page           capture the whole scrolling page
+  --size <WxH>          window size (default 1280x720)
+  --scale <n>           device scale factor (default 2)
+  --timeout <seconds>   limit for each wait (default 60)
+  --build               run "npm run build" first (writes dist/ and the sprite atlases)
+  --allow-stale         check dist/ even if source files are newer
+  --browser <path>      browser to use instead of searching for one
+  --root <folder>       game checkout (default: the one this script is in)
+  --help
+
+Exit codes: 0 pass, 1 a page failed, 2 the check could not run.`;
+
+const PAGES = ["menu", "setup", "game", "roster", "ui"];
+const GL_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png",
+    ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg" };
+const SOURCES = ["src", "public", "art", "scripts/art", "scripts/atlas", "scripts/docs-site", "docs/design-system", "index.html", "package.json", "vite.config.js"];
+
+class CannotRun extends Error {}
+const say = (text) => console.error(text);
+const finish = (code, report) => { console.log(JSON.stringify(report, null, 2)); process.exitCode = code; };
+
+function options() {
+    const text = { type: "string" }, flag = { type: "boolean", default: false }, many = { type: "string", multiple: true, default: [] };
+    let parsed;
+    try {
+        parsed = parseArgs({ allowPositionals: true, options: {
+            out: text, overwrite: flag, name: many, cheat: many, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
+            size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
+            build: flag, "allow-stale": flag, browser: text, root: text, help: flag
+        } });
+    } catch (error) { throw new CannotRun(`${error.message}. See --help.`); }
+    const o = parsed.values;
+    const size = /^(\d+)x(\d+)$/.exec(o.size);
+    if (!size) throw new CannotRun(`--size must look like 1280x720, got "${o.size}"`);
+    for (const key of ["scale", "timeout"]) if (!(Number(o[key]) > 0)) throw new CannotRun(`--${key} must be a number above 0, got "${o[key]}"`);
+    if (!/^\d{1,9}$/.test(o.seed)) throw new CannotRun(`--seed must be a whole number of up to 9 digits, got "${o.seed}"`);
+    const pages = (parsed.positionals.length ? parsed.positionals : ["menu", "game"]).map((raw) => {
+        const [page, query = ""] = raw.split(/\?(.*)/s);
+        if (!PAGES.includes(page)) throw new CannotRun(`Unknown page "${page}". Pages: ${PAGES.join(", ")}`);
+        const params = new URLSearchParams(query);
+        if (page === "roster" || page === "ui") params.set("debug", page);
+        else if (["roster", "ui"].includes(params.get("debug"))) throw new CannotRun(`Use the page "${params.get("debug")}" instead of "${raw}"`);
+        if (page === "game" && o.cheat.length) params.set("debug", "1");
+        return { page, raw, query: params.toString() };
+    });
+    if (o.cheat.length && !pages.some((p) => p.page === "game")) throw new CannotRun("--cheat needs the game page");
+    if (o.name.length && !o.out) throw new CannotRun("--name needs --out");
+    if (o.name.length > pages.length) throw new CannotRun("More --name values than pages");
+    pages.forEach((p, i) => { p.file = `${(o.name[i] ?? p.raw).replace(/\.png$/, "").replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "")}.png`; });
+    if (new Set(pages.map((p) => p.file)).size !== pages.length) throw new CannotRun("Two pages would save to the same PNG. Give each a --name");
+    return { ...o, pages, width: Number(size[1]), height: Number(size[2]), scale: Number(o.scale), ms: Number(o.timeout) * 1000,
+        root: resolve(o.root ?? join(dirname(fileURLToPath(import.meta.url)), "../../../..")) };
+}
+
+function newest(path) {
+    if (!existsSync(path)) return { time: 0, path };
+    const stat = statSync(path);
+    if (!stat.isDirectory()) return { time: stat.mtimeMs, path };
+    return readdirSync(path).filter((name) => name !== "atlases" && name !== "__tests__") // atlases are built, tests are not
+        .map((name) => newest(join(path, name))).reduce((a, b) => (b.time > a.time ? b : a), { time: 0, path });
+}
+
+function prepareBuild({ root, build, "allow-stale": allowStale }) {
+    if (!existsSync(join(root, "node_modules/playwright"))) throw new CannotRun(`Packages are not installed. Run "npm ci" in ${root}`);
+    if (build) {
+        say("Building...");
+        try { execFileSync("npm run build", { cwd: root, shell: true, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 }); }
+        catch (error) { throw new CannotRun(`"npm run build" failed:\n${`${error.stdout}\n${error.stderr}`.trim().slice(-2000)}`); }
+    }
+    const index = join(root, "dist/index.html");
+    if (!existsSync(index)) throw new CannotRun("There is no build in dist/. Add --build");
+    const source = SOURCES.map((s) => newest(join(root, s))).reduce((a, b) => (b.time > a.time ? b : a));
+    const stale = source.time > statSync(index).mtimeMs;
+    if (stale && !allowStale) throw new CannotRun(`dist/ is older than ${source.path.slice(root.length + 1)}, so it would show old work. Add --build`);
+    return stale ? "stale" : "current";
+}
+
+function serve(folder) {
+    const server = createServer((request, response) => {
+        let path;
+        try { path = resolve(folder, `.${decodeURIComponent(new URL(request.url, "http://x").pathname)}`); } catch { path = ""; }
+        if (path === folder || path.startsWith(folder + sep)) {
+            if (existsSync(path) && statSync(path).isDirectory()) path = join(path, "index.html");
+            if (existsSync(path)) {
+                response.writeHead(200, { "Content-Type": TYPES[extname(path)] ?? "application/octet-stream" });
+                return response.end(readFileSync(path));
+            }
+        }
+        response.writeHead(404).end();
+    });
+    return new Promise((done, fail) => server.once("error", fail).listen(0, "127.0.0.1", () => done(server)));
+}
+
+/** Places a browser may be, best first: the one Playwright wants, the cloud image's, any other Playwright download, installed Chrome. */
+function browserPaths(chromium, chosen) {
+    if (chosen) return [chosen];
+    const home = homedir();
+    const caches = [process.env.PLAYWRIGHT_BROWSERS_PATH, join(home, "AppData/Local/ms-playwright"), join(home, ".cache/ms-playwright"), join(home, "Library/Caches/ms-playwright")];
+    const downloads = caches.filter((c) => c && existsSync(c)).flatMap((cache) => readdirSync(cache)
+        .filter((name) => /^chromium-\d+$/.test(name)).sort((a, b) => b.split("-")[1] - a.split("-")[1])
+        .flatMap((name) => ["chrome-win64/chrome.exe", "chrome-win/chrome.exe", "chrome-linux64/chrome", "chrome-linux/chrome",
+            "chrome-mac/Chromium.app/Contents/MacOS/Chromium"].map((exe) => join(cache, name, exe))));
+    let wanted = "";
+    try { wanted = chromium.executablePath(); } catch { /* this Playwright has none for this system */ }
+    return [wanted, "/opt/pw-browsers/chromium", ...downloads, "C:/Program Files/Google/Chrome/Application/chrome.exe",
+        "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium",
+        "/usr/bin/chromium-browser", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].filter((p) => p && existsSync(p));
+}
+
+async function launch(chromium, chosen) {
+    const tried = [];
+    for (const executablePath of browserPaths(chromium, chosen)) {
+        try { return { browser: await chromium.launch({ headless: true, executablePath, args: GL_ARGS }), executablePath }; }
+        catch (error) { tried.push(`${executablePath}: ${error.message.split("\n")[0]}`); }
+    }
+    throw new CannotRun(tried.length ? `No browser would start:\n${tried.join("\n")}` : "No Chromium or Chrome found. Pass one with --browser <path>");
+}
+
+/** Waits for a scene, and stops at once if the game shows its own startup error. */
+async function waitForScene(page, name, timeout) {
+    const result = await page.waitForFunction((wanted) => {
+        const text = document.getElementById("loading-text")?.textContent ?? "";
+        if (text.startsWith("ERROR")) return text;
+        const scenes = window.game?.isInitialized && window.game.sceneManager;
+        return scenes && scenes.currentName === wanted && !scenes.transitioning ? "ready" : false;
+    }, name, { timeout }).catch(async () => {
+        const at = await page.evaluate(() => window.game?.sceneManager?.currentName ?? "startup").catch(() => "unknown");
+        throw new Error(`Timed out waiting for the ${name} scene (stuck at: ${at})`);
+    });
+    const value = await result.jsonValue();
+    if (value !== "ready") throw new Error(`The game failed to start: ${value}`);
+}
+
+/** A real mouse click on a canvas button. MenuScreen names each one "menu-button:<label>". */
+async function clickButton(page, label) {
+    const point = await page.evaluate((name) => {
+        const find = (node) => (node.name === name ? node : (node.children ?? []).map(find).find(Boolean));
+        const box = find(window.game.application.stage)?.getBounds();
+        return box && { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }, `menu-button:${label}`);
+    if (!point) throw new Error(`The "${label}" button was not found`);
+    await page.mouse.click(point.x, point.y);
+}
+
+async function runCheats(page, commands) {
+    for (const command of commands) {
+        const result = await page.evaluate((line) => {
+            const cheats = window.game.cheatConsole;
+            cheats.input.value = line;
+            cheats.submit();
+            const last = cheats.output.lastChild;
+            return { text: last.textContent, failed: Boolean(last.style.color) };
+        }, command);
+        if (result.failed) throw new Error(`Cheat "${command}" failed: ${result.text}`);
+    }
+}
+
+async function openPage(page, target, o) {
+    if (target.page === "ui") {
+        await page.waitForFunction(() => document.documentElement.dataset.galleryReady === "true", null, { timeout: o.ms })
+            .catch(() => { throw new Error("Timed out waiting for the design gallery to be ready"); });
+    } else if (target.page === "roster") {
+        await page.waitForSelector(".rv-root canvas", { timeout: o.ms })
+            .catch(() => { throw new Error("Timed out waiting for the unit roster to be ready"); });
+    } else {
+        await waitForScene(page, "menu", o.ms);
+        if (target.page !== "menu") {
+            // The setup screen keeps a seed that is already chosen; without one it picks at random.
+            await page.evaluate((seed) => { window.game.sceneManager.current.services.mapSeed = seed; }, Number(o.seed));
+            await clickButton(page, "New Game");
+            await waitForScene(page, "setup", o.ms);
+        }
+        if (target.page === "game") {
+            await clickButton(page, "Start");
+            await waitForScene(page, "game", o.ms);
+            await runCheats(page, o.cheat);
+        }
+    }
+    if (o["wait-text"]) {
+        await page.waitForFunction((text) => document.body.innerText.includes(text), o["wait-text"], { timeout: o.ms })
+            .catch(() => { throw new Error(`Timed out waiting for the text "${o["wait-text"]}"`); });
+    }
+    await page.evaluate(() => document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))));
+    await page.waitForTimeout(500);
+}
+
+/** Share of the picture taken by its commonest colour, from 0 to 1. */
+async function mainColourShare(browser, png) {
+    const page = await browser.newPage();
+    try {
+        return await page.evaluate(async (data) => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${data}`;
+            await image.decode();
+            const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+            const context = canvas.getContext("2d");
+            context.drawImage(image, 0, 0);
+            const pixels = new Uint32Array(context.getImageData(0, 0, image.width, image.height).data.buffer);
+            const counts = new Map();
+            for (const pixel of pixels) counts.set(pixel, (counts.get(pixel) ?? 0) + 1);
+            return Math.max(...counts.values()) / pixels.length;
+        }, png.toString("base64"));
+    } finally { await page.close(); }
+}
+
+async function check(browser, target, base, o) {
+    say(`Checking ${target.raw}...`);
+    const url = `${base}/${target.query ? `?${target.query}` : ""}`;
+    const errors = [], ignored = [], reasons = [], warnings = [];
+    const note = (text) => (o["allow-error"].some((t) => text.includes(t)) ? ignored : errors).push(text.split("\n")[0].slice(0, 300));
+    const context = await browser.newContext({ viewport: { width: o.width, height: o.height }, deviceScaleFactor: o.scale });
+    const result = { page: target.raw, ok: false, reasons, warnings, errors, ignored, screenshot: null };
+    try {
+        const page = await context.newPage();
+        page.setDefaultTimeout(o.ms);
+        // Failed loads are reported from the response, which names the file; the console line does not.
+        page.on("console", (m) => { if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) note(`console: ${m.text()}`); });
+        page.on("pageerror", (e) => note(`page: ${e.message}`));
+        page.on("requestfailed", (r) => note(`request: ${r.url().replace(base, "")} ${r.failure()?.errorText}`));
+        page.on("response", (r) => {
+            const path = r.url().replace(base, "");
+            if (r.status() >= 400) path === "/favicon.ico" ? ignored.push("404 /favicon.ico") : note(`http: ${r.status()} ${path}`);
+        });
+        await page.goto(url, { waitUntil: "load" });
+        try { await openPage(page, target, o); } catch (error) { reasons.push(error.message.split("\n")[0]); }
+        const png = await page.screenshot({ fullPage: o["full-page"] });
+        const share = await mainColourShare(browser, png);
+        if (share === 1) reasons.push("The picture is one flat colour");
+        else if (share > 0.99) warnings.push(`${(share * 100).toFixed(1)}% of the picture is one colour. Look at it: the scene may be empty`);
+        if (o.out) {
+            result.screenshot = join(resolve(o.out), target.file);
+            writeFileSync(result.screenshot, png);
+        }
+    } catch (error) { reasons.push(error.message.split("\n")[0]); } finally { await context.close(); }
+    if (errors.length) reasons.push(`${errors.length} error(s) in the browser`);
+    if (errors.length > 10) errors.splice(10, errors.length, `...and ${errors.length - 10} more`);
+    result.ok = reasons.length === 0;
+    return result;
+}
+
+async function main() {
+    if (process.argv.includes("--help")) return console.log(HELP);
+    const o = options();
+    if (o.out && !o.overwrite) {
+        const taken = o.pages.map((p) => p.file).filter((f) => existsSync(join(o.out, f)));
+        if (taken.length) throw new CannotRun(`Already in ${o.out}: ${taken.join(", ")}. Add --overwrite to replace`);
+    }
+    const build = prepareBuild(o);
+    const { chromium } = createRequire(join(o.root, "package.json"))("playwright");
+    const { browser, executablePath } = await launch(chromium, o.browser);
+    const server = await serve(join(o.root, "dist"));
+    try {
+        if (o.out) mkdirSync(o.out, { recursive: true });
+        const pages = [];
+        for (const target of o.pages) pages.push(await check(browser, target, `http://127.0.0.1:${server.address().port}`, o));
+        const ok = pages.every((p) => p.ok);
+        finish(ok ? 0 : 1, { result: ok ? "pass" : "fail", build, browser: `${basename(executablePath)} ${browser.version()}`, pages });
+    } finally {
+        await browser.close();
+        server.closeAllConnections();
+        server.close();
+    }
+}
+
+main().catch((error) => finish(2, { result: "error", reason: error instanceof CannotRun ? error.message : error.stack }));

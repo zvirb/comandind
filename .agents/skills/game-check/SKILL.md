@@ -1,0 +1,49 @@
+---
+name: game-check
+description: Open the built game in a headless browser, check for errors and take screenshots with one command. Use for the browser check and the Screenshot section of every pull request that changes something visible, and whenever you need to see a menu, a match, the unit roster or the design gallery.
+---
+
+# Game check
+
+Run this command. Don't write your own Playwright or Puppeteer script for these steps.
+
+```
+node .agents/skills/game-check/scripts/game-check.mjs --build --out <folder outside the repo> menu game
+```
+
+It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the real menus, waits until the sprites have loaded, saves the pictures and prints JSON. `--help` lists every page and option. That is all you need: read the script only to change it.
+
+| To show | Page |
+|---|---|
+| Menus | `menu`, `setup` |
+| A match | `game` (the same map every time; `--seed` picks another) |
+| Chosen units in a match | `game` with `--cheat "spawn main-tank 3 a"` |
+| Sample units and a building | `"game?debug=sprites"` |
+| Unit art | `"roster?faction=factionC&view=facings&team=2"` |
+| Design system parts | `"ui?section=hud"` |
+
+For a before shot, run it with `--root <a checkout of master>` and a different `--out`. Don't run two checks with `--build` in the same checkout at once: they share `dist/`.
+
+## Reading the result
+
+- **Exit 0, `pass`:** the pages opened with no errors. That says nothing about whether the change looks right, so open every PNG and look. A wrong `section` or `faction` name shows the default page instead of failing.
+- **Exit 1, `fail`:** `reasons` and `errors` say what broke. Run the same command on `master`. An error that is there too is not yours: name it in the pull request and pass it to `--allow-error`. Fix any other.
+- **Exit 2, `error`:** the check did not run, so it is not a result. `reason` says what to do.
+- **`warnings`:** the picture is nearly empty. Decide whether that is expected.
+
+## Your judgement
+
+- Which page and options show the change, and whether the picture is framed well enough for a person to see it.
+- Whether an error matters.
+- Whether a before shot is needed: the house rules ask for one when the job changes something that already existed.
+- If the change needs clicks this command can't do, add an option here when another job will need it too. Otherwise write a one-off.
+
+Pushing pictures to the `pr-screenshots` branch is a separate step: see `docs/work-queue/house-rules.md`.
+
+## What this replaces
+
+Before 26 Dec 2026 each agent wrote its own browser script. These parts failed, so don't bring them back:
+
+- Playwright's default browser path: that version is often not installed.
+- `--use-gl=swiftshader` alone: on Windows the game could not draw.
+- Fixed sleeps, and opening a match without the loading scene, which is where the sprites load.
