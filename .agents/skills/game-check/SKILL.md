@@ -1,6 +1,6 @@
 ---
 name: game-check
-description: Open the built game in a headless browser, check for errors and take screenshots with one command. Use for the browser check and the Screenshot section of every pull request that changes something visible, and whenever you need to see a menu, a match, the unit roster or the design gallery.
+description: Open the built game in a headless browser, check for errors, take screenshots and publish them for a pull request, with one command each. Use for the browser check and the Screenshot section of every pull request that changes something visible, and whenever you need to see a menu, a match, the unit roster or the design gallery.
 ---
 
 # Game check
@@ -39,9 +39,19 @@ For a before shot, run it with `--root <a checkout of master>` and a different `
 - Whether a before shot is needed: the house rules ask for one when the job changes something that already existed.
 - If the change needs clicks this command can't do, add an option here when another job will need it too. Otherwise write a one-off.
 
-Pushing pictures to the `pr-screenshots` branch is a separate step: see `docs/work-queue/house-rules.md`.
+## Publishing the pictures
+
+```
+node .agents/skills/game-check/scripts/publish-shots.mjs --job <JOB-ID> --alt "<what it shows>" <picture>
+```
+
+This is a dry run. Look at every picture first, because the branch is public: nothing blank, and nothing private. Then run it again with `--push`, and paste the `markdown` it prints into the pull request's Screenshot section. It takes several pictures at once, with one `--alt` each in the same order.
+
+It works in a temporary repository, so your branch and files are untouched, and it tries again when someone else pushes first. It refuses to replace a different picture of the same name: choose another name, or use `--replace` when the old one is yours and out of date.
 
 ## What this replaces
+
+`publish-shots` replaces cloning or switching to the `pr-screenshots` branch, committing, and rebasing by hand after a refused push.
 
 Before 26 Dec 2026 each agent wrote its own browser script. These parts failed, so don't bring them back:
 
