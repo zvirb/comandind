@@ -1,6 +1,6 @@
 # Storyboard I — The First Cherenkovite War (1947–1956)
 
-**Format:** Unified 5-Act War Chronicle (23 panels: 5, 4, 4, 6 and 4). Designed in classic RTS command-briefing style mixing theater maps, archival newsreels, command-desk scenes, and battlefield cutaways.
+**Format:** Unified 5-Act War Chronicle (25 panels: 5, 4, 4, 8 and 4). Designed in classic RTS command-briefing style mixing theater maps, archival newsreels, command-desk scenes, and battlefield cutaways.
 
 **Canon role:** Backstory and worldbuilding storyboard for the 1950s base game of **Command & Independent Thought**, establishing how the alternate-history divergence of **1947** creates **UN Containment Command (`UNCC`)**, the **Non-Aligned Liberation Front (`NALF`)**, and the **Geneva Energetics Commission (`GEC`)**, and why their 1956 climax triggers the 100-year takeover of Earth by **Cherenkovite** (*Blueglass*).
 
@@ -30,10 +30,10 @@ flowchart LR
 | I | The Security Council draws the rings | The people who live inside them |
 | II | The UN builds a wall, then signs with Geneva | The people it moved out, who hear of it from a sentry |
 | III | Geneva decides where the crystal really goes | Everyone who was told that it is destroyed, the UN included |
-| IV | A board in Geneva sells the light | Everyone whose crystal it burns |
+| IV | A board in Geneva decides who has light | Everyone whose crystal it burns, and every city on its switchboard |
 | V | Three commanders, each sure of being right, within one minute | The whole world |
 
-**Recurring image: the empty chair.** One chair at every table where something is decided, never explained and never pointed out: in the Council chamber (1.3), at the Cairo table (1.4), at the clean-up signing (2.4), in the UN chamber when the photographs come out (3.4, where it is Geneva's own), in the Geneva boardroom (4.5) and in the control gallery (4.6). The camera passes it each time.
+**Recurring image: the empty chair.** One chair at every table where something is decided, never explained and never pointed out: in the Council chamber (1.3), at the Cairo table (1.4), at the clean-up signing (2.4), in the UN chamber when the photographs come out (3.4, where it is Geneva's own), in the Geneva boardroom (4.6) and in the control gallery (4.8). The camera passes it each time.
 
 ### How the war starts, step by step
 Markus, 27 December 2026: Geneva's tanks came too early. Geneva now begins as the UN's guest, and the three-way war begins only when its promise turns out to be a lie.
@@ -57,7 +57,14 @@ You play the UN first, then the Front, then the last part of the war. Each part 
 | 3 | **Hold the cracked wall** while the crystal grows through it (2.3) | **Follow the night trucks** to the harbour without being seen, and take the photographs (3.3) |
 | 4 | **Guard the clean-up:** protect Geneva's scientists and furnaces (2.4) | **Get the film to Cairo** through both armies (3.4) |
 
-In UN mission 4 the player protects the very trucks that the Front photographs later. The furnaces make no smoke there either, for anyone who looks. Missions 9 to 12 cover Act IV and the first minutes of Act V, played as Geneva, because each of the three sides has its own four missions (Markus, 26 December 2026).
+In UN mission 4 the player protects the very trucks that the Front photographs later. The furnaces make no smoke there either, for anyone who looks. **The last four missions are Geneva's** (Markus, 27 December 2026). The player causes the ending, sure of being right.
+
+| Mission | Geneva Energetics Commission (Acts IV and V) |
+|---|---|
+| 9 | **Keep the crater** when the UN comes to throw you out (4.1) |
+| 10 | **The exact weapon:** break the stalemate with the splitting missile, then send harvesters to clear the crystal it leaves before it chokes your own supply line (4.5) |
+| 11 | **Light Europe:** build the chain of towers up to Station One, and keep them fed. The light is free until every city hangs on it. Then you choose whom to charge and whom to switch off (4.6, 4.7) |
+| 12 | **Full power at four:** hold off both armies and switch on all twelve. The machine advises waiting. The mission is won, and then comes 5.3 (4.8 to 5.2) |
 
 **The people of Marsa Zarqa.** The town itself appears only in 1.1. Its people come back: the fisherman with the compass and the child from the roof walk out past the wall (2.1, 3.1), and the compass that spun on the first night is what proves that the trucks are full (3.3). Geneva's Station One is built on the crater behind their town, so the war ends where the story began.
 
@@ -78,7 +85,7 @@ No side is simply right. Each is right about one thing that the other two refuse
 | I | Chemists and physicists | To understand the crystal, and to keep that knowledge to themselves |
 | II | The same people, as invited experts | To get inside the wall. They promise to destroy the crystal |
 | III | The same people, in better suits | To take home as much as they can before anybody notices |
-| IV | A board and its shareholders | To sell to both armies, and then to light all of Europe. Peace is welcome too, whenever it pays better |
+| IV | A board and its shareholders | To sell to both armies, and then to light all of Europe for free, until nobody can do without it, and send the bill. Peace is welcome too, whenever it pays better |
 | V | A chairman with contracts to keep | To switch on in time, whatever the machine says |
 | 2050 | A group of rival corporations, the Geneva-Orbital Syndicate | To own the energy, the data and the high ground, in war or in peace |
 
@@ -151,7 +158,7 @@ No side is simply right. Each is right about one thing that the other two refuse
 
 *Focus: The UN builds the wall, defends it, and finds out that it cannot hold. **Playable: the UN's four missions.***
 
-**What the crystal does for each side:** The UN and the Front stir a little into diesel and petrol. It works as a catalyst, so fuel burns longer and hotter, and neither side can say why. Geneva has worked it out. Its synthetic fuel burns clean, its batteries are small, and crystal wafers act as a superconductor at room temperature. That gives it computers, small precise instruments and more electricity than anyone, while its machines need less. None of it is a lightning weapon.
+**What the crystal does for each side:** The UN and the Front stir a little into diesel and petrol. It works as a catalyst, so fuel burns longer and hotter, and neither side can say why. Geneva has worked it out. Its synthetic fuel burns clean, its batteries are small, and crystal wafers act as a superconductor at room temperature. That gives it computers, small precise instruments and more electricity than anyone, while its machines need less. None of it is a lightning weapon. Its great weapon is exact: one missile that splits in the air and steers a dart to every single building, tank and soldier on a list (4.5). The crystal in the darts stays behind and grows through roads, rails and pipes until harvesters clear it.
 
 ### Panel 2.1 — *The Concrete Belt*
 - **Date & Location:** 11 May 1950 — Cyrenaica Exclusion Line
@@ -284,23 +291,47 @@ No side is simply right. Each is right about one thing that the other two refuse
 - **VO / Dialogue:**
   > **INTELLIGENCE ANALYST (tape log):** *"We told the public we were containing the mineral, and we put a spoonful in every fuel tank we own. So does the Front. Neither of us knows why it works. Then look at Geneva. Since the front page we know where the trucks went. We never asked what for. They use more than both armies together. What are they building?"*
 
-### Panel 4.5 — *Geneva's Power Towers*
+### Panel 4.5 — *The Exact Weapon*
+- **Date & Location:** 8 June 1954, first light — the Suez–Levant Corridor, then the same ground three days later
+- **Framing Type:** Battlefield Cutaway, then Civilian Eyewitness
+- **Visual Composition & Lighting:** One slim ivory missile climbs out of the Alps on a clean flame. High over the corridor its nose opens like a flower and dozens of darts fall out, each with fins and a small steering box of its own. They spread, and every one finds what it was sent for: a radar, a fuel depot, a bridge, a tank in a column, a machine gun and the man behind it. Between two burning buildings a third stands without a broken window. It lasts four seconds. Cut to three days later. Blue crystal grows from every hole, up through the road, the rails and the water pipe. A woman holds an empty bucket under a tap that has turned to glass. Far off, harvesters crawl in to clear it.
+- **Audio / SFX:** A thin rising whistle that splits into many; dozens of small cracks almost as one; silence; then a creak like ice under the street.
+- **VO / Dialogue:**
+  > **GEC GUNNERY COMPUTER OPERATOR:** *"Sixty targets. Sixty hits. Nothing else touched."*
+  > **GEC CHAIRMAN:** *"The most humane weapon ever built. Put that in the brochure."*
+  > **WOMAN AT THE TAP:** *"You hit nothing else? Then what is growing in my street?"*
+  > **GENEVA SALESMAN:** *"We can clean this up."*
+
+### Panel 4.6 — *Geneva's Power Towers*
 - **Date & Location:** 14 November 1954 — Valais Pass, Swiss Alps
 - **Framing Type:** Engineering Cutaway / Construction Montage
 - **Visual Composition & Lighting:** High aerial oblique shot across snow-dusted peaks at night. A chain of soaring tapered steel-and-concrete towers rises over the passes: giant power stations, each turning crystal heat into more electricity than a whole nation makes. A cutaway shows turbines around a ring of crystal in which the current circles without loss, stored until it is wanted. Thin cables, far thinner than they should be, run down to valleys where every window, tram and factory is lit. The line of towers marches south to the largest of all, Station One, built straight onto the Cyrenaica crater that Geneva was once invited to clean.
 - **Audio / SFX:** Deep smooth turbine drone; steel-cable winches; wind; a distant town alive at midnight.
 - **VO / Dialogue:**
-  > **GEC CHAIRMAN (board meeting):** *"One tower lights Switzerland. Twelve will light Europe. And whoever lights Europe need never ask it for anything again."*
-  > **SHAREHOLDER (sitting next to an empty chair):** *"And what do we tell the public?"*
-  > **GEC CHAIRMAN:** *"Cheap light for every home. And a word about caution. Nobody needs to hear how much crystal it takes."*
+  > **GEC CHAIRMAN (board meeting):** *"One tower lights Switzerland. Twelve will light Europe. And for the first year it is free. For everyone."*
+  > **SHAREHOLDER (sitting next to an empty chair):** *"Free? Then what are we selling?"*
+  > **GEC CHAIRMAN:** *"The second year. Whoever lights Europe need never ask it for anything again."*
+  > **SHAREHOLDER:** *"And what do we tell the public?"*
+  > **GEC CHAIRMAN:** *"Free light for every home. And a word about caution. Nobody needs to hear how much crystal it takes."*
 
-### Panel 4.6 — *Ultimatum Across Three Channels*
+### Panel 4.7 — *The First Bill*
+- **Date & Location:** 12 January 1956, a freezing night — the Commission's switching hall, Geneva, and a European capital
+- **Framing Type:** Split Interior and City Panorama
+- **Visual Composition & Lighting:** A long marble switchboard with a brass handle for every city in Europe. The old coal plants have been closed for a year, because the light was free. Now a clerk goes down a list with two columns, *PAID* and *VOTED*. He pulls one handle. Through the window of a parliament the city goes out street by street: trams stop, a hospital falls back to candles, a baker's oven cools. Across the river the next country, which has signed, shines on as if nothing had happened.
+- **Audio / SFX:** A hum that has been there so long that nobody hears it, until it stops; one heavy switch; a whole city going quiet.
+- **VO / Dialogue:**
+  > **GENEVA CLERK:** *"Nobody has been switched off, Minister. You have simply not been switched on."*
+  > **MINISTER:** *"You said that it was free."*
+  > **GENEVA CLERK:** *"It was. Shall we say noon? Prices go up at noon."*
+  > **DOCTOR (with a candle):** *"Who gave them the switch?"*
+
+### Panel 4.8 — *Ultimatum Across Three Channels*
 - **Date & Location:** 06 May 1956 — Triple Split Command Desks
 - **Framing Type:** Three-Way Command Desk
 - **Visual Composition & Lighting:** Triptych panel showing three commanders watching synchronized wall clocks tick toward `04:00`. Left: riveted steel UNCC bunker with glowing amber launch-readiness bulbs for its stratospheric railway siege guns. Centre: dim canvas-and-chrome NALF mobile command trailer plotting saboteur routes to the cooling stations of the towers. Right: bright slate-ivory GEC control gallery, quiet and modern, where a wall of small computers counts down to the first full-power run of all twelve towers. The chair in front of the warning printer is empty.
 - **Audio / SFX:** Three different clock ticks slightly out of sync, snapping into tension beneath a rising brass/turbine alarm tone.
 - **VO / Dialogue:**
-  > **UNCC HIGH COMMAND:** *"Twelve towers, and every one of them charging. Nobody needs that much power for street lamps. That is a weapon. The council has voted. We protect everyone, or we protect no one. Fire the stratospheric salvo on my mark."*
+  > **UNCC HIGH COMMAND:** *"Twelve towers, and every one of them charging. They have already put out a capital because it voted the wrong way. That is a weapon. The council has voted. We protect everyone, or we protect no one. Fire the stratospheric salvo on my mark."*
   > **NALF OPERATIONS:** *"Their biggest tower stands on our land and nobody asked us. Pray, then go. Blow the cooling stations now."*
   > **GEC CHAIRMAN:** *"The machine advises waiting. The machine has no customers. Full power at four, as the contracts say."*
 

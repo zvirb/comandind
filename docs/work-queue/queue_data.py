@@ -1119,9 +1119,9 @@ J("CM09", "Three-faction campaign set-pieces: Geneva's power towers, cooling sta
   "src/campaign, src/ecs", "M", ["CM03", "AI07", "AB12", "C10"], decisions=["Q60"],
   goal="Extend CM03 mission scripting to support three-way faction battles, convoy escort/ambush routes and the Act V finale, in which Geneva's power towers run at full load for the first time.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/gameplay/buildings-1950.md"],
-  do=["Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 4.2, 4.6 and 5.2) with scripted faction diplomacy/hostility rules, such as Geneva's tanks fighting under the UN flag (Panels 2.4 to 3.3) until the UN throws Geneva out (Panel 4.1).",
+  do=["Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 4.2, 4.8 and 5.2) with scripted faction diplomacy/hostility rules, such as Geneva's tanks fighting under the UN flag (Panels 2.4 to 3.3) until the UN throws Geneva out (Panel 4.1).",
       "Add convoy waypoint-route objectives (spawn scheduled haulage convoys that win/fail objectives based on surviving trucks or raided `EC28` crates, Panel 2.2).",
-      "Add linked-structure countdown objectives: a chain of Geneva's power towers, each with a cooling station, and Station One on the crater (Panels 4.6 to 5.2). The towers come up to full load one after another on a countdown. Losing cooling stations (`Saboteur`) or Station One (`Stratospheric Railway Gun`) releases all the stored power as heat and triggers the deterministic ending. In a mission the towers are map objects that make power, not the superweapon of C10.",
+      "Add linked-structure countdown objectives: a chain of Geneva's power towers, each with a cooling station, and Station One on the crater (Panels 4.8 to 5.2). The towers come up to full load one after another on a countdown. Losing cooling stations (`Saboteur`) or Station One (`Stratospheric Railway Gun`) releases all the stored power as heat and triggers the deterministic ending. In a mission the towers are map objects that make power, not the superweapon of C10.",
       "Add two things only missions 4 to 8 need: Geneva's sealed crystal furnace as a map object (Panels 2.4 and 3.3; its chimneys never smoke), and a paint variant of Geneva's tanks with a pale blue UN band around the turret (Panels 2.4 and 3.2), worn while they serve under the UN flag.",
       "Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`)."],
   gate="Deterministic sim tests for 3-faction hostility, convoy ambush/escort triggers and tower countdown completion & disruption.")
@@ -1960,11 +1960,11 @@ for gid, title, goal, dec in GSH:
 GFX_IDS += ["GV10", "GV11"]
 J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays", "Graphics: shared",
   "art/story, scripts/art", "M", ["DS-OK", "F09", "GT09"],
-  goal="Illustrated panel art and animated vector theater-map layers for all 23 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.",
+  goal="Illustrated panel art and animated vector theater-map layers for all 25 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/design-system/mood-board.md", "docs/design-system/colour-tokens.md"],
-  do=["Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for Acts I-V (1947 Benghazi bolide newsreel, Basel bell-jar lab, UN quarantine map, Cairo walkout & Alpine dam blueprint, Cyrenaica concrete belt, Dusk wadi harvester raid, clean-up signing at the wall gate, the same wall from outside, Geneva tanks with UN bands, night trucks through a viewfinder, front page, crater-rim oscillating tanks, Suez stalemate growth-ring map, teletype energy intercept, cracked Cyrenaica blast wall, Valais Catalytic Resonance Towers, triple `04:00` command desks, catalytic inversion, zero-hour sabotage & railway-gun strike, stratospheric anvil plume, 1956-2049 global spore time-lapse).",
+  do=["Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for Acts I-V (1947 Benghazi bolide newsreel, Basel bell-jar lab, UN quarantine map, Cairo walkout & Alpine dam blueprint, Cyrenaica concrete belt, Dusk wadi harvester raid, clean-up signing at the wall gate, the same wall from outside, Geneva tanks with UN bands, night trucks through a viewfinder, front page, crater-rim oscillating tanks, the splitting missile and the crystal it leaves, the city switchboard, Suez stalemate growth-ring map, teletype energy intercept, cracked Cyrenaica blast wall, Valais Catalytic Resonance Towers, triple `04:00` command desks, catalytic inversion, zero-hour sabotage & railway-gun strike, stratospheric anvil plume, 1956-2049 global spore time-lapse).",
       "Keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`."],
-  gate="All 23 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.")
+  gate="All 25 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.")
 J("GV11", "Battlefield persistence decals: track marks, shell craters, scorch marks and Blueglass spore motes", "Graphics: shared",
   "src/rendering, art/shared", "M", ["DS-OK", "F09", "M14", "GV03"],
   goal="Add pooled ground decals (track/tyre treads, shell craters, scorch marks) and subtle cyan Blueglass crater spore shimmer that keep big battles feeling lived-in without hurting readability. Biome weather VFX are handled separately.",
@@ -2682,7 +2682,7 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "C10", "question": "Does the arc storm match the story?",
-        "chose": "No, so it is out. Geneva's superweapon is the chemical shockwave of its Catalytic Resonance Tower, as in panels 4.5 and 5.1",
+        "chose": "No, so it is out. Geneva's superweapon is the chemical shockwave of its Catalytic Resonance Tower, as in panels 4.6 and 5.1",
         "instead_of": ["Keep the arc storm and change the story to fit it"],
         "why": "Markus, 27 Dec 2026: \"Please check the story, if arc storm does not match then don't add\" it. The laboratory machines of tiers 3 and 4 stay.",
     },
@@ -2790,13 +2790,13 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "CM09", "question": "Does the end of the campaign follow the new power towers?",
-        "chose": "Yes, as in panels 4.5 to 5.2. The superweapon (C10, GC-W17) and Geneva's own win (GM10) stay as they are until Markus has chosen Geneva's new big weapon",
+        "chose": "Yes, as in panels 4.6 to 5.2. The superweapon (C10, GC-W17) and Geneva's own win (GM10) stay as they are until Markus has chosen Geneva's new big weapon",
         "instead_of": ["Change all of them now"],
         "why": "The story already says how the war ends. The weapon and the win are his to choose.",
     },
     {
         "date": "2026-12-27", "job": "CM05", "question": "In which order are the three campaigns played, and when does Geneva join the war?",
-        "chose": "UN first (it builds the walls), then the Front, seen by the townspeople, against the UN and the Geneva tanks that serve under its flag. The three-way war begins when the Front's photographs reach a newspaper and the UN throws Geneva out (Markus, in his own words). Geneva's four missions come last (Claude's reading of Q60)",
+        "chose": "UN first (it builds the walls), then the Front, seen by the townspeople, against the UN and the Geneva tanks that serve under its flag. The three-way war begins when the Front's photographs reach a newspaper and the UN throws Geneva out (Markus, in his own words). Geneva's four missions come last, and the player switches the towers on (Markus picked this on a card)",
         "instead_of": ["Each campaign retells the whole war, one mission per act", "Geneva attacks the UN in 1951"],
         "why": "Markus, 27 Dec 2026: the story went too quickly to Geneva's tanks attacking the UN.",
     },

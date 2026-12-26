@@ -4282,9 +4282,9 @@ _Queue position 348 · size M · area src/campaign_
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/gameplay/buildings-1950.md`
 
 **Do:**
-1. Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 4.2, 4.6 and 5.2) with scripted faction diplomacy/hostility rules, such as Geneva's tanks fighting under the UN flag (Panels 2.4 to 3.3) until the UN throws Geneva out (Panel 4.1).
+1. Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 4.2, 4.8 and 5.2) with scripted faction diplomacy/hostility rules, such as Geneva's tanks fighting under the UN flag (Panels 2.4 to 3.3) until the UN throws Geneva out (Panel 4.1).
 2. Add convoy waypoint-route objectives (spawn scheduled haulage convoys that win/fail objectives based on surviving trucks or raided `EC28` crates, Panel 2.2).
-3. Add linked-structure countdown objectives: a chain of Geneva's power towers, each with a cooling station, and Station One on the crater (Panels 4.6 to 5.2). The towers come up to full load one after another on a countdown. Losing cooling stations (`Saboteur`) or Station One (`Stratospheric Railway Gun`) releases all the stored power as heat and triggers the deterministic ending. In a mission the towers are map objects that make power, not the superweapon of C10.
+3. Add linked-structure countdown objectives: a chain of Geneva's power towers, each with a cooling station, and Station One on the crater (Panels 4.8 to 5.2). The towers come up to full load one after another on a countdown. Losing cooling stations (`Saboteur`) or Station One (`Stratospheric Railway Gun`) releases all the stored power as heat and triggers the deterministic ending. In a mission the towers are map objects that make power, not the superweapon of C10.
 4. Add two things only missions 4 to 8 need: Geneva's sealed crystal furnace as a map object (Panels 2.4 and 3.3; its chimneys never smoke), and a paint variant of Geneva's tanks with a pale blue UN band around the turret (Panels 2.4 and 3.2), worn while they serve under the UN flag.
 5. Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`).
 
@@ -5268,15 +5268,15 @@ _Queue position 373 · size M · area art/shared_
 
 ## GV10 | Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays
 
-**Goal:** Illustrated panel art and animated vector theater-map layers for all 23 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.
+**Goal:** Illustrated panel art and animated vector theater-map layers for all 25 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.
 
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/mood-board.md`; `docs/design-system/colour-tokens.md`
 
 **Do:**
-1. Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for Acts I-V (1947 Benghazi bolide newsreel, Basel bell-jar lab, UN quarantine map, Cairo walkout & Alpine dam blueprint, Cyrenaica concrete belt, Dusk wadi harvester raid, clean-up signing at the wall gate, the same wall from outside, Geneva tanks with UN bands, night trucks through a viewfinder, front page, crater-rim oscillating tanks, Suez stalemate growth-ring map, teletype energy intercept, cracked Cyrenaica blast wall, Valais Catalytic Resonance Towers, triple `04:00` command desks, catalytic inversion, zero-hour sabotage & railway-gun strike, stratospheric anvil plume, 1956-2049 global spore time-lapse).
+1. Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for Acts I-V (1947 Benghazi bolide newsreel, Basel bell-jar lab, UN quarantine map, Cairo walkout & Alpine dam blueprint, Cyrenaica concrete belt, Dusk wadi harvester raid, clean-up signing at the wall gate, the same wall from outside, Geneva tanks with UN bands, night trucks through a viewfinder, front page, crater-rim oscillating tanks, the splitting missile and the crystal it leaves, the city switchboard, Suez stalemate growth-ring map, teletype energy intercept, cracked Cyrenaica blast wall, Valais Catalytic Resonance Towers, triple `04:00` command desks, catalytic inversion, zero-hour sabotage & railway-gun strike, stratospheric anvil plume, 1956-2049 global spore time-lapse).
 2. Keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`.
 
-**Gate:** All 23 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.
+**Gate:** All 25 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.
 
 **Starts after:** DS-OK, F09, GT09
 
@@ -7158,7 +7158,7 @@ _Queue position 471 · size M · area art/buildings/a-1950-pier_
 
 ## GA-W23 | Faction A 1950s graphics: UNCC Stratospheric Railway Gun
 
-**Goal:** The UNCC Stratospheric Railway Gun of the 1950s base game (5x3 tiles, tier 4), graphics only. Shells buildings up to half a map away, one huge shell at a time. Needs something of its own side to see the target. Can't hit anything close by. Look: A colossal gun on a railway carriage inside a concrete revetment, with a curved track, a shell crane and a row of amber lamps. Real model: Story panels 4.6 and 5.2; railway guns. Markus, 27 December: keep it beside the atom bomb.
+**Goal:** The UNCC Stratospheric Railway Gun of the 1950s base game (5x3 tiles, tier 4), graphics only. Shells buildings up to half a map away, one huge shell at a time. Needs something of its own side to see the target. Can't hit anything close by. Look: A colossal gun on a railway carriage inside a concrete revetment, with a curved track, a shell crane and a row of amber lamps. Real model: Story panels 4.8 and 5.2; railway guns. Markus, 27 December: keep it beside the atom bomb.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -8598,7 +8598,7 @@ _Queue position 547 · size M · area art/b/buildings/rail-station_
 
 ## GB-W01 | Faction B 1950s graphics: NALF Mobile Command Trailers
 
-**Goal:** The NALF Mobile Command Trailers of the 1950s base game (5x5 tiles, tier 1), graphics only. Headquarters that looks ready to leave. Look: The canvas and chrome command trailer of story panel 4.6 with two more drawn up around a yard, map table under an awning, a crane truck, aerials and camouflage nets over all of it. Real model: Desert headquarters caravans.
+**Goal:** The NALF Mobile Command Trailers of the 1950s base game (5x5 tiles, tier 1), graphics only. Headquarters that looks ready to leave. Look: The canvas and chrome command trailer of story panel 4.8 with two more drawn up around a yard, map table under an awning, a crane truck, aerials and camouflage nets over all of it. Real model: Desert headquarters caravans.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -10865,7 +10865,7 @@ _Queue position 661 · size M · area art/buildings/c-1950-boiler-turbine-house_
 
 ## GC-W03 | Faction C 1950s graphics: GEC Crystal Ring Power Station
 
-**Goal:** The GEC Crystal Ring Power Station of the 1950s base game (2x3 tiles, tier 2), graphics only. More clean power from less crystal than anyone else can manage. The current circles in a crystal ring without loss until it is needed. If the station is destroyed, all of it turns to heat at once and it bursts. Look: Clean slate-ivory turbine hall around a waist-high steel ring with small cyan windows, a slim cooling stack, white enamel switchgear and cables far thinner than they should be. No sparks, no coils. Real model: Story panel 4.5 on a small scale; Swiss power stations and research reactors of the 1950s.
+**Goal:** The GEC Crystal Ring Power Station of the 1950s base game (2x3 tiles, tier 2), graphics only. More clean power from less crystal than anyone else can manage. The current circles in a crystal ring without loss until it is needed. If the station is destroyed, all of it turns to heat at once and it bursts. Look: Clean slate-ivory turbine hall around a waist-high steel ring with small cyan windows, a slim cooling stack, white enamel switchgear and cables far thinner than they should be. No sparks, no coils. Real model: Story panel 4.6 on a small scale; Swiss power stations and research reactors of the 1950s.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -11163,7 +11163,7 @@ _Queue position 675 · size M · area art/buildings/c-1950-hypergolic-casemate_
 
 ## GC-W17 | Faction C 1950s graphics: GEC Catalytic Resonance Tower
 
-**Goal:** The GEC Catalytic Resonance Tower of the 1950s base game (3x3 tiles, tier 4), graphics only. Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. Look: The tower of story panels 4.5 and 5.1: soaring steel-and-concrete catalytic stack above pressurized reagent vaults and stainless Hortonspheres. Real model: Story panels 4.5 and 5.1; Basel high-pressure synthesis towers.
+**Goal:** The GEC Catalytic Resonance Tower of the 1950s base game (3x3 tiles, tier 4), graphics only. Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. Look: The tower of story panels 4.6 and 5.1: soaring steel-and-concrete catalytic stack above pressurized reagent vaults and stainless Hortonspheres. Real model: Story panels 4.6 and 5.1; Basel high-pressure synthesis towers.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
