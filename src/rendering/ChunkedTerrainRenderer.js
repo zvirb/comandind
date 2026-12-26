@@ -10,7 +10,7 @@
 import * as PIXI from "pixi.js";
 import { TERRAIN } from "../map/TileMap.js";
 import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
-import { resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
+import { buildCornerGrid, resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
 import {
     BIOME_PALETTES,
     DEFAULT_CHUNK_TILES,
@@ -24,6 +24,11 @@ import {
     tileHash
 } from "./terrainChunkMath.js";
 
+/** How far, in tiles, one tile can change the blended edges around it. */
+const BLEND_REACH = 4;
+/** Terrain with no tile of its own: it is drawn on top of the tile underneath. */
+const DRAWN_OVER = new Set([TERRAIN.TREES, TERRAIN.CRYSTAL, TERRAIN.BRIDGE]);
+
 export class ChunkedTerrainRenderer {
     constructor(renderer, grid, options = {}) {
         this.renderer = renderer;
@@ -31,7 +36,8 @@ export class ChunkedTerrainRenderer {
         this.chunkTiles = options.chunkTiles || DEFAULT_CHUNK_TILES;
         this.maxCachedChunks = Math.max(1, options.maxCachedChunks ?? DEFAULT_MAX_CACHED_CHUNKS);
         this.margin = options.margin ?? 0;
-        this.tileAtlas = options.tileAtlas || null;
+        this.tileAtlas = options.tileAtlas || null; // see TerrainTileAtlas
+        this.autotileGrid = null; // the grid with its blended corners, made when first drawn
         this.biome = normalizeBiome(options.biome ?? grid?.biome);
         this.container = new PIXI.Container();
         this.container.label = "chunked-terrain";
@@ -74,6 +80,7 @@ export class ChunkedTerrainRenderer {
 
     setMap(grid) {
         this.clearChunks();
+        this.autotileGrid = null;
         this.grid = grid;
         if (grid) {
             this.biome = normalizeBiome(grid.biome ?? this.biome);
@@ -90,6 +97,7 @@ export class ChunkedTerrainRenderer {
      */
     redrawAll(nextGrid = this.grid) {
         this.clearChunks();
+        this.autotileGrid = null;
         this.grid = nextGrid;
         if (nextGrid) {
             this.biome = normalizeBiome(nextGrid.biome ?? this.biome);
@@ -117,7 +125,26 @@ export class ChunkedTerrainRenderer {
 
     invalidateTile(tx, ty) {
         if (!this.grid || tx < 0 || ty < 0 || tx >= this.grid.width || ty >= this.grid.height) return;
-        this.invalidateChunk(Math.floor(tx / this.chunkTiles), Math.floor(ty / this.chunkTiles));
+        // A tile's blended edges reach a few tiles around it, so into the next chunk
+        const reach = this.tileAtlas ? BLEND_REACH : 0;
+        this.autotileGrid = null;
+        for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
+            for (let cx = Math.floor((tx - reach) / this.chunkTiles); cx <= Math.floor((tx + reach) / this.chunkTiles); cx++) {
+                this.invalidateChunk(cx, cy);
+            }
+        }
+    }
+
+    /** Sprite of the drawn tile at (tx, ty), or null where the biome has no art. */
+    _createTileSprite(tx, ty) {
+        if (!this.tileAtlas?.hasBiome(this.biome)) return null;
+        if (!this.autotileGrid) {
+            // Bridges are drawn over whatever they cross, trees and crystals over the ground
+            this.autotileGrid = { ...this.grid, cornerGrid: buildCornerGrid(this.grid) };
+        }
+        const { animation, frame } = resolveAutotileTileAt(this.autotileGrid, tx, ty);
+        const texture = this.tileAtlas.getTexture(this.biome, animation, frame);
+        return texture ? new PIXI.Sprite({ texture }) : null;
     }
 
     /**
@@ -135,10 +162,10 @@ export class ChunkedTerrainRenderer {
         g.clear();
 
         const tiles = this.grid.tiles;
-        const richMask = this.grid.richMask;
         const mapW = this.grid.width;
 
         const atlasSprites = [];
+        const drawnOver = [];
         for (let ly = 0; ly < rect.height; ly++) {
             const ty = rect.y0 + ly;
             const py = ly * tileSize;
@@ -150,19 +177,13 @@ export class ChunkedTerrainRenderer {
                 const idx = rowBase + tx;
                 const t = tiles[idx];
 
-                // M03: use DS15 autotiled atlas sprite when an atlas provider is wired
-                if (this.tileAtlas && t !== TERRAIN.TREES && t !== TERRAIN.CRYSTAL) {
-                    const resolved = resolveAutotileTileAt(this.grid, tx, ty);
-                    const tex = this.tileAtlas.getTexture(this.biome, resolved.animation, resolved.frame);
-                    if (tex) {
-                        const sp = new PIXI.Sprite(tex);
-                        sp.x = px;
-                        sp.y = py;
-                        sp.width = tileSize;
-                        sp.height = tileSize;
-                        atlasSprites.push(sp);
-                        continue;
-                    }
+                const tileSprite = this._createTileSprite(tx, ty);
+                if (tileSprite) {
+                    tileSprite.position.set(px, py);
+                    tileSprite.setSize(tileSize);
+                    atlasSprites.push(tileSprite);
+                    if (DRAWN_OVER.has(t)) drawnOver.push({ t, px, py, idx, h: tileHash(tx, ty) });
+                    continue;
                 }
 
                 const entry = palette[t] || palette[TERRAIN.GROUND];
@@ -184,34 +205,8 @@ export class ChunkedTerrainRenderer {
                     // Raised bevel top + dark bottom shadow
                     g.rect(px, py, tileSize, Math.floor(tileSize * 0.26)).fill({ color: entry.accent, alpha: 0.55 });
                     g.rect(px, py + Math.floor(tileSize * 0.78), tileSize, Math.ceil(tileSize * 0.22)).fill({ color: 0x141418, alpha: 0.35 });
-                } else if (t === TERRAIN.TREES) {
-                    const cx0 = px + tileSize * (0.35 + (h % 0.3));
-                    const cy0 = py + tileSize * (0.38 + ((h * 7) % 0.24));
-                    g.circle(cx0 + 3, cy0 + 4, tileSize * 0.28).fill({ color: 0x141418, alpha: 0.28 });
-                    g.circle(cx0, cy0, tileSize * 0.28).fill(entry.alt);
-                    g.circle(cx0 - 3, cy0 - 3, tileSize * 0.16).fill({ color: entry.accent, alpha: 0.85 });
-                } else if (t === TERRAIN.CRYSTAL) {
-                    const isRich = richMask && richMask[idx] === 1;
-                    const crystalColor = isRich ? entry.richAccent : entry.accent;
-                    const cx0 = px + tileSize * 0.5;
-                    const cy0 = py + tileSize * 0.5;
-                    // Soft crystal glow halo
-                    g.circle(cx0, cy0, tileSize * 0.38).fill({ color: crystalColor, alpha: 0.2 });
-                    // Faceted shard silhouette
-                    g.poly([
-                        cx0, cy0 - tileSize * 0.3,
-                        cx0 + tileSize * 0.18, cy0 + tileSize * 0.08,
-                        cx0, cy0 + tileSize * 0.24,
-                        cx0 - tileSize * 0.18, cy0 + tileSize * 0.08
-                    ]).fill({ color: crystalColor, alpha: 0.95 });
-                    g.poly([
-                        cx0 - 2, cy0 - tileSize * 0.26,
-                        cx0 + tileSize * 0.08, cy0 - tileSize * 0.04,
-                        cx0 - 2, cy0 + tileSize * 0.08
-                    ]).fill({ color: 0xffffff, alpha: 0.55 });
-                } else if (t === TERRAIN.BRIDGE) {
-                    g.rect(px, py + 2, tileSize, 4).fill({ color: entry.accent, alpha: 0.65 });
-                    g.rect(px, py + tileSize - 6, tileSize, 4).fill({ color: entry.accent, alpha: 0.65 });
+                } else if (DRAWN_OVER.has(t)) {
+                    this._drawOverTile(g, entry, t, px, py, idx, h);
                 } else if (h > 0.72) {
                     // Subtle surface fleck for natural classic-RTS ground texture
                     g.rect(px + Math.floor(h * (tileSize - 8)), py + Math.floor(((h * 13) % 1) * (tileSize - 8)), 6, 3).fill({ color: entry.accent, alpha: 0.18 });
@@ -243,6 +238,15 @@ export class ChunkedTerrainRenderer {
             for (const sp of atlasSprites) sp.destroy();
             batch.destroy();
         }
+        if (drawnOver.length > 0) {
+            g.clear();
+            for (const { t, px, py, idx, h } of drawnOver) {
+                const entry = palette[t];
+                if (t === TERRAIN.BRIDGE) g.rect(px, py, tileSize, tileSize).fill(blendColor(entry.base, entry.alt, h));
+                this._drawOverTile(g, entry, t, px, py, idx, h);
+            }
+            this.renderer.render({ container: g, target: entry.texture, clear: false });
+        }
         this._drawStripMinesOverlay(g, rect, tileSize);
         if (this.grid.stripMines && this.grid.stripMines.length > 0) {
             this.renderer.render({ container: g, target: entry.texture, clear: false });
@@ -257,6 +261,40 @@ export class ChunkedTerrainRenderer {
             this.stats.peakCachedChunks = this.chunks.size;
         }
         return entry;
+    }
+
+    /** Trees, crystals and bridge decks: the parts that lie on top of the ground. */
+    _drawOverTile(g, entry, t, px, py, idx, h) {
+        const tileSize = this.grid.tileSize;
+        if (t === TERRAIN.TREES) {
+            const cx0 = px + tileSize * (0.35 + (h % 0.3));
+            const cy0 = py + tileSize * (0.38 + ((h * 7) % 0.24));
+            g.circle(cx0 + 3, cy0 + 4, tileSize * 0.28).fill({ color: 0x141418, alpha: 0.28 });
+            g.circle(cx0, cy0, tileSize * 0.28).fill(entry.alt);
+            g.circle(cx0 - 3, cy0 - 3, tileSize * 0.16).fill({ color: entry.accent, alpha: 0.85 });
+        } else if (t === TERRAIN.CRYSTAL) {
+            const isRich = this.grid.richMask?.[idx] === 1;
+            const crystalColor = isRich ? entry.richAccent : entry.accent;
+            const cx0 = px + tileSize * 0.5;
+            const cy0 = py + tileSize * 0.5;
+            // Soft crystal glow halo
+            g.circle(cx0, cy0, tileSize * 0.38).fill({ color: crystalColor, alpha: 0.2 });
+            // Faceted shard silhouette
+            g.poly([
+                cx0, cy0 - tileSize * 0.3,
+                cx0 + tileSize * 0.18, cy0 + tileSize * 0.08,
+                cx0, cy0 + tileSize * 0.24,
+                cx0 - tileSize * 0.18, cy0 + tileSize * 0.08
+            ]).fill({ color: crystalColor, alpha: 0.95 });
+            g.poly([
+                cx0 - 2, cy0 - tileSize * 0.26,
+                cx0 + tileSize * 0.08, cy0 - tileSize * 0.04,
+                cx0 - 2, cy0 + tileSize * 0.08
+            ]).fill({ color: 0xffffff, alpha: 0.55 });
+        } else if (t === TERRAIN.BRIDGE) {
+            g.rect(px, py + 2, tileSize, 4).fill({ color: entry.accent, alpha: 0.65 });
+            g.rect(px, py + tileSize - 6, tileSize, 4).fill({ color: entry.accent, alpha: 0.65 });
+        }
     }
 
     /**

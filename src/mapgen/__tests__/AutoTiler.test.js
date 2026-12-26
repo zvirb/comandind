@@ -11,6 +11,7 @@ import AutoTiler, {
     DS15_MATERIAL_ORDER,
     buildTransitionShowcaseMap,
     computeCornerMask,
+    buildCornerGrid,
     enforceAdjacentOrder,
     resolveAutotileGrid,
     resolveAutotileTileAt
@@ -58,6 +59,36 @@ describe('M03 DS15 autotiling and terrain transitions', () => {
         expect(res.coverage.transitions['shore-ground'].length).toBeGreaterThan(0);
         expect(res.tiles[0].animation).toBe('ground');
         expect(res.tiles[3 * 8 + 3].animation).toBe('water');
+    });
+
+    test('roads stay whole across grass and beach, and never cover water', () => {
+        const width = 16;
+        const height = 11;
+        const tiles = new Uint8Array(width * height).fill(TERRAIN.GROUND);
+        for (let y = 0; y < height; y++) for (let x = 6; x < 11; x++) tiles[y * width + x] = TERRAIN.SHORE;
+        for (let x = 0; x < width; x++) tiles[5 * width + x] = TERRAIN.ROAD; // one tile wide
+        tiles[7 * width + 2] = TERRAIN.WATER; // two tiles below the road
+
+        const grid = { width, height, tiles, biome: 'temperate' };
+        const cornerGrid = buildCornerGrid(grid);
+        const full = resolveAutotileGrid(grid);
+        for (let i = 0; i < tiles.length; i++) {
+            const x = i % width;
+            const y = (i - x) / width;
+            expect(resolveAutotileTileAt({ ...grid, cornerGrid }, x, y)).toEqual(full.tiles[i]);
+            if (tiles[i] === TERRAIN.WATER) expect(full.tiles[i].animation).toBe('water');
+            if (tiles[i] === TERRAIN.ROAD && x > 6) expect(full.tiles[i].animation).toBe('road');
+        }
+    });
+
+    test('rock inside a filled cliff block shows plateau ground, its rim shows faces', () => {
+        const map = Array.from({ length: 7 }, (_, y) =>
+            Array.from({ length: 7 }, (_, x) => (x > 0 && x < 6 && y > 0 && y < 6 ? TILES.ROCK : TILES.SAND))
+        );
+        const res = resolveAutotileGrid(map);
+        expect(res.tiles[3 * 7 + 3].animation).toBe('ground');
+        expect(res.tiles[1 * 7 + 3].animation).toBe('cliff');
+        expect(res.tiles[5 * 7 + 5].animation).toBe('cliff');
     });
 
     test('closed cliff plateau with 4 ramps selects all 8 orientations and all 4 ramp pieces', () => {
