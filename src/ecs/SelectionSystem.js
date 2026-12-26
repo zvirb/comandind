@@ -1,6 +1,7 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
 import { SelectableComponent, TransformComponent, HealthComponent, CommandComponent, MovementComponent } from "./Component.js";
+import { areEnemies } from "./combat/targeting.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { STATUS_COLORS, toPixi } from "../theme/colors.js";
 import {
@@ -225,6 +226,13 @@ export class SelectionSystem extends System {
     handleRightMouseDown(event) {
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
         
+        const target = this.getEntityAtPosition(worldPos.x, worldPos.y);
+        if (target && [...this.selectedEntities].some((entity) => areEnemies(entity, target))) {
+            this.issueCommandToSelected("attack", { targetId: target.id }, event.shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "attack");
+            return;
+        }
+
         // Issue move command to selected units
         if (this.selectedEntities.size > 0) {
             this.issueCommandToSelected("move", { x: worldPos.x, y: worldPos.y }, event.shiftKey);

@@ -8,10 +8,11 @@ import {
     HealthComponent,
     MovementComponent,
     CombatComponent,
+    CommandComponent,
     AIComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { damageAgainst } from "./combat/damage.js";
+import { THREAT, areEnemies, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
 import { TargetGrid } from "./combat/TargetGrid.js";
 
 /**
@@ -358,6 +359,9 @@ export class UnitMovementSystem extends System {
     }
 }
 
+/** How often a unit with an attack order looks again where its target went. */
+const CHASE_INTERVAL_MS = 500;
+
 /**
  * Combat System - Handles attacking and damage
  */
@@ -374,59 +378,76 @@ export class CombatSystem extends System {
         for (const entity of this.entities) {
             if (!entity.active) continue;
             const combat = entity.getComponent(CombatComponent);
-            
-            // Find targets in range
-            if (!combat.target || !this.isInRange(entity, combat.target)) {
-                combat.target = this.findNearestTarget(entity);
-            }
-            
-            // Attack target if possible
-            if (combat.target && combat.canAttack()) {
+            const ordered = this.followAttackOrder(entity, combat);
+            if (!ordered) combat.target = this.chooseTarget(entity, combat);
+
+            if (combat.target && combat.canAttack() && (!ordered || isInRange(entity, combat.target))) {
                 this.performAttack(entity, combat.target);
             }
         }
     }
-    
-    isInRange(attacker, target) {
-        if (!target.active) return false;
-        
-        const attackerTransform = attacker.getComponent(TransformComponent);
-        const targetTransform = target.getComponent(TransformComponent);
-        const attackerCombat = attacker.getComponent(CombatComponent);
-        
-        const dx = targetTransform.x - attackerTransform.x;
-        const dy = targetTransform.y - attackerTransform.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        
-        return distance <= attackerCombat.range;
+
+    /**
+     * Carry out an attack order on one target: drive until it is in range, stop
+     * and shoot, and follow it when it leaves.
+     *
+     * @returns {boolean} whether the entity has such an order that still stands
+     */
+    followAttackOrder(entity, combat) {
+        const command = entity.getComponent(CommandComponent);
+        const targetId = command?.currentCommand === "attack" ? command.commandTarget?.targetId : undefined;
+        if (targetId === undefined) return false;
+        const { target } = combat;
+        if (target?.id !== targetId || !target.active || hitOn(combat, target) <= 0) {
+            if (!command.nextCommand()) command.clearCommands();
+            return false;
+        }
+
+        const movement = entity.getComponent(MovementComponent);
+        if (!movement) return isInRange(entity, target);
+        if (isInRange(entity, target)) {
+            if (movement.isMoving) movement.stop();
+        } else if (combat.simNow() >= combat.nextChaseTime) {
+            const { x, y } = target.getComponent(TransformComponent);
+            if (!movement.isMoving || movement.targetX !== x || movement.targetY !== y) movement.setTarget(x, y);
+            combat.nextChaseTime = combat.simNow() + CHASE_INTERVAL_MS;
+        }
+        return true;
     }
-    
-    /** Nearest damageable entity in range. TODO: Add faction checking here (C03) */
-    findNearestTarget(entity) {
-        const transform = entity.getComponent(TransformComponent);
+
+    /**
+     * Keep shooting at the current target while it is in range, unless
+     * something more dangerous has come up by the time the weapon is ready.
+     */
+    chooseTarget(entity, combat) {
+        const { target } = combat;
+        // Sides first: a dead target's object may already be something else (ObjectPool)
+        const keeps = target?.active && areEnemies(entity, target) && hitOn(combat, target) > 0 && isInRange(entity, target);
+        if (!keeps) return this.findTarget(entity);
+        const threat = threatOf(entity, target);
+        if (threat === THREAT.DANGER || !combat.canAttack()) return target;
+        const other = this.findTarget(entity);
+        return other && threatOf(entity, other) > threat ? other : target;
+    }
+
+    /** The enemy in range that this entity should shoot first, or null (see `targetCost`). */
+    findTarget(entity) {
+        const { x, y } = entity.getComponent(TransformComponent);
         const { range } = entity.getComponent(CombatComponent);
         if (!this.targets) this.targets = new TargetGrid(this.world.entities);
-        return this.targets.nearest(transform.x, transform.y, range, entity);
+        return this.targets.bestEnemy(sideOf(entity), x, y, range, (target, distance) => targetCost(entity, target, distance));
     }
-    
+
     performAttack(attacker, target) {
-        const attackerCombat = attacker.getComponent(CombatComponent);
-        const targetHealth = target.getComponent(HealthComponent);
-        
-        if (!targetHealth || targetHealth.isDead) return;
-        
-        // Perform attack
-        attackerCombat.attack();
-        const { weapon } = attackerCombat;
-        const hit = weapon ? damageAgainst(weapon, targetHealth.armorType) : attackerCombat.damage;
-        const damage = targetHealth.takeDamage(hit, attackerCombat.damageType);
-        
+        const combat = attacker.getComponent(CombatComponent);
+        combat.attack();
+        const health = target.getComponent(HealthComponent);
+        const damage = health.takeDamage(hitOn(combat, target), combat.damageType);
         log.debug(`Entity ${attacker.id} attacked Entity ${target.id} for ${damage} damage`);
-        
-        // Check if target died
-        if (targetHealth.isDead) {
+
+        if (health.isDead) {
             log.debug(`Entity ${target.id} was destroyed`);
-            // Target will be cleaned up by the World
+            target.active = false; // the World removes it at the end of this step
         }
     }
 }
@@ -439,9 +460,11 @@ export class AISystem extends System {
         super(world);
         this.requiredComponents = [TransformComponent, AIComponent];
         this.priority = 4;
+        this.targets = null;
     }
     
     update() {
+        this.targets = null; // positions changed since the last step
         for (const entity of this.entities) {
             if (!entity.active) continue;
             
@@ -532,32 +555,16 @@ export class AISystem extends System {
             const combat = entity.getComponent(CombatComponent);
             const enemyTransform = nearbyEnemy.getComponent(TransformComponent);
             
-            if (!combat.target || combat.target !== nearbyEnemy) {
+            if (!combat.target) {
                 movement.setTarget(enemyTransform.x, enemyTransform.y);
             }
         }
     }
     
+    /** The nearest enemy within `radius` pixels, or null. */
     findNearbyEnemy(entity, radius) {
-        const transform = entity.getComponent(TransformComponent);
-        
-        for (const potentialEnemy of this.world.entities) {
-            if (potentialEnemy === entity || !potentialEnemy.active) continue;
-            
-            // TODO: Add proper faction checking
-            
-            const enemyTransform = potentialEnemy.getComponent(TransformComponent);
-            if (!enemyTransform) continue;
-            
-            const dx = enemyTransform.x - transform.x;
-            const dy = enemyTransform.y - transform.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-            
-            if (distance <= radius) {
-                return potentialEnemy;
-            }
-        }
-        
-        return null;
+        const { x, y } = entity.getComponent(TransformComponent);
+        if (!this.targets) this.targets = new TargetGrid(this.world.entities);
+        return this.targets.bestEnemy(sideOf(entity), x, y, radius);
     }
 }
