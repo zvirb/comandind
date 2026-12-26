@@ -10,6 +10,7 @@ import { PROJECTILES, canTarget, LAYERS } from "./weapons.js";
 import { hitOn, halfSize, distanceToEdge, sideOf } from "./targeting.js";
 import { splashHits } from "./splash.js";
 import { TargetGrid } from "./TargetGrid.js";
+import { checkVolatileCookOff, detonateVolatile } from "./volatility.js";
 
 /**
  * Pooled projectile simulation for instant, ballistic, and homing weapons (C04).
@@ -375,7 +376,12 @@ export class ProjectileSystem extends System {
             if (!target.active || damage <= 0) continue;
             const health = target.getComponent(HealthComponent);
             const applied = health.takeDamage(damage, shot.damageType) ?? 0;
-            if (health.isDead) target.active = false; // the World removes it at the end of this step
+            if (health.isDead) {
+                target.active = false; // the World removes it at the end of this step
+                detonateVolatile(this.world, target, this.tileSize);
+            } else {
+                checkVolatileCookOff(this.world, target, this.tileSize);
+            }
             hits.push({ target, damage: applied, killed: health.isDead });
         }
         const direct = hits.find(({ target }) => target === hitEntity);

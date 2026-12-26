@@ -16,7 +16,7 @@ Markus chose a different one per side on 27 December 2026.
 |---|---|---|
 | UN Containment Command (UNCC) | **Atomic Bomber Field** | Superweapon: readies one bomber with an atom bomb. It flies to the target in plain sight and can be shot down. |
 | Non-Aligned Liberation Front (NALF) | **Crystal Gas Rocket Site** | Superweapon: a rocket that spreads crystal gas over the target. Everyone sees it being raised. |
-| Geneva Energetics Commission (GEC) | **Resonance Storm Spire** | Superweapon: calls an arc storm down on the target. Needs all the power a base has. |
+| Geneva Energetics Commission (GEC) | **Catalytic Resonance Tower** | Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. |
 
 ## UN Containment Command (UNCC)
 
@@ -79,35 +79,36 @@ Nothing that can't be left behind: canvas, nets, sheet metal and holes in the gr
 
 ## Geneva Energetics Commission (GEC)
 
-Laboratories: white curves, glass, copper and porcelain. The best buildings of the three, and dark without power.
+Precision laboratories and Alpine ordnance works: slate-ivory concrete, optical rangefinders, stainless fractionation columns and pressurized reagent vaults. No crystal power at Tier 1.
 
 | Row | Building | Size | Tier | What it does | Look | Real model |
 |---|---|---|---|---|---|---|
-| W01 | **Central Laboratory** | 5x5 | 1 | Headquarters. | White round building with a ribbed observatory dome, two curved wings, a lattice crane and a crystal under glass in the middle of the court. | Observatories and institutes of the 1930s to 1950s |
-| W02 | **Turbine House** | 2x2 | 1 | Clean power, more than anyone else gets from one building. | Ivory hall with tall windows, two steep water pipes entering at the back and a row of porcelain insulators on the roof. | Alpine hydropower stations |
-| W03 | **Crystal Reactor** | 3x3 | 2 | Enormous power. Leaks Cherenkovite over the base when it is destroyed. | A thick glass sphere of blue crystal held by copper rings on a concrete drum, with pipes and a crane. | Story panel 3.4; research reactors of the 1950s |
-| W04 | **Purification Plant** | 4x4 | 1 | Refinery: harvesters and metal trucks unload here. | Rows of glass columns and copper stills in an open steel frame, a glazed control room and a covered dock. | Chemical works of Basel |
-| W05 | **Staff Quarters** | 2x3 | 1 | Houses and trains guards and physicists. | White modern block with ribbon windows, a roof terrace, a bicycle stand and a guard box. | Modernist housing of the time |
-| W06 | **Prototype Hall** | 5x5 | 1 | Builds vehicles one at a time. | Hall under a thin curved concrete shell with a glass end wall; behind it a machine on a test stand. | Shell-roof halls of the 1950s |
-| W07 | **Calibration Bay** | 5x5 | 2 | Repairs and recharges vehicles. | Round turntable under a ring of copper coils, tiled floor, tool gantries and cable reels. | Locomotive roundhouses and test stands |
-| W08 | **Radio Telescope** | 3x3 | 2 | Gives the minimap and sees further than any radar. | Large open lattice dish on a turning iron cradle, with a small glazed hut. | Radio telescopes of the 1950s |
-| W09 | **Cyclotron Hall** | 3x3 | 3 | Unlocks the crystal weapons. | Low round concrete hall with a great red-brown magnet ring visible through roof lights. | CERN's first accelerator, built from 1954 |
-| W10 | **Coil Tower** | 1x1 | 1 | Arcs that jump between vehicles. Dead without power. | Slim copper coil on porcelain feet with a ring on top. | Tesla coils |
-| W11 | **Radar Flak Post** | 2x2 | 2 | The best defence against aircraft, from far away. | Two slim barrels on a round concrete stand and a small radar dish on a hut beside it. | Oerlikon guns with fire control radar |
-| W12 | **Electric Fence** | 1x1 | 1 | Kills soldiers who touch it. Harmless without power, and tanks drive through. | White posts with porcelain rings and five bare copper wires; joins its neighbours, with a gate as a second piece. | High-voltage fences |
-| W13 | **Observation Balloon** | 1x1 | 2 | Sees far over hills. Easy to shoot down. | Small silver balloon on a cable with an instrument basket, a winch and gas bottles on the ground. | Weather and barrage balloons |
-| W14 | **Airship Mast and Hangar** | 6x3 | 3 | Builds, fuels and arms gyroplanes and airships. | Tall lattice mooring mast, a rounded hangar with leaf doors and a round pad for gyroplanes. | Airship stations |
-| W15 | **Glass Crystal Store** | 2x2 | 2 | Stores Cherenkovite. Shatters easily and spills it. | Four tall glass cylinders of blue crystal in copper cradles under a light steel roof. | Story panel 1.2; process glass |
-| W16 | **Resonance Storm Spire** | 3x3 | 4 | Superweapon: calls an arc storm down on the target. Needs all the power a base has. | The spire of story panel 3.3: a tapering tower with graduated copper rings above a concrete vault, busbars and a sphere on top. | Markus's choice of 27 December; story panels 3.3 and 4.1; high-voltage test towers |
-| W17 | **Greenhouses** | 3x3 | 1 | Food under glass, in any climate. | Three long glasshouses with lamps inside, a boiler house and a water tower. | Botanical glasshouses |
-| W18 | **Chemistry Works** | 3x3 | 3 | Petrochemical works: plastics and the drilling technologies. | Clean ivory block with one glass-clad column, round enamel tanks and colour-coded pipes. | Swiss chemical works |
-| W19 | **Marine Test Dock** | 6x4 | 1 | Builds and repairs ships. | Covered dock with a curved concrete roof, a wave tank, a portal crane and copper busbars along the quay. | Ship model basins |
-| W20 | **Research Pier** | 2x6 | 2 | Loads ships quickly. | Slim concrete deck on round piles with an ivory cabin, an electric crane and a measuring mast. | Marine research stations |
+| W01 | **Central Assay Institute** | 5x5 | 1 | Headquarters. No Cherenkovite crystal core at Tier 1. | Modernist alpine stone-and-ivory institute with curved laboratory wings, precision crane bay, optical rangefinder dome and diesel generator stack. | ETH Zurich and Geneva scientific institutes, 1950 |
+| W02 | **Oil-Boiler Turbine House** | 2x2 | 1 | Conventional dirty power at Tier 1: steady steam turbines burning fuel oil. | Slate-ivory concrete boiler hall with twin slim steel flues, brass pressure manifolds and an exterior diesel day-tank. | 1950s Swiss thermal reserve turbine stations |
+| W03 | **Catalytic Synthesis Reactor** | 2x3 | 2 | High-output clean power from refined Cherenkovite. Ruptures in a volatile chemical blast if destroyed. | Pressurized borosilicate-and-steel autoclave vessel held inside a concrete cradle with cooling towers and reagent manifolds. | 1950s Basel high-pressure autoclaves and research reactors |
+| W04 | **Mineral Assay & Smelting Works** | 4x4 | 1 | Refinery: harvesters, metal trucks and oil tankers unload here. | Precision stainless fractionation columns, sealed unloading hopper, covered ore tipping dock and glazed control room. | Basel chemical and metallurgical works |
+| W05 | **Alpine Guard Barracks** | 2x2 | 1 | Trains treaty guards, engineers, sappers and hazmat crews. | Crisp modernist concrete garrison block with ribbon windows, covered muster porch and rifle-range awning. | 1950s Swiss fortress barracks |
+| W06 | **Precision Ordnance Hall** | 5x5 | 1 | Builds vehicles with tight tolerances. | Hall under a thin curved concrete shell with an overhead precision gantry, optical bore-sighting tunnel and south tank doors. | Swiss Federal Construction Works, Thun |
+| W07 | **Ordnance Calibration Bay** | 5x5 | 2 | Repairs vehicles and calibrates rangefinders; conducts chemical assay salvage on wrecks. | Open concrete turntable apron with hydraulic jacks, optical collimator masts and pressurized propellant transfer hoses. | Thun tank proving and calibration aprons |
+| W08 | **Optical & Radar Fire-Control Station** | 2x2 | 2 | Gives the minimap and extends precision tank and mortar target acquisition. | Concrete instrument bunker topped by a spinning Oerlikon fire-control dish and twin stereoscopic roof directors. | Contraves and Oerlikon fire-control radar stations, 1952 |
+| W09 | **Energetics Synthesis Hall** | 2x2 | 3 | Unlocks unstable Cherenkovite chemical compounds, casemate destroyers and mortars. | Reinforced chemical-energetics lab with blast-vented test cells, distillation towers and cyan reagent sight-tubes. | Basel high-energy propellant laboratories |
+| W10 | **Autocannon Pillbox** | 1x1 | 1 | Rapid twin 20 mm autocannon casemate. Keeps firing even without base power. | Low chamfered Alpine granite-and-concrete casemate mounting twin 20 mm Oerlikon barrels. | Swiss Gotthard fortress twin-20 mm pillboxes |
+| W11 | **Oerlikon Radar Flak Post** | 1x1 | 2 | Accurate radar-predicted twin 35 mm anti-air defence. | Concrete gun ring mounting twin slim 35 mm barrels beside a compact predictor housing. | Contraves Super-Fledermaus and Oerlikon AA batteries |
+| W12 | **Reinforced Perimeter Wall & Gate** | 1x1 | 1 | Precast alpine barrier blocking soldiers and light vehicles without power. | Precast grey-ivory concrete dragon-tooth and steel-beam barrier post joining its neighbours, with a gate piece. | Swiss border anti-tank barriers |
+| W13 | **Tethered Rangefinder Balloon** | 1x1 | 2 | Spots far over hills for mortars and precision tanks. Fragile if shot at. | Silver aerodynamic kytoon balloon on a steel winch cable carrying optical spotter cameras and wind sensors. | 1950s artillery survey balloons |
+| W14 | **Alpine Airfield & Mooring Mast** | 3x2 | 3 | Builds, fuels and arms turboprop strike planes and helium airships. | Compact mountain tarmac strip with an arched hangar and folding helium mooring mast. | Swiss Alpine military airfields |
+| W15 | **Pressurized Reagent Silo** | 2x2 | 2 | Stores refined Cherenkovite slurry under pressure. Explodes violently if cracked. | Four spherical steel-and-brass Hortonspheres on braced legs inside a curbed concrete basin. | 1950s spherical chemical pressure tanks |
+| W16 | **Heavy Hypergolic Casemate** | 2x2 | 3 | Long-range 105 mm liquid-propellant fortress turret that breaks approaching heavy armour. | Armoured steel cupola with stereoscopic rangefinder ears and a long muzzle-braked 105 mm barrel. | Swiss fortress 10.5 cm Turmkanone emplacements |
+| W17 | **Catalytic Resonance Tower** | 3x3 | 4 | Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. | The tower of story panels 3.3 and 4.1: soaring steel-and-concrete catalytic stack above pressurized reagent vaults and stainless Hortonspheres. | Markus's choice of 27 December; story panels 3.3 and 4.1 |
+| W18 | **Terraced Greenhouses** | 3x3 | 1 | Food under glass, in any climate. | Three long glasshouses with heating pipes, a small boiler house and a concrete water cistern. | Alpine agricultural research stations |
+| W19 | **Basel Petrochemical & Propellant Works** | 3x3 | 3 | Cracks diesel into plastics and researches Synthetic Catalytic Fuel (2x Geneva range & clean-energy fallback). | Clean slate-ivory block with glass-clad fractionation columns, enamel reagent tanks and colour-coded pipes. | Basel petrochemical and propellant plants |
+| W20 | **Marine Test Slipway** | 6x4 | 1 | Builds and repairs ships. | Covered concrete boat hall with precision overhead crane and steel slipway rails. | Lake Geneva and Rhine shipyards |
+| W21 | **Precision Loading Quay** | 2x6 | 2 | Loads ships quickly and unloads amphibious oil tankers. | Slim reinforced-concrete quay with a diesel-hydraulic jib crane and reagent pipe manifolds. | Rhine chemical terminal quays |
 
 ## Power lines and railways
 
 |  | UNCC | NALF | GEC |
 |---|---|---|---|
-| Substation | **Transformer Yard.** Grey ribbed transformers on concrete behind a wire fence, under a steel gantry. | **Pole Transformers.** Three drum transformers on a timber frame, a switch box and a hand-painted warning sign. | **Insulator Garden.** Tall white porcelain columns and copper rings in neat rows on a tiled court. |
-| Pylon | **Steel Pylon.** A plain galvanised lattice mast with one cross arm. | **Timber Pole.** Two tarred poles tied into an A with one cross arm. | **Porcelain Mast.** A slim white mast with a curved copper arm. |
-| Railway station | **Freight Siding.** A concrete platform with a steel gantry crane, a goods shed and stacked ammunition boxes. | **Timber Halt.** A plank platform with a hand crane, a tin-roofed shed and oil drums. | **Goods Terminal.** A tiled platform under a thin curved concrete roof, with an electric hoist. |
+| Substation | **Transformer Yard.** Grey ribbed transformers on concrete behind a wire fence, under a steel gantry. | **Pole Transformers.** Three drum transformers on a timber frame, a switch box and a hand-painted warning sign. | **Switchgear Yard.** Neat rows of oil-cooled steel circuit breakers and ceramic bushings on a curbed concrete pad. |
+| Pylon | **Steel Pylon.** A plain galvanised lattice mast with one cross arm. | **Timber Pole.** Two tarred poles tied into an A with one cross arm. | **Alpine Lattice Mast.** A slim tapered steel A-frame mountain transmission mast. |
+| Railway station | **Freight Siding.** A concrete platform with a steel gantry crane, a goods shed and stacked ammunition boxes. | **Timber Halt.** A plank platform with a hand crane, a tin-roofed shed and oil drums. | **Ordnance Rail Terminal.** A clean concrete platform under a cantilevered shell roof with a precision jib crane and fuel manifolds. |

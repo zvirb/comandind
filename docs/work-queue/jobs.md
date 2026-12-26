@@ -763,7 +763,7 @@ A. A different 1950s weapon per side  (recommended)
 B. The atom bomb for all three
 C. An ion cannon, a nuclear missile and an arc storm
 
-Why the recommendation: UN: an atom bomb dropped by a bomber you can shoot down. Front: a rocket that spreads crystal gas. Geneva: a tower that calls an arc storm.
+Why the recommendation: UN: an atom bomb dropped by a bomber you can shoot down (plus the Tier 4 railway gun). Front: a rocket that spreads crystal gas. Geneva: a Catalytic Resonance Tower that unleashes an unstable chemical-crystal shockwave and fallout cloud.
 
 **Markus's answer:** A different 1950s weapon per side
 
@@ -819,13 +819,13 @@ _Queue position 76 · size - · area decision_
 
 ## Q67 | Who replaces the mutant sniper as Geneva's hero?
 
-A. A human sniper with a long-range arc rifle  (recommended)
+A. A human sniper with a long-range chemical-propellant rifle  (recommended)
 B. A scientist who shuts down enemy vehicles and buildings
 C. No hero for Geneva
 
-Why the recommendation: It keeps the same job on the battlefield without a mutant, so the balance plan stays as it is.
+Why the recommendation: It keeps the same job on the battlefield without a mutant, matching Geneva's 1950s precision-chemistry doctrine.
 
-**Markus's answer:** A human sniper with a long-range arc rifle
+**Markus's answer:** A human sniper with a long-range chemical-propellant rifle
 
 _Queue position 77 · size - · area decision_
 
@@ -1853,7 +1853,7 @@ _Queue position 229 · size S · area src/ui_
 
 **Starts after:** M02, GT01
 
-_Queue position 259 · size M · area src/mapgen/AutoTiler.js_
+_Queue position 260 · size M · area src/mapgen/AutoTiler.js_
 
 ## M10 | Map editor
 
@@ -1868,7 +1868,7 @@ _Queue position 259 · size M · area src/mapgen/AutoTiler.js_
 **Decisions made:**
 - Q20 Where do maps come from? → Generated plus a hand-made map editor
 
-_Queue position 260 · size L · area src/editor_
+_Queue position 261 · size L · area src/editor_
 
 ## M14 | Draw the real terrain tiles in matches
 
@@ -1885,7 +1885,7 @@ _Queue position 260 · size L · area src/editor_
 
 **Starts after:** M03, GT01
 
-_Queue position 261 · size S · area src/rendering, src/scenes/GameScene.js_
+_Queue position 262 · size S · area src/rendering, src/scenes/GameScene.js_
 
 ## HM08 | Offshore water bodies and Marine Oil Seeps on maps
 
@@ -1909,7 +1909,7 @@ _Queue position 261 · size S · area src/rendering, src/scenes/GameScene.js_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 262 · size M · area src/map, src/mapgen, src/rendering_
+_Queue position 263 · size M · area src/map, src/mapgen, src/rendering_
 
 ## NV08 | Maps with a sea that ships can use
 
@@ -1932,7 +1932,7 @@ _Queue position 262 · size M · area src/map, src/mapgen, src/rendering_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 263 · size M · area src/map, src/mapgen_
+_Queue position 264 · size M · area src/map, src/mapgen_
 
 ## M12 | Props and decorations
 
@@ -1942,7 +1942,7 @@ _Queue position 263 · size M · area src/map, src/mapgen_
 
 **Starts after:** M02, GT04
 
-_Queue position 271 · size S · area src/rendering_
+_Queue position 272 · size S · area src/rendering_
 
 ## M13 | Neutral tech buildings
 
@@ -1957,7 +1957,7 @@ _Queue position 271 · size S · area src/rendering_
 **Decisions made:**
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 
-_Queue position 284 · size M · area src/ecs_
+_Queue position 285 · size M · area src/ecs_
 
 # Unit behaviour
 
@@ -2073,7 +2073,7 @@ _Queue position 154 · size S · area src/ecs_
 
 ## U13 | Aircraft and air support
 
-**Goal:** Aircraft of the 1950s fly over terrain, land, refuel and rearm at their own airbase, airstrip or mast. Three ways of flying: planes that must keep moving and need a runway (jets, attack planes, bombers, cargo planes), slow planes that circle over a spot (Spotter Plane, Armed Trainer), and machines that hover (Tandem-Rotor Helicopter, Research Gyroplane, Helium Airship). Read the flight type from data, so that the 2050 VTOLs can use the same code. List: docs/gameplay/units-1950.md.
+**Goal:** Aircraft of the 1950s fly over terrain, land, refuel and rearm at their own airbase, airstrip or mooring mast. Three ways of flying: planes that must keep moving and need a runway (jets, attack planes, bombers, turboprop strike planes, cargo planes), slow planes that circle over a spot (Spotter Plane, Armed Trainer), and machines that hover (Tandem-Rotor Helicopter, Rigid Helium Airship Bomber). Read the flight type from data, so that the 2050 quadcopters and VTOLs can use the same code. List: docs/gameplay/units-1950.md.
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2189,7 +2189,7 @@ _Queue position 164 · size S · area src/ecs_
 
 ## U17 | Saboteur, vehicle theft and the three heroes
 
-**Goal:** The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it. The GEC Arc Sniper (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.
+**Goal:** The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Chemical-Propellant Rifleman (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.
 
 **Gate:** Tests per ability.
 
@@ -2231,21 +2231,21 @@ _Queue position 166 · size M · area src/ecs/emotion_
 
 _Queue position 167 · size S · area src/ecs/emotion_
 
-## AB11 | Chain arcs and the Faraday Lancer
+## AB09 | Unstable chemical compounds: cook-off, breech misfire and volatile blast
 
-**Goal:** Coil weapons jump from the target to steel vehicles close to it, friends too, and lose strength with every jump. Faraday Lancers take no damage from arcs, so coils may fire through them.
+**Goal:** Expand the deterministic VolatileComponent rules across GEC's per-faction 1950s unit defs once F19 splits them: Tier 1 zero volatility, Tier 2 mild destruction blast only, Tier 3–4 critical cook-off below 35% HP, rare breech misfire splash and violent chemical blast damaging friend and foe alike.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`
 
-**Gate:** Tests; GIF.
+**Gate:** Tests per tier and deterministic replay.
 
-**Starts after:** C04
+**Starts after:** C04, C05
 
-_Queue position 169 · size S · area src/ecs_
+_Queue position 170 · size S · area src/ecs_
 
-## AB10 | Crystal Mortar and burning crystal
+## AB10 | Rocket-Assisted Chemical Mortar residue and Crystal Burner
 
-**Goal:** A shell of the GEC Crystal Mortar Carrier leaves a small patch of Cherenkovite that hurts soldiers and can be harvested. The UNCC Crystal Burner destroys patches and holds back growing fields.
+**Goal:** A shell of the GEC Rocket-Assisted Chemical Mortar leaves a small reactive patch of Cherenkovite residue that hurts soldiers and can be harvested. The UNCC Crystal Burner destroys patches and holds back growing fields.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`
 
@@ -2310,6 +2310,18 @@ _Queue position 182 · size S · area src/ecs/emotion_
 
 _Queue position 189 · size S · area src/ecs_
 
+## AB11 | Volatile Charge Sapper and Alpine Hazmat Trooper
+
+**Goal:** The GEC Volatile Charge Sapper launches unstable hypergolic glass flasks that splash heavily and burst if he is killed. The Alpine Hazmat Trooper resists Cherenkovite dust and sprays pressurized neutraliser.
+
+**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`
+
+**Gate:** Tests; GIF.
+
+**Starts after:** C04, EC09
+
+_Queue position 190 · size S · area src/ecs_
+
 ## FU01 | Vehicle fuel and resupply
 
 **Goal:** Ground vehicles burn fuel by driving and shooting, and stand still without it. They fill up at the base, from supply trucks and from air drops, per docs/gameplay/fuel-and-supply.md. Trains refuel too, see EC22.
@@ -2318,7 +2330,7 @@ _Queue position 189 · size S · area src/ecs_
 
 **Starts after:** U03, C03, EC18
 
-_Queue position 199 · size L · area src/ecs_
+_Queue position 200 · size L · area src/ecs_
 
 ## AB06 | Tunnels for soldiers
 
@@ -2330,19 +2342,7 @@ _Queue position 199 · size L · area src/ecs_
 
 **Starts after:** B02, U09
 
-_Queue position 201 · size M · area src/ecs_
-
-## AB08 | Power in the field
-
-**Goal:** GEC coil weapons charge up. Inside the range of a power plant, substation or Relay Carrier with its mast up they recharge fast and use no charge of their own; outside they are slow and run empty. The Relay Carrier stands still while its mast is up, and the Helium Airship can do its job from the air.
-
-**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`
-
-**Gate:** Tests inside and outside power range; GIF.
-
-**Starts after:** EC21, FU01, C03
-
-_Queue position 209 · size M · area src/ecs_
+_Queue position 202 · size M · area src/ecs_
 
 ## AB01 | Wall Layer: concrete walls laid while driving
 
@@ -2358,7 +2358,7 @@ _Queue position 214 · size S · area src/ecs_
 
 ## U14 | Hidden units and detection
 
-**Goal:** Hidden units and buildings: the NALF Mirage Raider (shimmers when it fires or is hit), Saboteur, Dug-in Gun, Tunnel Entrance and minefields, and the Stealth Tank in 2050. They show when they fire, when an enemy soldier stands next to them, or inside a detector's radius. Detectors: UNCC Searchlight Tower and Field Engineer (mines), GEC Survey Car and Field Physicist, NALF Radio Listening Post.
+**Goal:** Hidden units and buildings: the NALF Mirage Ambush Car (uses glare slats, disruptive nets and oil-smoke baffles; revealed when it fires or is hit), Saboteur, Dug-in Gun, Tunnel Entrance and minefields, and the Stealth Tank in 2050. They show when they fire, when an enemy soldier stands next to them, or inside a detector's radius. Detectors: UNCC Searchlight Tower and Field Engineer (mines), GEC Rangefinder Recon Car and Chemical Survey Engineer, NALF Radio Listening Post.
 
 **Gate:** Tests.
 
@@ -2368,7 +2368,7 @@ _Queue position 239 · size M · area src/ecs_
 
 ## AB02 | Spotting for artillery
 
-**Goal:** Artillery reaches further than it sees. It may fire at anything its own side sees within range, so a UNCC Spotter Plane or a GEC Survey Car lengthens its reach, and shooting the spotter down blinds it.
+**Goal:** Artillery reaches further than it sees. It may fire at anything its own side sees within range, so a UNCC Spotter Plane, a GEC Rangefinder Recon Car or Tethered Rangefinder Balloon lengthens its reach, and shooting the spotter down blinds it.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`
 
@@ -2404,7 +2404,7 @@ _Queue position 242 · size S · area src/ecs_
 
 ## AB05 | Mines: lay, find and clear
 
-**Goal:** The NALF Saboteur lays single mines and the Minefield is built like a building. They go off under enemy vehicles, stay hidden from the enemy, and the UNCC Field Engineer and Breaching Tank and the GEC Survey Car find or clear them. Own units drive around them.
+**Goal:** The NALF Saboteur lays single mines and the Minefield is built like a building. They go off under enemy vehicles, stay hidden from the enemy, and the UNCC Field Engineer and Breaching Tank and the GEC Chemical Survey Engineer and Rangefinder Recon Car find or clear them. Own units drive around them.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`
 
@@ -2413,6 +2413,18 @@ _Queue position 242 · size S · area src/ecs_
 **Starts after:** C05, U14
 
 _Queue position 243 · size M · area src/ecs_
+
+## AB08 | Geneva precision rangefinders and autoloader fire-control
+
+**Goal:** GEC stereoscopic rangefinder tanks and oscillating autoloaders gain longer range, faster projectile velocity and rapid cadence when stationary or spotted by a Rangefinder Recon Car or Tethered Rangefinder Balloon, offset by lighter armour than UNCC.
+
+**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`
+
+**Gate:** Tests stationary vs moving and spotted vs unspotted; GIF.
+
+**Starts after:** C03, AB02
+
+_Queue position 244 · size M · area src/ecs_
 
 ## SZ05 | Big vehicles take their real room
 
@@ -2428,7 +2440,7 @@ _Queue position 243 · size M · area src/ecs_
 - Q55 How much room do the bigger vehicles take on the map? → Real size: they need wide gaps
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 256 · size M · area src/ecs_
+_Queue position 257 · size M · area src/ecs_
 
 ## NV05 | Landing craft: load, land on a beach and unload
 
@@ -2450,11 +2462,11 @@ _Queue position 256 · size M · area src/ecs_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 257 · size M · area src/ecs_
+_Queue position 258 · size M · area src/ecs_
 
 ## U12 | Engineers: capture and repair
 
-**Goal:** The UNCC Field Engineer, the NALF Salvage Mechanic and the GEC Field Physicist enter a building to capture it, or repair their own. Taking wrecks apart is EC10, stealing vehicles U17.
+**Goal:** The UNCC Field Engineer, the NALF Salvage Mechanic and the GEC Chemical Survey Engineer enter a building to capture it, or repair their own. Taking wrecks apart is EC10, stealing vehicles U17.
 
 **Decisions this job follows:** Q46, Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2466,7 +2478,7 @@ _Queue position 257 · size M · area src/ecs_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 283 · size M · area src/ecs_
+_Queue position 284 · size M · area src/ecs_
 
 ## AB12 | Stratospheric Railway Gun
 
@@ -2478,7 +2490,7 @@ _Queue position 283 · size M · area src/ecs_
 
 **Starts after:** C04, C07, AB02
 
-_Queue position 285 · size S · area src/ecs_
+_Queue position 286 · size S · area src/ecs_
 
 ## EM05 | Loyalty: what makes units steadier or shakier
 
@@ -2495,7 +2507,7 @@ _Queue position 285 · size S · area src/ecs_
 
 **Starts after:** EM04, C05, C07, C08, EC04
 
-_Queue position 287 · size M · area src/ecs/emotion_
+_Queue position 288 · size M · area src/ecs/emotion_
 
 ## AB07 | Field repair vehicle
 
@@ -2507,19 +2519,7 @@ _Queue position 287 · size M · area src/ecs/emotion_
 
 **Starts after:** C08
 
-_Queue position 288 · size S · area src/ecs_
-
-## AB09 | Magnet Tractor: hold and drag
-
-**Goal:** The GEC Magnet Tractor holds one steel vehicle: it can't drive away, but can still shoot. It can also drag a wreck. It does nothing to soldiers, wooden boats or the Sidecar Motorcycle it can't keep up with.
-
-**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`
-
-**Gate:** Tests; GIF.
-
-**Starts after:** U03, C06
-
-_Queue position 303 · size S · area src/ecs_
+_Queue position 289 · size S · area src/ecs_
 
 ## NV09 | Ships and docks run in a real match
 
@@ -2541,7 +2541,7 @@ _Queue position 303 · size S · area src/ecs_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 649 · size M · area src/scenes, src/ecs_
+_Queue position 650 · size M · area src/scenes, src/ecs_
 
 ## U16 | Unit acknowledgement hooks
 
@@ -2551,7 +2551,7 @@ _Queue position 649 · size M · area src/scenes, src/ecs_
 
 **Starts after:** U01, AU01
 
-_Queue position 790 · size S · area src/ecs_
+_Queue position 792 · size S · area src/ecs_
 
 # Combat
 
@@ -2603,7 +2603,7 @@ _Queue position 168 · size M · area src/ecs/combat_
 
 **Starts after:** C04
 
-_Queue position 170 · size S · area src/ecs/combat_
+_Queue position 169 · size S · area src/ecs/combat_
 
 ## C09 | Anti-air rules
 
@@ -2659,7 +2659,7 @@ _Queue position 173 · size M · area src/ecs_
 
 ## C10 | Superweapons
 
-**Goal:** A different 1950s superweapon per side, chosen by Markus on 27 Dec 2026, each charged at its own tier 4 building with a global warning, a targeting cursor and a dramatic effect. UNCC, Atomic Bomber Field: one bomber flies an atom bomb to the target across the map; shoot it down and the bomb is lost. NALF, Crystal Gas Rocket Site: a rocket spreads crystal gas that hurts soldiers and crews for a while and leaves buildings mostly standing. GEC, Resonance Storm Spire: calls an arc storm that strikes steel and shuts off power, and drains the base's own power to do it.
+**Goal:** A different 1950s superweapon per side, chosen by Markus on 27 Dec 2026, each charged at its own tier 4 building with a global warning, a targeting cursor and a dramatic effect. UNCC, Atomic Bomber Field: one bomber flies an atom bomb to the target across the map; shoot it down and the bomb is lost. NALF, Crystal Gas Rocket Site: a rocket spreads crystal gas that hurts soldiers and crews for a while and leaves buildings mostly standing. GEC, Catalytic Resonance Tower: triggers an unstable Cherenkovite chemical-crystal shockwave and volatile fallout cloud over the target zone.
 
 **Decisions this job follows:** Q14, Q77 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2671,7 +2671,7 @@ _Queue position 173 · size M · area src/ecs_
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 - Q77 Which superweapons does the 1950s game have? → A different 1950s weapon per side
 
-_Queue position 202 · size M · area src/ecs/combat_
+_Queue position 203 · size M · area src/ecs/combat_
 
 ## C07 | Building damage states and destruction
 
@@ -2681,7 +2681,7 @@ _Queue position 202 · size M · area src/ecs/combat_
 
 **Starts after:** C04, GV04
 
-_Queue position 282 · size S · area src/ecs/combat_
+_Queue position 283 · size S · area src/ecs/combat_
 
 ## C08 | Repair
 
@@ -2696,7 +2696,7 @@ _Queue position 282 · size S · area src/ecs/combat_
 **Decisions made:**
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
-_Queue position 286 · size S · area src/ecs/combat_
+_Queue position 287 · size S · area src/ecs/combat_
 
 ## C06 | Death, wrecks and debris
 
@@ -2706,7 +2706,7 @@ _Queue position 286 · size S · area src/ecs/combat_
 
 **Starts after:** C04, GV05
 
-_Queue position 302 · size S · area src/ecs/combat_
+_Queue position 303 · size S · area src/ecs/combat_
 
 # Economy
 
@@ -2829,7 +2829,7 @@ _Queue position 188 · size S · area src/ecs/economy_
 
 **Starts after:** EC05, DS27
 
-_Queue position 190 · size M · area src/ecs/economy_
+_Queue position 191 · size M · area src/ecs/economy_
 
 ## EC13 | Mobile mine: unpack on a seam and dig
 
@@ -2844,7 +2844,7 @@ _Queue position 190 · size M · area src/ecs/economy_
 **Decisions made:**
 - Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
 
-_Queue position 191 · size M · area src/ecs/economy_
+_Queue position 192 · size M · area src/ecs/economy_
 
 ## HM04 | Metal truck: from Mobile Mines and onshore Oil Rigs to the refinery
 
@@ -2854,7 +2854,7 @@ _Queue position 191 · size M · area src/ecs/economy_
 
 **Starts after:** EC03, EC13
 
-_Queue position 192 · size M · area src/ecs/economy_
+_Queue position 193 · size M · area src/ecs/economy_
 
 ## EC20 | Mobile mine stays once unpacked: take packing up out
 
@@ -2869,7 +2869,7 @@ _Queue position 192 · size M · area src/ecs/economy_
 **Decisions made:**
 - Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
 
-_Queue position 193 · size S · area src/ecs/economy_
+_Queue position 194 · size S · area src/ecs/economy_
 
 ## EC19 | One mobile mine per patch of seam
 
@@ -2879,7 +2879,7 @@ _Queue position 193 · size S · area src/ecs/economy_
 
 **Starts after:** EC20, HM07
 
-_Queue position 194 · size S · area src/ecs/economy_
+_Queue position 195 · size S · area src/ecs/economy_
 
 ## EC15 | Ten-resource schema (plastics & helium) and Tier 1 mining bootstrap
 
@@ -2896,7 +2896,7 @@ _Queue position 194 · size S · area src/ecs/economy_
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 - Q71 How does Tier 1 mining avoid a steel/concrete soft-lock before the first Vehicle Factory? → Start with 1 free Mobile Mine and 1 Metal Truck alongside the MCV, plus 40 concrete and 35 steel
 
-_Queue position 196 · size M · area src/ecs/economy_
+_Queue position 197 · size M · area src/ecs/economy_
 
 ## EC12 | Trading between resources
 
@@ -2906,7 +2906,7 @@ _Queue position 196 · size M · area src/ecs/economy_
 
 **Starts after:** EC04, EC15
 
-_Queue position 197 · size S · area src/ecs/economy_
+_Queue position 198 · size S · area src/ecs/economy_
 
 ## EC18 | Run mining, hauling, harvesting and unpacking in a real match
 
@@ -2916,7 +2916,7 @@ _Queue position 197 · size S · area src/ecs/economy_
 
 **Starts after:** EC02, EC03, EC04, EC13, HM04, EC15, U10
 
-_Queue position 198 · size M · area src/ecs/economy_
+_Queue position 199 · size M · area src/ecs/economy_
 
 ## EC14 | Farms, wheat, livestock and hunting
 
@@ -2926,7 +2926,7 @@ _Queue position 198 · size M · area src/ecs/economy_
 
 **Starts after:** EC01, B02, HM05
 
-_Queue position 203 · size M · area src/ecs/economy_
+_Queue position 204 · size M · area src/ecs/economy_
 
 ## HM03 | Food harvester: wheat and animals
 
@@ -2936,7 +2936,7 @@ _Queue position 203 · size M · area src/ecs/economy_
 
 **Starts after:** EC02, EC03, EC14
 
-_Queue position 204 · size M · area src/ecs/economy_
+_Queue position 205 · size M · area src/ecs/economy_
 
 ## EC21 | Power by distance: substations, high voltage lines and the split power bar
 
@@ -2946,7 +2946,7 @@ _Queue position 204 · size M · area src/ecs/economy_
 
 **Starts after:** EC05, EC18, B01, B02, B04
 
-_Queue position 208 · size L · area src/ecs/economy_
+_Queue position 209 · size L · area src/ecs/economy_
 
 ## EC22 | Base stocks, pipelines, undersea lines, railways and transport upgrades
 
@@ -2993,7 +2993,7 @@ _Queue position 219 · size M · area public/assets/data, src/map, src/mapgen_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 264 · size L · area src/ecs/economy_
+_Queue position 265 · size L · area src/ecs/economy_
 
 ## EC17 | Petrochemical Plant and the 6 Oil Rig technologies (plastics & helium production)
 
@@ -3008,11 +3008,11 @@ _Queue position 264 · size L · area src/ecs/economy_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 265 · size L · area src/ecs/economy_
+_Queue position 266 · size L · area src/ecs/economy_
 
 ## EC10 | Wrecks: salvage, towing and recycling
 
-**Goal:** Wrecks are worth something, to each side in its own way. The NALF Salvage Mechanic strips them on the spot for steel and copper, and the Breaker's Yard recycles captured vehicles into part of their recipe. The UNCC Recovery Tank tows its own wrecks to a Field Workshop, where they are rebuilt for part of the price. The GEC Magnet Tractor drags wrecks home for study, which speeds up research.
+**Goal:** Wrecks are worth something, to each side in its own way. The NALF Salvage Mechanic strips them on the spot for steel and copper, and the Breaker's Yard recycles captured vehicles into part of their recipe. The UNCC Recovery Tank tows its own wrecks to a Field Workshop, where they are rebuilt for part of the price. The GEC Chemical Survey Engineer samples wrecks for assay recovery at the Ordnance Calibration Bay, speeding up research.
 
 **Gate:** Tests.
 
@@ -3036,7 +3036,7 @@ _Queue position 304 · size S · area src/ecs/economy_
 - Q17 How deep is the tech tree? → Four tiers
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 195 · size S · area src/ecs/building, src/ui_
+_Queue position 196 · size S · area src/ecs/building, src/ui_
 
 ## B02 | Placement rules and ghost
 
@@ -3046,7 +3046,7 @@ _Queue position 195 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** M01, DS12
 
-_Queue position 200 · size M · area src/ecs/building, src/ui_
+_Queue position 201 · size M · area src/ecs/building, src/ui_
 
 ## NV03 | Build on the coast: naval yard and pier placement
 
@@ -3068,7 +3068,7 @@ _Queue position 200 · size M · area src/ecs/building, src/ui_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 205 · size M · area src/ecs/building, src/ui_
+_Queue position 206 · size M · area src/ecs/building, src/ui_
 
 ## B03 | Construction progress and animation
 
@@ -3078,7 +3078,7 @@ _Queue position 205 · size M · area src/ecs/building, src/ui_
 
 **Starts after:** B02
 
-_Queue position 206 · size S · area src/ecs/building, src/ui_
+_Queue position 207 · size S · area src/ecs/building, src/ui_
 
 ## B04 | Production queues
 
@@ -3088,7 +3088,7 @@ _Queue position 206 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** EC04
 
-_Queue position 207 · size M · area src/ecs/building, src/ui_
+_Queue position 208 · size M · area src/ecs/building, src/ui_
 
 ## B05 | Rally points
 
@@ -3123,9 +3123,9 @@ _Queue position 211 · size S · area src/ecs/building, src/ui_
 
 _Queue position 212 · size M · area src/ecs/building, src/ui_
 
-## B06 | Walls, wire, barricades and the electric fence
+## B06 | Walls, wire and barricades
 
-**Goal:** Barriers that join their neighbours: UNCC Concrete Blast Wall with a gate (blocks movement and ground fire) and Barbed Wire (stops soldiers, tanks crush it), NALF Rubble Barricade (cheap, weak), GEC Electric Fence with a gate (kills soldiers who touch it, harmless without power, tanks drive through). Gates open for their owner's units.
+**Goal:** Barriers that join their neighbours: UNCC Concrete Blast Wall with a gate (blocks movement and ground fire) and Barbed Wire (stops soldiers, tanks crush it), NALF Rubble Barricade (cheap, weak), GEC Reinforced Perimeter Wall with a gate (precast Alpine dragon-tooth barrier, blocks without needing electricity). Gates open for their owner's units.
 
 **Gate:** Tests.
 
@@ -3135,7 +3135,7 @@ _Queue position 213 · size S · area src/ecs/building, src/ui_
 
 ## B07 | Base defences
 
-**Goal:** Base defences target per weapon data. UNCC Pillbox, Twin Gun Battery and 40 mm Flak Pit and NALF Dug-in Gun and Quad Gun Pit need no power. GEC Coil Tower and Radar Flak Post are stronger and go dead without it. The Dug-in Gun is hidden until it fires (U14).
+**Goal:** Base defences target per weapon data. UNCC Pillbox, Twin Gun Battery and 40 mm Flak Pit, NALF Dug-in Gun and Quad Gun Pit, and GEC Autocannon Pillbox need no crystal power. GEC Oerlikon Radar Flak Post and Heavy Hypergolic Casemate are stronger and rely on base power for radar prediction. The Dug-in Gun is hidden until it fires (U14).
 
 **Gate:** Tests.
 
@@ -3143,9 +3143,9 @@ _Queue position 213 · size S · area src/ecs/building, src/ui_
 
 _Queue position 215 · size S · area src/ecs/building, src/ui_
 
-## B08 | Radar, listening post and telescope unlock the minimap
+## B08 | Radar, listening post and fire-control station unlock the minimap
 
-**Goal:** The minimap needs a working, powered radar building. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Radio Telescope: also sees far around itself. Losing power switches it off.
+**Goal:** The minimap needs a working, powered radar building. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches it off.
 
 **Gate:** Test per faction.
 
@@ -3211,7 +3211,7 @@ _Queue position 218 · size M · area src/ecs/building, src/ui, src/ai/buildOrde
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 266 · size M · area src/ecs/building, src/ecs/economy_
+_Queue position 267 · size M · area src/ecs/building, src/ecs/economy_
 
 ## B11 | Standing orders for bases
 
@@ -3233,7 +3233,7 @@ _Queue position 266 · size M · area src/ecs/building, src/ecs/economy_
 **Decisions made:**
 - Q76 What do your other bases do while you fight elsewhere? → Follow a standing order you set
 
-_Queue position 289 · size L · area src/ecs/building, src/ui_
+_Queue position 290 · size L · area src/ecs/building, src/ui_
 
 # Game modes
 
@@ -3260,7 +3260,7 @@ _Queue position 230 · size S · area src/game_
 **Decisions made:**
 - Q24 What wins a match? → Pick per match
 
-_Queue position 290 · size S · area src/game_
+_Queue position 291 · size S · area src/game_
 
 ## GM03 | Free-for-all and teams
 
@@ -3276,7 +3276,7 @@ _Queue position 290 · size S · area src/game_
 - Q22 How many players per match? → Up to 8
 - Q23 Teams and alliances? → Teams plus in-game alliances
 
-_Queue position 291 · size S · area src/game_
+_Queue position 292 · size S · area src/game_
 
 # Campaign
 
@@ -3337,7 +3337,7 @@ _Queue position 221 · size M · area src/campaign_
 
 **Starts after:** CM02, GM02
 
-_Queue position 292 · size M · area src/campaign_
+_Queue position 293 · size M · area src/campaign_
 
 ## CM04 | Campaign screens and saved progress
 
@@ -3351,7 +3351,7 @@ _Queue position 292 · size M · area src/campaign_
 
 **Starts after:** CM03, UI06, UI11
 
-_Queue position 294 · size S · area src/campaign_
+_Queue position 295 · size S · area src/campaign_
 
 ## CM05 | Faction A campaign: 4 missions
 
@@ -3373,7 +3373,7 @@ _Queue position 294 · size S · area src/campaign_
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 295 · size L · area src/campaign_
+_Queue position 296 · size L · area src/campaign_
 
 ## CM06 | Faction B campaign: 4 missions
 
@@ -3394,7 +3394,7 @@ _Queue position 295 · size L · area src/campaign_
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 296 · size L · area src/campaign_
+_Queue position 297 · size L · area src/campaign_
 
 ## CM07 | Faction C campaign: 4 missions
 
@@ -3596,7 +3596,7 @@ _Queue position 237 · size S · area src/ui_
 
 **Starts after:** GM02, DS-OK
 
-_Queue position 293 · size S · area src/ui_
+_Queue position 294 · size S · area src/ui_
 
 ## UI14 | Tutorial skirmish
 
@@ -3611,7 +3611,7 @@ _Queue position 293 · size S · area src/ui_
 **Decisions made:**
 - Q45 Tutorial? → Short interactive tutorial skirmish
 
-_Queue position 297 · size M · area src/ui_
+_Queue position 298 · size M · area src/ui_
 
 ## EM07 | Show what units feel
 
@@ -3655,7 +3655,7 @@ _Queue position 309 · size S · area src/ui_
 
 **Starts after:** AU05, DS-OK
 
-_Queue position 795 · size S · area src/ui_
+_Queue position 797 · size S · area src/ui_
 
 # Fog of war
 
@@ -3682,7 +3682,7 @@ _Queue position 238 · size M · area src/fog_
 **Decisions made:**
 - Q41 Fog of war style? → Black shroud for unexplored plus grey fog for out of sight
 
-_Queue position 244 · size M · area src/fog_
+_Queue position 245 · size M · area src/fog_
 
 ## FW03 | Last-seen enemy buildings
 
@@ -3692,7 +3692,7 @@ _Queue position 244 · size M · area src/fog_
 
 **Starts after:** FW02
 
-_Queue position 245 · size S · area src/fog_
+_Queue position 246 · size S · area src/fog_
 
 ## FW04 | Fog on minimap and hidden enemy units
 
@@ -3702,7 +3702,7 @@ _Queue position 245 · size S · area src/fog_
 
 **Starts after:** FW02, M07
 
-_Queue position 246 · size S · area src/fog_
+_Queue position 247 · size S · area src/fog_
 
 # AI opponent
 
@@ -3714,7 +3714,7 @@ _Queue position 246 · size S · area src/fog_
 
 **Starts after:** E03
 
-_Queue position 247 · size M · area src/ai_
+_Queue position 248 · size M · area src/ai_
 
 ## AI02 | Build orders per faction
 
@@ -3724,7 +3724,7 @@ _Queue position 247 · size M · area src/ai_
 
 **Starts after:** AI01, B04
 
-_Queue position 248 · size S · area src/ai_
+_Queue position 249 · size S · area src/ai_
 
 ## AI04 | Army composition and counters
 
@@ -3734,7 +3734,7 @@ _Queue position 248 · size S · area src/ai_
 
 **Starts after:** AI02
 
-_Queue position 249 · size M · area src/ai_
+_Queue position 250 · size M · area src/ai_
 
 ## AI05 | Attack waves and target choice
 
@@ -3744,7 +3744,7 @@ _Queue position 249 · size M · area src/ai_
 
 **Starts after:** AI04
 
-_Queue position 250 · size M · area src/ai_
+_Queue position 251 · size M · area src/ai_
 
 ## AI06 | Base defence response
 
@@ -3754,7 +3754,7 @@ _Queue position 250 · size M · area src/ai_
 
 **Starts after:** AI05
 
-_Queue position 251 · size S · area src/ai_
+_Queue position 252 · size S · area src/ai_
 
 ## AI07 | Difficulty levels
 
@@ -3769,7 +3769,7 @@ _Queue position 251 · size S · area src/ai_
 **Decisions made:**
 - Q25 How many AI difficulty levels? → Easy / Normal / Hard / Brutal (cheats)
 
-_Queue position 252 · size S · area src/ai_
+_Queue position 253 · size S · area src/ai_
 
 ## AI08 | Headless AI vs AI harness
 
@@ -3779,7 +3779,7 @@ _Queue position 252 · size S · area src/ai_
 
 **Starts after:** AI01
 
-_Queue position 253 · size M · area src/ai_
+_Queue position 254 · size M · area src/ai_
 
 ## AI09 | Scripted micro: focus fire, retreat, kiting
 
@@ -3789,7 +3789,7 @@ _Queue position 253 · size M · area src/ai_
 
 **Starts after:** AI05
 
-_Queue position 254 · size M · area src/ai_
+_Queue position 255 · size M · area src/ai_
 
 ## AI03 | Economy management
 
@@ -3799,7 +3799,7 @@ _Queue position 254 · size M · area src/ai_
 
 **Starts after:** AI02, EC02, HM03, HM04, EC11, EC12, EC16, EC17
 
-_Queue position 267 · size S · area src/ai_
+_Queue position 268 · size S · area src/ai_
 
 ## EM09 | Computer players reckon with fear
 
@@ -3814,7 +3814,7 @@ _Queue position 267 · size S · area src/ai_
 
 **Starts after:** AI05, EM05
 
-_Queue position 298 · size S · area src/ai_
+_Queue position 299 · size S · area src/ai_
 
 ## NV10 | Computer players use ships
 
@@ -3829,7 +3829,7 @@ _Queue position 298 · size S · area src/ai_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 650 · size M · area src/ai_
+_Queue position 651 · size M · area src/ai_
 
 # Graphics: shared
 
@@ -3851,7 +3851,7 @@ _Queue position 650 · size M · area src/ai_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 255 · size M · area scripts/art/unitCatalog.js, scripts/art/hd, scripts/atlas, docs/design-system/unit-art-spec.md_
+_Queue position 256 · size M · area scripts/art/unitCatalog.js, scripts/art/hd, scripts/atlas, docs/design-system/unit-art-spec.md_
 
 ## GT01 | Terrain tiles: temperate biome
 
@@ -3866,7 +3866,7 @@ _Queue position 255 · size M · area scripts/art/unitCatalog.js, scripts/art/hd
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 258 · size M · area art/shared_
+_Queue position 259 · size M · area art/shared_
 
 ## GT02 | Terrain tiles: desert biome
 
@@ -3881,7 +3881,7 @@ _Queue position 258 · size M · area art/shared_
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 268 · size M · area art/shared_
+_Queue position 269 · size M · area art/shared_
 
 ## GT03 | Terrain tiles: winter biome
 
@@ -3896,7 +3896,7 @@ _Queue position 268 · size M · area art/shared_
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 269 · size M · area art/shared_
+_Queue position 270 · size M · area art/shared_
 
 ## GT04 | Props: trees, rocks, ruins, civilian structures
 
@@ -3906,7 +3906,7 @@ _Queue position 269 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 270 · size M · area art/shared_
+_Queue position 271 · size M · area art/shared_
 
 ## GT05 | Cherenkovite crystal fields (green & blue) and Blossom Trees
 
@@ -3922,7 +3922,7 @@ _Queue position 270 · size M · area art/shared_
 - Q07 What is the harvestable resource? → Glowing crystal fields
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 272 · size M · area art/shared_
+_Queue position 273 · size M · area art/shared_
 
 ## GT09 | Cherenkovite in the story's colours
 
@@ -3938,7 +3938,7 @@ _Queue position 272 · size M · area art/shared_
 - Q07 What is the harvestable resource? → Glowing crystal fields
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 273 · size M · area art/shared_
+_Queue position 274 · size M · area art/shared_
 
 ## GT06 | Neutral buildings: Hospital, Bio-Research Lab, Oil Derrick & Civilian structures
 
@@ -3953,7 +3953,7 @@ _Queue position 273 · size M · area art/shared_
 **Decisions made:**
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 
-_Queue position 274 · size M · area art/shared_
+_Queue position 275 · size M · area art/shared_
 
 ## GT07 | Wheat, pasture, livestock and wild herds
 
@@ -3968,7 +3968,7 @@ _Queue position 274 · size M · area art/shared_
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 275 · size M · area art/shared_
+_Queue position 276 · size M · area art/shared_
 
 ## HM02 | Strip mine pit art
 
@@ -3984,7 +3984,7 @@ _Queue position 275 · size M · area art/shared_
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 - Q70 How should strip mine pits be shaped and sized? → Organic, variable-shape terraced terrain excavations (minimum 12x12 tiles) holding the seams
 
-_Queue position 276 · size M · area art/shared_
+_Queue position 277 · size M · area art/shared_
 
 ## GT08 | Marine oil seeps and burning oil-slick hazard art
 
@@ -3999,7 +3999,7 @@ _Queue position 276 · size M · area art/shared_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 277 · size M · area art/shared_
+_Queue position 278 · size M · area art/shared_
 
 ## GV01 | Effects: muzzle flashes
 
@@ -4009,7 +4009,7 @@ _Queue position 277 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 278 · size M · area art/shared_
+_Queue position 279 · size M · area art/shared_
 
 ## GV02 | Effects: projectiles and trails
 
@@ -4019,7 +4019,7 @@ _Queue position 278 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 279 · size M · area art/shared_
+_Queue position 280 · size M · area art/shared_
 
 ## GV03 | Effects: explosions small/medium/large
 
@@ -4029,7 +4029,7 @@ _Queue position 279 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 280 · size M · area art/shared_
+_Queue position 281 · size M · area art/shared_
 
 ## GV04 | Effects: smoke, fire and building damage
 
@@ -4039,7 +4039,7 @@ _Queue position 280 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 281 · size M · area art/shared_
+_Queue position 282 · size M · area art/shared_
 
 ## GV06 | Effects: wakes, splashes and sinking ships
 
@@ -4054,7 +4054,7 @@ _Queue position 281 · size M · area art/shared_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 299 · size M · area art/shared_
+_Queue position 300 · size M · area art/shared_
 
 ## GV07 | Supply plane and fuel crate
 
@@ -4064,7 +4064,7 @@ _Queue position 299 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 300 · size M · area art/shared_
+_Queue position 301 · size M · area art/shared_
 
 ## GV05 | Effects: wrecks and debris
 
@@ -4074,7 +4074,7 @@ _Queue position 300 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 301 · size M · area art/shared_
+_Queue position 302 · size M · area art/shared_
 
 ## GU-UI-ICONS | Interface icon set
 
@@ -4710,7 +4710,7 @@ _Queue position 340 · size M · area art/units/a-1950-builder_
 
 ## GA-V02 | Faction A 1950s graphics: UNCC Armoured Harvester
 
-**Goal:** The UNCC Armoured Harvester of the 1950s base game (vehicle, tier 1), graphics only. Gathers Cherenkovite. Slow, and very hard to rob. Look: The broad-shouldered harvester of story panel 2.2: tracked, thick side plates, a toothed scoop in front and lidded steel bins that glow pale blue at the seams. Real model: Mining crawlers with tank armour.
+**Goal:** The UNCC Armoured Harvester of the 1950s base game (vehicle, tier 2), graphics only. Gathers Cherenkovite. Slow, and very hard to rob. Look: The broad-shouldered harvester of story panel 2.2: tracked, thick side plates, a toothed scoop in front and lidded steel bins that glow pale blue at the seams. Real model: Mining crawlers with tank armour.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -6576,7 +6576,7 @@ _Queue position 436 · size M · area art/units/b-1950-builder_
 
 ## GB-V02 | Faction B 1950s graphics: NALF Fast Harvester
 
-**Goal:** The NALF Fast Harvester of the 1950s base game (vehicle, tier 1), graphics only. Gathers Cherenkovite and outruns trouble. Carries less. Look: Low six-wheeled harvester with a teardrop nose, open louvers and a tarpaulin over the bin; blue light leaks out under the edge. Real model: Desert trucks and farm loaders.
+**Goal:** The NALF Fast Harvester of the 1950s base game (vehicle, tier 2), graphics only. Gathers Cherenkovite and outruns trouble. Carries less. Look: Low six-wheeled harvester with a teardrop nose, open louvers and a tarpaulin over the bin; blue light leaks out under the edge. Real model: Desert trucks and farm loaders.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -6779,9 +6779,9 @@ _Queue position 447 · size M · area art/units/b-1950-salvaged-tank_
 
 _Queue position 448 · size M · area art/units/b-1950-ambush-gun_
 
-## GB-V14 | Faction B 1950s graphics: NALF Mirage Raider
+## GB-V14 | Faction B 1950s graphics: NALF Mirage Ambush Car
 
-**Goal:** The NALF Mirage Raider of the 1950s base game (vehicle, tier 3), graphics only. Vanishes in shimmering air, strikes convoys from the side and vanishes again. Look: The raider of story panel 2.2: a low wedge tank with six-sided mirror plates that unfold on visible hinges. Real model: Story; the mirror and light tricks of wartime camouflage units.
+**Goal:** The NALF Mirage Ambush Car of the 1950s base game (vehicle, tier 3), graphics only. Hides in heat-haze and wadis behind glare slats, nets and oil-smoke until it strikes convoys from the side. Look: The raider of story panel 2.2: a low wedge desert ambush car with reversible sun-glare slats, sand-painted disruptive camouflage nets and exhaust oil-smoke baffles. Real model: Story; 1950s desert camouflage nets, glare-slats and smoke baffles.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -8139,9 +8139,9 @@ _Queue position 518 · size M · area art/c/units/heavy-tank_
 
 _Queue position 519 · size M · area art/c/units/bomber_
 
-## GC-U27 | Faction C graphics: GEC Arc Launch (smallest warship)
+## GC-U27 | Faction C graphics: GEC Oerlikon Patrol Launch (smallest warship)
 
-**Goal:** Sprite art for Faction C's GEC Arc Launch (smallest warship) (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Oerlikon Patrol Launch (smallest warship) (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8153,7 +8153,7 @@ _Queue position 519 · size M · area art/c/units/bomber_
 5. 3x1 tiles, the smallest ship: low and fast, one turret in front.
 6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
 7. A hull of its own per faction, never the same ship recoloured.
-8. 1950s look: A white launch with a glass cabin and a small coil on the foredeck. See docs/gameplay/units-1950.md.
+8. 1950s look: A fast aluminium-and-steel motor launch with a twin 20 mm Oerlikon bow mount and optical rangefinder mast. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.
@@ -8165,9 +8165,9 @@ _Queue position 519 · size M · area art/c/units/bomber_
 
 _Queue position 520 · size M · area art/c/units/gunboat_
 
-## GC-U28 | Faction C graphics: GEC Research Catamaran (lands an army on a beach)
+## GC-U28 | Faction C graphics: GEC Twin-Hull Landing Lighter (lands an army on a beach)
 
-**Goal:** Sprite art for Faction C's GEC Research Catamaran (lands an army on a beach) (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Twin-Hull Landing Lighter (lands an army on a beach) (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8179,7 +8179,7 @@ _Queue position 520 · size M · area art/c/units/gunboat_
 5. 5x3 tiles, flat and wide, with an open deck that visibly fits a builder. Animations: the bow ramp opens and closes; an empty and a loaded look.
 6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
 7. A hull of its own per faction, never the same ship recoloured.
-8. 1950s look: Two slim white hulls with an open deck between them and a ramp that swings down. See docs/gameplay/units-1950.md.
+8. 1950s look: Two slim welded steel hulls bridged by a vehicle deck and hydraulic bow ramp. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.
@@ -8191,9 +8191,9 @@ _Queue position 520 · size M · area art/c/units/gunboat_
 
 _Queue position 521 · size M · area art/c/units/landing-craft_
 
-## GC-U29 | Faction C graphics: GEC Radar Picket Ship (anti-air ship)
+## GC-U29 | Faction C graphics: GEC Fire-Control Frigate (anti-air ship)
 
-**Goal:** Sprite art for Faction C's GEC Radar Picket Ship (anti-air ship) (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Fire-Control Frigate (anti-air ship) (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8205,7 +8205,7 @@ _Queue position 521 · size M · area art/c/units/landing-craft_
 5. 5x2 tiles, slim, with a mast and launchers that point at the sky, so it reads as the anti-air ship.
 6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
 7. A hull of its own per faction, never the same ship recoloured.
-8. 1950s look: A white converted research ship with a large dish amidships and radar-aimed flak fore and aft. See docs/gameplay/units-1950.md.
+8. 1950s look: A sleek slate-ivory escort ship mounting radar-predicted twin 35 mm guns and an anti-ship autocannon turret. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.
@@ -8217,9 +8217,9 @@ _Queue position 521 · size M · area art/c/units/landing-craft_
 
 _Queue position 522 · size M · area art/c/units/frigate_
 
-## GC-U30 | Faction C graphics: GEC Cable Ship (biggest ship)
+## GC-U30 | Faction C graphics: GEC Chemical-Rocket Cruiser (biggest ship)
 
-**Goal:** Sprite art for Faction C's GEC Cable Ship (biggest ship) (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Chemical-Rocket Cruiser (biggest ship) (ship), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8231,7 +8231,7 @@ _Queue position 522 · size M · area art/c/units/frigate_
 5. 8x3 tiles, the biggest unit in the game: several big turrets that turn on their own, so draw each turret as a separate part.
 6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
 7. A hull of its own per faction, never the same ship recoloured.
-8. 1950s look: A tall white cable layer with a bow wheel, huge cable drums and a Marx tower on deck. See docs/gameplay/units-1950.md.
+8. 1950s look: A long high-speed cruiser carrying twin rapid-loading 120 mm hypergolic gun turrets and a stern rack of volatile chemical rockets. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.
@@ -8243,9 +8243,9 @@ _Queue position 522 · size M · area art/c/units/frigate_
 
 _Queue position 523 · size M · area art/c/units/cruiser_
 
-## GC-U32 | Faction C graphics: GEC Rail Motor (carries goods between bases)
+## GC-U32 | Faction C graphics: GEC Diesel-Hydraulic Railcar (carries goods between bases)
 
-**Goal:** Sprite art for Faction C's GEC Rail Motor (carries goods between bases) (vehicle on rails), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Diesel-Hydraulic Railcar (carries goods between bases) (vehicle on rails), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -8255,7 +8255,7 @@ _Queue position 523 · size M · area art/c/units/cruiser_
 5. 3x1 tiles: a short steam or diesel engine with one goods wagon behind it, in one picture. It drives both ways, so both ends may lead.
 6. Empty and loaded looks. A second, armoured look for UN Command's tier 3 upgrade.
 7. It sits on tracks 14 px apart, drawn by the game.
-8. 1950s look: A rounded white diesel railcar with copper grilles and one closed, sealed goods wagon. See docs/gameplay/units-1950.md.
+8. 1950s look: A streamlined slate-ivory Swiss diesel-hydraulic locomotive pulling a pressurized tank and ordnance wagon. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.
@@ -8264,9 +8264,9 @@ _Queue position 523 · size M · area art/c/units/cruiser_
 
 _Queue position 524 · size M · area art/c/units/train_
 
-## GC-V01 | Faction C 1950s graphics: GEC Laboratory Crawler
+## GC-V01 | Faction C 1950s graphics: GEC Expedition Builder Tractor
 
-**Goal:** The GEC Laboratory Crawler of the 1950s base game (vehicle, tier 1), graphics only. Unpacks into the headquarters. Look: A domed laboratory on narrow raised tracks with a folding lattice crane and hand-wound copper coils in the open. Real model: Observatory domes on tracked carriers.
+**Goal:** The GEC Expedition Builder Tractor of the 1950s base game (vehicle, tier 1), graphics only. Unpacks into the headquarters. Look: Alpine articulated heavy diesel tractor in slate-ivory and olive-grey steel with a folding lattice jib crane, precision survey theodolite cab and modular concrete laboratory forms. Real model: Swiss army heavy artillery tractors and mobile workshop trailers.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -8282,9 +8282,9 @@ _Queue position 524 · size M · area art/c/units/train_
 
 _Queue position 525 · size M · area art/units/c-1950-builder_
 
-## GC-V02 | Faction C 1950s graphics: GEC Magnet Harvester
+## GC-V02 | Faction C 1950s graphics: GEC Sealed-Drum Harvester
 
-**Goal:** The GEC Magnet Harvester of the 1950s base game (vehicle, tier 1), graphics only. Draws crystals loose without breaking them, so more is left of each load. Look: Two copper magnet prongs in front pull crystals into a thick glass vat that glows blue. Real model: Scrapyard magnets and glass process vessels.
+**Goal:** The GEC Sealed-Drum Harvester of the 1950s base game (vehicle, tier 2), graphics only. Gathers Cherenkovite in sealed pressurized drums so volatile fines stay contained. Look: Narrow high-clearance tracked chemical tender with front rotary mineral jaws and twin pressurized stainless-and-brass rotary drums whose sight-glasses glow pale blue when full. Real model: Basel rotary kiln feeders and sealed chemical haulers.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -8301,14 +8301,14 @@ _Queue position 525 · size M · area art/units/c-1950-builder_
 
 _Queue position 526 · size M · area art/units/c-1950-harvester_
 
-## GC-V03 | Faction C 1950s graphics: GEC Laboratory Guard
+## GC-V03 | Faction C 1950s graphics: GEC Alpine Security Guard
 
-**Goal:** The GEC Laboratory Guard of the 1950s base game (infantry, tier 1), graphics only. Few and well equipped: his arc carbine stuns soldiers at short range. Look: Rubber coat and domed helmet, a backpack of glass batteries wired to a boxy carbine. Real model: Story; plant guards in high-voltage rubber gear.
+**Goal:** The GEC Alpine Security Guard of the 1950s base game (infantry, tier 1), graphics only. Accurate treaty-security rifleman with steady discipline and good range. Look: Slate-grey mountain wool tunic, Swiss M18/40 steel helmet, optical binoculars and a long precision battle rifle. Real model: Swiss fortress guards with K31 and early Stgw 57 prototypes.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-laboratory-guard`, with `node scripts/art/hd/render-hd-units.mjs c-1950-laboratory-guard`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rifle` (`src/data/roster1950.js` says which); a cameo per DS10.
+1. A new model and new sprites under the id `c-1950-alpine-guard`, with `node scripts/art/hd/render-hd-units.mjs c-1950-alpine-guard`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rifle` (`src/data/roster1950.js` says which); a cameo per DS10.
 2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
@@ -8316,16 +8316,16 @@ _Queue position 526 · size M · area art/units/c-1950-harvester_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 527 · size M · area art/units/c-1950-laboratory-guard_
+_Queue position 527 · size M · area art/units/c-1950-alpine-guard_
 
-## GC-V04 | Faction C 1950s graphics: GEC Faraday Lancer
+## GC-V04 | Faction C 1950s graphics: GEC Recoilless AT Guard
 
-**Goal:** The GEC Faraday Lancer of the 1950s base game (infantry, tier 2), graphics only. Arcs can't hurt him, so Coil Tanks may fire straight through him. His lance shorts out tanks. Look: A suit of fine copper mesh from hood to boots and a long insulated lance with porcelain rings. Real model: Faraday suits of high-voltage laboratories.
+**Goal:** The GEC Recoilless AT Guard of the 1950s base game (infantry, tier 1), graphics only. Light anti-tank specialist with shaped-charge rounds and crisp optical sights. Look: Slim steel 83 mm shoulder rocket tube with optical sight and two shaped-charge canisters strapped to an alpine pack frame. Real model: Swiss 8.3 cm Raketenrohr 50.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-faraday-lancer`, with `node scripts/art/hd/render-hd-units.mjs c-1950-faraday-lancer`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rocket` (`src/data/roster1950.js` says which); a cameo per DS10.
+1. A new model and new sprites under the id `c-1950-recoilless-guard`, with `node scripts/art/hd/render-hd-units.mjs c-1950-recoilless-guard`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rocket` (`src/data/roster1950.js` says which); a cameo per DS10.
 2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
@@ -8333,16 +8333,16 @@ _Queue position 527 · size M · area art/units/c-1950-laboratory-guard_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 528 · size M · area art/units/c-1950-faraday-lancer_
+_Queue position 528 · size M · area art/units/c-1950-recoilless-guard_
 
-## GC-V05 | Faction C 1950s graphics: GEC Field Physicist
+## GC-V05 | Faction C 1950s graphics: GEC Chemical Survey Engineer
 
-**Goal:** The GEC Field Physicist of the 1950s base game (infantry, tier 1), graphics only. Repairs, captures buildings, and finds hidden units and new crystal with his counter. Look: White laboratory coat over rubber boots, insulated gloves, a clicking counter box on a strap and a pole with a probe. Real model: Field geologists with Geiger counters.
+**Goal:** The GEC Chemical Survey Engineer of the 1950s base game (infantry, tier 1), graphics only. Repairs, captures buildings, and spots buried mines and hidden raiders with assay probes. Look: Olive-ivory protective coat, rubberized apron, gas-sampling case and a catalytic scintillator wand. Real model: Alpine geological and chemical assay teams.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-field-physicist`, with `node scripts/art/hd/render-hd-units.mjs c-1950-field-physicist`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `engineer` (`src/data/roster1950.js` says which); a cameo per DS10.
+1. A new model and new sprites under the id `c-1950-survey-engineer`, with `node scripts/art/hd/render-hd-units.mjs c-1950-survey-engineer`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `engineer` (`src/data/roster1950.js` says which); a cameo per DS10.
 2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
@@ -8350,16 +8350,16 @@ _Queue position 528 · size M · area art/units/c-1950-faraday-lancer_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 529 · size M · area art/units/c-1950-field-physicist_
+_Queue position 529 · size M · area art/units/c-1950-survey-engineer_
 
-## GC-V06 | Faction C 1950s graphics: GEC Shard Thrower
+## GC-V06 | Faction C 1950s graphics: GEC Volatile Charge Sapper
 
-**Goal:** The GEC Shard Thrower of the 1950s base game (infantry, tier 2), graphics only. Lobs charged crystals that burst over groups of soldiers. Look: Guard with a compressed-air launcher, a wide glass magazine of blue splinters and a bottle on the back. Real model: Compressed-air line throwers.
+**Goal:** The GEC Volatile Charge Sapper of the 1950s base game (infantry, tier 2), graphics only. Throws unstable liquid-propellant glass flasks with heavy blast damage; bursts violently if killed. Look: Cushioned brass racks of pressurized amber-and-cyan flasks launched from a compact spigot carbine. Real model: Spigot grenade launchers and hypergolic demolition charges.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-shard-thrower`, with `node scripts/art/hd/render-hd-units.mjs c-1950-shard-thrower`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rocket` (`src/data/roster1950.js` says which); a cameo per DS10.
+1. A new model and new sprites under the id `c-1950-volatile-sapper`, with `node scripts/art/hd/render-hd-units.mjs c-1950-volatile-sapper`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rocket` (`src/data/roster1950.js` says which); a cameo per DS10.
 2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
@@ -8367,18 +8367,18 @@ _Queue position 529 · size M · area art/units/c-1950-field-physicist_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 530 · size M · area art/units/c-1950-shard-thrower_
+_Queue position 530 · size M · area art/units/c-1950-volatile-sapper_
 
-## GC-V07 | Faction C 1950s graphics: GEC Arc Sniper
+## GC-V07 | Faction C 1950s graphics: GEC Chemical-Propellant Rifleman
 
-**Goal:** The GEC Arc Sniper of the 1950s base game (infantry, tier 4), graphics only. Geneva's hero: takes out soldiers from very far away. One at a time. Look: Lone marksman in a long insulated coat, with a two-metre rifle ringed in porcelain and a cable to a case on the ground. Real model: Markus's choice of 26 December (Q67).
+**Goal:** The GEC Chemical-Propellant Rifleman of the 1950s base game (infantry, tier 4), graphics only. Geneva's hero (Q67), one at a time: out-ranges every soldier with high-velocity liquid-propellant rounds. Look: Lone Alpine sharpshooter in a slate overcoat with a two-metre liquid-propellant anti-materiel rifle, stereoscopic scope and brass metering flask. Real model: 1950s Swiss 20 mm precision anti-materiel rifles; Markus's choice of 26 December (Q67).
 
 **Decisions this job follows:** Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-arc-sniper`, with `node scripts/art/hd/render-hd-units.mjs c-1950-arc-sniper`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rifle` (`src/data/roster1950.js` says which); a cameo per DS10.
+1. A new model and new sprites under the id `c-1950-propellant-marksman`, with `node scripts/art/hd/render-hd-units.mjs c-1950-propellant-marksman`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rifle` (`src/data/roster1950.js` says which); a cameo per DS10.
 2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
@@ -8387,18 +8387,18 @@ _Queue position 530 · size M · area art/units/c-1950-shard-thrower_
 **Starts after:** DS-OK, F09, F18, F12
 
 **Decisions made:**
-- Q67 Who replaces the mutant sniper as Geneva's hero? → A human sniper with a long-range arc rifle
+- Q67 Who replaces the mutant sniper as Geneva's hero? → A human sniper with a long-range chemical-propellant rifle
 
-_Queue position 531 · size M · area art/units/c-1950-arc-sniper_
+_Queue position 531 · size M · area art/units/c-1950-propellant-marksman_
 
-## GC-V08 | Faction C 1950s graphics: GEC Survey Car
+## GC-V08 | Faction C 1950s graphics: GEC Rangefinder Recon Car
 
-**Goal:** The GEC Survey Car of the 1950s base game (vehicle, tier 1), graphics only. Unarmed. Sees far, and finds mines, hidden raiders and unmapped crystal. Look: Small raised-track car with a glass observation ball in front, a turning loop aerial and a drum of paper strip. Real model: Geological survey vehicles.
+**Goal:** The GEC Rangefinder Recon Car of the 1950s base game (vehicle, tier 1), graphics only. Fast unarmed scout that spots hidden units and feeds pinpoint range data to tanks and mortars. Look: Brisk four-wheel armoured scout car in slate-ivory steel with wide stereoscopic rangefinder ears on a compact cupola and chemical sniffer tubes. Real model: Mowag 4x4 armoured reconnaissance cars of the early 1950s.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-survey-car`, with `node scripts/art/hd/render-hd-units.mjs c-1950-survey-car`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `scout` (`src/data/roster1950.js` says which); a cameo per DS10.
+1. A new model and new sprites under the id `c-1950-rangefinder-car`, with `node scripts/art/hd/render-hd-units.mjs c-1950-rangefinder-car`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `scout` (`src/data/roster1950.js` says which); a cameo per DS10.
 2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 4. Narrow raised tracks, no legs (Q54).
@@ -8407,16 +8407,16 @@ _Queue position 531 · size M · area art/units/c-1950-arc-sniper_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 532 · size M · area art/units/c-1950-survey-car_
+_Queue position 532 · size M · area art/units/c-1950-rangefinder-car_
 
-## GC-V09 | Faction C 1950s graphics: GEC Alpine Carrier
+## GC-V09 | Faction C 1950s graphics: GEC Alpine Half-Track Carrier
 
-**Goal:** The GEC Alpine Carrier of the 1950s base game (vehicle, tier 2), graphics only. Carries guards and physicists over snow, rock and crystal. Look: Ivory van body with round portholes on four separate track pods that swing with the ground. Real model: Tucker Sno-Cat.
+**Goal:** The GEC Alpine Half-Track Carrier of the 1950s base game (vehicle, tier 2), graphics only. High-efficiency diesel half-track carrying guards swiftly over mountain rock and gravel. Look: Sloped olive-ivory troop cabin over front steer wheels and narrow rear tracks, roof machine-gun ring and heated gear lockers. Real model: Saurer and Mowag 1950s mountain troop carriers.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-alpine-carrier`, with `node scripts/art/hd/render-hd-units.mjs c-1950-alpine-carrier`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `apc` (`src/data/roster1950.js` says which); a cameo per DS10.
+1. A new model and new sprites under the id `c-1950-alpine-halftrack`, with `node scripts/art/hd/render-hd-units.mjs c-1950-alpine-halftrack`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `apc` (`src/data/roster1950.js` says which); a cameo per DS10.
 2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 4. Narrow raised tracks, no legs (Q54).
@@ -8425,106 +8425,16 @@ _Queue position 532 · size M · area art/units/c-1950-survey-car_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 533 · size M · area art/units/c-1950-alpine-carrier_
+_Queue position 533 · size M · area art/units/c-1950-alpine-halftrack_
 
-## GC-V10 | Faction C 1950s graphics: GEC Coil Tank
+## GC-V10 | Faction C 1950s graphics: GEC Oscillating Light Tank
 
-**Goal:** The GEC Coil Tank of the 1950s base game (vehicle, tier 2), graphics only. Its arcs jump from one steel vehicle to the next. Weak against people and wood. Look: The tank of story panel 2.3: tall and ringed, narrow raised tracks with copper road wheels, an ivory dome and two copper coils. Real model: Story; Tesla coils.
-
-**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
-
-**Do:**
-1. A new model and new sprites under the id `c-1950-coil-tank`, with `node scripts/art/hd/render-hd-units.mjs c-1950-coil-tank`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `main-tank` (`src/data/roster1950.js` says which); a cameo per DS10.
-2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-4. Narrow raised tracks, no legs (Q54).
-
-**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; a match shows it in place of the shared `main-tank`; screenshot in PR.
-
-**Starts after:** DS-OK, F09, F18, F12
-
-_Queue position 534 · size M · area art/units/c-1950-coil-tank_
-
-## GC-V11 | Faction C 1950s graphics: GEC Marx Cannon
-
-**Goal:** The GEC Marx Cannon of the 1950s base game (vehicle, tier 3), graphics only. Charges for seconds, then one bolt that no tank survives. Helpless in between. Look: Open tracked frame carrying a leaning tower of stacked capacitors and spark gaps, with a long bare rod at the end. Real model: Marx generators for lightning tests.
+**Goal:** The GEC Oscillating Light Tank of the 1950s base game (vehicle, tier 2), graphics only. Quick autoloading scout-killer with high-velocity 75 mm rounds; mild propellant blast on destruction. Look: Compact narrow-tracked tank with a two-part oscillating turret, twin six-round brass autoloader drums, stereoscopic rangefinder ears and a long muzzle-braked 75 mm barrel. Real model: French AMX-13, entered service 1952.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-marx-cannon`, with `node scripts/art/hd/render-hd-units.mjs c-1950-marx-cannon`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `special-1` (`src/data/roster1950.js` says which); a cameo per DS10.
-2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-4. Narrow raised tracks, no legs (Q54).
-
-**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; a match shows it in place of the shared `special-1`; screenshot in PR.
-
-**Starts after:** DS-OK, F09, F18, F12
-
-_Queue position 535 · size M · area art/units/c-1950-marx-cannon_
-
-## GC-V12 | Faction C 1950s graphics: GEC Crystal Mortar Carrier
-
-**Goal:** The GEC Crystal Mortar Carrier of the 1950s base game (vehicle, tier 3), graphics only. Lobs glowing shells that leave crystal where they land. Look: Tall tracked frame that unfolds two focusing rings around a wide mortar; a bank of capacitors behind. Real model: Heavy mortar carriers.
-
-**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
-
-**Do:**
-1. A new model and new sprites under the id `c-1950-crystal-mortar`, with `node scripts/art/hd/render-hd-units.mjs c-1950-crystal-mortar`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `artillery` (`src/data/roster1950.js` says which); a cameo per DS10.
-2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-4. Narrow raised tracks, no legs (Q54).
-
-**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; a match shows it in place of the shared `artillery`; screenshot in PR.
-
-**Starts after:** DS-OK, F09, F18, F12
-
-_Queue position 536 · size M · area art/units/c-1950-crystal-mortar_
-
-## GC-V13 | Faction C 1950s graphics: GEC Radar Flak Track
-
-**Goal:** The GEC Radar Flak Track of the 1950s base game (vehicle, tier 2), graphics only. Two Swiss-made guns aimed by radar: the best defence against aircraft in the war. Look: Raised-track hull with two slim long barrels and a small round radar dish between them. Real model: Oerlikon guns with fire control radar.
-
-**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
-
-**Do:**
-1. A new model and new sprites under the id `c-1950-radar-flak-track`, with `node scripts/art/hd/render-hd-units.mjs c-1950-radar-flak-track`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `aa` (`src/data/roster1950.js` says which); a cameo per DS10.
-2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-4. Narrow raised tracks, no legs (Q54).
-
-**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; a match shows it in place of the shared `aa`; screenshot in PR.
-
-**Starts after:** DS-OK, F09, F18, F12
-
-_Queue position 537 · size M · area art/units/c-1950-radar-flak-track_
-
-## GC-V14 | Faction C 1950s graphics: GEC Relay Carrier
-
-**Goal:** The GEC Relay Carrier of the 1950s base game (vehicle, tier 2), graphics only. Brings electricity to the front: machines near it charge up and fire faster. Look: Tracked carrier with a folding lattice mast that ends in a copper ring, and cable drums on both sides. Real model: Mobile transformer and generator stations.
-
-**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
-
-**Do:**
-1. A new model and new sprites under the id `c-1950-relay-carrier`, with `node scripts/art/hd/render-hd-units.mjs c-1950-relay-carrier`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `apc` (`src/data/roster1950.js` says which); a cameo per DS10.
-2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-4. Narrow raised tracks, no legs (Q54).
-
-**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; it enters matches with its stats row; screenshot in PR.
-
-**Starts after:** DS-OK, F09, F18, F12
-
-_Queue position 538 · size M · area art/units/c-1950-relay-carrier_
-
-## GC-V15 | Faction C 1950s graphics: GEC Magnet Tractor
-
-**Goal:** The GEC Magnet Tractor of the 1950s base game (vehicle, tier 3), graphics only. Holds a steel vehicle in place or drags a wreck home. Does nothing to people. Look: Squat raised-track tractor with a crane arm and one huge round electromagnet hanging in front. Real model: Scrapyard electromagnets.
-
-**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
-
-**Do:**
-1. A new model and new sprites under the id `c-1950-magnet-tractor`, with `node scripts/art/hd/render-hd-units.mjs c-1950-magnet-tractor`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `light-tank` (`src/data/roster1950.js` says which); a cameo per DS10.
+1. A new model and new sprites under the id `c-1950-oscillating-light-tank`, with `node scripts/art/hd/render-hd-units.mjs c-1950-oscillating-light-tank`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `light-tank` (`src/data/roster1950.js` says which); a cameo per DS10.
 2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 4. Narrow raised tracks, no legs (Q54).
@@ -8533,16 +8443,87 @@ _Queue position 538 · size M · area art/units/c-1950-relay-carrier_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 539 · size M · area art/units/c-1950-magnet-tractor_
+_Queue position 534 · size M · area art/units/c-1950-oscillating-light-tank_
 
-## GC-V16 | Faction C 1950s graphics: GEC Crystal Beam Rig
+## GC-V11 | Faction C 1950s graphics: GEC Precision Rangefinder Tank
 
-**Goal:** The GEC Crystal Beam Rig of the 1950s base game (vehicle, tier 3), graphics only. A steady beam that cuts through armour and bunkers. Overheats. Look: Fragile carrier with a large crystal lens in a swinging frame, a mirror behind it and cooling pipes around. Real model: Searchlights and solar furnaces (Mont-Louis, 1949).
+**Goal:** The GEC Precision Rangefinder Tank of the 1950s base game (vehicle, tier 2), graphics only. Geneva's signature battle tank (story panel 2.3): out-ranges heavier armour on efficient diesel with rapid reload, mild volatile blast if destroyed. Look: Crisp cast-and-welded alpine slate-ivory hull, optical coincidence rangefinder blisters on both turret cheeks, long high-velocity 90 mm hypergolic cannon and pressurized rear propellant bustle. Real model: Swiss Panzer 58 prototype lineage, 1953–1955.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-crystal-beam-rig`, with `node scripts/art/hd/render-hd-units.mjs c-1950-crystal-beam-rig`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `special-2` (`src/data/roster1950.js` says which); a cameo per DS10.
+1. A new model and new sprites under the id `c-1950-precision-tank`, with `node scripts/art/hd/render-hd-units.mjs c-1950-precision-tank`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `main-tank` (`src/data/roster1950.js` says which); a cameo per DS10.
+2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
+3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Narrow raised tracks, no legs (Q54).
+
+**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; a match shows it in place of the shared `main-tank`; screenshot in PR.
+
+**Starts after:** DS-OK, F09, F18, F12
+
+_Queue position 535 · size M · area art/units/c-1950-precision-tank_
+
+## GC-V12 | Faction C 1950s graphics: GEC Oerlikon Twin-Flak Track
+
+**Goal:** The GEC Oerlikon Twin-Flak Track of the 1950s base game (vehicle, tier 2), graphics only. Fast tracked flak mount aimed by optical and radar predictors; shreds aircraft and light raiders. Look: Raised narrow-tracked chassis carrying twin high-velocity 35 mm belt-fed autocannons and a compact fire-control predictor box. Real model: Swiss Oerlikon twin automatic AA mounts.
+
+**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
+
+**Do:**
+1. A new model and new sprites under the id `c-1950-oerlikon-flak-track`, with `node scripts/art/hd/render-hd-units.mjs c-1950-oerlikon-flak-track`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `aa` (`src/data/roster1950.js` says which); a cameo per DS10.
+2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
+3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Narrow raised tracks, no legs (Q54).
+
+**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; a match shows it in place of the shared `aa`; screenshot in PR.
+
+**Starts after:** DS-OK, F09, F18, F12
+
+_Queue position 536 · size M · area art/units/c-1950-oerlikon-flak-track_
+
+## GC-V13 | Faction C 1950s graphics: GEC Alpine Hazmat Trooper
+
+**Goal:** The GEC Alpine Hazmat Trooper of the 1950s base game (infantry, tier 2), graphics only. Sealed chemical-suit specialist immune to Cherenkovite dust; sprays pressurized neutraliser that clears infantry and bunkers. Look: Rubberized hooded hazard suit with twin breathing bottles and a brass lance spraying pressurized chemical mist. Real model: 1950s Basel industrial chemical-hazard response crews.
+
+**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
+
+**Do:**
+1. A new model and new sprites under the id `c-1950-hazmat-trooper`, with `node scripts/art/hd/render-hd-units.mjs c-1950-hazmat-trooper`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rifle` (`src/data/roster1950.js` says which); a cameo per DS10.
+2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
+3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+
+**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; it enters matches with its stats row; screenshot in PR.
+
+**Starts after:** DS-OK, F09, F18, F12
+
+_Queue position 537 · size M · area art/units/c-1950-hazmat-trooper_
+
+## GC-V14 | Faction C 1950s graphics: GEC Casemate Tank Destroyer
+
+**Goal:** The GEC Casemate Tank Destroyer of the 1950s base game (vehicle, tier 3), graphics only. Low ambush hull punching straight through thick steel with Cherenkovite-catalysed rounds; risks breech misfire and violent cook-off below 35% HP. Look: Low turretless sloped hull mounting an over-long 105 mm liquid-propellant anti-tank gun, roof periscope rangefinder and pressurized reagent tubes along the engine deck. Real model: Swiss G-13 Hetzer and Nahkampfkanone II tank destroyers.
+
+**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
+
+**Do:**
+1. A new model and new sprites under the id `c-1950-casemate-destroyer`, with `node scripts/art/hd/render-hd-units.mjs c-1950-casemate-destroyer`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `special-1` (`src/data/roster1950.js` says which); a cameo per DS10.
+2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
+3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Narrow raised tracks, no legs (Q54).
+
+**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; a match shows it in place of the shared `special-1`; screenshot in PR.
+
+**Starts after:** DS-OK, F09, F18, F12
+
+_Queue position 538 · size M · area art/units/c-1950-casemate-destroyer_
+
+## GC-V15 | Faction C 1950s graphics: GEC Pressurized Chemical Projector
+
+**Goal:** The GEC Pressurized Chemical Projector of the 1950s base game (vehicle, tier 3), graphics only. Sprays burning exothermic Cherenkovite compound over armour and bunkers; violently explosive when hit critically. Look: Nimble tracked chassis carrying twin insulated brass-and-cyan reagent tanks and a turreted high-pressure chemical nozzle. Real model: 1950s mechanized flame and chemical-agent projector tanks.
+
+**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
+
+**Do:**
+1. A new model and new sprites under the id `c-1950-chemical-projector`, with `node scripts/art/hd/render-hd-units.mjs c-1950-chemical-projector`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `special-2` (`src/data/roster1950.js` says which); a cameo per DS10.
 2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 4. Narrow raised tracks, no legs (Q54).
@@ -8551,16 +8532,34 @@ _Queue position 539 · size M · area art/units/c-1950-magnet-tractor_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 540 · size M · area art/units/c-1950-crystal-beam-rig_
+_Queue position 539 · size M · area art/units/c-1950-chemical-projector_
 
-## GC-V17 | Faction C 1950s graphics: GEC Storm Generator
+## GC-V16 | Faction C 1950s graphics: GEC Rocket-Assisted Chemical Mortar
 
-**Goal:** The GEC Storm Generator of the 1950s base game (vehicle, tier 4), graphics only. Builds up a charge while it stands, then strikes everything steel around it. Look: A great polished metal sphere on a porcelain column, on wide raised tracks, with a small cabin at its foot. Real model: Van de Graaff generators.
+**Goal:** The GEC Rocket-Assisted Chemical Mortar of the 1950s base game (vehicle, tier 3), graphics only. Lobs rocket-boosted Cherenkovite shells from afar, leaving unstable reactive residue; prone to catastrophic cook-off. Look: Tracked breech-loading siege mortar with hydraulic bracing spades, optical elevation sector and ready racks of cyan-banded rocket shells. Real model: Heavy rocket-assisted breech mortars of the 1950s.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-storm-generator`, with `node scripts/art/hd/render-hd-units.mjs c-1950-storm-generator`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `heavy-tank` (`src/data/roster1950.js` says which); a cameo per DS10.
+1. A new model and new sprites under the id `c-1950-chemical-mortar`, with `node scripts/art/hd/render-hd-units.mjs c-1950-chemical-mortar`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `artillery` (`src/data/roster1950.js` says which); a cameo per DS10.
+2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
+3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Narrow raised tracks, no legs (Q54).
+
+**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; a match shows it in place of the shared `artillery`; screenshot in PR.
+
+**Starts after:** DS-OK, F09, F18, F12
+
+_Queue position 540 · size M · area art/units/c-1950-chemical-mortar_
+
+## GC-V17 | Faction C 1950s graphics: GEC Twin-Drum Experimental Tank
+
+**Goal:** The GEC Twin-Drum Experimental Tank of the 1950s base game (vehicle, tier 4), graphics only. High-speed dual-autoloader prototype with massive burst precision and a dangerous volatile detonation radius. Look: Heavy alpine hull with an oversized oscillating turret fed by dual glowing pressurized Cherenkovite propellant drums and twin rapid-fire 90 mm barrels. Real model: 1950s dual-autoloader heavy oscillating-turret studies.
+
+**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
+
+**Do:**
+1. A new model and new sprites under the id `c-1950-twin-drum-tank`, with `node scripts/art/hd/render-hd-units.mjs c-1950-twin-drum-tank`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `heavy-tank` (`src/data/roster1950.js` says which); a cameo per DS10.
 2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 4. Narrow raised tracks, no legs (Q54).
@@ -8569,16 +8568,16 @@ _Queue position 540 · size M · area art/units/c-1950-crystal-beam-rig_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 541 · size M · area art/units/c-1950-storm-generator_
+_Queue position 541 · size M · area art/units/c-1950-twin-drum-tank_
 
-## GC-V18 | Faction C 1950s graphics: GEC Research Gyroplane
+## GC-V18 | Faction C 1950s graphics: GEC Turboprop Observation & Strike Plane
 
-**Goal:** The GEC Research Gyroplane of the 1950s base game (air, tier 3), graphics only. Hovers almost on the spot and drops arcs on single targets. Look: Open steel-tube frame, one big free-turning rotor, a pushing propeller behind, a glass cockpit and a copper coil slung below. Real model: Gyroplanes of the 1930s to 1950s.
+**Goal:** The GEC Turboprop Observation & Strike Plane of the 1950s base game (air, tier 3), graphics only. Crisp mountain turboprop spotting artillery targets and firing high-velocity chemical rocket pods. Look: Clean Swiss straight-wing single-turboprop aircraft in slate-ivory and olive livery with optical camera blisters and underwing rocket pods. Real model: Pilatus P-3 light-strike lineage, first flown 1953.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-gyroplane`, with `node scripts/art/hd/render-hd-units.mjs c-1950-gyroplane`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `air` (`src/data/roster1950.js` says which); a cameo per DS10.
+1. A new model and new sprites under the id `c-1950-turboprop-strike`, with `node scripts/art/hd/render-hd-units.mjs c-1950-turboprop-strike`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `air` (`src/data/roster1950.js` says which); a cameo per DS10.
 2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
@@ -8586,11 +8585,11 @@ _Queue position 541 · size M · area art/units/c-1950-storm-generator_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 542 · size M · area art/units/c-1950-gyroplane_
+_Queue position 542 · size M · area art/units/c-1950-turboprop-strike_
 
-## GC-V19 | Faction C 1950s graphics: GEC Helium Airship
+## GC-V19 | Faction C 1950s graphics: GEC Rigid Helium Airship Bomber
 
-**Goal:** The GEC Helium Airship of the 1950s base game (air, tier 4), graphics only. Slow giant that relays power and drops charged bombs. Stays up while others refuel. Look: Ribbed ivory hull, four propeller pods and a long glass gondola under a copper ring. Real model: Navy patrol airships of the 1950s.
+**Goal:** The GEC Rigid Helium Airship Bomber of the 1950s base game (air, tier 4), graphics only. High-altitude streamlined airship dropping precision volatile Cherenkovite demolition bombs; burns helium and plastics to build. Look: Ribbed silver-ivory rigid hull filled with non-flammable wellhead helium, four diesel-propeller pods and a long underslung bomb gondola. Real model: 1950s ZPG-2 long-endurance patrol dirigibles.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -8630,9 +8629,9 @@ _Queue position 543 · size M · area art/units/c-1950-helium-airship_
 
 _Queue position 544 · size S · area scripts/art/hd/voltaic-parts.mjs_
 
-## GC-U21 | Faction C graphics: GEC Electric Mower (wheat and animals)
+## GC-U21 | Faction C graphics: GEC Alpine Forage Tractor (wheat and animals)
 
-**Goal:** Sprite art for Faction C's GEC Electric Mower (wheat and animals) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Alpine Forage Tractor (wheat and animals) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -8642,7 +8641,7 @@ _Queue position 544 · size S · area scripts/art/hd/voltaic-parts.mjs_
 5. Same size as the first harvester (1x), so clearly smaller than the crystal harvester beside it.
 6. A wide reaper bar in front for wheat and a slatted pen on the back for animals. Animations: `harvest`, plus an empty and a full look.
 7. It runs on the NW01 track base: no legs (Q54).
-8. 1950s look: A small ivory tractor with a cutter bar in front, a battery box and a glass-sided pen behind. See docs/gameplay/units-1950.md.
+8. 1950s look: A compact diesel mountain tractor in slate-ivory with a front sickle-bar mower and a covered livestock trailer. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.
@@ -8651,9 +8650,9 @@ _Queue position 544 · size S · area scripts/art/hd/voltaic-parts.mjs_
 
 _Queue position 545 · size M · area art/c/units/food-harvester_
 
-## GC-U22 | Faction C graphics: GEC Tracked Ore Tram (hauls metal from mine to refinery)
+## GC-U22 | Faction C graphics: GEC Articulated Ore Lorry (hauls metal from mine to refinery)
 
-**Goal:** Sprite art for Faction C's GEC Tracked Ore Tram (hauls metal from mine to refinery) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Articulated Ore Lorry (hauls metal from mine to refinery) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -8663,7 +8662,7 @@ _Queue position 545 · size M · area art/c/units/food-harvester_
 5. Twice the size of the first harvester (2x): a heavy ore hauler with a deep open tipper and no digging gear, since the mobile mine digs.
 6. Animations: `load`, `unload` (the tipper lifts), plus an empty and a full look with ore, not crystals.
 7. It runs on the NW01 track base: no legs (Q54).
-8. 1950s look: A low electric ore wagon on narrow raised tracks with a tilting copper-edged tub and a glazed cab. See docs/gameplay/units-1950.md.
+8. 1950s look: A cab-over Swiss diesel dump lorry with a sealed steel tipping tub and twin amber roof lamps. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.
@@ -8672,9 +8671,9 @@ _Queue position 545 · size M · area art/c/units/food-harvester_
 
 _Queue position 546 · size M · area art/c/units/mine-truck_
 
-## GC-U23 | Faction C graphics: GEC Bucket-Wheel Digger (unpacks on a metal seam)
+## GC-U23 | Faction C graphics: GEC Rotary Core Shovel (unpacks on a metal seam)
 
-**Goal:** Sprite art for Faction C's GEC Bucket-Wheel Digger (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Rotary Core Shovel (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -8685,7 +8684,7 @@ _Queue position 546 · size M · area art/c/units/mine-truck_
 6. Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (one way, it never packs up again, Q63), `dig`, plus an empty and a full store, and a spent look.
 7. A metal truck must be able to pull up beside it to load.
 8. It runs on the NW01 track base: no legs (Q54).
-9. 1950s look: A slim tracked digger with a small bucket wheel on a counterweighted arm and cable drums. See docs/gameplay/units-1950.md.
+9. 1950s look: A narrow high-efficiency diesel crawler with a counterweighted bucket-wheel arm and covered conveyor. See docs/gameplay/units-1950.md.
 10. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.
@@ -8694,9 +8693,9 @@ _Queue position 546 · size M · area art/c/units/mine-truck_
 
 _Queue position 547 · size M · area art/c/units/mobile-mine_
 
-## GC-U24 | Faction C graphics: GEC Core Drilling Rig (unpacks on an oil seep on land)
+## GC-U24 | Faction C graphics: GEC Alpine Core-Drilling Rig (unpacks on an oil seep on land)
 
-**Goal:** Sprite art for Faction C's GEC Core Drilling Rig (unpacks on an oil seep on land) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Alpine Core-Drilling Rig (unpacks on an oil seep on land) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Decisions this job follows:** Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8708,7 +8707,7 @@ _Queue position 547 · size M · area art/c/units/mobile-mine_
 5. Twice the size of the first harvester (2x): a dieselpunk mobile drilling rig with a folding steel lattice derrick and walking-beam pumpjack.
 6. Two forms: folded for driving, and unpacked over a land diesel seep with stabiliser legs and pumping beam active. Animations: `deploy` (one way, Q63), `pump`, plus an empty/full tank indicator and optional wellhead helium separator module.
 7. It runs on the NW01 track base: no legs (Q54).
-8. 1950s look: A raised-track carrier with a closed ivory mast, core samples in racks and a small copper-topped pump. See docs/gameplay/units-1950.md.
+8. 1950s look: A tracked diesel drilling carrier with an enclosed slate-ivory derrick mast and brass pressure-head gauges. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.
@@ -8720,9 +8719,9 @@ _Queue position 547 · size M · area art/c/units/mobile-mine_
 
 _Queue position 548 · size M · area art/c/units/oil-rig_
 
-## GC-U25 | Faction C graphics: GEC Pontoon Drilling Laboratory (drives into the sea and unpacks on an oil seep)
+## GC-U25 | Faction C graphics: GEC Pontoon Drilling Barge (drives into the sea and unpacks on an oil seep)
 
-**Goal:** Sprite art for Faction C's GEC Pontoon Drilling Laboratory (drives into the sea and unpacks on an oil seep) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Pontoon Drilling Barge (drives into the sea and unpacks on an oil seep) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Decisions this job follows:** Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8733,7 +8732,7 @@ _Queue position 548 · size M · area art/c/units/oil-rig_
 4. Register frames under sprite id `c-offshore-oil-rig` via the F09 pipeline (`npm run atlas`).
 5. Twice the size of the first harvester (2x): an amphibious drilling barge that drives into the sea and floats. Wheels or tracks and a hull, no hover skirts: nobody had those before 1959.
 6. Two forms: travelling with its derrick folded, and unpacked on jack-up legs over a marine oil seep with a derrick and a flare. Animations: `deploy` (one way, Q63), `pump`, plus optional helium separator dome.
-7. 1950s look: Two pontoons with tracks along their keels, a round deck laboratory and three legs that jack up. See docs/gameplay/units-1950.md.
+7. 1950s look: Two welded steel pontoons carrying a compact slate-ivory drilling deck and three jack-up lattice legs. See docs/gameplay/units-1950.md.
 8. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.
@@ -8745,9 +8744,9 @@ _Queue position 548 · size M · area art/c/units/oil-rig_
 
 _Queue position 549 · size M · area art/c/units/offshore-oil-rig_
 
-## GC-U26 | Faction C graphics: GEC Pontoon Tanker (brings offshore oil to the refinery over sea and land)
+## GC-U26 | Faction C graphics: GEC Pontoon Chemical Tanker (brings offshore oil to the refinery over sea and land)
 
-**Goal:** Sprite art for Faction C's GEC Pontoon Tanker (brings offshore oil to the refinery over sea and land) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Pontoon Chemical Tanker (brings offshore oil to the refinery over sea and land) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Decisions this job follows:** Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8758,7 +8757,7 @@ _Queue position 549 · size M · area art/c/units/offshore-oil-rig_
 4. Register frames under sprite id `c-tanker-barge` via the F09 pipeline (`npm run atlas`).
 5. Twice the size of the first harvester (2x): an amphibious tanker on wheels or tracks carrying twin riveted crude-oil pressure tanks and spherical pressurized helium pods on its rear deck.
 6. Animations: `move` (bow wave on water, dust on land), `load`, `unload`, plus empty and full gauge/pod visuals.
-7. 1950s look: Two tracked pontoons that carry a row of ivory pressure spheres and a glazed bridge. See docs/gameplay/units-1950.md.
+7. 1950s look: Two steel pontoons carrying a row of pressurized slate-ivory spheres and a compact diesel bridge. See docs/gameplay/units-1950.md.
 8. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.
@@ -8770,9 +8769,9 @@ _Queue position 549 · size M · area art/c/units/offshore-oil-rig_
 
 _Queue position 550 · size M · area art/c/units/tanker-barge_
 
-## GC-U31 | Faction C graphics: GEC Battery Van (refuels vehicles in the field)
+## GC-U31 | Faction C graphics: GEC Propellant Bowser (refuels vehicles in the field)
 
-**Goal:** Sprite art for Faction C's GEC Battery Van (refuels vehicles in the field) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Propellant Bowser (refuels vehicles in the field) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -8782,7 +8781,7 @@ _Queue position 550 · size M · area art/c/units/tanker-barge_
 5. One tile, the size of the first harvester (1x), on wheels. It must read as the fuel truck at a glance: a tank body with hoses for diesel, or for Faction C a battery bank with cables, since its vehicles run on clean energy.
 6. Animations: `refuel` (hoses or cables out), plus an empty and a full look.
 7. It runs on the NW01 track base: no legs (Q54).
-8. 1950s look: An ivory raised-track van with a wall of glass batteries behind shutters and cables on arms. See docs/gameplay/units-1950.md.
+8. 1950s look: A fast six-wheeled Swiss tank lorry carrying high-grade diesel and pressurized propellant drums with metered hose reels. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.
@@ -9468,9 +9467,9 @@ _Queue position 585 · size M · area art/c/buildings/naval-yard_
 
 _Queue position 586 · size M · area art/c/buildings/pier_
 
-## GC-B22 | Faction C graphics: GEC Insulator Garden (carries power on)
+## GC-B22 | Faction C graphics: GEC Switchgear Yard (carries power on)
 
-**Goal:** Building art for Faction C's GEC Insulator Garden (carries power on), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Switchgear Yard (carries power on), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -9479,7 +9478,7 @@ _Queue position 586 · size M · area art/c/buildings/pier_
 4. Register frames under sprite id `c-substation` via `npm run atlas`.
 5. 2x2 tiles, low and open: transformers with porcelain insulators behind a fence, and a gantry where the wires arrive, at least 14 px above the ground.
 6. Two looks: live with lit lamps as `idle`, and without power as `unpowered`, all lamps off.
-7. 1950s look: Tall white porcelain columns and copper rings in neat rows on a tiled court. See docs/gameplay/buildings-1950.md.
+7. 1950s look: Neat rows of oil-cooled steel circuit breakers and ceramic bushings on a curbed concrete pad. See docs/gameplay/buildings-1950.md.
 8. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.
@@ -9488,9 +9487,9 @@ _Queue position 586 · size M · area art/c/buildings/pier_
 
 _Queue position 587 · size M · area art/c/buildings/substation_
 
-## GC-B23 | Faction C graphics: GEC Porcelain Mast (holds high voltage wires)
+## GC-B23 | Faction C graphics: GEC Alpine Lattice Mast (holds high voltage wires)
 
-**Goal:** Building art for Faction C's GEC Porcelain Mast (holds high voltage wires), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Alpine Lattice Mast (holds high voltage wires), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -9499,7 +9498,7 @@ _Queue position 587 · size M · area art/c/buildings/substation_
 4. Register frames under sprite id `c-pylon` via `npm run atlas`.
 5. 1x1 tile, tall and thin: a lattice mast with a cross arm. The game draws the wires itself, from 8 px left and right of the middle, 14 px up, so end the arm there.
 6. It is a target that enemies shoot, so it must read as a pylon at the smallest zoom. No build-up stages needed.
-7. 1950s look: A slim white mast with a curved copper arm. See docs/gameplay/buildings-1950.md.
+7. 1950s look: A slim tapered steel A-frame mountain transmission mast. See docs/gameplay/buildings-1950.md.
 8. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.
@@ -9508,9 +9507,9 @@ _Queue position 587 · size M · area art/c/buildings/substation_
 
 _Queue position 588 · size M · area art/c/buildings/pylon_
 
-## GC-B24 | Faction C graphics: GEC Goods Terminal (trains load here)
+## GC-B24 | Faction C graphics: GEC Ordnance Rail Terminal (trains load here)
 
-**Goal:** Building art for Faction C's GEC Goods Terminal (trains load here), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Ordnance Rail Terminal (trains load here), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -9519,7 +9518,7 @@ _Queue position 588 · size M · area art/c/buildings/pylon_
 4. Register frames under sprite id `c-rail-station` via `npm run atlas`.
 5. 3x2 tiles, low: a loading platform with a small crane and a shed. Tracks arrive from any side, so keep the edges open and leave a straight bed of rails through the middle.
 6. Idle and loading looks. It needs no power.
-7. 1950s look: A tiled platform under a thin curved concrete roof, with an electric hoist. See docs/gameplay/buildings-1950.md.
+7. 1950s look: A clean concrete platform under a cantilevered shell roof with a precision jib crane and fuel manifolds. See docs/gameplay/buildings-1950.md.
 8. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.
@@ -9528,16 +9527,16 @@ _Queue position 588 · size M · area art/c/buildings/pylon_
 
 _Queue position 589 · size M · area art/c/buildings/rail-station_
 
-## GC-W01 | Faction C 1950s graphics: GEC Central Laboratory
+## GC-W01 | Faction C 1950s graphics: GEC Central Assay Institute
 
-**Goal:** The GEC Central Laboratory of the 1950s base game (5x5 tiles, tier 1), graphics only. Headquarters. Look: White round building with a ribbed observatory dome, two curved wings, a lattice crane and a crystal under glass in the middle of the court. Real model: Observatories and institutes of the 1930s to 1950s.
+**Goal:** The GEC Central Assay Institute of the 1950s base game (5x5 tiles, tier 1), graphics only. Headquarters. No Cherenkovite crystal core at Tier 1. Look: Modernist alpine stone-and-ivory institute with curved laboratory wings, precision crane bay, optical rangefinder dome and diesel generator stack. Real model: ETH Zurich and Geneva scientific institutes, 1950.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-domed-laboratory`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-domed-laboratory`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-assay-institute`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-assay-institute`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9552,16 +9551,16 @@ _Queue position 589 · size M · area art/c/buildings/rail-station_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 590 · size M · area art/buildings/c-1950-domed-laboratory_
+_Queue position 590 · size M · area art/buildings/c-1950-assay-institute_
 
-## GC-W02 | Faction C 1950s graphics: GEC Turbine House
+## GC-W02 | Faction C 1950s graphics: GEC Oil-Boiler Turbine House
 
-**Goal:** The GEC Turbine House of the 1950s base game (2x2 tiles, tier 1), graphics only. Clean power, more than anyone else gets from one building. Look: Ivory hall with tall windows, two steep water pipes entering at the back and a row of porcelain insulators on the roof. Real model: Alpine hydropower stations.
+**Goal:** The GEC Oil-Boiler Turbine House of the 1950s base game (2x2 tiles, tier 1), graphics only. Conventional dirty power at Tier 1: steady steam turbines burning fuel oil. Look: Slate-ivory concrete boiler hall with twin slim steel flues, brass pressure manifolds and an exterior diesel day-tank. Real model: 1950s Swiss thermal reserve turbine stations.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-turbine-house`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-turbine-house`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-boiler-turbine-house`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-boiler-turbine-house`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9572,16 +9571,16 @@ _Queue position 590 · size M · area art/buildings/c-1950-domed-laboratory_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 591 · size M · area art/buildings/c-1950-turbine-house_
+_Queue position 591 · size M · area art/buildings/c-1950-boiler-turbine-house_
 
-## GC-W03 | Faction C 1950s graphics: GEC Crystal Reactor
+## GC-W03 | Faction C 1950s graphics: GEC Catalytic Synthesis Reactor
 
-**Goal:** The GEC Crystal Reactor of the 1950s base game (3x3 tiles, tier 2), graphics only. Enormous power. Leaks Cherenkovite over the base when it is destroyed. Look: A thick glass sphere of blue crystal held by copper rings on a concrete drum, with pipes and a crane. Real model: Story panel 3.4; research reactors of the 1950s.
+**Goal:** The GEC Catalytic Synthesis Reactor of the 1950s base game (2x3 tiles, tier 2), graphics only. High-output clean power from refined Cherenkovite. Ruptures in a volatile chemical blast if destroyed. Look: Pressurized borosilicate-and-steel autoclave vessel held inside a concrete cradle with cooling towers and reagent manifolds. Real model: 1950s Basel high-pressure autoclaves and research reactors.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-crystal-reactor`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-crystal-reactor`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-catalytic-reactor`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-catalytic-reactor`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9592,18 +9591,18 @@ _Queue position 591 · size M · area art/buildings/c-1950-turbine-house_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 592 · size M · area art/buildings/c-1950-crystal-reactor_
+_Queue position 592 · size M · area art/buildings/c-1950-catalytic-reactor_
 
-## GC-W04 | Faction C 1950s graphics: GEC Purification Plant
+## GC-W04 | Faction C 1950s graphics: GEC Mineral Assay & Smelting Works
 
-**Goal:** The GEC Purification Plant of the 1950s base game (4x4 tiles, tier 1), graphics only. Refinery: harvesters and metal trucks unload here. Look: Rows of glass columns and copper stills in an open steel frame, a glazed control room and a covered dock. Real model: Chemical works of Basel.
+**Goal:** The GEC Mineral Assay & Smelting Works of the 1950s base game (4x4 tiles, tier 1), graphics only. Refinery: harvesters, metal trucks and oil tankers unload here. Look: Precision stainless fractionation columns, sealed unloading hopper, covered ore tipping dock and glazed control room. Real model: Basel chemical and metallurgical works.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-purification-plant`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-purification-plant`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-assay-smelter`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-assay-smelter`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9618,16 +9617,16 @@ _Queue position 592 · size M · area art/buildings/c-1950-crystal-reactor_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 593 · size M · area art/buildings/c-1950-purification-plant_
+_Queue position 593 · size M · area art/buildings/c-1950-assay-smelter_
 
-## GC-W05 | Faction C 1950s graphics: GEC Staff Quarters
+## GC-W05 | Faction C 1950s graphics: GEC Alpine Guard Barracks
 
-**Goal:** The GEC Staff Quarters of the 1950s base game (2x3 tiles, tier 1), graphics only. Houses and trains guards and physicists. Look: White modern block with ribbon windows, a roof terrace, a bicycle stand and a guard box. Real model: Modernist housing of the time.
+**Goal:** The GEC Alpine Guard Barracks of the 1950s base game (2x2 tiles, tier 1), graphics only. Trains treaty guards, engineers, sappers and hazmat crews. Look: Crisp modernist concrete garrison block with ribbon windows, covered muster porch and rifle-range awning. Real model: 1950s Swiss fortress barracks.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-staff-quarters`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-staff-quarters`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-guard-barracks`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-guard-barracks`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9638,18 +9637,18 @@ _Queue position 593 · size M · area art/buildings/c-1950-purification-plant_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 594 · size M · area art/buildings/c-1950-staff-quarters_
+_Queue position 594 · size M · area art/buildings/c-1950-guard-barracks_
 
-## GC-W06 | Faction C 1950s graphics: GEC Prototype Hall
+## GC-W06 | Faction C 1950s graphics: GEC Precision Ordnance Hall
 
-**Goal:** The GEC Prototype Hall of the 1950s base game (5x5 tiles, tier 1), graphics only. Builds vehicles one at a time. Look: Hall under a thin curved concrete shell with a glass end wall; behind it a machine on a test stand. Real model: Shell-roof halls of the 1950s.
+**Goal:** The GEC Precision Ordnance Hall of the 1950s base game (5x5 tiles, tier 1), graphics only. Builds vehicles with tight tolerances. Look: Hall under a thin curved concrete shell with an overhead precision gantry, optical bore-sighting tunnel and south tank doors. Real model: Swiss Federal Construction Works, Thun.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-prototype-hall`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-prototype-hall`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-ordnance-hall`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-ordnance-hall`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9664,11 +9663,11 @@ _Queue position 594 · size M · area art/buildings/c-1950-staff-quarters_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 595 · size M · area art/buildings/c-1950-prototype-hall_
+_Queue position 595 · size M · area art/buildings/c-1950-ordnance-hall_
 
-## GC-W07 | Faction C 1950s graphics: GEC Calibration Bay
+## GC-W07 | Faction C 1950s graphics: GEC Ordnance Calibration Bay
 
-**Goal:** The GEC Calibration Bay of the 1950s base game (5x5 tiles, tier 2), graphics only. Repairs and recharges vehicles. Look: Round turntable under a ring of copper coils, tiled floor, tool gantries and cable reels. Real model: Locomotive roundhouses and test stands.
+**Goal:** The GEC Ordnance Calibration Bay of the 1950s base game (5x5 tiles, tier 2), graphics only. Repairs vehicles and calibrates rangefinders; conducts chemical assay salvage on wrecks. Look: Open concrete turntable apron with hydraulic jacks, optical collimator masts and pressurized propellant transfer hoses. Real model: Thun tank proving and calibration aprons.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -9692,14 +9691,14 @@ _Queue position 595 · size M · area art/buildings/c-1950-prototype-hall_
 
 _Queue position 596 · size M · area art/buildings/c-1950-calibration-bay_
 
-## GC-W08 | Faction C 1950s graphics: GEC Radio Telescope
+## GC-W08 | Faction C 1950s graphics: GEC Optical & Radar Fire-Control Station
 
-**Goal:** The GEC Radio Telescope of the 1950s base game (3x3 tiles, tier 2), graphics only. Gives the minimap and sees further than any radar. Look: Large open lattice dish on a turning iron cradle, with a small glazed hut. Real model: Radio telescopes of the 1950s.
+**Goal:** The GEC Optical & Radar Fire-Control Station of the 1950s base game (2x2 tiles, tier 2), graphics only. Gives the minimap and extends precision tank and mortar target acquisition. Look: Concrete instrument bunker topped by a spinning Oerlikon fire-control dish and twin stereoscopic roof directors. Real model: Contraves and Oerlikon fire-control radar stations, 1952.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-radio-telescope`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-radio-telescope`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-fire-control-station`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-fire-control-station`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9710,16 +9709,16 @@ _Queue position 596 · size M · area art/buildings/c-1950-calibration-bay_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 597 · size M · area art/buildings/c-1950-radio-telescope_
+_Queue position 597 · size M · area art/buildings/c-1950-fire-control-station_
 
-## GC-W09 | Faction C 1950s graphics: GEC Cyclotron Hall
+## GC-W09 | Faction C 1950s graphics: GEC Energetics Synthesis Hall
 
-**Goal:** The GEC Cyclotron Hall of the 1950s base game (3x3 tiles, tier 3), graphics only. Unlocks the crystal weapons. Look: Low round concrete hall with a great red-brown magnet ring visible through roof lights. Real model: CERN's first accelerator, built from 1954.
+**Goal:** The GEC Energetics Synthesis Hall of the 1950s base game (2x2 tiles, tier 3), graphics only. Unlocks unstable Cherenkovite chemical compounds, casemate destroyers and mortars. Look: Reinforced chemical-energetics lab with blast-vented test cells, distillation towers and cyan reagent sight-tubes. Real model: Basel high-energy propellant laboratories.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-cyclotron-hall`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-cyclotron-hall`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-energetics-hall`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-energetics-hall`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9730,16 +9729,16 @@ _Queue position 597 · size M · area art/buildings/c-1950-radio-telescope_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 598 · size M · area art/buildings/c-1950-cyclotron-hall_
+_Queue position 598 · size M · area art/buildings/c-1950-energetics-hall_
 
-## GC-W10 | Faction C 1950s graphics: GEC Coil Tower
+## GC-W10 | Faction C 1950s graphics: GEC Autocannon Pillbox
 
-**Goal:** The GEC Coil Tower of the 1950s base game (1x1 tiles, tier 1), graphics only. Arcs that jump between vehicles. Dead without power. Look: Slim copper coil on porcelain feet with a ring on top. Real model: Tesla coils.
+**Goal:** The GEC Autocannon Pillbox of the 1950s base game (1x1 tiles, tier 1), graphics only. Rapid twin 20 mm autocannon casemate. Keeps firing even without base power. Look: Low chamfered Alpine granite-and-concrete casemate mounting twin 20 mm Oerlikon barrels. Real model: Swiss Gotthard fortress twin-20 mm pillboxes.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-tesla-tower`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-tesla-tower`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-autocannon-pillbox`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-autocannon-pillbox`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9750,16 +9749,16 @@ _Queue position 598 · size M · area art/buildings/c-1950-cyclotron-hall_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 599 · size M · area art/buildings/c-1950-tesla-tower_
+_Queue position 599 · size M · area art/buildings/c-1950-autocannon-pillbox_
 
-## GC-W11 | Faction C 1950s graphics: GEC Radar Flak Post
+## GC-W11 | Faction C 1950s graphics: GEC Oerlikon Radar Flak Post
 
-**Goal:** The GEC Radar Flak Post of the 1950s base game (2x2 tiles, tier 2), graphics only. The best defence against aircraft, from far away. Look: Two slim barrels on a round concrete stand and a small radar dish on a hut beside it. Real model: Oerlikon guns with fire control radar.
+**Goal:** The GEC Oerlikon Radar Flak Post of the 1950s base game (1x1 tiles, tier 2), graphics only. Accurate radar-predicted twin 35 mm anti-air defence. Look: Concrete gun ring mounting twin slim 35 mm barrels beside a compact predictor housing. Real model: Contraves Super-Fledermaus and Oerlikon AA batteries.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-radar-flak-post`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-radar-flak-post`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-oerlikon-flak-post`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-oerlikon-flak-post`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9770,16 +9769,16 @@ _Queue position 599 · size M · area art/buildings/c-1950-tesla-tower_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 600 · size M · area art/buildings/c-1950-radar-flak-post_
+_Queue position 600 · size M · area art/buildings/c-1950-oerlikon-flak-post_
 
-## GC-W12 | Faction C 1950s graphics: GEC Electric Fence
+## GC-W12 | Faction C 1950s graphics: GEC Reinforced Perimeter Wall & Gate
 
-**Goal:** The GEC Electric Fence of the 1950s base game (1x1 tiles, tier 1), graphics only. Kills soldiers who touch it. Harmless without power, and tanks drive through. Look: White posts with porcelain rings and five bare copper wires; joins its neighbours, with a gate as a second piece. Real model: High-voltage fences.
+**Goal:** The GEC Reinforced Perimeter Wall & Gate of the 1950s base game (1x1 tiles, tier 1), graphics only. Precast alpine barrier blocking soldiers and light vehicles without power. Look: Precast grey-ivory concrete dragon-tooth and steel-beam barrier post joining its neighbours, with a gate piece. Real model: Swiss border anti-tank barriers.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-electric-fence`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-electric-fence`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-perimeter-fence`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-perimeter-fence`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9790,16 +9789,16 @@ _Queue position 600 · size M · area art/buildings/c-1950-radar-flak-post_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 601 · size M · area art/buildings/c-1950-electric-fence_
+_Queue position 601 · size M · area art/buildings/c-1950-perimeter-fence_
 
-## GC-W13 | Faction C 1950s graphics: GEC Observation Balloon
+## GC-W13 | Faction C 1950s graphics: GEC Tethered Rangefinder Balloon
 
-**Goal:** The GEC Observation Balloon of the 1950s base game (1x1 tiles, tier 2), graphics only. Sees far over hills. Easy to shoot down. Look: Small silver balloon on a cable with an instrument basket, a winch and gas bottles on the ground. Real model: Weather and barrage balloons.
+**Goal:** The GEC Tethered Rangefinder Balloon of the 1950s base game (1x1 tiles, tier 2), graphics only. Spots far over hills for mortars and precision tanks. Fragile if shot at. Look: Silver aerodynamic kytoon balloon on a steel winch cable carrying optical spotter cameras and wind sensors. Real model: 1950s artillery survey balloons.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-observation-balloon`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-observation-balloon`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-rangefinder-balloon`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-rangefinder-balloon`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9810,16 +9809,16 @@ _Queue position 601 · size M · area art/buildings/c-1950-electric-fence_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 602 · size M · area art/buildings/c-1950-observation-balloon_
+_Queue position 602 · size M · area art/buildings/c-1950-rangefinder-balloon_
 
-## GC-W14 | Faction C 1950s graphics: GEC Airship Mast and Hangar
+## GC-W14 | Faction C 1950s graphics: GEC Alpine Airfield & Mooring Mast
 
-**Goal:** The GEC Airship Mast and Hangar of the 1950s base game (6x3 tiles, tier 3), graphics only. Builds, fuels and arms gyroplanes and airships. Look: Tall lattice mooring mast, a rounded hangar with leaf doors and a round pad for gyroplanes. Real model: Airship stations.
+**Goal:** The GEC Alpine Airfield & Mooring Mast of the 1950s base game (3x2 tiles, tier 3), graphics only. Builds, fuels and arms turboprop strike planes and helium airships. Look: Compact mountain tarmac strip with an arched hangar and folding helium mooring mast. Real model: Swiss Alpine military airfields.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-airship-mast`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-airship-mast`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-tactical-airfield`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-tactical-airfield`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9830,16 +9829,16 @@ _Queue position 602 · size M · area art/buildings/c-1950-observation-balloon_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 603 · size M · area art/buildings/c-1950-airship-mast_
+_Queue position 603 · size M · area art/buildings/c-1950-tactical-airfield_
 
-## GC-W15 | Faction C 1950s graphics: GEC Glass Crystal Store
+## GC-W15 | Faction C 1950s graphics: GEC Pressurized Reagent Silo
 
-**Goal:** The GEC Glass Crystal Store of the 1950s base game (2x2 tiles, tier 2), graphics only. Stores Cherenkovite. Shatters easily and spills it. Look: Four tall glass cylinders of blue crystal in copper cradles under a light steel roof. Real model: Story panel 1.2; process glass.
+**Goal:** The GEC Pressurized Reagent Silo of the 1950s base game (2x2 tiles, tier 2), graphics only. Stores refined Cherenkovite slurry under pressure. Explodes violently if cracked. Look: Four spherical steel-and-brass Hortonspheres on braced legs inside a curbed concrete basin. Real model: 1950s spherical chemical pressure tanks.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-crystal-gallery`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-crystal-gallery`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-reagent-silo`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-reagent-silo`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9850,16 +9849,16 @@ _Queue position 603 · size M · area art/buildings/c-1950-airship-mast_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 604 · size M · area art/buildings/c-1950-crystal-gallery_
+_Queue position 604 · size M · area art/buildings/c-1950-reagent-silo_
 
-## GC-W16 | Faction C 1950s graphics: GEC Resonance Storm Spire
+## GC-W16 | Faction C 1950s graphics: GEC Heavy Hypergolic Casemate
 
-**Goal:** The GEC Resonance Storm Spire of the 1950s base game (3x3 tiles, tier 4), graphics only. Superweapon: calls an arc storm down on the target. Needs all the power a base has. Look: The spire of story panel 3.3: a tapering tower with graduated copper rings above a concrete vault, busbars and a sphere on top. Real model: Markus's choice of 27 December; story panels 3.3 and 4.1; high-voltage test towers.
+**Goal:** The GEC Heavy Hypergolic Casemate of the 1950s base game (2x2 tiles, tier 3), graphics only. Long-range 105 mm liquid-propellant fortress turret that breaks approaching heavy armour. Look: Armoured steel cupola with stereoscopic rangefinder ears and a long muzzle-braked 105 mm barrel. Real model: Swiss fortress 10.5 cm Turmkanone emplacements.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-resonance-spire`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-resonance-spire`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-hypergolic-casemate`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-hypergolic-casemate`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9870,16 +9869,16 @@ _Queue position 604 · size M · area art/buildings/c-1950-crystal-gallery_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 605 · size M · area art/buildings/c-1950-resonance-spire_
+_Queue position 605 · size M · area art/buildings/c-1950-hypergolic-casemate_
 
-## GC-W17 | Faction C 1950s graphics: GEC Greenhouses
+## GC-W17 | Faction C 1950s graphics: GEC Catalytic Resonance Tower
 
-**Goal:** The GEC Greenhouses of the 1950s base game (3x3 tiles, tier 1), graphics only. Food under glass, in any climate. Look: Three long glasshouses with lamps inside, a boiler house and a water tower. Real model: Botanical glasshouses.
+**Goal:** The GEC Catalytic Resonance Tower of the 1950s base game (3x3 tiles, tier 4), graphics only. Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. Look: The tower of story panels 3.3 and 4.1: soaring steel-and-concrete catalytic stack above pressurized reagent vaults and stainless Hortonspheres. Real model: Markus's choice of 27 December; story panels 3.3 and 4.1.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-greenhouse`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-greenhouse`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-catalytic-tower`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-catalytic-tower`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9890,11 +9889,31 @@ _Queue position 605 · size M · area art/buildings/c-1950-resonance-spire_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 606 · size M · area art/buildings/c-1950-greenhouse_
+_Queue position 606 · size M · area art/buildings/c-1950-catalytic-tower_
 
-## GC-W18 | Faction C 1950s graphics: GEC Chemistry Works
+## GC-W18 | Faction C 1950s graphics: GEC Terraced Greenhouses
 
-**Goal:** The GEC Chemistry Works of the 1950s base game (3x3 tiles, tier 3), graphics only. Petrochemical works: plastics and the drilling technologies. Look: Clean ivory block with one glass-clad column, round enamel tanks and colour-coded pipes. Real model: Swiss chemical works.
+**Goal:** The GEC Terraced Greenhouses of the 1950s base game (3x3 tiles, tier 1), graphics only. Food under glass, in any climate. Look: Three long glasshouses with heating pipes, a small boiler house and a concrete water cistern. Real model: Alpine agricultural research stations.
+
+**Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
+
+**Do:**
+1. A new model and new sprites under the id `c-1950-alpine-greenhouse`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-alpine-greenhouse`. Footprint and headroom come from `src/data/roster1950.js`.
+2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
+3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+
+**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
+
+**Starts after:** DS-OK, F09, F18, F12
+
+_Queue position 607 · size M · area art/buildings/c-1950-alpine-greenhouse_
+
+## GC-W19 | Faction C 1950s graphics: GEC Basel Petrochemical & Propellant Works
+
+**Goal:** The GEC Basel Petrochemical & Propellant Works of the 1950s base game (3x3 tiles, tier 3), graphics only. Cracks diesel into plastics and researches Synthetic Catalytic Fuel (2x Geneva range & clean-energy fallback). Look: Clean slate-ivory block with glass-clad fractionation columns, enamel reagent tanks and colour-coded pipes. Real model: Basel petrochemical and propellant plants.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -9910,16 +9929,16 @@ _Queue position 606 · size M · area art/buildings/c-1950-greenhouse_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 607 · size M · area art/buildings/c-1950-chemistry-works_
+_Queue position 608 · size M · area art/buildings/c-1950-chemistry-works_
 
-## GC-W19 | Faction C 1950s graphics: GEC Marine Test Dock
+## GC-W20 | Faction C 1950s graphics: GEC Marine Test Slipway
 
-**Goal:** The GEC Marine Test Dock of the 1950s base game (6x4 tiles, tier 1), graphics only. Builds and repairs ships. Look: Covered dock with a curved concrete roof, a wave tank, a portal crane and copper busbars along the quay. Real model: Ship model basins.
+**Goal:** The GEC Marine Test Slipway of the 1950s base game (6x4 tiles, tier 1), graphics only. Builds and repairs ships. Look: Covered concrete boat hall with precision overhead crane and steel slipway rails. Real model: Lake Geneva and Rhine shipyards.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-test-dock`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-test-dock`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-marine-slipway`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-marine-slipway`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9932,11 +9951,11 @@ _Queue position 607 · size M · area art/buildings/c-1950-chemistry-works_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 608 · size M · area art/buildings/c-1950-test-dock_
+_Queue position 609 · size M · area art/buildings/c-1950-marine-slipway_
 
-## GC-W20 | Faction C 1950s graphics: GEC Research Pier
+## GC-W21 | Faction C 1950s graphics: GEC Precision Loading Quay
 
-**Goal:** The GEC Research Pier of the 1950s base game (2x6 tiles, tier 2), graphics only. Loads ships quickly. Look: Slim concrete deck on round piles with an ivory cabin, an electric crane and a measuring mast. Real model: Marine research stations.
+**Goal:** The GEC Precision Loading Quay of the 1950s base game (2x6 tiles, tier 2), graphics only. Loads ships quickly and unloads amphibious oil tankers. Look: Slim reinforced-concrete quay with a diesel-hydraulic jib crane and reagent pipe manifolds. Real model: Rhine chemical terminal quays.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -9954,7 +9973,7 @@ _Queue position 608 · size M · area art/buildings/c-1950-test-dock_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 609 · size M · area art/buildings/c-1950-research-pier_
+_Queue position 610 · size M · area art/buildings/c-1950-research-pier_
 
 # Graphics: Neutral units
 
@@ -9976,7 +9995,7 @@ _Queue position 609 · size M · area art/buildings/c-1950-research-pier_
 **Decisions made:**
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
 
-_Queue position 610 · size M · area art/n/units/visceroid_
+_Queue position 611 · size M · area art/n/units/visceroid_
 
 ## GN-U02 | Neutral graphics: Civilians (villagers & technicians around neutral buildings)
 
@@ -9991,7 +10010,7 @@ _Queue position 610 · size M · area art/n/units/visceroid_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 611 · size M · area art/n/units/civilian_
+_Queue position 612 · size M · area art/n/units/civilian_
 
 # Stats: Faction A units
 
@@ -10017,7 +10036,7 @@ _Queue position 611 · size M · area art/n/units/civilian_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 612 · size S · area public/assets/data/units.json_
+_Queue position 613 · size S · area public/assets/data/units.json_
 
 ## SA-U22 | Faction A stats and config: UNCC Quarry Dump Truck (hauls metal from mine to refinery)
 
@@ -10041,7 +10060,7 @@ _Queue position 612 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 613 · size S · area public/assets/data/units.json_
+_Queue position 614 · size S · area public/assets/data/units.json_
 
 ## SA-U23 | Faction A stats and config: UNCC Steam Shovel (unpacks on a metal seam)
 
@@ -10065,7 +10084,7 @@ _Queue position 613 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 614 · size S · area public/assets/data/units.json_
+_Queue position 615 · size S · area public/assets/data/units.json_
 
 ## SA-U24 | Faction A stats and config: UNCC Crawler Drilling Rig (unpacks on an oil seep on land)
 
@@ -10090,7 +10109,7 @@ _Queue position 614 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 615 · size S · area public/assets/data/units.json_
+_Queue position 616 · size S · area public/assets/data/units.json_
 
 ## SA-U25 | Faction A stats and config: UNCC Amphibious Drilling Barge (drives into the sea and unpacks on an oil seep)
 
@@ -10115,7 +10134,7 @@ _Queue position 615 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 616 · size S · area public/assets/data/units.json_
+_Queue position 617 · size S · area public/assets/data/units.json_
 
 ## SA-U26 | Faction A stats and config: UNCC Amphibious Tanker (brings offshore oil to the refinery over sea and land)
 
@@ -10140,7 +10159,7 @@ _Queue position 616 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 617 · size S · area public/assets/data/units.json_
+_Queue position 618 · size S · area public/assets/data/units.json_
 
 ## SA-U27 | Faction A stats and config: UNCC Patrol Gunboat (smallest warship)
 
@@ -10165,7 +10184,7 @@ _Queue position 617 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 618 · size S · area public/assets/data/units.json_
+_Queue position 619 · size S · area public/assets/data/units.json_
 
 ## SA-U28 | Faction A stats and config: UNCC Tank Landing Ship (lands an army on a beach)
 
@@ -10190,7 +10209,7 @@ _Queue position 618 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 619 · size S · area public/assets/data/units.json_
+_Queue position 620 · size S · area public/assets/data/units.json_
 
 ## SA-U29 | Faction A stats and config: UNCC Flak Frigate (anti-air ship)
 
@@ -10215,7 +10234,7 @@ _Queue position 619 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 620 · size S · area public/assets/data/units.json_
+_Queue position 621 · size S · area public/assets/data/units.json_
 
 ## SA-U30 | Faction A stats and config: UNCC Gun Cruiser (biggest ship)
 
@@ -10240,7 +10259,7 @@ _Queue position 620 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 621 · size S · area public/assets/data/units.json_
+_Queue position 622 · size S · area public/assets/data/units.json_
 
 ## SA-U31 | Faction A stats and config: UNCC Fuel Bowser (refuels vehicles in the field)
 
@@ -10264,7 +10283,7 @@ _Queue position 621 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 622 · size S · area public/assets/data/units.json_
+_Queue position 623 · size S · area public/assets/data/units.json_
 
 ## SA-U32 | Faction A stats and config: UNCC Supply Train (carries goods between bases)
 
@@ -10288,7 +10307,7 @@ _Queue position 622 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 623 · size S · area public/assets/data/units.json_
+_Queue position 624 · size S · area public/assets/data/units.json_
 
 ## SA-V01 | Faction A stats and config: UNCC Construction Crawler
 
@@ -10315,11 +10334,11 @@ _Queue position 623 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 624 · size S · area public/assets/data/units.json_
+_Queue position 625 · size S · area public/assets/data/units.json_
 
 ## SA-V02 | Faction A stats and config: UNCC Armoured Harvester
 
-**Goal:** Data entry for the UNCC Armoured Harvester (`harvester`, vehicle, tier 1): no art. Gathers Cherenkovite. Slow, and very hard to rob.
+**Goal:** Data entry for the UNCC Armoured Harvester (`harvester`, vehicle, tier 2): no art. Gathers Cherenkovite. Slow, and very hard to rob.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -10342,7 +10361,7 @@ _Queue position 624 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 625 · size S · area public/assets/data/units.json_
+_Queue position 626 · size S · area public/assets/data/units.json_
 
 ## SA-V03 | Faction A stats and config: UNCC Containment Rifleman
 
@@ -10368,7 +10387,7 @@ _Queue position 625 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 626 · size S · area public/assets/data/units.json_
+_Queue position 627 · size S · area public/assets/data/units.json_
 
 ## SA-V04 | Faction A stats and config: UNCC Bazooka Soldier
 
@@ -10394,7 +10413,7 @@ _Queue position 626 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 627 · size S · area public/assets/data/units.json_
+_Queue position 628 · size S · area public/assets/data/units.json_
 
 ## SA-V05 | Faction A stats and config: UNCC Field Engineer
 
@@ -10420,7 +10439,7 @@ _Queue position 627 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 628 · size S · area public/assets/data/units.json_
+_Queue position 629 · size S · area public/assets/data/units.json_
 
 ## SA-V06 | Faction A stats and config: UNCC Crystal Burner
 
@@ -10446,7 +10465,7 @@ _Queue position 628 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 629 · size S · area public/assets/data/units.json_
+_Queue position 630 · size S · area public/assets/data/units.json_
 
 ## SA-V07 | Faction A stats and config: UNCC Six-Wheel Patrol Car
 
@@ -10472,7 +10491,7 @@ _Queue position 629 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 630 · size S · area public/assets/data/units.json_
+_Queue position 631 · size S · area public/assets/data/units.json_
 
 ## SA-V08 | Faction A stats and config: UNCC Tracked Troop Carrier
 
@@ -10498,7 +10517,7 @@ _Queue position 630 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 631 · size S · area public/assets/data/units.json_
+_Queue position 632 · size S · area public/assets/data/units.json_
 
 ## SA-V09 | Faction A stats and config: UNCC Line Tank
 
@@ -10524,7 +10543,7 @@ _Queue position 631 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 632 · size S · area public/assets/data/units.json_
+_Queue position 633 · size S · area public/assets/data/units.json_
 
 ## SA-V10 | Faction A stats and config: UNCC Breaching Tank
 
@@ -10550,7 +10569,7 @@ _Queue position 632 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 633 · size S · area public/assets/data/units.json_
+_Queue position 634 · size S · area public/assets/data/units.json_
 
 ## SA-V11 | Faction A stats and config: UNCC Heavy Gun Tank
 
@@ -10576,7 +10595,7 @@ _Queue position 633 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 634 · size S · area public/assets/data/units.json_
+_Queue position 635 · size S · area public/assets/data/units.json_
 
 ## SA-V12 | Faction A stats and config: UNCC Siege Howitzer
 
@@ -10602,7 +10621,7 @@ _Queue position 634 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 635 · size S · area public/assets/data/units.json_
+_Queue position 636 · size S · area public/assets/data/units.json_
 
 ## SA-V13 | Faction A stats and config: UNCC Twin Flak Tank
 
@@ -10628,7 +10647,7 @@ _Queue position 635 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 636 · size S · area public/assets/data/units.json_
+_Queue position 637 · size S · area public/assets/data/units.json_
 
 ## SA-V14 | Faction A stats and config: UNCC Wall Layer
 
@@ -10654,7 +10673,7 @@ _Queue position 636 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 637 · size S · area public/assets/data/units.json_
+_Queue position 638 · size S · area public/assets/data/units.json_
 
 ## SA-V15 | Faction A stats and config: UNCC Recovery Tank
 
@@ -10680,7 +10699,7 @@ _Queue position 637 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 638 · size S · area public/assets/data/units.json_
+_Queue position 639 · size S · area public/assets/data/units.json_
 
 ## SA-V16 | Faction A stats and config: UNCC Spotter Plane
 
@@ -10706,7 +10725,7 @@ _Queue position 638 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 639 · size S · area public/assets/data/units.json_
+_Queue position 640 · size S · area public/assets/data/units.json_
 
 ## SA-V17 | Faction A stats and config: UNCC Ground Attack Plane
 
@@ -10732,7 +10751,7 @@ _Queue position 639 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 640 · size S · area public/assets/data/units.json_
+_Queue position 641 · size S · area public/assets/data/units.json_
 
 ## SA-V18 | Faction A stats and config: UNCC Straight-Wing Jet Fighter
 
@@ -10758,7 +10777,7 @@ _Queue position 640 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 641 · size S · area public/assets/data/units.json_
+_Queue position 642 · size S · area public/assets/data/units.json_
 
 ## SA-V19 | Faction A stats and config: UNCC Four-Engine Bomber
 
@@ -10784,7 +10803,7 @@ _Queue position 641 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 642 · size S · area public/assets/data/units.json_
+_Queue position 643 · size S · area public/assets/data/units.json_
 
 ## SA-V20 | Faction A stats and config: UNCC Tandem-Rotor Helicopter
 
@@ -10810,7 +10829,7 @@ _Queue position 642 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 643 · size S · area public/assets/data/units.json_
+_Queue position 644 · size S · area public/assets/data/units.json_
 
 ## SA-V21 | Faction A stats and config: UNCC Wall Commander
 
@@ -10836,7 +10855,7 @@ _Queue position 643 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 644 · size S · area public/assets/data/units.json_
+_Queue position 645 · size S · area public/assets/data/units.json_
 
 # Stats: Faction A buildings
 
@@ -10860,7 +10879,7 @@ _Queue position 644 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 645 · size S · area public/assets/data/buildings.json_
+_Queue position 646 · size S · area public/assets/data/buildings.json_
 
 ## SA-B19 | Faction A stats and config: UNCC Oil Refinery (plastics and the oil rig technologies)
 
@@ -10883,7 +10902,7 @@ _Queue position 645 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 646 · size S · area public/assets/data/buildings.json_
+_Queue position 647 · size S · area public/assets/data/buildings.json_
 
 ## SA-B20 | Faction A stats and config: UNCC Naval Dockyard (makes and repairs ships)
 
@@ -10907,7 +10926,7 @@ _Queue position 646 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 647 · size S · area public/assets/data/buildings.json_
+_Queue position 648 · size S · area public/assets/data/buildings.json_
 
 ## SA-B21 | Faction A stats and config: UNCC Concrete Pier (loads and unloads)
 
@@ -10931,7 +10950,7 @@ _Queue position 647 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 648 · size S · area public/assets/data/buildings.json_
+_Queue position 649 · size S · area public/assets/data/buildings.json_
 
 ## SA-B22 | Faction A stats and config: UNCC Transformer Yard (carries power on)
 
@@ -10954,7 +10973,7 @@ _Queue position 648 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 651 · size S · area public/assets/data/buildings.json_
+_Queue position 652 · size S · area public/assets/data/buildings.json_
 
 ## SA-B23 | Faction A stats and config: UNCC Steel Pylon (holds high voltage wires)
 
@@ -10977,7 +10996,7 @@ _Queue position 651 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 652 · size S · area public/assets/data/buildings.json_
+_Queue position 653 · size S · area public/assets/data/buildings.json_
 
 ## SA-B24 | Faction A stats and config: UNCC Freight Siding (trains load here)
 
@@ -11000,7 +11019,7 @@ _Queue position 652 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 653 · size S · area public/assets/data/buildings.json_
+_Queue position 654 · size S · area public/assets/data/buildings.json_
 
 ## SA-W01 | Faction A stats and config: UNCC Sector Command Post
 
@@ -11025,7 +11044,7 @@ _Queue position 653 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 654 · size S · area public/assets/data/buildings.json_
+_Queue position 655 · size S · area public/assets/data/buildings.json_
 
 ## SA-W02 | Faction A stats and config: UNCC Coal Power Station
 
@@ -11049,7 +11068,7 @@ _Queue position 654 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 655 · size S · area public/assets/data/buildings.json_
+_Queue position 656 · size S · area public/assets/data/buildings.json_
 
 ## SA-W03 | Faction A stats and config: UNCC Cherenkovite Power Station
 
@@ -11073,7 +11092,7 @@ _Queue position 655 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 656 · size S · area public/assets/data/buildings.json_
+_Queue position 657 · size S · area public/assets/data/buildings.json_
 
 ## SA-W04 | Faction A stats and config: UNCC Cherenkovite Works
 
@@ -11098,7 +11117,7 @@ _Queue position 656 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 657 · size S · area public/assets/data/buildings.json_
+_Queue position 658 · size S · area public/assets/data/buildings.json_
 
 ## SA-W05 | Faction A stats and config: UNCC Nissen Hut Camp
 
@@ -11122,7 +11141,7 @@ _Queue position 657 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 658 · size S · area public/assets/data/buildings.json_
+_Queue position 659 · size S · area public/assets/data/buildings.json_
 
 ## SA-W06 | Faction A stats and config: UNCC Tank Works
 
@@ -11147,7 +11166,7 @@ _Queue position 658 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 659 · size S · area public/assets/data/buildings.json_
+_Queue position 660 · size S · area public/assets/data/buildings.json_
 
 ## SA-W07 | Faction A stats and config: UNCC Field Workshop
 
@@ -11172,7 +11191,7 @@ _Queue position 659 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 660 · size S · area public/assets/data/buildings.json_
+_Queue position 661 · size S · area public/assets/data/buildings.json_
 
 ## SA-W08 | Faction A stats and config: UNCC Radar Station
 
@@ -11196,7 +11215,7 @@ _Queue position 660 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 661 · size S · area public/assets/data/buildings.json_
+_Queue position 662 · size S · area public/assets/data/buildings.json_
 
 ## SA-W09 | Faction A stats and config: UNCC Ordnance Design Office
 
@@ -11220,7 +11239,7 @@ _Queue position 661 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 662 · size S · area public/assets/data/buildings.json_
+_Queue position 663 · size S · area public/assets/data/buildings.json_
 
 ## SA-W10 | Faction A stats and config: UNCC Pillbox
 
@@ -11244,7 +11263,7 @@ _Queue position 662 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 663 · size S · area public/assets/data/buildings.json_
+_Queue position 664 · size S · area public/assets/data/buildings.json_
 
 ## SA-W11 | Faction A stats and config: UNCC Twin Gun Battery
 
@@ -11268,7 +11287,7 @@ _Queue position 663 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 664 · size S · area public/assets/data/buildings.json_
+_Queue position 665 · size S · area public/assets/data/buildings.json_
 
 ## SA-W12 | Faction A stats and config: UNCC 40 mm Flak Pit
 
@@ -11292,7 +11311,7 @@ _Queue position 664 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 665 · size S · area public/assets/data/buildings.json_
+_Queue position 666 · size S · area public/assets/data/buildings.json_
 
 ## SA-W13 | Faction A stats and config: UNCC Searchlight Tower
 
@@ -11316,7 +11335,7 @@ _Queue position 665 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 666 · size S · area public/assets/data/buildings.json_
+_Queue position 667 · size S · area public/assets/data/buildings.json_
 
 ## SA-W14 | Faction A stats and config: UNCC Concrete Blast Wall
 
@@ -11340,7 +11359,7 @@ _Queue position 666 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 667 · size S · area public/assets/data/buildings.json_
+_Queue position 668 · size S · area public/assets/data/buildings.json_
 
 ## SA-W15 | Faction A stats and config: UNCC Barbed Wire
 
@@ -11364,7 +11383,7 @@ _Queue position 667 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 668 · size S · area public/assets/data/buildings.json_
+_Queue position 669 · size S · area public/assets/data/buildings.json_
 
 ## SA-W16 | Faction A stats and config: UNCC Concrete Airbase
 
@@ -11388,7 +11407,7 @@ _Queue position 668 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 669 · size S · area public/assets/data/buildings.json_
+_Queue position 670 · size S · area public/assets/data/buildings.json_
 
 ## SA-W17 | Faction A stats and config: UNCC Lead-Lined Vault
 
@@ -11412,7 +11431,7 @@ _Queue position 669 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 670 · size S · area public/assets/data/buildings.json_
+_Queue position 671 · size S · area public/assets/data/buildings.json_
 
 ## SA-W18 | Faction A stats and config: UNCC Atomic Bomber Field
 
@@ -11436,7 +11455,7 @@ _Queue position 670 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 671 · size S · area public/assets/data/buildings.json_
+_Queue position 672 · size S · area public/assets/data/buildings.json_
 
 ## SA-W23 | Faction A stats and config: UNCC Stratospheric Railway Gun
 
@@ -11460,7 +11479,7 @@ _Queue position 671 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 672 · size S · area public/assets/data/buildings.json_
+_Queue position 673 · size S · area public/assets/data/buildings.json_
 
 # Stats: Faction B units
 
@@ -11486,7 +11505,7 @@ _Queue position 672 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 673 · size S · area public/assets/data/units.json_
+_Queue position 674 · size S · area public/assets/data/units.json_
 
 ## SB-U24 | Faction B stats and config: NALF Overloaded Lorry (hauls metal from mine to refinery)
 
@@ -11510,7 +11529,7 @@ _Queue position 673 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 674 · size S · area public/assets/data/units.json_
+_Queue position 675 · size S · area public/assets/data/units.json_
 
 ## SB-U25 | Faction B stats and config: NALF Drill and Blast Truck (unpacks on a metal seam)
 
@@ -11534,7 +11553,7 @@ _Queue position 674 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 675 · size S · area public/assets/data/units.json_
+_Queue position 676 · size S · area public/assets/data/units.json_
 
 ## SB-U26 | Faction B stats and config: NALF Wildcat Rig (unpacks on an oil seep on land)
 
@@ -11559,7 +11578,7 @@ _Queue position 675 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 676 · size S · area public/assets/data/units.json_
+_Queue position 677 · size S · area public/assets/data/units.json_
 
 ## SB-U27 | Faction B stats and config: NALF Landing Craft Rig (drives into the sea and unpacks on an oil seep)
 
@@ -11584,7 +11603,7 @@ _Queue position 676 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 677 · size S · area public/assets/data/units.json_
+_Queue position 678 · size S · area public/assets/data/units.json_
 
 ## SB-U28 | Faction B stats and config: NALF Drum Raft (brings offshore oil to the refinery over sea and land)
 
@@ -11609,7 +11628,7 @@ _Queue position 677 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 678 · size S · area public/assets/data/units.json_
+_Queue position 679 · size S · area public/assets/data/units.json_
 
 ## SB-U29 | Faction B stats and config: NALF Torpedo Boat (smallest warship)
 
@@ -11634,7 +11653,7 @@ _Queue position 678 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 679 · size S · area public/assets/data/units.json_
+_Queue position 680 · size S · area public/assets/data/units.json_
 
 ## SB-U30 | Faction B stats and config: NALF Coastal Lighter (lands an army on a beach)
 
@@ -11659,7 +11678,7 @@ _Queue position 679 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 680 · size S · area public/assets/data/units.json_
+_Queue position 681 · size S · area public/assets/data/units.json_
 
 ## SB-U31 | Faction B stats and config: NALF Armed Freighter (anti-air ship)
 
@@ -11684,7 +11703,7 @@ _Queue position 680 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 681 · size S · area public/assets/data/units.json_
+_Queue position 682 · size S · area public/assets/data/units.json_
 
 ## SB-U32 | Faction B stats and config: NALF Rocket Freighter (biggest ship)
 
@@ -11709,7 +11728,7 @@ _Queue position 681 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 682 · size S · area public/assets/data/units.json_
+_Queue position 683 · size S · area public/assets/data/units.json_
 
 ## SB-U33 | Faction B stats and config: NALF Jerrycan Pickup (refuels vehicles in the field)
 
@@ -11733,7 +11752,7 @@ _Queue position 682 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 683 · size S · area public/assets/data/units.json_
+_Queue position 684 · size S · area public/assets/data/units.json_
 
 ## SB-U34 | Faction B stats and config: NALF Patched Goods Train (carries goods between bases)
 
@@ -11757,7 +11776,7 @@ _Queue position 683 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 684 · size S · area public/assets/data/units.json_
+_Queue position 685 · size S · area public/assets/data/units.json_
 
 ## SB-V01 | Faction B stats and config: NALF Camouflaged Workshop Truck
 
@@ -11784,11 +11803,11 @@ _Queue position 684 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 685 · size S · area public/assets/data/units.json_
+_Queue position 686 · size S · area public/assets/data/units.json_
 
 ## SB-V02 | Faction B stats and config: NALF Fast Harvester
 
-**Goal:** Data entry for the NALF Fast Harvester (`harvester`, vehicle, tier 1): no art. Gathers Cherenkovite and outruns trouble. Carries less.
+**Goal:** Data entry for the NALF Fast Harvester (`harvester`, vehicle, tier 2): no art. Gathers Cherenkovite and outruns trouble. Carries less.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -11811,7 +11830,7 @@ _Queue position 685 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 686 · size S · area public/assets/data/units.json_
+_Queue position 687 · size S · area public/assets/data/units.json_
 
 ## SB-V03 | Faction B stats and config: NALF Militia Fighter
 
@@ -11837,7 +11856,7 @@ _Queue position 686 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 687 · size S · area public/assets/data/units.json_
+_Queue position 688 · size S · area public/assets/data/units.json_
 
 ## SB-V04 | Faction B stats and config: NALF Recoilless Gunner
 
@@ -11863,7 +11882,7 @@ _Queue position 687 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 688 · size S · area public/assets/data/units.json_
+_Queue position 689 · size S · area public/assets/data/units.json_
 
 ## SB-V05 | Faction B stats and config: NALF Salvage Mechanic
 
@@ -11889,7 +11908,7 @@ _Queue position 688 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 689 · size S · area public/assets/data/units.json_
+_Queue position 690 · size S · area public/assets/data/units.json_
 
 ## SB-V06 | Faction B stats and config: NALF Saboteur
 
@@ -11915,7 +11934,7 @@ _Queue position 689 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 690 · size S · area public/assets/data/units.json_
+_Queue position 691 · size S · area public/assets/data/units.json_
 
 ## SB-V07 | Faction B stats and config: NALF Mortar Gunner
 
@@ -11941,7 +11960,7 @@ _Queue position 690 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 691 · size S · area public/assets/data/units.json_
+_Queue position 692 · size S · area public/assets/data/units.json_
 
 ## SB-V08 | Faction B stats and config: NALF Sidecar Motorcycle
 
@@ -11967,7 +11986,7 @@ _Queue position 691 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 692 · size S · area public/assets/data/units.json_
+_Queue position 693 · size S · area public/assets/data/units.json_
 
 ## SB-V09 | Faction B stats and config: NALF Wedge Raider Car
 
@@ -11993,7 +12012,7 @@ _Queue position 692 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 693 · size S · area public/assets/data/units.json_
+_Queue position 694 · size S · area public/assets/data/units.json_
 
 ## SB-V10 | Faction B stats and config: NALF Recoilless Gun Jeep
 
@@ -12019,7 +12038,7 @@ _Queue position 693 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 694 · size S · area public/assets/data/units.json_
+_Queue position 695 · size S · area public/assets/data/units.json_
 
 ## SB-V11 | Faction B stats and config: NALF Troop Truck
 
@@ -12045,7 +12064,7 @@ _Queue position 694 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 695 · size S · area public/assets/data/units.json_
+_Queue position 696 · size S · area public/assets/data/units.json_
 
 ## SB-V12 | Faction B stats and config: NALF Salvaged Tank
 
@@ -12071,7 +12090,7 @@ _Queue position 695 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 696 · size S · area public/assets/data/units.json_
+_Queue position 697 · size S · area public/assets/data/units.json_
 
 ## SB-V13 | Faction B stats and config: NALF Ambush Gun
 
@@ -12097,11 +12116,11 @@ _Queue position 696 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 697 · size S · area public/assets/data/units.json_
+_Queue position 698 · size S · area public/assets/data/units.json_
 
-## SB-V14 | Faction B stats and config: NALF Mirage Raider
+## SB-V14 | Faction B stats and config: NALF Mirage Ambush Car
 
-**Goal:** Data entry for the NALF Mirage Raider (`mirage-raider`, vehicle, tier 3): no art. Vanishes in shimmering air, strikes convoys from the side and vanishes again.
+**Goal:** Data entry for the NALF Mirage Ambush Car (`mirage-raider`, vehicle, tier 3): no art. Hides in heat-haze and wadis behind glare slats, nets and oil-smoke until it strikes convoys from the side.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -12123,7 +12142,7 @@ _Queue position 697 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 698 · size S · area public/assets/data/units.json_
+_Queue position 699 · size S · area public/assets/data/units.json_
 
 ## SB-V15 | Faction B stats and config: NALF Rocket Truck
 
@@ -12149,7 +12168,7 @@ _Queue position 698 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 699 · size S · area public/assets/data/units.json_
+_Queue position 700 · size S · area public/assets/data/units.json_
 
 ## SB-V16 | Faction B stats and config: NALF Quad Gun Truck
 
@@ -12175,7 +12194,7 @@ _Queue position 699 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 700 · size S · area public/assets/data/units.json_
+_Queue position 701 · size S · area public/assets/data/units.json_
 
 ## SB-V17 | Faction B stats and config: NALF Smoke Truck
 
@@ -12201,7 +12220,7 @@ _Queue position 700 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 701 · size S · area public/assets/data/units.json_
+_Queue position 702 · size S · area public/assets/data/units.json_
 
 ## SB-V18 | Faction B stats and config: NALF Decoy Truck
 
@@ -12227,7 +12246,7 @@ _Queue position 701 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 702 · size S · area public/assets/data/units.json_
+_Queue position 703 · size S · area public/assets/data/units.json_
 
 ## SB-V19 | Faction B stats and config: NALF Swept-Wing Jet
 
@@ -12253,7 +12272,7 @@ _Queue position 702 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 703 · size S · area public/assets/data/units.json_
+_Queue position 704 · size S · area public/assets/data/units.json_
 
 ## SB-V20 | Faction B stats and config: NALF Armed Trainer
 
@@ -12279,7 +12298,7 @@ _Queue position 703 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 704 · size S · area public/assets/data/units.json_
+_Queue position 705 · size S · area public/assets/data/units.json_
 
 ## SB-V21 | Faction B stats and config: NALF Propeller Cargo Plane
 
@@ -12305,7 +12324,7 @@ _Queue position 704 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 705 · size S · area public/assets/data/units.json_
+_Queue position 706 · size S · area public/assets/data/units.json_
 
 ## SB-V22 | Faction B stats and config: NALF Raid Leader
 
@@ -12331,7 +12350,7 @@ _Queue position 705 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 706 · size S · area public/assets/data/units.json_
+_Queue position 707 · size S · area public/assets/data/units.json_
 
 # Stats: Faction B buildings
 
@@ -12355,7 +12374,7 @@ _Queue position 706 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 707 · size S · area public/assets/data/buildings.json_
+_Queue position 708 · size S · area public/assets/data/buildings.json_
 
 ## SB-B19 | Faction B stats and config: NALF Oil Still (plastics and the oil rig technologies)
 
@@ -12378,7 +12397,7 @@ _Queue position 707 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 708 · size S · area public/assets/data/buildings.json_
+_Queue position 709 · size S · area public/assets/data/buildings.json_
 
 ## SB-B20 | Faction B stats and config: NALF Hidden Boatyard (makes and repairs ships)
 
@@ -12402,7 +12421,7 @@ _Queue position 708 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 709 · size S · area public/assets/data/buildings.json_
+_Queue position 710 · size S · area public/assets/data/buildings.json_
 
 ## SB-B21 | Faction B stats and config: NALF Wooden Jetty (loads and unloads)
 
@@ -12426,7 +12445,7 @@ _Queue position 709 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 710 · size S · area public/assets/data/buildings.json_
+_Queue position 711 · size S · area public/assets/data/buildings.json_
 
 ## SB-B22 | Faction B stats and config: NALF Pole Transformers (carries power on)
 
@@ -12449,7 +12468,7 @@ _Queue position 710 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 711 · size S · area public/assets/data/buildings.json_
+_Queue position 712 · size S · area public/assets/data/buildings.json_
 
 ## SB-B23 | Faction B stats and config: NALF Timber Pole (holds high voltage wires)
 
@@ -12472,7 +12491,7 @@ _Queue position 711 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 712 · size S · area public/assets/data/buildings.json_
+_Queue position 713 · size S · area public/assets/data/buildings.json_
 
 ## SB-B24 | Faction B stats and config: NALF Timber Halt (trains load here)
 
@@ -12495,7 +12514,7 @@ _Queue position 712 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 713 · size S · area public/assets/data/buildings.json_
+_Queue position 714 · size S · area public/assets/data/buildings.json_
 
 ## SB-W01 | Faction B stats and config: NALF Mobile Command Trailers
 
@@ -12520,7 +12539,7 @@ _Queue position 713 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 714 · size S · area public/assets/data/buildings.json_
+_Queue position 715 · size S · area public/assets/data/buildings.json_
 
 ## SB-W02 | Faction B stats and config: NALF Generator Pit
 
@@ -12544,7 +12563,7 @@ _Queue position 714 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 715 · size S · area public/assets/data/buildings.json_
+_Queue position 716 · size S · area public/assets/data/buildings.json_
 
 ## SB-W03 | Faction B stats and config: NALF Blueglass Boiler
 
@@ -12568,7 +12587,7 @@ _Queue position 715 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 716 · size S · area public/assets/data/buildings.json_
+_Queue position 717 · size S · area public/assets/data/buildings.json_
 
 ## SB-W04 | Faction B stats and config: NALF Crushing Yard
 
@@ -12593,7 +12612,7 @@ _Queue position 716 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 717 · size S · area public/assets/data/buildings.json_
+_Queue position 718 · size S · area public/assets/data/buildings.json_
 
 ## SB-W05 | Faction B stats and config: NALF Training Camp
 
@@ -12617,7 +12636,7 @@ _Queue position 717 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 718 · size S · area public/assets/data/buildings.json_
+_Queue position 719 · size S · area public/assets/data/buildings.json_
 
 ## SB-W06 | Faction B stats and config: NALF Desert Workshop
 
@@ -12642,7 +12661,7 @@ _Queue position 718 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 719 · size S · area public/assets/data/buildings.json_
+_Queue position 720 · size S · area public/assets/data/buildings.json_
 
 ## SB-W07 | Faction B stats and config: NALF Breaker's Yard
 
@@ -12667,7 +12686,7 @@ _Queue position 719 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 720 · size S · area public/assets/data/buildings.json_
+_Queue position 721 · size S · area public/assets/data/buildings.json_
 
 ## SB-W08 | Faction B stats and config: NALF Radio Listening Post
 
@@ -12691,7 +12710,7 @@ _Queue position 720 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 721 · size S · area public/assets/data/buildings.json_
+_Queue position 722 · size S · area public/assets/data/buildings.json_
 
 ## SB-W09 | Faction B stats and config: NALF Cave Arsenal
 
@@ -12715,7 +12734,7 @@ _Queue position 721 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 722 · size S · area public/assets/data/buildings.json_
+_Queue position 723 · size S · area public/assets/data/buildings.json_
 
 ## SB-W10 | Faction B stats and config: NALF Dug-in Gun
 
@@ -12739,7 +12758,7 @@ _Queue position 722 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 723 · size S · area public/assets/data/buildings.json_
+_Queue position 724 · size S · area public/assets/data/buildings.json_
 
 ## SB-W11 | Faction B stats and config: NALF Quad Gun Pit
 
@@ -12763,7 +12782,7 @@ _Queue position 723 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 724 · size S · area public/assets/data/buildings.json_
+_Queue position 725 · size S · area public/assets/data/buildings.json_
 
 ## SB-W12 | Faction B stats and config: NALF Tunnel Entrance
 
@@ -12787,7 +12806,7 @@ _Queue position 724 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 725 · size S · area public/assets/data/buildings.json_
+_Queue position 726 · size S · area public/assets/data/buildings.json_
 
 ## SB-W13 | Faction B stats and config: NALF Minefield
 
@@ -12811,7 +12830,7 @@ _Queue position 725 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 726 · size S · area public/assets/data/buildings.json_
+_Queue position 727 · size S · area public/assets/data/buildings.json_
 
 ## SB-W14 | Faction B stats and config: NALF Rubble Barricade
 
@@ -12835,7 +12854,7 @@ _Queue position 726 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 727 · size S · area public/assets/data/buildings.json_
+_Queue position 728 · size S · area public/assets/data/buildings.json_
 
 ## SB-W15 | Faction B stats and config: NALF Decoy Site
 
@@ -12859,7 +12878,7 @@ _Queue position 727 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 728 · size S · area public/assets/data/buildings.json_
+_Queue position 729 · size S · area public/assets/data/buildings.json_
 
 ## SB-W16 | Faction B stats and config: NALF Smugglers' Airstrip
 
@@ -12883,7 +12902,7 @@ _Queue position 728 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 729 · size S · area public/assets/data/buildings.json_
+_Queue position 730 · size S · area public/assets/data/buildings.json_
 
 ## SB-W17 | Faction B stats and config: NALF Buried Cache
 
@@ -12907,7 +12926,7 @@ _Queue position 729 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 730 · size S · area public/assets/data/buildings.json_
+_Queue position 731 · size S · area public/assets/data/buildings.json_
 
 ## SB-W18 | Faction B stats and config: NALF Crystal Gas Rocket Site
 
@@ -12931,13 +12950,13 @@ _Queue position 730 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 731 · size S · area public/assets/data/buildings.json_
+_Queue position 732 · size S · area public/assets/data/buildings.json_
 
 # Stats: Faction C units
 
-## SC-U21 | Faction C stats and config: GEC Electric Mower (wheat and animals)
+## SC-U21 | Faction C stats and config: GEC Alpine Forage Tractor (wheat and animals)
 
-**Goal:** Data entry for Faction C's GEC Electric Mower (wheat and animals): no art.
+**Goal:** Data entry for Faction C's GEC Alpine Forage Tractor (wheat and animals): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -12958,36 +12977,11 @@ _Queue position 731 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 732 · size S · area public/assets/data/units.json_
-
-## SC-U22 | Faction C stats and config: GEC Tracked Ore Tram (hauls metal from mine to refinery)
-
-**Goal:** Data entry for Faction C's GEC Tracked Ore Tram (hauls metal from mine to refinery): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
-7. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 733 · size S · area public/assets/data/units.json_
 
-## SC-U23 | Faction C stats and config: GEC Bucket-Wheel Digger (unpacks on a metal seam)
+## SC-U22 | Faction C stats and config: GEC Articulated Ore Lorry (hauls metal from mine to refinery)
 
-**Goal:** Data entry for Faction C's GEC Bucket-Wheel Digger (unpacks on a metal seam): no art.
+**Goal:** Data entry for Faction C's GEC Articulated Ore Lorry (hauls metal from mine to refinery): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13010,9 +13004,34 @@ _Queue position 733 · size S · area public/assets/data/units.json_
 
 _Queue position 734 · size S · area public/assets/data/units.json_
 
-## SC-U24 | Faction C stats and config: GEC Core Drilling Rig (unpacks on an oil seep on land)
+## SC-U23 | Faction C stats and config: GEC Rotary Core Shovel (unpacks on a metal seam)
 
-**Goal:** Data entry for Faction C's GEC Core Drilling Rig (unpacks on an oil seep on land): no art.
+**Goal:** Data entry for Faction C's GEC Rotary Core Shovel (unpacks on a metal seam): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
+7. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 735 · size S · area public/assets/data/units.json_
+
+## SC-U24 | Faction C stats and config: GEC Alpine Core-Drilling Rig (unpacks on an oil seep on land)
+
+**Goal:** Data entry for Faction C's GEC Alpine Core-Drilling Rig (unpacks on an oil seep on land): no art.
 
 **Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13034,36 +13053,11 @@ _Queue position 734 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 735 · size S · area public/assets/data/units.json_
-
-## SC-U25 | Faction C stats and config: GEC Pontoon Drilling Laboratory (drives into the sea and unpacks on an oil seep)
-
-**Goal:** Data entry for Faction C's GEC Pontoon Drilling Laboratory (drives into the sea and unpacks on an oil seep): no art.
-
-**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
-
 _Queue position 736 · size S · area public/assets/data/units.json_
 
-## SC-U26 | Faction C stats and config: GEC Pontoon Tanker (brings offshore oil to the refinery over sea and land)
+## SC-U25 | Faction C stats and config: GEC Pontoon Drilling Barge (drives into the sea and unpacks on an oil seep)
 
-**Goal:** Data entry for Faction C's GEC Pontoon Tanker (brings offshore oil to the refinery over sea and land): no art.
+**Goal:** Data entry for Faction C's GEC Pontoon Drilling Barge (drives into the sea and unpacks on an oil seep): no art.
 
 **Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13086,11 +13080,11 @@ _Queue position 736 · size S · area public/assets/data/units.json_
 
 _Queue position 737 · size S · area public/assets/data/units.json_
 
-## SC-U27 | Faction C stats and config: GEC Arc Launch (smallest warship)
+## SC-U26 | Faction C stats and config: GEC Pontoon Chemical Tanker (brings offshore oil to the refinery over sea and land)
 
-**Goal:** Data entry for Faction C's GEC Arc Launch (smallest warship): no art.
+**Goal:** Data entry for Faction C's GEC Pontoon Chemical Tanker (brings offshore oil to the refinery over sea and land): no art.
 
-**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
@@ -13098,22 +13092,22 @@ _Queue position 737 · size S · area public/assets/data/units.json_
 3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
-6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).
+6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
-**Starts after:** DS20, F08, C02, DS27, F12, NV01
+**Starts after:** DS20, F08, C02, DS27, F12
 
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
 _Queue position 738 · size S · area public/assets/data/units.json_
 
-## SC-U28 | Faction C stats and config: GEC Research Catamaran (lands an army on a beach)
+## SC-U27 | Faction C stats and config: GEC Oerlikon Patrol Launch (smallest warship)
 
-**Goal:** Data entry for Faction C's GEC Research Catamaran (lands an army on a beach): no art.
+**Goal:** Data entry for Faction C's GEC Oerlikon Patrol Launch (smallest warship): no art.
 
 **Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13136,9 +13130,9 @@ _Queue position 738 · size S · area public/assets/data/units.json_
 
 _Queue position 739 · size S · area public/assets/data/units.json_
 
-## SC-U29 | Faction C stats and config: GEC Radar Picket Ship (anti-air ship)
+## SC-U28 | Faction C stats and config: GEC Twin-Hull Landing Lighter (lands an army on a beach)
 
-**Goal:** Data entry for Faction C's GEC Radar Picket Ship (anti-air ship): no art.
+**Goal:** Data entry for Faction C's GEC Twin-Hull Landing Lighter (lands an army on a beach): no art.
 
 **Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13161,9 +13155,9 @@ _Queue position 739 · size S · area public/assets/data/units.json_
 
 _Queue position 740 · size S · area public/assets/data/units.json_
 
-## SC-U30 | Faction C stats and config: GEC Cable Ship (biggest ship)
+## SC-U29 | Faction C stats and config: GEC Fire-Control Frigate (anti-air ship)
 
-**Goal:** Data entry for Faction C's GEC Cable Ship (biggest ship): no art.
+**Goal:** Data entry for Faction C's GEC Fire-Control Frigate (anti-air ship): no art.
 
 **Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13186,9 +13180,34 @@ _Queue position 740 · size S · area public/assets/data/units.json_
 
 _Queue position 741 · size S · area public/assets/data/units.json_
 
-## SC-U31 | Faction C stats and config: GEC Battery Van (refuels vehicles in the field)
+## SC-U30 | Faction C stats and config: GEC Chemical-Rocket Cruiser (biggest ship)
 
-**Goal:** Data entry for Faction C's GEC Battery Van (refuels vehicles in the field): no art.
+**Goal:** Data entry for Faction C's GEC Chemical-Rocket Cruiser (biggest ship): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md).
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27, F12, NV01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 742 · size S · area public/assets/data/units.json_
+
+## SC-U31 | Faction C stats and config: GEC Propellant Bowser (refuels vehicles in the field)
+
+**Goal:** Data entry for Faction C's GEC Propellant Bowser (refuels vehicles in the field): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13209,11 +13228,11 @@ _Queue position 741 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 742 · size S · area public/assets/data/units.json_
+_Queue position 743 · size S · area public/assets/data/units.json_
 
-## SC-U32 | Faction C stats and config: GEC Rail Motor (carries goods between bases)
+## SC-U32 | Faction C stats and config: GEC Diesel-Hydraulic Railcar (carries goods between bases)
 
-**Goal:** Data entry for Faction C's GEC Rail Motor (carries goods between bases): no art.
+**Goal:** Data entry for Faction C's GEC Diesel-Hydraulic Railcar (carries goods between bases): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13233,11 +13252,11 @@ _Queue position 742 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 743 · size S · area public/assets/data/units.json_
+_Queue position 744 · size S · area public/assets/data/units.json_
 
-## SC-V01 | Faction C stats and config: GEC Laboratory Crawler
+## SC-V01 | Faction C stats and config: GEC Expedition Builder Tractor
 
-**Goal:** Data entry for the GEC Laboratory Crawler (`builder`, vehicle, tier 1): no art. Unpacks into the headquarters.
+**Goal:** Data entry for the GEC Expedition Builder Tractor (`builder`, vehicle, tier 1): no art. Unpacks into the headquarters.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13260,11 +13279,11 @@ _Queue position 743 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 744 · size S · area public/assets/data/units.json_
+_Queue position 745 · size S · area public/assets/data/units.json_
 
-## SC-V02 | Faction C stats and config: GEC Magnet Harvester
+## SC-V02 | Faction C stats and config: GEC Sealed-Drum Harvester
 
-**Goal:** Data entry for the GEC Magnet Harvester (`harvester`, vehicle, tier 1): no art. Draws crystals loose without breaking them, so more is left of each load.
+**Goal:** Data entry for the GEC Sealed-Drum Harvester (`harvester`, vehicle, tier 2): no art. Gathers Cherenkovite in sealed pressurized drums so volatile fines stay contained.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13287,37 +13306,11 @@ _Queue position 744 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 745 · size S · area public/assets/data/units.json_
-
-## SC-V03 | Faction C stats and config: GEC Laboratory Guard
-
-**Goal:** Data entry for the GEC Laboratory Guard (`laboratory-guard`, infantry, tier 1): no art. Few and well equipped: his arc carbine stuns soldiers at short range.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Read first:** `docs/gameplay/units-1950.md`
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class, fuel use.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.
-
-**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** F19, DS20, F08, C02, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 746 · size S · area public/assets/data/units.json_
 
-## SC-V04 | Faction C stats and config: GEC Faraday Lancer
+## SC-V03 | Faction C stats and config: GEC Alpine Security Guard
 
-**Goal:** Data entry for the GEC Faraday Lancer (`faraday-lancer`, infantry, tier 2): no art. Arcs can't hurt him, so Coil Tanks may fire straight through him. His lance shorts out tanks.
+**Goal:** Data entry for the GEC Alpine Security Guard (`alpine-guard`, infantry, tier 1): no art. Accurate treaty-security rifleman with steady discipline and good range.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13341,9 +13334,9 @@ _Queue position 746 · size S · area public/assets/data/units.json_
 
 _Queue position 747 · size S · area public/assets/data/units.json_
 
-## SC-V05 | Faction C stats and config: GEC Field Physicist
+## SC-V04 | Faction C stats and config: GEC Recoilless AT Guard
 
-**Goal:** Data entry for the GEC Field Physicist (`field-physicist`, infantry, tier 1): no art. Repairs, captures buildings, and finds hidden units and new crystal with his counter.
+**Goal:** Data entry for the GEC Recoilless AT Guard (`recoilless-guard`, infantry, tier 1): no art. Light anti-tank specialist with shaped-charge rounds and crisp optical sights.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13367,9 +13360,9 @@ _Queue position 747 · size S · area public/assets/data/units.json_
 
 _Queue position 748 · size S · area public/assets/data/units.json_
 
-## SC-V06 | Faction C stats and config: GEC Shard Thrower
+## SC-V05 | Faction C stats and config: GEC Chemical Survey Engineer
 
-**Goal:** Data entry for the GEC Shard Thrower (`shard-thrower`, infantry, tier 2): no art. Lobs charged crystals that burst over groups of soldiers.
+**Goal:** Data entry for the GEC Chemical Survey Engineer (`survey-engineer`, infantry, tier 1): no art. Repairs, captures buildings, and spots buried mines and hidden raiders with assay probes.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13393,36 +13386,9 @@ _Queue position 748 · size S · area public/assets/data/units.json_
 
 _Queue position 749 · size S · area public/assets/data/units.json_
 
-## SC-V07 | Faction C stats and config: GEC Arc Sniper
+## SC-V06 | Faction C stats and config: GEC Volatile Charge Sapper
 
-**Goal:** Data entry for the GEC Arc Sniper (`arc-sniper`, infantry, tier 4): no art. Geneva's hero: takes out soldiers from very far away. One at a time.
-
-**Decisions this job follows:** Q49, Q59, Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Read first:** `docs/gameplay/units-1950.md`
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class, fuel use.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.
-
-**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** F19, DS20, F08, C02, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q67 Who replaces the mutant sniper as Geneva's hero? → A human sniper with a long-range arc rifle
-
-_Queue position 750 · size S · area public/assets/data/units.json_
-
-## SC-V08 | Faction C stats and config: GEC Survey Car
-
-**Goal:** Data entry for the GEC Survey Car (`survey-car`, vehicle, tier 1): no art. Unarmed. Sees far, and finds mines, hidden raiders and unmapped crystal.
+**Goal:** Data entry for the GEC Volatile Charge Sapper (`volatile-sapper`, infantry, tier 2): no art. Throws unstable liquid-propellant glass flasks with heavy blast damage; bursts violently if killed.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13444,11 +13410,38 @@ _Queue position 750 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
+_Queue position 750 · size S · area public/assets/data/units.json_
+
+## SC-V07 | Faction C stats and config: GEC Chemical-Propellant Rifleman
+
+**Goal:** Data entry for the GEC Chemical-Propellant Rifleman (`propellant-marksman`, infantry, tier 4): no art. Geneva's hero (Q67), one at a time: out-ranges every soldier with high-velocity liquid-propellant rounds.
+
+**Decisions this job follows:** Q49, Q59, Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/units-1950.md`
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class, fuel use.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.
+
+**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** F19, DS20, F08, C02, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q67 Who replaces the mutant sniper as Geneva's hero? → A human sniper with a long-range chemical-propellant rifle
+
 _Queue position 751 · size S · area public/assets/data/units.json_
 
-## SC-V09 | Faction C stats and config: GEC Alpine Carrier
+## SC-V08 | Faction C stats and config: GEC Rangefinder Recon Car
 
-**Goal:** Data entry for the GEC Alpine Carrier (`alpine-carrier`, vehicle, tier 2): no art. Carries guards and physicists over snow, rock and crystal.
+**Goal:** Data entry for the GEC Rangefinder Recon Car (`rangefinder-car`, vehicle, tier 1): no art. Fast unarmed scout that spots hidden units and feeds pinpoint range data to tanks and mortars.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13472,9 +13465,9 @@ _Queue position 751 · size S · area public/assets/data/units.json_
 
 _Queue position 752 · size S · area public/assets/data/units.json_
 
-## SC-V10 | Faction C stats and config: GEC Coil Tank
+## SC-V09 | Faction C stats and config: GEC Alpine Half-Track Carrier
 
-**Goal:** Data entry for the GEC Coil Tank (`coil-tank`, vehicle, tier 2): no art. Its arcs jump from one steel vehicle to the next. Weak against people and wood.
+**Goal:** Data entry for the GEC Alpine Half-Track Carrier (`alpine-halftrack`, vehicle, tier 2): no art. High-efficiency diesel half-track carrying guards swiftly over mountain rock and gravel.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13498,9 +13491,9 @@ _Queue position 752 · size S · area public/assets/data/units.json_
 
 _Queue position 753 · size S · area public/assets/data/units.json_
 
-## SC-V11 | Faction C stats and config: GEC Marx Cannon
+## SC-V10 | Faction C stats and config: GEC Oscillating Light Tank
 
-**Goal:** Data entry for the GEC Marx Cannon (`marx-cannon`, vehicle, tier 3): no art. Charges for seconds, then one bolt that no tank survives. Helpless in between.
+**Goal:** Data entry for the GEC Oscillating Light Tank (`oscillating-light-tank`, vehicle, tier 2): no art. Quick autoloading scout-killer with high-velocity 75 mm rounds; mild propellant blast on destruction.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13524,9 +13517,9 @@ _Queue position 753 · size S · area public/assets/data/units.json_
 
 _Queue position 754 · size S · area public/assets/data/units.json_
 
-## SC-V12 | Faction C stats and config: GEC Crystal Mortar Carrier
+## SC-V11 | Faction C stats and config: GEC Precision Rangefinder Tank
 
-**Goal:** Data entry for the GEC Crystal Mortar Carrier (`crystal-mortar`, vehicle, tier 3): no art. Lobs glowing shells that leave crystal where they land.
+**Goal:** Data entry for the GEC Precision Rangefinder Tank (`precision-tank`, vehicle, tier 2): no art. Geneva's signature battle tank (story panel 2.3): out-ranges heavier armour on efficient diesel with rapid reload, mild volatile blast if destroyed.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13550,9 +13543,9 @@ _Queue position 754 · size S · area public/assets/data/units.json_
 
 _Queue position 755 · size S · area public/assets/data/units.json_
 
-## SC-V13 | Faction C stats and config: GEC Radar Flak Track
+## SC-V12 | Faction C stats and config: GEC Oerlikon Twin-Flak Track
 
-**Goal:** Data entry for the GEC Radar Flak Track (`radar-flak-track`, vehicle, tier 2): no art. Two Swiss-made guns aimed by radar: the best defence against aircraft in the war.
+**Goal:** Data entry for the GEC Oerlikon Twin-Flak Track (`oerlikon-flak-track`, vehicle, tier 2): no art. Fast tracked flak mount aimed by optical and radar predictors; shreds aircraft and light raiders.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13576,9 +13569,9 @@ _Queue position 755 · size S · area public/assets/data/units.json_
 
 _Queue position 756 · size S · area public/assets/data/units.json_
 
-## SC-V14 | Faction C stats and config: GEC Relay Carrier
+## SC-V13 | Faction C stats and config: GEC Alpine Hazmat Trooper
 
-**Goal:** Data entry for the GEC Relay Carrier (`relay-carrier`, vehicle, tier 2): no art. Brings electricity to the front: machines near it charge up and fire faster.
+**Goal:** Data entry for the GEC Alpine Hazmat Trooper (`hazmat-trooper`, infantry, tier 2): no art. Sealed chemical-suit specialist immune to Cherenkovite dust; sprays pressurized neutraliser that clears infantry and bunkers.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13602,9 +13595,9 @@ _Queue position 756 · size S · area public/assets/data/units.json_
 
 _Queue position 757 · size S · area public/assets/data/units.json_
 
-## SC-V15 | Faction C stats and config: GEC Magnet Tractor
+## SC-V14 | Faction C stats and config: GEC Casemate Tank Destroyer
 
-**Goal:** Data entry for the GEC Magnet Tractor (`magnet-tractor`, vehicle, tier 3): no art. Holds a steel vehicle in place or drags a wreck home. Does nothing to people.
+**Goal:** Data entry for the GEC Casemate Tank Destroyer (`casemate-destroyer`, vehicle, tier 3): no art. Low ambush hull punching straight through thick steel with Cherenkovite-catalysed rounds; risks breech misfire and violent cook-off below 35% HP.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13628,9 +13621,9 @@ _Queue position 757 · size S · area public/assets/data/units.json_
 
 _Queue position 758 · size S · area public/assets/data/units.json_
 
-## SC-V16 | Faction C stats and config: GEC Crystal Beam Rig
+## SC-V15 | Faction C stats and config: GEC Pressurized Chemical Projector
 
-**Goal:** Data entry for the GEC Crystal Beam Rig (`crystal-beam-rig`, vehicle, tier 3): no art. A steady beam that cuts through armour and bunkers. Overheats.
+**Goal:** Data entry for the GEC Pressurized Chemical Projector (`chemical-projector`, vehicle, tier 3): no art. Sprays burning exothermic Cherenkovite compound over armour and bunkers; violently explosive when hit critically.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13654,9 +13647,9 @@ _Queue position 758 · size S · area public/assets/data/units.json_
 
 _Queue position 759 · size S · area public/assets/data/units.json_
 
-## SC-V17 | Faction C stats and config: GEC Storm Generator
+## SC-V16 | Faction C stats and config: GEC Rocket-Assisted Chemical Mortar
 
-**Goal:** Data entry for the GEC Storm Generator (`storm-generator`, vehicle, tier 4): no art. Builds up a charge while it stands, then strikes everything steel around it.
+**Goal:** Data entry for the GEC Rocket-Assisted Chemical Mortar (`chemical-mortar`, vehicle, tier 3): no art. Lobs rocket-boosted Cherenkovite shells from afar, leaving unstable reactive residue; prone to catastrophic cook-off.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13680,9 +13673,9 @@ _Queue position 759 · size S · area public/assets/data/units.json_
 
 _Queue position 760 · size S · area public/assets/data/units.json_
 
-## SC-V18 | Faction C stats and config: GEC Research Gyroplane
+## SC-V17 | Faction C stats and config: GEC Twin-Drum Experimental Tank
 
-**Goal:** Data entry for the GEC Research Gyroplane (`gyroplane`, air, tier 3): no art. Hovers almost on the spot and drops arcs on single targets.
+**Goal:** Data entry for the GEC Twin-Drum Experimental Tank (`twin-drum-tank`, vehicle, tier 4): no art. High-speed dual-autoloader prototype with massive burst precision and a dangerous volatile detonation radius.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13706,9 +13699,9 @@ _Queue position 760 · size S · area public/assets/data/units.json_
 
 _Queue position 761 · size S · area public/assets/data/units.json_
 
-## SC-V19 | Faction C stats and config: GEC Helium Airship
+## SC-V18 | Faction C stats and config: GEC Turboprop Observation & Strike Plane
 
-**Goal:** Data entry for the GEC Helium Airship (`helium-airship`, air, tier 4): no art. Slow giant that relays power and drops charged bombs. Stays up while others refuel.
+**Goal:** Data entry for the GEC Turboprop Observation & Strike Plane (`turboprop-strike`, air, tier 3): no art. Crisp mountain turboprop spotting artillery targets and firing high-velocity chemical rocket pods.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13732,11 +13725,37 @@ _Queue position 761 · size S · area public/assets/data/units.json_
 
 _Queue position 762 · size S · area public/assets/data/units.json_
 
+## SC-V19 | Faction C stats and config: GEC Rigid Helium Airship Bomber
+
+**Goal:** Data entry for the GEC Rigid Helium Airship Bomber (`helium-airship`, air, tier 4): no art. High-altitude streamlined airship dropping precision volatile Cherenkovite demolition bombs; burns helium and plastics to build.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/units-1950.md`
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class, fuel use.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.
+
+**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** F19, DS20, F08, C02, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 763 · size S · area public/assets/data/units.json_
+
 # Stats: Faction C buildings
 
-## SC-B18 | Faction C stats and config: GEC Greenhouses (wheat, then livestock)
+## SC-B18 | Faction C stats and config: GEC Terraced Greenhouses (wheat, then livestock)
 
-**Goal:** Data entry for Faction C's GEC Greenhouses (wheat, then livestock): no art.
+**Goal:** Data entry for Faction C's GEC Terraced Greenhouses (wheat, then livestock): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13754,11 +13773,11 @@ _Queue position 762 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 763 · size S · area public/assets/data/buildings.json_
+_Queue position 764 · size S · area public/assets/data/buildings.json_
 
-## SC-B19 | Faction C stats and config: GEC Chemistry Works (plastics and the oil rig technologies)
+## SC-B19 | Faction C stats and config: GEC Basel Petrochemical & Propellant Works (plastics and the oil rig technologies)
 
-**Goal:** Data entry for Faction C's GEC Chemistry Works (plastics and the oil rig technologies): no art.
+**Goal:** Data entry for Faction C's GEC Basel Petrochemical & Propellant Works (plastics and the oil rig technologies): no art.
 
 **Decisions this job follows:** Q49, Q59, Q69 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13777,35 +13796,11 @@ _Queue position 763 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 764 · size S · area public/assets/data/buildings.json_
-
-## SC-B20 | Faction C stats and config: GEC Marine Test Dock (makes and repairs ships)
-
-**Goal:** Data entry for Faction C's GEC Marine Test Dock (makes and repairs ships): no art.
-
-**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. What it builds, stores or unlocks.
-4. Tooltip text.
-5. It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Naval yard: tier 1 on maps with a sea.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27, F12, NV01
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
-
 _Queue position 765 · size S · area public/assets/data/buildings.json_
 
-## SC-B21 | Faction C stats and config: GEC Research Pier (loads and unloads)
+## SC-B20 | Faction C stats and config: GEC Marine Test Slipway (makes and repairs ships)
 
-**Goal:** Data entry for Faction C's GEC Research Pier (loads and unloads): no art.
+**Goal:** Data entry for Faction C's GEC Marine Test Slipway (makes and repairs ships): no art.
 
 **Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13827,32 +13822,33 @@ _Queue position 765 · size S · area public/assets/data/buildings.json_
 
 _Queue position 766 · size S · area public/assets/data/buildings.json_
 
-## SC-B22 | Faction C stats and config: GEC Insulator Garden (carries power on)
+## SC-B21 | Faction C stats and config: GEC Precision Loading Quay (loads and unloads)
 
-**Goal:** Data entry for Faction C's GEC Insulator Garden (carries power on): no art.
+**Goal:** Data entry for Faction C's GEC Precision Loading Quay (loads and unloads): no art.
 
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
 2. HP, armour, clean or dirty power use/output, emissions, sight.
 3. What it builds, stores or unlocks.
 4. Tooltip text.
-5. First numbers are in buildings.json (EC21). Keep `powerRange`, `buildMenu` and the footprint; the price of a line is `lines` in rules.json.
+5. It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Naval yard: tier 1 on maps with a sea.
 
 **Gate:** Schema valid; tests check prerequisites and production lists.
 
-**Starts after:** DS20, F08, B01, DS27, F12
+**Starts after:** DS20, F08, B01, DS27, F12, NV01
 
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
 _Queue position 767 · size S · area public/assets/data/buildings.json_
 
-## SC-B23 | Faction C stats and config: GEC Porcelain Mast (holds high voltage wires)
+## SC-B22 | Faction C stats and config: GEC Switchgear Yard (carries power on)
 
-**Goal:** Data entry for Faction C's GEC Porcelain Mast (holds high voltage wires): no art.
+**Goal:** Data entry for Faction C's GEC Switchgear Yard (carries power on): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13873,9 +13869,32 @@ _Queue position 767 · size S · area public/assets/data/buildings.json_
 
 _Queue position 768 · size S · area public/assets/data/buildings.json_
 
-## SC-B24 | Faction C stats and config: GEC Goods Terminal (trains load here)
+## SC-B23 | Faction C stats and config: GEC Alpine Lattice Mast (holds high voltage wires)
 
-**Goal:** Data entry for Faction C's GEC Goods Terminal (trains load here): no art.
+**Goal:** Data entry for Faction C's GEC Alpine Lattice Mast (holds high voltage wires): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. What it builds, stores or unlocks.
+4. Tooltip text.
+5. First numbers are in buildings.json (EC21). Keep `powerRange`, `buildMenu` and the footprint; the price of a line is `lines` in rules.json.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 769 · size S · area public/assets/data/buildings.json_
+
+## SC-B24 | Faction C stats and config: GEC Ordnance Rail Terminal (trains load here)
+
+**Goal:** Data entry for Faction C's GEC Ordnance Rail Terminal (trains load here): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13894,11 +13913,11 @@ _Queue position 768 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 769 · size S · area public/assets/data/buildings.json_
+_Queue position 770 · size S · area public/assets/data/buildings.json_
 
-## SC-W01 | Faction C stats and config: GEC Central Laboratory
+## SC-W01 | Faction C stats and config: GEC Central Assay Institute
 
-**Goal:** Data entry for the GEC Central Laboratory (`domed-laboratory`, 5x5 tiles, tier 1): no art. Headquarters.
+**Goal:** Data entry for the GEC Central Assay Institute (`assay-institute`, 5x5 tiles, tier 1): no art. Headquarters. No Cherenkovite crystal core at Tier 1.
 
 **Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13919,35 +13938,11 @@ _Queue position 769 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 770 · size S · area public/assets/data/buildings.json_
-
-## SC-W02 | Faction C stats and config: GEC Turbine House
-
-**Goal:** Data entry for the GEC Turbine House (`turbine-house`, 2x2 tiles, tier 1): no art. Clean power, more than anyone else gets from one building.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Read first:** `docs/gameplay/buildings-1950.md`
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites, production lists and that only its own faction can build it.
-
-**Starts after:** F19, DS20, F08, B01, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 771 · size S · area public/assets/data/buildings.json_
 
-## SC-W03 | Faction C stats and config: GEC Crystal Reactor
+## SC-W02 | Faction C stats and config: GEC Oil-Boiler Turbine House
 
-**Goal:** Data entry for the GEC Crystal Reactor (`crystal-reactor`, 3x3 tiles, tier 2): no art. Enormous power. Leaks Cherenkovite over the base when it is destroyed.
+**Goal:** Data entry for the GEC Oil-Boiler Turbine House (`boiler-turbine-house`, 2x2 tiles, tier 1): no art. Conventional dirty power at Tier 1: steady steam turbines burning fuel oil.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13969,34 +13964,9 @@ _Queue position 771 · size S · area public/assets/data/buildings.json_
 
 _Queue position 772 · size S · area public/assets/data/buildings.json_
 
-## SC-W04 | Faction C stats and config: GEC Purification Plant
+## SC-W03 | Faction C stats and config: GEC Catalytic Synthesis Reactor
 
-**Goal:** Data entry for the GEC Purification Plant (`purification-plant`, 4x4 tiles, tier 1): no art. Refinery: harvesters and metal trucks unload here.
-
-**Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Read first:** `docs/gameplay/buildings-1950.md`
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites, production lists and that only its own faction can build it.
-
-**Starts after:** F19, DS20, F08, B01, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
-
-_Queue position 773 · size S · area public/assets/data/buildings.json_
-
-## SC-W05 | Faction C stats and config: GEC Staff Quarters
-
-**Goal:** Data entry for the GEC Staff Quarters (`staff-quarters`, 2x3 tiles, tier 1): no art. Houses and trains guards and physicists.
+**Goal:** Data entry for the GEC Catalytic Synthesis Reactor (`catalytic-reactor`, 2x3 tiles, tier 2): no art. High-output clean power from refined Cherenkovite. Ruptures in a volatile chemical blast if destroyed.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -14016,11 +13986,11 @@ _Queue position 773 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 774 · size S · area public/assets/data/buildings.json_
+_Queue position 773 · size S · area public/assets/data/buildings.json_
 
-## SC-W06 | Faction C stats and config: GEC Prototype Hall
+## SC-W04 | Faction C stats and config: GEC Mineral Assay & Smelting Works
 
-**Goal:** Data entry for the GEC Prototype Hall (`prototype-hall`, 5x5 tiles, tier 1): no art. Builds vehicles one at a time.
+**Goal:** Data entry for the GEC Mineral Assay & Smelting Works (`assay-smelter`, 4x4 tiles, tier 1): no art. Refinery: harvesters, metal trucks and oil tankers unload here.
 
 **Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -14041,11 +14011,35 @@ _Queue position 774 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
+_Queue position 774 · size S · area public/assets/data/buildings.json_
+
+## SC-W05 | Faction C stats and config: GEC Alpine Guard Barracks
+
+**Goal:** Data entry for the GEC Alpine Guard Barracks (`guard-barracks`, 2x2 tiles, tier 1): no art. Trains treaty guards, engineers, sappers and hazmat crews.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/buildings-1950.md`
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites, production lists and that only its own faction can build it.
+
+**Starts after:** F19, DS20, F08, B01, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
 _Queue position 775 · size S · area public/assets/data/buildings.json_
 
-## SC-W07 | Faction C stats and config: GEC Calibration Bay
+## SC-W06 | Faction C stats and config: GEC Precision Ordnance Hall
 
-**Goal:** Data entry for the GEC Calibration Bay (`calibration-bay`, 5x5 tiles, tier 2): no art. Repairs and recharges vehicles.
+**Goal:** Data entry for the GEC Precision Ordnance Hall (`ordnance-hall`, 5x5 tiles, tier 1): no art. Builds vehicles with tight tolerances.
 
 **Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -14068,11 +14062,11 @@ _Queue position 775 · size S · area public/assets/data/buildings.json_
 
 _Queue position 776 · size S · area public/assets/data/buildings.json_
 
-## SC-W08 | Faction C stats and config: GEC Radio Telescope
+## SC-W07 | Faction C stats and config: GEC Ordnance Calibration Bay
 
-**Goal:** Data entry for the GEC Radio Telescope (`radio-telescope`, 3x3 tiles, tier 2): no art. Gives the minimap and sees further than any radar.
+**Goal:** Data entry for the GEC Ordnance Calibration Bay (`calibration-bay`, 5x5 tiles, tier 2): no art. Repairs vehicles and calibrates rangefinders; conducts chemical assay salvage on wrecks.
 
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/gameplay/buildings-1950.md`
 
@@ -14089,12 +14083,13 @@ _Queue position 776 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
 _Queue position 777 · size S · area public/assets/data/buildings.json_
 
-## SC-W09 | Faction C stats and config: GEC Cyclotron Hall
+## SC-W08 | Faction C stats and config: GEC Optical & Radar Fire-Control Station
 
-**Goal:** Data entry for the GEC Cyclotron Hall (`cyclotron-hall`, 3x3 tiles, tier 3): no art. Unlocks the crystal weapons.
+**Goal:** Data entry for the GEC Optical & Radar Fire-Control Station (`fire-control-station`, 2x2 tiles, tier 2): no art. Gives the minimap and extends precision tank and mortar target acquisition.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -14116,9 +14111,9 @@ _Queue position 777 · size S · area public/assets/data/buildings.json_
 
 _Queue position 778 · size S · area public/assets/data/buildings.json_
 
-## SC-W10 | Faction C stats and config: GEC Coil Tower
+## SC-W09 | Faction C stats and config: GEC Energetics Synthesis Hall
 
-**Goal:** Data entry for the GEC Coil Tower (`tesla-tower`, 1x1 tiles, tier 1): no art. Arcs that jump between vehicles. Dead without power.
+**Goal:** Data entry for the GEC Energetics Synthesis Hall (`energetics-hall`, 2x2 tiles, tier 3): no art. Unlocks unstable Cherenkovite chemical compounds, casemate destroyers and mortars.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -14140,9 +14135,9 @@ _Queue position 778 · size S · area public/assets/data/buildings.json_
 
 _Queue position 779 · size S · area public/assets/data/buildings.json_
 
-## SC-W11 | Faction C stats and config: GEC Radar Flak Post
+## SC-W10 | Faction C stats and config: GEC Autocannon Pillbox
 
-**Goal:** Data entry for the GEC Radar Flak Post (`radar-flak-post`, 2x2 tiles, tier 2): no art. The best defence against aircraft, from far away.
+**Goal:** Data entry for the GEC Autocannon Pillbox (`autocannon-pillbox`, 1x1 tiles, tier 1): no art. Rapid twin 20 mm autocannon casemate. Keeps firing even without base power.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -14164,9 +14159,9 @@ _Queue position 779 · size S · area public/assets/data/buildings.json_
 
 _Queue position 780 · size S · area public/assets/data/buildings.json_
 
-## SC-W12 | Faction C stats and config: GEC Electric Fence
+## SC-W11 | Faction C stats and config: GEC Oerlikon Radar Flak Post
 
-**Goal:** Data entry for the GEC Electric Fence (`electric-fence`, 1x1 tiles, tier 1): no art. Kills soldiers who touch it. Harmless without power, and tanks drive through.
+**Goal:** Data entry for the GEC Oerlikon Radar Flak Post (`oerlikon-flak-post`, 1x1 tiles, tier 2): no art. Accurate radar-predicted twin 35 mm anti-air defence.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -14188,9 +14183,9 @@ _Queue position 780 · size S · area public/assets/data/buildings.json_
 
 _Queue position 781 · size S · area public/assets/data/buildings.json_
 
-## SC-W13 | Faction C stats and config: GEC Observation Balloon
+## SC-W12 | Faction C stats and config: GEC Reinforced Perimeter Wall & Gate
 
-**Goal:** Data entry for the GEC Observation Balloon (`observation-balloon`, 1x1 tiles, tier 2): no art. Sees far over hills. Easy to shoot down.
+**Goal:** Data entry for the GEC Reinforced Perimeter Wall & Gate (`perimeter-fence`, 1x1 tiles, tier 1): no art. Precast alpine barrier blocking soldiers and light vehicles without power.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -14212,9 +14207,9 @@ _Queue position 781 · size S · area public/assets/data/buildings.json_
 
 _Queue position 782 · size S · area public/assets/data/buildings.json_
 
-## SC-W14 | Faction C stats and config: GEC Airship Mast and Hangar
+## SC-W13 | Faction C stats and config: GEC Tethered Rangefinder Balloon
 
-**Goal:** Data entry for the GEC Airship Mast and Hangar (`airship-mast`, 6x3 tiles, tier 3): no art. Builds, fuels and arms gyroplanes and airships.
+**Goal:** Data entry for the GEC Tethered Rangefinder Balloon (`rangefinder-balloon`, 1x1 tiles, tier 2): no art. Spots far over hills for mortars and precision tanks. Fragile if shot at.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -14236,9 +14231,9 @@ _Queue position 782 · size S · area public/assets/data/buildings.json_
 
 _Queue position 783 · size S · area public/assets/data/buildings.json_
 
-## SC-W15 | Faction C stats and config: GEC Glass Crystal Store
+## SC-W14 | Faction C stats and config: GEC Alpine Airfield & Mooring Mast
 
-**Goal:** Data entry for the GEC Glass Crystal Store (`crystal-gallery`, 2x2 tiles, tier 2): no art. Stores Cherenkovite. Shatters easily and spills it.
+**Goal:** Data entry for the GEC Alpine Airfield & Mooring Mast (`tactical-airfield`, 3x2 tiles, tier 3): no art. Builds, fuels and arms turboprop strike planes and helium airships.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -14260,9 +14255,9 @@ _Queue position 783 · size S · area public/assets/data/buildings.json_
 
 _Queue position 784 · size S · area public/assets/data/buildings.json_
 
-## SC-W16 | Faction C stats and config: GEC Resonance Storm Spire
+## SC-W15 | Faction C stats and config: GEC Pressurized Reagent Silo
 
-**Goal:** Data entry for the GEC Resonance Storm Spire (`resonance-spire`, 3x3 tiles, tier 4): no art. Superweapon: calls an arc storm down on the target. Needs all the power a base has.
+**Goal:** Data entry for the GEC Pressurized Reagent Silo (`reagent-silo`, 2x2 tiles, tier 2): no art. Stores refined Cherenkovite slurry under pressure. Explodes violently if cracked.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -14284,6 +14279,54 @@ _Queue position 784 · size S · area public/assets/data/buildings.json_
 
 _Queue position 785 · size S · area public/assets/data/buildings.json_
 
+## SC-W16 | Faction C stats and config: GEC Heavy Hypergolic Casemate
+
+**Goal:** Data entry for the GEC Heavy Hypergolic Casemate (`hypergolic-casemate`, 2x2 tiles, tier 3): no art. Long-range 105 mm liquid-propellant fortress turret that breaks approaching heavy armour.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/buildings-1950.md`
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites, production lists and that only its own faction can build it.
+
+**Starts after:** F19, DS20, F08, B01, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 786 · size S · area public/assets/data/buildings.json_
+
+## SC-W17 | Faction C stats and config: GEC Catalytic Resonance Tower
+
+**Goal:** Data entry for the GEC Catalytic Resonance Tower (`catalytic-tower`, 3x3 tiles, tier 4): no art. Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/buildings-1950.md`
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites, production lists and that only its own faction can build it.
+
+**Starts after:** F19, DS20, F08, B01, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 787 · size S · area public/assets/data/buildings.json_
+
 # Stats: Neutral units
 
 ## SN-U01 | Neutral stats and config: Wild Visceroid (small and merged large Cherenkovite creature)
@@ -14304,7 +14347,7 @@ _Queue position 785 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
 
-_Queue position 786 · size S · area public/assets/data/units.json_
+_Queue position 788 · size S · area public/assets/data/units.json_
 
 ## SN-U02 | Neutral stats and config: Civilians (villagers & technicians around neutral buildings)
 
@@ -14319,7 +14362,7 @@ _Queue position 786 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
-_Queue position 787 · size S · area public/assets/data/units.json_
+_Queue position 789 · size S · area public/assets/data/units.json_
 
 # Stats milestone
 
@@ -14329,9 +14372,9 @@ _Queue position 787 · size S · area public/assets/data/units.json_
 
 **Gate:** All S* rows merged.
 
-**Starts after:** SA-U21, SA-U22, SA-U23, SA-U24, SA-U25, SA-U26, SA-U27, SA-U28, SA-U29, SA-U30, SA-U31, SA-U32, SA-B18, SA-B19, SA-B20, SA-B21, SA-B22, SA-B23, SA-B24, SA-V01, SA-V02, SA-V03, SA-V04, SA-V05, SA-V06, SA-V07, SA-V08, SA-V09, SA-V10, SA-V11, SA-V12, SA-V13, SA-V14, SA-V15, SA-V16, SA-V17, SA-V18, SA-V19, SA-V20, SA-V21, SA-W01, SA-W02, SA-W03, SA-W04, SA-W05, SA-W06, SA-W07, SA-W08, SA-W09, SA-W10, SA-W11, SA-W12, SA-W13, SA-W14, SA-W15, SA-W16, SA-W17, SA-W18, SA-W23, SB-U23, SB-U24, SB-U25, SB-U26, SB-U27, SB-U28, SB-U29, SB-U30, SB-U31, SB-U32, SB-U33, SB-U34, SB-B18, SB-B19, SB-B20, SB-B21, SB-B22, SB-B23, SB-B24, SB-V01, SB-V02, SB-V03, SB-V04, SB-V05, SB-V06, SB-V07, SB-V08, SB-V09, SB-V10, SB-V11, SB-V12, SB-V13, SB-V14, SB-V15, SB-V16, SB-V17, SB-V18, SB-V19, SB-V20, SB-V21, SB-V22, SB-W01, SB-W02, SB-W03, SB-W04, SB-W05, SB-W06, SB-W07, SB-W08, SB-W09, SB-W10, SB-W11, SB-W12, SB-W13, SB-W14, SB-W15, SB-W16, SB-W17, SB-W18, SC-U21, SC-U22, SC-U23, SC-U24, SC-U25, SC-U26, SC-U27, SC-U28, SC-U29, SC-U30, SC-U31, SC-U32, SC-B18, SC-B19, SC-B20, SC-B21, SC-B22, SC-B23, SC-B24, SC-V01, SC-V02, SC-V03, SC-V04, SC-V05, SC-V06, SC-V07, SC-V08, SC-V09, SC-V10, SC-V11, SC-V12, SC-V13, SC-V14, SC-V15, SC-V16, SC-V17, SC-V18, SC-V19, SC-W01, SC-W02, SC-W03, SC-W04, SC-W05, SC-W06, SC-W07, SC-W08, SC-W09, SC-W10, SC-W11, SC-W12, SC-W13, SC-W14, SC-W15, SC-W16, SN-U01, SN-U02
+**Starts after:** SA-U21, SA-U22, SA-U23, SA-U24, SA-U25, SA-U26, SA-U27, SA-U28, SA-U29, SA-U30, SA-U31, SA-U32, SA-B18, SA-B19, SA-B20, SA-B21, SA-B22, SA-B23, SA-B24, SA-V01, SA-V02, SA-V03, SA-V04, SA-V05, SA-V06, SA-V07, SA-V08, SA-V09, SA-V10, SA-V11, SA-V12, SA-V13, SA-V14, SA-V15, SA-V16, SA-V17, SA-V18, SA-V19, SA-V20, SA-V21, SA-W01, SA-W02, SA-W03, SA-W04, SA-W05, SA-W06, SA-W07, SA-W08, SA-W09, SA-W10, SA-W11, SA-W12, SA-W13, SA-W14, SA-W15, SA-W16, SA-W17, SA-W18, SA-W23, SB-U23, SB-U24, SB-U25, SB-U26, SB-U27, SB-U28, SB-U29, SB-U30, SB-U31, SB-U32, SB-U33, SB-U34, SB-B18, SB-B19, SB-B20, SB-B21, SB-B22, SB-B23, SB-B24, SB-V01, SB-V02, SB-V03, SB-V04, SB-V05, SB-V06, SB-V07, SB-V08, SB-V09, SB-V10, SB-V11, SB-V12, SB-V13, SB-V14, SB-V15, SB-V16, SB-V17, SB-V18, SB-V19, SB-V20, SB-V21, SB-V22, SB-W01, SB-W02, SB-W03, SB-W04, SB-W05, SB-W06, SB-W07, SB-W08, SB-W09, SB-W10, SB-W11, SB-W12, SB-W13, SB-W14, SB-W15, SB-W16, SB-W17, SB-W18, SC-U21, SC-U22, SC-U23, SC-U24, SC-U25, SC-U26, SC-U27, SC-U28, SC-U29, SC-U30, SC-U31, SC-U32, SC-B18, SC-B19, SC-B20, SC-B21, SC-B22, SC-B23, SC-B24, SC-V01, SC-V02, SC-V03, SC-V04, SC-V05, SC-V06, SC-V07, SC-V08, SC-V09, SC-V10, SC-V11, SC-V12, SC-V13, SC-V14, SC-V15, SC-V16, SC-V17, SC-V18, SC-V19, SC-W01, SC-W02, SC-W03, SC-W04, SC-W05, SC-W06, SC-W07, SC-W08, SC-W09, SC-W10, SC-W11, SC-W12, SC-W13, SC-W14, SC-W15, SC-W16, SC-W17, SN-U01, SN-U02
 
-_Queue position 788 · size - · area milestone_
+_Queue position 790 · size - · area milestone_
 
 # Audio
 
@@ -14343,7 +14386,7 @@ _Queue position 788 · size - · area milestone_
 
 **Starts after:** F07
 
-_Queue position 789 · size S · area src/audio_
+_Queue position 791 · size S · area src/audio_
 
 ## AU02 | UI sounds
 
@@ -14353,7 +14396,7 @@ _Queue position 789 · size S · area src/audio_
 
 **Starts after:** AU01, DS18
 
-_Queue position 791 · size S · area src/audio_
+_Queue position 793 · size S · area src/audio_
 
 ## AU03 | Weapon and explosion sounds
 
@@ -14363,7 +14406,7 @@ _Queue position 791 · size S · area src/audio_
 
 **Starts after:** AU01, DS18
 
-_Queue position 792 · size M · area src/audio_
+_Queue position 794 · size M · area src/audio_
 
 ## AU04 | Unit voice lines
 
@@ -14378,7 +14421,7 @@ _Queue position 792 · size M · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 793 · size M · area src/audio_
+_Queue position 795 · size M · area src/audio_
 
 ## AU05 | Announcer voice
 
@@ -14393,7 +14436,7 @@ _Queue position 793 · size M · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 794 · size S · area src/audio_
+_Queue position 796 · size S · area src/audio_
 
 ## AU06 | Music system
 
@@ -14408,7 +14451,7 @@ _Queue position 794 · size S · area src/audio_
 **Decisions made:**
 - Q37 Where does music come from? → Procedural / adaptive
 
-_Queue position 796 · size M · area src/audio_
+_Queue position 798 · size M · area src/audio_
 
 ## AU07 | Positional audio and voice limits
 
@@ -14418,7 +14461,7 @@ _Queue position 796 · size M · area src/audio_
 
 **Starts after:** AU03
 
-_Queue position 797 · size S · area src/audio_
+_Queue position 799 · size S · area src/audio_
 
 ## AU08 | Voice lines for feelings
 
@@ -14439,7 +14482,7 @@ _Queue position 797 · size S · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 798 · size S · area src/audio_
+_Queue position 800 · size S · area src/audio_
 
 # Performance
 
@@ -14451,7 +14494,7 @@ _Queue position 798 · size S · area src/audio_
 
 **Starts after:** F11
 
-_Queue position 799 · size S · area src/dev_
+_Queue position 801 · size S · area src/dev_
 
 ## P02 | Rendering optimisation pass
 
@@ -14469,7 +14512,7 @@ _Queue position 799 · size S · area src/dev_
 
 **Starts after:** P01, M02
 
-_Queue position 800 · size M · area src/rendering_
+_Queue position 802 · size M · area src/rendering_
 
 ## P03 | Simulation optimisation pass
 
@@ -14479,7 +14522,7 @@ _Queue position 800 · size M · area src/rendering_
 
 **Starts after:** P01, U03
 
-_Queue position 801 · size M · area src/ecs_
+_Queue position 803 · size M · area src/ecs_
 
 ## P04 | Low-end mode
 
@@ -14489,7 +14532,7 @@ _Queue position 801 · size M · area src/ecs_
 
 **Starts after:** P02
 
-_Queue position 802 · size S · area src/rendering_
+_Queue position 804 · size S · area src/rendering_
 
 # Quality
 
@@ -14501,7 +14544,7 @@ _Queue position 802 · size S · area src/rendering_
 
 **Starts after:** GM02, F06
 
-_Queue position 803 · size S · area tests/e2e_
+_Queue position 805 · size S · area tests/e2e_
 
 ## QA02 | Simulation regression suite
 
@@ -14511,7 +14554,7 @@ _Queue position 803 · size S · area tests/e2e_
 
 **Starts after:** AI08
 
-_Queue position 804 · size S · area tests/sim_
+_Queue position 806 · size S · area tests/sim_
 
 ## EM08 | Emotion balance test
 
@@ -14528,7 +14571,7 @@ _Queue position 804 · size S · area tests/sim_
 
 **Starts after:** EM03, EM05, EM06, AI08
 
-_Queue position 805 · size M · area tests/balance_
+_Queue position 807 · size M · area tests/balance_
 
 ## QA03 | Balance report
 
@@ -14538,7 +14581,7 @@ _Queue position 805 · size M · area tests/balance_
 
 **Starts after:** AI08, ST-ALL
 
-_Queue position 806 · size M · area tests/balance_
+_Queue position 808 · size M · area tests/balance_
 
 ## QA06 | Match length test
 
@@ -14558,7 +14601,7 @@ _Queue position 806 · size M · area tests/balance_
 - Q72 How long should a normal match against one opponent last? → Two hours or more
 - Q73 What should fill a match of two hours or more? → A slow climb through the tiers
 
-_Queue position 807 · size M · area tests/balance_
+_Queue position 809 · size M · area tests/balance_
 
 ## QA04 | Browser compatibility
 
@@ -14566,7 +14609,7 @@ _Queue position 807 · size M · area tests/balance_
 
 **Gate:** Results table.
 
-_Queue position 808 · size S · area tests_
+_Queue position 810 · size S · area tests_
 
 ## QA05 | Playtest round
 
@@ -14576,7 +14619,7 @@ _Queue position 808 · size S · area tests_
 
 **Starts after:** R01
 
-_Queue position 843 · size S · area docs_
+_Queue position 845 · size S · area docs_
 
 # Ollama advisor
 
@@ -14593,7 +14636,7 @@ _Queue position 843 · size S · area docs_
 **Decisions made:**
 - Q31 Where does Ollama run? → Either, configurable
 
-_Queue position 809 · size S · area src/ai/Ollama*_
+_Queue position 811 · size S · area src/ai/Ollama*_
 
 ## LL02 | Game state summariser
 
@@ -14603,7 +14646,7 @@ _Queue position 809 · size S · area src/ai/Ollama*_
 
 **Starts after:** LL01, EC04
 
-_Queue position 810 · size S · area src/ai/Ollama*_
+_Queue position 812 · size S · area src/ai/Ollama*_
 
 ## LL03 | Advisor panel
 
@@ -14618,7 +14661,7 @@ _Queue position 810 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 811 · size S · area src/ai/Ollama*_
+_Queue position 813 · size S · area src/ai/Ollama*_
 
 ## LL04 | One-click 'do it' build orders
 
@@ -14633,7 +14676,7 @@ _Queue position 811 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 812 · size M · area src/ai/Ollama*_
+_Queue position 814 · size M · area src/ai/Ollama*_
 
 ## LL05 | Offline fallback
 
@@ -14643,7 +14686,7 @@ _Queue position 812 · size M · area src/ai/Ollama*_
 
 **Starts after:** LL03
 
-_Queue position 813 · size S · area src/ai/Ollama*_
+_Queue position 815 · size S · area src/ai/Ollama*_
 
 ## LL06 | LLM strategy for the AI opponent
 
@@ -14658,7 +14701,7 @@ _Queue position 813 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 814 · size M · area src/ai/Ollama*_
+_Queue position 816 · size M · area src/ai/Ollama*_
 
 # Unit learning (ML)
 
@@ -14675,7 +14718,7 @@ _Queue position 814 · size M · area src/ai/Ollama*_
 **Decisions made:**
 - Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
 
-_Queue position 815 · size S · area src/ai (TensorFlow)_
+_Queue position 817 · size S · area src/ai (TensorFlow)_
 
 ## ML02 | Observation and action interface
 
@@ -14685,7 +14728,7 @@ _Queue position 815 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML01
 
-_Queue position 816 · size M · area src/ai (TensorFlow)_
+_Queue position 818 · size M · area src/ai (TensorFlow)_
 
 ## ML03 | Reward functions
 
@@ -14695,7 +14738,7 @@ _Queue position 816 · size M · area src/ai (TensorFlow)_
 
 **Starts after:** ML02
 
-_Queue position 817 · size S · area src/ai (TensorFlow)_
+_Queue position 819 · size S · area src/ai (TensorFlow)_
 
 ## ML04 | Training harness
 
@@ -14705,7 +14748,7 @@ _Queue position 817 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML03, AI08
 
-_Queue position 818 · size M · area src/ai (TensorFlow)_
+_Queue position 820 · size M · area src/ai (TensorFlow)_
 
 ## ML05 | Inference off the main thread
 
@@ -14715,7 +14758,7 @@ _Queue position 818 · size M · area src/ai (TensorFlow)_
 
 **Starts after:** ML04
 
-_Queue position 819 · size M · area src/ai (TensorFlow)_
+_Queue position 821 · size M · area src/ai (TensorFlow)_
 
 ## ML06 | Live adaptation within a match
 
@@ -14730,7 +14773,7 @@ _Queue position 819 · size M · area src/ai (TensorFlow)_
 **Decisions made:**
 - Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
 
-_Queue position 820 · size M · area src/ai (TensorFlow)_
+_Queue position 822 · size M · area src/ai (TensorFlow)_
 
 ## ML07 | Visual indicators for learned units
 
@@ -14745,7 +14788,7 @@ _Queue position 820 · size M · area src/ai (TensorFlow)_
 **Decisions made:**
 - Q29 How should players see that units have learned? → Badge plus a small 'learned' glow and per-unit stats tooltip
 
-_Queue position 821 · size S · area src/ai (TensorFlow)_
+_Queue position 823 · size S · area src/ai (TensorFlow)_
 
 ## ML08 | Evaluation against scripted micro
 
@@ -14755,7 +14798,7 @@ _Queue position 821 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML05
 
-_Queue position 822 · size S · area src/ai (TensorFlow)_
+_Queue position 824 · size S · area src/ai (TensorFlow)_
 
 # Multiplayer
 
@@ -14767,7 +14810,7 @@ _Queue position 822 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** E07
 
-_Queue position 823 · size S · area game-server, src/net_
+_Queue position 825 · size S · area game-server, src/net_
 
 ## MP02 | Server rooms
 
@@ -14783,7 +14826,7 @@ _Queue position 823 · size S · area game-server, src/net_
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 824 · size M · area game-server, src/net_
+_Queue position 826 · size M · area game-server, src/net_
 
 ## MP03 | Lobby UI
 
@@ -14798,7 +14841,7 @@ _Queue position 824 · size M · area game-server, src/net_
 **Decisions made:**
 - Q34 How do players find matches? → Lobby codes only
 
-_Queue position 825 · size M · area game-server, src/net_
+_Queue position 827 · size M · area game-server, src/net_
 
 ## MP04 | Lockstep command transport
 
@@ -14813,7 +14856,7 @@ _Queue position 825 · size M · area game-server, src/net_
 **Decisions made:**
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 
-_Queue position 826 · size L · area game-server, src/net_
+_Queue position 828 · size L · area game-server, src/net_
 
 ## MP05 | Latency handling
 
@@ -14823,7 +14866,7 @@ _Queue position 826 · size L · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 827 · size M · area game-server, src/net_
+_Queue position 829 · size M · area game-server, src/net_
 
 ## MP06 | Disconnect and reconnect
 
@@ -14838,7 +14881,7 @@ _Queue position 827 · size M · area game-server, src/net_
 **Decisions made:**
 - Q78 What happens when someone must leave a long online match? → Save it and resume together
 
-_Queue position 828 · size M · area game-server, src/net_
+_Queue position 830 · size M · area game-server, src/net_
 
 ## MP07 | In-game chat and pings
 
@@ -14848,7 +14891,7 @@ _Queue position 828 · size M · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 829 · size S · area game-server, src/net_
+_Queue position 831 · size S · area game-server, src/net_
 
 ## MP08 | Spectator mode
 
@@ -14858,7 +14901,7 @@ _Queue position 829 · size S · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 830 · size S · area game-server, src/net_
+_Queue position 832 · size S · area game-server, src/net_
 
 ## MP09 | Player identity
 
@@ -14873,7 +14916,7 @@ _Queue position 830 · size S · area game-server, src/net_
 **Decisions made:**
 - Q35 Do players need accounts? → No, guest names
 
-_Queue position 831 · size S · area game-server, src/net_
+_Queue position 833 · size S · area game-server, src/net_
 
 ## MP10 | Server deployment
 
@@ -14888,7 +14931,7 @@ _Queue position 831 · size S · area game-server, src/net_
 **Decisions made:**
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 832 · size M · area game-server, src/net_
+_Queue position 834 · size M · area game-server, src/net_
 
 ## MP11 | Save an online match and resume it another day
 
@@ -14906,7 +14949,7 @@ _Queue position 832 · size M · area game-server, src/net_
 - Q72 How long should a normal match against one opponent last? → Two hours or more
 - Q78 What happens when someone must leave a long online match? → Save it and resume together
 
-_Queue position 833 · size L · area game-server, src/net_
+_Queue position 835 · size L · area game-server, src/net_
 
 # 2050 expansion
 
@@ -14930,7 +14973,7 @@ _Queue position 833 · size L · area game-server, src/net_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 834 · size M · area public/assets/data, src/data, src/ui_
+_Queue position 836 · size M · area public/assets/data, src/data, src/ui_
 
 ## EX02 | 2050 edition: tiered Cherenkovite ecology, Ion Storms and 2050 Visceroids
 
@@ -14947,7 +14990,7 @@ _Queue position 834 · size M · area public/assets/data, src/data, src/ui_
 
 **Starts after:** EX01, EC09, U18
 
-_Queue position 835 · size L · area src/ecs, src/mapgen_
+_Queue position 837 · size L · area src/ecs, src/mapgen_
 
 ## EX03 | 2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)
 
@@ -14969,7 +15012,7 @@ _Queue position 835 · size L · area src/ecs, src/mapgen_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 836 · size L · area src/ecs, src/map_
+_Queue position 838 · size L · area src/ecs, src/map_
 
 ## EX04 | 2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs
 
@@ -14986,7 +15029,7 @@ _Queue position 836 · size L · area src/ecs, src/map_
 
 **Starts after:** EX01, C03
 
-_Queue position 837 · size M · area src/ecs_
+_Queue position 839 · size M · area src/ecs_
 
 ## EX05 | 2050 edition graphics & stats: NCZM Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)
 
@@ -15008,7 +15051,7 @@ _Queue position 837 · size M · area src/ecs_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 838 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
+_Queue position 840 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
 
 ## EX06 | 2050 edition graphics & stats: NCZM evolved C&C land & naval roster
 
@@ -15020,7 +15063,7 @@ _Queue position 838 · size L · area scripts/art/hd, art/2050/a, public/assets/
 
 **Starts after:** EX03, EX05
 
-_Queue position 839 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
+_Queue position 841 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
 
 ## EX07 | 2050 edition graphics & stats: ERF evolved C&C land, air & naval roster
 
@@ -15032,7 +15075,7 @@ _Queue position 839 · size L · area scripts/art/hd, art/2050/a, public/assets/
 
 **Starts after:** EX03, EX04
 
-_Queue position 840 · size L · area scripts/art/hd, art/2050/b, public/assets/data_
+_Queue position 842 · size L · area scripts/art/hd, art/2050/b, public/assets/data_
 
 ## EX08 | 2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster
 
@@ -15049,7 +15092,7 @@ _Queue position 840 · size L · area scripts/art/hd, art/2050/b, public/assets/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 841 · size L · area scripts/art/hd, art/2050/c, public/assets/data_
+_Queue position 843 · size L · area scripts/art/hd, art/2050/c, public/assets/data_
 
 # Release
 
@@ -15066,7 +15109,7 @@ _Queue position 841 · size L · area scripts/art/hd, art/2050/c, public/assets/
 **Decisions made:**
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 842 · size S · area deployment_
+_Queue position 844 · size S · area deployment_
 
 ## R02 | Versioning and changelog
 
@@ -15076,7 +15119,7 @@ _Queue position 842 · size S · area deployment_
 
 **Starts after:** F06
 
-_Queue position 844 · size S · area repo_
+_Queue position 846 · size S · area repo_
 
 ## R03 | Licence and attribution
 
@@ -15091,7 +15134,7 @@ _Queue position 844 · size S · area repo_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 845 · size S · area repo_
+_Queue position 847 · size S · area repo_
 
 ## R04 | Landing page
 
@@ -15101,7 +15144,7 @@ _Queue position 845 · size S · area repo_
 
 **Starts after:** R01, DS26
 
-_Queue position 846 · size S · area site_
+_Queue position 848 · size S · area site_
 
 ## R05 | Crash and error reporting (opt-in)
 
@@ -15111,4 +15154,4 @@ _Queue position 846 · size S · area site_
 
 **Starts after:** R01
 
-_Queue position 847 · size S · area src_
+_Queue position 849 · size S · area src_

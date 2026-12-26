@@ -234,7 +234,7 @@ test("upgrades are built at the headquarters: the shared ones by all, the specia
     const ids = (faction) => setUp({ faction }).base.upgradeOptionsOf(faction).map(({ id }) => id);
     expect(ids("factionA")).toEqual(["transport-speed", "transport-length", "armoured-trains"]);
     expect(ids("factionB")).toEqual(["transport-speed", "transport-length", "buried-lines"]);
-    expect(ids("factionC")).toEqual(["transport-speed", "transport-length", "power-through-air"]);
+    expect(ids("factionC")).toEqual(["transport-speed", "transport-length", "power-through-air", "synthetic-catalytic-fuel"]);
     const game = setUp();
     game.order(COMMAND_TYPES.BUILD, { itemId: "buried-lines", category: "upgrade" });
     game.order(COMMAND_TYPES.BUILD, { itemId: "transport-speed", category: "upgrade" });

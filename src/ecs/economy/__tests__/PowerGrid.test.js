@@ -60,12 +60,12 @@ describe("PowerGrid (EC05, Q16)", () => {
         addBuilding(world, "factionA", "power"); // +100 dirty
         addBuilding(world, "factionA", "power"); // +100 dirty
         addBuilding(world, "factionA", "radar"); // -40 clean
-        addBuilding(world, "factionA", "aa-site"); // -20 clean (defence)
+        addBuilding(world, "factionA", "tech"); // -100 clean
 
         const grid = computeFactionPowerGrid(world, "factionA", BUILDINGS);
         expect(grid.totalProduced).toBe(200);
-        expect(grid.totalConsumed).toBe(60);
-        expect(grid.cleanShortfall).toBe(40 + 20);
+        expect(grid.totalConsumed).toBe(140);
+        expect(grid.cleanShortfall).toBe(40 + 100);
         expect(grid.lowPower).toBe(true);
 
         const radarStatus = isBuildingOnline(BUILDINGS.radar, grid);
@@ -74,7 +74,7 @@ describe("PowerGrid (EC05, Q16)", () => {
         expect(radarStatus.message).toBe(CLEAN_POWER_REQUIRED_MESSAGE);
 
         const disabled = getDisabledBuildings(world, "factionA", BUILDINGS, grid);
-        expect(disabled.map((d) => d.buildingType).sort()).toEqual(["aa-site", "radar"]);
+        expect(disabled.map((d) => d.buildingType).sort()).toEqual(["radar", "tech"]);
 
         // Adding an Advanced Power Plant brings both back online.
         addBuilding(world, "factionA", "power-adv");

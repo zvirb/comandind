@@ -16,6 +16,7 @@ import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { THREAT, areEnemies, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
 import { TargetGrid } from "./combat/TargetGrid.js";
 import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
+import { checkVolatileCookOff, checkVolatileMisfire, detonateVolatile } from "./combat/volatility.js";
 
 /**
  * Base System class
@@ -468,6 +469,9 @@ export class CombatSystem extends System {
         combat.attack();
         attacker.getComponent(FuelComponent)?.burnShot();
         const projectiles = this.getProjectileSystem();
+        const tileSize = projectiles?.tileSize ?? 48;
+        checkVolatileMisfire(this.world, attacker, tileSize);
+        if (!attacker.active) return;
         if (projectiles) {
             projectiles.fire(attacker, target, combat);
             return;
@@ -479,6 +483,9 @@ export class CombatSystem extends System {
         if (health.isDead) {
             log.debug(`Entity ${target.id} was destroyed`);
             target.active = false; // the World removes it at the end of this step
+            detonateVolatile(this.world, target, tileSize);
+        } else {
+            checkVolatileCookOff(this.world, target, tileSize);
         }
     }
 }
