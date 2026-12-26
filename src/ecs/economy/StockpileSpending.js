@@ -29,7 +29,7 @@ export const RESOURCE_DISPLAY_NAMES = Object.freeze({
     steel: "Steel",
     diesel: "Diesel",
     copper: "Copper",
-    crystal: "Crystal",
+    crystal: "Cherenkovite",
     plastics: "Plastics",
     helium: "Helium",
     "dirty-energy": "Dirty Energy",

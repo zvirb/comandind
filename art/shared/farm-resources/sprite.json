@@ -1,0 +1,14 @@
+{
+  "size": [48, 48],
+  "anchor": [0.5, 0.65],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "wheat": { "frames": 6, "fps": 2, "loop": false },
+    "pasture": { "frames": 4, "fps": 1, "loop": false },
+    "livestock": { "frames": 6, "fps": 2, "loop": true },
+    "wild-herd-temperate": { "frames": 3, "fps": 2, "loop": true },
+    "wild-herd-desert": { "frames": 3, "fps": 2, "loop": true },
+    "wild-herd-winter": { "frames": 3, "fps": 2, "loop": true }
+  }
+}

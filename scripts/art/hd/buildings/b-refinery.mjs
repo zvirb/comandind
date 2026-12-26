@@ -1,7 +1,7 @@
 /**
- * Faction B Tiberium Refinery (GB-B04, sprite id `b-refinery`, 4x4 tiles).
+ * Faction B Cherenkovite Refinery (GB-B04, sprite id `b-refinery`, 4x4 tiles).
  * DS02 NALF aesthetic: sleek faceted obsidian ore processor with twin
- * hexagonal crystal hoppers and green Tiberium sight gauges, glowing green
+ * hexagonal crystal hoppers and green Cherenkovite sight gauges, glowing green
  * centrifuge vat with animated agitator, diagonal ore conveyor chute, and
  * a wide recessed south-facing harvester docking bay (fits 1.5x harvester).
  */

@@ -809,7 +809,7 @@ export class GameScene {
 
         const cleanBtn = document.createElement("button");
         cleanBtn.type = "button";
-        cleanBtn.textContent = "Crystal→Clean⚡";
+        cleanBtn.textContent = "Cherenkovite→Clean⚡";
         cleanBtn.style.cssText = btnStyle;
         cleanBtn.addEventListener("click", () => {
             if (!this.match) return;

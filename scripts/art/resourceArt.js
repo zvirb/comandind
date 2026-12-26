@@ -1,6 +1,15 @@
 /**
- * Deterministic Canvas2D generator for Tiberium crystal fields (green & blue,
- * 12 density stages each), onshore diesel seep, and pulsing Blossom Trees (GT05 / DS15).
+ * Deterministic Canvas2D generator for Cherenkovite crystal fields in the
+ * story's blue palette (GT09 / Q07 / Q08), onshore diesel seep, and pulsing
+ * Blossom Trees.
+ *
+ * Legacy green drawings are preserved verbatim in `scripts/art/resourceArtGreen.js`.
+ *
+ * - Regrowing field (`green`): pale cyan-blue (#22D3EE / #67E8F9 / #ECFEFF)
+ *   drawn as broad prismatic clusters for brightness + shape distinction.
+ * - Rich field (`blue`): deep violet-blue (#312E81 / #6D28D9 / #C4B5FD)
+ *   drawn as tall, narrow razor-sharp needle spires with a central obelisk.
+ * - Blossom Tree: pale cyan-blue crystal pods & vent dust matching regrowing fields.
  *
  * Pure deterministic (zero Math.random(), zero DOM dependencies).
  */
@@ -36,10 +45,10 @@ function drawCrystalShard(ctx, bx, by, h, w, lean, base, mid, hi, glow) {
     ctx.ellipse(bx, by + 1, w * 1.4, w * 0.65, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Left sunlit facet + right shadowed facet
     ctx.strokeStyle = CONTOUR;
     ctx.lineWidth = 1.0;
 
+    // Outer full facet (shadowed side)
     ctx.fillStyle = base;
     ctx.beginPath();
     ctx.moveTo(bx, by);
@@ -69,41 +78,90 @@ function drawCrystalShard(ctx, bx, by, h, w, lean, base, mid, hi, glow) {
     ctx.fill();
 }
 
-function drawTiberiumCluster(ctx, frame, isBlue) {
-    const stage = Math.max(0, Math.min(11, frame | 0));
-    // Ground scorch/taint ellipse scales with density stage
-    const rx = 5 + stage * 1.45;
-    const ry = 3 + stage * 0.85;
-    ctx.fillStyle = isBlue ? "rgba(18, 42, 62, 0.36)" : "rgba(22, 48, 28, 0.36)";
+function drawBroadCluster(ctx, stage) {
+    // Pale cyan-blue regrowing field: broad, chunky prismatic crystal cluster
+    const rx = 6 + stage * 1.4;
+    const ry = 3.2 + stage * 0.85;
+    ctx.fillStyle = "rgba(18, 66, 82, 0.34)";
     ctx.beginPath();
-    ctx.ellipse(24, 32, rx, ry, 0, 0, Math.PI * 2);
+    ctx.ellipse(24, 34, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const base = isBlue ? "#1D7FD6" : "#18A85A";
-    const mid = isBlue ? "#38BDF8" : "#2EE6B8";
-    const hi = isBlue ? "#E0F2FE" : "#B4FFE8";
-    const glow = isBlue ? "rgba(56, 189, 248, 0.34)" : "rgba(57, 255, 110, 0.32)";
-    const seed = isBlue ? 911 : 419;
+    const base = "#22D3EE";
+    const mid = "#67E8F9";
+    const hi = "#ECFEFF";
+    const glow = "rgba(103, 232, 249, 0.34)";
+    const seed = 419;
 
-    // Monotonically increase shard count & height from stage 0 (2 small shards) -> stage 11 (18 dense shards)
-    const count = 2 + Math.round(stage * 1.45);
+    const count = 2 + Math.round(stage * 1.35);
     const shards = [];
     for (let i = 0; i < count; i++) {
         const ring = i < 2 ? 0 : (i / count);
         const angle = hash(i * 3 + 1, seed) * Math.PI * 2;
-        const spreadX = (ring * 14.5 + hash(i * 3 + 2, seed) * 2.5) * (0.45 + stage * 0.05);
-        const spreadY = (ring * 7.8 + hash(i * 3 + 3, seed) * 1.4) * (0.45 + stage * 0.05);
+        const spreadX = (ring * 13.5 + hash(i * 3 + 2, seed) * 2.2) * (0.48 + stage * 0.048);
+        const spreadY = (ring * 7.2 + hash(i * 3 + 3, seed) * 1.3) * (0.48 + stage * 0.048);
         const bx = 24 + Math.cos(angle) * spreadX;
-        const by = 32 + Math.sin(angle) * spreadY;
-        const h = 6 + stage * 1.15 + hash(i * 5 + 4, seed) * (4 + stage * 0.45);
-        const w = 3.2 + hash(i * 5 + 5, seed) * 2.2 + stage * 0.14;
-        const lean = (bx - 24) * 0.24 + (hash(i * 7 + 6, seed) - 0.5) * 4.5;
+        const by = 34 + Math.sin(angle) * spreadY;
+        const h = 4.6 + stage * 0.62 + hash(i * 5 + 4, seed) * (2.6 + stage * 0.22);
+        const w = 4.2 + hash(i * 5 + 5, seed) * 1.9 + stage * 0.16;
+        const lean = (bx - 24) * 0.28 + (hash(i * 7 + 6, seed) - 0.5) * 3.8;
         shards.push({ bx, by, h, w, lean });
     }
-    // Depth-sort back-to-front by root Y
     shards.sort((a, b) => a.by - b.by);
     for (const s of shards) {
         drawCrystalShard(ctx, s.bx, s.by, s.h, s.w, s.lean, base, mid, hi, glow);
+    }
+}
+
+function drawSpireCluster(ctx, stage) {
+    // Deep violet-blue rich field: tight crown of tall razor-sharp needle spires
+    const rx = 5 + stage * 1.15;
+    const ry = 2.6 + stage * 0.68;
+    ctx.fillStyle = "rgba(38, 16, 68, 0.44)";
+    ctx.beginPath();
+    ctx.ellipse(24, 35, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const base = "#312E81";
+    const mid = "#6D28D9";
+    const hi = "#C4B5FD";
+    const glow = "rgba(139, 92, 246, 0.38)";
+    const seed = 911;
+
+    const count = 2 + Math.round(stage * 1.4);
+    const shards = [];
+    // Dominant central obelisk spire for unmistakable silhouette distinction
+    shards.push({
+        bx: 24,
+        by: 34,
+        h: 11.5 + stage * 1.28,
+        w: 3.1 + stage * 0.14,
+        lean: (hash(99, seed) - 0.5) * 1.6
+    });
+    for (let i = 1; i < count; i++) {
+        const ring = i / count;
+        const angle = hash(i * 3 + 1, seed) * Math.PI * 2;
+        const spreadX = (ring * 9.5 + hash(i * 3 + 2, seed) * 2.0) * (0.45 + stage * 0.05);
+        const spreadY = (ring * 5.2 + hash(i * 3 + 3, seed) * 1.1) * (0.45 + stage * 0.05);
+        const bx = 24 + Math.cos(angle) * spreadX;
+        const by = 34 + Math.sin(angle) * spreadY;
+        const h = 8.2 + stage * 1.05 + hash(i * 5 + 4, seed) * (4.0 + stage * 0.35);
+        const w = 2.0 + hash(i * 5 + 5, seed) * 1.1 + stage * 0.08;
+        const lean = (bx - 24) * 0.12 + (hash(i * 7 + 6, seed) - 0.5) * 2.2;
+        shards.push({ bx, by, h, w, lean });
+    }
+    shards.sort((a, b) => a.by - b.by);
+    for (const s of shards) {
+        drawCrystalShard(ctx, s.bx, s.by, s.h, s.w, s.lean, base, mid, hi, glow);
+    }
+}
+
+function drawCherenkoviteCluster(ctx, frame, isRich) {
+    const stage = Math.max(0, Math.min(11, frame | 0));
+    if (isRich) {
+        drawSpireCluster(ctx, stage);
+    } else {
+        drawBroadCluster(ctx, stage);
     }
 }
 
@@ -149,15 +207,15 @@ function drawDieselSeep(ctx, frame, total) {
     }
 }
 
-export function drawTiberiumField(ctx, info) {
+export function drawCherenkoviteField(ctx, info) {
     const { animation, frame = 0, frames = 1, width = TIB_SIZE, height = TIB_SIZE } = info;
     ctx.clearRect(0, 0, width, height);
     switch (animation) {
     case "green":
-        drawTiberiumCluster(ctx, frame, false);
+        drawCherenkoviteCluster(ctx, frame, false);
         break;
     case "blue":
-        drawTiberiumCluster(ctx, frame, true);
+        drawCherenkoviteCluster(ctx, frame, true);
         break;
     case "diesel-seep":
         drawDieselSeep(ctx, frame, frames);
@@ -172,18 +230,18 @@ function drawBlossomTreeFrame(ctx, animation, frame, total) {
     const phase = (frame / Math.max(1, total)) * Math.PI * 2;
     const swell = isVent ? 1.0 + Math.sin(phase) * 0.16 : 1.0 + Math.sin(phase) * 0.05;
 
-    // Ground shadow & green taint ring
+    // Ground shadow & cool cyan taint ring matching regrowing Cherenkovite
     ctx.fillStyle = "rgba(12, 14, 18, 0.42)";
     ctx.beginPath();
     ctx.ellipse(34, 65, 19, 8, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "rgba(42, 148, 76, 0.25)";
+    ctx.fillStyle = "rgba(34, 211, 238, 0.25)";
     ctx.beginPath();
     ctx.ellipse(32, 64, 22, 9, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Gnarled mutated dark trunk & roots
-    ctx.fillStyle = "#4A4338";
+    ctx.fillStyle = "#43444D";
     ctx.strokeStyle = CONTOUR;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -198,7 +256,7 @@ function drawBlossomTreeFrame(ctx, animation, frame, total) {
     ctx.fill();
     ctx.stroke();
 
-    // Mutated side branches cradling pulsing pods
+    // Mutated side branches cradling pulsing pale cyan-blue pods
     const podOffsets = [
         [-14, -8, 10],
         [14, -6, 10],
@@ -212,7 +270,7 @@ function drawBlossomTreeFrame(ctx, animation, frame, total) {
         const py = 36 + oy;
         const r = baseR * (i === 4 ? swell : 1.0 + Math.sin(phase + i) * 0.05);
 
-        ctx.fillStyle = i % 2 === 0 ? "#245C36" : "#2D7042";
+        ctx.fillStyle = i % 2 === 0 ? "#155E75" : "#0E7490";
         ctx.strokeStyle = CONTOUR;
         ctx.lineWidth = 1.3;
         ctx.beginPath();
@@ -220,15 +278,15 @@ function drawBlossomTreeFrame(ctx, animation, frame, total) {
         ctx.fill();
         ctx.stroke();
 
-        // Luminous emerald spore sac aperture
+        // Luminous pale cyan-blue spore sac aperture
         const sacR = r * (isVent ? 0.52 : 0.36);
-        ctx.fillStyle = isVent && frame % 2 === 0 ? "#9CFFCB" : "#39FF74";
+        ctx.fillStyle = isVent && frame % 2 === 0 ? "#ECFEFF" : "#67E8F9";
         ctx.beginPath();
         ctx.arc(px - 1, py - 1, sacR, 0, Math.PI * 2);
         ctx.fill();
     }
 
-    // Rising Tiberium spore cloud particles during `vent`
+    // Rising pale cyan-blue Cherenkovite crystal dust cloud during `vent`
     if (isVent) {
         const t = frame / Math.max(1, total);
         for (let p = 0; p < 7; p++) {
@@ -236,7 +294,7 @@ function drawBlossomTreeFrame(ctx, animation, frame, total) {
             const px = 32 + Math.sin(life * 5 + p * 1.9) * (6 + life * 11);
             const py = 24 - life * 19;
             const pr = 2.0 + life * 3.8;
-            ctx.fillStyle = `rgba(92, 255, 148, ${(1 - life) * 0.65})`;
+            ctx.fillStyle = `rgba(165, 243, 252, ${(1 - life) * 0.7})`;
             ctx.beginPath();
             ctx.arc(px, py, pr, 0, Math.PI * 2);
             ctx.fill();

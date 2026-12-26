@@ -1,0 +1,18 @@
+{
+  "size": [48, 48],
+  "anchor": [0, 0],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "bench-temperate": { "frames": 8, "fps": 1, "loop": false },
+    "bench-desert": { "frames": 8, "fps": 1, "loop": false },
+    "bench-winter": { "frames": 8, "fps": 1, "loop": false },
+    "floor-temperate": { "frames": 4, "fps": 1, "loop": false },
+    "floor-desert": { "frames": 4, "fps": 1, "loop": false },
+    "floor-winter": { "frames": 4, "fps": 1, "loop": false },
+    "haul-ramp": { "frames": 4, "fps": 1, "loop": false },
+    "seam-steel": { "frames": 3, "fps": 1, "loop": false },
+    "seam-copper": { "frames": 3, "fps": 1, "loop": false },
+    "seam-concrete": { "frames": 3, "fps": 1, "loop": false }
+  }
+}

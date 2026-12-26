@@ -1,5 +1,5 @@
 /**
- * Faction A Tiberium Refinery (GA-B04, sprite id `a-refinery`, 4x4 tiles).
+ * Faction A Cherenkovite Refinery (GA-B04, sprite id `a-refinery`, 4x4 tiles).
  * DS02 UNCC aesthetic: heavy armored ore processing hall, twin cylindrical
  * storage silos with green crystal level gauges, overhead conveyor gantry,
  * glowing green processing vat, and a wide south-facing docking bay sized to
