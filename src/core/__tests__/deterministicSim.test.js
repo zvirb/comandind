@@ -205,7 +205,7 @@ describe("Deterministic fixed-tick simulation loop (E01 gate)", () => {
     });
 
     test("ESLint config bans Date.now and performance.now in src/ecs/*.js", () => {
-        const eslintCfg = require("../../../.eslintrc.cjs");
+        const eslintCfg = jest.requireActual("../../../.eslintrc.cjs");
         const simOverride = eslintCfg.overrides.find((o) => (o.files || []).includes("src/ecs/*.js"));
         expect(simOverride).toBeDefined();
         const rule = simOverride.rules["no-restricted-properties"];
