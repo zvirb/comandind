@@ -37,3 +37,10 @@ export {
 } from "./System.js";
 
 export { SelectionSystem } from "./SelectionSystem.js";
+export {
+    RESOURCE_STAGE_COUNT,
+    CRYSTAL_VARIANTS,
+    computeResourceStage,
+    BlossomTreeComponent,
+    ResourceFieldSystem
+} from "./economy/index.js";

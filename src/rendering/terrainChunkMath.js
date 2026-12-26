@@ -165,7 +165,8 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
         tileSize,
         biome: normalizeBiome(mapData.metadata?.climate ?? mapData.biome),
         tiles,
-        richMask
+        richMask,
+        stripMines: Array.isArray(mapData.stripMines) ? mapData.stripMines : []
     };
 }
 
