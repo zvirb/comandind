@@ -1,6 +1,6 @@
 # DS27 Resources, farms, mines and energy
 
-**Status: proposed — awaiting Markus's approval.** Merging this PR approves `DS27` and unblocks the dependent economy, UI, map and audio rows.
+**Status: approved by Markus on 26 December 2026.**
 
 **Decisions this page follows**
 
