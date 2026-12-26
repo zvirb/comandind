@@ -11,7 +11,9 @@ import {
     SelectionSystem
 } from "../ecs/index.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
+import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
+import { TransportSystem } from "../ecs/economy/TransportSystem.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { CommandSystem } from "../core/CommandSystem.js";
@@ -43,12 +45,15 @@ import {
     takeWorldSteps,
     stepInterpolation
 } from "../game/matchState.js";
+import { STORED_IDS, atBase } from "../game/baseStocks.js";
 import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { log } from "../utils/logger.js";
 
 /** How long a message to the player stays on the screen. */
 const NOTICE_MS = 4000;
+/** Half a unit in one base and half in another read as one, not as 0.99999. */
+const ROUNDING = 1e-6;
 
 /**
  * The match itself. enter() builds the ECS world, its systems and the game
@@ -76,6 +81,7 @@ export class GameScene {
         this.terrainRenderer = null;
         this.minimap = null;
         this.economy = null; // mines, trucks, harvesters and crystals, in matches with a map
+        this.transport = null; // pipelines and trains
         this.base = null; // buildings and power lines, in matches with a map
         this.baseControls = null;
         this.christmas = null; // only while params.christmas is set
@@ -85,6 +91,7 @@ export class GameScene {
         this.matchPlayers = null;
         this.resourceHud = null;
         this.resourceHudValues = {};
+        this.resourceHudLocal = {};
         this.smogHudBadge = null;
         this.pauseButton = null;
         this.pauseBanner = null;
@@ -195,7 +202,8 @@ export class GameScene {
                 if (faction === this.playerFaction) this.showNotice(message(detail));
             };
             const { buildings: buildingDefs, rules } = gameData;
-            this.power = new PowerSystem(this.world, { buildingDefs, tileSize: this.tileMap.tileSize });
+            this.power = new PowerSystem(this.world, { buildingDefs, tileSize: this.tileMap.tileSize, match: this.match, rules });
+            this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize }));
             this.world.addSystem(this.power);
             this.base = new BaseBuildingSystem(this.world, {
                 match: this.match,
@@ -205,9 +213,15 @@ export class GameScene {
                 rules,
                 power: this.power,
                 onRefused: toPlayer((message) => message),
-                onReady: toPlayer((id) => `${buildingDefs.get(id).name} is ready. Pick it in the build list and click the ground.`)
+                onReady: (faction, id, category) => toPlayer(() => (category === "upgrade"
+                    ? `${rules.upgrades[id].name}: done. ${rules.upgrades[id].text}`
+                    : `${buildingDefs.get(id).name} is ready. Pick it in the build list and click the ground.`))(faction)
             });
             this.world.addSystem(this.base);
+            this.transport = new TransportSystem(this.world, {
+                match: this.match, rules, base: this.base, entityFactory: this.entityFactory, tileSize: this.tileMap.tileSize
+            });
+            this.world.addSystem(this.transport);
             this.economy = new MatchEconomy({
                 world: this.world,
                 match: this.match,
@@ -269,6 +283,7 @@ export class GameScene {
                 tileMap: this.tileMap,
                 base: this.base,
                 power: this.power,
+                transport: this.transport,
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
                 faction: this.playerFaction,
@@ -609,6 +624,19 @@ export class GameScene {
 
         const resourceDefs = this.services.gameData?.rules?.resources || {};
         this.resourceHudValues = {};
+        this.resourceHudLocal = {};
+        if (this.base) {
+            const legend = document.createElement("span");
+            legend.id = "stock-legend";
+            legend.title = "Local is the base in the middle of the screen, global is all your bases together. Energy is shared by all bases.";
+            const local = document.createElement("span");
+            local.style.color = "#fde68a";
+            local.textContent = "Local";
+            const all = document.createElement("strong");
+            all.textContent = "Global";
+            legend.append(local, " | ", all);
+            bar.appendChild(legend);
+        }
         for (const id of RESOURCE_IDS) {
             const def = resourceDefs[id] || { name: id, color: "#94a3b8" };
             const item = document.createElement("span");
@@ -627,8 +655,18 @@ export class GameScene {
             val.textContent = "0";
             this.resourceHudValues[id] = val;
 
+            // Local, the base in view, before global
+            let local = null;
+            if (this.base && STORED_IDS.includes(id)) {
+                local = document.createElement("span");
+                local.dataset.localValue = id;
+                local.style.color = "#fde68a";
+                this.resourceHudLocal[id] = local;
+            }
+
             item.appendChild(swatch);
             item.appendChild(label);
+            if (local) item.append(local, " | ");
             item.appendChild(val);
             bar.appendChild(item);
         }
@@ -673,7 +711,7 @@ export class GameScene {
         tradeBtn.style.cssText = btnStyle;
         tradeBtn.addEventListener("click", () => {
             if (!this.match || giveSelect.value === receiveSelect.value) return;
-            tradeFactionResources(this.match, this.playerFaction, giveSelect.value, receiveSelect.value, DEFAULT_TRADE_RATIO);
+            this.atLocalBase((stock) => tradeFactionResources(stock, this.playerFaction, giveSelect.value, receiveSelect.value, DEFAULT_TRADE_RATIO));
             this.updateResourceHud();
         });
 
@@ -683,7 +721,7 @@ export class GameScene {
         huntBtn.style.cssText = btnStyle;
         huntBtn.addEventListener("click", () => {
             if (!this.match) return;
-            huntFactionFood(this.match, this.playerFaction, 4);
+            this.atLocalBase((stock) => huntFactionFood(stock, this.playerFaction, 4));
             this.updateResourceHud();
         });
 
@@ -693,7 +731,7 @@ export class GameScene {
         dirtyBtn.style.cssText = btnStyle;
         dirtyBtn.addEventListener("click", () => {
             if (!this.match) return;
-            burnFactionDiesel(this.match, this.playerFaction);
+            this.atLocalBase((stock) => burnFactionDiesel(stock, this.playerFaction));
             this.updateResourceHud();
         });
 
@@ -703,7 +741,7 @@ export class GameScene {
         cleanBtn.style.cssText = btnStyle;
         cleanBtn.addEventListener("click", () => {
             if (!this.match) return;
-            synthesizeFactionCleanEnergy(this.match, this.playerFaction);
+            this.atLocalBase((stock) => synthesizeFactionCleanEnergy(stock, this.playerFaction));
             this.updateResourceHud();
         });
 
@@ -788,12 +826,21 @@ export class GameScene {
         this.updatePauseUi();
     }
 
+    /** Trade, hunt and burn with the goods of the base in view. */
+    atLocalBase(change) {
+        return atBase(this.match, this.playerFaction, this.baseControls?.tradingBase() ?? null, change);
+    }
+
     updateResourceHud() {
         if (!this.resourceHud || !this.match) return;
         const pool = getFactionResources(this.match, this.playerFaction);
         for (const id of RESOURCE_IDS) {
             const el = this.resourceHudValues[id];
-            if (el) el.textContent = String(Math.floor(pool[id] ?? 0));
+            if (el) el.textContent = String(Math.floor((pool[id] ?? 0) + ROUNDING));
+        }
+        const base = this.baseControls?.localBase();
+        for (const [id, el] of Object.entries(this.resourceHudLocal)) {
+            el.textContent = base ? String(Math.floor(base.goods[id] + ROUNDING)) : "none";
         }
         if (this.smogHudBadge) {
             const tier = getMatchSmogTier(this.match);
@@ -881,6 +928,7 @@ export class GameScene {
         this.economy = null;
         this.base = null;
         this.power = null;
+        this.transport = null;
 
         if (this.minimap) {
             this.minimap.destroy();

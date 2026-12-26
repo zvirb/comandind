@@ -13,6 +13,11 @@ const distanceToSegment = (p, a, b) => {
     return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
 };
 
+/** From a point to the nearest place on a path of points. */
+export function distanceToPath(p, points) {
+    return Math.min(...points.slice(1).map((point, i) => distanceToSegment(p, points[i], point)));
+}
+
 export class LineTool {
     /** @param {(order: object) => object} plan - BaseBuildingSystem.planLine for the player */
     constructor(kind, plan) {
@@ -33,7 +38,6 @@ export class LineTool {
 
     refresh() {
         this.plan = this.toId === null ? null : this.planFor(this.order);
-        if (this.plan?.via) this.via = this.plan.via; // the suggested bend, to drag further
         return this.plan;
     }
 

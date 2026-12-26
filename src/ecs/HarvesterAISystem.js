@@ -8,7 +8,8 @@ import {
 import { HarvesterComponent, ResourceNodeComponent } from "./ResourceComponents.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./economy/RefineryDockQueue.js";
 import { chooseDropoff, createDockQueue, distanceToEdge, driveTo, isUnderOrders } from "./economy/haulage.js";
-import { addFactionResource, addCredits } from "../game/matchState.js";
+import { addCredits } from "../game/matchState.js";
+import { deliverAt } from "../game/baseStocks.js";
 import { DEFAULT_TILE_SIZE, worldBounds } from "../map/TileMap.js";
 import { SpatialHashGrid } from "../utils/QuadTree.js";
 import { log } from "../utils/logger.js";
@@ -609,7 +610,8 @@ export class HarvesterAISystem extends System {
             const faction = this._getFaction(entity);
             if (this.matchState && faction) {
                 if (typeKey in (this.matchState.resources?.[faction] || {})) {
-                    addFactionResource(this.matchState, faction, typeKey, amount);
+                    const { x, y } = entity.getComponent(TransformComponent);
+                    deliverAt(this.matchState, faction, x, y, typeKey, amount);
                 }
                 if (harvester.creditsPerUnit > 0 && typeKey === "crystal") {
                     addCredits(this.matchState, faction, amount * harvester.creditsPerUnit);

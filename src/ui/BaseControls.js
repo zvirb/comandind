@@ -1,7 +1,7 @@
 /**
  * What the player sees and clicks to build a base in a match: the build list,
- * the placement ghost, the line tool, the yellow power range, the power lines
- * and the split power bar.
+ * the placement ghost, the tool for lines between bases, the orders of a line
+ * that was clicked, the yellow power range and the split power bar.
  *
  * It only reads the simulation. Everything the player decides goes out as a
  * command, so it is saved, replayed and checked like any other order.
@@ -10,20 +10,30 @@
 import * as PIXI from "pixi.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FACTION_IDS } from "../data/gameData.js";
+import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
+import { lineKey, lineOrder } from "../game/lineOrders.js";
+import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { BuildingComponent, SpriteComponent, TransformComponent } from "../ecs/Component.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
-import { linesOf } from "../ecs/economy/NetworkLines.js";
+import { LinePostComponent, linesOf } from "../ecs/economy/NetworkLines.js";
 import { networkAt } from "../ecs/economy/PowerNetwork.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
 import { PlacementGhost } from "./PlacementGhost.js";
-import { LineTool } from "./lineTool.js";
+import { LineTool, distanceToPath } from "./lineTool.js";
 import { button, el, icon } from "./kit/controls.js";
+import { drawAirLink, drawLine, drawPickedLine } from "./kit/lineArt.js";
 import { drawNoPower, drawReach } from "./kit/worldOverlays.js";
 
 const YELLOW = 0xffd83d;
 /** A substation that no power plant feeds: it reaches, but there is nothing to hand on. */
 const EMPTY = 0x94a3b8;
 const RANGE_ALPHA = 0.2;
+/** What the pieces of a line are called. */
+const PIECES = {
+    "power-line": "pylons", "sea-cable": "cable sections", pipeline: "pipe sections", "sea-pipe": "pipe sections", railway: "track sections"
+};
+/** How near a click must be to a pipe or a track, in tiles. */
+const PICK_TILES = 0.8;
 /** Frames between two looks at the base; the pointer is followed on every move. */
 const REFRESH_FRAMES = 10;
 
@@ -35,6 +45,13 @@ export function baseKey({ key, ctrlKey, metaKey, altKey }) {
     return { b: "menu", o: "range" }[key?.toLowerCase()] ?? null;
 }
 
+/** The side of the map that one point lies on, seen from another. */
+export function compass(from, to) {
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? "east" : "west";
+    return dy >= 0 ? "south" : "north";
+}
+
 /** One half of the power bar, from a power grid (see computeFactionPowerGrid) or null in the dark. */
 export function powerReading(grid) {
     if (!grid) return { text: "none", fill: 0, state: "none" };
@@ -44,9 +61,10 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, commandSystem, selectionSystem, faction, onNotice = () => {}, onFocus = () => {} }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, commandSystem, selectionSystem, faction, onNotice, onFocus });
+    constructor({ application, camera, world, tileMap, base, power, transport, commandSystem, selectionSystem, faction, onNotice = () => {}, onFocus = () => {} }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, transport, commandSystem, selectionSystem, faction, onNotice, onFocus });
         this.rangeOn = false;
+        this.picked = null; // key of the line whose orders are open
         this.tool = null; // "place" or "line"
         this.lineTool = null;
         this.hoveredBuilding = null;
@@ -58,6 +76,10 @@ export class BaseControls {
         this.rangeArea.filters = [new PIXI.AlphaFilter({ alpha: RANGE_ALPHA })];
         this.rangeEdge = new PIXI.Graphics();
         this.lines = new PIXI.Graphics();
+        this.tracks = new PIXI.Graphics(); // under the buildings and the trains
+        this.tracks.eventMode = "none";
+        this.tracks.zIndex = -1;
+        application.addToLayer(this.tracks, "buildings");
         this.placeRange = new PIXI.Graphics();
         this.ghostGraphics = new PIXI.Graphics();
         this.graphics = [this.rangeArea, this.rangeEdge, this.placeRange, this.lines, this.ghostGraphics];
@@ -104,12 +126,16 @@ export class BaseControls {
         this.powerBar = el("div", { class: "power-bar", id: "power-bar" }, icon("power"), this.meters.local.node, this.meters.global.node);
         this.rangeButton = button({ label: "Power range (O)", wide: true, pressed: false, onClick: () => this.toggleRange() });
         this.rangeButton.id = "power-range-btn";
-        this.lineButton = button({ label: "Lay a power line", wide: true, pressed: false, onClick: () => (this.tool === "line" ? this.endTool() : this.beginLine("power-line")) });
-        this.lineButton.id = "power-line-btn";
+        this.lineButtons = Object.fromEntries(Object.entries(this.base.rules.lines).map(([kind, { name }]) => {
+            const node = button({ label: name, pressed: false, onClick: () => (this.lineTool?.kind === kind ? this.endTool() : this.beginLine(kind)) });
+            node.id = `${kind}-btn`;
+            return [kind, node];
+        }));
+        this.lineList = el("div", { class: "base-panel__lines", role: "group", "aria-label": "Lay a line" }, ...Object.values(this.lineButtons));
         this.lineBox = el("div", { class: "base-panel__line", hidden: true });
         this.list = el("div", { class: "base-panel__list", id: "build-list" });
         this.panel = el("section", { class: "ui base-panel", id: "base-panel", "aria-label": "Build", "data-faction": this.faction },
-            el("div", { class: "ui-panel" }, el("h2", {}, "Build (B)"), this.powerBar, this.rangeButton, this.lineButton, this.lineBox, this.list));
+            el("div", { class: "ui-panel" }, el("h2", {}, "Build (B)"), this.powerBar, this.rangeButton, this.lineList, this.lineBox, this.list));
         // Game keys are read from the canvas, so using the panel must not keep the focus
         this.panel.addEventListener("mousedown", (event) => event.preventDefault());
         this.panel.addEventListener("click", () => this.onFocus());
@@ -135,38 +161,76 @@ export class BaseControls {
         return this.base.buildingDefs.get(this.ghost.buildingType)?.powerRange || 0;
     }
 
+    /** A line can be laid once its first building stands. */
+    updateLineButtons() {
+        for (const [kind, node] of Object.entries(this.lineButtons)) {
+            const missing = this.base.missingForLine(this.faction, kind).map((id) => this.base.buildingDefs.get(id).name.toLowerCase());
+            node.disabled = missing.length > 0;
+            node.title = missing.length > 0 ? `Needs ${missing.join(" and ")}` : "";
+        }
+    }
+
     updateList() {
         const { queue, ready } = this.base.yardOf(this.faction);
         const options = this.base.optionsOf(this.faction).filter(({ missing }) => missing.length === 0 || missing.length === 1);
+        const upgrades = this.base.upgradeOptionsOf(this.faction).filter(({ missing }) => missing.length <= 1);
         const [current] = queue.items;
         const percent = current ? Math.floor((current.progressMs / current.buildTimeMs) * 100) : 0;
-        const key = JSON.stringify([options, queue.items.map(({ itemId }) => itemId), ready, percent, current?.pausedMessage, this.ghost.buildingType]);
+        const key = JSON.stringify([options, upgrades, queue.items.map(({ itemId }) => itemId), ready, percent, current?.pausedMessage, this.ghost.buildingType]);
         if (key === this.listKey) return;
         this.listKey = key;
-        const name = (id) => this.base.buildingDefs.get(id).name;
-        this.list.replaceChildren(...options.map(({ id, unlocked, missing }) => {
+        const name = (id) => this.base.itemOf(id).name;
+        const item = (category) => ({ id, unlocked, missing }) => {
             const isReady = ready.includes(id);
             const waiting = queue.items.filter(({ itemId }) => itemId === id).length;
             const note = isReady ? "Ready: place it"
                 : !unlocked ? `Needs ${name(missing[0]).toLowerCase()}`
                     : current?.itemId === id ? (current.pausedMessage || `${percent}%`)
-                        : waiting > 0 ? `Waiting ${waiting}` : this.costText(this.base.buildingDefs.get(id).costs);
+                        : waiting > 0 ? `Waiting ${waiting}` : this.costText(this.base.itemOf(id).costs);
             const node = el("button", {
                 type: "button",
                 class: `base-item${isReady ? " is-ready" : ""}${current?.itemId === id ? " is-building" : ""}`,
                 style: `--progress: ${current?.itemId === id ? percent : 0}%`,
                 disabled: !unlocked && !isReady,
-                "data-building": id,
+                [category === "upgrade" ? "data-upgrade" : "data-building"]: id,
                 "aria-pressed": this.ghost.buildingType === id ? "true" : undefined,
-                title: waiting > 0 ? "Right-click to cancel" : undefined,
-                onclick: () => (isReady ? this.beginPlacing(id) : this.send(COMMAND_TYPES.BUILD, { itemId: id, category: "building" })),
+                title: waiting > 0 ? "Right-click to cancel" : this.base.itemOf(id).text,
+                onclick: () => (isReady ? this.beginPlacing(id) : this.order(id, category)),
                 oncontextmenu: (event) => {
                     event.preventDefault();
                     if (waiting > 0) this.send(COMMAND_TYPES.CANCEL_BUILD, { itemId: id });
                 }
             }, el("span", { class: "base-item__name" }, name(id)), el("span", { class: "base-item__note" }, note));
             return node;
-        }));
+        };
+        this.list.replaceChildren(
+            ...options.map(item("building")),
+            ...(upgrades.length > 0 ? [el("h3", {}, "Transport upgrades")] : []),
+            ...upgrades.map(item("upgrade"))
+        );
+    }
+
+    /** The headquarters of the base in view builds and pays, or the oldest one when that base has none. */
+    order(itemId, category) {
+        const depots = this.localBase()?.depots ?? [];
+        const yard = this.base.yardsOf(this.faction).find(({ id }) => depots.some((depot) => depot.id === id));
+        this.send(COMMAND_TYPES.BUILD, { itemId, category, ...(yard && { buildingId: yard.id }) });
+    }
+
+    centre() {
+        const { camera } = this;
+        return camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
+    }
+
+    /** The player's base in the middle of the screen, or null over empty land. */
+    localBase() {
+        const { x, y } = this.centre();
+        return baseAt(this.base.match, this.faction, x, y, BASE_REACH_TILES * this.tileMap.tileSize);
+    }
+
+    /** The base that the trade buttons use: the one in view, else the oldest. */
+    tradingBase() {
+        return this.localBase() ?? basesOf(this.base.match, this.faction)[0] ?? null;
     }
 
     costText(costs) {
@@ -178,8 +242,7 @@ export class BaseControls {
     /** Local is the network in the middle of the screen, global is every power plant the player owns. */
     updatePowerBar() {
         const power = this.power.powerOf(this.faction);
-        const { camera } = this;
-        const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
+        const centre = this.centre();
         const readings = {
             local: powerReading(networkAt(power, centre.x, centre.y, this.tileMap.tileSize)?.grid),
             global: powerReading(power.sources.length > 0 || power.dark.length > 0 ? power.total : null)
@@ -207,10 +270,11 @@ export class BaseControls {
 
     beginLine(kind) {
         this.endTool();
+        this.pickLine(null);
         this.tool = "line";
         this.selectionSystem.toolActive = true;
         this.lineTool = new LineTool(kind, (order) => this.base.planLine(this.faction, order));
-        this.lineButton.setAttribute("aria-pressed", "true");
+        this.lineButtons[kind].setAttribute("aria-pressed", "true");
         this.updateLineBox();
         this.refresh();
     }
@@ -221,23 +285,24 @@ export class BaseControls {
         this.lineTool = null;
         this.ghost.cancel();
         this.selectionSystem.toolActive = false;
-        this.lineButton.setAttribute("aria-pressed", "false");
+        for (const node of Object.values(this.lineButtons)) node.setAttribute("aria-pressed", "false");
         this.lineBox.hidden = true;
         this.list.hidden = false;
         this.refresh();
     }
 
     updateLineBox() {
-        const { fromId, toId, manual, plan, via } = this.lineTool;
-        const hint = fromId === null ? "Click the first substation."
-            : toId === null ? (manual ? `Click the ground for each pylon, then the second substation. ${via.length} set.` : "Click the second substation.")
+        const { kind, fromId, toId, manual, plan, via } = this.lineTool;
+        const end = this.base.rules.lines[kind].ends.map((id) => this.base.buildingDefs.get(id).name.toLowerCase()).join(" or ");
+        const hint = fromId === null ? `Click the first ${end}.`
+            : toId === null ? (manual ? `Click the map for each of the ${PIECES[kind]}, then the second ${end}. ${via.length} set.` : `Click the second ${end}.`)
                 : !plan.ok ? BUILD_MESSAGES[plan.reason]
-                    : `${plan.posts.length} pylons: ${this.costText(plan.costs)}. Drag the line to move it.`;
+                    : `${plan.posts.length} ${PIECES[kind]}: ${this.costText(plan.costs)}. Drag the line to move it.`;
         this.lineBox.hidden = false;
         this.list.hidden = true;
         this.lineBox.replaceChildren(
             el("p", { class: plan && !plan.ok ? "is-refused" : undefined, role: "status" }, hint),
-            button({ label: manual ? "Suggest the path" : "Place pylons by hand", wide: true, onClick: () => { this.lineTool.setManual(!manual); this.updateLineBox(); this.drawLines(); } }),
+            button({ label: manual ? "Suggest the path" : `Place ${PIECES[kind]} by hand`, wide: true, onClick: () => { this.lineTool.setManual(!manual); this.updateLineBox(); this.drawLines(); } }),
             el("div", { class: "base-panel__row" },
                 button({ label: "Build line", kind: "primary", disabled: !plan?.ok, onClick: () => this.confirmLine() }),
                 button({ label: "Cancel", onClick: () => this.endTool() }))
@@ -250,16 +315,89 @@ export class BaseControls {
         this.endTool();
     }
 
-    /** The player's building at a point that can end the line being laid. */
-    lineEndAt(x, y) {
-        const { ends } = this.base.rules.lines[this.lineTool.kind];
-        for (const entity of this.world.getEntitiesWith(BuildingComponent, TransformComponent)) {
-            const building = entity.getComponent(BuildingComponent);
-            if (!entity.active || building.faction !== this.faction || !ends.includes(building.buildingType)) continue;
-            const at = entity.getComponent(TransformComponent);
-            if (Math.abs(x - at.x) <= building.footprintWidth / 2 && Math.abs(y - at.y) <= building.footprintHeight / 2) return entity.id;
+    // ---- orders for a line -------------------------------------------------
+
+    /** The player's line for goods with this key, as the transport system last saw it. */
+    pickedLine() {
+        return this.picked && this.transport.lines.get(this.faction)?.find((line) => lineKey(line) === this.picked);
+    }
+
+    /** Open the orders of a line, or close them with null. */
+    pickLine(line) {
+        this.picked = line ? lineKey(line) : null;
+        this.orderKey = "";
+        this.updateOrders();
+        this.drawLines();
+    }
+
+    lineNear(x, y) {
+        const reach = PICK_TILES * this.tileMap.tileSize;
+        let best = null;
+        for (const line of this.transport.lines.get(this.faction) ?? []) {
+            const distance = line.points.length > 0 ? distanceToPath({ x, y }, line.points) : Infinity;
+            if (distance <= reach && (!best || distance < best.distance)) best = { line, distance };
         }
-        return null;
+        return best?.line ?? null;
+    }
+
+    updateOrders() {
+        if (this.tool === "line") return;
+        const line = this.pickedLine();
+        this.lineBox.hidden = !line;
+        this.list.hidden = Boolean(line);
+        if (!line) {
+            this.picked = null;
+            return;
+        }
+        const { mode, stopped } = lineOrder(this.base.match, this.faction, line);
+        const key = JSON.stringify([this.picked, mode, stopped, line.stands]);
+        if (key === this.orderKey) return;
+        this.orderKey = key;
+        const { points, rule } = line;
+        const [first, last] = [points[0], points[points.length - 1]];
+        const set = (change) => {
+            this.send(COMMAND_TYPES.SET_LINE, { kind: line.kind, fromId: line.from, toId: line.to, mode, stopped, ...change });
+        };
+        const modes = { auto: "By itself", forward: `Only ${compass(first, last)}`, back: `Only ${compass(last, first)}`, off: "Stop" };
+        const goods = rule.carries.length > 1 ? rule.carries : [];
+        this.lineBox.replaceChildren(
+            el("strong", {}, rule.name),
+            el("p", { class: line.stands ? undefined : "is-refused", role: "status" },
+                line.stands ? "Which way do goods go?" : "This line is torn. Lay it again to mend it."),
+            el("div", { class: "base-panel__row", id: "line-modes" }, ...Object.entries(modes).map(([id, label]) => {
+                const node = button({ label, pressed: id === mode, onClick: () => set({ mode: id }) });
+                node.dataset.mode = id;
+                return node;
+            })),
+            ...(goods.length > 0 ? [el("p", {}, "What does it carry?")] : []),
+            el("div", { class: "base-panel__row", id: "line-goods" }, ...goods.map((id) => {
+                const label = this.base.rules.resources[id].name;
+                const node = button({
+                    label, pressed: !stopped.includes(id),
+                    onClick: () => set({ stopped: stopped.includes(id) ? stopped.filter((other) => other !== id) : [...stopped, id] })
+                });
+                node.dataset.goods = id;
+                return node;
+            })),
+            button({ label: "Close", onClick: () => this.pickLine(null) })
+        );
+    }
+
+    /** The player's buildings that can end the line being laid. */
+    lineEnds() {
+        const { ends } = this.base.rules.lines[this.lineTool.kind];
+        return this.world.getEntitiesWith(BuildingComponent, TransformComponent).filter((entity) => {
+            const { faction, buildingType, constructing } = entity.getComponent(BuildingComponent);
+            return faction === this.faction && !constructing && ends.includes(buildingType);
+        }).map((entity) => {
+            const { footprintWidth, footprintHeight } = entity.getComponent(BuildingComponent);
+            const { x, y } = entity.getComponent(TransformComponent);
+            return { entity, x, y, halfWidth: footprintWidth / 2, halfHeight: footprintHeight / 2 };
+        });
+    }
+
+    lineEndAt(x, y) {
+        return this.lineEnds().find((end) => Math.abs(x - end.x) <= end.halfWidth && Math.abs(y - end.y) <= end.halfHeight)?.entity.id ?? null;
     }
 
     // ---- input: each returns whether the panel took it ---------------------
@@ -283,8 +421,11 @@ export class BaseControls {
     }
 
     onMouseDown(event) {
-        if (!this.tool) return;
         const { x, y } = this.toWorld(event);
+        if (!this.tool) {
+            if (event.button === 0) this.pickLine(this.lineNear(x, y));
+            return;
+        }
         if (event.button === 2) {
             if (this.tool === "place" || !this.lineTool.undo()) this.endTool();
             else {
@@ -311,6 +452,10 @@ export class BaseControls {
     onKeyDown(event) {
         if (event.key === "Escape" && this.tool) {
             this.endTool();
+            return true;
+        }
+        if (event.key === "Escape" && this.picked) {
+            this.pickLine(null);
             return true;
         }
         if (event.key === "Enter" && this.lineTool) {
@@ -347,24 +492,42 @@ export class BaseControls {
         }
     }
 
-    /** Cables between posts, the bolt over dark buildings, and the line being laid. */
+    /** Every line in stretches of parts that stand, the bolt over dark buildings, and the line being laid. */
     drawLines() {
         const g = this.lines.clear();
+        const ground = this.tracks.clear();
         const { tileSize } = this.tileMap;
         const at = (entity) => entity.getComponent(TransformComponent);
         for (const faction of FACTION_IDS) {
             for (const line of linesOf(this.world, faction)) {
+                const buried = [...line.posts.values()].some((post) => post.getComponent(BuildingComponent).buried);
+                if (buried && faction !== this.faction) continue;
                 const chain = [
                     this.world.getEntityById(line.from),
                     ...line.tiles.map((_, index) => line.posts.get(index)),
                     this.world.getEntityById(line.to)
                 ];
-                for (let i = 1; i < chain.length; i++) {
-                    if (chain[i - 1]?.active && chain[i]?.active) drawCables(g, at(chain[i - 1]), at(chain[i]), line.stands);
+                let stretch = [];
+                for (const part of [...chain, null]) {
+                    if (part?.active) {
+                        stretch.push(at(part));
+                        continue;
+                    }
+                    // Wires hang above everything, the rest lies on the ground
+                    drawLine(line.kind === "power-line" && !buried ? g : ground, line.kind, stretch, { live: line.stands, buried });
+                    stretch = [];
                 }
             }
         }
-        for (const { x, y } of this.power.powerOf(this.faction).dark) drawNoPower(g, x, y);
+        const picked = this.pickedLine();
+        if (picked) {
+            const { mode } = lineOrder(this.base.match, this.faction, picked);
+            const flow = Math.sign(this.transport.flows.get(this.picked) ?? 0);
+            drawPickedLine(g, picked.points, { forward: 1, back: -1, off: 0, auto: flow }[mode]);
+        }
+        const { dark, airLinks } = this.power.powerOf(this.faction);
+        for (const pair of airLinks) drawAirLink(g, ...pair.map((id) => at(this.world.getEntityById(id))));
+        for (const { x, y } of dark) drawNoPower(g, x, y);
         if (this.lineTool) this.drawLineTool(g, tileSize);
     }
 
@@ -380,9 +543,7 @@ export class BaseControls {
             points.forEach(({ x, y }, i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
             g.stroke({ width, color: c, alpha });
         }
-        const { ends } = this.base.rules.lines[this.lineTool.kind];
-        for (const { entity, x, y, halfWidth, halfHeight } of this.power.powerOf(this.faction).sources) {
-            if (!ends.includes(entity.getComponent(BuildingComponent).buildingType)) continue;
+        for (const { entity, x, y, halfWidth, halfHeight } of this.lineEnds()) {
             const picked = entity.id === fromId || entity.id === toId;
             g.rect(x - halfWidth - 4, y - halfHeight - 4, halfWidth * 2 + 8, halfHeight * 2 + 8)
                 .stroke({ width: picked ? 5 : 2.5, color: picked ? YELLOW : color("signal-place-ok") });
@@ -396,16 +557,32 @@ export class BaseControls {
     /** Buildings without power stop moving and turn grey. */
     showDarkBuildings() {
         for (const entity of this.world.getEntitiesWith(BuildingComponent, SpriteComponent)) {
-            const sprite = entity.getComponent(SpriteComponent).sprite;
+            const spriteComponent = entity.getComponent(SpriteComponent);
+            const { sprite } = spriteComponent;
             const { powered } = entity.getComponent(BuildingComponent);
             if (!sprite || sprite.shownPowered === powered || (powered && sprite.shownPowered === undefined)) continue;
             sprite.shownPowered = powered;
-            sprite.tint = powered ? 0xffffff : 0x7a8290;
+            spriteComponent.tint = sprite.tint = powered ? 0xffffff : 0x7a8290;
             sprite.setAnimation?.(powered ? "idle" : "unpowered");
         }
     }
 
+    /** Tracks, pipes and cables are drawn as whole lines, so their parts show no picture of their own until they have art. */
+    hideLineParts() {
+        for (const entity of this.world.getEntitiesWith(LinePostComponent, SpriteComponent)) {
+            const { blocksGround, buried } = entity.getComponent(BuildingComponent);
+            const spriteComponent = entity.getComponent(SpriteComponent);
+            const { sprite } = spriteComponent;
+            const visible = !buried && (blocksGround || sprite instanceof AtlasSprite);
+            if (!sprite || spriteComponent.visible === visible) continue;
+            spriteComponent.visible = sprite.visible = visible;
+        }
+    }
+
     refresh() {
+        this.updateLineButtons();
+        this.updateOrders();
+        this.hideLineParts();
         this.updateList();
         this.updatePowerBar();
         this.drawRange();
@@ -425,18 +602,7 @@ export class BaseControls {
 
     destroy() {
         this.selectionSystem.toolActive = false;
-        for (const graphic of this.graphics) graphic.destroy();
+        for (const graphic of [...this.graphics, this.tracks]) graphic.destroy();
         this.panel.remove();
-    }
-}
-
-/** Two hanging wires between two posts. A line that carries nothing is grey. */
-function drawCables(g, a, b, live) {
-    const sag = Math.min(18, Math.hypot(b.x - a.x, b.y - a.y) * 0.06);
-    for (const [width, c, alpha] of [[4, 0x0b0d10, 0.35], [1.75, live ? 0xf4d35e : 0x8a929e, 0.95]]) {
-        for (const side of [-8, 8]) {
-            g.moveTo(a.x + side, a.y - 14).quadraticCurveTo((a.x + b.x) / 2 + side, (a.y + b.y) / 2 - 14 + sag * 2, b.x + side, b.y - 14);
-        }
-        g.stroke({ width, color: c, alpha });
     }
 }

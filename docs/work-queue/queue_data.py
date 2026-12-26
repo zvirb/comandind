@@ -496,6 +496,7 @@ E("EC20", "Mobile mine stays once unpacked: take packing up out", "S", ["EC13", 
 E("EC19", "One mobile mine per patch of seam", "S", ["EC20", "HM07"], "A pit has a few separate patches of metal, and each patch takes one mine (Markus picked \"Several, one per patch of seam\" on 26 Dec 2026: \"A pit has a few separate patches of metal. More mines dig it out faster, and rivals can share or fight over one pit.\"). Today `isSeamTileOccupied` in `src/ecs/economy/MobileMineSystem.js` only refuses the very same tile, so several mines fit on one patch. Refuse a patch (`pocketId`) that holds any unpacked mine, own or rival, and let the unpacked mine dig every tile of its patch, one after another, so that no ore is left out of reach. The patch is free again when its mine is destroyed.", "Tests: a second mine is refused on another tile of the same patch and accepted on the next patch of the same pit; the same with a rival's mine; one mine empties its whole patch; a destroyed mine frees the patch; the total dug equals the patch's amount.")
 
 E("EC21", "Power by distance: substations, high voltage lines and the split power bar", "L", ["EC05", "EC18", "B01", "B02", "B04"], "Markus, 27 Dec 2026: \"power can only reach a certain distance from power plants\". A power plant or substation feeds the buildings that its range touches; a building without power stands dark and does nothing. Substations are joined by high voltage lines: the game suggests the path, the player drags it anywhere or sets every pylon by hand, and it crosses water and cliffs. Every pylon can be shot. The range shows as a yellow area (key O, and by itself while a power plant or a line is placed), and the power bar has a local and a global half. The match also gets its first build list and placement. Rules: docs/gameplay/power-and-transport.md.", "Tests for ranges, lines, cutting and mending, saves; played in the real game.")
+E("EC22", "Base stocks, pipelines, undersea lines, railways and transport upgrades", "L", ["EC21"], "Markus, 27 Dec 2026: \"Each base has its own stock\", a base spends only what was delivered to it or what its lines bring, and the resource bar shows local and global. Pipelines and undersea pipes carry diesel, undersea cables carry power, and trains carry steel, copper, concrete, food and crystal. Lines work by themselves (first what a base is building with, then evening out) until the player clicks one and gives it orders. Every faction can buy faster and longer lines in tier 2, and its own specialty in tier 3: armoured trains and longer lines, buried cables and pipes, or power through the air. Rules: docs/gameplay/power-and-transport.md.", "Tests for stocks, flows, trains, orders, upgrades and saves; played in the real game.")
 
 # ---------------------------------------------------------------- Ships and docks (Markus, 27 Dec 2026: "We need ships as well and a pier and a naval yard")
 # Unit ids: gunboat, landing-craft, frigate, cruiser. Building ids: naval-yard, pier. Their art and stats are per-faction rows below.
@@ -1000,6 +1001,17 @@ POWER_ART = {
 for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
     FACTION_BUILDINGS[_fk] += [("substation", f"{_name} Substation (carries power on)", []),
                                ("pylon", f"{_name} Pylon (holds high voltage wires)", [])]
+# Railways (Markus, 27 Dec 2026). Tracks, pipes and undersea lines are drawn by the game (src/ui/kit/lineArt.js) and need no art row.
+RAIL_ART = {
+    "rail-station": ["3x2 tiles, low: a loading platform with a small crane and a shed. Tracks arrive from any side, so keep the edges open and leave a straight bed of rails through the middle.",
+                     "Idle and loading looks. It needs no power."],
+    "train": ["3x1 tiles: a short steam or diesel engine with one goods wagon behind it, in one picture. It drives both ways, so both ends may lead.",
+              "Empty and loaded looks. A second, armoured look for UN Command's tier 3 upgrade.",
+              "It sits on tracks 14 px apart, drawn by the game."],
+}
+for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
+    FACTION_BUILDINGS[_fk] += [("rail-station", f"{_name} Railway Station (trains load here)", [])]
+    FACTION_UNITS[_fk] += [("train", f"{_name} Goods Train", "vehicle on rails", [])]
 # Size against the unit's first 48-unit render (Markus, 26 Dec 2026). The new vehicles are measured against the first harvester.
 UNIT_SCALE = {"builder": 3, "harvester": 1.5, "food-harvester": 1, "mine-truck": 2, "mobile-mine": 2,
               "oil-rig": 2, "offshore-oil-rig": 2, "tanker-barge": 2}
@@ -1041,7 +1053,7 @@ for fk, fname in FACTIONS:
           do=["Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).",
               "Team-colour mask layer; shadow; consistent scale vs other units.",
               "Production cameo icon per DS10.", f"Register frames under sprite id `{fk.lower()}-{uid}` via the F09 pipeline (`npm run atlas`)."]
-             + NEW_UNIT_ART.get(uid, [])
+             + NEW_UNIT_ART.get(uid, []) + RAIL_ART.get(uid, [])
              + (SHIP_ART[uid] + ["It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.",
                                  "1950s hull in the faction's own style (DS02), never the same ship recoloured."] if uid in SHIP_ART else [])
              + (["It runs on the NW01 track base: no legs (Q54)."] if fk == "C" and uid in NEW_UNIT_ART else [])
@@ -1058,7 +1070,9 @@ for fk, fname in FACTIONS:
              + ([f"It is drawn at {UNIT_SCALE[uid]}x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower."]
                 if uid in UNIT_SCALE else [])
              + (["Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md)."]
-                if uid in SHIP_ART else []),
+                if uid in SHIP_ART else [])
+             + (["First numbers are in units.json (EC22). It is never ordered: a railway brings its train. Capacity and speed are under `lines` in rules.json."]
+                if uid in RAIL_ART else []),
           gate="Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.")
     for i, entry in enumerate(FACTION_BUILDINGS[fk], 1):
         if entry is None:
@@ -1073,7 +1087,7 @@ for fk, fname in FACTIONS:
           do=["Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.",
               "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Register frames under sprite id `{fk.lower()}-{bid}` via `npm run atlas`."]
              + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), with a door, dock or pad that visibly fits the biggest vehicle using it."] if bid in BIG_FOOTPRINTS else [])
-             + DOCK_ART.get(bid, []) + POWER_ART.get(bid, []),
+             + DOCK_ART.get(bid, []) + POWER_ART.get(bid, []) + RAIL_ART.get(bid, []),
           gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
         J(sid, f"{fname} stats and config: {bname}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
           ["DS20", "F08", "B01", "DS27"] + fdeps + (["NV01"] if bid in DOCK_ART else []), decisions=["Q49", "Q59"] + extra,
@@ -1082,7 +1096,8 @@ for fk, fname in FACTIONS:
               "Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).", "Tooltip text."]
              + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both."] if bid in BIG_FOOTPRINTS else [])
              + (["It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Tier 2."] if bid in DOCK_ART else [])
-             + (["First numbers are in buildings.json (EC21). Keep `powerRange`, `buildMenu` and the footprint; the price of a line is `lines` in rules.json."] if bid in POWER_ART else []),
+             + (["First numbers are in buildings.json (EC21). Keep `powerRange`, `buildMenu` and the footprint; the price of a line is `lines` in rules.json."] if bid in POWER_ART else [])
+             + (["First numbers are in buildings.json (EC22). Keep the footprint; the price of a track is `lines` in rules.json."] if bid in RAIL_ART else []),
           gate="Schema valid; tests check prerequisites and production lists.")
 
 for i, (uid, uname, cls, uextra) in enumerate(NEUTRAL_UNITS, 1):
@@ -1689,6 +1704,48 @@ RUN_CHOICES = [
         "instead_of": ["Trucks wait until the power is back"],
         "why": "A player who loses the last power plant could otherwise never earn the steel for a new one.",
     },
+    {
+        "date": "2026-12-26", "job": "EC22", "question": "What is one base?",
+        "chose": "A headquarters or refinery with everything within 20 tiles; two that are nearer than that share one stock",
+        "instead_of": ["Every building has a stock", "The player draws the borders"],
+        "why": "It needs no managing, and a base is where trucks can unload.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC22", "question": "Who pays for a building or a line?",
+        "chose": "The headquarters of the base in view, or the oldest one; a line is paid by the base where the player starts it",
+        "instead_of": ["The nearest base to where it is put"],
+        "why": "The player sees that stock on the bar while ordering.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC22", "question": "Is energy kept per base too?",
+        "chose": "No. Clean and dirty energy stay one pool for all bases",
+        "instead_of": ["Every base makes its own energy"],
+        "why": "Markus's list of what lines carry has no energy, so a new base could never build anything.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC22", "question": "What happens to the goods of a lost base?",
+        "chose": "They are gone when it is destroyed. The last base's goods are kept for the next one, and a packed-up base hands its goods on",
+        "instead_of": ["They move to another base"],
+        "why": "Raids matter, but nobody is locked out of the match.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC22", "question": "What does a train cost?",
+        "chose": "It comes with the track. A destroyed one loses its cargo, and a new one comes after 30 seconds for free",
+        "instead_of": ["Trains are built in the factory"],
+        "why": "The track is the investment, and an enemy still gains time and goods.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC22", "question": "Can tracks and pipes be crossed?",
+        "chose": "Vehicles drive over them, nothing can be built on them, and they go round buildings",
+        "instead_of": ["They block the way like a wall"],
+        "why": "A long line would cut the map in two.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC22", "question": "What do the transport upgrades do?",
+        "chose": "Faster: 1.5 times. Longer: 1.5 times. UN Command: trains take 3 times the damage and lines are a third longer. Liberation Front: power lines and pipelines can't be seen or hit. Geneva: substations join within 40 tiles",
+        "instead_of": ["Smaller steps of 10 to 20 percent"],
+        "why": "Few steps that can be felt; the numbers are in rules.json.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -1741,4 +1798,5 @@ CLOSED = {
     "U06": "Built in the project thread \"Stop units overlapping\", from a claude/ branch",
     "SZ05": "Built in the project thread \"Give big vehicles their real size\", from a claude/ branch",
     "EC21": "Built in the project thread \"Add power range and transport networks\", from a claude/ branch",
+    "EC22": "Built in the project thread \"Add power range and transport networks\", from a claude/ branch",
 }

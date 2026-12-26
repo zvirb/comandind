@@ -21,9 +21,10 @@ const readData = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${nam
 
 // Roster role ids from docs/work-queue/queue_data.py (UNITS / BUILDINGS).
 const UNIT_ROLES = ["builder", "harvester", "mobile-mine", "mine-truck", "rifle", "rocket", "engineer", "scout", "apc",
-    "light-tank", "main-tank", "artillery", "aa", "special-1", "special-2", "air", "heavy-tank", "bomber"];
+    "light-tank", "main-tank", "artillery", "aa", "special-1", "special-2", "air", "heavy-tank", "bomber", "train"];
 const BUILDING_ROLES = ["hq", "power", "power-adv", "refinery", "barracks", "factory", "radar",
-    "repair", "tech", "turret", "aa-site", "wall", "airfield", "superweapon", "farm", "substation", "pylon"];
+    "repair", "tech", "turret", "aa-site", "wall", "airfield", "superweapon", "farm", "substation", "pylon",
+    "rail-station", "rail", "pipe", "sea-cable", "sea-pipe"];
 
 describe("sizes on the map", () => {
     test("the data and the map agree on the size of a tile", () => {

@@ -330,7 +330,9 @@ export class BuildingComponent extends Component {
         this.constructionProgress = 0;
         this.active = true;
         this.sellable = true;
-        this.powered = true; // set by PowerSystem; false while it needs power and gets none
+        this.powered = true;
+        this.blocksGround = true; // false for tracks and pipes, which vehicles drive over
+        this.buried = false; // no enemy sees or hits it // set by PowerSystem; false while it needs power and gets none
     }
 }
 

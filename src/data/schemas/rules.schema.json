@@ -264,7 +264,7 @@
       "description": "Lines that join places of a network, by kind. See src/ecs/economy/NetworkLines.js.",
       "additionalProperties": {
         "type": "object",
-        "required": ["name", "ends", "post", "maxTiles", "maxSpan", "postEvery", "costPerPost"],
+        "required": ["name", "ends", "post", "maxTiles", "maxSpan", "postEvery", "costPerPost", "ground"],
         "additionalProperties": false,
         "properties": {
           "name": { "type": "string", "minLength": 1 },
@@ -273,7 +273,50 @@
           "maxTiles": { "type": "number", "exclusiveMinimum": 0, "description": "Longest line, along its path." },
           "maxSpan": { "type": "number", "exclusiveMinimum": 0, "description": "Widest gap between two posts, in tiles: what the line can cross." },
           "postEvery": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles from one post to the next." },
-          "costPerPost": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+          "costPerPost": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+          "ground": { "enum": ["land", "water"], "description": "What its posts stand on." },
+          "carries": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" }, "description": "Resources it moves between bases. Without it, the line carries power." },
+          "perSecond": { "type": "number", "exclusiveMinimum": 0, "description": "Units a pipe moves in a second." },
+          "train": {
+            "type": "object",
+            "required": ["unit", "capacity", "tilesPerSecond", "loadSeconds", "replaceSeconds"],
+            "additionalProperties": false,
+            "properties": {
+              "unit": { "type": "string", "x-ref": "units" },
+              "capacity": { "type": "integer", "minimum": 1 },
+              "tilesPerSecond": { "type": "number", "exclusiveMinimum": 0 },
+              "loadSeconds": { "type": "number", "minimum": 0 },
+              "replaceSeconds": { "type": "number", "minimum": 0, "description": "Wait for a new train after one is destroyed." }
+            }
+          }
+        }
+      }
+    },
+    "upgrades": {
+      "type": "object",
+      "description": "Transport upgrades that a headquarters builds once. See src/game/upgrades.js.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["name", "text", "tier", "costs", "buildTime", "effects"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "text": { "type": "string", "minLength": 1 },
+          "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "factions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "factions" }, "description": "Left out: every faction." },
+          "costs": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+          "buildTime": { "type": "number", "exclusiveMinimum": 0 },
+          "effects": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "speed": { "type": "number", "exclusiveMinimum": 0 },
+              "length": { "type": "number", "exclusiveMinimum": 0 },
+              "trainHealth": { "type": "number", "exclusiveMinimum": 0 },
+              "airPowerTiles": { "type": "number", "exclusiveMinimum": 0 },
+              "buried": { "type": "array", "items": { "type": "string" } }
+            }
+          }
         }
       }
     },

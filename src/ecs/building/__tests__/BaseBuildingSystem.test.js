@@ -136,8 +136,7 @@ test("a line crosses cliffs and water, but not a gap that is too wide", () => {
     for (let y = 17; y < 40; y++) for (let x = 28; x <= 34; x++) game.tileMap.setTerrain(x, y, TERRAIN.GRASS ?? 0);
     const round = game.base.planLine("factionA", game.link);
     expect(round.ok).toBe(true);
-    expect(round.via[0][1]).toBeGreaterThan(14);
-    expect(game.base.planLine("factionA", { ...game.link, via: round.via }).tiles).toEqual(round.tiles);
+    expect(Math.max(...round.tiles.map(([, ty]) => ty))).toBe(17);
     flood(24, 40);
     expect(game.base.planLine("factionA", game.link).reason).toBe(LINE_REASONS.BLOCKED);
 });
@@ -146,7 +145,7 @@ test("a line can't be ordered without the means, and falls with its substation",
     const game = twoBases();
     addFactionResource(game.match, "factionA", "copper", -98);
     game.order(COMMAND_TYPES.BUILD_LINE, game.link);
-    expect(game.refused[0]).toMatch(/^This line needs \d+ copper more\.$/);
+    expect(game.refused[0]).toMatch(/^This line needs \d+ copper more at this base\.$/);
     addFactionResource(game.match, "factionA", "copper", 50);
     game.order(COMMAND_TYPES.BUILD_LINE, game.link);
     game.far.active = false;

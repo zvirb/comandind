@@ -527,5 +527,37 @@
       "factionB",
       "factionC"
     ]
+  },
+  "train": {
+    "name": "Goods train",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "rail-station"
+    ],
+    "cost": 500,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 4,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "health": 500,
+    "speed": 60,
+    "size": {
+      "length": 3,
+      "width": 1
+    },
+    "armour": "heavy",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
   }
 }
