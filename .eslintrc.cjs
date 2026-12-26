@@ -76,8 +76,8 @@ module.exports = {
             "rules": { "no-console": "off" }
         },
         {
-            // Ban wall-clock timers inside simulation code (E01).
-            "files": ["src/ecs/*.js"],
+            // Ban wall-clock timers inside simulation code (E01 / M01).
+            "files": ["src/ecs/*.js", "src/map/*.js"],
             "rules": {
                 "no-restricted-properties": [
                     "error",

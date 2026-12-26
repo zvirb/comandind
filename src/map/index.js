@@ -1,0 +1,12 @@
+export {
+    BIOMES,
+    DEFAULT_TILE_SIZE,
+    MOVEMENT_CLASSES,
+    OCCUPANCY_LAYERS,
+    TERRAIN,
+    TERRAIN_BY_ID,
+    TERRAIN_COST,
+    TERRAIN_NAME,
+    TILE_FLAGS,
+    TileMap
+} from "./TileMap.js";
