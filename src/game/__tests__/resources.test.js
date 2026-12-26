@@ -38,7 +38,7 @@ import {
 describe("8-resource dieselpunk + New Energies core", () => {
     test("exports commodities, mineables, energy types and full resource list", () => {
         expect(COMMODITY_IDS).toEqual(["food", "concrete", "steel", "diesel", "copper", "crystal"]);
-        expect(MINEABLE_RESOURCE_IDS).toEqual(["concrete", "steel", "diesel", "copper", "crystal"]);
+        expect(MINEABLE_RESOURCE_IDS).toEqual(["concrete", "steel", "diesel", "copper"]);
         expect(ENERGY_IDS).toEqual(["dirty-energy", "clean-energy"]);
         expect(RESOURCE_IDS).toEqual([
             "food", "concrete", "steel", "diesel", "copper", "crystal", "dirty-energy", "clean-energy"
@@ -143,9 +143,12 @@ describe("8-resource dieselpunk + New Energies core", () => {
 });
 
 describe("on-site mines near resource deposits", () => {
-    test("mineable deposits require a mine, food does not", () => {
+    test("metals, concrete and diesel require a mine; crystal and food do not", () => {
         expect(requiresMineForResource("steel")).toBe(true);
-        expect(requiresMineForResource("crystal")).toBe(true);
+        expect(requiresMineForResource("copper")).toBe(true);
+        expect(requiresMineForResource("concrete")).toBe(true);
+        expect(requiresMineForResource("diesel")).toBe(true);
+        expect(requiresMineForResource("crystal")).toBe(false);
         expect(requiresMineForResource("food")).toBe(false);
     });
 
