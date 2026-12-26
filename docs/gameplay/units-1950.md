@@ -16,18 +16,18 @@ The base game plays in the First Cherenkovite War, 1947 to 1956 ([story](../expa
 |---|---|
 | Rivets, cast steel, canvas, wood, brass, enamel | Composite armour, smooth facets |
 | Diesel, propellers, early jets | VTOL, ducted fans, drones, flying wings, hover skirts |
-| Guns, flak, mortars, unguided rockets, napalm | Guided missiles, lasers, rail guns, ion cannon |
-| Glass tubes, dials, chemical propellants, rangefinders | Coil, lightning and magnet weapons, screens, sealed electronics |
+| Guns, flak, mortars, unguided rockets, napalm; for Geneva also a missile steered by hand along a wire (1955) | Lasers, rail guns, ion cannon, missiles that find their own target |
+| Glass tubes, dials, chemical propellants, rangefinders; for Geneva also cabinet-sized computers, crystal wafers and small batteries | Coil, lightning and magnet weapons, screens, robots, pocket electronics |
 | One atom bomb under a propeller bomber | Ballistic missiles with warheads |
 
-Two things are the story's own exaggeration within 1950s physics: what Cherenkovite does in Geneva's hands, and the glare slats of the Front's Mirage Ambush Car. Geneva is precision guns and unstable chemistry in every tier. It has no coil, lightning, magnet or beam machines: Markus, 27 December 2026, *No coil, that is unrealistic*. Offshore barges are wheeled or pontoon amphibians, without hover skirts.
+Two things are the story's own exaggeration within 1950s physics: what Cherenkovite does in Geneva's hands, and the glare slats of the Front's Mirage Ambush Car. For the UN and the Front it only makes fuel last longer, and neither knows why. Geneva understands it: clean fuel, batteries, and a conductor without loss at room temperature, which makes its computers and instruments small and puts them about ten years ahead (Markus, 27 December 2026). It has no coil, lightning, magnet or beam machines: Markus, 27 December 2026, *No coil, that is unrealistic*. Offshore barges are wheeled or pontoon amphibians, without hover skirts.
 
 ## What each side answers with
 
 |  | UNCC | NALF | GEC |
 |---|---|---|---|
 | Aircraft | Twin Flak Tank, Straight-Wing Jet Fighter, 40 mm Flak Pit | Quad Gun Truck, Swept-Wing Jet, Quad Gun Pit | Oerlikon Twin-Flak Track, Oerlikon Radar Flak Post |
-| Tanks | Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery | Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun | Precision Rangefinder Tank, Casemate Tank Destroyer, Liquid-Propellant Cannon, Recoilless AT Guard |
+| Tanks | Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery | Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun | Precision Rangefinder Tank, Casemate Tank Destroyer, Wire-Guided Missile Carrier, Recoilless AT Guard |
 | Soldiers | Containment Rifleman, Crystal Burner, Pillbox | Militia Fighter, Mortar Gunner, Wedge Raider Car | Alpine Security Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Alpine Marksman |
 | Buildings | Siege Howitzer, Breaching Tank, Four-Engine Bomber | Rocket Truck, Saboteur, Armed Trainer | Rocket-Assisted Chemical Mortar, Squash-Head Tank, Pressurized Chemical Projector, Rigid Helium Airship Bomber |
 | Finding hidden things | Searchlight Tower, Field Engineer (mines) | Radio Listening Post | Rangefinder Recon Car, Chemical Survey Engineer |
@@ -36,16 +36,16 @@ Two things are the story's own exaggeration within 1950s physics: what Cherenkov
 | Moving soldiers | Tracked Troop Carrier, Tandem-Rotor Helicopter | Troop Truck, Tunnel Entrance | Alpine Half-Track Carrier |
 | Repairs in the field | Recovery Tank, Field Engineer | Salvage Mechanic | Chemical Survey Engineer |
 | Its hero | Wall Commander | Raid Leader | Alpine Marksman |
-| Its own trick | Wall Layer: the cordon moves with the army | Decoys, smoke, mines and glare-slat camouflage | Precision rangefinders, efficient diesel and unstable volatile chemical blasts |
+| Its own trick | Wall Layer: the cordon moves with the army | Decoys, smoke, mines and glare-slat camouflage | Small computers, batteries and clean fuel years ahead of everyone, and compounds that sometimes blow up |
 
 ## UN Containment Command (UNCC)
 
-*The crystal is a disease. Wall it in, hold the wall, then move the wall forward.*
+*Everyone is equal, and everyone must be protected from the crystal, whether they asked for it or not.*
 
-- **Who:** The heavy industry of the northern states, under one blue flag. Many soldiers, much steel, all paid for by taxpayers.
-- **How it fights:** Engineers go first, artillery does the killing, tanks and aircraft hold what was won. Nothing is quick and nothing is thrown away: wrecked tanks are towed home.
-- **What it goes without:** No hidden units, no fast raiders, no crystal weapons. It fears the crystal and only burns it for power.
-- **Real models:** British, American and Commonwealth forces in Korea and Suez: Centurion, Conqueror, Duster, Skyraider, Nissen huts, blue helmets (first worn in 1956).
+- **Who:** The member states of the UN under one blue flag, with American money behind them. Politicians, doctors and engineers first, then many soldiers and much steel.
+- **How it fights:** Its doctors found that the crystal makes people sick, so it moves everyone out and walls it in. Engineers go first, artillery does the killing, tanks and aircraft hold what was won. Nobody is left behind: the wounded are treated and wrecked tanks are towed home.
+- **What it goes without:** No hidden units, no fast raiders, no crystal weapons. It fears the crystal, yet stirs a little into its fuel and its power stations, because that burns longer. Nobody there knows why.
+- **Real models:** American, British and Commonwealth forces in Korea and Suez: Centurion, Conqueror, Duster, Skyraider, Nissen huts, blue helmets (first worn in 1956), and the field hospitals and health teams of the early UN.
 - **Look:** Wide, cast and riveted, on broad tracks. Olive drab, raw concrete, pale blue helmets and stencilled white numbers.
 
 | Row | Unit | Tier | What it does | Look | Real model |
@@ -71,14 +71,15 @@ Two things are the story's own exaggeration within 1950s physics: what Cherenkov
 | V19 | **Four-Engine Bomber** | 4 | Flies high and lays a carpet of bombs. Needs fighters beside it. | Long bare-metal body, four propellers, a glass nose and gun blisters. | B-29 and Lincoln |
 | V20 | **Tandem-Rotor Helicopter** | 3 | Lifts a squad of soldiers over walls and water. | Bent banana-shaped body with a rotor at each end, round windows and a sliding door. | Piasecki H-21, 1952 |
 | V21 | **Wall Commander** | 4 | The UN's hero, one at a time: soldiers and crews nearby stay calm and hold their ground. | Officer in a long greatcoat and pale blue helmet, with field glasses, a map case and a radio man's handset on a curly cord. | Field commander of story panel 2.1; Markus's choice of 27 December |
+| V22 | **UN Doctor** | 2 | Heals soldiers and townspeople and treats crystal sickness. Unarmed. | Rolled-up sleeves under a white coat, pale blue helmet and armband, a canvas medical bag and a stethoscope. No red cross: that emblem is protected by law. | Story panel 1.3; field doctors in Korea and the health teams of the early UN |
 
 ## Non-Aligned Liberation Front (NALF)
 
-*The land and what falls on it belong to the people who live there. Be everywhere, hold nothing.*
+*This is our land, and the people who live on it choose for themselves. Be everywhere, hold nothing.*
 
-- **Who:** Militias of the newly independent south, with bought and captured war surplus and their own desert workshops.
-- **How it fights:** Hit, take the cargo, be gone. Every machine is cheap, light or stolen, and what the enemy sees may be made of canvas.
-- **What it goes without:** No heavy tank, no heavy bomber, no concrete walls, no radar. A fair fight in the open is a lost one.
+- **Who:** Families the UN moved out, farmers, dock workers and militias of the newly independent south, of many faiths side by side. One paper calls them terrorists, another heroes. They fight with bought and captured war surplus and their own desert workshops.
+- **How it fights:** Each prays in their own way, then all drive out together: hit, take the cargo, be gone. Every machine is cheap, light or stolen, and what the enemy sees may be made of canvas.
+- **What it goes without:** No heavy tank, no heavy bomber, no concrete walls, no radar. A fair fight in the open is a lost one. It burns raw crystal in its boilers and tanks because fuel lasts longer that way, and does not believe that the crystal itself is the danger.
 - **Real models:** Egypt after its 1955 arms deal (T-34, self-propelled guns, MiG-15, Il-28), the Algerian and Indochina wars, jeeps with recoilless rifles, the dummy tanks of the Second World War.
 - **Look:** Two kinds of machine side by side (Markus, 27 December 2026). Tanks and guns are war surplus: olive, patched hulls, spare tracks, crates. Cars and raiders come from its own workshops: long, low, dark slate with chrome strips and fins. Canvas and camouflage nets over both.
 
@@ -109,28 +110,28 @@ Two things are the story's own exaggeration within 1950s physics: what Cherenkov
 
 ## Geneva Energetics Commission (GEC)
 
-*Only exact science should handle Blueglass. Brute steel wastes everything; precision chemistry and calculated velocity win cleanly — mostly.*
+*Science first, profit first. In public it asks the world for caution; in private it uses all the crystal it can get.*
 
-- **Who:** European chemical-energetics institutes, Basel propellant works and Swiss Alpine ordnance engineers, guarded by professional treaty troops.
-- **How it fights:** Precision rather than brute power: brisk, fuel-efficient oscillating-turret autoloaders and stereoscopic rangefinders out-range heavy armour, while unstable Cherenkovite chemical compounds carry a chaotic risk of unanticipated cook-off explosions and breech misfires.
-- **What it goes without:** No slow slab-armoured juggernauts, no conscript waves, no covert vehicle thieves. Fragile high-pressure propellant storage punishes sloppy positioning.
-- **Real models:** Swiss Panzer 58 prototypes, G-13 Hetzer / Nahkampfkanone II, French AMX-13 oscillating autoloader, Oerlikon 20 mm and 35 mm radar-directed flak, Raketenrohr 50, Pilatus P-3, Basel chemical works and 1950s helium patrol airships.
-- **Look:** Crisp narrow 1950s European tracked and wheeled hulls in alpine slate-ivory and olive-grey steel, stereoscopic rangefinder ears, long thin muzzle-braked barrels, brass autoloader drums and pressurized chemical cylinders (glowing cyan vial accents only on Tier 3–4 unstable Cherenkovite munitions).
+- **Who:** Chemists, physicists and engineers of Geneva, Zurich and Basel who are turning into businessmen, guarded by professional treaty troops. They sell to both armies, and to peace whenever that pays better. In 2050 they are a group of corporations.
+- **How it fights:** Ahead of everyone, because only Geneva worked the crystal out. In its hands it conducts without loss at room temperature, so machines are small and need little power: gun computers, small batteries, clean synthetic fuel and more electricity than anyone. Few, quick and exact vehicles hit first from far away. The newest compounds are still unstable and sometimes blow up.
+- **What it goes without:** No slow slab-armoured juggernauts, no conscript waves, no vehicle thieves, and no lightning, coil or beam weapons. Badly placed propellant stores are its weak spot.
+- **Real models:** Swiss Panzer 58 prototypes, G-13 tank destroyers, French AMX-13, Oerlikon flak and Contraves fire control, Pilatus P-3, Basel chemical works, and the first computers and guided weapons: ERMETH in Zurich, the airborne transistor computer TRADIC of 1954 and the wire-guided SS.10 of 1955.
+- **Look:** Clean, narrow 1950s European hulls in alpine slate-ivory and olive-grey steel: rangefinder ears wired to a small enamelled computer box with dials and paper tape, long thin barrels, brass autoloader drums, and thinner cables and smaller engines than they should be. Cyan crystal shows only in small wafers and vials, from tier 3.
 
 | Row | Unit | Tier | What it does | Look | Real model |
 |---|---|---|---|---|---|
 | V01 | **Expedition Builder Tractor** | 1 | Unpacks into the headquarters. | Alpine articulated heavy diesel tractor in slate-ivory and olive-grey steel with a folding lattice jib crane, precision survey theodolite cab and modular concrete laboratory forms. | Swiss army heavy artillery tractors and mobile workshop trailers |
-| V02 | **Sealed-Drum Harvester** | 2 | Gathers Cherenkovite in sealed pressurized drums so volatile fines stay contained. | Narrow high-clearance tracked chemical tender with front rotary mineral jaws and twin pressurized stainless-and-brass rotary drums whose sight-glasses glow pale blue when full. | Basel rotary kiln feeders and sealed chemical haulers |
+| V02 | **Sealed-Drum Harvester** | 2 | Gathers Cherenkovite in sealed drums, so that nothing is lost and its crew stays healthy. | Narrow high-clearance tracked chemical tender with front rotary mineral jaws and twin pressurized stainless-and-brass rotary drums whose sight-glasses glow pale blue when full. | Basel rotary kiln feeders and sealed chemical haulers |
 | V03 | **Alpine Security Guard** | 1 | Accurate treaty-security rifleman with steady discipline and good range. | Slate-grey mountain wool tunic, Swiss M18/40 steel helmet, optical binoculars and a long precision battle rifle. | Swiss fortress guards with K31 and early Stgw 57 prototypes |
 | V04 | **Recoilless AT Guard** | 1 | Light anti-tank specialist with shaped-charge rounds and crisp optical sights. | Slim steel 83 mm shoulder rocket tube with optical sight and two shaped-charge canisters strapped to an alpine pack frame. | Swiss 8.3 cm Raketenrohr 50 |
 | V05 | **Chemical Survey Engineer** | 1 | Repairs, captures buildings, and spots buried mines and hidden raiders with assay probes. | Olive-ivory protective coat, rubberized apron, gas-sampling case and a catalytic scintillator wand. | Alpine geological and chemical assay teams |
 | V06 | **Volatile Charge Sapper** | 2 | Throws unstable liquid-propellant glass flasks with heavy blast damage; bursts violently if killed. | Cushioned brass racks of pressurized amber-and-cyan flasks launched from a compact spigot carbine. | Spigot grenade launchers and hypergolic demolition charges |
 | V07 | **Alpine Marksman** | 4 | Geneva's hero, one at a time: takes out soldiers from very far away. | Lone mountain soldier in a slate greatcoat and white hood, with a long wooden-stocked precision rifle on two folding legs, a telescopic sight and a muzzle brake. | Swiss ZfK 55 sniper rifle, 1955; Markus's choices of 26 and 27 December (Q67) |
 | V08 | **Rangefinder Recon Car** | 1 | Fast unarmed scout that spots hidden units and feeds pinpoint range data to tanks and mortars. | Brisk four-wheel armoured scout car in slate-ivory steel with wide stereoscopic rangefinder ears on a compact cupola and chemical sniffer tubes. | Mowag 4x4 armoured reconnaissance cars of the early 1950s |
-| V09 | **Alpine Half-Track Carrier** | 2 | High-efficiency diesel half-track carrying guards swiftly over mountain rock and gravel. | Sloped olive-ivory troop cabin over front steer wheels and narrow rear tracks, roof machine-gun ring and heated gear lockers. | Saurer and Mowag 1950s mountain troop carriers |
+| V09 | **Alpine Half-Track Carrier** | 2 | Carries guards quickly over rock and gravel. On its crystal battery it runs without a sound for a while. | Sloped olive-ivory troop cabin over front steer wheels and narrow rear tracks, roof machine-gun ring, a suitcase-sized battery in a brass-latched case on the running board and a very short exhaust. | Saurer and Mowag 1950s mountain troop carriers; the silent van of story panel 1.5 |
 | V10 | **Oscillating Light Tank** | 2 | Quick autoloading scout-killer with high-velocity 75 mm rounds; mild propellant blast on destruction. | Compact narrow-tracked tank with a two-part oscillating turret, twin six-round brass autoloader drums, stereoscopic rangefinder ears and a long muzzle-braked 75 mm barrel. | French AMX-13, entered service 1952 |
-| V11 | **Precision Rangefinder Tank** | 2 | Geneva's signature battle tank (story panel 2.3): out-ranges heavier armour on efficient diesel with rapid reload, mild volatile blast if destroyed. | Crisp cast-and-welded alpine slate-ivory hull, optical coincidence rangefinder blisters on both turret cheeks, long high-velocity 90 mm hypergolic cannon and pressurized rear propellant bustle. | Swiss Panzer 58 prototype lineage, 1953–1955 |
-| V12 | **Oerlikon Twin-Flak Track** | 2 | Fast tracked flak mount aimed by optical and radar predictors; shreds aircraft and light raiders. | Raised narrow-tracked chassis carrying twin high-velocity 35 mm belt-fed autocannons and a compact fire-control predictor box. | Swiss Oerlikon twin automatic AA mounts |
+| V11 | **Precision Rangefinder Tank** | 2 | Geneva's signature battle tank (story panel 2.3): a small gun computer finds the range before the gunner does, so it hits first and from further away. Mild blast if destroyed. | Crisp cast-and-welded alpine slate-ivory hull, optical rangefinder blisters on both turret cheeks, wired to a small enamelled computer box behind the turret, long high-velocity 90 mm hypergolic cannon and pressurized rear propellant bustle. | Swiss Panzer 58 prototype lineage, 1953–1955 |
+| V12 | **Oerlikon Twin-Flak Track** | 2 | Fast tracked flak mount aimed by radar and a small computer; shreds aircraft and light raiders. | Raised narrow-tracked chassis carrying twin high-velocity 35 mm belt-fed autocannons and a compact fire-control computer box with dials. | Swiss Oerlikon twin automatic AA mounts |
 | V13 | **Alpine Hazmat Trooper** | 2 | Sealed chemical-suit specialist immune to Cherenkovite dust; sprays pressurized neutraliser that clears infantry and bunkers. | Rubberized hooded hazard suit with twin breathing bottles and a brass lance spraying pressurized chemical mist. | 1950s Basel industrial chemical-hazard response crews |
 | V14 | **Casemate Tank Destroyer** | 3 | Low ambush hull punching straight through thick steel with Cherenkovite-catalysed rounds; risks breech misfire and violent cook-off below 35% HP. | Low turretless sloped hull mounting an over-long 105 mm liquid-propellant anti-tank gun, roof periscope rangefinder and pressurized reagent tubes along the engine deck. | Swiss G-13 Hetzer and Nahkampfkanone II tank destroyers |
 | V15 | **Pressurized Chemical Projector** | 3 | Sprays burning exothermic Cherenkovite compound over armour and bunkers; violently explosive when hit critically. | Nimble tracked chassis carrying twin insulated brass-and-cyan reagent tanks and a turreted high-pressure chemical nozzle. | 1950s mechanized flame and chemical-agent projector tanks |
@@ -139,8 +140,9 @@ Two things are the story's own exaggeration within 1950s physics: what Cherenkov
 | V18 | **Turboprop Observation & Strike Plane** | 3 | Crisp mountain turboprop spotting artillery targets and firing high-velocity chemical rocket pods. | Clean Swiss straight-wing single-turboprop aircraft in slate-ivory and olive livery with optical camera blisters and underwing rocket pods. | Pilatus P-3 light-strike lineage, first flown 1953 |
 | V19 | **Rigid Helium Airship Bomber** | 4 | High-altitude streamlined airship dropping precision volatile Cherenkovite demolition bombs; burns helium and plastics to build. | Ribbed silver-ivory rigid hull filled with non-flammable wellhead helium, four diesel-propeller pods and a long underslung bomb gondola. | 1950s ZPG-2 long-endurance patrol dirigibles |
 | V20 | **Squash-Head Tank** | 3 | Its plastic-explosive shells flatten on the target and break it from behind: good against armour, best against bunkers and buildings. | The hull of the Precision Rangefinder Tank with a bigger rounded turret, one short, fat gun and long thin-walled shells racked behind the turret. | High-explosive squash head shells, a British wartime 'wallbuster' that armies kept after 1945 |
-| V21 | **Liquid-Propellant Cannon** | 3 | Pumps in its fuel for seconds, then fires one shot that no tank survives. Helpless in between, and now and then the breech bursts. | Open tracked frame carrying one very long, thin barrel, two steel propellant bottles, brass metering pumps and a small blast shield for the crew. | Experimental hydrazine guns of the 1950s, which never entered service because they kept bursting |
+| V21 | **Wire-Guided Missile Carrier** | 3 | Steers one slow missile at a time along a thin wire and hardly ever misses a tank. It must stand still until the missile lands. | Low, open tracked carrier with four short finned missiles on a tilting rail frame, a periscope sight, a gunner's stick and two spools of fine wire. | SS.10 wire-guided missile, in French service from 1955; Oerlikon and Contraves worked on the Cobra from 1954 |
 | V22 | **Foam Tender** | 3 | Lays thick foam: puts out fires, stops friends from cooking off, and slows vehicles that drive through it. Has no gun. | Squat tracked diesel tanker with a ribbed foam tank, a hose reel on each side and a swivelling foam nozzle on the cab roof. | Foam tenders of 1950s airfields and chemical works |
+| V23 | **Computing Truck** | 3 | Its computer aims for its neighbours: Geneva's guns nearby shoot further and more exactly. Unarmed, and worth hunting. | Six-wheeled box-bodied truck in slate-ivory with an open side hatch showing a cabinet-sized computer: rows of small lamps, dials and paper tape, a folding aerial and one thin cable. | The airborne transistor computer TRADIC of 1954 and army signals trucks; story panels 1.5 and 2.3 |
 
 ## Working vehicles and ships
 
@@ -165,4 +167,4 @@ The offshore rig and its tanker are amphibious barges on wheels or tracks, like 
 
 ## Sources
 
-Checked: [Egypt's arms deal of 1955](https://en.wikipedia.org/wiki/Egyptian%E2%80%93Czechoslovak_arms_deal) (T-34, MiG-15, Il-28), [tanks of the Royal Engineers](https://en.wikipedia.org/wiki/Armoured_Vehicle_Royal_Engineers), [Tucker Sno-Cat](https://en.wikipedia.org/wiki/Tucker_Sno-Cat), [blue helmets, 1956](https://ask.un.org/faq/209615). The other real models come from general knowledge; look for pictures of them before drawing.
+Checked: [Egypt's arms deal of 1955](https://en.wikipedia.org/wiki/Egyptian%E2%80%93Czechoslovak_arms_deal) (T-34, MiG-15, Il-28), [tanks of the Royal Engineers](https://en.wikipedia.org/wiki/Armoured_Vehicle_Royal_Engineers), [Tucker Sno-Cat](https://en.wikipedia.org/wiki/Tucker_Sno-Cat), [blue helmets, 1956](https://ask.un.org/faq/209615), [SS.10 guided missile, 1955](https://en.wikipedia.org/wiki/SS.10), [Cobra missile](https://en.wikipedia.org/wiki/Cobra_(missile)), [TRADIC computer, 1954](https://en.wikipedia.org/wiki/TRADIC), [ERMETH computer, 1956](https://en.wikipedia.org/wiki/ERMETH). The other real models come from general knowledge; look for pictures of them before drawing.

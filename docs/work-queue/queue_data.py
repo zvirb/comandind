@@ -641,12 +641,15 @@ AB("AB05", "Mines: lay, find and clear", "M", ["C05", "U14"], "The NALF Saboteur
 AB("AB06", "Tunnels for soldiers", "M", ["B02", "U09"], "Soldiers who enter one NALF Tunnel Entrance come out at another of the same owner after a short time. If the last exit is destroyed, those inside come out where they went in.", "Tests, also in saves; GIF.")
 AB("AB07", "Field repair vehicle", "S", ["C08"], "The UNCC Recovery Tank repairs damaged vehicles near it, one at a time, for part of the price, and goes to the next by itself.", "Tests.")
 AB("AB08", "Geneva precision rangefinders and autoloader fire-control", "M", ["C03", "AB02"], "GEC stereoscopic rangefinder tanks and oscillating autoloaders gain longer range, faster projectile velocity and rapid cadence when stationary or spotted by a Rangefinder Recon Car or Tethered Rangefinder Balloon, offset by lighter armour than UNCC.", "Tests stationary vs moving and spotted vs unspotted; GIF.")
-AB("AB09", "Unstable chemical compounds: cook-off, breech misfire and volatile blast", "S", ["C04", "C05"], "Expand the deterministic VolatileComponent rules across GEC's per-faction 1950s unit defs once F19 splits them: Tier 1 zero volatility, Tier 2 mild destruction blast only, Tier 3–4 critical cook-off below 35% HP, rare breech misfire splash and violent chemical blast damaging friend and foe alike. The Liquid-Propellant Cannon (AB13) has the highest misfire chance.", "Tests per tier and deterministic replay.")
+AB("AB09", "Unstable chemical compounds: cook-off, breech misfire and volatile blast", "S", ["C04", "C05"], "Expand the deterministic VolatileComponent rules across GEC's per-faction 1950s unit defs once F19 splits them: Tier 1 zero volatility, Tier 2 mild destruction blast only, Tier 3–4 critical cook-off below 35% HP, rare breech misfire splash and violent chemical blast damaging friend and foe alike. The Twin-Drum Experimental Tank has the highest misfire chance.", "Tests per tier and deterministic replay.")
 AB("AB10", "Rocket-Assisted Chemical Mortar residue and Crystal Burner", "S", ["C05", "EC02"], "A shell of the GEC Rocket-Assisted Chemical Mortar leaves a small reactive patch of Cherenkovite residue that hurts soldiers and can be harvested. The UNCC Crystal Burner destroys patches and holds back growing fields.", "Tests.")
 AB("AB11", "Volatile Charge Sapper and Alpine Hazmat Trooper", "S", ["C04", "EC09"], "The GEC Volatile Charge Sapper launches unstable hypergolic glass flasks that splash heavily and burst if he is killed. The Alpine Hazmat Trooper resists Cherenkovite dust and sprays pressurized neutraliser.", "Tests; GIF.")
 AB("AB12", "Stratospheric Railway Gun", "S", ["C04", "C07", "AB02"], "The UNCC's tier 4 gun shells buildings up to half a map away. Each shot takes long to load, warns the target with a whistle, and needs a unit or spotter of its own side that sees the target. It turns slowly and has a wide dead zone around it. It is a building, not a superweapon: that is the atom bomb (C10).", "Tests for range, dead zone and sight; GIF.")
-AB("AB13", "Squash-head shells and the liquid-propellant cannon", "S", ["C04", "AB09"], "Two GEC guns of tier 3 (docs/gameplay/units-1950.md). The Squash-Head Tank's shells do good damage to armour and more to bunkers, walls and buildings, and little to soldiers beside the target. The Liquid-Propellant Cannon pumps in its fuel for seconds before each shot, a drawn wind-up that both sides can see, then hits one vehicle harder than any other gun. It can't move while it fills, and its breech bursts more often than any other (AB09).", "Tests per gun and deterministic replay; GIF.")
+AB("AB13", "Squash-head shells and the wire-guided missile", "S", ["C04", "AB08"], "Two GEC weapons of tier 3 (docs/gameplay/units-1950.md). The Squash-Head Tank's shells do good damage to armour and more to bunkers, walls and buildings, and little to soldiers beside the target. The Wire-Guided Missile Carrier steers one slow missile at a time along a wire: it follows a moving vehicle and hits hard, but the carrier must stand still and keep the target in sight until it lands. If the carrier moves, is destroyed or loses sight, the missile falls short. It can't shoot at aircraft.", "Tests per weapon, including a missile that loses its carrier, and deterministic replay; GIF.")
 AB("AB14", "Foam Tender: fires, cook-offs and slowed vehicles", "S", ["C04", "AB09"], "The GEC Foam Tender (tier 3) sprays foam on the ground and on vehicles. Foam puts out burning oil and burning vehicles, stops a badly damaged friend from cooking off (AB09) while it lasts, and slows every vehicle that drives through it, friend or foe. It fades after a while and does nothing to soldiers. The tender has no gun.", "Tests; GIF.")
+AB("AB19", "Geneva's small computers and batteries", "M", ["AB08", "C04"], "What the crystal gives GEC on the battlefield (docs/gameplay/units-1950.md). Geneva's guns and tanks near a Computing Truck (tier 3) reach further and spread less; several trucks don't add up, and the bonus ends when the truck is destroyed. The Alpine Half-Track Carrier can switch to its crystal battery: for a while it makes no engine noise and uses no diesel, then the engine charges it again. Numbers go in as data.", "Tests: bonus inside and outside the circle, two trucks, a lost truck, battery empty and charged, saves; GIF.")
+AB("AB20", "Crystal sickness, UN Doctors and the Field Hospital", "M", ["EC09", "C08", "EM05"], "Soldiers hurt by Cherenkovite (EC09) stay sick when they leave it: part of their health can't come back by itself. A UNCC UN Doctor heals soldiers near him one at a time and cures the sickness, and the Field Hospital does both for every soldier beside it. The doctor is unarmed. In a town he raises its trust in the UN a little (GM05, where that is built). On the other two sides the sickness wears off slowly near the headquarters. Vehicles and crews in sealed suits don't get sick.", "Tests: getting sick, healing, curing, wearing off, saves; GIF.")
+AB("AB21", "Council Tent: courage comes back sooner", "S", ["EM04", "B02"], "NALF soldiers and crews near a Council Tent calm down sooner and panic later, by a small amount set in `emotions.json`. Several tents don't add up. It names no faith and shows no symbol of one.", "Tests: inside and outside the circle, two tents, a destroyed tent.")
 E("EC11", "Pollution and smog", "M", ["EC05", "DS27"], "Match-wide smog from 0 to 100, raised by dirty energy and lowered by clean energy, with the four tiers in src/game/resources.js: Clean Skies, Industrial Haze, Acid Smog, Blackout Crisis. Higher tiers cut farm yield, crystal regrowth, building health and dirty plant output.", "Deterministic sim tests for all four tiers.")
 E("EC12", "Trading between resources", "S", ["EC04", "EC15"], "Exchange command for all eight commodities (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`, `plastics`, `helium`): 4:1 at first, 3:1 with a working refinery, 2:1 with a captured trade depot (M13). The trade, hunt and energy buttons on the resource bar change match state directly: send them through the command system (E03) instead.", "Tests for each rate, for refused trades and for replay of a trade.")
 E("EC13", "Mobile mine: unpack on a seam and dig", "M", ["EC01", "U10", "HM05", "HM06", "HM07"], "The mine is a vehicle, a type of harvester, not a building that is placed (Markus, 26 Dec 2026). Unit id `mobile-mine`, 2x size, made in the vehicle factory from tier 1. It drives down a ramp into a strip mine (HM07), unpacks on a free solid seam tile (`steel`, `concrete`, or `copper` — never oil/diesel seeps, which use `oil-rig` in EC16), and digs into its own store until full or the seam is used up. It runs off-grid (0 base power). Once unpacked it stays (Q63): when the seam runs out the mine is spent, and the player builds a new one for the next seam (EC20 takes out the packing up that was built first). Several mobile mines (including rivals) can work separate seam pockets in one pit. Unpacked it replaces the old `mine` building entry: remove `mine` from the build menu and replace the 3-tile linking rule (`miningRadius`, `isDepositWithinMineRange`, MineComponent.linkNearbyNodes) with the seam pocket it occupies.", "Tests: refused off a solid seam, on a taken seam, and on an oil seep; unpacks, digs, fills and stops; refuses to pack up; digging ends when destroyed; saved and loaded while unpacked; GIF.", ["Q63"])
@@ -763,10 +766,10 @@ J("B11", "Standing orders for bases", "Base building", "src/ecs/building, src/ui
   gate="Tests per order, for the reserve, for never expanding or attacking, and for a player's order coming first; played in a real match with two bases; screenshot.")
 J("B13", "Per-building power toggle, safe vaults, stealthed caches, bomb-resistant caves and volatile reactor ruptures", "Base building",
   "src/ecs/building, src/ecs/economy, src/core/CommandSystem.js", "M", ["EC05", "EC08", "C07", "EC21"], decisions=["Q16"],
-  goal="Implement the DS09 per-building power on/off tool and the faction-specific building traits promised in buildings-1950.md (Lead-Lined Vault, Buried Cache, Cave Arsenal, Catalytic Synthesis Reactor and Pressurized Reagent Silo).",
+  goal="Implement the DS09 per-building power on/off tool and the faction-specific building traits promised in buildings-1950.md (Lead-Lined Vault, Buried Cache, Cave Arsenal, Crystal Ring Power Station and Pressurized Reagent Silo).",
   read=["docs/design-system/hud-layout.md", "docs/gameplay/buildings-1950.md", "src/ecs/economy/PowerSystem.js", "src/core/CommandSystem.js"],
   do=["Add `TOGGLE_POWER` to `COMMAND_TYPES` and wire the `DS09` sidebar **Power on/off** tool button so players can switch individual power-consuming buildings offline during brownouts to prioritise radar or defences.",
-      "Implement data-driven building traits: `leakProofStorage` (`UNCC Lead-Lined Vault` loses zero spilled Cherenkovite when hit/destroyed), `concealedStorage` (`NALF Buried Cache` hidden until detected and unraidable), `bombResistance` (`NALF Cave Arsenal` takes heavily reduced air-bomb/artillery splash), and `volatileRupture` (`GEC Catalytic Synthesis Reactor` & `Pressurized Reagent Silo` detonate in a chemical blast and reactive Cherenkovite spill when destroyed)."],
+      "Implement data-driven building traits: `leakProofStorage` (`UNCC Lead-Lined Vault` loses zero spilled Cherenkovite when hit/destroyed), `concealedStorage` (`NALF Buried Cache` hidden until detected and unraidable), `bombResistance` (`NALF Cave Arsenal` takes heavily reduced air-bomb/artillery splash), and `volatileRupture` (`GEC Crystal Ring Power Station` & `Pressurized Reagent Silo` detonate in a chemical blast and reactive Cherenkovite spill when destroyed)."],
   gate="Tests for TOGGLE_POWER brownout recovery and each of the four building traits across deterministic replays.")
 J("B14", "Production ergonomics: Primary factory designation, build hold/resume, repeat queue and smart rally targets", "Base building",
   "src/ecs/building, src/ui", "S", ["B04", "B05", "EC22"],
@@ -942,6 +945,11 @@ J("EC24", "Geneva's power contracts", "Economy", "src/ecs/economy", "S", ["GM05"
   goal="A town that Geneva lights with clean power pays it in food and copper.",
   do=["The pay follows the power delivered and stops with it. Only clean power counts.", "It works whether or not Win the towns is ticked."],
   gate="Tests for pay, dirty power, a cut line and saves.")
+J("EC30", "A little crystal in the fuel tank", "Economy", "src/ecs/supply, public/assets/data", "S", ["FU01", "EC15"], read=["docs/gameplay/fuel-and-supply.md"],
+  goal="UN Command and the Front stir a little Cherenkovite into their diesel, so that it burns longer. They don't know why it works.",
+  do=["A tier 2 upgrade for these two sides, beside Geneva's own fuel rules: filling a vehicle also takes a little crystal, and it then drives further. The player can switch it off to save crystal, and without crystal vehicles fill up with plain diesel as before.",
+      "It stays clearly below what Geneva gets out of its synthetic fuel. Numbers go in `rules.json`; describe it in docs/gameplay/fuel-and-supply.md."],
+  gate="Tests: range with and without crystal, switched off, crystal running out, Geneva unchanged, saves.")
 J("EC25", "Forward fuel depots", "Economy", "src/ecs/supply", "M", ["FU01", "EC22", "C05"], read=["docs/gameplay/fuel-and-supply.md", TRANSPORT],
   goal="The player stacks fuel near the front, so that tanks don't drive home for it.",
   do=["A cheap depot that can be placed away from a base, needs no power, and fills up from trucks, tankers, trains or a pipeline.",
@@ -1107,18 +1115,18 @@ J("CM08", "War Chronicle briefing player and in-game Lore Codex", "Campaign",
   do=["Build a keyboard-accessible (`DS21`/`DS22`) Chronicle & Briefing Player rendering `GV10` panels, animated theater-map vectors, synchronized `AU09` voiceover/foley and crisp subtitles (with Next/Previous panel, Pause, Skip and `DS22` Reduced Motion static mode).",
       "Trigger the matching Act panels before/after campaign missions (`CM04`) and unlock archive entries + faction/century timeline dossiers in a Main Menu **Chronicle & Codex** screen."],
   gate="Unit and UI tests cover panel navigation, skip, subtitle sync, Reduced Motion and codex unlock persistence; screenshots at 1280x720 (100% and 125% scale).")
-J("CM09", "Three-faction campaign set-pieces: linked Catalytic Towers, relief manifolds and convoy missions", "Campaign",
+J("CM09", "Three-faction campaign set-pieces: Geneva's power towers, cooling stations and convoy missions", "Campaign",
   "src/campaign, src/ecs", "M", ["CM03", "AI07", "AB12", "C10"], decisions=["Q60"],
-  goal="Extend CM03 mission scripting to support three-way faction battles, convoy escort/ambush routes and the Act IV linked Catalytic Resonance Tower & Pressure-Relief Manifold finale.",
+  goal="Extend CM03 mission scripting to support three-way faction battles, convoy escort/ambush routes and the Act IV finale, in which Geneva's power towers run at full load for the first time.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/gameplay/buildings-1950.md"],
   do=["Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 2.4, 3.4 and 4.2) with scripted faction diplomacy/hostility rules.",
       "Add convoy waypoint-route objectives (spawn scheduled haulage convoys that win/fail objectives based on surviving trucks or raided `EC28` crates, Panel 2.2).",
-      "Add linked-structure countdown objectives: chains of `Catalytic Resonance Towers` wired to outer `Pressure-Relief Manifolds` and a primary containment core (90-second phase-lock timer, vulnerable to `Saboteur` manifold demolition or `Stratospheric Railway Gun` long-range salvos, triggering a deterministic harmonic shockwave event).",
+      "Add linked-structure countdown objectives: a chain of Geneva's power towers, each with a cooling station, and Station One on the crater (Panels 3.4 to 4.2). The towers come up to full load one after another on a countdown. Losing cooling stations (`Saboteur`) or Station One (`Stratospheric Railway Gun`) releases all the stored power as heat and triggers the deterministic ending. In a mission the towers are map objects that make power, not the superweapon of C10.",
       "Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`)."],
-  gate="Deterministic sim tests for 3-faction hostility, convoy ambush/escort triggers and linked manifold/core countdown completion & disruption.")
-for cid, fk, fname, side, cdeps in (("CM05", "A", "UN Containment Command", "quarantine and heavy armour", ["CM04", "CM08", "CM09", "AI07"]),
-                                    ("CM06", "B", "Non-Aligned Liberation Front", "raids and stealth", ["CM05"]),
-                                    ("CM07", "C", "Geneva Energetics Commission", "precision guns and unstable chemistry", ["CM05", "NW14"])):
+  gate="Deterministic sim tests for 3-faction hostility, convoy ambush/escort triggers and tower countdown completion & disruption.")
+for cid, fk, fname, side, cdeps in (("CM05", "A", "UN Containment Command", "walls, heavy armour and doctors, to protect everyone whether they asked or not", ["CM04", "CM08", "CM09", "AI07"]),
+                                    ("CM06", "B", "Non-Aligned Liberation Front", "raids and stealth, by people of many faiths who want their land back", ["CM05"]),
+                                    ("CM07", "C", "Geneva Energetics Commission", "few, exact machines with early computers, batteries and clean fuel, a cautious face in public and a greedy one in private", ["CM05", "NW14"])):
     CM(cid, f"Faction {fk} campaign: 4 missions", "L", cdeps,
        f"{fname}'s side of the 1950s war in 4 missions, one per act of the storyboard, on one map that grows to four areas.",
        ["Read docs/expansion-2050/storyboard-1950-first-war.md. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.",
@@ -1669,7 +1677,7 @@ BIG_FOOTPRINTS = {"hq": "5x5", "factory": "5x5", "refinery": "4x4", "repair": "5
 # Buildings every side needs, whose rules are shared: their stats rows stay SA-B18 and so on, and the 1950s drawing is a W row.
 SHARED_BUILDINGS = ["farm", "petrochem", "naval-yard", "pier"]
 ERA_1950 = ("It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, "
-            "guided missiles, lasers, rail guns, VTOL, drones or screens.")
+            "missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.")
 
 FACTIONS = [("A", "Faction A"), ("B", "Faction B"), ("C", "Faction C")]
 GFX_IDS, STAT_IDS = [], []
@@ -2766,6 +2774,24 @@ RUN_CHOICES = [
         "chose": "Twelve concrete automated engineering, reliability, endurance, visual/a11y, campaign, security, netcode-load, staging/offline/ops and Gold Master/LiveOps gates (F20, E10, P05, QA07-QA12, MP12, R06-R11) integrated into CI and npm run release:verify",
         "instead_of": ["Manual prose release checklists alone"],
         "why": "Makes every deployment gate repeatable, measurable and verifiable in CI before tagging v1.0.0.",
+    },
+    {
+        "date": "2026-12-27", "job": "GC-V21", "question": "How do Geneva's lists show that it is ahead with electronics?",
+        "chose": "The Liquid-Propellant Cannon becomes the Wire-Guided Missile Carrier, a Computing Truck is new, the half-track gets a crystal battery, the Catalytic Synthesis Reactor becomes the Crystal Ring Power Station and the Energetics Synthesis Hall the Crystal Electronics Laboratory",
+        "instead_of": ["Only change the descriptions", "Replace the chemical vehicles too"],
+        "why": "Markus, 27 Dec 2026: Geneva works the crystal out like a small superconductor at room temperature, so it has computers, chips, batteries and clean fuel first, and it is never an electric zapping machine. None of these rows was drawn yet. The unstable compounds stay, as in panel 2.3.",
+    },
+    {
+        "date": "2026-12-27", "job": "GA-V22", "question": "What do the UN and the Front get from the new story?",
+        "chose": "A UN Doctor and a Field Hospital that treat crystal sickness, a Council Tent for the many faiths of the Front, and a little crystal in the fuel of both",
+        "instead_of": ["Only change the descriptions"],
+        "why": "Markus, 27 Dec 2026: the UN protects everyone after its doctors find people getting sick, the Front is a group of religions together that want their land back, and both use the crystal as a catalyst they don't understand.",
+    },
+    {
+        "date": "2026-12-27", "job": "CM09", "question": "Does the end of the campaign follow the new power towers?",
+        "chose": "Yes, as in panels 3.3 to 4.2. The superweapon (C10, GC-W17) and Geneva's own win (GM10) stay as they are until Markus has chosen Geneva's new big weapon",
+        "instead_of": ["Change all of them now"],
+        "why": "The story already says how the war ends. The weapon and the win are his to choose.",
     },
 ]
 
