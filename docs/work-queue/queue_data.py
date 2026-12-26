@@ -189,6 +189,12 @@ Q("Q78", "What happens when someone must leave a long online match?",
   ["Save it and resume together", "A computer player takes over", "They lose"], 0,
   "The match is saved on every player's computer, and the same lobby code picks it up another day. If one drops out, the rest can vote to go on.")
 
+# Q79: asked in the project thread "Brainstorm new ways to win", 27 Dec 2026. Page: https://claude.ai/artifact/Vc4gJbVmkY474Yx3Lge3VK
+Q("Q79", "Which new ways to win does the game get?",
+  ["Everything but Cut off", "All six, with Cut off", "Only the ones every side shares", "None yet"], 1,
+  "Hold the junctions, Win the towns, and one win of its own per side. Cut off (starve every rival base of power and diesel) is not one of them.",
+  blocks=["GM04", "GM06", "GM07", "GM08", "GM09", "GM10"])
+
 Q("Q64", "May units with strong emotions disobey your orders?", ["Only when they panic", "Yes, any strong emotion", "Never"], 0,
   "A terrified unit runs for cover for a few seconds, then obeys again. Angry, proud and loyal units always obey.", blocks=["EM04"])
 
@@ -707,6 +713,157 @@ J("GM01", "Skirmish rules: start credits, tech level, units", "Game modes", "src
 J("GM02", "Win and lose conditions", "Game modes", "src/game", "S", ["C07"], decisions=["Q24"], goal="Detect defeat per chosen condition; surrender.", gate="Tests.")
 J("GM03", "Free-for-all and teams", "Game modes", "src/game", "S", ["GM02"], decisions=["Q22", "Q23"], goal="Team colours, shared vision for allies, team victory.", gate="Tests.")
 
+# ---- Ways to win, and a more realistic war (Markus, 27 Dec 2026: "Everything but cut off", then "I like all the other ideas as
+# well, can we also have night and day and look at how turning lights off at night can make it hard for aircraft to hit their
+# targets?"). Every minute, share and distance in these rows is a first guess: keep it in rules.json and tune it in play.
+TRANSPORT = "docs/gameplay/power-and-transport.md"
+B50 = "docs/gameplay/buildings-1950.md"
+U50 = "docs/gameplay/units-1950.md"
+STORY = "docs/expansion-2050/storyboard-1950-first-war.md"
+SETUP = "src/ui/skirmishSetupModel.js"
+
+GM = lambda id, title, size, deps, goal, do, gate, read=(): J(id, title, "Game modes", "src/game, src/ui", size, deps, goal=goal, read=list(read), do=do, gate=gate)
+GM("GM04", "Several ways to win in one match", "M", ["GM02", "GM03", "UI08", "E03"],
+   "The player ticks the wins that count at match setup, and the first one reached ends the match. All later wins (GM06 to GM10) plug into this.",
+   ["`WIN_CONDITIONS` in skirmishSetupModel.js is one choice of three. Keep those three as the choice for how a side is destroyed, and add ticks for the other wins. They start unticked. A win that only one side has shows whose it is.",
+    "One shared piece of code keeps the clocks: a win registers its condition, its clock, and whether a break pauses, resets or runs the clock back. Clocks run in match time, and are part of saves, replays and the checksum.",
+    "Everybody sees every running clock, whose it is and what stops it, and hears a warning when it starts, at half and in the last minute.",
+    "Allies share a win. If two sides finish in the same step, the one that started first wins."],
+   "Tests: two wins ticked, either one ends the match; pause, reset and run back; a save in the middle of a clock; the tie rule. Screenshot of the setup and of a running clock.", [SETUP, "src/ui/SkirmishSetupScreen.js"])
+GM("GM05", "Neutral towns that can be fed and lit", "M", ["M12", "EC21", "EC22"],
+   "Maps have neutral towns that take food and power from any side and remember who helped them. GM06, GM09 and EC24 build on it.",
+   ["The generator places 3 to 7 towns by map size, as far from one player as from the next, with room for a station and a substation beside them.",
+    "A town uses food and power all the time. A truck, a train or a power line of any side can bring them, and the panel shows what the town still has and for how long.",
+    "Supply raises a town's trust in the side that brings it. Hunger and darkness lower it slowly. Shelling or bombing a town lowers the attacker's trust in every town at once.",
+    "Townspeople can't be commanded and are no targets for automatic fire. The town's houses can be damaged."],
+   "Tests for supply, trust going up and down, the penalty for shelling, equal distances on 5 seeds, and saves. Screenshot.", [TRANSPORT])
+GM("GM06", "Win the towns", "S", ["GM04", "GM05"],
+   "A side wins when it keeps more than half of the towns fed and lit for 20 minutes.",
+   ["A town joins the side it trusts most, once that trust passes a mark, and shows that side's flag. It drifts back when it goes hungry or dark.",
+    "Losing the majority runs the clock back at the speed it ran forward, so one late train doesn't undo everything."],
+   "Tests: win by supply alone, a stopped train loses a town, the clock runs back; a headless match that ends this way.")
+GM("GM07", "Hold the junctions", "M", ["GM04", "U12", "EC22", "M13"],
+   "The map has five neutral prizes: a rail junction, a port, a dam, an oil terminal and a radio station. While a side holds most of them, the others' score runs down. At zero they lose.",
+   ["Always an odd number, so that somebody holds more. A map without a sea gets a road depot in place of the port.",
+    "Engineers capture them. One counts only while the holder's own railway, pipeline or power line links it to a base of theirs, so cutting a line is as good as taking the prize.",
+    "Each gives a small gift while it counts: faster trains, sea supplies, clean power, diesel, or a wider view.",
+    "The score runs down faster the more a side holds. Aim for about 25 minutes with three of five."],
+   "Tests: a captured but unlinked prize doesn't count; a cut link stops it counting in the same step; the score; five prizes placed fairly on 5 seeds. Screenshot.", [TRANSPORT])
+GM("GM08", "UN Command's own win: close the ring", "M", ["GM04", "B06", "AB01", "EC01", "B10"],
+   "UN Command wins by closing an unbroken wall round the map's richest crystal fields and holding it for 15 minutes: the quarantine it was sent to build.",
+   ["Mark the fields to be walled in at the start, for every side to see. Cliffs and water count as part of the ring, and so do closed gates.",
+    "Check the ring with a flood fill from the fields whenever a wall, gate or the ground changes, not in every step.",
+    "A breach pauses the clock and shows on the map. Crystal that grows against a wall wears it down, so the ring needs upkeep.",
+    "Open to a UN side from tier 3."],
+   "Tests: closed ring, breach, repair, a ring that uses a cliff, crystal wearing a wall down; time per check on a 512x512 map. Screenshot.", [STORY, U50])
+GM("GM09", "Liberation Front's own win: the rising", "L", ["GM04", "GM05", "U17", "U14", "B10"],
+   "The Front hides cells in towns, then calls a rising. It wins if half of the cells are still alive 10 minutes later.",
+   ["A Saboteur who enters a town sets up a cell. A town that is well fed and lit by another side refuses. Only the Front sees its cells.",
+    "Enemy soldiers in the town or a searchlight on it find the cell after a while and remove it. Finding one doesn't show the others.",
+    "The Front can call the rising from tier 3, with cells in more than half of the towns, once per match. Every side is told.",
+    "During the rising, enemy trains, pipelines and power lines within reach of a town with a cell stand still. They are not destroyed, and go on when the cell is found."],
+   "Tests: entering, refusing, finding, what each side is told (also in saves and in online play), lines standing still and going on; a win and a loss.", [STORY, U50])
+GM("GM10", "Geneva's own win: the ninety seconds", "L", ["GM04", "EC22", "C10", "AB09"],
+   "Geneva builds three relay towers and links them with pressure pipes. They fill for 10 minutes in plain sight and then need 90 seconds without a drop in pressure or power to turn all crystal inert.",
+   ["The towers stand at least a set distance apart, need clean power, and unlock in tier 4 together with the Catalytic Resonance Tower.",
+    "The pressure pipe is a new kind of line beside the pipeline: same laying, same way to shoot it.",
+    "A cut pipe or a dark tower lets the pressure fall slowly while filling, and starts the 90 seconds again at the end.",
+    "A tower explodes when it is destroyed, harder the fuller it is, and hurts friend and foe (AB09). Everybody sees the towers and their pressure."],
+   "Tests: filling, a cut while filling and in the last 90 seconds, power loss, the explosion at three levels, saves; a win and a loss. Screenshot.", [STORY, TRANSPORT])
+
+J("AB15", "The railway gun travels on your own track", "Unit behaviour", "src/ecs", "M", ["AB12", "EC22"], read=[TRANSPORT, B50],
+  goal="UN Command's railway gun (AB12) can be moved along its own railway, so where the player lays track decides what it can shell.",
+  do=["The gun is still built as a building. Beside a track of its owner it can be hitched to a train, moves slowly, blocks that track, and can't fire on the way or for a while after it stops.",
+      "A cut track strands it. It never leaves the rails."],
+  gate="Tests for hitching, moving, setting up, a cut track and saves; GIF.")
+J("AB16", "Saboteur taps an enemy pipeline", "Unit behaviour", "src/ecs", "S", ["U17", "EC22"], read=[TRANSPORT, U50],
+  goal="A Front Saboteur fits a hidden tap to an enemy pipeline, and part of its diesel flows to the Front.",
+  do=["The owner sees that less arrives than was sent, but not where. Soldiers, engineers or a searchlight close by find the tap (U14).",
+      "The diesel goes to the Front's nearest base, or fills vehicles that stop at the tap. Nothing is made: what the Front gains the owner loses. One tap per stretch of pipe."],
+  gate="Tests: the diesel adds up on both sides, finding and removing a tap, what each side is told; GIF.")
+J("EC24", "Geneva's power contracts", "Economy", "src/ecs/economy", "S", ["GM05", "EC21"], read=[TRANSPORT],
+  goal="A town that Geneva lights with clean power pays it in food and copper.",
+  do=["The pay follows the power delivered and stops with it. Only clean power counts.", "It works whether or not Win the towns is ticked."],
+  gate="Tests for pay, dirty power, a cut line and saves.")
+J("EC25", "Forward fuel depots", "Economy", "src/ecs/supply", "M", ["FU01", "EC22", "C05"], read=["docs/gameplay/fuel-and-supply.md", TRANSPORT],
+  goal="The player stacks fuel near the front, so that tanks don't drive home for it.",
+  do=["A cheap depot that can be placed away from a base, needs no power, and fills up from trucks, tankers, trains or a pipeline.",
+      "Vehicles that run low use the nearest depot or base by themselves.",
+      "A truck burns part of what it carries on a long way, so that trains and pipelines win over distance.",
+      "A depot that is hit burns by how full it is, with the fire that oil rigs already use, and is easy to see from the air."],
+  gate="Tests for filling, refuelling, the truck's own use, the fire and saves; played in the real game; GIF.")
+J("EC26", "Rail bridges and tunnels", "Economy", "src/ecs/economy, src/map", "M", ["EC22", "U12", "C07"], read=[TRANSPORT],
+  goal="The few places where track can cross a wide river or a ridge become worth fighting for.",
+  do=["Track already jumps gaps of up to 4 tiles. Longer gaps need a rail bridge, and a ridge needs a tunnel with two mouths. Both cost much more and take time.",
+      "Engineers of any side can blow up a bridge or a tunnel mouth, and mend it slowly. A bridge can also be shot or bombed; a tunnel can't, only its mouths.",
+      "A train on a bridge that falls is lost with its load. A train in a tunnel can't be seen or hit."],
+  gate="Tests for placing, blowing up, mending, a train at the wrong moment and saves; GIF.")
+J("EC27", "What goes dark first when power runs short", "Economy", "src/ecs/economy, src/ui", "S", ["EC05", "EC21", "B07"], read=[TRANSPORT],
+  goal="When a base has too little power, the player's own order decides what is switched off, instead of everything slowing down.",
+  do=["Per base, drag five groups into an order: lights, factories, research, radar, guns. The last in the list goes dark first. Without an order it works as today.",
+      "Lights (B12) are one of the groups. Buildings come back in the reverse order, and don't flicker when power is just about enough.",
+      "The panel says what is dark and why. Changing the order is a command (E03)."],
+  gate="Tests for the order, for coming back without flicker, for two bases with different orders and for saves; screenshot.")
+J("M15", "Weather with a forecast", "Map", "src/map, src/game", "M", ["LM01", "U13", "FU01", "EC01", "FW01"],
+  goal="Weather changes the war for everybody alike, and is announced a few minutes ahead, so it is a chance to plan and not bad luck.",
+  do=["Sandstorm (desert): aircraft stay grounded or turn back, and everyone sees less far, which suits raiders. Snow (winter): wheels slow down and burn more, tracks a little, trains not at all. Rain: soft ground slows wheels, and crystal grows faster, as in the story. Overcast: nothing by day, but no moon at night (M16).",
+      "The whole match's weather follows from the map's seed. A forecast on the screen shows what comes in the next minutes. At setup: on or off.",
+      "Each effect is one number that movement, sight, fuel and growth ask for. Don't write weather into each of those systems."],
+  gate="Tests per kind of weather, for the same seed giving the same weather, the forecast being right, and saves; screenshot.")
+J("U19", "Stolen train timetables", "Unit behaviour", "src/ecs", "S", ["U12", "EC22", "B08", "FW01"], read=[TRANSPORT],
+  goal="Capturing a rival's station or radio post shows their trains on the map for a few minutes, which tells the player where to lay an ambush.",
+  do=["For 5 minutes the map shows that rival's railways and trains, with load and direction, also through the fog. Nothing else of theirs shows.",
+      "The rival is told that the timetable is lost. The same building can't be used for it again for 15 minutes."],
+  gate="Tests for what is shown and for how long, for what stays hidden, and for saves.")
+
+# Markus, 27 Dec 2026: "I like the idea about the cells in population centres. Can we also have other benefits to befriending
+# civilian towns like being provided free soldiers in exchange for protecting them?"
+GM("GM11", "Towns you protect send free soldiers", "M", ["GM05", "U15", "EM05"],
+   "A town that a side feeds and guards sends it squads of local volunteers for nothing, for as long as the protection lasts.",
+   ["A town counts as protected when it trusts that side most, is fed and lit, and at least three armed units or one defence of that side stand in it. The panel says which of these is missing.",
+    "Every 4 minutes a protected town sends a squad of three volunteers, with at most two of its squads alive at once. They gather at the town, and the player commands them like any soldier.",
+    "Volunteers are weaker than trained soldiers. Near home they are steadier (more loyalty, EM05) and see better in the dark; far from home they panic sooner. They earn ranks like everyone else.",
+    "It is a deal: enemies that reach the houses cost trust, and a town that loses many volunteers waits longer before it sends more. If the guards leave, the volunteers stay but no new ones come.",
+    "A protected town is harder for a hidden cell to enter (GM09). All this works whether or not Win the towns is ticked. Until they have a drawing of their own, volunteers are the side's rifle soldiers with an armband."],
+   "Tests: each part of protection missing in turn, the pace and the limit, trust after a raid, loyalty near and far from home, saves; a headless match where a computer player earns a squad. Screenshot.")
+
+# ---- Night and day, and lights off against aircraft
+J("M16", "Night and day", "Map", "src/game, src/rendering", "M", ["E01", "FW01", "UI08"],
+  goal="Day turns to night and back during a match. At night everyone sees less far, and light decides what can be seen.",
+  do=["One round takes 24 minutes: 14 of day, 2 of dusk, 6 of night, 2 of dawn. A two-hour match has five nights. The time follows from the match step alone, so saves, replays and online play agree. At setup: day and night (default), always day, or always night.",
+      "Units and buildings see about 60% as far at night, a little more under a clear moon. A lit place can be seen from outside that range: anything in the light of a base, a town, a fire or a searchlight.",
+      "Vehicles drive with shaded lamps at night. They are slightly slower off the road and can be seen only from close by.",
+      "Tint the picture blue at night and dim it only as far as units, sides and health stay as easy to tell apart as by day. A small clock shows the time and how long until dusk or dawn.",
+      "Other systems ask one function how light a tile is. B12, C12, M15 and U14 use it."],
+  gate="Tests for the clock, sight by day and night, a lit place seen from afar, always day, and saves. Screenshots at noon, dusk and midnight with contrast measured; 60 FPS with 200 units at night.")
+J("B12", "Lights on or off for each base", "Base building", "src/ecs/building, src/ui", "S", ["M16", "EC21"], read=[TRANSPORT],
+  goal="Each base has a light switch. Light keeps it working at full speed at night, and shows aircraft where it is.",
+  do=["Lights on: work goes on as by day and guards see as far as by day inside the base. The whole base can be seen from the air from far away, and shows on every rival's map as a glow.",
+      "Lights off: no glow, and a little less power used, but factories, building and loading run about 25% slower at night and guards see only as far as night allows.",
+      "Three settings per base: on, off, and off by itself when enemy aircraft are seen coming (radar makes that earlier). Going dark takes 5 seconds, so a surprise raid still finds some light. One key does it for all bases.",
+      "A base without power is dark anyway. A captured or neutral town keeps its lights on unless its side switches them off. The setting is a command (E03)."],
+  gate="Tests for speed, sight, glow, the automatic setting with and without radar, power use and saves. Screenshot of the same base lit and dark.")
+J("C12", "Bombing at night", "Combat", "src/ecs/combat", "M", ["B12", "U13", "C04", "C09", "FW01", "AB03"], read=[U50, B50],
+  goal="Aircraft hit a lit target at night as well as by day, and mostly miss a dark one. In 1941 British photographs showed two in five attacking bombers within five miles of the target at full moon, and one in fifteen at new moon.",
+  do=["Aim gets wider the darker the target's tile is. First guess for bombs: by day or on a lit target as now; dark under a clear moon about 4 tiles off; dark without a moon about 8. Bombs that miss still land and hurt what is there. The spread comes from the match's own random numbers.",
+      "Jets and attack planes, which aim at one vehicle or building, can't pick a dark one at all unless something shows it.",
+      "What gives a dark target away: a fire, a gun of the target that has just fired, a searchlight, soldiers or a spotter of the attacker close by, or a flare. Scout planes and bombers can drop flares that light a small area for 30 seconds. So the first wave marks and the second one hits.",
+      "Night also protects the aircraft. Guns without radar shoot worse at them, and a searchlight that holds a plane lets every gun nearby aim as by day, but gives away its own place.",
+      "A Decoy Site (AB03) with lights on looks like a lit base at night and draws bombs. The Second World War had 237 such decoy fire sites in Britain.",
+      "Show the player the spread as a circle at the cursor before the order is given. The atom bomb and other superweapons (C10) ignore all this."],
+  gate="Tests: the average miss by day, lit, moonlit and dark over 200 bombs; each thing that gives a target away; flares; searchlight and guns; the same result in a replay. GIF of the same raid on a lit and a dark base.")
+
+# Markus, 27 Dec 2026: "Night time ideas as well please. Especially having troops on guard be less vigilant and tired, but
+# experienced troops are more capable."
+J("U20", "Guards get tired at night, veterans less so", "Unit behaviour", "src/ecs", "M", ["M16", "U07", "U14", "U15", "EM02"], read=[EMO],
+  goal="A guard who stands watch all night notices less and reacts later. Experienced troops stay sharp for longer.",
+  do=["Soldiers and vehicle crews have a tiredness from 0 to 1000. It is not a fifth feeling: feelings never change sight (docs/gameplay/unit-emotions.md), tiredness does. It rises on guard at night and in long fights, slowly by day, and falls when a unit rests at its base or in a friendly town.",
+      "First guess: over one night a recruit alone on guard comes to notice enemies only from 60% of the distance, and hidden ones too, and fires the first shot up to 1.5 seconds later. A unit of the highest rank drops only to 90%. Ranks between lie between. A unit that is attacked is wide awake after 3 seconds.",
+      "Tired recruits sometimes fire at nothing, which gives their post away. Units with a rank don't.",
+      "No extra clicking: three or more guards at one post take turns by themselves, which halves what they lose. A guard alone can't.",
+      "Show it on the circle a selected guard watches, which shrinks, and with a small mark once a unit is very tired. Computer players follow the same rules, and rest their troops by day."],
+  gate="Tests: distance and reaction by rank over one night, taking turns, waking up, resting, shots at nothing from the match's own random numbers, saves and replays; a raid at the end of the night against recruits and against veterans. GIF.")
+
 # ---------------------------------------------------------------- Campaign
 # Markus, 26 Dec 2026: "campaigns continue by expanding the map by 1 unit (original size added on each time, keeping all
 # buildings from previous game (unless campaign calls for some to be destroyed or very damaged)." This replaces the older
@@ -761,6 +918,22 @@ A("NV10", "Computer players use ships", "M", ["AI05", "NV09"], "On maps with a s
 A("AI07", "Difficulty levels", "S", ["AI06"], "Levels per Q25 differ in reaction time, efficiency and (Brutal) bonuses.", "Win-rate ladder test.", ["Q25"])
 A("AI08", "Headless AI vs AI harness", "M", ["AI01"], "Runs matches headless at max speed and reports winner, length, stats.", "3 seeds finish within 20 game minutes.")
 A("AI09", "Scripted micro: focus fire, retreat, kiting", "M", ["AI05"], "Unit-level tactics for the AI side.", "Sim test.")
+J("AI10", "Computer players lay power lines, pipelines and railways", "AI opponent", "src/ai", "L", ["AI02", "EC21", "EC22"], read=[TRANSPORT, "src/ecs/economy/NetworkLines.js", "src/game/lineOrders.js"],
+  goal="Computer players link their bases, guard the links and mend them. Most new ways to win (GM06 to GM10) are hollow against an opponent that can't, so this comes first.",
+  do=["Link a new base with power first, then diesel, then rail, by the same orders and costs as a player. Let the game suggest the path, and choose another one when it was cut there twice.",
+      "Notice a cut from what stops arriving, send someone to mend it, and post guards or patrols on long lines.",
+      "Attack the lines of a rival that it has seen."],
+  gate="Headless matches on 3 seeds: every computer player with two bases links them, and mends a cut line within 3 minutes. No knowledge of lines it hasn't seen.")
+J("AI11", "Computer players go for the new wins, and stop others", "AI opponent", "src/ai", "L", ["AI05", "AI10", "GM06", "GM07", "GM08", "GM09", "GM10"],
+  goal="A computer player picks a way to win that suits its side and the map, and goes for the weak spot when somebody else's clock is running.",
+  do=["Weigh the ticked wins by side, ground and how the match stands, and look again every few minutes. UN Command leans to the junctions and the ring, the Front to cutting links and the rising, Geneva to the towns and its towers.",
+      "When a rival's clock runs, treat the thing that stops it as the first target, more so the less time is left."],
+  gate="Headless matches on 5 seeds with all wins ticked: at least three different wins end a match, and every running clock is attacked.")
+J("AI12", "Computer players at night", "AI opponent", "src/ai", "S", ["AI06", "B12", "C12"],
+  goal="Computer players use the lights and the dark by the same rules as the player.",
+  do=["They keep lights on while nobody bombs them, and switch to the automatic setting after the first night raid.",
+      "They send bombers at night against lit bases, drop flares first against dark ones, and send raiders and Saboteurs at night. Harder levels do this better, not with extra sight."],
+  gate="Sim tests for the lights and for choosing lit targets; no use of anything unseen.")
 J("EM09", "Computer players reckon with fear", "AI opponent", "src/ai", "S", ["AI05", "EM05"], read=[EMO, "src/ai/tactics/AttackWavePlanner.js"],
   goal="Computer players pull a shaken army back to recover and press an attack when the other side starts to run. They feel by the same rules as the player.",
   do=["`AttackWavePlanner` already retreats on bad odds or heavy losses. Give it the share of its own wave that panics, and of the enemies it can see, as one more reason. Don't write a second planner."],
@@ -1409,6 +1582,10 @@ GSH = [
     ("GV06", "Effects: wakes, splashes and sinking ships", "Bow waves and wakes per ship size, shell splashes in water, and a sinking ship with foam and an oil patch that fades.", ["Q13"]),
     ("GV07", "Supply plane and fuel crate", "A cargo plane seen from above with its shadow, flying left and right, and a fuel crate with a parachute: falling, landed and nearly empty. They replace the shapes that src/ui/SupplyOverlay.js draws.", []),
     ("GV05", "Effects: wrecks and debris", "Vehicle wrecks, infantry deaths, rubble.", []),
+    ("GV08", "Effects: sandstorm, snow, rain and overcast", "Weather for M15, light enough to play under: units and sides stay easy to tell apart. With small icons for the forecast.", []),
+    ("GV09", "Effects: light at night", "For M16, B12 and C12: lit windows and yard lamps per building, the glow of a base from afar, shaded headlamps, the beam of the Searchlight Tower, a flare on its parachute, and firelight. Everything must also look right switched off.", []),
+    ("GT10", "Towns and the five junctions", "For GM05 and GM07: houses that make a small 1950s town, fed and lit or hungry and dark, and the rail junction, port, dam, oil terminal and radio station, each neutral or with a side's flag.", []),
+    ("GT11", "Relay tower, fuel depot, rail bridge and tunnel mouths", "For GM10, EC25 and EC26: Geneva's relay tower at three levels of pressure with its pressure pipe, the forward fuel depot empty to full, and the rail bridge and tunnel mouth whole and blown up.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the resource, energy and smog icons from DS27.", []),
     ("GU-MOOD", "Rings for unit feelings", "A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md.", ["Q65"]),
     ("GU-CURSORS", "Cursor set", "Every cursor from DS07 at 1x and 2x.", []),
@@ -1564,6 +1741,8 @@ ANSWERS = {
     "Q76": "Follow a standing order you set",
     "Q77": "A different 1950s weapon per side",
     "Q78": "Save it and resume together",
+    # Q79: project chat, 27 Dec 2026: "Everything but cut off"
+    "Q79": "Everything but Cut off",
     "Q53": "Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile",
 }
 
@@ -2115,6 +2294,48 @@ RUN_CHOICES = [
         "chose": "Same sniper, realistic rifle: the Alpine Marksman, with a precision rifle like the Swiss ZfK 55 of 1955 (Markus picked this on a card; the name is Claude's)",
         "instead_of": ["Keep the arc rifle", "A different hero"],
         "why": "The rifle was electric, like the machines that went out. The hero keeps the job Markus chose.",
+    },
+    {
+        "date": "2026-12-27", "job": "GM04", "question": "Are the new ways to win on in a normal match?",
+        "chose": "No, the player ticks them at match setup. Destroying the rival stays the default",
+        "instead_of": ["All on from the start"],
+        "why": "A new player shouldn't lose to a clock they have never heard of.",
+    },
+    {
+        "date": "2026-12-27", "job": "AI10", "question": "What is built first for the new ways to win?",
+        "chose": "Computer players that lay lines, then the shared wins, then each side's own",
+        "instead_of": ["The wins first"],
+        "why": "Computer players can't lay lines yet, so most of these wins would be hollow against them.",
+    },
+    {
+        "date": "2026-12-27", "job": "M16", "question": "How long are day and night?",
+        "chose": "24 minutes for a round, 6 of them night, so about five nights in two hours. It can be switched off at match setup",
+        "instead_of": ["One long night per match", "As long night as day"],
+        "why": "Night comes often enough to plan for, and most of a match is still played in full light.",
+    },
+    {
+        "date": "2026-12-27", "job": "B12", "question": "What does it cost to turn the lights off?",
+        "chose": "Work in that base runs about 25% slower at night, and its guards see less far",
+        "instead_of": ["Nothing", "Only the guards' sight"],
+        "why": "Without a price everybody would leave the lights off all night and there would be nothing to decide.",
+    },
+    {
+        "date": "2026-12-27", "job": "C12", "question": "What happens to bombs aimed at a dark base?",
+        "chose": "They fall wide and hit whatever is there. Flares, fires, searchlights and spotters give the base away again",
+        "instead_of": ["Aircraft can't attack a dark base at all", "A plain chance to miss"],
+        "why": "It follows what happened in 1941 and leaves the attacker an answer: mark first, then bomb.",
+    },
+    {
+        "date": "2026-12-27", "job": "U20", "question": "Does the player have to relieve tired guards by hand?",
+        "chose": "No. Three or more guards at one post take turns by themselves, which halves what they lose over a night",
+        "instead_of": ["The player relieves each post", "Tiredness has no cure before morning"],
+        "why": "Matches are long and maps are large. The decision is how many guards and which ones, not when to wake them.",
+    },
+    {
+        "date": "2026-12-27", "job": "GM11", "question": "When does a town send free soldiers?",
+        "chose": "Every 4 minutes a squad of three, at most two squads alive per town, while the town is fed, lit and guarded",
+        "instead_of": ["One payment when the town joins", "No limit"],
+        "why": "It stays a deal: guards tied down in the town are the price, and one town can't feed a whole army.",
     },
 ]
 

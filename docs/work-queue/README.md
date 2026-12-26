@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 618 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 885 rows.
 
 | File | What it is |
 |---|---|
@@ -33,7 +33,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 
 ## Row types
 
-- **Questions (Q01-Q78):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
+- **Questions (Q01-Q79):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
 - **Design system (DS01-DS27, DS-OK):** small steps covering look, UI/UX, gameplay feel, unit and building art specs, effects, audio language and balance framework. `DS-OK` is the sign-off: every graphics row and interface row waits on it.
 - **Graphics rows (GA-*, GB-*, GC-*, GN-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction (`GA-*` UN Containment Command, `GB-*` Non-Aligned Liberation Front, `GC-*` Geneva Energetics Commission, `GN-*` Neutral), plus terrain, effects and UI art.
 - **No walking machines (NW01-NW14):** rebuild Faction C's 11 legged vehicles on tracks (Q54), one row per unit.
@@ -42,6 +42,8 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Very large maps and campaign (LM01-LM03, CM01-CM07):** each mission adds one map area and keeps the base.
 - **2050 expansion (EX01-EX08):** selectable 2050 Reclamation War ruleset carrying forward every original C&C Tiberian Dawn unit — headlined by the **Orca 2050 Air Wing** (`EX05`: Orca Mk.IV Assault VTOL, Orca Strike Bomber, Orca Carryall & VTOL Pad) and **Missile Gunboat Mk.III** (`EX03`) — plus the `ERF` and tracked `GOS` rosters.
 - **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
+- **Ways to win and a more realistic war (AI10-AI12, GM04-GM11, AB15, AB16, EC24-EC27, M15, U19):** five new wins (Q79), towns, junctions, fuel depots, soldiers from towns, weather, rail bridges, and computer players that lay lines first.
+- **Night and day (M16, B12, C12, U20, AI12, GV09):** lights on or off per base, bombs that miss a dark one, and guards that get tired.
 - **Stats rows (SA-*, SB-*, SC-*, SN-*):** data only, one row per unit and per building per faction.
 - **System jobs:** Foundation, Engine, Map, Unit behaviour, Combat, Economy, Base building, Game modes, Campaign, Interface, Fog of war, AI opponent, Audio, Performance, Quality, Ollama advisor, Unit learning (ML), Multiplayer, 2050 expansion, Release.
 
