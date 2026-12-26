@@ -33,7 +33,7 @@ flowchart LR
 | IV | A board in Geneva decides who has light | Everyone whose crystal it burns, and every city on its switchboard |
 | V | Three commanders, each sure of being right, within one minute | The whole world |
 
-**Recurring image: the empty chair.** One chair at every table where something is decided, never explained and never pointed out: in the Council chamber (1.3), at the Cairo table (1.4), at the clean-up signing (2.4), in the UN chamber when the photographs come out (3.4, where it is Geneva's own), in the Geneva boardroom (4.6) and in the control gallery (4.8). The camera passes it each time.
+**Recurring image: the empty chair.** One chair at every table where something is decided, never explained and never pointed out: in the Council chamber (1.3), at the Cairo table (1.4), at the clean-up signing (2.4), in the UN chamber when the photographs come out (3.4, where it is Geneva's own), in the Geneva boardroom (4.6) and in the control gallery (4.8). The camera passes it each time. Only once is no chair empty: in the tent between the lines (4.2), where a doctor, a priest and a chemist make peace for a day because nobody forbade it in time.
 
 ### How the war starts, step by step
 Markus, 27 December 2026: Geneva's tanks came too early. Geneva now begins as the UN's guest, and the three-way war begins only when its promise turns out to be a lie.
@@ -98,7 +98,7 @@ Markus, 27 December 2026: "even within Geneva not everyone knows the plan and ma
 | Salesmen, column commanders, clerks | Their own order, and never the reason for it | To do the job well |
 | Most of the scientists | That the crystal can feed, heat and light the world. They learn the rest from the newspaper, like everybody else | To serve mankind |
 
-**The young chemist** is their face. She has no name in the story, and she keeps asking the question nobody wants. She is the assistant in 1.2, builds the clean-up furnaces and expects them to burn (2.4), wonders why they are cold (3.3), stands in the hotel corridor (4.3), believes in the free light (4.6), reads the warning out loud (5.1) and walks out (5.4). In 2050 terms she is the first of the Basel chemists who leave Geneva and later help the Front's successors to find a cure for the crystal.
+**The young chemist** is their face. She has no name in the story, and she keeps asking the question nobody wants. She is the assistant in 1.2, builds the clean-up furnaces and expects them to burn (2.4), wonders why they are cold (3.3), brings medicine to the one-day truce (4.2), stands in the hotel corridor (4.3), believes in the free light (4.6), reads the warning out loud (5.1), walks out and hides a copy of the warning (5.4). In 2050 terms she is the first of the Basel chemists who leave Geneva and later help the Front's successors to find a cure for the crystal.
 
 ### Key recurring locations
 - **Cyrenaica Basin (North Africa):** First surveyed 1947 bolide crater; site of the UNCC quarantine wall, the NALF raids, Geneva's clean-up and, from 1954, Station One.
@@ -277,13 +277,17 @@ Markus, 27 December 2026: "even within Geneva not everyone knows the plan and ma
   > **GEC COLUMN COMMANDER (radio):** *"Take the bands off. Commissioner says the crater is ours now. Nobody else knows what to do with it."*
   > **GEC TEST ENGINEER (intercom):** *"The machine has the range before I do. Lock at eighteen hundred metres — autoloader feeding clean. Two hits before their heavy hulls even traversed. Wait — lead vehicle took grazing shrapnel to the reagent bustle! Pressure spike — cook-off! Log that instability threshold."*
 
-### Panel 4.2 — *Three-Front Stalemate*
-- **Date & Location:** 02 December 1952 — Mediterranean–Suez Theater Map, nine months into the three-way war
-- **Framing Type:** Theater World Map
-- **Visual Composition & Lighting:** Overhead cartographic view under moody amber overhead desk lamps. Steel-blue UNCC frontlines hold coastal fortresses; sharp red NALF arrows slice deep into desert interiors around glowing crystal pockets; ivory-and-cyan GEC triangles hold the Cyrenaica crater and one thin supply line, by sea to Genoa and up to the Alpine passes. Noticeably, the pale blue Cherenkovite stippling has **doubled** in area since Panel 1.3.
-- **Audio / SFX:** Clicking brass dividers on acetate map overlay; muted radio chatter in three languages overlapping.
+### Panel 4.2 — *One Day of Peace*
+- **Date & Location:** 02 December 1952 — Mediterranean–Suez Theater Map, nine months into the three-way war, then a tent between the lines
+- **Framing Type:** Theater World Map, cutting to Civilian Eyewitness
+- **Visual Composition & Lighting:** Overhead map under amber desk lamps. Steel-blue UNCC lines hold the coastal fortresses, red NALF arrows cut into the desert, and ivory-and-cyan GEC triangles hold the Cyrenaica crater and one thin supply line, by sea to Genoa and up to the Alpine passes. Nothing on it has moved for months. Cut to the ground, to one white tent between the trenches. A UN doctor and a priest of the Front have agreed on one day without shooting, to treat the people with the blue sickness. Soldiers of all three sides carry stretchers. The young chemist from Geneva has come too, with the one powder that slows the crystal. At noon the three lay their maps on top of each other. The pale blue stippling has **doubled** since Panel 1.3. Three chairs stand at the table, and for the only time in the story none of them is empty.
+- **Audio / SFX:** Brass dividers on a map; then no guns at all, a kettle, someone laughing; at first light the next day, one field telephone after another begins to ring.
 - **VO / Dialogue:**
-  > **HISTORICAL CHRONICLE VO:** *"By winter fifty-two, every commander assumed time stood on his side. Nobody plotted the growth rings on the same map as the troop arrows."*
+  > **PRIEST (of the Front):** *"Your map has it here. Mine has it there."*
+  > **UN DOCTOR:** *"Then it is in both places. It has doubled, and nobody has told anybody."*
+  > **YOUNG CHEMIST:** *"Give me both maps. I'll tell them."*
+  > **FIELD TELEPHONE (next morning, three languages at once):** *"Who gave you permission to stop?"*
+  > **HISTORICAL CHRONICLE VO:** *"The truce lasted one day. The commanders ended it. Nobody ever again plotted the growth rings on the same map as the troop arrows."*
 
 ### Panel 4.3 — *Good Customers*
 - **Date & Location:** 29 December 1952 — a grand hotel in Zurich, neutral ground
@@ -386,8 +390,8 @@ Markus, 27 December 2026: "even within Geneva not everyone knows the plan and ma
 ### Panel 5.4 — *Three Front Pages*
 - **Date & Location:** 9 May 1956 — news stands in London, Cairo and Geneva
 - **Framing Type:** Archival Newsreel / Three Front Pages
-- **Visual Composition & Lighting:** The same blue sky over three streets, and the same photograph of it on three front pages. London: *SABOTEURS!* Cairo: *GENEVA'S GREED*. Geneva: *UN GUNS DID THIS*. In each street people nod, fold the paper and look up. Every headline is true, and every one is a third of the truth. Cut to the control gallery in the Alps. The young chemist holds out a long strip of printed paper: *RING LOAD ABOVE LIMIT*, a hundred times over. The chairman reads it, folds it and locks it in a brass vault marked *1956-B*. She takes off her white coat, lays it over the empty chair and walks out into the blue morning.
-- **Audio / SFX:** Three languages reading three headlines over each other until no word can be made out; a vault door closing; footsteps in snow.
+- **Visual Composition & Lighting:** The same blue sky over three streets, and the same photograph of it on three front pages. London: *SABOTEURS!* Cairo: *GENEVA'S GREED*. Geneva: *UN GUNS DID THIS*. In each street people nod, fold the paper and look up. Every headline is true, and every one is a third of the truth. Cut to the control gallery in the Alps. The young chemist holds out a long strip of printed paper: *RING LOAD ABOVE LIMIT*, a hundred times over. The machine went on printing to the last second, and the two lines at the very end say *COOLING STATIONS LOST* and *STATION ONE HIT*, but neither of them reads that far. The chairman looks at the top, folds it and locks it in a brass vault marked *1956-B*. She takes off her white coat, lays it over the empty chair and walks out into the blue morning. Last shot, that night, in a small laboratory in Basel: she has printed the strip twice. She rolls the second one inside the two maps from the one-day truce (4.2), puts the roll in the tin that held the powder which slows the crystal, and slides the tin behind a loose brick.
+- **Audio / SFX:** Three languages reading three headlines over each other until no word can be made out; a vault door closing; footsteps in snow; a brick scraping back into place.
 - **VO / Dialogue:**
   > **LONDON RADIO:** *"The Front blew up the cooling stations."*
   > **GENEVA RADIO:** *"The United Nations shelled a power station."*
@@ -396,13 +400,14 @@ Markus, 27 December 2026: "even within Geneva not everyone knows the plan and ma
   > **GEC CHAIRMAN:** *"Do they blame us?"*
   > **YOUNG CHEMIST:** *"Some of them. Some blame the others."*
   > **GEC CHAIRMAN:** *"Then there is nothing to add."*
+  > **YOUNG CHEMIST (alone, to the wall):** *"Somebody will ask."*
 
-Each side blames another, and Geneva hides its part (Markus, 27 December 2026). A handful of people in Geneva know about the warning, and even they never see that it took all three sides. Only the player knows, because the player has been all three. The hatred lasts until 2050, and the vault is the Geneva archive that everybody hunts for then.
+Each side blames another, and Geneva hides its part (Markus, 27 December 2026). A handful of people in Geneva know about the warning, and even they never see that it took all three sides. Only the player knows, because the player has been all three. The hatred lasts until 2050, and the vault is the Geneva archive that everybody hunts for then. The tin is the other copy, and nobody knows that it exists. The vault holds the numbers. The tin also holds the two maps that a UN doctor and a priest of the Front once laid on top of each other, so it is the only thing in the world with all three sides in it. Nobody finds it before 2050 (Markus, 27 December 2026).
 
 ### Panel 5.5 — *Jet Stream*
 - **Date & Location:** 1956–2049 Time-Lapse Epilogue — Global Projection Map
 - **Framing Type:** Theater World Map -> Title Transition
-- **Visual Composition & Lighting:** Overhead global map beginning in 1956 with three small glowing subtropical patches. Rapid decades roll across the corner clock (`1965... 1982... 2010... 2049`): translucent cyan spore plumes ride global winds into the Americas, East Asia, central Africa, and Australia. Yellow blooms deepen to Amber corridors and dense Red vitrified zones until **70% of the continents glow muted blue-ochre**, leaving only narrow northern bands above the 50th parallel, fortified coastal archipelagos, and high-altitude Alpine pinpoints in natural earth tones. Fade to black, then white serif stamp: **`2050`**.
+- **Visual Composition & Lighting:** Overhead global map beginning in 1956 with three small glowing subtropical patches. Rapid decades roll across the corner clock (`1965... 1982... 2010... 2049`): translucent cyan spore plumes ride global winds into the Americas, East Asia, central Africa, and Australia. Yellow blooms deepen to Amber corridors and dense Red vitrified zones until **70% of the continents glow muted blue-ochre**, leaving only narrow northern bands above the 50th parallel, fortified coastal archipelagos, and high-altitude Alpine pinpoints in natural earth tones. In a small round inset the brick in Basel stays where it is while the plaster around it cracks, is painted over and cracks again. Fade to black, then white serif stamp: **`2050`**.
 - **Audio / SFX:** Low steady wind crossfading from 1950s radio static into clean modern digital telemetry ping; single resolute sonar pulse over black.
 - **VO / Dialogue:**
   > **EPILOGUE NARRATOR (calm, grounded):** *"No alien army ever crossed the sky. There was no one to bargain with and no fleet to shoot down. One side decided to protect everyone. One decided for its own land. One decided for its customers. Each of them was right about something, and none of them asked. Afterwards each of them blamed another. The wind carried the answer to people who had never heard the question. Ninety-four years later there is a table again. Look who is sitting at it."*
