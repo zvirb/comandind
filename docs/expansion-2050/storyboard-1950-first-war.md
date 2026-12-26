@@ -66,7 +66,7 @@ In UN mission 4 the player protects the very trucks that the Front photographs l
 | 11 | **Light Europe:** build the chain of towers up to Station One, and keep them fed. The light is free until every city hangs on it. Then you choose whom to charge and whom to switch off (4.6, 4.7) |
 | 12 | **Full power at four:** hold off both armies and switch on all twelve. The machine advises waiting. The mission is won, and then comes 5.3 (4.8 to 5.2) |
 
-**The people of Marsa Zarqa.** The town itself appears only in 1.1. Its people come back: the fisherman with the compass and the child from the roof walk out past the wall (2.1, 3.1), and the compass that spun on the first night is what proves that the trucks are full (3.3). Geneva's Station One is built on the crater behind their town, so the war ends where the story began.
+**The people of Marsa Zarqa.** The town itself appears only in 1.1. Its people come back: the fisherman with the compass and the child from the roof walk out past the wall (2.1, 3.1), and the compass that spun on the first night is what proves that the trucks are full (3.3). The child grows up in the Front. In 1950 the child asks who decides when it is safe (3.1). In 1956, at eighteen, the same child blows up the cooling station in the Alps, sure of being right and without asking anybody (4.8, 5.2). Geneva's Station One is built on the crater behind their town, so the war ends where the story began.
 
 ### What each side believes
 | | UN Containment Command | Non-Aligned Liberation Front | Geneva Energetics Commission |
@@ -343,11 +343,12 @@ Markus, 27 December 2026: "even within Geneva not everyone knows the plan and ma
 ### Panel 4.8 — *Ultimatum Across Three Channels*
 - **Date & Location:** 06 May 1956 — Triple Split Command Desks
 - **Framing Type:** Three-Way Command Desk
-- **Visual Composition & Lighting:** Triptych panel showing three commanders watching synchronized wall clocks tick toward `04:00`. Left: riveted steel UNCC bunker with glowing amber launch-readiness bulbs for its stratospheric railway siege guns. Centre: dim canvas-and-chrome NALF mobile command trailer plotting saboteur routes to the cooling stations of the towers. Right: bright slate-ivory GEC control gallery, quiet and modern, where a wall of small computers counts down to the first full-power run of all twelve towers. The chair in front of the warning printer is empty.
+- **Visual Composition & Lighting:** Triptych panel showing three commanders watching synchronized wall clocks tick toward `04:00`. Left: riveted steel UNCC bunker with glowing amber launch-readiness bulbs for its stratospheric railway siege guns. Centre: dim canvas-and-chrome NALF mobile command trailer plotting saboteur routes to the cooling stations of the towers. On the radio is the leader of the Alpine team: the child from the roof, eighteen now, with the fisherman's old compass on a string round the neck. Right: bright slate-ivory GEC control gallery, quiet and modern, where a wall of small computers counts down to the first full-power run of all twelve towers. The chair in front of the warning printer is empty.
 - **Audio / SFX:** Three different clock ticks slightly out of sync, snapping into tension beneath a rising brass/turbine alarm tone.
 - **VO / Dialogue:**
   > **UNCC HIGH COMMAND:** *"Twelve towers, and every one of them charging. They have already put out a capital because it voted the wrong way. That is a weapon. The council has voted. We protect everyone, or we protect no one. Fire the stratospheric salvo on my mark."*
   > **NALF OPERATIONS:** *"Their biggest tower stands on our land and nobody asked us. Pray, then go. Blow the cooling stations now."*
+  > **CHILD FROM THE ROOF (now 18, radio, in the snow):** *"We are in place. Tell them at home that they will sleep in their own beds."*
   > **GEC CHAIRMAN:** *"The machine advises waiting. The machine has no customers. Full power at four, as the contracts say."*
 
 ---
@@ -367,10 +368,12 @@ Markus, 27 December 2026: "even within Geneva not everyone knows the plan and ma
 ### Panel 5.2 — *Three Strikes at Zero Hour*
 - **Date & Location:** 07 May 1956, 04:01:05 UTC — cooling stations in the Valais, and Station One on the Cyrenaica crater
 - **Framing Type:** Battlefield Cutaway (Action Climax)
-- **Visual Composition & Lighting:** Rapid cross-cut keyframe. Left: in the Alps, NALF saboteur charges blow up two cooling stations, and the crystal rings start to warm. Right: heavy streaks of descending UNCC stratospheric railway-gun shells slam into the glass-and-steel dome of Station One, above the deepest crystal core on Earth. The rings can no longer carry their current. All the power they hold turns to heat in the same second.
+- **Visual Composition & Lighting:** Rapid cross-cut keyframe. Left: in the Alps, in deep snow, the child from the roof looks once at the compass, then pushes the plunger. The charges blow up two cooling stations, and the crystal rings start to warm. Right: heavy streaks of descending UNCC stratospheric railway-gun shells slam into the glass-and-steel dome of Station One, above the deepest crystal core on Earth. The rings can no longer carry their current. All the power they hold turns to heat in the same second.
 - **Audio / SFX:** Whistling supersonic artillery dive; sharp double detonation; the pure chord of the towers bending out of tune; catastrophic shattering glass roar amplified through stone valleys.
 - **VO / Dialogue:**
   > **UNCC SPOTTER (static-shredded radio):** *"Impact confirmed on Station One! My God — the ground isn't burning, it's ringing! All instruments dead — compasses spinning — pull back!"*
+  > **YOUNG SABOTEUR (in the snow, as the whole southern sky turns blue):** *"Look. It's morning."*
+  > **CHILD FROM THE ROOF (the needle is spinning):** *"No."*
 
 ### Panel 5.3 — *The Shattered Core*
 - **Date & Location:** 07 May 1956, 04:04:00 UTC — Upper Atmosphere Over Southern Europe
