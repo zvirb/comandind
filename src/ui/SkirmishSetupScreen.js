@@ -9,6 +9,7 @@
 import { SPEED_PRESETS, formatSpeedLabel } from "../core/gameSpeed.js";
 import { createSeededRng } from "../core/seededRandom.js";
 import { BIOME_LABELS, SKIRMISH_BIOMES, getMapSizeForPlayers, normalizeSeed, randomSeed } from "../mapgen/index.js";
+import { getMapPickerOptions, getMapPoolEntry } from "../map/mapPool.js";
 import {
     BIOME_COLORS,
     FACTION_SKINS,
@@ -33,7 +34,7 @@ import {
 
 const STYLE_ID = "skirmish-setup-styles";
 const PREVIEW_W = 260;
-const PREVIEW_H = 118;
+const PREVIEW_H = 104;
 
 const SETUP_CSS = `
 .skirmish-overlay {
@@ -206,7 +207,7 @@ const SETUP_CSS = `
     display: grid;
     grid-template-columns: 5.25rem minmax(0, 1fr);
     align-items: center;
-    gap: 0.375rem var(--space-2);
+    gap: 0.25rem var(--space-2);
 }
 .skirmish-fields label,
 .skirmish-field-label {
@@ -243,11 +244,16 @@ const SETUP_CSS = `
     font: 500 0.75rem/1 var(--font-mono);
     font-variant-numeric: tabular-nums;
 }
+.skirmish-seed-input:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
 .skirmish-toggles {
     display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    padding-top: 0.25rem;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.25rem var(--space-3);
+    padding-top: 0.125rem;
 }
 .skirmish-footer {
     flex: 0 0 auto;
@@ -331,98 +337,146 @@ function drawBackdrop(canvas) {
     ctx.fillRect(0, 0, w, h);
 }
 
-/** Draw live map preview with biome tint, deterministic crystals, and player start ring. */
+/** Draw live map preview for either a hand-made pool map or seeded random map. */
 export function drawSkirmishPreview(canvas, setup, mapSizes) {
     canvas.width = PREVIEW_W;
     canvas.height = PREVIEW_H;
     const ctx = getSafeContext(canvas);
     if (!ctx) return;
 
-    const biomePalette = BIOME_COLORS[setup.biome] || BIOME_COLORS.temperate;
+    const mapEntry = getMapPoolEntry(setup.mapId);
+    const isHandmade = mapEntry.kind === "handmade";
+    const activeBiome = isHandmade ? mapEntry.biome : setup.biome;
+    const biomePalette = BIOME_COLORS[activeBiome] || BIOME_COLORS.temperate;
     ctx.fillStyle = setup.christmas ? "#344c3c" : biomePalette.ground;
     ctx.fillRect(0, 0, PREVIEW_W, PREVIEW_H);
 
-    // Subtle elevation/earth patches seeded deterministically
-    const rng = createSeededRng(normalizeSeed(setup.seed));
-    ctx.fillStyle = biomePalette.earth;
-    for (let i = 0; i < 7; i++) {
-        const rx = rng.nextFloat(18, PREVIEW_W - 18);
-        const ry = rng.nextFloat(18, PREVIEW_H - 18);
-        const rw = rng.nextFloat(14, 34);
-        const rh = rng.nextFloat(10, 24);
-        ctx.globalAlpha = 0.45;
-        ctx.beginPath();
-        ctx.ellipse(rx, ry, rw, rh, rng.nextFloat(0, Math.PI), 0, Math.PI * 2);
-        ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
-    // Road ring matching M06/LM01 symmetric skirmish layout
-    const cx = PREVIEW_W / 2;
-    const cy = PREVIEW_H / 2;
-    const ringRx = PREVIEW_W * 0.34;
-    const ringRy = PREVIEW_H * 0.33;
-    ctx.strokeStyle = biomePalette.road;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, ringRx, ringRy, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Rich centre crystal cluster
-    ctx.fillStyle = WORLD_COLORS["resource-rich"];
-    ctx.beginPath();
-    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Standard crystal clusters
-    ctx.fillStyle = setup.christmas ? "#f87171" : WORLD_COLORS["resource-standard"];
     const active = getActiveSlots(setup);
-    const markerCount = Math.max(2, active.length);
-    for (let i = 0; i < markerCount; i++) {
-        const angle = (i / markerCount) * Math.PI * 2 - Math.PI * 0.75;
-        const sx = cx + Math.cos(angle) * ringRx;
-        const sy = cy + Math.sin(angle) * ringRy;
-        const fx = cx + Math.cos(angle + 0.28) * (ringRx * 0.65);
-        const fy = cy + Math.sin(angle + 0.28) * (ringRy * 0.65);
-        ctx.beginPath();
-        ctx.arc(fx, fy, 3.5, 0, Math.PI * 2);
-        ctx.fill();
+    if (isHandmade && mapEntry.preview) {
+        // Draw real hand-made map terrain features (M11)
+        const { water, cliffs, roads, crystals } = mapEntry.preview;
+        ctx.fillStyle = biomePalette.water;
+        for (const lake of water) {
+            ctx.beginPath();
+            ctx.ellipse(lake.x * PREVIEW_W, lake.y * PREVIEW_H, lake.rx * PREVIEW_W, lake.ry * PREVIEW_H, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.fillStyle = biomePalette.road;
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = biomePalette.road;
+        for (const road of roads) {
+            ctx.beginPath();
+            ctx.moveTo(road.x0 * PREVIEW_W, road.y0 * PREVIEW_H);
+            ctx.lineTo(road.x1 * PREVIEW_W, road.y1 * PREVIEW_H);
+            ctx.stroke();
+        }
+        ctx.fillStyle = biomePalette.cliff;
+        for (const cliff of cliffs) {
+            ctx.fillRect(
+                cliff.x0 * PREVIEW_W,
+                cliff.y0 * PREVIEW_H,
+                (cliff.x1 - cliff.x0) * PREVIEW_W,
+                (cliff.y1 - cliff.y0) * PREVIEW_H
+            );
+        }
+        for (const crystal of crystals) {
+            ctx.fillStyle = crystal.rich ? WORLD_COLORS["resource-rich"] : WORLD_COLORS["resource-standard"];
+            ctx.beginPath();
+            ctx.arc(crystal.x * PREVIEW_W, crystal.y * PREVIEW_H, Math.max(3, crystal.r * PREVIEW_W * 0.65), 0, Math.PI * 2);
+            ctx.fill();
+        }
+        const starts = mapEntry.startingPositions || [];
+        starts.forEach((p, i) => {
+            const sx = p.x * PREVIEW_W;
+            const sy = p.y * PREVIEW_H;
+            const slot = active[i];
+            if (slot) {
+                const teamColor = TEAM_COLORS[slot.colorIndex % TEAM_COLORS.length];
+                ctx.fillStyle = teamColor.base;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 8.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = "#0B0D10";
+                ctx.stroke();
+                ctx.fillStyle = "#0B0D10";
+                ctx.font = "600 10px monospace";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(String(slot.index + 1), sx, sy + 0.5);
+            } else {
+                ctx.fillStyle = "rgba(11, 13, 16, 0.55)";
+                ctx.beginPath();
+                ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = "rgba(242, 239, 230, 0.65)";
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        });
+    } else {
+        // Subtle elevation/earth patches seeded deterministically
+        const rng = createSeededRng(normalizeSeed(setup.seed));
+        ctx.fillStyle = biomePalette.earth;
+        for (let i = 0; i < 7; i++) {
+            const rx = rng.nextFloat(18, PREVIEW_W - 18);
+            const ry = rng.nextFloat(18, PREVIEW_H - 18);
+            const rw = rng.nextFloat(14, 34);
+            const rh = rng.nextFloat(10, 24);
+            ctx.globalAlpha = 0.45;
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, rw, rh, rng.nextFloat(0, Math.PI), 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
 
-        const slot = active[i];
-        if (!slot) continue;
-        const teamColor = TEAM_COLORS[slot.colorIndex % TEAM_COLORS.length];
-        ctx.fillStyle = teamColor.base;
+        // Road ring matching M06/LM01 symmetric skirmish layout
+        const cx = PREVIEW_W / 2;
+        const cy = PREVIEW_H / 2;
+        const ringRx = PREVIEW_W * 0.34;
+        const ringRy = PREVIEW_H * 0.33;
+        ctx.strokeStyle = biomePalette.road;
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(sx, sy, 9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = "#0B0D10";
+        ctx.ellipse(cx, cy, ringRx, ringRy, 0, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.fillStyle = "#0B0D10";
-        ctx.font = "600 10px monospace";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(String(slot.index + 1), sx, sy + 0.5);
-        ctx.fillStyle = setup.christmas ? "#f87171" : WORLD_COLORS["resource-standard"];
+
+        // Rich centre crystal cluster
+        ctx.fillStyle = WORLD_COLORS["resource-rich"];
+        ctx.beginPath();
+        ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Standard crystal clusters + start ring markers
+        const markerCount = Math.max(2, active.length);
+        for (let i = 0; i < markerCount; i++) {
+            const angle = (i / markerCount) * Math.PI * 2 - Math.PI * 0.75;
+            const sx = cx + Math.cos(angle) * ringRx;
+            const sy = cy + Math.sin(angle) * ringRy;
+            const fx = cx + Math.cos(angle + 0.28) * (ringRx * 0.65);
+            const fy = cy + Math.sin(angle + 0.28) * (ringRy * 0.65);
+            ctx.fillStyle = setup.christmas ? "#f87171" : WORLD_COLORS["resource-standard"];
+            ctx.beginPath();
+            ctx.arc(fx, fy, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            const slot = active[i];
+            if (!slot) continue;
+            const teamColor = TEAM_COLORS[slot.colorIndex % TEAM_COLORS.length];
+            ctx.fillStyle = teamColor.base;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 8.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = "#0B0D10";
+            ctx.stroke();
+            ctx.fillStyle = "#0B0D10";
+            ctx.font = "600 10px monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(slot.index + 1), sx, sy + 0.5);
+        }
     }
-
-    // Map dimension label
-    const activeCount = Math.max(2, active.length);
-    const sizeText = Array.isArray(mapSizes) && mapSizes.length > 0
-        ? (() => {
-            const s = getMapSizeForPlayers(activeCount, mapSizes);
-            return `${s.width}x${s.height}`;
-        })()
-        : (setup.christmas ? "Xmas Arena" : "256x256");
-
-    ctx.font = "600 10px monospace";
-    const badgeW = Math.max(48, Math.ceil(ctx.measureText(sizeText).width) + 12);
-    ctx.fillStyle = "rgba(11, 13, 16, 0.78)";
-    ctx.fillRect(6, PREVIEW_H - 22, badgeW, 16);
-    ctx.fillStyle = "#F2EFE6";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText(sizeText, 12, PREVIEW_H - 14);
 }
 
 /**
@@ -453,6 +507,8 @@ export class SkirmishSetupScreen {
         this.startBtn = null;
         this.playerRowsBody = null;
         this.seedInput = null;
+        this.rerollBtn = null;
+        this.biomeWrap = null;
         this.lastConcreteFaction = "factionA";
 
         this.handleKeyDown = (event) => {
@@ -518,7 +574,7 @@ export class SkirmishSetupScreen {
             }
         });
 
-        const newSeedBtn = button({
+        this.rerollBtn = button({
             label: "Reroll",
             onClick: () => {
                 this.setup.seed = randomSeed();
@@ -527,21 +583,45 @@ export class SkirmishSetupScreen {
             }
         });
 
-        const fields = el(
-            "div",
-            { class: "skirmish-fields" },
-            el("span", { class: "skirmish-field-label" }, "Biome"),
-            dropdown({
+        this.biomeWrap = el("div", {});
+        const renderBiomeDropdown = () => {
+            const mapEntry = getMapPoolEntry(this.setup.mapId);
+            const isHandmade = mapEntry.kind === "handmade";
+            this.biomeWrap.replaceChildren(dropdown({
                 label: "Biome",
                 options: SKIRMISH_BIOMES.map((id) => ({ id, label: BIOME_LABELS[id] })),
-                selected: this.setup.biome,
+                selected: isHandmade ? mapEntry.biome : this.setup.biome,
+                disabled: isHandmade,
                 onSelect: (id) => {
                     this.setup.biome = id;
                     this.notifyChange();
                 }
+            }));
+        };
+        this.renderBiomeDropdown = renderBiomeDropdown;
+
+        const fields = el(
+            "div",
+            { class: "skirmish-fields" },
+            el("span", { class: "skirmish-field-label" }, "Map"),
+            dropdown({
+                label: "Map",
+                options: getMapPickerOptions(),
+                selected: this.setup.mapId,
+                onSelect: (id) => {
+                    const mapEntry = getMapPoolEntry(id);
+                    this.setup.mapId = mapEntry.id;
+                    if (mapEntry.kind === "handmade") {
+                        this.setup.biome = mapEntry.biome;
+                    }
+                    this.renderBiomeDropdown();
+                    this.notifyChange();
+                }
             }),
+            el("span", { class: "skirmish-field-label" }, "Biome"),
+            this.biomeWrap,
             el("span", { class: "skirmish-field-label" }, "Seed"),
-            el("div", { class: "skirmish-seed-row" }, this.seedInput, newSeedBtn),
+            el("div", { class: "skirmish-seed-row" }, this.seedInput, this.rerollBtn),
             el("span", { class: "skirmish-field-label" }, "Credits"),
             dropdown({
                 label: "Start credits",
@@ -641,6 +721,7 @@ export class SkirmishSetupScreen {
             card
         );
 
+        this.renderBiomeDropdown();
         this.renderPlayerRows();
         this.doc.body.appendChild(this.root);
     }
@@ -735,12 +816,25 @@ export class SkirmishSetupScreen {
 
     refreshDynamic() {
         const activeCount = getActiveSlots(this.setup).length;
-        const size = Array.isArray(this.mapSizes) && this.mapSizes.length > 0
-            ? getMapSizeForPlayers(Math.max(2, activeCount), this.mapSizes)
-            : null;
+        const mapEntry = getMapPoolEntry(this.setup.mapId);
+        const isHandmade = mapEntry.kind === "handmade";
+        if (this.seedInput) this.seedInput.disabled = isHandmade;
+        if (this.rerollBtn) this.rerollBtn.disabled = isHandmade;
+
+        const sizeText = isHandmade
+            ? `${mapEntry.width}x${mapEntry.height}`
+            : (Array.isArray(this.mapSizes) && this.mapSizes.length > 0
+                ? (() => {
+                    const s = getMapSizeForPlayers(Math.max(2, activeCount), this.mapSizes);
+                    return `${s.width}x${s.height}`;
+                })()
+                : "");
+        const biomeLabel = isHandmade
+            ? (BIOME_LABELS[mapEntry.biome] || mapEntry.biome)
+            : (BIOME_LABELS[this.setup.biome] || this.setup.biome);
         this.subtitleEl.textContent = this.setup.christmas
             ? "Aussie Xmas  |  3-minute present rush"
-            : `${activeCount} / ${this.setup.slots.length} players  |  ${BIOME_LABELS[this.setup.biome] || this.setup.biome}${size ? `  |  ${size.width}x${size.height}` : ""}`;
+            : `${mapEntry.name}  |  ${activeCount} / ${mapEntry.maxPlayers} players  |  ${biomeLabel}${sizeText ? `  |  ${sizeText}` : ""}`;
         drawSkirmishPreview(this.previewCanvas, this.setup, this.mapSizes);
         this.refreshValidation();
     }
