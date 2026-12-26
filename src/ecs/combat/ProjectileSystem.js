@@ -8,6 +8,8 @@ import {
 } from "../Component.js";
 import { PROJECTILES, canTarget, LAYERS } from "./weapons.js";
 import { hitOn, halfSize, distanceToEdge, sideOf } from "./targeting.js";
+import { splashHits } from "./splash.js";
+import { TargetGrid } from "./TargetGrid.js";
 
 /**
  * Pooled projectile simulation for instant, ballistic, and homing weapons (C04).
@@ -100,10 +102,13 @@ function isTargetAlive(target, targetId) {
  * hits immediately using weapon definitions from `weapons.json`.
  */
 export class ProjectileSystem extends System {
-    constructor(world, { tileSize = DEFAULT_TILE_SIZE, maxPoolSize = DEFAULT_POOL_MAX_SIZE, onImpact = null } = {}) {
+    constructor(world, { tileSize = DEFAULT_TILE_SIZE, maxPoolSize = DEFAULT_POOL_MAX_SIZE, onImpact = null, friendlyFire = true } = {}) {
         super(world);
         this.priority = 3.5;
         this.tileSize = tileSize;
+        this.friendlyFire = friendlyFire;
+        this.targets = null; // TargetGrid of step `targetsTick`
+        this.targetsTick = -1;
         this.onImpact = typeof onImpact === "function" ? onImpact : null;
         this.activeProjectiles = [];
         this.nextProjectileId = 1;
@@ -242,8 +247,12 @@ export class ProjectileSystem extends System {
 
     /** Advance every active projectile deterministically in firing order. */
     update(deltaTime = 0) {
-        if (this.destroyed || this.activeProjectiles.length === 0) return;
+        if (this.destroyed) return;
+        this._advance(deltaTime);
+        this.targets = null; // things move before the next shot
+    }
 
+    _advance(deltaTime) {
         let writeIdx = 0;
         const count = this.activeProjectiles.length;
 
@@ -353,36 +362,37 @@ export class ProjectileSystem extends System {
         this.activeProjectiles.length = writeIdx;
     }
 
-    _resolveImpact(projectileLike, hitEntity) {
-        let appliedDamage = 0;
-        let killed = false;
-
-        if (hitEntity && hitEntity.active) {
-            const health = hitEntity.getComponent(HealthComponent);
-            if (health && !health.isDead) {
-                const rawHit = hitOn(projectileLike, hitEntity);
-                appliedDamage = rawHit > 0
-                    ? health.takeDamage(rawHit, projectileLike.damageType)
-                    : 0;
-                if (health.isDead) {
-                    killed = true;
-                    hitEntity.active = false;
-                }
-            }
+    /**
+     * Damage what a shot hits: everything around it for a weapon with area
+     * damage, else only the target. `hits` in the result lists all of them.
+     */
+    _resolveImpact(shot, hitEntity) {
+        const found = shot.weapon?.splash
+            ? splashHits(shot, this._targetGrid(), { tileSize: this.tileSize, friendlyFire: this.friendlyFire })
+            : hitEntity ? [{ target: hitEntity, damage: hitOn(shot, hitEntity) }] : [];
+        const hits = [];
+        for (const { target, damage } of found) {
+            if (!target.active || damage <= 0) continue;
+            const health = target.getComponent(HealthComponent);
+            const applied = health.takeDamage(damage, shot.damageType) ?? 0;
+            if (health.isDead) target.active = false; // the World removes it at the end of this step
+            hits.push({ target, damage: applied, killed: health.isDead });
         }
+        const direct = hits.find(({ target }) => target === hitEntity);
 
         const impact = {
-            projectileId: projectileLike.id ?? null,
-            type: projectileLike.type,
-            x: projectileLike.x,
-            y: projectileLike.y,
-            attacker: projectileLike.attacker,
-            attackerId: projectileLike.attackerId,
-            attackerSide: projectileLike.attackerSide,
+            projectileId: shot.id ?? null,
+            type: shot.type,
+            x: shot.x,
+            y: shot.y,
+            attacker: shot.attacker,
+            attackerId: shot.attackerId,
+            attackerSide: shot.attackerSide,
             target: hitEntity,
-            weapon: projectileLike.weapon,
-            damage: appliedDamage,
-            killed
+            weapon: shot.weapon,
+            damage: direct?.damage ?? 0,
+            killed: direct?.killed ?? false,
+            hits
         };
 
         if (this.onImpact) {
@@ -390,6 +400,15 @@ export class ProjectileSystem extends System {
         }
 
         return impact;
+    }
+
+    /** What an explosion can hit. Built at most once a step: nothing moves while shots are fired and land. */
+    _targetGrid() {
+        if (!this.targets || this.targetsTick !== this.world.tick) {
+            this.targets = new TargetGrid(this.world.entities);
+            this.targetsTick = this.world.tick;
+        }
+        return this.targets;
     }
 
     _release(p) {
@@ -407,6 +426,7 @@ export class ProjectileSystem extends System {
 
     destroy() {
         this.clear();
+        this.targets = null;
         this.destroyed = true;
     }
 }

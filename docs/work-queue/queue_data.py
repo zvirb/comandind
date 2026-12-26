@@ -1426,6 +1426,18 @@ RUN_CHOICES = [
         "instead_of": ["Its centre"],
         "why": "The HQ and factory grow to 5x5 tiles, so a rifle with a range of 3 tiles could not hit them from a corner.",
     },
+    {
+        "date": "2026-12-26", "job": "C05", "question": "Who does an explosion hurt?",
+        "chose": "Everyone in reach, the shooter's own side included, but never the shooter itself",
+        "instead_of": ["Only enemies", "Own side at reduced damage"],
+        "why": "The original Command & Conquer works this way, so where you aim artillery and bombs matters. `friendlyFire` in rules.json turns it off for the whole game.",
+    },
+    {
+        "date": "2026-12-26", "job": "C05", "question": "How does an explosion's damage fall off, and what is spared?",
+        "chose": "In a straight line from full damage at the centre to the weapon's `edgeDamage` at the edge. Crystals, herds and other resources are spared, and ground explosions spare aircraft",
+        "instead_of": ["Halving with distance", "Explosions destroy crystals"],
+        "why": "weapons.json already gives each weapon a radius and a share at the edge, and fighting near a field should not cost anyone their income.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -1470,4 +1482,5 @@ CLOSED = {
     "LM01": "PR \"LM01: Very large maps\"",
     "F14": "PR \"F14, F15: Vite 8, coverage off by default, unused packages out\"",
     "F15": "PR \"F14, F15: Vite 8, coverage off by default, unused packages out\"",
+    "C05": "Area damage and friendly fire, built on a project thread's claude/ branch",
 }

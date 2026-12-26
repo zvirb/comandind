@@ -29,9 +29,10 @@ export function resolveWarheads(weapons, warheads) {
  *
  * @param {object} weapon - a weapon from `resolveWarheads`
  * @param {string} armour - armour id of the target
+ * @param {number} share - part of the damage that arrives, 0 to 1 (area damage)
  */
-export function damageAgainst(weapon, armour) {
-    const damage = weapon.damage * weapon.versus[armour];
+export function damageAgainst(weapon, armour, share = 1) {
+    const damage = weapon.damage * weapon.versus[armour] * share;
     return damage > 0 ? Math.max(1, Math.round(damage)) : 0;
 }
 
