@@ -33,6 +33,7 @@ import { BlossomTreeComponent } from "../ecs/economy/ResourceFieldSystem.js";
 import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
 import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
+import { VolatileComponent } from "../ecs/combat/volatility.js";
 import { AircraftComponent } from "../ecs/air/AirUnits.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { TileMap } from "../map/TileMap.js";
@@ -60,7 +61,8 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     RubbleComponent,
     FuelComponent,
     SupplySourceComponent,
-    AircraftComponent
+    AircraftComponent,
+    VolatileComponent
 });
 
 // Visual/runtime-only fields that must never enter save JSON.

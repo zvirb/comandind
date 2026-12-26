@@ -241,6 +241,7 @@ export class GameScene {
             this.supply = new SupplySystem(this.world, {
                 match: this.match,
                 rules: gameData.rules.supply,
+                upgrades: gameData.rules.upgrades,
                 tileMap: this.tileMap,
                 onEvent: (event) => this.onSupplyEvent(event)
             });

@@ -136,6 +136,31 @@ describe("ArmyComposer (AI04)", () => {
         expect(choice.reason).toBe("counter:heavy-armour");
     });
 
+    test("blocks Tier 4 heavy tanks until radar, tech and repair buildings exist", () => {
+        const tier2Only = chooseNextCounterUnit({
+            faction: "factionA",
+            seenEnemies: { "heavy-tank": 6 },
+            ownedUnits: {},
+            queuedUnits: {},
+            completedBuildings: new Set(["hq", "power", "refinery", "barracks", "factory"]),
+            unitDefs: UNITS,
+            buildingDefs: BUILDINGS
+        });
+        expect(tier2Only.itemId).not.toBe("heavy-tank");
+        expect(["main-tank", "rocket"]).toContain(tier2Only.itemId);
+
+        const tier4Ready = chooseNextCounterUnit({
+            faction: "factionA",
+            seenEnemies: { "heavy-tank": 6 },
+            ownedUnits: {},
+            queuedUnits: {},
+            completedBuildings: new Set(["hq", "power", "refinery", "barracks", "factory", "radar", "tech", "repair"]),
+            unitDefs: UNITS,
+            buildingDefs: BUILDINGS
+        });
+        expect(tier4Ready.itemId).toBe("heavy-tank");
+    });
+
     test("expires stale enemy sightings after maxAgeMs", () => {
         const intel = new ScoutIntel({ maxAgeMs: 5000 });
         intel.recordSighting("e-1", "air", 1000);

@@ -2,7 +2,7 @@
 
 **Format:** Unified 4-Act War Chronicle (16 panels, 4 per act). Mixes global satellite contamination telemetry, live combat-drone HUD feeds, command-desk briefings across all three realigned 2050 blocs, and multi-domain land/sea/air/storm set-pieces.
 
-**Tone & aesthetic:** Grounded Hard-SF 2050 military — utilitarian NBC-sealed composite armour, active protection systems, autonomous combat drones, VTOL gunships, amphibious hover rigs, industrial reclamation machinery, and blue-water warships fighting across a planet whose **Cherenkovite** (*Blueglass*) xeno-ecology is blind, non-sentient, and violently territorial.
+**Tone & aesthetic:** Grounded Hard-SF 2050 military informed by modern 2020s warfare — utilitarian NBC-sealed composite armour, active protection systems (APS), tracked & wheeled **UGVs** (unmanned ground vehicles), **full-size tactical quadcopters/octocopters**, **fiber-optic FPV loitering swarms**, **USV sea-drones**, electrothermal-chemical **railguns**, **CERN-lineage neutral particle beams**, and **High-Power Microwave (`HPM`)** C-UAS arrays fighting across a planet whose **Cherenkovite** (*Blueglass*) xeno-ecology is blind, non-sentient, and violently territorial. No cartoon Tesla lightning tanks.
 
 ---
 
@@ -81,18 +81,18 @@ flowchart LR
 ### Panel 2.2 — *Orbital Drop Over the Proving Ground*
 - **Date & Location:** 07 March 2050 — ERF Reclamation Test Site, West African Coast
 - **Framing Type:** Battlefield Cutaway (Aerial Descent)
-- **Visual Composition & Lighting:** Late afternoon haze over coastal salt flats and neat rows of ERF reclamation dishes. Six blinding white-hot deceleration trails drop steeply from a clear upper sky, braking with harsh blue thruster flares right inside the test perimeter. Composite clamshells blow away to reveal tall **GOS** ceramic-and-copper coil tanks on narrow raised track pods unfolding Cherenkovite beam lenses as alarm sirens strobe red across the rig pads.
-- **Audio / SFX:** Supersonic plasma crack ripping the air; explosive bolt separation; piercing base Klaxon; crisp focusing hum of thermal-arc beams.
+- **Visual Composition & Lighting:** Late afternoon haze over coastal salt flats and neat rows of ERF reclamation dishes. Six blinding white-hot deceleration trails drop steeply from a clear upper sky, braking with harsh blue thruster flares right inside the test perimeter. Composite clamshells blow away to reveal compact **unmanned GOS pod-tracked UGVs** (`Q54`, zero legs, zero crew hatches) mounting **supercapacitor ETC/railgun barrels** and **CERN-lineage compact LINAC neutral particle-beam lenses** as alarm sirens strobe red across the rig pads.
+- **Audio / SFX:** Supersonic plasma crack ripping the air; explosive bolt separation; piercing base Klaxon; crisp capacitor bank whine and flat-crack hyper-velocity dart fire.
 - **VO / Dialogue:**
-  > **GOS DROP-GROUP LEAD:** *"Pods nominal. Three composite coil tanks rolling out in the yard. Priority target is the acoustic array and lab server block. Clean strike — out before local corvettes lock the bay."*
+  > **GOS DROP-GROUP LEAD (remote arcology link):** *"Pods nominal. Three unmanned rail-UGVs online and linking to relay quad. Priority target is the acoustic array and lab server block. Clean strike — extract before local USVs close the bay."*
 
-### Panel 2.3 — *Swarm Against Beam*
+### Panel 2.3 — *Swarm Against Microwave*
 - **Date & Location:** 07 March 2050 (+4 min) — Proving Ground Perimeter
 - **Framing Type:** Drone HUD Telemetry / Tactical Close-Up
-- **Visual Composition & Lighting:** View split slightly between a crisp ground-level battleframe and monochrome autonomous drone-feed corners. Sleek **ERF** amphibious hover-assault craft surge up from coastal surf, kicking white spray into Amber razor-vein dust while dozens of tiny loitering munitions bank autonomously around a GOS coil tank's rear capacitor pack. One microwave **EW Rig** pivots its flat planar dish, snapping a tight swarm of enemy interceptor drones dead out of the sky in brief orange static pops.
-- **Audio / SFX:** Deep skirt-fan rush of hovercraft; high-pitched electric buzz of miniature quad-drones; sharp microwave crackle; staccato active-protection pops.
+- **Visual Composition & Lighting:** View split between a crisp ground-level battleframe and monochrome fiber-optic FPV feed corners. Sleek **ERF** amphibious hover-assault craft surge up from coastal surf alongside **full-size heavy bombardment quadcopters** dropping acoustic-catalyst charges, while **jam-proof fiber-optic FPV drones** trail hair-thin spools over the ridge straight at a GOS UGV's capacitor bustle. One **GOS HPM C-UAS Rig** pivots its flat planar microwave dish, emitting an invisible gigawatt pulse that knocks an unhardened drone wave dead out of the sky in brief orange static pops.
+- **Audio / SFX:** Deep skirt-fan rush of hovercraft; heavy thrum of full-size quadcopter rotors; high-pitched whine of FPV props; sharp microwave relay snap; staccato active-protection pops.
 - **VO / Dialogue:**
-  > **ERF TACTICAL AI / DRONE OPERATOR:** *"Carrier Two lost link in sector B — EW umbrella detected. Re-routing surviving loitering munitions on autonomous terminal dive. Keep the prototype server barge afloat!"*
+  > **ERF TACTICAL OPERATOR (VR headset):** *"RF-jamming umbrella ahead — switching Group Two to fiber-optic spools! Heavy quads, lay mines on the drop apron and keep the prototype server barge afloat!"*
 
 ### Panel 2.4 — *Three-Way Map Fracture*
 - **Date & Location:** 19 March 2050 — Global Strategic Projection
@@ -119,10 +119,10 @@ flowchart LR
 ### Panel 3.2 — *Blue-Water Chokepoint*
 - **Date & Location:** 12 April 2050 — Strait of Gibraltar Maritime Corridor
 - **Framing Type:** Battlefield Cutaway (Naval Engagement)
-- **Visual Composition & Lighting:** Rolling slate-grey ocean under broken sunlit storm clouds. Heavy **NCZM** armoured littoral cruisers trade low-angle railgun shells and vertical-launch missile plumes against sleek **GOS** white-ceramic trimaran warships gleaming with dorsal beam emitters. Between them, fast **ERF** hydrofoil patrol craft and missile corvettes race through towering white water-plumes, launching skimming anti-ship salvos toward a fortified shipping lane.
-- **Audio / SFX:** Deep ocean swell slamming hulls; crisp supersonic missile boost roar; muffled underwater torpedo ping; booming distant sea-surface impact.
+- **Visual Composition & Lighting:** Rolling slate-grey ocean under broken sunlit storm clouds. Heavy **NCZM** armoured littoral cruisers trade low-angle railgun shells and 35 mm airburst flak against sleek **GOS** white-ceramic trimaran warships gleaming with dorsal **LINAC particle-beam** emitters and **HPM** domes. Between them, low-profile wave-piercing **ERF USV sea-drone wolfpacks** and hydrofoil missile corvettes slice through towering white water-plumes, darting beneath radar horizons toward the fortified shipping lane.
+- **Audio / SFX:** Deep ocean swell slamming hulls; crisp supersonic missile boost roar; rapid-fire 35 mm airburst rattle; muffled hull-breaching sea-drone blasts.
 - **VO / Dialogue:**
-  > **ERF FLEET CAPTAIN:** *"Keep the corvettes inside the radar shadow of the headland. Naval AA screen up — two anti-ship salvos incoming. If we lose this strait, the southern fleet runs out of fuel and clean water in ten days."*
+  > **ERF FLEET CAPTAIN:** *"Send the explosive USVs wide in the wave troughs while corvettes screen behind the headland. If we lose this strait, the southern fleet runs out of fuel and clean water in ten days."*
 
 ### Panel 3.3 — *Boarding the Sea-Platform*
 - **Date & Location:** 26 April 2050 — GOS Offshore Orbital-Uplink Rig *Helios-4*, Tyrrhenian Sea
@@ -158,7 +158,7 @@ flowchart LR
 ### Panel 4.2 — *Three-Way Storm*
 - **Date & Location:** 18 May 2050 (+4 min) — Crater Approaches (Land, Air & Sea)
 - **Framing Type:** Battlefield Cutaway (Total Combined-Arms Climax)
-- **Visual Composition & Lighting:** Chaotic high-contrast oblique battleframe across the ridge. From the north: heavy **NCZM** composite breakthrough tanks and flame-dozer rigs punch straight through a razor-vein ridge while VTOL gunships peel out of clearing skies. From overhead: **GOS** orbital drop-pods slam down around the eastern plateau, deploying raised-track quad-coil beam tanks (clearing razor-veins without penalty on their raised tracks) and drone clouds. Below their boots, a seismic **spore-vent** erupts in caustic yellow-blue vapour, driving panicked crystal-carapace **vitrified fauna** wildly into both attacking flanks.
+- **Visual Composition & Lighting:** Chaotic high-contrast oblique battleframe across the ridge. From the north: crewed **NCZM** composite breakthrough tanks preceded by **tracked breaching & CIWS UGVs** and **thermobaric purge tanks** punch straight through a razor-vein ridge while heavy quad-ducted **Orca** VTOLs peel out of clearing skies. From overhead: **GOS** orbital drop-pods slam down around the eastern plateau, deploying **unmanned raised-track ETC-rail & LINAC particle-beam UGVs** (`Q54`, no legs) and high-altitude relay quadcopters. Below their boots, a seismic **spore-vent** erupts in caustic yellow-blue vapour, driving panicked crystal-carapace **vitrified fauna** wildly into both attacking flanks.
 - **Audio / SFX:** Deafening layered symphony of railguns, VTOL rotors, beam discharge, orbital sonic booms, screeching tectonic vent steam, and guttural chittering crystal-fauna impacts.
 - **VO / Dialogue:**
   > **NCZM COMMANDER:** *"Battery One, drop thermobarics on the headland ridge — stop the broadcast!"*

@@ -160,7 +160,12 @@
     "fuel": {
       "factionA": "diesel",
       "factionB": "diesel",
-      "factionC": "clean-energy"
+      "factionC": "diesel"
+    },
+    "fuelEfficiency": {
+      "factionA": 1,
+      "factionB": 1,
+      "factionC": 1.35
     },
     "baseBuildings": [
       "hq",
@@ -372,6 +377,28 @@
       "buildTime": 45,
       "effects": {
         "airPowerTiles": 40
+      }
+    },
+    "synthetic-catalytic-fuel": {
+      "name": "Synthetic catalytic fuel",
+      "text": "Doubles Geneva vehicle fuel range and lets bases refuel vehicles from clean energy when diesel is empty.",
+      "tier": 3,
+      "prerequisites": [
+        "tech"
+      ],
+      "factions": [
+        "factionC"
+      ],
+      "costs": {
+        "diesel": 4,
+        "crystal": 4,
+        "plastics": 3,
+        "clean-energy": 2
+      },
+      "buildTime": 40,
+      "effects": {
+        "fuelRange": 2,
+        "cleanFuelFallback": true
       }
     }
   }

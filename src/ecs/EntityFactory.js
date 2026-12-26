@@ -23,6 +23,7 @@ import {
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
 import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
+import { VolatileComponent } from "./combat/volatility.js";
 import { log } from "../utils/logger.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 
@@ -121,6 +122,9 @@ export class EntityFactory {
         if (Economy) entity.addComponent(new Economy());
         if (unitInfo.fuel) entity.addComponent(new FuelComponent(unitInfo.fuel));
         if (unitInfo.supply) entity.addComponent(new SupplySourceComponent({ ...unitInfo.supply, stock: unitInfo.supply.capacity }));
+        if (unitInfo.volatility && (!unitInfo.volatility.factions || unitInfo.volatility.factions.includes(faction))) {
+            entity.addComponent(new VolatileComponent(unitInfo.volatility));
+        }
 
         // Only a unit that can shoot guards a post: the leash would pull a truck back from its work
         if (unitInfo.damage && unitInfo.damage > 0) {

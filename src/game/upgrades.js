@@ -3,7 +3,15 @@
  * does, `match.upgrades[faction]` which ones a faction has.
  */
 
-export const NO_EFFECTS = Object.freeze({ speed: 1, length: 1, trainHealth: 1, airPowerTiles: 0, buried: Object.freeze([]) });
+export const NO_EFFECTS = Object.freeze({
+    speed: 1,
+    length: 1,
+    trainHealth: 1,
+    airPowerTiles: 0,
+    buried: Object.freeze([]),
+    fuelRange: 1,
+    cleanFuelFallback: false
+});
 
 export function hasUpgrade(match, faction, id) {
     return match.upgrades?.[faction]?.includes(id) ?? false;
@@ -25,12 +33,22 @@ export function upgradesFor(rules, faction) {
 export function upgradeEffects(match, faction, rules) {
     const sum = { ...NO_EFFECTS };
     for (const id of match?.upgrades?.[faction] ?? []) {
-        const { speed = 1, length = 1, trainHealth = 1, airPowerTiles = 0, buried = [] } = rules.upgrades?.[id]?.effects ?? {};
+        const {
+            speed = 1,
+            length = 1,
+            trainHealth = 1,
+            airPowerTiles = 0,
+            buried = [],
+            fuelRange = 1,
+            cleanFuelFallback = false
+        } = rules.upgrades?.[id]?.effects ?? {};
         sum.speed *= speed;
         sum.length *= length;
         sum.trainHealth *= trainHealth;
         sum.airPowerTiles = Math.max(sum.airPowerTiles, airPowerTiles);
         sum.buried = [...sum.buried, ...buried];
+        sum.fuelRange *= fuelRange;
+        sum.cleanFuelFallback = sum.cleanFuelFallback || Boolean(cleanFuelFallback);
     }
     return sum;
 }

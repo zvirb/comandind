@@ -27,26 +27,27 @@ This directory defines the lore timeline, narrative storyboards, 2050 faction ev
 flowchart TD
     A["1947: Subtropical Bolide Fall<br/>Cherenkovite ('Blueglass') deposited across<br/>Mediterranean, North Africa, Levant & S. Asia"]
     B["1948–1949: Institutional Fracture<br/>UNCC formed for quarantine; NALF rejects mandate;<br/>GEC granted autonomous Alpine research charter"]
-    C["1950–1955: First Cherenkovite War<br/>Dieselpunk armour, stealth raids & raised-track coil rigs<br/>fuelled by open-air Blueglass refining"]
-    D["1956: Alpine Resonance Catastrophe<br/>GEC stabilization pulse collides with NALF raid &<br/>UNCC siege barrage; spores enter jet stream"]
-    E["1957–2019: The Spreading Century<br/>Unchecked xeno-ecology consumes ~70% of land;<br/>UNCC collapses; maritime trade & arcologies rise"]
-    F["2020–2049: Global Realignment<br/>Northern Clean-Zone Mandate (NCZM) walls 50th parallel;<br/>Equatorial Reclamation Front (ERF) unites basin survivors;<br/>Geneva-Orbital Syndicate (GOS) monopolises power"]
-    G["2050: The Reclamation War<br/>Cold-adapted spores breach 50th parallel;<br/>ERF proves catalytic Dead-Lattice soil recovery;<br/>Three-way land, sea, air & storm war erupts"]
+    C["1950–1955: First Cherenkovite War<br/>Riveted diesel armour, glare-slat ambush cars &<br/>Swiss/French oscillating-turret chemical tanks"]
+    D["1956: Alpine Catalytic Resonance Catastrophe<br/>Simultaneous pressure discharge, sabotage &<br/>railway-gun barrage seed jet-stream spores"]
+    E["1957–1978: Collapse & 1962 Lisbon Truce<br/>Yellow Spore Blooms break mid-latitudes;<br/>bankrupt blocs halt open war for survival"]
+    M["1979–2014: Long Peace & Two Grand Mergers<br/>1) UNCC + GEC Grid Dir. -> Railguns & Orbitals<br/>2) NALF + Dissident Basel Chemists -> Dead-Lattice"]
+    F["2015–2049: The Great Schism<br/>NCZM (Biosecurity Statism) · ERF (Ecological Commons)<br/>GOS (Corporate Energy Monopoly)"]
+    G["2050: The Reclamation War<br/>Full-size Quadcopters, UGVs, Fiber-Optic FPVs,<br/>USV Sea-Drones, Railguns & CERN Particle Beams"]
 
-    A --> B --> C --> D --> E --> F --> G
+    A --> B --> C --> D --> E --> M --> F --> G
 ```
 
 | Period | Milestone | Strategic consequence |
 |---|---|---|
 | **1947** | Cyrenaica, Levant & South Asian meteor shower | Cherenkovite discovered; ozone-blue luminescence named in Geneva; atomic R&D budgets diverted into crystal energetics. |
 | **1948–1949** | Quarantine Charter & Three-Way Split | UN Security Council forms **UN Containment Command (`UNCC`)**. Impact-belt nations form the **Non-Aligned Liberation Front (`NALF`)**. Alpine physics consortium wins treaty autonomy as the **Geneva Energetics Commission (`GEC`)**. |
-| **1950–1952** | Cordon & Ambush | Concrete quarantine walls meet fast optical-baffle raiders and experimental raised-track coil tanks. |
+| **1950–1952** | Cordon & Ambush | Concrete quarantine walls meet glare-slat/oil-smoke ambush cars and Swiss/French oscillating-turret precision tanks. |
 | **1953–1955** | The Energetics Addiction | All three blocs quietly burn raw Blueglass to sustain Tier 3–4 war economies; shallow blooms begin outpacing containment aprons. |
-| **1956** | Alpine Resonance Catastrophe | Simultaneous harmonic discharge, sabotage, and stratospheric siege fire shatter deep meteor cores into stratospheric spore plumes. |
-| **1957–1989** | Collapse of the Cordons | Multi-continent Yellow Spore Blooms emerge along mid-latitude wind belts; conventional agriculture collapses south of 45°N; **UNCC** dissolves into regional emergency authorities. |
-| **1990–2019** | Arcology & Littoral Migration | Surviving northern states fuse into the **Northern Clean-Zone Mandate (`NCZM`)**. Basin/island populations form the **Equatorial Reclamation Front (`ERF`)**. **GEC** merges with aerospace/mining conglomerates to build orbital collectors and Alpine arcologies as the **Geneva-Orbital Syndicate (`GOS`)**. |
-| **2020–2049** | The Vitrified World | ~70% of landmass is Yellow, Amber, or Red Cherenkovite. Blue-water ocean lanes become humanity's sole clean bulk-freight network. |
-| **2050** | The Reclamation War | Cold-tolerant blooms cross the 50th parallel; **ERF** demonstrates the sonic-catalytic **Dead-Lattice Process**; **NCZM** launches *Operation Scorched Border*; **GOS** intervenes to protect its energy monopoly. |
+| **1956** | Alpine Catalytic Resonance Catastrophe | Simultaneous catalytic phase-inversion, sabotage, and stratospheric railway-gun fire shatter deep meteor cores into stratospheric vapour plumes. |
+| **1957–1978** | Exhaustion & The 1962 Lisbon Truce | Multi-continent Yellow Spore Blooms consume mid-latitude agriculture; bankrupt states freeze open war under the **1962 Lisbon Truce**, standardising NBC sealing and maritime lanes. |
+| **1979–2014** | The Long Peace & Two Asymmetric Mergers | Former enemies cross-pollinate across old borders: **(1) Northern Grid Pact** (`UNCC` heavy industry + `GEC` high-energy directorate) shares supercapacitors, electromagnetic railguns & orbital uplinks; **(2) Basin Technical Concordat** (`NALF` republics + dissident `GEC` Basel chemists) develops the sonic-catalytic **Dead-Lattice** cure, hovercraft & decentralized workshops. |
+| **2015–2049** | The Great Schism & Ideological Divergence | Frost-tolerant blooms and energy tariffs shatter both coalitions into three *new* ideological blocs: **NCZM** (authoritarian biosecurity statism above 50°N), **ERF** (ecological commons & soil reclamation below the belt), and **GOS** (post-national corporate grid monopoly in Alpine arcologies, sea-platforms & LEO). |
+| **2050** | The Reclamation War | Cold-tolerant blooms breach the 50th parallel; **ERF** proves **Dead-Lattice** soil recovery using drones, heavy quadcopters & USVs; **NCZM** executes *Operation Scorched Border* with manned composite tanks & breaching UGVs; **GOS** intervenes with unmanned pod-tracked ETC/rail & CERN-lineage particle-beam UGVs and HPM C-UAS arrays. |
 
 ---
 
@@ -56,9 +57,9 @@ Internal data IDs (`factionA`, `factionB`, `factionC`) remain identical across b
 
 | Slot ID | 1950s Base Game (*First War*) | 2050 Expansion (*Reclamation War*) | Continuity & shift |
 |---|---|---|---|
-| `factionA` | **UN Containment Command (`UNCC`)** | **Northern Clean-Zone Mandate (`NCZM`)** | Inherited northern steelworks, quarantine doctrine, and concrete barrier engineering; abandoned global diplomacy for brutalist clean-zone survival above the 50th parallel. |
-| `factionB` | **Non-Aligned Liberation Front (`NALF`)** | **Equatorial Reclamation Front (`ERF`)** | Evolved from subtropical anti-quarantine militias into a pragmatic military-scientific federation of basin and archipelago survivors fighting to restore living soil. |
-| `factionC` | **Geneva Energetics Commission (`GEC`)** | **Geneva-Orbital Syndicate (`GOS`)** | Merged autonomous Alpine research labs with aerospace and crystal-mining capital; relocated leadership to sealed high-altitude arcologies, offshore sea-platforms, and low-Earth orbit. |
+| `factionA` | **UN Containment Command (`UNCC`)** | **Northern Clean-Zone Mandate (`NCZM`)** | Northern `UNCC` steelworks + northern `NALF` port states, enriched by **Peace-Era Geneva railgun/fire-control tech**; expelled corporate grid operators in the 2026 nationalisations. Doctrine: **authoritarian biosecurity statism**, crewed NBC tanks + loyal-wingman UGVs + hard-kill 35mm C-UAS. |
+| `factionB` | **Non-Aligned Liberation Front (`NALF`)** | **Equatorial Reclamation Front (`ERF`)** | Southern `NALF` republics + **defecting Basel `GEC` catalytic chemists** + stranded southern `UNCC` garrisons. Doctrine: **ecological commons**, asymmetric modern drone warfare (full-size combat quadcopters, fiber-optic FPVs, USV sea-drones), vehicle salvage & **Dead-Lattice** soil reclamation. |
+| `factionC` | **Geneva Energetics Commission (`GEC`)** | **Geneva-Orbital Syndicate (`GOS`)** | Privatised `GEC` Alpine grid & Basel/CERN aerospace labs + northern orbital/shipping capital. Doctrine: **post-national corporate technocracy**, tiny human cadre commanding **unmanned pod-tracked ETC/rail & CERN LINAC particle-beam UGVs**, **HPM C-UAS** arrays & stratospheric relay airships. |
 
 ---
 

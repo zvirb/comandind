@@ -170,6 +170,7 @@ export function computeDesiredComposition({
     completedBuildings = null,
     unitDefs = null,
     buildingDefs = null,
+    techTiers = undefined,
     baselineBlend = DEFAULT_BASELINE_BLEND
 } = {}) {
     const canBuild = (unitId) => {
@@ -182,7 +183,7 @@ export function computeDesiredComposition({
                 ? completedBuildings.has(producer)
                 : (Array.isArray(completedBuildings) ? completedBuildings.includes(producer) : readCount(completedBuildings, producer) > 0);
             if (!hasProducer) return false;
-            if (!arePrerequisitesMet(unitId, completedBuildings, buildingDefs, unitDefs)) return false;
+            if (!arePrerequisitesMet(unitId, completedBuildings, buildingDefs, unitDefs, techTiers)) return false;
         }
         return true;
     };
@@ -251,6 +252,7 @@ export function chooseNextCounterUnit({
     completedBuildings = null,
     unitDefs = null,
     buildingDefs = null,
+    techTiers = undefined,
     canAffordUnit = null
 } = {}) {
     const threatProfile = buildThreatProfile(seenEnemies, { unitDefs, buildingDefs });
@@ -259,7 +261,8 @@ export function chooseNextCounterUnit({
         threatProfile,
         completedBuildings,
         unitDefs,
-        buildingDefs
+        buildingDefs,
+        techTiers
     });
     const desiredIds = Object.keys(desired);
     if (desiredIds.length === 0) return null;

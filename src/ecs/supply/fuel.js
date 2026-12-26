@@ -28,6 +28,7 @@ export class FuelComponent extends Component {
         this.amount = range;
         this.shotCost = shots > 0 ? range / shots : 0;
         this.tank = tank;
+        this.burnScale = 1; // < 1 for more efficient engines or synthetic fuel upgrades
         this.stranded = false; // empty: it neither drives nor shoots
         this.supplied = false; // took on fuel in the last step
         this.warned = false; // its owner knows that it is low
@@ -42,7 +43,7 @@ export class FuelComponent extends Component {
     }
 
     burn(tiles) {
-        this.amount = Math.max(0, this.amount - tiles);
+        this.amount = Math.max(0, this.amount - tiles * this.burnScale);
     }
 
     burnShot() {

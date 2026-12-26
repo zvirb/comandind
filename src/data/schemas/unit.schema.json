@@ -143,6 +143,21 @@
       },
       "description": "Refuels the vehicles of its side near it."
     },
+    "volatility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deathDamage", "deathRadius"],
+      "properties": {
+        "factions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "factions" }, "description": "If set, only these factions carry the unstable compound." },
+        "deathDamage": { "type": "number", "exclusiveMinimum": 0 },
+        "deathRadius": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 },
+        "cookOffThreshold": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "cookOffChance": { "type": "number", "minimum": 0, "maximum": 1 },
+        "misfireChance": { "type": "number", "minimum": 0, "maximum": 1 },
+        "misfireDamage": { "type": "number", "minimum": 0 }
+      },
+      "description": "Unstable chemical compound cook-off, breech misfire and volatile death blast."
+    },
     "canHunt": {
       "type": "boolean"
     },

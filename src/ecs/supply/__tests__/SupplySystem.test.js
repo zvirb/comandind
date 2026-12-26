@@ -152,13 +152,33 @@ describe("at the base", () => {
         expect(stock().diesel).toBe(0);
     });
 
-    test("Geneva's vehicles run on clean energy", () => {
+    test("Geneva runs on efficient diesel at Tiers 1–2 and unlocks clean-energy fallback + 2x range with Synthetic Catalytic Fuel", () => {
         building("hq", 20, 20, "factionC");
-        const tank = unit("main-tank", 25, 20, "factionC");
-        drain(tank, 0);
+        const gecTank = unit("main-tank", 25, 20, "factionC");
+        const unccTank = unit("main-tank", 25, 30, "factionA");
+        expect(game.supply.resourceFor("factionC")).toBe("diesel");
+        drain(gecTank, 0);
         Object.assign(stock("factionC"), { diesel: 5, "clean-energy": 5 });
         run(9);
-        expect(stock("factionC")).toMatchObject({ diesel: 5, "clean-energy": 3 });
+        expect(stock("factionC")).toMatchObject({ diesel: 3, "clean-energy": 5 });
+
+        // Baseline efficiency: Geneva burns less fuel per tile driven than UNCC.
+        fuelOf(gecTank).amount = 200;
+        fuelOf(unccTank).amount = 200;
+        order("move", { entityIds: [gecTank.id], x: 45 * T, y: 20 * T }, "factionC");
+        order("move", { entityIds: [unccTank.id], x: 45 * T, y: 30 * T }, "factionA");
+        run(20);
+        expect(fuelOf(gecTank).amount).toBeGreaterThan(fuelOf(unccTank).amount);
+
+        // Tier 3 upgrade: clean-energy fallback when diesel is empty + 2x range boost.
+        game.supply.upgrades = gameData.rules.upgrades;
+        game.match.upgrades = { factionC: ["synthetic-catalytic-fuel"] };
+        const fallbackTank = unit("main-tank", 24, 20, "factionC");
+        drain(fallbackTank, 0);
+        Object.assign(stock("factionC"), { diesel: 0, "clean-energy": 5 });
+        run(9);
+        expect(fuelOf(fallbackTank).level()).toBe(1);
+        expect(stock("factionC")["clean-energy"]).toBe(3);
     });
 
     test("an enemy base, or one still being built or without power, gives nothing", () => {

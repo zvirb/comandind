@@ -180,13 +180,25 @@ function lookupDef(defs, id) {
     return defs[id] || null;
 }
 
-/** Check whether all prerequisites for `itemId` are present in `completedBuildings`. */
-export function arePrerequisitesMet(itemId, completedBuildings, buildingDefs = null, unitDefs = null) {
+/** Check whether all prerequisites AND tech-tier buildings for `itemId` are present in `completedBuildings`. */
+export function arePrerequisitesMet(
+    itemId,
+    completedBuildings,
+    buildingDefs = null,
+    unitDefs = null,
+    techTiers = DEFAULT_TECH_TIERS
+) {
     const def = lookupDef(buildingDefs, itemId) || lookupDef(unitDefs, itemId);
-    if (!def || !Array.isArray(def.prerequisites) || def.prerequisites.length === 0) {
-        return true;
+    if (!def) return true;
+    if (Array.isArray(def.prerequisites) && !def.prerequisites.every((req) => hasCompleted(completedBuildings, req))) {
+        return false;
     }
-    return def.prerequisites.every((req) => hasCompleted(completedBuildings, req));
+    if (Number.isInteger(def.tier) && def.tier >= 2) {
+        for (let t = 2; t <= def.tier; t++) {
+            if (!hasReachedTechTier(completedBuildings, t, techTiers)) return false;
+        }
+    }
+    return true;
 }
 
 /**
@@ -225,7 +237,7 @@ export class BuildOrderExecutor {
             if (!hasCompleted(completed, step.producer)) {
                 return null;
             }
-            if (!arePrerequisitesMet(step.itemId, completed, this.buildingDefs, this.unitDefs)) {
+            if (!arePrerequisitesMet(step.itemId, completed, this.buildingDefs, this.unitDefs, this.techTiers)) {
                 return null;
             }
             return step;

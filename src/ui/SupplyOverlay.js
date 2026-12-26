@@ -73,6 +73,7 @@ export class SupplyOverlay {
         g.clear();
         const { world } = this.supply;
         const view = this.selection.getViewportWorldBounds();
+        const electric = this.electric || (this.supply.hasCleanFuelFallback?.(this.playerFaction) ?? false);
         const bright = world.simTimeMs % (2 * BLINK_MS) < BLINK_MS;
         const planes = [];
         for (const entity of this.supply.entities) {
@@ -101,7 +102,7 @@ export class SupplyOverlay {
             }
             if (fuel.stranded || fuel.level() < LOW_FUEL) {
                 drawFuelWarning(g, x, y + hp.offsetY - 16, {
-                    electric: this.electric, empty: fuel.stranded, alpha: fuel.stranded && !bright ? 0.6 : 1
+                    electric, empty: fuel.stranded, alpha: fuel.stranded && !bright ? 0.6 : 1
                 });
             }
         }

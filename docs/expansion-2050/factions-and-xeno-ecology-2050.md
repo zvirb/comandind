@@ -9,7 +9,7 @@
 | Pillar | 1950s (`DS01` base game) | 2050 Expansion ruleset |
 |---|---|---|
 | **1. Instant silhouette** | Chunky riveted dieselpunk hulls at 3/4 oblique | Crisp utilitarian composite hulls, reactive armour blocks, modular drone racks, hover skirts, raised narrow track pods (`Q54`, no walking machines), and naval keels — still obeying the **solid-black zoom test**. |
-| **2. Era ceiling** | 1950s factories, wind tunnels, high-voltage labs | **Grounded Hard-SF 2050:** NBC-sealed positive-pressure cabins, active protection launchers (APS), thermal/radar shrouds, VTOL tilt-rotors, autonomous loitering munitions, rail-assisted siege guns, industrial reclamation rigs, and blue-water littoral/capital warships. **No glossy neon space-opera or humanoid aliens.** |
+| **2. Era ceiling** | 1950s factories, diesel precision tanks, Basel chemical labs | **Grounded Hard-SF 2050 informed by modern 2020s warfare:** NBC-sealed positive-pressure cabins, hard-kill APS & 35mm airburst C-UAS, **tracked/wheeled UGVs**, **full-size combat/cargo quadcopters**, **fiber-optic FPV swarms**, **USV sea-drones**, electrothermal-chemical **railguns**, **CERN-lineage neutral particle beams**, and **High-Power Microwave (`HPM`)** emitters. **No cartoon Tesla lightning tanks, neon space-opera, or humanoid aliens.** |
 | **3. Signal clarity** | Calm terrain vs. bright isolated crystal fields | Tiered **Yellow / Amber / Red** Cherenkovite biomes clearly separated in saturation and height from units, team-colour panels, Ion Storm telegraphs, and tactical weapon arcs. |
 
 ---
@@ -18,8 +18,8 @@
 
 *Fortified high-latitude survival — direct 2050 evolution of the **UN Containment Command (`UNCC`)**: **Mammoth Tank Mk.IV**, **Orca Mk.IV Gunship**, **Orca Strike Bomber**, **Orca Carryall**, **Guard Towers**, **Ion Cannon**, and **Missile Gunboat Mk.III**.*
 
-### Lore & doctrine
-Following the collapse of **UN Containment Command (`UNCC`)** in the 1980s, surviving northern industrial and agricultural states unified above the 50th parallel behind permanent fortified buffer zones. Authoritarian, pragmatic, and ruthless about biosecurity, **NCZM** trusts thick sealed steel-ceramic armour, overwhelming rail/thermobaric artillery, and scorched-earth firebreaks over risky reclamation experiments.
+### Lore & doctrine (Post-Peace Schism)
+Forged during the **1979–2014 Euro-Atlantic Grid Directorate** (which merged northern `UNCC` steelworks with `GEC` high-energy/railgun laboratories) and later hardened by the **2026 nationalisations** that expelled corporate grid operators, **NCZM** unites surviving northern states and former northern `NALF` port republics above the 50th parallel. Authoritarian, pragmatic, and ruthless about biosecurity, **NCZM** trusts **crewed NBC composite armour** escorted by **loyal-wingman breaching UGVs**, **thermobaric firebreak purge tanks** (*swapped from ERF!*), **35mm Skyranger hard-kill C-UAS**, and **Peace-Era rail/orbital firepower** over risky reclamation experiments or uncrewed AI armies.
 
 ### Playstyle & asymmetric mechanics
 - **Core fantasy:** An airtight rolling wall. Slow to reposition, punishingly hard to breach, capable of burning hazardous crystal corridors into clean sterile corridors while crushing counter-attacks under heavy armour and artillery.
@@ -41,8 +41,8 @@ Following the collapse of **UN Containment Command (`UNCC`)** in the 1980s, surv
 
 *Mobile littoral & basin reclamation — direct 2050 evolution of the **Non-Aligned Liberation Front (`NALF`)**: **Stealth Tank Mk.IV**, **Flame Tank**, **Raider Buggy**, **Recon Bike Mk.III**, **Apache / Venom VTOL**, **Airstrip**, **Obelisk of Light Mk.III**, and **Missile Bunker**.*
 
-### Lore & doctrine
-Evolved from the **Non-Aligned Liberation Front (`NALF`)**, **ERF** unites billions living inside walled river deltas, subtropical highlands, and island chains across the crystal belt. Rather than walling off Earth, **ERF** adapts to traverse Amber corridors, fight through piezoelectric storms, and deploy the **Dead-Lattice Process** — turning lethal Cherenkovite fields back into fertile soil.
+### Lore & doctrine (Post-Peace Schism)
+Born from the **Basin Technical Concordat**, where southern `NALF` republics joined forces with **defecting Basel `GEC` catalytic chemists** and stranded southern `UNCC` garrison cities, **ERF** champions an **ecological commons** ideology across river deltas, subtropical highlands, and island chains. Rather than burning soil or paying kilowatt tariffs, **ERF** fights modern **asymmetric drone warfare** — flooding the battlespace with **full-size heavy bombardment quadcopters**, **jam-proof fiber-optic FPV swarms**, **wheeled ATGM UGVs**, **USV sea-drone wolfpacks**, and **sonic-catalytic Dead-Lattice** reclamation rigs (replacing grimdark cyborgs and flame tanks!).
 
 ### Playstyle & asymmetric mechanics
 - **Core fantasy:** Adaptive combined-arms agility. Strike from rivers and flooded basins with hovercraft, blind enemy radars and drones with EW umbrellas, overwhelm heavy flanks with autonomous loitering munitions, and convert live crystal fields into economic surges and clean terrain.
@@ -64,8 +64,11 @@ Evolved from the **Non-Aligned Liberation Front (`NALF`)**, **ERF** unites billi
 
 *High-altitude aerospace & directed-energy technocracy — carries forward the crystal research of the **Geneva Energetics Commission (`GEC`)**: raised tracked crystal-beam rigs (`Q54`, no walking machines), **Hijackers**, microwave EW, and orbital uplinks.*
 
-### Lore & doctrine
-Created when the **Geneva Energetics Commission (`GEC`)** merged with aerospace, mining, and grid conglomerates during the late-20th-century collapse, **GOS** rules from sealed Alpine arcologies, fortified offshore sea-platforms, and low-Earth power-collection stations. To protect its energy monopoly, **GOS** weaponises the very crystal ecology others flee — cultivating hyper-dense fields and powering fragile, razor-sharp directed-energy war machines on high-clearance raised track pods (`Q54`).
+### Lore & doctrine (Post-Peace Schism)
+When the privatised corporate wing of **GEC** fused with wealthy northern aerospace, shipping, and orbital capital during the 2015–2049 **Great Schism**, **GOS** emerged as a post-national technocratic monopoly ruling from sealed Alpine arcologies, offshore sea-platforms, and LEO stations. Short on human conscripts and rich in kilowatts, **GOS** replaces Tesla-coil cartoons with **real CERN-lineage physics & robotics**: **unmanned pod-tracked UGVs** (`Q54`, zero legs!) armed with **electrothermal-chemical / linear railguns (`Mach 6–7`)**, **compact LINAC neutral particle beams**, **High-Power Microwave (`HPM`) C-UAS** arrays, **autonomous high-altitude relay quadcopters**, and a **solar-composite stratospheric aerostat cruiser**.
+
+### Unmanned Autonomy & Panic Rule (`Q64`)
+Across all three factions in 2050, **UGVs, Full-Size Quadcopters, FPV Swarms, and USV Sea-Drones are unmanned**: they **never panic or suffer morale penalties** (`EM04`), making them eerie and relentless under fire — at the cost of **`2.0×` vulnerability to HPM microwave strikes** and degraded lock/response when severed from relay links during piezoelectric Ion Storms.
 
 ### Playstyle & asymmetric mechanics
 - **Core fantasy:** Surgical technological dominance from orbit, sea, and high-clearance tracked rigs. Devastating Cherenkovite beam DPS, superior microwave C-UAS/EW screening, and seamless Ion Storm capacitor synergy — provided the player defends a fragile, power-hungry network.
@@ -87,8 +90,8 @@ Created when the **Geneva Energetics Commission (`GEC`)** merged with aerospace,
 
 | Attribute | `NCZM` (`factionA`) | `ERF` (`factionB`) | `GOS` (`factionC`) |
 |---|---|---|---|
-| **Predecessor (1950s)** | UN Containment Command (`UNCC`) | Non-Aligned Liberation Front (`NALF`) | Geneva Energetics Commission (`GEC`) |
-| **Strategic goal** | Protect clean north via scorched walls | Catalyse & reclaim living soil | Preserve orbital/crystal energy monopoly |
+| **2050 Ideology & Heritage** | Authoritarian biosecurity statism (*UNCC + GEC railguns*) | Ecological commons (*NALF + Basel chemists*) | Corporate energy monopoly (*GEC + northern orbital capital*) |
+| **Core Military Approach** | Crewed composite armour + wingman UGVs + 35mm C-UAS + thermobaric purge | Full-size combat quads + fiber-optic FPVs + USVs + hover/Dead-Lattice | All-UGV pod-tracked line (`Q54`) + ETC/rail + LINAC particle beams + HPM |
 | **Silhouette geometry** | Wide, angular NBC composite slabs | Sleek wedges, hover skirts, drone pods | Narrow raised track pods (`Q54`), beam rings, trimarans |
 | **Locomotion focus** | Heavy tracked + **Orca** tilt-duct VTOLs | Hover-amphibious + high-speed hydrofoils | Raised tracked crystal rigs + VTOL/orbital drop |
 | **Reclamation Rig (`U17`)** | Thermobaric firebreak burner | Sonic-catalytic soil reclaimer | Resonance crystal overcharger |

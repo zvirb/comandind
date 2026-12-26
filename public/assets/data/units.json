@@ -367,6 +367,15 @@
       "range": 240,
       "shots": 100,
       "tank": 1
+    },
+    "volatility": {
+      "factions": [
+        "factionC"
+      ],
+      "deathDamage": 28,
+      "deathRadius": 1.6,
+      "cookOffChance": 0,
+      "misfireChance": 0
     }
   },
   "main-tank": {
@@ -380,10 +389,10 @@
     "costs": {
       "food": 2,
       "concrete": 1,
-      "steel": 5,
+      "steel": 6,
       "diesel": 3,
       "copper": 2,
-      "crystal": 1,
+      "crystal": 0,
       "dirty-energy": 2,
       "clean-energy": 0
     },
@@ -400,6 +409,15 @@
       "range": 200,
       "shots": 80,
       "tank": 2
+    },
+    "volatility": {
+      "factions": [
+        "factionC"
+      ],
+      "deathDamage": 40,
+      "deathRadius": 2.0,
+      "cookOffChance": 0,
+      "misfireChance": 0
     }
   },
   "artillery": {
@@ -418,6 +436,7 @@
       "diesel": 3,
       "copper": 2,
       "crystal": 1,
+      "plastics": 1,
       "dirty-energy": 2,
       "clean-energy": 0
     },
@@ -434,6 +453,17 @@
       "range": 180,
       "shots": 40,
       "tank": 2
+    },
+    "volatility": {
+      "factions": [
+        "factionC"
+      ],
+      "deathDamage": 65,
+      "deathRadius": 2.4,
+      "cookOffThreshold": 0.35,
+      "cookOffChance": 0.18,
+      "misfireChance": 0.06,
+      "misfireDamage": 18
     }
   },
   "aa": {
@@ -447,12 +477,12 @@
     "costs": {
       "food": 1,
       "concrete": 0,
-      "steel": 3,
+      "steel": 4,
       "diesel": 2,
       "copper": 3,
-      "crystal": 1,
-      "dirty-energy": 0,
-      "clean-energy": 1
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
     },
     "health": 200,
     "speed": 22,
@@ -467,6 +497,15 @@
       "range": 240,
       "shots": 120,
       "tank": 2
+    },
+    "volatility": {
+      "factions": [
+        "factionC"
+      ],
+      "deathDamage": 30,
+      "deathRadius": 1.6,
+      "cookOffChance": 0,
+      "misfireChance": 0
     }
   },
   "special-1": {
@@ -485,6 +524,7 @@
       "diesel": 2,
       "copper": 3,
       "crystal": 3,
+      "plastics": 2,
       "dirty-energy": 0,
       "clean-energy": 2
     },
@@ -501,6 +541,17 @@
       "range": 200,
       "shots": 60,
       "tank": 2
+    },
+    "volatility": {
+      "factions": [
+        "factionC"
+      ],
+      "deathDamage": 70,
+      "deathRadius": 2.5,
+      "cookOffThreshold": 0.35,
+      "cookOffChance": 0.18,
+      "misfireChance": 0.06,
+      "misfireDamage": 22
     }
   },
   "special-2": {
@@ -519,6 +570,7 @@
       "diesel": 2,
       "copper": 4,
       "crystal": 3,
+      "plastics": 2,
       "dirty-energy": 0,
       "clean-energy": 2
     },
@@ -535,6 +587,17 @@
       "range": 240,
       "shots": 80,
       "tank": 2
+    },
+    "volatility": {
+      "factions": [
+        "factionC"
+      ],
+      "deathDamage": 75,
+      "deathRadius": 2.6,
+      "cookOffThreshold": 0.35,
+      "cookOffChance": 0.2,
+      "misfireChance": 0.06,
+      "misfireDamage": 20
     }
   },
   "air": {
@@ -553,6 +616,7 @@
       "diesel": 4,
       "copper": 3,
       "crystal": 2,
+      "plastics": 2,
       "dirty-energy": 0,
       "clean-energy": 2
     },
@@ -581,6 +645,7 @@
       "diesel": 4,
       "copper": 3,
       "crystal": 3,
+      "plastics": 2,
       "dirty-energy": 3,
       "clean-energy": 1
     },
@@ -597,6 +662,17 @@
       "range": 150,
       "shots": 60,
       "tank": 4
+    },
+    "volatility": {
+      "factions": [
+        "factionC"
+      ],
+      "deathDamage": 85,
+      "deathRadius": 2.8,
+      "cookOffThreshold": 0.35,
+      "cookOffChance": 0.18,
+      "misfireChance": 0.06,
+      "misfireDamage": 25
     }
   },
   "bomber": {
@@ -614,6 +690,8 @@
       "diesel": 6,
       "copper": 4,
       "crystal": 3,
+      "plastics": 2,
+      "helium": 3,
       "dirty-energy": 2,
       "clean-energy": 2
     },

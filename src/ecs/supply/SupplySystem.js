@@ -10,6 +10,7 @@
 
 import { atBase, baseAt, baseOfDepot, basesOf } from "../../game/baseStocks.js";
 import { spendFactionResources, canFactionAfford } from "../../game/matchState.js";
+import { upgradeEffects } from "../../game/upgrades.js";
 import {
     BuildingComponent,
     CombatComponent,
@@ -75,11 +76,12 @@ export class SupplySystem extends System {
      * @param {number} [options.tileSize]
      * @param {(event: object) => void} [options.onEvent]
      */
-    constructor(world, { match = null, rules, tileMap = null, tileSize = tileMap?.tileSize ?? 48, onEvent = null }) {
+    constructor(world, { match = null, rules, upgrades = null, tileMap = null, tileSize = tileMap?.tileSize ?? 48, onEvent = null }) {
         super(world);
         this.priority = 3.5; // after units got their speed and fired, before trucks and AI plan
         this.match = match;
         this.rules = rules;
+        this.upgrades = upgrades ?? {};
         this.tileMap = tileMap;
         this.tileSize = tileSize;
         this.onEvent = onEvent;
@@ -105,6 +107,7 @@ export class SupplySystem extends System {
             const fuel = entity.getComponent(FuelComponent);
             // An unpacked mine never drives again, and runs off the grid (Q63)
             if (!fuel || entity.getComponent(MobileMineComponent)?.unpacked) continue;
+            fuel.burnScale = this.burnMultiplierFor(sideOf(entity));
             const { fx, fy, prevFx, prevFy, x, y, prevX, prevY } = entity.getComponent(TransformComponent);
             if (fx !== prevFx || fy !== prevFy) fuel.burn(Math.hypot(x - prevX, y - prevY) / this.tileSize);
             this.refuel(entity, fuel, deltaTime);
@@ -166,6 +169,18 @@ export class SupplySystem extends System {
         return this.rules.fuel[faction] ?? "diesel";
     }
 
+    /** Active fuel burn multiplier for a faction (< 1 means longer range per tank). */
+    burnMultiplierFor(faction) {
+        const efficiency = this.rules.fuelEfficiency?.[faction] ?? 1;
+        const rangeBoost = upgradeEffects(this.match, faction, { upgrades: this.upgrades }).fuelRange;
+        return 1 / Math.max(0.1, efficiency * rangeBoost);
+    }
+
+    /** Whether a faction's bases may fall back to clean-energy when its primary fuel is empty. */
+    hasCleanFuelFallback(faction) {
+        return upgradeEffects(this.match, faction, { upgrades: this.upgrades }).cleanFuelFallback;
+    }
+
     /**
      * Give out `amount` of the resource. A base whose stockpile has none still
      * helps, slowly and for free: otherwise a side without oil could never move again.
@@ -178,8 +193,12 @@ export class SupplySystem extends System {
             supply.stock -= given;
             return given;
         }
+        const primary = this.resourceFor(faction);
+        const allowCleanFallback = primary !== "clean-energy" && this.hasCleanFuelFallback(faction);
         while (supply.buffer < amount - 1e-9) { // rounding must not cost a whole unit
-            if (!takeBaseFuel(this.match, faction, this.resourceFor(faction), 1, entity)) return amount * this.rules.emergencyShare;
+            const paid = takeBaseFuel(this.match, faction, primary, 1, entity)
+                || (allowCleanFallback && takeBaseFuel(this.match, faction, "clean-energy", 1, entity));
+            if (!paid) return amount * this.rules.emergencyShare;
             supply.buffer += 1;
         }
         supply.buffer = Math.max(0, supply.buffer - amount);
