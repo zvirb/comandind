@@ -19,6 +19,9 @@ export class Component {
         return this.entity?.world ? this.entity.world.simTimeMs : 0;
     }
     
+    /** The map grew: a component that stores positions moves them here (see MapShift). */
+    shiftPosition() {}
+
     /**
      * Called when component is destroyed
      */
@@ -113,6 +116,15 @@ export class TransformComponent extends Component {
         this.prevFRotation = this.fRotation;
     }
     
+    shiftPosition(shift) {
+        const fx = toFixed(shift.x);
+        const fy = toFixed(shift.y);
+        this.fx += fx;
+        this.prevFx += fx;
+        this.fy += fy;
+        this.prevFy += fy;
+    }
+
     /**
      * Get interpolated position
      */
@@ -351,6 +363,12 @@ export class MovementComponent extends Component {
         this.isMoving = true;
     }
     
+    shiftPosition(shift) {
+        if (this.targetX !== null) this.targetX += shift.x;
+        if (this.targetY !== null) this.targetY += shift.y;
+        this.path = shift.path(this.path);
+    }
+
     /**
      * Clear movement target
      */
@@ -417,6 +435,11 @@ export class AIComponent extends Component {
         this.spawnY = 0;
     }
     
+    shiftPosition(shift) {
+        this.spawnX += shift.x;
+        this.spawnY += shift.y;
+    }
+
     /**
      * Check if AI should think
      */
@@ -532,6 +555,12 @@ export class CommandComponent extends Component {
         }
     }
     
+    shiftPosition(shift) {
+        this.commandTarget = shift.point(this.commandTarget);
+        this.commandQueue = this.commandQueue.map((order) => ({ ...order, target: shift.point(order.target) }));
+        this.rallyPoint = shift.point(this.rallyPoint);
+    }
+
     /**
      * Get next command from queue
      */

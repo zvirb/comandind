@@ -132,6 +132,19 @@ export function createStripMineSite({
     };
 }
 
+/** The same site after the map grew (see MapShift). */
+export function shiftStripMineSite(site, shift) {
+    return {
+        ...shift.tile(site),
+        centerX: site.centerX + shift.dx,
+        centerY: site.centerY + shift.dy,
+        rampTiles: site.rampTiles.map((tile) => shift.tile(tile)),
+        minePad: shift.tile(site.minePad),
+        pitBounds: shift.tile(site.pitBounds),
+        coreBounds: shift.tile(site.coreBounds)
+    };
+}
+
 /** True iff world tile `(tx, ty)` lies inside the blocked pit floor. */
 export function isPitFloorTile(site, tx, ty) {
     const p = site.pitBounds;

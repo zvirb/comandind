@@ -7,6 +7,8 @@
  * alter passability or movement speed.
  */
 
+import { MapShift } from "./MapShift.js";
+
 export const DEFAULT_TILE_SIZE = 48;
 
 export const BIOMES = Object.freeze(["temperate", "desert", "winter"]);
@@ -38,6 +40,8 @@ export const TILE_FLAGS = Object.freeze({
     UNBUILDABLE: 4,
     RESOURCE_RICH: 8
 });
+
+export const SIDES = Object.freeze(["north", "south", "east", "west"]);
 
 export const MOVEMENT_CLASSES = Object.freeze([
     "infantry",
@@ -452,6 +456,66 @@ export class TileMap {
             }
         }
         return mask;
+    }
+
+    /**
+     * Add an area on one side and keep everything on the old ground.
+     * `area` is a TileMap whose edge fits that side, or a number of tiles of
+     * open ground. Returns a MapShift; see growMap() for a passable seam.
+     */
+    grow(side, area) {
+        if (!SIDES.includes(side)) throw new Error(`Unknown map side: ${side}`);
+        const across = side === "east" || side === "west";
+        if (Number.isInteger(area) && area > 0) {
+            area = new TileMap({
+                width: across ? area : this.width,
+                height: across ? this.height : area,
+                tileSize: this.tileSize
+            });
+        }
+        if (!(area instanceof TileMap)) throw new Error(`Invalid area to add: ${area}`);
+        if (area.tileSize !== this.tileSize) {
+            throw new Error(`Area has ${area.tileSize} px tiles, the map ${this.tileSize} px`);
+        }
+        if (across ? area.height !== this.height : area.width !== this.width) {
+            throw new Error(`A ${area.width}x${area.height} area does not fit the ${side} side of a ${this.width}x${this.height} map`);
+        }
+        const shift = new MapShift({
+            side,
+            dx: side === "west" ? area.width : 0,
+            dy: side === "north" ? area.height : 0,
+            tileSize: this.tileSize,
+            oldWidth: this.width,
+            oldHeight: this.height,
+            width: this.width + (across ? area.width : 0),
+            height: this.height + (across ? 0 : area.height)
+        });
+
+        const left = side === "east" ? this.width : 0;
+        const top = side === "south" ? this.height : 0;
+        for (const name of ["terrain", "elevation", "flags"]) {
+            const grown = shift.tiles(this[name]);
+            for (let y = 0; y < area.height; y++) {
+                const row = area[name].subarray(y * area.width, (y + 1) * area.width);
+                grown.set(row, (top + y) * shift.width + left);
+            }
+            this[name] = grown;
+        }
+        this.buildingGrid = shift.tiles(this.buildingGrid);
+        for (const cells of this.buildingFootprints.values()) {
+            for (const cell of cells) {
+                cell.tx += shift.dx;
+                cell.ty += shift.dy;
+            }
+        }
+        for (const [layer, buckets] of Object.entries(this.unitOccupancy)) {
+            this.unitOccupancy[layer] = new Map([...buckets].map(([idx, units]) => [shift.index(idx), units]));
+        }
+        for (const location of this.unitLocations.values()) location.idx = shift.index(location.idx);
+
+        this.width = shift.width;
+        this.height = shift.height;
+        return shift;
     }
 
     toJSON() {
