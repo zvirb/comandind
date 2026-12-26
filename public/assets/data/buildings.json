@@ -5,10 +5,21 @@
     "width": 3,
     "height": 3,
     "cost": 2500,
+    "costs": {
+      "food": 3,
+      "concrete": 7,
+      "steel": 6,
+      "diesel": 2,
+      "copper": 3,
+      "crystal": 2,
+      "dirty-energy": 2,
+      "clean-energy": 1
+    },
     "health": 1000,
     "armour": "structure",
     "power": 0,
     "powerRequired": 0,
+    "energyType": "none",
     "terrain": [
       "clear"
     ],
@@ -23,10 +34,22 @@
     "width": 2,
     "height": 2,
     "cost": 300,
+    "costs": {
+      "food": 0,
+      "concrete": 3,
+      "steel": 2,
+      "diesel": 2,
+      "copper": 1,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
     "health": 400,
     "armour": "structure",
     "power": 100,
     "powerRequired": 0,
+    "energyType": "dirty",
+    "pollutionRate": 2,
     "terrain": [
       "clear"
     ],
@@ -41,10 +64,22 @@
     "width": 2,
     "height": 3,
     "cost": 700,
+    "costs": {
+      "food": 0,
+      "concrete": 4,
+      "steel": 3,
+      "diesel": 0,
+      "copper": 4,
+      "crystal": 3,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
     "health": 600,
     "armour": "structure",
     "power": 200,
     "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": -1.5,
     "terrain": [
       "clear"
     ],
@@ -59,10 +94,22 @@
     "width": 3,
     "height": 3,
     "cost": 2000,
+    "costs": {
+      "food": 2,
+      "concrete": 5,
+      "steel": 5,
+      "diesel": 2,
+      "copper": 2,
+      "crystal": 1,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
     "health": 900,
     "armour": "structure",
     "power": 0,
     "powerRequired": 40,
+    "energyType": "dirty",
+    "pollutionRate": 1,
     "terrain": [
       "clear"
     ],
@@ -77,6 +124,16 @@
     "width": 2,
     "height": 2,
     "cost": 300,
+    "costs": {
+      "food": 2,
+      "concrete": 3,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 1,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
     "health": 500,
     "armour": "structure",
     "power": 0,
@@ -95,6 +152,16 @@
     "width": 3,
     "height": 3,
     "cost": 2000,
+    "costs": {
+      "food": 2,
+      "concrete": 5,
+      "steel": 6,
+      "diesel": 2,
+      "copper": 2,
+      "crystal": 1,
+      "dirty-energy": 3,
+      "clean-energy": 0
+    },
     "health": 1000,
     "armour": "structure",
     "power": 0,
@@ -113,6 +180,16 @@
     "width": 2,
     "height": 2,
     "cost": 1000,
+    "costs": {
+      "food": 1,
+      "concrete": 3,
+      "steel": 3,
+      "diesel": 0,
+      "copper": 4,
+      "crystal": 2,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
     "health": 600,
     "armour": "structure",
     "power": 0,
@@ -131,6 +208,16 @@
     "width": 3,
     "height": 3,
     "cost": 1200,
+    "costs": {
+      "food": 1,
+      "concrete": 4,
+      "steel": 4,
+      "diesel": 2,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
     "health": 800,
     "armour": "structure",
     "power": 0,
@@ -149,6 +236,16 @@
     "width": 2,
     "height": 2,
     "cost": 1500,
+    "costs": {
+      "food": 1,
+      "concrete": 4,
+      "steel": 4,
+      "diesel": 0,
+      "copper": 5,
+      "crystal": 4,
+      "dirty-energy": 0,
+      "clean-energy": 3
+    },
     "health": 600,
     "armour": "structure",
     "power": 0,
@@ -167,6 +264,16 @@
     "width": 1,
     "height": 1,
     "cost": 600,
+    "costs": {
+      "food": 0,
+      "concrete": 3,
+      "steel": 3,
+      "diesel": 1,
+      "copper": 1,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
     "health": 400,
     "armour": "structure",
     "weapon": "turret-gun",
@@ -186,6 +293,16 @@
     "width": 1,
     "height": 1,
     "cost": 750,
+    "costs": {
+      "food": 0,
+      "concrete": 3,
+      "steel": 3,
+      "diesel": 0,
+      "copper": 3,
+      "crystal": 1,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
     "health": 350,
     "armour": "structure",
     "weapon": "aa-missile",
@@ -205,6 +322,16 @@
     "width": 1,
     "height": 1,
     "cost": 50,
+    "costs": {
+      "food": 0,
+      "concrete": 2,
+      "steel": 1,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
     "health": 200,
     "armour": "structure",
     "power": 0,
@@ -223,6 +350,16 @@
     "width": 3,
     "height": 2,
     "cost": 2000,
+    "costs": {
+      "food": 2,
+      "concrete": 5,
+      "steel": 4,
+      "diesel": 3,
+      "copper": 3,
+      "crystal": 2,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
     "health": 800,
     "armour": "structure",
     "power": 0,
@@ -241,10 +378,79 @@
     "width": 3,
     "height": 3,
     "cost": 5000,
+    "costs": {
+      "food": 4,
+      "concrete": 10,
+      "steel": 10,
+      "diesel": 4,
+      "copper": 8,
+      "crystal": 8,
+      "dirty-energy": 0,
+      "clean-energy": 6
+    },
     "health": 1200,
     "armour": "structure",
     "power": 0,
     "powerRequired": 150,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "mine": {
+    "name": "Mine",
+    "width": 2,
+    "height": 2,
+    "cost": 500,
+    "costs": {
+      "food": 1,
+      "concrete": 3,
+      "steel": 3,
+      "diesel": 1,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "health": 550,
+    "armour": "structure",
+    "power": 0,
+    "powerRequired": 15,
+    "requiresResourceProximity": true,
+    "miningRadius": 3,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "farm": {
+    "name": "Farmstead",
+    "width": 3,
+    "height": 3,
+    "cost": 450,
+    "costs": {
+      "food": 2,
+      "concrete": 2,
+      "steel": 1,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 500,
+    "armour": "structure",
+    "power": 0,
+    "powerRequired": 5,
+    "maxUpgradeTier": 3,
     "terrain": [
       "clear"
     ],

@@ -108,6 +108,12 @@ class Order(unittest.TestCase):
         q = queue(rs, (), {"job/S1-x": FRESH})
         self.assertEqual(q.takeable(), ["S3"])
 
+    def test_only_the_named_groups_are_offered_when_asked(self):
+        q = queue(rows(row("G1", group="Graphics: shared", area="art"), row("E01")))
+        self.assertEqual(set(q.takeable()), {"G1", "E01"})
+        q.only = ["Engine"]
+        self.assertEqual(q.takeable(), ["E01"])
+
     def test_train_takes_small_rows_of_one_group_and_file(self):
         f = dict(area="data/units.json", size="S", group="Stats")
         rs = rows(*[row(f"S{n}", **f) for n in range(1, 11)], row("S11", **{**f, "group": "Other"}), row("S12", **{**f, "size": "M"}))

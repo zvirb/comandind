@@ -1,6 +1,6 @@
 # Command & Independent Thought
 
-An original browser real-time strategy game: base building, harvesting and skirmish battles, built with HTML5, JavaScript, PixiJS 7 and Vite. Skirmish and multiplayer only, no campaign. All art, names and factions are the project's own.
+An original browser real-time strategy game: base building, harvesting and skirmish battles, built with HTML5, JavaScript, PixiJS 7 and Vite. Skirmish, multiplayer, and a campaign on one growing map. All art, names and factions are the project's own.
 
 ## Run it
 

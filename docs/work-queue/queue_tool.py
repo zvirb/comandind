@@ -2,6 +2,7 @@
 """Find, claim and measure queue work. A row's state comes from GitHub, never from a copy.
 
   python3 docs/work-queue/queue_tool.py next              the row(s) to take now
+  python3 docs/work-queue/queue_tool.py next --mechanics  the same, engine and gameplay mechanics only: for Claude sessions
   python3 docs/work-queue/queue_tool.py claim E01 --run "worker 3pm"
   python3 docs/work-queue/queue_tool.py show E01          one row's full prompt with Markus's answers
   python3 docs/work-queue/queue_tool.py release E01       give back a claim that holds no work yet
@@ -108,6 +109,7 @@ class Queue:
         self.closed = getattr(data, "CLOSED", {})
         self.holds = getattr(data, "HOLDS", {})
         self.priority = getattr(data, "PRIORITY", [])
+        self.only = ()  # groups to offer; empty means all
         self.done_at, self.open_pr, self.handed_back = {}, {}, collections.defaultdict(list)
         for p in prs:
             if not p["ref"].startswith("job/"):
@@ -185,7 +187,8 @@ class Queue:
         return (len(self.handed_back[i]) >= 2, tier, -self.frees(i), self.rows[i]["order"])
 
     def ready(self):
-        return sorted((i for i, s in self.state.items() if s == "Ready"), key=self.rank)
+        return sorted((i for i, s in self.state.items() if s == "Ready" and (not self.only or self.rows[i]["group"] in self.only)),
+                      key=self.rank)
 
     def takeable(self):
         return [i for i in self.ready() if not self.locked_by(i)]
@@ -316,6 +319,7 @@ def main(argv=None):
     ap.add_argument("cmd", choices=["next", "claim", "show", "release", "status", "stats"])
     ap.add_argument("ids", nargs="*")
     ap.add_argument("--run", default="unnamed run")
+    ap.add_argument("--mechanics", action="store_true", help="next: offer only engine and gameplay mechanics rows (Claude sessions)")
     ap.add_argument("--days", type=int, default=7)
     a = ap.parse_args(argv)
     if a.cmd in ("claim", "show", "release") and not a.ids or a.cmd == "release" and len(a.ids) > 1:
@@ -327,6 +331,7 @@ def main(argv=None):
             print(f"{unknown[0]} is not a row")
             return 1
         if a.cmd == "next":
+            q.only = queue_data.MECHANICS if a.mechanics else ()
             why = q.blocked_reason()
             if why:
                 print(f"NOTHING: {why}")

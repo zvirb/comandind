@@ -13,7 +13,13 @@ import {
     CommandComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { FACTION_IDS, RESOURCE_ID, spriteIdFor } from "../data/gameData.js";
+import { FACTION_IDS, RESOURCE_IDS, spriteIdFor } from "../data/gameData.js";
+import {
+    ResourceNodeComponent,
+    MineComponent,
+    FarmComponent,
+    WildGameComponent
+} from "./ResourceComponents.js";
 import { log } from "../utils/logger.js";
 
 /**
@@ -65,7 +71,9 @@ export class EntityFactory {
         // Units render above terrain but below UI.
         entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), "units"));
         entity.addComponent(new HealthComponent(unitInfo.health || 100));
-        entity.addComponent(new UnitComponent(unitId, faction, unitInfo.cost || 0));
+        const unitComp = new UnitComponent(unitId, faction, unitInfo.cost || 0);
+        if (unitInfo.costs) unitComp.costs = { ...unitInfo.costs };
+        entity.addComponent(unitComp);
         entity.addComponent(new MovementComponent());
         entity.addComponent(new SelectableComponent(10)); // Units have higher selection priority
         entity.addComponent(new CommandComponent());
@@ -103,9 +111,23 @@ export class EntityFactory {
         // Buildings render beneath units but above terrain.
         entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), "buildings"));
         entity.addComponent(new HealthComponent(buildingInfo.health || 200));
-        entity.addComponent(new BuildingComponent(buildingId, faction, buildingInfo.cost || 0));
+        const buildingComp = new BuildingComponent(buildingId, faction, buildingInfo.cost || 0);
+        if (buildingInfo.costs) buildingComp.costs = { ...buildingInfo.costs };
+        entity.addComponent(buildingComp);
         entity.addComponent(new SelectableComponent(5)); // Buildings have lower selection priority
         entity.addComponent(new CommandComponent());
+
+        if (buildingId === "mine") {
+            entity.addComponent(new MineComponent(buildingInfo.miningRadius || 3));
+        } else if (buildingId === "farm") {
+            const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : 24;
+            entity.addComponent(new FarmComponent(
+                Math.round(x / tile),
+                Math.round(y / tile),
+                buildingInfo.width || 3,
+                buildingInfo.height || 3
+            ));
+        }
 
         if (buildingInfo.damage && buildingInfo.damage > 0) {
             entity.addComponent(new CombatComponent(
@@ -140,15 +162,32 @@ export class EntityFactory {
     }
 
     /**
-     * Create a harvestable resource patch.
+     * Create a harvestable resource patch of a given resource type (default `"crystal"`).
      */
-    createResource(x = 0, y = 0) {
-        const sprite = new PIXI.Sprite(this.gameData.getPlaceholderTexture("resource", RESOURCE_ID));
+    createResource(x = 0, y = 0, resourceType = "crystal") {
+        const type = RESOURCE_IDS.includes(resourceType) ? resourceType : "crystal";
+        const info = this.gameData.getResourceInfo ? this.gameData.getResourceInfo(type) : {};
+        const sprite = new PIXI.Sprite(this.gameData.getPlaceholderTexture("resource", type));
         const entity = this.world.createEntity();
 
         entity.addComponent(new TransformComponent(x, y));
         entity.addComponent(new SpriteComponent(sprite, { x: 0.5, y: 0.5 }, "terrain"));
         entity.addComponent(new HealthComponent(1)); // Can be depleted
+        entity.addComponent(new ResourceNodeComponent(type, info.fieldAmount || 200, info.valuePerLoad || 5));
+        return this.world.refreshEntity(entity);
+    }
+
+    /**
+     * Create a huntable wild game herd providing immediate food.
+     */
+    createWildGame(x = 0, y = 0, species = "deer", amount = 40) {
+        const sprite = new PIXI.Sprite(this.gameData.getPlaceholderTexture("resource", "food"));
+        const entity = this.world.createEntity();
+
+        entity.addComponent(new TransformComponent(x, y));
+        entity.addComponent(new SpriteComponent(sprite, { x: 0.5, y: 0.5 }, "units"));
+        entity.addComponent(new HealthComponent(Math.max(1, amount)));
+        entity.addComponent(new WildGameComponent(species, amount));
         return this.world.refreshEntity(entity);
     }
 

@@ -1,12 +1,29 @@
 import { Component } from "./Component.js";
+import {
+    createResourcePool,
+    addResource as addPoolResource,
+    canAfford as canPoolAfford,
+    spendResources as spendPoolResources,
+    tradeResources as tradePoolResources,
+    requiresMineForResource,
+    isDepositWithinMineRange,
+    createFarmState,
+    upgradeFarmState,
+    calculateFarmFoodYield,
+    huntWildGame,
+    DEFAULT_MINE_RADIUS_TILES,
+    DEFAULT_TRADE_RATIO
+} from "../game/resources.js";
 
 /**
  * Resource Node Component - harvestable resource fields
  */
 export class ResourceNodeComponent extends Component {
-    constructor(resourceType = "resource", amount = 1000, harvestRate = 25) {
+    constructor(resourceType = "crystal", amount = 1000, harvestRate = 25) {
         super();
-        this.resourceType = resourceType; // placeholder id until the resource is named (Q07)
+        this.resourceType = resourceType;
+        this.requiresMine = requiresMineForResource(resourceType);
+        this.mineEstablished = !this.requiresMine;
         this.maxAmount = amount;
         this.currentAmount = amount;
         this.harvestRate = harvestRate; // Credits per harvest action
@@ -22,10 +39,17 @@ export class ResourceNodeComponent extends Component {
     }
     
     /**
+     * Mark whether an operational Mine is built within range of this deposit
+     */
+    setMineEstablished(established) {
+        this.mineEstablished = Boolean(established);
+    }
+
+    /**
      * Harvest resources from this node
      */
     harvest(amount = null) {
-        if (this.depleted || this.currentAmount <= 0) {
+        if (!this.canHarvest()) {
             return 0;
         }
         
@@ -48,7 +72,7 @@ export class ResourceNodeComponent extends Component {
      * Check if node can be harvested
      */
     canHarvest() {
-        return !this.depleted && this.currentAmount > 0;
+        return !this.depleted && this.currentAmount > 0 && (!this.requiresMine || this.mineEstablished);
     }
     
     /**
@@ -110,6 +134,8 @@ export class HarvesterComponent extends Component {
         super();
         this.maxCapacity = capacity; // credits per full load (placeholder)
         this.currentLoad = 0;
+        this.carriedResourceType = null;
+        this.lastDeliveredType = null;
         this.harvestSpeed = harvestSpeed; // 3 seconds per harvest
         this.lastHarvestTime = 0;
         
@@ -167,6 +193,9 @@ export class HarvesterComponent extends Component {
         );
         
         const actualHarvest = this.targetResourceNode.harvest(harvestAmount);
+        if (actualHarvest > 0 && this.targetResourceNode.resourceType) {
+            this.carriedResourceType = this.targetResourceNode.resourceType;
+        }
         this.currentLoad += actualHarvest;
         this.lastHarvestTime = this.simNow();
         
@@ -217,9 +246,24 @@ export class HarvesterComponent extends Component {
      */
     completeUnloading() {
         const credits = this.currentLoad;
+        this.lastDeliveredType = this.carriedResourceType;
         this.currentLoad = 0;
+        this.carriedResourceType = null;
         this.state = "seeking";
         return credits;
+    }
+
+    /**
+     * Complete unloading and return both the resource type and amount delivered
+     */
+    completeUnloadingWithType() {
+        const amount = this.currentLoad;
+        const resourceType = this.carriedResourceType;
+        this.lastDeliveredType = resourceType;
+        this.currentLoad = 0;
+        this.carriedResourceType = null;
+        this.state = "seeking";
+        return { resourceType, amount };
     }
     
     /**
@@ -280,9 +324,10 @@ export class HarvesterComponent extends Component {
  * Economy Component - Manages player resources and income
  */
 export class EconomyComponent extends Component {
-    constructor(startingCredits = 2000) {
+    constructor(startingCredits = 2000, startingResources = {}) {
         super();
         this.credits = startingCredits;
+        this.resources = createResourcePool(startingResources);
         this.creditsPerSecond = 0;
         this.totalEarned = startingCredits;
         this.totalSpent = 0;
@@ -389,11 +434,47 @@ export class EconomyComponent extends Component {
     }
     
     /**
+     * Add a specific resource to the economy pool
+     */
+    addResource(resourceType, amount) {
+        return addPoolResource(this.resources, resourceType, amount);
+    }
+
+    /**
+     * Check whether the economy pool can afford a multi-resource cost
+     */
+    canAfford(cost) {
+        return canPoolAfford(this.resources, cost);
+    }
+
+    /**
+     * Spend a multi-resource cost if available
+     */
+    spendResources(cost) {
+        return spendPoolResources(this.resources, cost);
+    }
+
+    /**
+     * Catan-style bank trade between resources
+     */
+    trade(giveType, receiveType, ratio = DEFAULT_TRADE_RATIO) {
+        return tradePoolResources(this.resources, giveType, receiveType, ratio);
+    }
+
+    /**
+     * Get a shallow copy of the current resource pool
+     */
+    getResources() {
+        return { ...this.resources };
+    }
+
+    /**
      * Get economy statistics
      */
     getStats() {
         return {
             credits: this.credits,
+            resources: this.getResources(),
             incomePerSecond: this.getIncomePerSecond(),
             totalEarned: this.totalEarned,
             totalSpent: this.totalSpent,
@@ -401,5 +482,92 @@ export class EconomyComponent extends Component {
             harvesterCount: this.harvesters.size,
             harvestEfficiency: this.harvestEfficiency
         };
+    }
+}
+
+/**
+ * Mine Component - On-site extractor required near mineral/fuel deposits.
+ */
+export class MineComponent extends Component {
+    constructor(miningRadiusTiles = DEFAULT_MINE_RADIUS_TILES) {
+        super();
+        this.miningRadiusTiles = miningRadiusTiles;
+        this.operational = true;
+        this.linkedNodeIds = [];
+    }
+
+    /**
+     * Link all mineable resource nodes within range and mark them as established
+     * when this mine is operational.
+     *
+     * @param {{x:number, y:number}} minePos
+     * @param {Array<{id?: *, x:number, y:number, node: ResourceNodeComponent}>} nodesWithPos
+     * @param {number} tileSize
+     */
+    linkNearbyNodes(minePos, nodesWithPos = [], tileSize = 24) {
+        const maxDist = this.miningRadiusTiles * tileSize;
+        this.linkedNodeIds = [];
+        for (const entry of nodesWithPos) {
+            if (!entry || !entry.node || !entry.node.requiresMine) continue;
+            if (isDepositWithinMineRange(entry, minePos, maxDist)) {
+                entry.node.setMineEstablished(this.operational);
+                if (entry.id !== undefined) this.linkedNodeIds.push(entry.id);
+            }
+        }
+        return this.linkedNodeIds;
+    }
+}
+
+/**
+ * Farm Component - Manages surrounding grain fields, pasture/cattle upgrades and food yield.
+ */
+export class FarmComponent extends Component {
+    constructor(tileX = 0, tileY = 0, footprintWidth = 3, footprintHeight = 3) {
+        super();
+        this.state = createFarmState(tileX, tileY, footprintWidth, footprintHeight);
+    }
+
+    get tier() {
+        return this.state.tier;
+    }
+
+    get fieldType() {
+        return this.state.fieldType;
+    }
+
+    get livestock() {
+        return this.state.livestock;
+    }
+
+    get fields() {
+        return this.state.fields;
+    }
+
+    /** Upgrade Tier 1 (grain) -> Tier 2 (pasture/livestock) -> Tier 3 (cattle ranch). */
+    upgrade(pool) {
+        return upgradeFarmState(this.state, pool);
+    }
+
+    /** Harvest food for one cycle adjusted for global smog/pollution. */
+    harvestFood(pollution = 0) {
+        return calculateFarmFoodYield(this.state.tier, pollution);
+    }
+}
+
+/**
+ * Wild Game Component - Huntable map wildlife providing immediate food.
+ */
+export class WildGameComponent extends Component {
+    constructor(species = "deer", amount = 40) {
+        super();
+        this.species = species;
+        this.maxAmount = amount;
+        this.amount = amount;
+        this.depleted = amount <= 0;
+    }
+
+    /** Hunt this herd for immediate food. */
+    hunt(hunterPower = 1, maxTake = 5) {
+        return huntWildGame(this, { hunterPower, maxTake });
     }
 }
