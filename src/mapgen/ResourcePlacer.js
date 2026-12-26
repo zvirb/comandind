@@ -16,6 +16,144 @@
 
 import { tilesOf } from './TileIds.js';
 
+/** Default resource field properties (Q07 crystal fields, Q08 regrowth). */
+export const RESOURCE_DEFAULTS = Object.freeze({
+    green: Object.freeze({
+        value: 100,
+        amountPerTile: 100,
+        regrows: true,
+        regrowRate: 2
+    }),
+    blue: Object.freeze({
+        value: 300,
+        amountPerTile: 300,
+        regrows: false,
+        regrowRate: 0
+    })
+});
+
+/**
+ * Create a single crystal resource tile with depletion and regrowth data (Q08).
+ */
+export function createResourceTile(x, y, type, tileId, density = 1.0) {
+    const def = RESOURCE_DEFAULTS[type] || RESOURCE_DEFAULTS.green;
+    const clampedDensity = Math.max(0, Math.min(1, density));
+    const maxAmount = Math.round(def.amountPerTile * clampedDensity);
+    return {
+        x,
+        y,
+        type,
+        tileId,
+        density: clampedDensity,
+        value: def.value * clampedDensity,
+        amount: maxAmount,
+        maxAmount,
+        depleted: maxAmount <= 0,
+        regrows: def.regrows,
+        regrowRate: def.regrowRate
+    };
+}
+
+/**
+ * Harvest up to `requestedAmount` from a resource tile.
+ * Returns `{ harvested, remaining, depleted }`.
+ */
+export function harvestResourceTile(tile, requestedAmount) {
+    if (!tile || tile.depleted || tile.amount <= 0 || requestedAmount <= 0) {
+        return { harvested: 0, remaining: tile?.amount ?? 0, depleted: true };
+    }
+    const harvested = Math.min(tile.amount, requestedAmount);
+    tile.amount -= harvested;
+    if (tile.amount <= 0) {
+        tile.amount = 0;
+        tile.depleted = true;
+    }
+    return { harvested, remaining: tile.amount, depleted: tile.depleted };
+}
+
+/**
+ * Advance regrowth on a single resource tile by `dtSeconds`.
+ * Rich (blue) crystal fields do not regrow (Q08).
+ */
+export function regrowResourceTile(tile, dtSeconds) {
+    if (!tile || !tile.regrows || tile.regrowRate <= 0 || dtSeconds <= 0) {
+        return { regrown: 0, amount: tile?.amount ?? 0, depleted: Boolean(tile?.depleted) };
+    }
+    if (tile.amount >= tile.maxAmount) {
+        return { regrown: 0, amount: tile.amount, depleted: false };
+    }
+    const next = Math.min(tile.maxAmount, tile.amount + tile.regrowRate * dtSeconds);
+    const regrown = next - tile.amount;
+    tile.amount = next;
+    tile.depleted = tile.amount <= 0;
+    return { regrown, amount: tile.amount, depleted: tile.depleted };
+}
+
+/** Advance regrowth across an array of resource fields. Returns total regrown. */
+export function stepResourceFields(fields, dtSeconds) {
+    if (!Array.isArray(fields) || dtSeconds <= 0) return 0;
+    let total = 0;
+    for (const field of fields) {
+        if (!Array.isArray(field)) continue;
+        for (const tile of field) {
+            total += regrowResourceTile(tile, dtSeconds).regrown;
+        }
+    }
+    return total;
+}
+
+/**
+ * Compute per-player resource fairness within `radius` tiles of each start.
+ * `maxDiffPct` is `(max - min) / average * 100`; `fair` requires `<= tolerancePct`.
+ */
+export function computePlayerResourceFairness(fields, startingPositions, radius = 15, tolerancePct = 5) {
+    const playerValues = startingPositions.map((pos) => {
+        let rawValue = 0;
+        let weightedValue = 0;
+        let totalAmount = 0;
+        for (const field of fields) {
+            if (!Array.isArray(field)) continue;
+            for (const tile of field) {
+                const dx = tile.x - pos.x;
+                const dy = tile.y - pos.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist <= radius) {
+                    const weight = Math.max(0.1, 1 - dist / radius);
+                    rawValue += tile.value || 0;
+                    weightedValue += (tile.value || 0) * weight;
+                    totalAmount += tile.amount ?? tile.value ?? 0;
+                }
+            }
+        }
+        return {
+            playerId: pos.playerId ?? pos.id ?? 0,
+            rawValue,
+            weightedValue,
+            totalAmount
+        };
+    });
+
+    const values = playerValues.map((p) => p.weightedValue);
+    const rawList = playerValues.map((p) => p.rawValue);
+    const avg = values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+    const minValue = values.length > 0 ? Math.min(...values) : 0;
+    const maxValue = values.length > 0 ? Math.max(...values) : 0;
+    const maxDiffPct = avg > 0 ? ((maxValue - minValue) / avg) * 100 : 0;
+
+    const rawAvg = rawList.length > 0 ? rawList.reduce((a, b) => a + b, 0) / rawList.length : 0;
+    const rawDiffPct = rawAvg > 0 ? ((Math.max(...rawList) - Math.min(...rawList)) / rawAvg) * 100 : 0;
+
+    return {
+        playerValues,
+        minValue,
+        maxValue,
+        average: avg,
+        maxDiffPct,
+        rawDiffPct,
+        fair: values.length < 2 || (maxDiffPct <= tolerancePct && rawDiffPct <= tolerancePct)
+    };
+}
+
 class ResourcePlacer {
     constructor(mapWidth, mapHeight, options = {}) {
         this.width = mapWidth;
@@ -35,19 +173,25 @@ class ResourcePlacer {
             ...options
         };
         
-        // Resource type definitions
+        // Resource type definitions (Q07 crystal fields, Q08 regrowth settings)
         this.resourceTypes = {
             green: {
                 tiles: tilesOf('resource'),
                 frequency: 0.8, // 80% of resources are green
                 clusterSize: { min: 8, max: 20 },
-                value: 100 // Base value per tile
+                value: RESOURCE_DEFAULTS.green.value,
+                amountPerTile: RESOURCE_DEFAULTS.green.amountPerTile,
+                regrows: RESOURCE_DEFAULTS.green.regrows,
+                regrowRate: RESOURCE_DEFAULTS.green.regrowRate
             },
             blue: {
                 tiles: tilesOf('resource-rich'),
-                frequency: 0.2, // 20% of resources are blue (rare)
+                frequency: 0.2, // 20% of resources are blue (rare, does not regrow)
                 clusterSize: { min: 4, max: 10 },
-                value: 300 // Higher value per tile
+                value: RESOURCE_DEFAULTS.blue.value,
+                amountPerTile: RESOURCE_DEFAULTS.blue.amountPerTile,
+                regrows: RESOURCE_DEFAULTS.blue.regrows,
+                regrowRate: RESOURCE_DEFAULTS.blue.regrowRate
             }
         };
         
@@ -126,10 +270,11 @@ class ResourcePlacer {
         const centerY = Math.floor(this.height / 2);
         const greenTiles = this.resourceTypes.green.tiles;
         const blueTiles = this.resourceTypes.blue.tiles;
+        // 4-fold rotationally symmetric diamond for fair player starts (<= 5% variance)
         const startingOffsets = [
             [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1],
             [1, 1], [-1, 1], [1, -1], [-1, -1],
-            [2, 0], [-2, 0], [0, 2]
+            [2, 0], [-2, 0], [0, 2], [0, -2]
         ];
         const centerOffsets = [
             [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1],
@@ -145,14 +290,36 @@ class ResourcePlacer {
             }
         };
 
-        // 1. One identical natural crystal field near each player's start (towards center)
+        // 1. One identical regrowing crystal field near each player's start (towards center)
+        // Distance 5 has exact integer Pythagorean lattice points: (+-5,0), (0,+-5), (+-4,+-3), (+-3,+-4).
+        const targetStep = 5;
         for (const pos of playerPositions) {
             const dx = centerX - pos.x;
             const dy = centerY - pos.y;
             const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-            const step = Math.min(7, Math.max(5, Math.floor(dist * 0.4)));
-            const fx = Math.max(3, Math.min(this.width - 4, Math.round(pos.x + (dx / dist) * step)));
-            const fy = Math.max(3, Math.min(this.height - 4, Math.round(pos.y + (dy / dist) * step)));
+            const vx = (dx / dist) * targetStep;
+            const vy = (dy / dist) * targetStep;
+            const baseFx = pos.x + Math.sign(vx) * Math.round(Math.abs(vx));
+            const baseFy = pos.y + Math.sign(vy) * Math.round(Math.abs(vy));
+            let fx = Math.max(3, Math.min(this.width - 4, baseFx));
+            let fy = Math.max(3, Math.min(this.height - 4, baseFy));
+            let bestErr = Infinity;
+            let bestCenterDist = Infinity;
+            for (let oy = -1; oy <= 1; oy++) {
+                for (let ox = -1; ox <= 1; ox++) {
+                    const cx = Math.max(3, Math.min(this.width - 4, baseFx + ox));
+                    const cy = Math.max(3, Math.min(this.height - 4, baseFy + oy));
+                    const d = Math.hypot(cx - pos.x, cy - pos.y);
+                    const err = Math.abs(d - targetStep);
+                    const centerDist = Math.hypot(cx - centerX, cy - centerY);
+                    if (err < bestErr - 1e-6 || (Math.abs(err - bestErr) <= 1e-6 && centerDist < bestCenterDist)) {
+                        bestErr = err;
+                        bestCenterDist = centerDist;
+                        fx = cx;
+                        fy = cy;
+                    }
+                }
+            }
             const cluster = [];
             for (const [ox, oy] of startingOffsets) {
                 const tx = fx + ox;
@@ -160,22 +327,15 @@ class ResourcePlacer {
                 if (!this.isInBounds(tx, ty)) continue;
                 padClear(tx, ty);
                 const tileId = greenTiles[Math.floor(this.rng() * greenTiles.length)];
-                cluster.push({
-                    x: tx,
-                    y: ty,
-                    type: 'green',
-                    tileId,
-                    density: 1.0,
-                    value: this.resourceTypes.green.value
-                });
+                cluster.push(createResourceTile(tx, ty, 'green', tileId, 1.0));
             }
             if (cluster.length > 0) {
                 this.resourceFields.push(cluster);
-                this.placedClusters.push({ x: fx, y: fy, type: 'green', size: cluster.length });
+                this.placedClusters.push({ x: fx, y: fy, type: 'green', size: cluster.length, regrows: true });
             }
         }
 
-        // 2. Contested rich crystal field at map center (equidistant from all players)
+        // 2. Contested rich crystal field at map center (does not regrow, equidistant)
         if (this.options.expansionResources) {
             const centerCluster = [];
             for (const [ox, oy] of centerOffsets) {
@@ -184,18 +344,11 @@ class ResourcePlacer {
                 if (!this.isInBounds(tx, ty)) continue;
                 padClear(tx, ty);
                 const tileId = blueTiles[Math.floor(this.rng() * blueTiles.length)];
-                centerCluster.push({
-                    x: tx,
-                    y: ty,
-                    type: 'blue',
-                    tileId,
-                    density: 1.0,
-                    value: this.resourceTypes.blue.value
-                });
+                centerCluster.push(createResourceTile(tx, ty, 'blue', tileId, 1.0));
             }
             if (centerCluster.length > 0) {
                 this.resourceFields.push(centerCluster);
-                this.placedClusters.push({ x: centerX, y: centerY, type: 'blue', size: centerCluster.length });
+                this.placedClusters.push({ x: centerX, y: centerY, type: 'blue', size: centerCluster.length, regrows: false });
             }
         }
 
@@ -274,16 +427,9 @@ class ResourcePlacer {
             const variation = this.rng() * this.options.naturalVariation;
             const finalDensity = Math.min(1.0, density + variation);
             
-            // Place resource tile with calculated density
+            // Place resource tile with calculated density, depletion and regrowth data
             const tileId = resourceTiles[Math.floor(this.rng() * resourceTiles.length)];
-            cluster.push({
-                x,
-                y,
-                type: resourceType,
-                tileId,
-                density: finalDensity,
-                value: this.resourceTypes[resourceType].value * finalDensity
-            });
+            cluster.push(createResourceTile(x, y, resourceType, tileId, finalDensity));
             
             // Add neighboring tiles to queue for organic growth
             if (cluster.length < targetSize) {

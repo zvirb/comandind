@@ -471,12 +471,14 @@ class AdvancedMapGenerator {
         const positions = [];
         const centerX = Math.floor(config.width / 2);
         const centerY = Math.floor(config.height / 2);
-        const radius = Math.min(config.width, config.height) * 0.35;
+        const radius = Math.floor(Math.min(config.width, config.height) * 0.35);
         
         for (let i = 0; i < config.playerCount; i++) {
             const angle = (i * 2 * Math.PI) / config.playerCount;
-            const x = Math.round(centerX + Math.cos(angle) * radius);
-            const y = Math.round(centerY + Math.sin(angle) * radius);
+            const offsetX = Math.cos(angle) * radius;
+            const offsetY = Math.sin(angle) * radius;
+            const x = centerX + Math.sign(offsetX) * Math.round(Math.abs(offsetX));
+            const y = centerY + Math.sign(offsetY) * Math.round(Math.abs(offsetY));
             
             positions.push({
                 playerId: i,
