@@ -206,6 +206,8 @@
                 await (await import('/src/dev/gallery/index.js')).openGallery();
             } else if (debugView === 'roster') {
                 await (await import('/src/dev/rosterViewer.js')).openRosterViewer();
+            } else if (debugView === 'bench') {
+                await (await import('/src/dev/benchmarkScene.js')).openBenchmarkScene();
             } else {
                 await import('/src/index.js');
             }
