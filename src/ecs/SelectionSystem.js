@@ -1,48 +1,97 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
-import { SelectableComponent, TransformComponent, SpriteComponent, HealthComponent, CommandComponent, MovementComponent } from "./Component.js";
+import { SelectableComponent, TransformComponent, HealthComponent, CommandComponent, MovementComponent } from "./Component.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
+import { STATUS_COLORS, toPixi } from "../theme/colors.js";
+import {
+    DEFAULT_DOUBLE_CLICK_MS,
+    DEFAULT_DOUBLE_CLICK_RADIUS_PX,
+    DRAG_THRESHOLD_PX,
+    computeDragBox,
+    getHealthBarColor,
+    getSelectionShapeSpec,
+    hitTestBox,
+    hitTestPoint,
+    isOwnSelectable,
+    selectSameTypeInViewport
+} from "./selectionMath.js";
 import { log } from "../utils/logger.js";
 
 /**
- * Selection System - Handles unit selection, box selection, and visual feedback
- * This system manages player interaction with selectable entities
+ * Unified Selection System (U01 / DS11).
+ *
+ * Replaces the former duplicate OptimizedSelectionSystem.
+ * Handles:
+ * - Single click (own units/buildings only when `playerFaction` is set)
+ * - Shift+click (add/toggle own entity without dropping existing selection)
+ * - Box drag (`> 5 px`, prefers own units over buildings; Shift+box adds)
+ * - Double-click by type (selects all own units of the same type on screen)
+ * - Control groups (`Ctrl+1..9` / `1..9`), `Ctrl+A`, `Escape`
+ * - DS11 ring/bracket and health bar overlays using approved theme tokens
  */
 export class SelectionSystem extends System {
-    constructor(world, inputHandler, camera, stage, canvasElement = null, commandSystem = null) {
-        super(world); // Call parent constructor
-        this.priority = 5; // Priority 5 - runs after movement but before rendering
+    constructor(world, inputHandler, camera, stage, canvasElement = null, commandSystem = null, options = {}) {
+        super(world);
+        this.priority = 5;
         this.requiredComponents = [SelectableComponent, TransformComponent];
         this.inputHandler = inputHandler;
         this.camera = camera;
         this.stage = stage;
         this.canvasElement = canvasElement;
         this.commandSystem = commandSystem;
-        
+        this.playerFaction = options.playerFaction ?? null;
+        this.doubleClickMs = options.doubleClickMs ?? DEFAULT_DOUBLE_CLICK_MS;
+        this.doubleClickRadiusPx = options.doubleClickRadiusPx ?? DEFAULT_DOUBLE_CLICK_RADIUS_PX;
+        this.nowFn = typeof options.nowFn === "function" ? options.nowFn : () => performance.now();
+
         // Selection state
         this.selectedEntities = new Set();
         this.hoveredEntity = null;
-        
+        this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
+
         // Box selection state
         this.isBoxSelecting = false;
         this.boxSelectStart = { x: 0, y: 0 };
         this.boxSelectEnd = { x: 0, y: 0 };
         this.selectionBox = null;
-        
+
+        // Performance tracking (replaces OptimizedSelectionSystem stats API)
+        this.performanceStats = {
+            lastSelectionTime: 0,
+            averageSelectionTime: 0,
+            spatialQueries: 0,
+            entityCount: 0
+        };
+
         // Visual elements container
         this.selectionGraphics = new PIXI.Container();
         this.selectionGraphics.name = "selection";
-        stage.addChild(this.selectionGraphics);
-        
+        if (stage && typeof stage.addChild === "function") {
+            stage.addChild(this.selectionGraphics);
+        }
+
         // Selection box graphics
         this.createSelectionBox();
-        
+
         // Event listener tracking for cleanup
         this.eventHandlers = new Map();
         this.isDestroyed = false;
-        
+
         // Setup input handlers
         this.setupInputHandlers();
+    }
+
+    setPlayerFaction(faction) {
+        this.playerFaction = faction || null;
+    }
+
+    getViewportWorldBounds() {
+        if (!this.camera) return null;
+        const scale = this.camera.scale || 1;
+        const width = this.camera.screenWidth ? this.camera.screenWidth / scale : 0;
+        const height = this.camera.screenHeight ? this.camera.screenHeight / scale : 0;
+        if (width <= 0 || height <= 0) return null;
+        return { x: this.camera.x || 0, y: this.camera.y || 0, width, height };
     }
     
     /**
@@ -103,62 +152,71 @@ export class SelectionSystem extends System {
     }
     
     /**
-     * Handle left mouse button down
+     * Handle left mouse button down: click, Shift+click toggle, Ctrl+click toggle,
+     * double-click by type, and start of drag box.
      */
     handleLeftMouseDown(event) {
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
-        
-        // Start box selection
+
         this.isBoxSelecting = true;
         this.boxSelectStart = { x: event.clientX, y: event.clientY };
         this.boxSelectEnd = { x: event.clientX, y: event.clientY };
-        
-        // Check for direct click on unit (for immediate selection feedback)
-        const clickedEntity = this.getEntityAtPosition(worldPos.x, worldPos.y);
-        
+
+        const clickedEntity = this.getEntityAtPosition(worldPos.x, worldPos.y, true);
+        const now = Number.isFinite(event.timeStamp) && event.timeStamp > 0 ? event.timeStamp : this.nowFn();
+        const isDoubleClick = Boolean(
+            clickedEntity &&
+            this.lastClick.entityId === clickedEntity.id &&
+            (now - this.lastClick.time) <= this.doubleClickMs &&
+            Math.hypot(event.clientX - this.lastClick.x, event.clientY - this.lastClick.y) <= this.doubleClickRadiusPx
+        );
+
+        if (isDoubleClick) {
+            this.selectSameType(clickedEntity, event.shiftKey);
+            this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
+            return;
+        }
+
+        this.lastClick = {
+            time: now,
+            x: event.clientX,
+            y: event.clientY,
+            entityId: clickedEntity ? clickedEntity.id : null
+        };
+
         if (!event.shiftKey && !event.ctrlKey) {
-            // Clear selection if not using modifier keys
             this.clearSelection();
         }
-        
+
         if (clickedEntity) {
-            if (event.ctrlKey) {
-                // Toggle selection with Ctrl
+            if (event.shiftKey || event.ctrlKey) {
                 this.toggleEntitySelection(clickedEntity);
             } else {
-                // Select clicked entity
                 this.selectEntity(clickedEntity);
             }
         }
     }
-    
+
     /**
-     * Handle left mouse button up
+     * Handle left mouse button up: commit box selection when drag exceeds threshold.
      */
     handleLeftMouseUp(event) {
-        if (this.isBoxSelecting) {
+        if (!this.isBoxSelecting) return;
+
+        const screenDrag = computeDragBox(this.boxSelectStart, this.boxSelectEnd, DRAG_THRESHOLD_PX);
+        if (screenDrag.isDrag) {
             const worldStart = this.camera.screenToWorld(this.boxSelectStart.x, this.boxSelectStart.y, this.canvasElement);
             const worldEnd = this.camera.screenToWorld(this.boxSelectEnd.x, this.boxSelectEnd.y, this.canvasElement);
-            
-            // Calculate box bounds
             const minX = Math.min(worldStart.x, worldEnd.x);
             const maxX = Math.max(worldStart.x, worldEnd.x);
             const minY = Math.min(worldStart.y, worldEnd.y);
             const maxY = Math.max(worldStart.y, worldEnd.y);
-            
-            // Check if it's a box selection (not just a click)
-            const boxWidth = Math.abs(this.boxSelectEnd.x - this.boxSelectStart.x);
-            const boxHeight = Math.abs(this.boxSelectEnd.y - this.boxSelectStart.y);
-            
-            if (boxWidth > 5 || boxHeight > 5) {
-                // Perform box selection
-                this.selectEntitiesInBox(minX, minY, maxX, maxY, event.shiftKey);
-            }
-            
-            // Hide selection box
-            this.isBoxSelecting = false;
-            this.selectionBoxGraphic.visible = false;
+            this.selectEntitiesInBox(minX, minY, maxX, maxY, Boolean(event.shiftKey));
+            this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
         }
+
+        this.isBoxSelecting = false;
+        if (this.selectionBoxGraphic) this.selectionBoxGraphic.visible = false;
     }
     
     /**
@@ -241,46 +299,60 @@ export class SelectionSystem extends System {
     }
     
     /**
-     * Get entity at world position
+     * Get entity at world position using deterministic priority & distance hit testing.
      */
-    getEntityAtPosition(x, y) {
-        for (const entity of this.entities) {
-            const transform = entity.getComponent(TransformComponent);
-            const selectable = entity.getComponent(SelectableComponent);
-            
-            if (transform && selectable) {
-                const distance = Math.sqrt(
-                    Math.pow(transform.x - x, 2) + 
-                    Math.pow(transform.y - y, 2)
-                );
-                
-                if (distance <= selectable.selectableRadius) {
-                    return entity;
-                }
-            }
-        }
-        return null;
+    getEntityAtPosition(x, y, requireOwn = false) {
+        const start = this.world?.simTimeMs ?? 0;
+        this.performanceStats.spatialQueries++;
+        const hit = hitTestPoint(this.entities, x, y, {
+            playerFaction: this.playerFaction,
+            requireOwn
+        });
+        const elapsed = (this.world?.simTimeMs ?? 0) - start;
+        this.performanceStats.lastSelectionTime = elapsed;
+        this.performanceStats.averageSelectionTime =
+            (this.performanceStats.averageSelectionTime * 0.9) + (elapsed * 0.1);
+        this.performanceStats.entityCount = this.entities.size;
+        return hit;
     }
-    
+
     /**
-     * Select entities within a box
+     * Select own entities within a world-space box (prefers units over buildings).
      */
     selectEntitiesInBox(minX, minY, maxX, maxY, addToSelection = false) {
         if (!addToSelection) {
             this.clearSelection();
         }
-        
-        for (const entity of this.entities) {
-            const transform = entity.getComponent(TransformComponent);
-            const selectable = entity.getComponent(SelectableComponent);
-            
-            if (transform && selectable) {
-                if (transform.x >= minX && transform.x <= maxX &&
-                    transform.y >= minY && transform.y <= maxY) {
-                    this.selectEntity(entity);
-                }
-            }
+        const matches = hitTestBox(this.entities, minX, minY, maxX, maxY, {
+            playerFaction: this.playerFaction,
+            ownOnly: true,
+            preferUnitsOverBuildings: true
+        });
+        for (const entity of matches) {
+            this.selectEntity(entity);
         }
+        return matches;
+    }
+
+    /**
+     * Double-click selection: select all own entities sharing `referenceEntity`'s
+     * type inside the current camera viewport (or everywhere if no viewport).
+     */
+    selectSameType(referenceEntity, addToSelection = false) {
+        if (!referenceEntity) return [];
+        if (!addToSelection) {
+            this.clearSelection();
+        }
+        const matches = selectSameTypeInViewport(
+            this.entities,
+            referenceEntity,
+            this.getViewportWorldBounds(),
+            { playerFaction: this.playerFaction }
+        );
+        for (const entity of matches) {
+            this.selectEntity(entity);
+        }
+        return matches;
     }
     
     /**
@@ -336,58 +408,76 @@ export class SelectionSystem extends System {
     }
     
     /**
-     * Select all units
+     * Select all own units
      */
     selectAllUnits() {
         this.clearSelection();
         for (const entity of this.entities) {
-            const selectable = entity.getComponent(SelectableComponent);
-            if (selectable) {
+            if (isOwnSelectable(entity, this.playerFaction)) {
                 this.selectEntity(entity);
             }
         }
     }
-    
+
     /**
-     * Create selection visuals for an entity
+     * Create DS11 selection visuals (ground ellipse or building corner brackets + health bar).
      */
     createSelectionVisuals(entity) {
         const selectable = entity.getComponent(SelectableComponent);
         const transform = entity.getComponent(TransformComponent);
-        
         if (!selectable || !transform) return;
-        
-        // Create selection box
+
+        const spec = getSelectionShapeSpec(entity);
+        const { color: ringColor } = toPixi(spec.color);
         const selectionBox = new PIXI.Graphics();
-        selectionBox.lineStyle(2, 0x00ff00, 1);
-        selectionBox.drawRect(-20, -20, 40, 40);
+
+        if (spec.kind === "brackets") {
+            const hw = spec.width / 2;
+            const hh = spec.height / 2;
+            const a = spec.arm;
+            const drawBrackets = (lineW, col, alpha) => {
+                selectionBox.lineStyle(lineW, col, alpha);
+                selectionBox.moveTo(-hw, -hh + a).lineTo(-hw, -hh).lineTo(-hw + a, -hh);
+                selectionBox.moveTo(hw - a, -hh).lineTo(hw, -hh).lineTo(hw, -hh + a);
+                selectionBox.moveTo(-hw, hh - a).lineTo(-hw, hh).lineTo(-hw + a, hh);
+                selectionBox.moveTo(hw - a, hh).lineTo(hw, hh).lineTo(hw, hh - a);
+            };
+            drawBrackets(spec.strokeWidth + 1.5, 0x0b0d10, 0.72);
+            drawBrackets(spec.strokeWidth, ringColor, 1);
+        } else {
+            selectionBox.lineStyle(spec.strokeWidth + 1.5, 0x0b0d10, 0.72);
+            selectionBox.drawEllipse(0, 0, spec.rx, spec.ry);
+            selectionBox.lineStyle(spec.strokeWidth, ringColor, 1);
+            selectionBox.drawEllipse(0, 0, spec.rx, spec.ry);
+        }
         selectionBox.position.set(transform.x, transform.y);
         selectable.selectionBox = selectionBox;
         this.selectionGraphics.addChild(selectionBox);
-        
-        // Create health bar
+
         const health = entity.getComponent(HealthComponent);
         if (health) {
             const healthBar = new PIXI.Container();
-            
-            // Background
+            const bw = spec.hp.width;
+            const bh = spec.hp.height;
+            const by = spec.hp.offsetY;
+            const { color: trackColor } = toPixi(STATUS_COLORS["status-hp-track"]);
+
             const bgBar = new PIXI.Graphics();
-            bgBar.beginFill(0x000000, 0.5);
-            bgBar.drawRect(-15, -30, 30, 4);
+            bgBar.lineStyle(1, trackColor, 1);
+            bgBar.beginFill(trackColor, 0.9);
+            bgBar.drawRect(-bw / 2, by, bw, bh);
             bgBar.endFill();
-            
-            // Health fill
+
             const fillBar = new PIXI.Graphics();
-            const healthPercent = health.getHealthPercentage();
-            const color = healthPercent > 0.6 ? 0x00ff00 : healthPercent > 0.3 ? 0xffff00 : 0xff0000;
-            fillBar.beginFill(color, 1);
-            fillBar.drawRect(-15, -30, 30 * healthPercent, 4);
+            const pct = Math.max(0, Math.min(1, health.getHealthPercentage()));
+            const { color: fillColor } = toPixi(getHealthBarColor(pct));
+            fillBar.beginFill(fillColor, 1);
+            fillBar.drawRect(-bw / 2, by, bw * pct, bh);
             fillBar.endFill();
-            
+
             healthBar.addChild(bgBar);
             healthBar.addChild(fillBar);
             healthBar.position.set(transform.x, transform.y);
-            
             selectable.healthBar = healthBar;
             this.selectionGraphics.addChild(healthBar);
         }
@@ -449,8 +539,8 @@ export class SelectionSystem extends System {
         const height = Math.abs(worldEnd.y - worldStart.y);
         
         this.selectionBoxGraphic.clear();
-        this.selectionBoxGraphic.lineStyle(2, 0x00ff00, 0.8);
-        this.selectionBoxGraphic.beginFill(0x00ff00, 0.1);
+        this.selectionBoxGraphic.lineStyle(1.5, 0xf8fafc, 0.9);
+        this.selectionBoxGraphic.beginFill(0xf8fafc, 0.12);
         this.selectionBoxGraphic.drawRect(minX, minY, width, height);
         this.selectionBoxGraphic.endFill();
         this.selectionBoxGraphic.visible = true;
@@ -610,12 +700,12 @@ export class SelectionSystem extends System {
                     if (health) {
                         const fillBar = selectable.healthBar.children[1];
                         if (fillBar) {
+                            const spec = getSelectionShapeSpec(entity);
+                            const pct = Math.max(0, Math.min(1, health.getHealthPercentage()));
+                            const { color: fillColor } = toPixi(getHealthBarColor(pct));
                             fillBar.clear();
-                            const healthPercent = health.getHealthPercentage();
-                            const color = healthPercent > 0.6 ? 0x00ff00 : 
-                                healthPercent > 0.3 ? 0xffff00 : 0xff0000;
-                            fillBar.beginFill(color, 1);
-                            fillBar.drawRect(-15, -30, 30 * healthPercent, 4);
+                            fillBar.beginFill(fillColor, 1);
+                            fillBar.drawRect(-spec.hp.width / 2, spec.hp.offsetY, spec.hp.width * pct, spec.hp.height);
                             fillBar.endFill();
                         }
                     }
@@ -681,6 +771,16 @@ export class SelectionSystem extends System {
         return !this.isDestroyed;
     }
     
+    /**
+     * Get performance statistics (replaces OptimizedSelectionSystem stats API).
+     */
+    getPerformanceStats() {
+        return {
+            ...this.performanceStats,
+            selectedEntities: this.selectedEntities.size
+        };
+    }
+
     /**
      * Get event listener statistics for debugging
      */
