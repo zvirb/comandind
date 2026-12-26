@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 502 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 555 rows.
 
 | File | What it is |
 |---|---|
@@ -35,12 +35,12 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 
 - **Questions (Q01-Q61):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
 - **Design system (DS01-DS27, DS-OK):** small steps covering look, UI/UX, gameplay feel, unit and building art specs, effects, audio language and balance framework. `DS-OK` is the sign-off: every graphics row and interface row waits on it.
-- **Graphics rows (GA-*, GB-*, GC-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction, plus terrain, effects and UI art.
+- **Graphics rows (GA-*, GB-*, GC-*, GN-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction (`GA-*` GDI, `GB-*` Brotherhood of Nod, `GC-*` The Forgotten, `GN-*` Neutral: Visceroid & Civilians), plus terrain, effects and UI art.
 - **No walking machines (NW01-NW14):** rebuild Faction C's 11 legged vehicles on tracks (Q54), one row per unit.
 - **Vehicle sizes (SZ01-SZ05):** builders at 3x, crystal harvester 1.5x, metal truck 2x, and every unit re-rendered sharper.
-- **Harvesting and mining (DS27, EC08-EC11, HM01-HM04):** eight resources, Mines, Farms, trading, smog, strip mine sites, food harvester, metal truck.
-- **Very large maps and campaign (LM01-LM02, CM01-CM07):** each mission adds one map area and keeps the base.
-- **Stats rows (SA-*, SB-*, SC-*):** data only, one row per unit and per building per faction.
+- **Harvesting and mining (DS27, EC11-EC14, HM01-HM04):** eight resources, Mines, Farms, trading, smog, strip mine sites, food harvester, metal truck.
+- **Very large maps and campaign (LM01-LM03, CM01-CM07):** each mission adds one map area and keeps the base.
+- **Stats rows (SA-*, SB-*, SC-*, SN-*):** data only, one row per unit and per building per faction.
 - **System jobs:** Foundation, Engine, Map, Unit behaviour, Combat, Economy, Base building, Game modes, Campaign, Interface, Fog of war, AI opponent, Audio, Performance, Quality, Ollama advisor, Unit learning (ML), Multiplayer, Release.
 
 ## Review notes behind the queue (7 Dec 2026)
@@ -51,3 +51,4 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - All 9 jest suites fail (64 of 223 tests), mostly calling methods that no longer exist.
 - 166 `Math.random` calls in source: the simulation must move to a seeded RNG before multiplayer.
 - The public repo contains EA's original MIX/SHP files and sprites converted from them (F02, F03).
+- 26 Dec 2026: roster and mechanics updated to follow the original Command & Conquer (Tiberian Dawn) across three factions (**GDI** = Faction A, **Brotherhood of Nod** = Faction B, **The Forgotten** = Faction C) plus **Neutral** Wild Visceroid & Civilians, preserving all 144 already-merged rows and `NW01-NW14`. Real C&C names are allowed; EA binary asset files (`.mix`, `.shp`, `.pal`, `.aud`) remain banned.
