@@ -1081,6 +1081,12 @@ RUN_CHOICES = [
         "why": "Sharp big vehicles beside soft tanks would look like two different games.",
     },
     {
+        "date": "2026-12-26", "job": "C02", "question": "How do the original armour classes and warheads fit the approved DS20 damage table?",
+        "chose": "Armour is none, wood, light, heavy, concrete and aircraft. Six warheads hold the DS20 values, and a weapon can replace single ones where DS20 lists it apart",
+        "instead_of": ["The original five classes and one table per warhead only", "Keep the DS20 table per weapon without warheads"],
+        "why": "Markus approved the DS20 numbers and later asked for the original classes. DS20's one building class is wood here; walls and defences are concrete. Aircraft stay apart because DS20 gives anti-air fire its own strength.",
+    },
+    {
         "date": "2026-12-26", "job": "F17", "question": "How should the queue adopt original Command & Conquer units, buildings and names while keeping merged work?",
         "chose": "Keep Faction A/B/C slot ids, all 144 merged rows and NW01-NW14 intact, map A=GDI, B=Brotherhood of Nod, C=The Forgotten, add Neutral Visceroid & Civilians plus missing classic C&C units, buildings and mechanics rows",
         "instead_of": ["Rename every GA-/GB-/GC- row id and discard merged progress", "Keep generic role-only names"],

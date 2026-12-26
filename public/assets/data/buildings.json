@@ -16,7 +16,7 @@
       "clean-energy": 1
     },
     "health": 1000,
-    "armour": "structure",
+    "armour": "wood",
     "power": 0,
     "powerRequired": 0,
     "energyType": "none",
@@ -45,7 +45,7 @@
       "clean-energy": 0
     },
     "health": 400,
-    "armour": "structure",
+    "armour": "wood",
     "power": 100,
     "powerRequired": 0,
     "energyType": "dirty",
@@ -75,7 +75,7 @@
       "clean-energy": 0
     },
     "health": 600,
-    "armour": "structure",
+    "armour": "wood",
     "power": 200,
     "powerRequired": 0,
     "energyType": "clean",
@@ -105,7 +105,7 @@
       "clean-energy": 0
     },
     "health": 900,
-    "armour": "structure",
+    "armour": "wood",
     "power": 0,
     "powerRequired": 40,
     "energyType": "dirty",
@@ -135,7 +135,7 @@
       "clean-energy": 0
     },
     "health": 500,
-    "armour": "structure",
+    "armour": "wood",
     "power": 0,
     "powerRequired": 20,
     "terrain": [
@@ -163,7 +163,7 @@
       "clean-energy": 0
     },
     "health": 1000,
-    "armour": "structure",
+    "armour": "wood",
     "power": 0,
     "powerRequired": 30,
     "terrain": [
@@ -191,7 +191,7 @@
       "clean-energy": 2
     },
     "health": 600,
-    "armour": "structure",
+    "armour": "wood",
     "power": 0,
     "powerRequired": 40,
     "terrain": [
@@ -219,7 +219,7 @@
       "clean-energy": 0
     },
     "health": 800,
-    "armour": "structure",
+    "armour": "wood",
     "power": 0,
     "powerRequired": 30,
     "terrain": [
@@ -247,7 +247,7 @@
       "clean-energy": 3
     },
     "health": 600,
-    "armour": "structure",
+    "armour": "wood",
     "power": 0,
     "powerRequired": 100,
     "terrain": [
@@ -275,7 +275,7 @@
       "clean-energy": 0
     },
     "health": 400,
-    "armour": "structure",
+    "armour": "concrete",
     "weapon": "turret-gun",
     "power": 0,
     "powerRequired": 20,
@@ -304,7 +304,7 @@
       "clean-energy": 2
     },
     "health": 350,
-    "armour": "structure",
+    "armour": "concrete",
     "weapon": "aa-missile",
     "power": 0,
     "powerRequired": 20,
@@ -333,7 +333,7 @@
       "clean-energy": 0
     },
     "health": 200,
-    "armour": "structure",
+    "armour": "concrete",
     "power": 0,
     "powerRequired": 0,
     "terrain": [
@@ -361,7 +361,7 @@
       "clean-energy": 2
     },
     "health": 800,
-    "armour": "structure",
+    "armour": "wood",
     "power": 0,
     "powerRequired": 30,
     "terrain": [
@@ -389,7 +389,7 @@
       "clean-energy": 6
     },
     "health": 1200,
-    "armour": "structure",
+    "armour": "wood",
     "power": 0,
     "powerRequired": 150,
     "terrain": [
@@ -417,7 +417,7 @@
       "clean-energy": 0
     },
     "health": 550,
-    "armour": "structure",
+    "armour": "wood",
     "power": 0,
     "powerRequired": 15,
     "requiresResourceProximity": true,
@@ -447,7 +447,7 @@
       "clean-energy": 0
     },
     "health": 500,
-    "armour": "structure",
+    "armour": "wood",
     "power": 0,
     "powerRequired": 5,
     "maxUpgradeTier": 3,

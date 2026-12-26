@@ -1,18 +1,27 @@
 {
-  "_note": "Placeholder values only. Real stats arrive with the S* stats rows (docs/work-queue). Armour classes are referenced by units, buildings and weapon 'versus' tables.",
-  "infantry": {
-    "name": "Infantry"
+  "_note": "Armour classes, referenced by units, buildings and warheads. The first five follow the original Command & Conquer; aircraft have their own so anti-air fire can differ (DS20).",
+  "none": {
+    "name": "No armour",
+    "description": "Infantry and creatures"
+  },
+  "wood": {
+    "name": "Wood",
+    "description": "Ordinary buildings"
   },
   "light": {
-    "name": "Light armour"
+    "name": "Light armour",
+    "description": "Scouts, transports, light tanks and artillery"
   },
   "heavy": {
-    "name": "Heavy armour"
+    "name": "Heavy armour",
+    "description": "Main and heavy tanks, builders and harvesters"
+  },
+  "concrete": {
+    "name": "Concrete",
+    "description": "Walls and base defences"
   },
   "aircraft": {
-    "name": "Aircraft"
-  },
-  "structure": {
-    "name": "Structure"
+    "name": "Aircraft",
+    "description": "Everything that flies"
   }
 }

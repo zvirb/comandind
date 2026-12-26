@@ -67,7 +67,7 @@ describe("schemaValidator", () => {
 });
 
 describe("schemas", () => {
-    test("one schema per data file: unit, building, weapon, armour, faction, rules", () => {
+    test("one schema per data file: unit, building, weapon, warhead, armour, faction, rules", () => {
         expect([...SCHEMA_FILES].sort()).toEqual([...DATA_FILES].sort());
         for (const { schema } of Object.values(DATA_SCHEMAS)) {
             expect(schema.$schema).toMatch(/json-schema\.org/);
@@ -106,10 +106,10 @@ describe("validateGameData", () => {
             "weapons.json: rifle.reload must be more than 0, got 0"],
         ["a weapon target that does not exist", (d) => { d.weapons.rifle.targets = ["space"]; },
             'weapons.json: rifle.targets[0] must be one of "ground", "air", got "space"'],
-        ["a versus entry for an unknown armour", (d) => { d.weapons.rifle.versus.paper = 2; },
-            /^weapons\.json: rifle\.versus\.paper key refers to unknown armour id "paper"/],
-        ["a negative versus multiplier", (d) => { d.weapons.rifle.versus.heavy = -1; },
-            "weapons.json: rifle.versus.heavy must be at least 0, got -1"],
+        ["a versus entry for an unknown armour", (d) => { d.weapons.rocket.versus.paper = 2; },
+            /^weapons\.json: rocket\.versus\.paper key refers to unknown armour id "paper"/],
+        ["a negative versus multiplier", (d) => { d.weapons.rocket.versus.heavy = -1; },
+            "weapons.json: rocket.versus.heavy must be at least 0, got -1"],
         ["a bad faction colour", (d) => { d.factions.factionA.color = "blue"; },
             'factions.json: factionA.color must match ^#[0-9a-fA-F]{6}$, got "blue"'],
         ["a missing armour name", (d) => { delete d.armour.light.name; },

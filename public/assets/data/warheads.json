@@ -1,0 +1,69 @@
+{
+  "_note": "Damage multiplier per armour class. Values come from the DS20 matrix (docs/design-system/unit-roles-balance.md), whose 'structure' column is 'wood' here. Fire, chemical and all concrete values are placeholders until the S* stats rows.",
+  "small-arms": {
+    "name": "Small arms",
+    "versus": {
+      "none": 1.25,
+      "wood": 0.2,
+      "light": 0.5,
+      "heavy": 0.2,
+      "concrete": 0.1,
+      "aircraft": 0.5
+    }
+  },
+  "high-explosive": {
+    "name": "High explosive",
+    "versus": {
+      "none": 1.3,
+      "wood": 1.25,
+      "light": 1,
+      "heavy": 0.8,
+      "concrete": 1.4,
+      "aircraft": 0.6
+    }
+  },
+  "armour-piercing": {
+    "name": "Armour piercing",
+    "versus": {
+      "none": 0.45,
+      "wood": 1,
+      "light": 1,
+      "heavy": 1.25,
+      "concrete": 0.7,
+      "aircraft": 0.9
+    }
+  },
+  "fire": {
+    "name": "Fire",
+    "versus": {
+      "none": 1.3,
+      "wood": 1.4,
+      "light": 0.7,
+      "heavy": 0.3,
+      "concrete": 0.4,
+      "aircraft": 0.3
+    }
+  },
+  "laser": {
+    "name": "Laser",
+    "versus": {
+      "none": 1.1,
+      "wood": 0.95,
+      "light": 1.05,
+      "heavy": 1.4,
+      "concrete": 0.9,
+      "aircraft": 0.8
+    }
+  },
+  "chem": {
+    "name": "Chemical",
+    "versus": {
+      "none": 1.5,
+      "wood": 0.4,
+      "light": 0.6,
+      "heavy": 0.3,
+      "concrete": 0.2,
+      "aircraft": 0.3
+    }
+  }
+}
