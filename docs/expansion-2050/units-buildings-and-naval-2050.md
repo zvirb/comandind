@@ -96,7 +96,7 @@ Ensures **100% of original Command & Conquer (Tiberian Dawn) units** have a play
 | U23 | `ssm-launcher` | **SSM Launcher** | T3 | `vehicle` / `light` | `850–1,050` | `150–210` | `16–22` | `10.5–13.0` | `1.9–2.7` *(splash)* | **ERF SSM Launcher Mk.II ("Honest John" / Catalyst Cruise Launcher)** long-range ballistic napalm/cluster missile carrier / NCZM **Orca-Guided Tactical Missile Carrier** / GOS **Resonance Mortar Carrier**. |
 | U24 | `chinook-carryall` | **Orca Carryall & Chinook Transport** | T2–T3 | `air` / `aircraft` | `1,150–1,400` | `260–340` | `38–48` | — | — | **NCZM Orca Carryall / Chinook Heavy VTOL** (carries 8 infantry or lifts 1 vehicle across cliffs & sea) / **ERF Chinook Assault Transport** / GOS **Drop-Cradle VTOL**. |
 | U25 | `airstrike-support` | **A-10II Warthog & C-17 Drop-Jet** | Support | `air` / `aircraft` | *support call* | `300–420` | `58–70` | `pass` | `splash` | Off-map support passes: **NCZM A-10II Thunderbolt / Aurora Strike Jet** (twin-pass plasma-napalm strike called from `B07`) / **ERF C-17 Stealth Cargo Drop-Jet** (`B06` Airstrip vehicle delivery). |
-| U26 | `visceroid` | **Visceroid** (Tamed & Apex Xeno-Visceroid) | T2–T3 | `creature` / `heavy` | `550–750` | `340–520` | `14–20` | `1.8–2.5` | `2.6–3.4` *(corrosive)* | Only if Markus keeps Visceroids (Q66). GOS Bio-Containment **Tamed Visceroid** + wild small/large **Visceroids** spawned from unprotected infantry killed in Amber/Red Tiberium zones or by Chem Warriors (two small merge into one large). |
+| U26 | `visceroid` | **Visceroid** (wild, neutral) | T2–T3 | `creature` / `heavy` | `550–750` | `340–520` | `14–20` | `1.8–2.5` | `2.6–3.4` *(corrosive)* | Nobody controls them (Q66): wild small/large **Visceroids** spawned from unprotected infantry killed in Amber/Red Tiberium zones or by Chem Warriors (two small merge into one large). |
 
 ### 3.4 New 2050 Blue-Water Naval Roles (`N01`–`N04`)
 
@@ -132,7 +132,7 @@ Every unit slot manifests distinctly per faction — never recolours:
 | **U23 SSM Launcher** | **Orca-Guided Tactical Missile Carrier** | **ERF SSM Launcher Mk.II ("Honest John")** napalm/catalyst cruise carrier | **Resonance Mortar Carrier** |
 | **U24 Transport VTOL** | **NCZM ORCA Carryall / Chinook Heavy VTOL** (8 infantry or 1 underslung vehicle) | **ERF Chinook Assault Transport** | **GOS Drop-Cradle VTOL** |
 | **U25 Support Air** | **NCZM A-10II Thunderbolt / Aurora Strike Jet** (twin-pass napalm run) | **ERF C-17 Stealth Cargo Drop-Jet** (Airstrip vehicle delivery) | **Storm-Pulse Relay Glider** |
-| **U26 Visceroid** | *Containment only (wild hazard)* | *Catalyst exposure hazard* | **Tamed Apex Visceroid** (corrosive crystal beast), only if Q66 keeps it |
+| **U26 Visceroid** | *Containment only (wild hazard)* | *Catalyst exposure hazard* | *Wild hazard, never tamed* |
 | **N01 Patrol Craft** | **NCZM Missile Gunboat Mk.III** (classic Tiberian Dawn Gunboat evolution) | High-speed **Hydrofoil Raider** with twin burst pods | Sleek **Autonomous Drone-Boat** firing micro-arc darts |
 | **N02 Landing Transport** | Reinforced bow-ramp heavy steel landing craft (highest HP) | Fast wide-deck **Air-Cushion Hover Ferry** (launches slightly inland) | Enclosed **Catamaran Drop-Barge** with magnetic cranes |
 | **N03 Missile Corvette** | Heavy VLS **Flak/AA Littoral Frigate** | Fast **Stealth Anti-Ship Corvette** with sea-skimming salvos | **Trimaran Beam-Screen Corvette** with anti-drone microwave dome |

@@ -125,7 +125,7 @@ The 2050 planet is **not** a passive backdrop. **Cherenkovite** (*Blueglass*) fu
 3. **Vitrified Fauna & Wild Visceroids (Territorial Neutral Hazards — Amber/Red Hyper-Cores):**
    - Non-sentient terrestrial wildlife and **Wild Visceroids** (small & merged large protoplasmic Tiberium creatures spawned when unprotected infantry die in toxic crystal fields or from Chem Warriors) nesting strictly inside `6` tiles of live Red Hyper-Cores.
    - **Never captures buildings, never forms coordinated armies, never marches on player bases.** Aggros strictly on vibration/harvesting inside its nest radius, attacking closest harvesters, light vehicles, or noisy artillery.
-   - Easily cleared by sustained rifle/autocannon fire or reclaimed out of habitat by destroying the adjacent Hyper-Core/spore-vent. Two small wild Visceroids merge into a large Visceroid; GOS units can tame them (`U26`) (Visceroids stay only if Markus keeps them: Q66). Grants minor veterancy XP (`Q27`) when cleared.
+   - Easily cleared by sustained rifle/autocannon fire or reclaimed out of habitat by destroying the adjacent Hyper-Core/spore-vent. Two small wild Visceroids merge into a large Visceroid; no faction can tame or command them (Q66). Grants minor veterancy XP (`Q27`) when cleared.
 
 ### 6.3 Piezoelectric Ion Storms (Atmospheric Event)
 
