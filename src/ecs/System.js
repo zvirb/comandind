@@ -285,7 +285,9 @@ export class RenderingSystem extends System {
                     } else {
                         spriteComp.sprite.rotation = interpolated.rotation;
                     }
-                    spriteComp.sprite.scale.set(transform.scaleX, transform.scaleY);
+                    // High-resolution art is packed larger than it is drawn
+                    const artScale = spriteComp.sprite.displayScale ?? 1;
+                    spriteComp.sprite.scale.set(transform.scaleX * artScale, transform.scaleY * artScale);
                     spriteComp.sprite.alpha = spriteComp.alpha;
                     spriteComp.sprite.tint = spriteComp.tint;
                     spriteComp.sprite.visible = true;
