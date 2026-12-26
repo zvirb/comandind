@@ -83,6 +83,15 @@
       "type": "integer",
       "minimum": 0
     },
+    "powerRange": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Tiles from its middle that this plant or substation feeds."
+    },
+    "buildMenu": {
+      "type": "boolean",
+      "description": "False for parts that are not ordered by themselves, such as the pylons of a power line."
+    },
     "energyType": {
       "enum": [
         "dirty",

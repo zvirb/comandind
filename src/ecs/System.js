@@ -9,7 +9,8 @@ import {
     MovementComponent,
     CombatComponent,
     CommandComponent,
-    AIComponent
+    AIComponent,
+    BuildingComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { THREAT, areEnemies, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
@@ -394,6 +395,10 @@ export class CombatSystem extends System {
         for (const entity of this.entities) {
             if (!entity.active) continue;
             const combat = entity.getComponent(CombatComponent);
+            if (entity.getComponent(BuildingComponent)?.powered === false) {
+                combat.target = null; // a gun without power (see PowerSystem)
+                continue;
+            }
             const ordered = this.followAttackOrder(entity, combat);
             if (!ordered) combat.target = this.chooseTarget(entity, combat);
 

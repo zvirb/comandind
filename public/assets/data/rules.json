@@ -158,5 +158,21 @@
   ],
   "startingCredits": 5000,
   "friendlyFire": true,
-  "tileSize": 48
+  "tileSize": 48,
+  "lines": {
+    "power-line": {
+      "name": "High voltage line",
+      "ends": [
+        "substation"
+      ],
+      "post": "pylon",
+      "maxTiles": 60,
+      "maxSpan": 14,
+      "postEvery": 6,
+      "costPerPost": {
+        "steel": 1,
+        "copper": 1
+      }
+    }
+  }
 }

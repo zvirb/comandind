@@ -330,6 +330,7 @@ export class BuildingComponent extends Component {
         this.constructionProgress = 0;
         this.active = true;
         this.sellable = true;
+        this.powered = true; // set by PowerSystem; false while it needs power and gets none
     }
 }
 

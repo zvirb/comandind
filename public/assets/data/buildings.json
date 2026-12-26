@@ -63,7 +63,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "powerRange": 8
   },
   "power-adv": {
     "name": "Advanced power plant",
@@ -97,7 +98,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "powerRange": 12
   },
   "refinery": {
     "name": "Refinery",
@@ -479,6 +481,74 @@
     "power": 0,
     "powerRequired": 5,
     "maxUpgradeTier": 3,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "substation": {
+    "name": "Substation",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "power"
+    ],
+    "cost": 400,
+    "costs": {
+      "food": 0,
+      "concrete": 3,
+      "steel": 3,
+      "diesel": 0,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 350,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "powerRange": 8,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "pylon": {
+    "name": "High voltage pylon",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "substation"
+    ],
+    "cost": 50,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 1,
+      "diesel": 0,
+      "copper": 1,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 120,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "buildMenu": false,
     "terrain": [
       "clear"
     ],

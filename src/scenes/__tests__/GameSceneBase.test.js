@@ -1,0 +1,78 @@
+/** Gate test for EC21: a player builds a power plant in the real match with the mouse, and the base gets power. */
+
+import fs from "fs";
+import * as PIXI from "pixi.js";
+import { GameDataLoader } from "../../rendering/GameDataLoader.js";
+import { Camera } from "../../core/Camera.js";
+import { BuildingComponent, SpriteComponent } from "../../ecs/index.js";
+import { createCompetitiveGenerator } from "../../mapgen/index.js";
+import { addFactionResource } from "../../game/matchState.js";
+import { GameScene } from "../GameScene.js";
+
+const T = 48;
+
+test("build a power plant with the mouse: the dark barracks lights up and the bars show it", async () => {
+    const pixels = document.createElement("canvas").getContext("2d").createImageData(1, 1);
+    global.ImageData ??= pixels.constructor;
+    const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) });
+    const gameData = await new GameDataLoader({ fetchFn: readData }).loadGameData();
+    gameData.getPlaceholderTexture = () => PIXI.Texture.EMPTY;
+    const mapData = await createCompetitiveGenerator(2, { seed: 5 }).generateMap({ seed: 5 });
+    const listeners = {};
+    const canvas = document.createElement("canvas");
+    const stage = new PIXI.Container();
+    const camera = new Camera(stage, 800, 600);
+    const scene = new GameScene({}, {
+        application: { stage, view: canvas, renderer: { render: jest.fn() }, layers: { terrain: new PIXI.Container() }, addToLayer: jest.fn() },
+        camera,
+        inputHandler: {
+            on: (event, handler) => (listeners[event] ??= []).push(handler),
+            off: jest.fn(), isAlive: () => true, getMousePosition: () => ({ x: 0, y: 0 })
+        },
+        gameData,
+        textureAtlasManager: null
+    });
+    scene.enter({ mapData, seed: 5, players: [{ faction: "factionA" }, { faction: "factionB" }], playerFaction: "factionA" });
+    const emit = (event, data = {}) => listeners[event].forEach((handler) => handler({ button: 0, ...data }));
+    const run = (steps) => { for (let i = 0; i < steps; i++) scene.update(1 / 15); };
+    const find = (selector) => document.querySelector(selector);
+    const at = (tx, ty) => ({ clientX: (tx * T - camera.x) * camera.scale, clientY: (ty * T - camera.y) * camera.scale });
+
+    // Clear, level ground for the base, near the start
+    const start = mapData.startingPositions[0];
+    let base = null;
+    for (let y = start.y - 14; y < start.y + 14 && !base; y++) {
+        for (let x = start.x - 14; x < start.x + 14 && !base; x++) {
+            if (scene.tileMap.isBuildable(x, y, 12, 5)) base = { x, y };
+        }
+    }
+    expect(base).not.toBeNull();
+    const put = (type, x, y, width, height) => scene.base.putUp(type, "factionA", { tx: base.x + x, ty: base.y + y, width, height });
+    put("hq", 0, 0, 5, 5);
+    const barracks = put("barracks", 6, 0, 2, 2);
+    addFactionResource(scene.match, "factionA", "steel", 50);
+    camera.centerOn((base.x + 6) * T, (base.y + 2) * T);
+    camera.setPosition(camera.targetX, camera.targetY);
+    run(15);
+    expect(barracks.getComponent(BuildingComponent).powered).toBe(false);
+    expect(barracks.getComponent(SpriteComponent).sprite.tint).not.toBe(0xffffff);
+    expect(find("#power-bar").textContent).toContain("Localnone");
+
+    find("[data-building=power]").click();
+    run(90);
+    find("[data-building=power]").click();
+    emit("mousemove", at(base.x + 10, base.y + 1));
+    expect(scene.baseControls.rangeShown).toBe(true);
+    emit("mousedown", at(base.x + 10, base.y + 1));
+    emit("mouseup", at(base.x + 10, base.y + 1));
+    run(15);
+    expect(barracks.getComponent(BuildingComponent).powered).toBe(true);
+    expect(barracks.getComponent(SpriteComponent).sprite.tint).toBe(0xffffff);
+    expect(find("#power-bar").textContent).toContain("Local20 / 100");
+    expect(scene.baseControls.rangeShown).toBe(false);
+    emit("keydown", { key: "o" });
+    expect(scene.baseControls.rangeShown).toBe(true);
+
+    scene.exit();
+    expect(find("#base-panel")).toBeNull();
+}, 30000);

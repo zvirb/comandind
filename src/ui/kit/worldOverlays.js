@@ -198,3 +198,58 @@ export function drawRangeCircle(g, x, y, tiles, kind = "weapon") {
         g.stroke({ width: 1.5, color, alpha: 0.9 });
     }
 }
+
+const TURN = Math.PI * 2;
+
+/**
+ * The outline of overlapping circles: for each circle the arcs no other circle covers.
+ * @param {{x: number, y: number, r: number}[]} circles
+ * @returns {{x: number, y: number, r: number, from: number, to: number}[]} angles in radians
+ */
+export function outlineArcs(circles) {
+    return circles.flatMap((c, i) => {
+        const covered = [];
+        for (const [j, other] of circles.entries()) {
+            if (i === j) continue;
+            const d = Math.hypot(other.x - c.x, other.y - c.y);
+            const same = d === 0 && other.r === c.r;
+            if (same ? j < i : d + c.r <= other.r) return [];
+            if (d >= c.r + other.r || d + other.r <= c.r) continue;
+            const middle = Math.atan2(other.y - c.y, other.x - c.x);
+            const half = Math.acos((c.r ** 2 + d ** 2 - other.r ** 2) / (2 * c.r * d));
+            const from = (((middle - half) % TURN) + TURN) % TURN;
+            const to = from + 2 * half;
+            covered.push([from, Math.min(to, TURN)]);
+            if (to > TURN) covered.push([0, to - TURN]);
+        }
+        covered.sort((a, b) => a[0] - b[0]);
+        const arcs = [];
+        let at = 0;
+        for (const [from, to] of [...covered, [TURN, TURN]]) {
+            if (from - at > 1e-6) arcs.push({ x: c.x, y: c.y, r: c.r, from: at, to: from });
+            at = Math.max(at, to);
+        }
+        return arcs;
+    });
+}
+
+/**
+ * Where a network reaches, as one area. The filled circles go into `area`, which
+ * the caller makes see-through as a whole, so that overlaps don't get darker.
+ */
+export function drawReach(area, edge, circles, color) {
+    for (const { x, y, r } of circles) area.circle(x, y, r).fill(color);
+    for (const [width, c, alpha] of [[6, HALO, 0.45], [3, color, 0.95]]) {
+        for (const { x, y, r, from, to } of outlineArcs(circles)) {
+            edge.moveTo(x + Math.cos(from) * r, y + Math.sin(from) * r).arc(x, y, r, from, to);
+        }
+        edge.stroke({ width, color: c, alpha });
+    }
+}
+
+/** A bolt with a line through it, over a building without power. */
+export function drawNoPower(g, x, y) {
+    g.circle(x, y, 15).fill({ color: HALO, alpha: 0.85 }).stroke({ width: 2, color: token("status-power-low") });
+    g.poly([x + 2, y - 10, x - 6, y + 2, x - 1, y + 2, x - 2, y + 10, x + 6, y - 2, x + 1, y - 2]).fill(token("status-power-warn"));
+    g.moveTo(x - 10, y - 10).lineTo(x + 10, y + 10).stroke({ width: 2.5, color: token("status-power-low") });
+}
