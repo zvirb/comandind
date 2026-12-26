@@ -45,3 +45,12 @@ export {
     ArmyCounterActionNode,
     createArmyCounterNode
 } from "../army/index.js";
+export {
+    WAVE_STATES,
+    DEFAULT_TARGET_VALUES,
+    scoreTargetCandidate,
+    selectWeakPointTarget,
+    AttackWavePlanner,
+    AttackWaveActionNode,
+    createAttackWaveNode
+} from "../tactics/index.js";
