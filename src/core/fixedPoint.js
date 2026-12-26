@@ -42,9 +42,8 @@ export function fpDiv(a, b) {
     return Math.trunc((Math.trunc(a) * FP_SCALE) / denom);
 }
 
-/** Integer square root (exact floor sqrt using BigInt to avoid float drift). */
-export function isqrt(value) {
-    const n = BigInt(Math.max(0, Math.trunc(value)));
+/** Exact floor square root of a non-negative BigInt, as a number. */
+function bigSqrt(n) {
     if (n < 2n) return Number(n);
     let x = n;
     let y = (x + 1n) >> 1n;
@@ -55,18 +54,25 @@ export function isqrt(value) {
     return Number(x);
 }
 
+/**
+ * Exact floor square root. Math.sqrt is correctly rounded on every runtime, so
+ * its floor is at most one off, and whole numbers put that right. Only values
+ * past 2^53 need the slow BigInt way.
+ */
+export function isqrt(value) {
+    const n = Math.max(0, Math.trunc(value));
+    if (n > Number.MAX_SAFE_INTEGER) return bigSqrt(BigInt(n));
+    const root = Math.floor(Math.sqrt(n));
+    return root * root > n ? root - 1 : root;
+}
+
 /** Distance in fixed-point integers between `(ax, ay)` and `(bx, by)`. */
 export function fpDistance(ax, ay, bx, by) {
-    const dx = BigInt(Math.trunc(bx) - Math.trunc(ax));
-    const dy = BigInt(Math.trunc(by) - Math.trunc(ay));
+    const dx = Math.trunc(bx) - Math.trunc(ax);
+    const dy = Math.trunc(by) - Math.trunc(ay);
     const sq = dx * dx + dy * dy;
-    let x = sq;
-    let y = sq < 2n ? sq : (x + 1n) >> 1n;
-    while (y < x) {
-        x = y;
-        y = (x + sq / x) >> 1n;
-    }
-    return Number(x);
+    if (sq <= Number.MAX_SAFE_INTEGER) return isqrt(sq);
+    return bigSqrt(BigInt(dx) * BigInt(dx) + BigInt(dy) * BigInt(dy));
 }
 
 /**

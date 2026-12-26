@@ -12,6 +12,7 @@ import {
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { damageAgainst } from "./combat/damage.js";
+import { TargetGrid } from "./combat/TargetGrid.js";
 
 /**
  * Base System class
@@ -366,9 +367,11 @@ export class CombatSystem extends System {
         super(world);
         this.requiredComponents = [TransformComponent, CombatComponent];
         this.priority = 3;
+        this.targets = null;
     }
     
     update() {
+        this.targets = null; // positions changed since the last step
         for (const entity of this.entities) {
             if (!entity.active) continue;
             const combat = entity.getComponent(CombatComponent);
@@ -399,34 +402,12 @@ export class CombatSystem extends System {
         return distance <= attackerCombat.range;
     }
     
+    /** Nearest damageable entity in range. TODO: Add faction checking here (C03) */
     findNearestTarget(entity) {
         const transform = entity.getComponent(TransformComponent);
-        const combat = entity.getComponent(CombatComponent);
-        
-        let nearestTarget = null;
-        let nearestDistance = combat.range;
-        
-        // Find enemies in range
-        for (const potentialTarget of this.world.entities) {
-            if (potentialTarget === entity || !potentialTarget.active) continue;
-            
-            // Check if target has health (can be damaged)
-            if (!potentialTarget.hasComponent(HealthComponent)) continue;
-            
-            // TODO: Add faction checking here
-            
-            const targetTransform = potentialTarget.getComponent(TransformComponent);
-            const dx = targetTransform.x - transform.x;
-            const dy = targetTransform.y - transform.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-            
-            if (distance <= nearestDistance) {
-                nearestTarget = potentialTarget;
-                nearestDistance = distance;
-            }
-        }
-        
-        return nearestTarget;
+        const { range } = entity.getComponent(CombatComponent);
+        if (!this.targets) this.targets = new TargetGrid(this.world.entities);
+        return this.targets.nearest(transform.x, transform.y, range, entity);
     }
     
     performAttack(attacker, target) {

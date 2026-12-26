@@ -1,6 +1,7 @@
 import { MainMenu } from "../ui/MainMenu.js";
 import { MenuScreen } from "../ui/MenuScreen.js";
 import { SCENES } from "../core/SceneManager.js";
+import { DEFAULT_SPEED_ID, getSpeedPreset, nextSpeedPreset, SPEED_PRESETS } from "../core/gameSpeed.js";
 import {
     BIOME_LABELS,
     PLAYER_COUNTS,
@@ -71,6 +72,9 @@ export class SkirmishSetupScene extends ScreenScene {
         if (!PLAYER_COUNTS.includes(this.services.playerCount)) {
             this.services.playerCount = PLAYER_COUNTS[0];
         }
+        if (!SPEED_PRESETS.some((p) => p.id === this.services.speedId)) {
+            this.services.speedId = DEFAULT_SPEED_ID;
+        }
     }
 
     refresh() {
@@ -96,6 +100,11 @@ export class SkirmishSetupScene extends ScreenScene {
         this.refresh();
     }
 
+    cycleSpeed() {
+        this.services.speedId = nextSpeedPreset(this.services.speedId).id;
+        this.refresh();
+    }
+
     toggleChristmas() {
         this.services.christmas = !this.services.christmas;
         this.refresh();
@@ -108,12 +117,13 @@ export class SkirmishSetupScene extends ScreenScene {
         const seed = normalizeSeed(this.services.mapSeed);
         const biome = this.services.mapBiome;
         const playerCount = this.services.playerCount;
+        const speedPreset = getSpeedPreset(this.services.speedId);
         const size = getMapSizeForPlayers(playerCount, this.services.gameData.rules.mapSizes);
         return new MenuScreen(app, app.layers.ui, {
             title: "Skirmish Setup",
             subtitle: christmas
-                ? "Santa, kangaroos, utes and three minutes to grab the presents."
-                : `Seed: ${seed}  |  ${BIOME_LABELS[biome]}  |  ${playerCount}P (${size.width}x${size.height})`,
+                ? `Santa, kangaroos, utes and three minutes to grab the presents.  |  Speed: ${speedPreset.label}`
+                : `Seed: ${seed}  |  ${BIOME_LABELS[biome]}  |  ${playerCount}P (${size.width}x${size.height})  |  Speed: ${speedPreset.label}`,
             items: [
                 {
                     label: "Start",
@@ -122,12 +132,15 @@ export class SkirmishSetupScene extends ScreenScene {
                         christmas,
                         seed,
                         biome,
-                        playerCount
+                        playerCount,
+                        speedId: speedPreset.id,
+                        speed: speedPreset.multiplier
                     })
                 },
                 { label: "New Seed", onSelect: () => this.rerollSeed() },
                 { label: `Biome: ${BIOME_LABELS[biome]}`, onSelect: () => this.cycleBiome() },
                 { label: `Players: ${playerCount}`, onSelect: () => this.cyclePlayers() },
+                { label: `Speed: ${speedPreset.label}`, onSelect: () => this.cycleSpeed() },
                 { label: `Aussie Xmas: ${christmas ? "On" : "Off"}`, onSelect: () => this.toggleChristmas() },
                 { label: "Back", onSelect: () => this.go(SCENES.MENU) }
             ]

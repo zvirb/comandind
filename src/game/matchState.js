@@ -27,8 +27,13 @@ export const MAX_SPEED = 8;
 export function createMatchState({
     startingCredits = 0,
     startingResources = null,
-    factions = FACTION_IDS
+    factions = FACTION_IDS,
+    speed = 1,
+    paused = false
 } = {}) {
+    if (!Number.isFinite(speed)) {
+        throw new Error(`Invalid match speed: ${String(speed)}`);
+    }
     return {
         credits: Object.fromEntries(factions.map((id) => [id, startingCredits])),
         resources: Object.fromEntries(factions.map((id) => [id, createResourcePool(startingResources || {})])),
@@ -36,7 +41,8 @@ export function createMatchState({
         emissions: Object.fromEntries(factions.map((id) => [id, 0])),
         instantBuild: false,
         revealMap: false,
-        speed: 1,
+        speed: Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed)),
+        paused: Boolean(paused),
         stepCarry: 0
     };
 }
@@ -125,12 +131,33 @@ export function tradeFactionResources(match, faction, giveType, receiveType, rat
     return tradeResources(assertFactionPool(match, faction), giveType, receiveType, ratio);
 }
 
+/** Set simulation speed multiplier, clamped to [MIN_SPEED, MAX_SPEED]. */
+export function setMatchSpeed(match, speed) {
+    if (!Number.isFinite(speed)) {
+        throw new Error(`Invalid match speed: ${String(speed)}`);
+    }
+    match.speed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed));
+    return match.speed;
+}
+
+/** Explicitly pause or resume the match without losing carried fractional steps. */
+export function setMatchPaused(match, paused) {
+    match.paused = Boolean(paused);
+    return match.paused;
+}
+
+/** Toggle match pause state. Returns the new paused boolean. */
+export function toggleMatchPause(match) {
+    return setMatchPaused(match, !match.paused);
+}
+
 /**
  * How many world steps to run for one game-loop tick at the current speed.
  * Speed changes the number of steps, never their length, so the simulation
  * behaves the same at every speed. The fraction left over is carried.
  */
 export function takeWorldSteps(match) {
+    if (match.paused) return 0;
     const total = match.stepCarry + match.speed;
     const steps = Math.floor(total + 1e-9);
     match.stepCarry = Math.max(0, total - steps);
@@ -139,5 +166,6 @@ export function takeWorldSteps(match) {
 
 /** Render interpolation between the last two world steps at the current speed. */
 export function stepInterpolation(match, alpha) {
+    if (match.paused) return Math.min(1, match.stepCarry);
     return Math.min(1, match.stepCarry + alpha * match.speed);
 }
