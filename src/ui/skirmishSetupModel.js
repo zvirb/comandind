@@ -15,6 +15,7 @@ import {
     normalizeSeed,
     randomSeed
 } from "../mapgen/index.js";
+import { RANDOM_MAP_ID, getMapPoolEntry } from "../map/mapPool.js";
 
 export const MAX_SKIRMISH_PLAYERS = 8;
 export const TEAM_COLOR_COUNT = 8;
@@ -90,6 +91,7 @@ export function getFactionOptions(factions) {
  * Q25, and Q26.
  */
 export function createDefaultSkirmishSetup({
+    mapId = RANDOM_MAP_ID,
     seed,
     biome,
     speedId,
@@ -98,7 +100,10 @@ export function createDefaultSkirmishSetup({
     superweapons = true,
     christmas = false
 } = {}) {
-    const validBiome = SKIRMISH_BIOMES.includes(biome) ? biome : SKIRMISH_BIOMES[0];
+    const mapEntry = getMapPoolEntry(mapId);
+    const validBiome = mapEntry.kind === "handmade"
+        ? mapEntry.biome
+        : (SKIRMISH_BIOMES.includes(biome) ? biome : SKIRMISH_BIOMES[0]);
     const validSpeedId = SPEED_PRESETS.some((p) => p.id === speedId) ? speedId : DEFAULT_SPEED_ID;
     const validCredits = START_CREDIT_OPTIONS.includes(Number(startingCredits))
         ? Number(startingCredits)
@@ -122,6 +127,7 @@ export function createDefaultSkirmishSetup({
 
     return {
         slots,
+        mapId: mapEntry.id,
         seed: seed === undefined || seed === null ? randomSeed() : normalizeSeed(seed),
         biome: validBiome,
         speedId: validSpeedId,
@@ -191,6 +197,15 @@ export function validateSkirmishSetup(setup) {
         };
     }
 
+    const mapEntry = getMapPoolEntry(setup.mapId);
+    if (activePlayers > mapEntry.maxPlayers) {
+        return {
+            canStart: false,
+            activePlayers,
+            reason: `${mapEntry.name} supports up to ${mapEntry.maxPlayers} players.`
+        };
+    }
+
     const usedColors = new Set();
     for (const slot of active) {
         if (usedColors.has(slot.colorIndex)) {
@@ -249,18 +264,27 @@ export function buildMatchLaunchParams(setup, { mapSizes } = {}) {
         };
     });
 
+    const mapEntry = getMapPoolEntry(setup.mapId);
+    const isHandmade = mapEntry.kind === "handmade";
     const mapPlayerCount = mapPlayerCountForGenerator(players.length);
-    const mapSize = Array.isArray(mapSizes) && mapSizes.length > 0
-        ? getMapSizeForPlayers(players.length, mapSizes)
-        : null;
+    const mapSize = isHandmade
+        ? { width: mapEntry.width, height: mapEntry.height }
+        : (Array.isArray(mapSizes) && mapSizes.length > 0
+            ? getMapSizeForPlayers(players.length, mapSizes)
+            : null);
+    const biome = isHandmade
+        ? mapEntry.biome
+        : (SKIRMISH_BIOMES.includes(setup.biome) ? setup.biome : SKIRMISH_BIOMES[0]);
     const humanPlayer = players.find((p) => p.isHuman) || players[0] || null;
     const playerFaction = humanPlayer ? humanPlayer.faction : FACTION_IDS[0];
 
     return {
         mode: "skirmish",
         christmas: Boolean(setup.christmas),
+        mapId: mapEntry.id,
+        mapName: mapEntry.name,
         seed,
-        biome: SKIRMISH_BIOMES.includes(setup.biome) ? setup.biome : SKIRMISH_BIOMES[0],
+        biome,
         playerCount: players.length,
         mapPlayerCount,
         mapSize,

@@ -216,4 +216,31 @@ describe("SkirmishSetupScreen DOM", () => {
         expect(document.documentElement.dataset.faction).toBe("factionB");
         screen.destroy();
     });
+
+    test("validates player cap for hand-made maps and locks biome/seed controls (M11)", () => {
+        const setup = createDefaultSkirmishSetup({ mapId: "four-corners", seed: 101 });
+        expect(setup.mapId).toBe("four-corners");
+        expect(setup.biome).toBe("temperate");
+        for (let i = 2; i < 5; i++) {
+            setup.slots[i].type = "normal";
+        }
+        const overCap = validateSkirmishSetup(setup);
+        expect(overCap.canStart).toBe(false);
+        expect(overCap.reason).toMatch(/Four Corners.*4 players/i);
+
+        const screen = new SkirmishSetupScreen(setup, {
+            factions: SAMPLE_FACTIONS,
+            mapSizes: SAMPLE_MAP_SIZES
+        });
+        screen.show();
+        expect(document.querySelector(".skirmish-seed-input").disabled).toBe(true);
+        expect(document.querySelector(".skirmish-error").textContent).toMatch(/Four Corners.*4 players/i);
+        screen.destroy();
+
+        setup.slots[4].type = "open";
+        const launch = buildMatchLaunchParams(setup, { mapSizes: SAMPLE_MAP_SIZES });
+        expect(launch.mapId).toBe("four-corners");
+        expect(launch.mapName).toBe("Four Corners");
+        expect(launch.biome).toBe("temperate");
+    });
 });

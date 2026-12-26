@@ -12,6 +12,7 @@ import {
     randomSeed
 } from "../mapgen/index.js";
 import { generateInBackground } from "../mapgen/generateInBackground.js";
+import { RANDOM_MAP_ID, loadHandmadeMapData } from "../map/mapPool.js";
 import { log } from "../utils/logger.js";
 
 /**
@@ -149,23 +150,33 @@ export class LoadingScene extends ScreenScene {
 
         const nextParams = { ...this.params };
         if (!nextParams.christmas) {
-            const seed = normalizeSeed(nextParams.seed ?? this.services.mapSeed);
-            const playerCount = nextParams.playerCount ?? 2;
-            const mapPlayerCount = nextParams.mapPlayerCount ?? (PLAYER_COUNTS.find((n) => playerCount <= n) ?? 8);
-            const biome = nextParams.biome ?? "temperate";
-            this.services.mapSeed = seed;
-            nextParams.seed = seed;
-            nextParams.biome = biome;
-            nextParams.playerCount = playerCount;
-            nextParams.mapPlayerCount = mapPlayerCount;
-            try {
-                const size = getMapSizeForPlayers(mapPlayerCount, this.services.gameData.rules.mapSizes);
-                nextParams.mapData = await generateInBackground(mapPlayerCount, { ...size, seed, biome }, (done) => {
-                    if (this.screen) this.screen.setSubtitle(`Building the battlefield: ${Math.round(done * 100)}%`);
-                });
-            } catch (error) {
-                log.error("Map generation failed:", error);
-                nextParams.mapData = null;
+            if (nextParams.mapId && nextParams.mapId !== RANDOM_MAP_ID) {
+                try {
+                    nextParams.mapData = loadHandmadeMapData(nextParams.mapId);
+                    nextParams.biome = nextParams.mapData.biome;
+                } catch (error) {
+                    log.error("Hand-made map load failed:", error);
+                    nextParams.mapData = null;
+                }
+            } else {
+                const seed = normalizeSeed(nextParams.seed ?? this.services.mapSeed);
+                const playerCount = nextParams.playerCount ?? 2;
+                const mapPlayerCount = nextParams.mapPlayerCount ?? (PLAYER_COUNTS.find((n) => playerCount <= n) ?? 8);
+                const biome = nextParams.biome ?? "temperate";
+                this.services.mapSeed = seed;
+                nextParams.seed = seed;
+                nextParams.biome = biome;
+                nextParams.playerCount = playerCount;
+                nextParams.mapPlayerCount = mapPlayerCount;
+                try {
+                    const size = getMapSizeForPlayers(mapPlayerCount, this.services.gameData.rules.mapSizes);
+                    nextParams.mapData = await generateInBackground(mapPlayerCount, { ...size, seed, biome }, (done) => {
+                        if (this.screen) this.screen.setSubtitle(`Building the battlefield: ${Math.round(done * 100)}%`);
+                    });
+                } catch (error) {
+                    log.error("Map generation failed:", error);
+                    nextParams.mapData = null;
+                }
             }
         }
 
