@@ -720,6 +720,26 @@ Why the recommendation: The badge is the only one where all four feelings are ea
 
 _Queue position 68 · size - · area decision_
 
+## Q66 | Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into?
+
+A. Yes, take them out  (recommended)
+B. Keep them as wild creatures nobody controls
+C. Keep them, and let Geneva tame them
+
+Why the recommendation: In the original game they are people changed by Tiberium, so they are mutants too.
+
+_Queue position 69 · size - · area decision_
+
+## Q67 | Who replaces the mutant sniper as Geneva's hero?
+
+A. A human sniper with a long-range arc rifle  (recommended)
+B. A scientist who shuts down enemy vehicles and buildings
+C. No hero for Geneva
+
+Why the recommendation: It keeps the same job on the battlefield without a mutant, so the balance plan stays as it is.
+
+_Queue position 70 · size - · area decision_
+
 ## Q42 | Can I force-push the repo to purge EA files from history?
 
 A. Yes, go ahead  (recommended)
@@ -728,7 +748,7 @@ C. Make a fresh repo instead
 
 **Markus's answer:** No, leave history as is
 
-_Queue position 71 · size - · area decision_
+_Queue position 73 · size - · area decision_
 
 # Foundation
 
@@ -747,7 +767,7 @@ _Queue position 71 · size - · area decision_
 
 **Gate:** Build passes; New Game shows an empty scene with no console errors; screenshot in PR.
 
-_Queue position 69 · size S · area index.html, src/index.js_
+_Queue position 71 · size S · area index.html, src/index.js_
 
 ## F02 | Remove EA files and C&C names from the tree (placeholder ids)
 
@@ -764,7 +784,7 @@ _Queue position 69 · size S · area index.html, src/index.js_
 
 **Starts after:** F01
 
-_Queue position 70 · size M · area public/assets, src_
+_Queue position 72 · size M · area public/assets, src_
 
 ## F03 | Purge EA files from git history
 
@@ -786,7 +806,7 @@ _Queue position 70 · size M · area public/assets, src_
 **Decisions made:**
 - Q42 Can I force-push the repo to purge EA files from history? → No, leave history as is
 
-_Queue position 72 · size S · area git history_
+_Queue position 74 · size S · area git history_
 
 ## F04 | Prune repo clutter
 
@@ -801,7 +821,7 @@ _Queue position 72 · size S · area git history_
 
 **Starts after:** F02
 
-_Queue position 73 · size S · area repo root, docs, tests_
+_Queue position 75 · size S · area repo root, docs, tests_
 
 ## F05 | Fix or delete the failing test suites
 
@@ -815,7 +835,7 @@ _Queue position 73 · size S · area repo root, docs, tests_
 
 **Starts after:** F01
 
-_Queue position 74 · size S · area tests, src/**/__tests___
+_Queue position 76 · size S · area tests, src/**/__tests___
 
 ## F06 | CI on every PR
 
@@ -829,7 +849,7 @@ _Queue position 74 · size S · area tests, src/**/__tests___
 
 **Starts after:** F05
 
-_Queue position 75 · size S · area .github/workflows_
+_Queue position 77 · size S · area .github/workflows_
 
 ## F07 | Scene manager: menu, setup, game, results
 
@@ -844,7 +864,7 @@ _Queue position 75 · size S · area .github/workflows_
 
 **Starts after:** F01
 
-_Queue position 76 · size M · area src/core, src/ui/MainMenu.js_
+_Queue position 78 · size M · area src/core, src/ui/MainMenu.js_
 
 ## F08 | Data-driven config with schema validation
 
@@ -859,7 +879,7 @@ _Queue position 76 · size M · area src/core, src/ui/MainMenu.js_
 
 **Starts after:** F02
 
-_Queue position 77 · size M · area public/assets/data, src/data_
+_Queue position 79 · size M · area public/assets/data, src/data_
 
 ## F09 | Sprite pipeline: source art to packed atlases
 
@@ -874,7 +894,7 @@ _Queue position 77 · size M · area public/assets/data, src/data_
 
 **Starts after:** F02
 
-_Queue position 78 · size M · area scripts, src/rendering/TextureAtlasManager.js_
+_Queue position 80 · size M · area scripts, src/rendering/TextureAtlasManager.js_
 
 ## F10 | Remove debug overlays and noisy logging from the default build
 
@@ -888,7 +908,7 @@ _Queue position 78 · size M · area scripts, src/rendering/TextureAtlasManager.
 
 **Starts after:** F01
 
-_Queue position 79 · size S · area src/utils, index.html_
+_Queue position 81 · size S · area src/utils, index.html_
 
 ## F11 | Developer cheat console
 
@@ -898,7 +918,7 @@ _Queue position 79 · size S · area src/utils, index.html_
 
 **Starts after:** F07
 
-_Queue position 80 · size S · area src/dev_
+_Queue position 82 · size S · area src/dev_
 
 ## F12 | Add Faction C to the game data
 
@@ -914,7 +934,7 @@ _Queue position 80 · size S · area src/dev_
 - Q03 How many factions at launch? → Three
 - Q53 What identity should Faction C have? → Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile
 
-_Queue position 81 · size S · area public/assets/data_
+_Queue position 83 · size S · area public/assets/data_
 
 ## F13 | Rename the map generator's tile ids and OpenRA test group
 
@@ -928,7 +948,7 @@ _Queue position 81 · size S · area public/assets/data_
 
 **Starts after:** F02
 
-_Queue position 82 · size S · area src/mapgen_
+_Queue position 84 · size S · area src/mapgen_
 
 ## F14 | Delete the old validation and phase-10 deploy scripts, then puppeteer
 
@@ -942,7 +962,7 @@ _Queue position 82 · size S · area src/mapgen_
 
 **Starts after:** F04
 
-_Queue position 83 · size S · area scripts, package.json_
+_Queue position 85 · size S · area scripts, package.json_
 
 ## F15 | Move playwright to devDependencies
 
@@ -955,7 +975,7 @@ _Queue position 83 · size S · area scripts, package.json_
 
 **Starts after:** F04
 
-_Queue position 84 · size S · area package.json_
+_Queue position 86 · size S · area package.json_
 
 ## F16 | Clean out leftover demo, tooling and research folders
 
@@ -970,22 +990,23 @@ _Queue position 84 · size S · area package.json_
 
 **Starts after:** F04
 
-_Queue position 85 · size M · area repo_
+_Queue position 87 · size M · area repo_
 
-## F17 | Align faction display names and roster metadata to GDI, Nod and The Forgotten
+## F17 | Take the last old faction names out of the code comments
 
-**Goal:** Keep internal slot ids (`factionA`, `factionB`, `factionC`, `neutral`) for code/atlas compatibility while setting display names, HUD labels and lore notes to Global Defense Initiative (GDI), Brotherhood of Nod, and The Forgotten (Tiberium mutant & Voltaic scavenger confederation), with glowing green/blue Tiberium crystal fields.
+**Goal:** The factions are the UN Containment Command (UNCC), the Non-Aligned Liberation Front (NALF) and the Geneva Energetics Commission (GEC). Markus, 26 Dec 2026: no GDI, Nod or The Forgotten. The game's own data already has the right names; only code comments still use the old ones.
 
 **Do:**
-1. Update `public/assets/data/factions.json` display names and palettes notes for GDI (`factionA`), Brotherhood of Nod (`factionB`), The Forgotten (`factionC`) and Neutral (`neutral`).
-2. Add a C&C Tiberian Dawn alignment table to `docs/design-system/faction-identity-sheets.md` mapping every unit and building slot (`a-*`, `b-*`, `c-*`, `n-*`) to its C&C unit/building identity.
-3. Update tests asserting old faction display strings.
+1. Replace GDI with UNCC and Nod with NALF in the comments of `scripts/art/hd/models/a-*.mjs` and `b-*.mjs`. Comments only: no shape, colour or sprite id changes, so nothing needs a new render.
+2. Do the same in the comment at the top of `src/ecs/deploy/McvDeploySystem.js`. Leave unit ids such as `salvage-crawler` and `scrap-gyro` alone: code and tests use them.
+3. Keep `public/assets/data/factions.json` and the slot ids `factionA`, `factionB`, `factionC` as they are.
+4. The other places with the old names (`concept-visualization/`, `docs/webstrike-*.md`, `docs/research/`) are deleted by F16.
 
-**Gate:** Build and jest pass; `?debug=roster` and `?debug=ui` show GDI, Brotherhood of Nod, and The Forgotten.
+**Gate:** `grep -rnE "\bGDI\b|\bNod\b|Forgotten" scripts src public/assets/data` finds nothing; build and jest pass.
 
 **Starts after:** F12, DS-OK
 
-_Queue position 114 · size S · area public/assets/data/factions.json, docs/design-system/faction-identity-sheets.md_
+_Queue position 116 · size S · area scripts/art/hd/models, src/ecs/deploy_
 
 # Design system
 
@@ -1002,7 +1023,7 @@ _Queue position 114 · size S · area public/assets/data/factions.json, docs/des
 - Q09 Which camera view? → Three-quarter oblique (classic RTS)
 - Q10 Which art style? → Pre-rendered low-poly 3D to sprites
 
-_Queue position 86 · size S · area docs/design-system, src/theme_
+_Queue position 88 · size S · area docs/design-system, src/theme_
 
 ## DS02 | Faction identity sheets
 
@@ -1021,7 +1042,7 @@ _Queue position 86 · size S · area docs/design-system, src/theme_
 - Q53 What identity should Faction C have? → Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile
 - Q06 How should faction, unit and building names be picked? → Keep role names (e.g. Light Tank) and only name the factions
 
-_Queue position 87 · size S · area docs/design-system, src/theme_
+_Queue position 89 · size S · area docs/design-system, src/theme_
 
 ## DS03 | Colour tokens
 
@@ -1036,7 +1057,7 @@ _Queue position 87 · size S · area docs/design-system, src/theme_
 **Decisions made:**
 - Q51 Interface colour theme? → Faction-coloured: each faction skins the HUD
 
-_Queue position 88 · size S · area docs/design-system, src/theme_
+_Queue position 90 · size S · area docs/design-system, src/theme_
 
 ## DS04 | Typography
 
@@ -1046,7 +1067,7 @@ _Queue position 88 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS01
 
-_Queue position 89 · size S · area docs/design-system, src/theme_
+_Queue position 91 · size S · area docs/design-system, src/theme_
 
 ## DS05 | Spacing, borders, radius, elevation tokens
 
@@ -1056,7 +1077,7 @@ _Queue position 89 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS03
 
-_Queue position 90 · size S · area docs/design-system, src/theme_
+_Queue position 92 · size S · area docs/design-system, src/theme_
 
 ## DS06 | Icon style and base icon set
 
@@ -1066,7 +1087,7 @@ _Queue position 90 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS03
 
-_Queue position 91 · size M · area docs/design-system, src/theme_
+_Queue position 93 · size M · area docs/design-system, src/theme_
 
 ## DS07 | Cursor style
 
@@ -1076,7 +1097,7 @@ _Queue position 91 · size M · area docs/design-system, src/theme_
 
 **Starts after:** DS06
 
-_Queue position 92 · size S · area docs/design-system, src/theme_
+_Queue position 94 · size S · area docs/design-system, src/theme_
 
 ## DS08 | Buttons and controls
 
@@ -1086,7 +1107,7 @@ _Queue position 92 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS05
 
-_Queue position 93 · size S · area docs/design-system, src/theme_
+_Queue position 95 · size S · area docs/design-system, src/theme_
 
 ## DS09 | HUD layout
 
@@ -1101,7 +1122,7 @@ _Queue position 93 · size S · area docs/design-system, src/theme_
 **Decisions made:**
 - Q11 Where should the command interface sit? → Classic right-hand sidebar with build tabs
 
-_Queue position 94 · size M · area docs/design-system, src/theme_
+_Queue position 96 · size M · area docs/design-system, src/theme_
 
 ## DS10 | Build cameo and production tile
 
@@ -1111,7 +1132,7 @@ _Queue position 94 · size M · area docs/design-system, src/theme_
 
 **Starts after:** DS09
 
-_Queue position 95 · size S · area docs/design-system, src/theme_
+_Queue position 97 · size S · area docs/design-system, src/theme_
 
 ## DS11 | Selection and health visuals
 
@@ -1121,7 +1142,7 @@ _Queue position 95 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS03
 
-_Queue position 96 · size S · area docs/design-system, src/theme_
+_Queue position 98 · size S · area docs/design-system, src/theme_
 
 ## DS12 | World feedback visuals
 
@@ -1131,7 +1152,7 @@ _Queue position 96 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS11
 
-_Queue position 97 · size S · area docs/design-system, src/theme_
+_Queue position 99 · size S · area docs/design-system, src/theme_
 
 ## DS13 | Unit art spec
 
@@ -1148,7 +1169,7 @@ _Queue position 97 · size S · area docs/design-system, src/theme_
 - Q10 Which art style? → Pre-rendered low-poly 3D to sprites
 - Q52 How many facing directions for units? → 16
 
-_Queue position 98 · size M · area docs/design-system, src/theme_
+_Queue position 100 · size M · area docs/design-system, src/theme_
 
 ## DS14 | Building art spec
 
@@ -1158,7 +1179,7 @@ _Queue position 98 · size M · area docs/design-system, src/theme_
 
 **Starts after:** DS13
 
-_Queue position 99 · size M · area docs/design-system, src/theme_
+_Queue position 101 · size M · area docs/design-system, src/theme_
 
 ## DS15 | Terrain art spec
 
@@ -1175,7 +1196,7 @@ _Queue position 99 · size M · area docs/design-system, src/theme_
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 - Q41 Fog of war style? → Black shroud for unexplored plus grey fog for out of sight
 
-_Queue position 100 · size M · area docs/design-system, src/theme_
+_Queue position 102 · size M · area docs/design-system, src/theme_
 
 ## DS16 | Effects language
 
@@ -1185,7 +1206,7 @@ _Queue position 100 · size M · area docs/design-system, src/theme_
 
 **Starts after:** DS13
 
-_Queue position 101 · size S · area docs/design-system, src/theme_
+_Queue position 103 · size S · area docs/design-system, src/theme_
 
 ## DS17 | Motion and animation timing
 
@@ -1195,7 +1216,7 @@ _Queue position 101 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS08
 
-_Queue position 102 · size S · area docs/design-system, src/theme_
+_Queue position 104 · size S · area docs/design-system, src/theme_
 
 ## DS18 | Audio language
 
@@ -1211,7 +1232,7 @@ _Queue position 102 · size S · area docs/design-system, src/theme_
 - Q37 Where does music come from? → Procedural / adaptive
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 103 · size S · area docs/design-system, src/theme_
+_Queue position 105 · size S · area docs/design-system, src/theme_
 
 ## DS19 | Gameplay feel targets
 
@@ -1226,7 +1247,7 @@ _Queue position 103 · size S · area docs/design-system, src/theme_
 **Decisions made:**
 - Q26 Default game speed? → Adjustable in setup, medium default
 
-_Queue position 104 · size S · area docs/design-system, src/theme_
+_Queue position 106 · size S · area docs/design-system, src/theme_
 
 ## DS20 | Unit roles and balance framework
 
@@ -1244,7 +1265,7 @@ _Queue position 104 · size S · area docs/design-system, src/theme_
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 - Q18 Is there a unit cap? → Soft cap: upkeep reduces income
 
-_Queue position 105 · size M · area docs/design-system, src/theme_
+_Queue position 107 · size M · area docs/design-system, src/theme_
 
 ## DS21 | Screen flows and wireframes
 
@@ -1254,7 +1275,7 @@ _Queue position 105 · size M · area docs/design-system, src/theme_
 
 **Starts after:** DS09
 
-_Queue position 106 · size M · area docs/design-system, src/theme_
+_Queue position 108 · size M · area docs/design-system, src/theme_
 
 ## DS22 | Accessibility rules
 
@@ -1264,7 +1285,7 @@ _Queue position 106 · size M · area docs/design-system, src/theme_
 
 **Starts after:** DS03
 
-_Queue position 107 · size S · area docs/design-system, src/theme_
+_Queue position 109 · size S · area docs/design-system, src/theme_
 
 ## DS23 | Logo and title screen art direction
 
@@ -1274,7 +1295,7 @@ _Queue position 107 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS02
 
-_Queue position 108 · size S · area docs/design-system, src/theme_
+_Queue position 110 · size S · area docs/design-system, src/theme_
 
 ## DS24 | Theme tokens in code
 
@@ -1284,7 +1305,7 @@ _Queue position 108 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS05, DS17
 
-_Queue position 109 · size S · area docs/design-system, src/theme_
+_Queue position 111 · size S · area docs/design-system, src/theme_
 
 ## DS25 | Component gallery (?debug=ui)
 
@@ -1294,7 +1315,7 @@ _Queue position 109 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS24, DS10, DS11, DS12
 
-_Queue position 110 · size S · area docs/design-system, src/theme_
+_Queue position 112 · size S · area docs/design-system, src/theme_
 
 ## DS26 | Design system docs site
 
@@ -1304,7 +1325,7 @@ _Queue position 110 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS25
 
-_Queue position 111 · size S · area docs/design-system, src/theme_
+_Queue position 113 · size S · area docs/design-system, src/theme_
 
 ## DS27 | Resources, farms, mines and energy: look and rules
 
@@ -1329,7 +1350,7 @@ _Queue position 111 · size S · area docs/design-system, src/theme_
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 112 · size S · area docs/design-system, src/theme_
+_Queue position 114 · size S · area docs/design-system, src/theme_
 
 ## DS-OK | Design system sign-off
 
@@ -1339,7 +1360,7 @@ _Queue position 112 · size S · area docs/design-system, src/theme_
 
 **Starts after:** DS01, DS02, DS03, DS04, DS05, DS06, DS07, DS08, DS09, DS10, DS11, DS12, DS13, DS14, DS15, DS16, DS17, DS18, DS19, DS20, DS21, DS22, DS23, DS24, DS25, DS26
 
-_Queue position 113 · size - · area milestone_
+_Queue position 115 · size - · area milestone_
 
 # Engine
 
@@ -1356,7 +1377,7 @@ _Queue position 113 · size - · area milestone_
 
 **Starts after:** F07
 
-_Queue position 115 · size L · area src/core/GameLoop.js, src/ecs_
+_Queue position 117 · size L · area src/core/GameLoop.js, src/ecs_
 
 ## E02 | Seeded random number generator everywhere
 
@@ -1366,7 +1387,7 @@ _Queue position 115 · size L · area src/core/GameLoop.js, src/ecs_
 
 **Starts after:** E01
 
-_Queue position 116 · size M · area src_
+_Queue position 118 · size M · area src_
 
 ## E03 | Command system for all player actions
 
@@ -1376,7 +1397,7 @@ _Queue position 116 · size M · area src_
 
 **Starts after:** E01
 
-_Queue position 117 · size M · area src/core_
+_Queue position 119 · size M · area src/core_
 
 ## E04 | Spatial index for units and buildings
 
@@ -1386,7 +1407,7 @@ _Queue position 117 · size M · area src/core_
 
 **Starts after:** E01
 
-_Queue position 118 · size S · area src/utils/QuadTree.js_
+_Queue position 120 · size S · area src/utils/QuadTree.js_
 
 ## E05 | Entity lifecycle and object pooling
 
@@ -1396,7 +1417,7 @@ _Queue position 118 · size S · area src/utils/QuadTree.js_
 
 **Starts after:** E01
 
-_Queue position 119 · size S · area src/ecs_
+_Queue position 121 · size S · area src/ecs_
 
 ## E06 | Save and load a match
 
@@ -1406,7 +1427,7 @@ _Queue position 119 · size S · area src/ecs_
 
 **Starts after:** E03
 
-_Queue position 120 · size M · area src/core_
+_Queue position 122 · size M · area src/core_
 
 ## E07 | Replay recording and playback
 
@@ -1416,7 +1437,7 @@ _Queue position 120 · size M · area src/core_
 
 **Starts after:** E03
 
-_Queue position 121 · size M · area src/core_
+_Queue position 123 · size M · area src/core_
 
 ## E08 | Game speed and pause
 
@@ -1431,7 +1452,7 @@ _Queue position 121 · size M · area src/core_
 **Decisions made:**
 - Q26 Default game speed? → Adjustable in setup, medium default
 
-_Queue position 122 · size S · area src/core_
+_Queue position 124 · size S · area src/core_
 
 # Map
 
@@ -1443,7 +1464,7 @@ _Queue position 122 · size S · area src/core_
 
 **Starts after:** E01
 
-_Queue position 123 · size M · area src/map_
+_Queue position 125 · size M · area src/map_
 
 ## M02 | Chunked terrain renderer
 
@@ -1453,7 +1474,7 @@ _Queue position 123 · size M · area src/map_
 
 **Starts after:** M01, DS-OK
 
-_Queue position 124 · size M · area src/rendering_
+_Queue position 126 · size M · area src/rendering_
 
 ## M04 | Hook the map generator into New Game
 
@@ -1473,7 +1494,7 @@ _Queue position 124 · size M · area src/rendering_
 - Q19 What map sizes? → One size per player count
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 125 · size M · area src/mapgen_
+_Queue position 127 · size M · area src/mapgen_
 
 ## M05 | Resource field placement and depletion data
 
@@ -1489,7 +1510,7 @@ _Queue position 125 · size M · area src/mapgen_
 - Q07 What is the harvestable resource? → Glowing crystal fields
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 126 · size S · area src/mapgen/ResourcePlacer.js_
+_Queue position 128 · size S · area src/mapgen/ResourcePlacer.js_
 
 ## M06 | Start positions for 2 to N players
 
@@ -1504,7 +1525,7 @@ _Queue position 126 · size S · area src/mapgen/ResourcePlacer.js_
 **Decisions made:**
 - Q22 How many players per match? → Up to 8
 
-_Queue position 127 · size S · area src/mapgen/SymmetricGenerator.js_
+_Queue position 129 · size S · area src/mapgen/SymmetricGenerator.js_
 
 ## M07 | Minimap
 
@@ -1514,7 +1535,7 @@ _Queue position 127 · size S · area src/mapgen/SymmetricGenerator.js_
 
 **Starts after:** M02, DS09
 
-_Queue position 128 · size M · area src/ui_
+_Queue position 130 · size M · area src/ui_
 
 ## M08 | Camera bounds, zoom levels and edge scroll feel
 
@@ -1524,7 +1545,7 @@ _Queue position 128 · size M · area src/ui_
 
 **Starts after:** M02, DS19
 
-_Queue position 129 · size S · area src/core/Camera.js_
+_Queue position 131 · size S · area src/core/Camera.js_
 
 ## M09 | Map file format and loader
 
@@ -1537,7 +1558,7 @@ _Queue position 129 · size S · area src/core/Camera.js_
 
 **Starts after:** M01
 
-_Queue position 130 · size S · area src/map_
+_Queue position 132 · size S · area src/map_
 
 ## LM01 | Very large maps: sizes and limits
 
@@ -1559,7 +1580,7 @@ _Queue position 130 · size S · area src/map_
 - Q19 What map sizes? → One size per player count
 - Q61 How large is one map area? → Very large: 256 x 256 tiles
 
-_Queue position 131 · size M · area public/assets/data/rules.json, src/mapgen_
+_Queue position 133 · size M · area public/assets/data/rules.json, src/mapgen_
 
 ## LM02 | Grow a map: add an area to any side
 
@@ -1577,7 +1598,7 @@ _Queue position 131 · size M · area public/assets/data/rules.json, src/mapgen_
 
 **Starts after:** M01
 
-_Queue position 132 · size M · area src/map_
+_Queue position 134 · size M · area src/map_
 
 ## LM03 | Terrain renderer for very large, growing maps
 
@@ -1594,7 +1615,7 @@ _Queue position 132 · size M · area src/map_
 
 **Starts after:** M02
 
-_Queue position 133 · size M · area src/rendering, src/scenes/GameScene.js_
+_Queue position 135 · size M · area src/rendering, src/scenes/GameScene.js_
 
 ## HM01 | Strip mine sites on maps
 
@@ -1610,7 +1631,7 @@ _Queue position 133 · size M · area src/rendering, src/scenes/GameScene.js_
 
 **Starts after:** M05
 
-_Queue position 134 · size M · area src/map, src/mapgen_
+_Queue position 136 · size M · area src/map, src/mapgen_
 
 ## HM05 | Diesel seeps, wild herds and Blossom Trees on maps
 
@@ -1635,7 +1656,7 @@ _Queue position 134 · size M · area src/map, src/mapgen_
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 160 · size S · area src/map, src/mapgen_
+_Queue position 162 · size S · area src/map, src/mapgen_
 
 ## HM06 | Seams in strip mines
 
@@ -1661,7 +1682,7 @@ _Queue position 160 · size S · area src/map, src/mapgen_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q62 Which resources should always lie in strip mines? → Steel, copper and concrete
 
-_Queue position 161 · size M · area src/map, src/mapgen_
+_Queue position 163 · size M · area src/map, src/mapgen_
 
 ## HM07 | Organic, variable-shape strip mine excavations (>= 12x12) with multi-seam benches
 
@@ -1686,7 +1707,7 @@ _Queue position 161 · size M · area src/map, src/mapgen_
 - Q62 Which resources should always lie in strip mines? → Steel, copper and concrete
 - Q70 How should strip mine pits be shaped and sized? → Organic, variable-shape terraced terrain excavations (minimum 12x12 tiles) holding the seams
 
-_Queue position 162 · size M · area src/map, src/mapgen, src/rendering_
+_Queue position 164 · size M · area src/map, src/mapgen, src/rendering_
 
 ## M11 | Map pool and map picker
 
@@ -1696,7 +1717,7 @@ _Queue position 162 · size M · area src/map, src/mapgen, src/rendering_
 
 **Starts after:** M09, UI08
 
-_Queue position 200 · size S · area src/ui_
+_Queue position 202 · size S · area src/ui_
 
 ## M03 | Autotiling and terrain transitions
 
@@ -1706,7 +1727,7 @@ _Queue position 200 · size S · area src/ui_
 
 **Starts after:** M02, GT01
 
-_Queue position 224 · size M · area src/mapgen/AutoTiler.js_
+_Queue position 226 · size M · area src/mapgen/AutoTiler.js_
 
 ## M10 | Map editor
 
@@ -1721,7 +1742,7 @@ _Queue position 224 · size M · area src/mapgen/AutoTiler.js_
 **Decisions made:**
 - Q20 Where do maps come from? → Generated plus a hand-made map editor
 
-_Queue position 225 · size L · area src/editor_
+_Queue position 227 · size L · area src/editor_
 
 ## HM08 | Offshore water bodies and Marine Oil Seeps on maps
 
@@ -1745,7 +1766,7 @@ _Queue position 225 · size L · area src/editor_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 226 · size M · area src/map, src/mapgen, src/rendering_
+_Queue position 228 · size M · area src/map, src/mapgen, src/rendering_
 
 ## M12 | Props and decorations
 
@@ -1755,7 +1776,7 @@ _Queue position 226 · size M · area src/map, src/mapgen, src/rendering_
 
 **Starts after:** M02, GT04
 
-_Queue position 233 · size S · area src/rendering_
+_Queue position 235 · size S · area src/rendering_
 
 ## M13 | Neutral tech buildings
 
@@ -1770,7 +1791,7 @@ _Queue position 233 · size S · area src/rendering_
 **Decisions made:**
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 
-_Queue position 245 · size M · area src/ecs_
+_Queue position 247 · size M · area src/ecs_
 
 # Unit behaviour
 
@@ -1782,7 +1803,7 @@ _Queue position 245 · size M · area src/ecs_
 
 **Starts after:** M01, DS11
 
-_Queue position 135 · size M · area src/ecs_
+_Queue position 137 · size M · area src/ecs_
 
 ## U02 | Control groups and camera jump
 
@@ -1792,7 +1813,7 @@ _Queue position 135 · size M · area src/ecs_
 
 **Starts after:** U01
 
-_Queue position 136 · size S · area src/ecs_
+_Queue position 138 · size S · area src/ecs_
 
 ## U03 | Pathfinding: A* for single units, flow fields for groups
 
@@ -1807,7 +1828,7 @@ _Queue position 136 · size S · area src/ecs_
 **Decisions made:**
 - Q55 How much room do the bigger vehicles take on the map? → Real size: they need wide gaps
 
-_Queue position 137 · size L · area src/ecs_
+_Queue position 139 · size L · area src/ecs_
 
 ## U04 | Group movement and formations
 
@@ -1822,7 +1843,7 @@ _Queue position 137 · size L · area src/ecs_
 **Decisions made:**
 - Q43 Unit movement extras? → Both
 
-_Queue position 138 · size M · area src/ecs_
+_Queue position 140 · size M · area src/ecs_
 
 ## U05 | Waypoints and command queueing
 
@@ -1837,7 +1858,7 @@ _Queue position 138 · size M · area src/ecs_
 **Decisions made:**
 - Q43 Unit movement extras? → Both
 
-_Queue position 139 · size S · area src/ecs_
+_Queue position 141 · size S · area src/ecs_
 
 ## U06 | Unit separation and collision
 
@@ -1847,7 +1868,7 @@ _Queue position 139 · size S · area src/ecs_
 
 **Starts after:** U03
 
-_Queue position 140 · size M · area src/ecs_
+_Queue position 142 · size M · area src/ecs_
 
 ## U09 | Transports: load and unload
 
@@ -1857,17 +1878,17 @@ _Queue position 140 · size M · area src/ecs_
 
 **Starts after:** U03
 
-_Queue position 141 · size M · area src/ecs_
+_Queue position 143 · size M · area src/ecs_
 
 ## U10 | Deploy: MCV into Construction Yard and back
 
-**Goal:** MCV (GDI/Nod Mobile Construction Vehicle, Forgotten Salvage Crawler) deploys into the Construction Yard on valid ground (5x5 tiles, Q56); yard can pack up.
+**Goal:** MCV (each faction's builder vehicle) deploys into the Construction Yard on valid ground (5x5 tiles, Q56); yard can pack up.
 
 **Gate:** Tests.
 
 **Starts after:** U03
 
-_Queue position 142 · size S · area src/ecs_
+_Queue position 144 · size S · area src/ecs_
 
 ## U11 | Infantry crushing
 
@@ -1882,11 +1903,11 @@ _Queue position 142 · size S · area src/ecs_
 **Decisions made:**
 - Q15 Can vehicles crush infantry? → Yes
 
-_Queue position 143 · size S · area src/ecs_
+_Queue position 145 · size S · area src/ecs_
 
 ## U13 | Helicopters, VTOLs and air support
 
-**Goal:** Helicopters and VTOLs (GDI Orca, Nod Apache, Chinook transports, Forgotten Scrap Gyro, heavy bombers) fly over terrain and rearm on Helipads; support aircraft (GDI A-10 napalm strike, Nod C-17 cargo plane) fly passes across the map.
+**Goal:** Helicopters and VTOLs (UNCC Orca, NALF Apache, Chinook transports, GEC gyrocopter, heavy bombers) fly over terrain and rearm on Helipads; support aircraft (UNCC A-10 napalm strike, NALF C-17 cargo plane) fly passes across the map.
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -1897,7 +1918,7 @@ _Queue position 143 · size S · area src/ecs_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 144 · size L · area src/ecs_
+_Queue position 146 · size L · area src/ecs_
 
 ## EM01 | Emotion rules and numbers
 
@@ -1914,7 +1935,7 @@ _Queue position 144 · size L · area src/ecs_
 
 **Starts after:** F08, E01
 
-_Queue position 145 · size S · area src/ecs/emotion_
+_Queue position 147 · size S · area src/ecs/emotion_
 
 ## U07 | Stances: aggressive, guard, hold, return fire
 
@@ -1924,7 +1945,7 @@ _Queue position 145 · size S · area src/ecs/emotion_
 
 **Starts after:** C03
 
-_Queue position 149 · size S · area src/ecs_
+_Queue position 151 · size S · area src/ecs_
 
 ## U08 | Attack-move and force-fire
 
@@ -1934,7 +1955,7 @@ _Queue position 149 · size S · area src/ecs_
 
 **Starts after:** C03
 
-_Queue position 150 · size S · area src/ecs_
+_Queue position 152 · size S · area src/ecs_
 
 ## U15 | Veterancy
 
@@ -1949,17 +1970,17 @@ _Queue position 150 · size S · area src/ecs_
 **Decisions made:**
 - Q27 Unit veterancy? → Five ranks
 
-_Queue position 151 · size S · area src/ecs_
+_Queue position 153 · size S · area src/ecs_
 
 ## U17 | Commando C4 demolition, Hijacker vehicle theft and sniper heroes
 
-**Goal:** GDI/Nod Commandos and Forgotten Umagon snipe infantry at range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; Forgotten Mutant Hijacker steals enemy vehicles.
+**Goal:** UNCC and NALF Commandos, and the GEC hero once Q67 is answered, snipe infantry at range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.
 
 **Gate:** Tests per ability.
 
 **Starts after:** U03, C03
 
-_Queue position 152 · size M · area src/ecs_
+_Queue position 154 · size M · area src/ecs_
 
 ## EM02 | Units feel what happens around them
 
@@ -1977,7 +1998,7 @@ _Queue position 152 · size M · area src/ecs_
 
 **Starts after:** EM01, C03
 
-_Queue position 153 · size M · area src/ecs/emotion_
+_Queue position 155 · size M · area src/ecs/emotion_
 
 ## EM03 | Feelings change how units fight
 
@@ -1993,7 +2014,7 @@ _Queue position 153 · size M · area src/ecs/emotion_
 
 **Starts after:** EM02, U15
 
-_Queue position 154 · size S · area src/ecs/emotion_
+_Queue position 156 · size S · area src/ecs/emotion_
 
 ## EM04 | Panic: run for cover, then obey again
 
@@ -2016,7 +2037,7 @@ _Queue position 154 · size S · area src/ecs/emotion_
 **Decisions made:**
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 165 · size M · area src/ecs/emotion_
+_Queue position 167 · size M · area src/ecs/emotion_
 
 ## EM06 | Units without orders act on their feelings
 
@@ -2033,27 +2054,32 @@ _Queue position 165 · size M · area src/ecs/emotion_
 
 **Starts after:** EM03, EM04, U07
 
-_Queue position 166 · size S · area src/ecs/emotion_
+_Queue position 168 · size S · area src/ecs/emotion_
 
-## U18 | Visceroids: Tiberium mutation, merging and Forgotten taming
+## U18 | Visceroids: spawning, merging and GEC taming (only if Q66 keeps them)
 
-**Goal:** Unprotected infantry killed in Tiberium or by Chem Warriors can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Forgotten units can tame/command Visceroids.
+**Goal:** Unprotected infantry killed in Tiberium or by Chem Warriors can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; GEC units can tame/command Visceroids.
+
+**Decisions this job follows:** Q66 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Gate:** Tests.
 
 **Starts after:** EC09
 
-_Queue position 173 · size S · area src/ecs_
+**Decisions made:**
+- Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 175 · size S · area src/ecs_
 
 ## U14 | Stealth and detection
 
-**Goal:** Cloaked units (Nod Stealth Tank, stealth raiders) shimmer when firing/damaged and stay hidden unless adjacent to infantry or inside a detector's radius (Guard Tower, Advanced Guard Tower, Obelisk, Comm Center).
+**Goal:** Cloaked units (NALF Stealth Tank, stealth raiders) shimmer when firing/damaged and stay hidden unless adjacent to infantry or inside a detector's radius (Guard Tower, Advanced Guard Tower, Obelisk, Comm Center).
 
 **Gate:** Tests.
 
 **Starts after:** FW01
 
-_Queue position 209 · size M · area src/ecs_
+_Queue position 211 · size M · area src/ecs_
 
 ## SZ05 | Big vehicles take their real room
 
@@ -2069,11 +2095,11 @@ _Queue position 209 · size M · area src/ecs_
 - Q55 How much room do the bigger vehicles take on the map? → Real size: they need wide gaps
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 222 · size M · area src/ecs_
+_Queue position 224 · size M · area src/ecs_
 
 ## U12 | Engineers: capture and repair
 
-**Goal:** Engineer (and Forgotten Salvager) enters building: instant/timed capture of enemy or neutral buildings, repair own buildings; Forgotten Salvagers also strip vehicle wrecks.
+**Goal:** Engineer enters building: instant/timed capture of enemy or neutral buildings, repair own buildings; GEC engineers also strip vehicle wrecks (EC10).
 
 **Decisions this job follows:** Q46, Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2085,7 +2111,7 @@ _Queue position 222 · size M · area src/ecs_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 244 · size M · area src/ecs_
+_Queue position 246 · size M · area src/ecs_
 
 ## EM05 | Loyalty: what makes units steadier or shakier
 
@@ -2102,7 +2128,7 @@ _Queue position 244 · size M · area src/ecs_
 
 **Starts after:** EM04, C05, C07, C08, EC04
 
-_Queue position 247 · size M · area src/ecs/emotion_
+_Queue position 249 · size M · area src/ecs/emotion_
 
 ## U16 | Unit acknowledgement hooks
 
@@ -2112,7 +2138,7 @@ _Queue position 247 · size M · area src/ecs/emotion_
 
 **Starts after:** U01, AU01
 
-_Queue position 559 · size S · area src/ecs_
+_Queue position 561 · size S · area src/ecs_
 
 # Combat
 
@@ -2124,7 +2150,7 @@ _Queue position 559 · size S · area src/ecs_
 
 **Starts after:** F08
 
-_Queue position 146 · size S · area src/ecs/combat_
+_Queue position 148 · size S · area src/ecs/combat_
 
 ## C02 | Armour classes and damage matrix
 
@@ -2134,7 +2160,7 @@ _Queue position 146 · size S · area src/ecs/combat_
 
 **Starts after:** C01, DS20
 
-_Queue position 147 · size S · area src/ecs/combat_
+_Queue position 149 · size S · area src/ecs/combat_
 
 ## C03 | Target acquisition and auto-targeting
 
@@ -2144,7 +2170,7 @@ _Queue position 147 · size S · area src/ecs/combat_
 
 **Starts after:** C02, E04
 
-_Queue position 148 · size M · area src/ecs/combat_
+_Queue position 150 · size M · area src/ecs/combat_
 
 ## C04 | Projectiles: instant, ballistic, homing
 
@@ -2154,7 +2180,7 @@ _Queue position 148 · size M · area src/ecs/combat_
 
 **Starts after:** C03
 
-_Queue position 155 · size M · area src/ecs/combat_
+_Queue position 157 · size M · area src/ecs/combat_
 
 ## C05 | Splash damage and friendly fire rules
 
@@ -2164,7 +2190,7 @@ _Queue position 155 · size M · area src/ecs/combat_
 
 **Starts after:** C04
 
-_Queue position 156 · size S · area src/ecs/combat_
+_Queue position 158 · size S · area src/ecs/combat_
 
 ## C09 | Anti-air rules
 
@@ -2179,11 +2205,11 @@ _Queue position 156 · size S · area src/ecs/combat_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 157 · size S · area src/ecs/combat_
+_Queue position 159 · size S · area src/ecs/combat_
 
-## C11 | GDI A-10 napalm air strike and support powers
+## C11 | UNCC A-10 napalm air strike and support powers
 
-**Goal:** Powered Communications Center charges periodic support powers such as the GDI A-10 twin-plane napalm strike along a target line.
+**Goal:** Powered Communications Center charges periodic support powers such as the UNCC A-10 twin-plane napalm strike along a target line.
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2194,11 +2220,11 @@ _Queue position 157 · size S · area src/ecs/combat_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 158 · size S · area src/ecs/combat_
+_Queue position 160 · size S · area src/ecs/combat_
 
 ## C10 | Superweapons
 
-**Goal:** Superweapons per faction: GDI Ion Cannon (from Advanced Communications Center), Nod Nuclear Strike (from Temple of Nod), Forgotten Tiberium Bloom / Catalyst Missile (from Bloom Spire) — charge timer, global EVA warning, targeting cursor, dramatic effect.
+**Goal:** Superweapons per faction: UNCC Ion Cannon (from Advanced Communications Center), NALF Nuclear Strike (from Missile Bunker), GEC arc storm (from Resonance Storm Spire, DS02) — charge timer, global EVA warning, targeting cursor, dramatic effect.
 
 **Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2209,7 +2235,7 @@ _Queue position 158 · size S · area src/ecs/combat_
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 181 · size M · area src/ecs/combat_
+_Queue position 183 · size M · area src/ecs/combat_
 
 ## C07 | Building damage states and destruction
 
@@ -2219,7 +2245,7 @@ _Queue position 181 · size M · area src/ecs/combat_
 
 **Starts after:** C04, GV04
 
-_Queue position 243 · size S · area src/ecs/combat_
+_Queue position 245 · size S · area src/ecs/combat_
 
 ## C08 | Repair
 
@@ -2234,7 +2260,7 @@ _Queue position 243 · size S · area src/ecs/combat_
 **Decisions made:**
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
-_Queue position 246 · size S · area src/ecs/combat_
+_Queue position 248 · size S · area src/ecs/combat_
 
 ## C06 | Death, wrecks and debris
 
@@ -2244,7 +2270,7 @@ _Queue position 246 · size S · area src/ecs/combat_
 
 **Starts after:** C04, GV05
 
-_Queue position 258 · size S · area src/ecs/combat_
+_Queue position 260 · size S · area src/ecs/combat_
 
 # Economy
 
@@ -2262,7 +2288,7 @@ _Queue position 258 · size S · area src/ecs/combat_
 - Q07 What is the harvestable resource? → Glowing crystal fields
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 159 · size S · area src/ecs/economy_
+_Queue position 161 · size S · area src/ecs/economy_
 
 ## EC02 | Harvester behaviour loop
 
@@ -2272,7 +2298,7 @@ _Queue position 159 · size S · area src/ecs/economy_
 
 **Starts after:** EC01, U03
 
-_Queue position 163 · size M · area src/ecs/economy_
+_Queue position 165 · size M · area src/ecs/economy_
 
 ## EC03 | Refinery docking and unload queue
 
@@ -2282,7 +2308,7 @@ _Queue position 163 · size M · area src/ecs/economy_
 
 **Starts after:** EC02
 
-_Queue position 164 · size S · area src/ecs/economy_
+_Queue position 166 · size S · area src/ecs/economy_
 
 ## EC04 | Stockpiles, recipe costs and spending
 
@@ -2292,7 +2318,7 @@ _Queue position 164 · size S · area src/ecs/economy_
 
 **Starts after:** EC02
 
-_Queue position 167 · size S · area src/ecs/economy_
+_Queue position 169 · size S · area src/ecs/economy_
 
 ## EC05 | Power system
 
@@ -2307,7 +2333,7 @@ _Queue position 167 · size S · area src/ecs/economy_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 168 · size M · area src/ecs/economy_
+_Queue position 170 · size M · area src/ecs/economy_
 
 ## EC06 | Sell buildings
 
@@ -2317,7 +2343,7 @@ _Queue position 168 · size M · area src/ecs/economy_
 
 **Starts after:** EC04
 
-_Queue position 169 · size S · area src/ecs/economy_
+_Queue position 171 · size S · area src/ecs/economy_
 
 ## EC07 | Upkeep or population cap
 
@@ -2332,7 +2358,7 @@ _Queue position 169 · size S · area src/ecs/economy_
 **Decisions made:**
 - Q18 Is there a unit cap? → Soft cap: upkeep reduces income
 
-_Queue position 170 · size S · area src/ecs/economy_
+_Queue position 172 · size S · area src/ecs/economy_
 
 ## EC08 | Tiberium storage: Refineries and Tiberium Silos
 
@@ -2342,11 +2368,11 @@ _Queue position 170 · size S · area src/ecs/economy_
 
 **Starts after:** EC04
 
-_Queue position 171 · size S · area src/ecs/economy_
+_Queue position 173 · size S · area src/ecs/economy_
 
-## EC09 | Tiberium infantry hazard and Forgotten Tiberium healing
+## EC09 | Tiberium infantry hazard
 
-**Goal:** Unprotected infantry taking a path across Tiberium take crystal toxin damage (Chem Warriors and vehicles are immune; Forgotten mutant infantry heal while standing in Tiberium).
+**Goal:** Unprotected infantry taking a path across Tiberium take crystal toxin damage (Chem Warriors in their sealed suits and vehicles are immune; nobody heals in it).
 
 **Decisions this job follows:** Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -2357,7 +2383,7 @@ _Queue position 171 · size S · area src/ecs/economy_
 **Decisions made:**
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 172 · size S · area src/ecs/economy_
+_Queue position 174 · size S · area src/ecs/economy_
 
 ## EC11 | Pollution and smog
 
@@ -2367,7 +2393,7 @@ _Queue position 172 · size S · area src/ecs/economy_
 
 **Starts after:** EC05, DS27
 
-_Queue position 174 · size M · area src/ecs/economy_
+_Queue position 176 · size M · area src/ecs/economy_
 
 ## EC13 | Mobile mine: unpack on a seam, dig, and pack up to relocate
 
@@ -2382,7 +2408,7 @@ _Queue position 174 · size M · area src/ecs/economy_
 **Decisions made:**
 - Q63 Can an unpacked mine pack up and move to another seam? → Yes, it packs up like the builder
 
-_Queue position 175 · size M · area src/ecs/economy_
+_Queue position 177 · size M · area src/ecs/economy_
 
 ## HM04 | Metal truck: from Mobile Mines and onshore Oil Rigs to the refinery
 
@@ -2392,7 +2418,7 @@ _Queue position 175 · size M · area src/ecs/economy_
 
 **Starts after:** EC03, EC13
 
-_Queue position 176 · size M · area src/ecs/economy_
+_Queue position 178 · size M · area src/ecs/economy_
 
 ## EC15 | Ten-resource schema (plastics & helium) and Tier 1 mining bootstrap
 
@@ -2409,7 +2435,7 @@ _Queue position 176 · size M · area src/ecs/economy_
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 - Q71 How does Tier 1 mining avoid a steel/concrete soft-lock before the first Vehicle Factory? → Start with 1 free Mobile Mine and 1 Metal Truck alongside the MCV, plus 40 concrete and 35 steel
 
-_Queue position 178 · size M · area src/ecs/economy_
+_Queue position 180 · size M · area src/ecs/economy_
 
 ## EC12 | Trading between resources
 
@@ -2419,7 +2445,7 @@ _Queue position 178 · size M · area src/ecs/economy_
 
 **Starts after:** EC04, EC15
 
-_Queue position 179 · size S · area src/ecs/economy_
+_Queue position 181 · size S · area src/ecs/economy_
 
 ## EC14 | Farms, wheat, livestock and hunting
 
@@ -2429,7 +2455,7 @@ _Queue position 179 · size S · area src/ecs/economy_
 
 **Starts after:** EC01, B02, HM05
 
-_Queue position 182 · size M · area src/ecs/economy_
+_Queue position 184 · size M · area src/ecs/economy_
 
 ## HM03 | Food harvester: wheat and animals
 
@@ -2439,7 +2465,7 @@ _Queue position 182 · size M · area src/ecs/economy_
 
 **Starts after:** EC02, EC03, EC14
 
-_Queue position 183 · size M · area src/ecs/economy_
+_Queue position 185 · size M · area src/ecs/economy_
 
 ## EC16 | Onshore Mobile Drilling Rig, Offshore Hover-Barge Rig, Hover-Tanker Barge and oil-fire hazard
 
@@ -2454,7 +2480,7 @@ _Queue position 183 · size M · area src/ecs/economy_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 227 · size L · area src/ecs/economy_
+_Queue position 229 · size L · area src/ecs/economy_
 
 ## EC17 | Petrochemical Plant and the 6 Oil Rig technologies (plastics & helium production)
 
@@ -2469,17 +2495,17 @@ _Queue position 227 · size L · area src/ecs/economy_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 228 · size L · area src/ecs/economy_
+_Queue position 230 · size L · area src/ecs/economy_
 
-## EC10 | Forgotten wreck salvage and Chop Shop economy
+## EC10 | GEC wreck salvage and vehicle recycling
 
-**Goal:** Forgotten Scrappers and Salvagers harvest battlefield vehicle wrecks for bonus steel and copper, and the Chop Shop recycles captured/stolen enemy vehicles into part of their recipe.
+**Goal:** GEC harvesters and engineers strip battlefield vehicle wrecks for bonus steel and copper, and the GEC repair bay recycles captured/stolen enemy vehicles into part of their recipe.
 
 **Gate:** Tests.
 
 **Starts after:** EC02, C06
 
-_Queue position 259 · size S · area src/ecs/economy_
+_Queue position 261 · size S · area src/ecs/economy_
 
 # Base building
 
@@ -2497,7 +2523,7 @@ _Queue position 259 · size S · area src/ecs/economy_
 - Q17 How deep is the tech tree? → Four tiers
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 177 · size S · area src/ecs/building, src/ui_
+_Queue position 179 · size S · area src/ecs/building, src/ui_
 
 ## B02 | Placement rules and ghost
 
@@ -2507,7 +2533,7 @@ _Queue position 177 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** M01, DS12
 
-_Queue position 180 · size M · area src/ecs/building, src/ui_
+_Queue position 182 · size M · area src/ecs/building, src/ui_
 
 ## B03 | Construction progress and animation
 
@@ -2517,7 +2543,7 @@ _Queue position 180 · size M · area src/ecs/building, src/ui_
 
 **Starts after:** B02
 
-_Queue position 184 · size S · area src/ecs/building, src/ui_
+_Queue position 186 · size S · area src/ecs/building, src/ui_
 
 ## B04 | Production queues
 
@@ -2527,7 +2553,7 @@ _Queue position 184 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** EC04
 
-_Queue position 185 · size M · area src/ecs/building, src/ui_
+_Queue position 187 · size M · area src/ecs/building, src/ui_
 
 ## B05 | Rally points
 
@@ -2537,47 +2563,47 @@ _Queue position 185 · size M · area src/ecs/building, src/ui_
 
 **Starts after:** B04
 
-_Queue position 186 · size S · area src/ecs/building, src/ui_
+_Queue position 188 · size S · area src/ecs/building, src/ui_
 
-## B06 | Walls: Sandbags, Chain-link, Concrete and Junk walls
+## B06 | Walls: Sandbags, Chain-link and Concrete walls
 
-**Goal:** Place wall segments (Sandbags, Chain-link fence, Concrete wall, Forgotten Junk wall) that auto-connect to neighbours and block ground fire/movement per C&C rules; optional gates open for own units.
+**Goal:** Place wall segments (Sandbags, Chain-link fence, Concrete wall, GEC wall) that auto-connect to neighbours and block ground fire/movement per C&C rules; optional gates open for own units.
 
 **Gate:** Tests.
 
 **Starts after:** B02
 
-_Queue position 187 · size S · area src/ecs/building, src/ui_
+_Queue position 189 · size S · area src/ecs/building, src/ui_
 
 ## B07 | Base defences
 
-**Goal:** Base defences target per weapon data and power rules: GDI Guard Tower & Advanced Guard Tower (ground + AA missiles), Nod Gun Turret, power-hungry Obelisk of Light (charge-up humming capacitor + instant laser beam) & pop-up SAM Site, Forgotten Scrap Turret, Spore Tower & Flak Nest.
+**Goal:** Base defences target per weapon data and power rules: UNCC Guard Tower & Advanced Guard Tower (ground + AA missiles), NALF Gun Turret, power-hungry Obelisk of Light (charge-up humming capacitor + instant laser beam) & pop-up SAM Site, GEC Arc Turret, Spore Tower & Flak Nest.
 
 **Gate:** Tests.
 
 **Starts after:** C03, EC05
 
-_Queue position 188 · size S · area src/ecs/building, src/ui_
+_Queue position 190 · size S · area src/ecs/building, src/ui_
 
 ## B08 | Communications Center unlocks radar minimap
 
-**Goal:** Minimap display requires an active, powered Communications Center (or Forgotten Signal Mast); losing power switches the radar offline.
+**Goal:** Minimap display requires an active, powered Communications Center (or GEC Signal Mast); losing power switches the radar offline.
 
 **Gate:** Test.
 
 **Starts after:** M07, EC05
 
-_Queue position 189 · size S · area src/ecs/building, src/ui_
+_Queue position 191 · size S · area src/ecs/building, src/ui_
 
-## B09 | Nod Airstrip C-17 cargo-plane vehicle delivery
+## B09 | NALF Airstrip C-17 cargo-plane vehicle delivery
 
-**Goal:** Nod vehicles ordered from the Airstrip are flown in and dropped off on the runway by a C-17 cargo plane instead of rolling out of a factory door.
+**Goal:** NALF vehicles ordered from the Airstrip are flown in and dropped off on the runway by a C-17 cargo plane instead of rolling out of a factory door.
 
 **Gate:** Test and GIF.
 
 **Starts after:** B04, U13
 
-_Queue position 190 · size S · area src/ecs/building, src/ui_
+_Queue position 192 · size S · area src/ecs/building, src/ui_
 
 # Game modes
 
@@ -2589,7 +2615,7 @@ _Queue position 190 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** UI08
 
-_Queue position 201 · size S · area src/game_
+_Queue position 203 · size S · area src/game_
 
 ## GM02 | Win and lose conditions
 
@@ -2604,7 +2630,7 @@ _Queue position 201 · size S · area src/game_
 **Decisions made:**
 - Q24 What wins a match? → Pick per match
 
-_Queue position 248 · size S · area src/game_
+_Queue position 250 · size S · area src/game_
 
 ## GM03 | Free-for-all and teams
 
@@ -2620,7 +2646,7 @@ _Queue position 248 · size S · area src/game_
 - Q22 How many players per match? → Up to 8
 - Q23 Teams and alliances? → Teams plus in-game alliances
 
-_Queue position 249 · size S · area src/game_
+_Queue position 251 · size S · area src/game_
 
 # Campaign
 
@@ -2644,7 +2670,7 @@ _Queue position 249 · size S · area src/game_
 **Decisions made:**
 - Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
 
-_Queue position 191 · size M · area src/campaign_
+_Queue position 193 · size M · area src/campaign_
 
 ## CM02 | Grow the map for each mission
 
@@ -2665,7 +2691,7 @@ _Queue position 191 · size M · area src/campaign_
 **Decisions made:**
 - Q57 Which side does a campaign map grow on? → Each mission picks the side
 
-_Queue position 192 · size M · area src/campaign_
+_Queue position 194 · size M · area src/campaign_
 
 ## CM03 | Mission files: goals, events and damage to the old base
 
@@ -2681,7 +2707,7 @@ _Queue position 192 · size M · area src/campaign_
 
 **Starts after:** CM02, GM02
 
-_Queue position 250 · size M · area src/campaign_
+_Queue position 252 · size M · area src/campaign_
 
 ## CM04 | Campaign screens and saved progress
 
@@ -2695,7 +2721,7 @@ _Queue position 250 · size M · area src/campaign_
 
 **Starts after:** CM03, UI06, UI11
 
-_Queue position 252 · size S · area src/campaign_
+_Queue position 254 · size S · area src/campaign_
 
 ## CM05 | Faction A campaign: 4 missions
 
@@ -2717,7 +2743,7 @@ _Queue position 252 · size S · area src/campaign_
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 253 · size L · area src/campaign_
+_Queue position 255 · size L · area src/campaign_
 
 ## CM06 | Faction B campaign: 4 missions
 
@@ -2738,7 +2764,7 @@ _Queue position 253 · size L · area src/campaign_
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 254 · size L · area src/campaign_
+_Queue position 256 · size L · area src/campaign_
 
 ## CM07 | Faction C campaign: 4 missions
 
@@ -2759,7 +2785,7 @@ _Queue position 254 · size L · area src/campaign_
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 399 · size L · area src/campaign_
+_Queue position 401 · size L · area src/campaign_
 
 # Interface
 
@@ -2771,7 +2797,7 @@ _Queue position 399 · size L · area src/campaign_
 
 **Starts after:** EC04, EC11, EC12, EC15, DS27, DS-OK
 
-_Queue position 193 · size S · area src/ui_
+_Queue position 195 · size S · area src/ui_
 
 ## UI02 | Sidebar / command card with build tabs
 
@@ -2786,7 +2812,7 @@ _Queue position 193 · size S · area src/ui_
 **Decisions made:**
 - Q11 Where should the command interface sit? → Classic right-hand sidebar with build tabs
 
-_Queue position 194 · size M · area src/ui_
+_Queue position 196 · size M · area src/ui_
 
 ## UI03 | Selection panel
 
@@ -2796,7 +2822,7 @@ _Queue position 194 · size M · area src/ui_
 
 **Starts after:** U01, DS-OK
 
-_Queue position 195 · size S · area src/ui_
+_Queue position 197 · size S · area src/ui_
 
 ## UI04 | Tooltips with stats
 
@@ -2806,7 +2832,7 @@ _Queue position 195 · size S · area src/ui_
 
 **Starts after:** UI02, DS-OK
 
-_Queue position 196 · size S · area src/ui_
+_Queue position 198 · size S · area src/ui_
 
 ## UI06 | Main menu
 
@@ -2816,7 +2842,7 @@ _Queue position 196 · size S · area src/ui_
 
 **Starts after:** F07, DS-OK
 
-_Queue position 197 · size S · area src/ui_
+_Queue position 199 · size S · area src/ui_
 
 ## UI07 | Loading screen with real progress
 
@@ -2826,7 +2852,7 @@ _Queue position 197 · size S · area src/ui_
 
 **Starts after:** F07, DS-OK
 
-_Queue position 198 · size S · area src/ui_
+_Queue position 200 · size S · area src/ui_
 
 ## UI08 | Skirmish setup screen
 
@@ -2836,7 +2862,7 @@ _Queue position 198 · size S · area src/ui_
 
 **Starts after:** F07, DS-OK
 
-_Queue position 199 · size M · area src/ui_
+_Queue position 201 · size M · area src/ui_
 
 ## UI09 | Settings: graphics, audio, controls
 
@@ -2846,7 +2872,7 @@ _Queue position 199 · size M · area src/ui_
 
 **Starts after:** F07, DS-OK
 
-_Queue position 202 · size M · area src/ui_
+_Queue position 204 · size M · area src/ui_
 
 ## UI10 | Pause menu
 
@@ -2856,7 +2882,7 @@ _Queue position 202 · size M · area src/ui_
 
 **Starts after:** E08, DS-OK
 
-_Queue position 203 · size S · area src/ui_
+_Queue position 205 · size S · area src/ui_
 
 ## UI12 | Hotkeys and hotkey reference
 
@@ -2866,7 +2892,7 @@ _Queue position 203 · size S · area src/ui_
 
 **Starts after:** UI02, DS-OK
 
-_Queue position 204 · size S · area src/ui_
+_Queue position 206 · size S · area src/ui_
 
 ## UI15 | Text ready for translation
 
@@ -2883,7 +2909,7 @@ _Queue position 204 · size S · area src/ui_
 **Decisions made:**
 - Q44 Languages? → English only
 
-_Queue position 205 · size S · area src/ui_
+_Queue position 207 · size S · area src/ui_
 
 ## UI16 | Touch controls
 
@@ -2900,7 +2926,7 @@ _Queue position 205 · size S · area src/ui_
 **Decisions made:**
 - Q36 Which platforms? → Desktop browsers only
 
-_Queue position 206 · size M · area src/ui_
+_Queue position 208 · size M · area src/ui_
 
 ## UI17 | Credits and licences screen
 
@@ -2915,7 +2941,7 @@ _Queue position 206 · size M · area src/ui_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 207 · size S · area src/ui_
+_Queue position 209 · size S · area src/ui_
 
 ## UI11 | Victory/defeat and match stats
 
@@ -2925,7 +2951,7 @@ _Queue position 207 · size S · area src/ui_
 
 **Starts after:** GM02, DS-OK
 
-_Queue position 251 · size S · area src/ui_
+_Queue position 253 · size S · area src/ui_
 
 ## UI14 | Tutorial skirmish
 
@@ -2940,7 +2966,7 @@ _Queue position 251 · size S · area src/ui_
 **Decisions made:**
 - Q45 Tutorial? → Short interactive tutorial skirmish
 
-_Queue position 255 · size M · area src/ui_
+_Queue position 257 · size M · area src/ui_
 
 ## EM07 | Show what units feel
 
@@ -2964,7 +2990,7 @@ _Queue position 255 · size M · area src/ui_
 **Decisions made:**
 - Q65 How should you see what a unit feels? → Coloured ring on the ground
 
-_Queue position 262 · size S · area src/ui_
+_Queue position 264 · size S · area src/ui_
 
 ## UI13 | Cursors in the game
 
@@ -2974,7 +3000,7 @@ _Queue position 262 · size S · area src/ui_
 
 **Starts after:** GU-CURSORS, DS-OK
 
-_Queue position 264 · size S · area src/ui_
+_Queue position 266 · size S · area src/ui_
 
 ## UI05 | Alerts and announcer messages
 
@@ -2984,7 +3010,7 @@ _Queue position 264 · size S · area src/ui_
 
 **Starts after:** AU05, DS-OK
 
-_Queue position 564 · size S · area src/ui_
+_Queue position 566 · size S · area src/ui_
 
 # Fog of war
 
@@ -2996,7 +3022,7 @@ _Queue position 564 · size S · area src/ui_
 
 **Starts after:** M01, E01
 
-_Queue position 208 · size M · area src/fog_
+_Queue position 210 · size M · area src/fog_
 
 ## FW02 | Shroud and fog rendering
 
@@ -3011,7 +3037,7 @@ _Queue position 208 · size M · area src/fog_
 **Decisions made:**
 - Q41 Fog of war style? → Black shroud for unexplored plus grey fog for out of sight
 
-_Queue position 210 · size M · area src/fog_
+_Queue position 212 · size M · area src/fog_
 
 ## FW03 | Last-seen enemy buildings
 
@@ -3021,7 +3047,7 @@ _Queue position 210 · size M · area src/fog_
 
 **Starts after:** FW02
 
-_Queue position 211 · size S · area src/fog_
+_Queue position 213 · size S · area src/fog_
 
 ## FW04 | Fog on minimap and hidden enemy units
 
@@ -3031,7 +3057,7 @@ _Queue position 211 · size S · area src/fog_
 
 **Starts after:** FW02, M07
 
-_Queue position 212 · size S · area src/fog_
+_Queue position 214 · size S · area src/fog_
 
 # AI opponent
 
@@ -3043,7 +3069,7 @@ _Queue position 212 · size S · area src/fog_
 
 **Starts after:** E03
 
-_Queue position 213 · size M · area src/ai_
+_Queue position 215 · size M · area src/ai_
 
 ## AI02 | Build orders per faction
 
@@ -3053,7 +3079,7 @@ _Queue position 213 · size M · area src/ai_
 
 **Starts after:** AI01, B04
 
-_Queue position 214 · size S · area src/ai_
+_Queue position 216 · size S · area src/ai_
 
 ## AI04 | Army composition and counters
 
@@ -3063,7 +3089,7 @@ _Queue position 214 · size S · area src/ai_
 
 **Starts after:** AI02
 
-_Queue position 215 · size M · area src/ai_
+_Queue position 217 · size M · area src/ai_
 
 ## AI05 | Attack waves and target choice
 
@@ -3073,7 +3099,7 @@ _Queue position 215 · size M · area src/ai_
 
 **Starts after:** AI04
 
-_Queue position 216 · size M · area src/ai_
+_Queue position 218 · size M · area src/ai_
 
 ## AI06 | Base defence response
 
@@ -3083,7 +3109,7 @@ _Queue position 216 · size M · area src/ai_
 
 **Starts after:** AI05
 
-_Queue position 217 · size S · area src/ai_
+_Queue position 219 · size S · area src/ai_
 
 ## AI07 | Difficulty levels
 
@@ -3098,7 +3124,7 @@ _Queue position 217 · size S · area src/ai_
 **Decisions made:**
 - Q25 How many AI difficulty levels? → Easy / Normal / Hard / Brutal (cheats)
 
-_Queue position 218 · size S · area src/ai_
+_Queue position 220 · size S · area src/ai_
 
 ## AI08 | Headless AI vs AI harness
 
@@ -3108,7 +3134,7 @@ _Queue position 218 · size S · area src/ai_
 
 **Starts after:** AI01
 
-_Queue position 219 · size M · area src/ai_
+_Queue position 221 · size M · area src/ai_
 
 ## AI09 | Scripted micro: focus fire, retreat, kiting
 
@@ -3118,7 +3144,7 @@ _Queue position 219 · size M · area src/ai_
 
 **Starts after:** AI05
 
-_Queue position 220 · size M · area src/ai_
+_Queue position 222 · size M · area src/ai_
 
 ## AI03 | Economy management
 
@@ -3128,7 +3154,7 @@ _Queue position 220 · size M · area src/ai_
 
 **Starts after:** AI02, EC02, HM03, HM04, EC11, EC12, EC16, EC17
 
-_Queue position 229 · size S · area src/ai_
+_Queue position 231 · size S · area src/ai_
 
 ## EM09 | Computer players reckon with fear
 
@@ -3143,7 +3169,7 @@ _Queue position 229 · size S · area src/ai_
 
 **Starts after:** AI05, EM05
 
-_Queue position 256 · size S · area src/ai_
+_Queue position 258 · size S · area src/ai_
 
 # Graphics: shared
 
@@ -3165,7 +3191,7 @@ _Queue position 256 · size S · area src/ai_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 221 · size M · area scripts/art/unitCatalog.js, scripts/art/hd, scripts/atlas, docs/design-system/unit-art-spec.md_
+_Queue position 223 · size M · area scripts/art/unitCatalog.js, scripts/art/hd, scripts/atlas, docs/design-system/unit-art-spec.md_
 
 ## GT01 | Terrain tiles: temperate biome
 
@@ -3180,7 +3206,7 @@ _Queue position 221 · size M · area scripts/art/unitCatalog.js, scripts/art/hd
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 223 · size M · area art/shared_
+_Queue position 225 · size M · area art/shared_
 
 ## GT02 | Terrain tiles: desert biome
 
@@ -3195,7 +3221,7 @@ _Queue position 223 · size M · area art/shared_
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 230 · size M · area art/shared_
+_Queue position 232 · size M · area art/shared_
 
 ## GT03 | Terrain tiles: winter biome
 
@@ -3210,7 +3236,7 @@ _Queue position 230 · size M · area art/shared_
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 231 · size M · area art/shared_
+_Queue position 233 · size M · area art/shared_
 
 ## GT04 | Props: trees, rocks, ruins, civilian structures
 
@@ -3220,7 +3246,7 @@ _Queue position 231 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 232 · size M · area art/shared_
+_Queue position 234 · size M · area art/shared_
 
 ## GT05 | Tiberium crystal fields (green & blue) and Blossom Trees
 
@@ -3236,7 +3262,7 @@ _Queue position 232 · size M · area art/shared_
 - Q07 What is the harvestable resource? → Glowing crystal fields
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 234 · size M · area art/shared_
+_Queue position 236 · size M · area art/shared_
 
 ## GT06 | Neutral buildings: Hospital, Bio-Research Lab, Oil Derrick & Civilian structures
 
@@ -3251,7 +3277,7 @@ _Queue position 234 · size M · area art/shared_
 **Decisions made:**
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 
-_Queue position 235 · size M · area art/shared_
+_Queue position 237 · size M · area art/shared_
 
 ## GT07 | Wheat, pasture, livestock and wild herds
 
@@ -3266,7 +3292,7 @@ _Queue position 235 · size M · area art/shared_
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 236 · size M · area art/shared_
+_Queue position 238 · size M · area art/shared_
 
 ## HM02 | Strip mine pit art
 
@@ -3282,7 +3308,7 @@ _Queue position 236 · size M · area art/shared_
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 - Q70 How should strip mine pits be shaped and sized? → Organic, variable-shape terraced terrain excavations (minimum 12x12 tiles) holding the seams
 
-_Queue position 237 · size M · area art/shared_
+_Queue position 239 · size M · area art/shared_
 
 ## GT08 | Marine oil seeps and burning oil-slick hazard art
 
@@ -3297,7 +3323,7 @@ _Queue position 237 · size M · area art/shared_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 238 · size M · area art/shared_
+_Queue position 240 · size M · area art/shared_
 
 ## GV01 | Effects: muzzle flashes
 
@@ -3307,7 +3333,7 @@ _Queue position 238 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 239 · size M · area art/shared_
+_Queue position 241 · size M · area art/shared_
 
 ## GV02 | Effects: projectiles and trails
 
@@ -3317,7 +3343,7 @@ _Queue position 239 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 240 · size M · area art/shared_
+_Queue position 242 · size M · area art/shared_
 
 ## GV03 | Effects: explosions small/medium/large
 
@@ -3327,7 +3353,7 @@ _Queue position 240 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 241 · size M · area art/shared_
+_Queue position 243 · size M · area art/shared_
 
 ## GV04 | Effects: smoke, fire and building damage
 
@@ -3337,7 +3363,7 @@ _Queue position 241 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 242 · size M · area art/shared_
+_Queue position 244 · size M · area art/shared_
 
 ## GV05 | Effects: wrecks and debris
 
@@ -3347,7 +3373,7 @@ _Queue position 242 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 257 · size M · area art/shared_
+_Queue position 259 · size M · area art/shared_
 
 ## GU-UI-ICONS | Interface icon set
 
@@ -3357,7 +3383,7 @@ _Queue position 257 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 260 · size M · area art/shared_
+_Queue position 262 · size M · area art/shared_
 
 ## GU-MOOD | Rings for unit feelings
 
@@ -3372,7 +3398,7 @@ _Queue position 260 · size M · area art/shared_
 **Decisions made:**
 - Q65 How should you see what a unit feels? → Coloured ring on the ground
 
-_Queue position 261 · size M · area art/shared_
+_Queue position 263 · size M · area art/shared_
 
 ## GU-CURSORS | Cursor set
 
@@ -3382,7 +3408,7 @@ _Queue position 261 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 263 · size M · area art/shared_
+_Queue position 265 · size M · area art/shared_
 
 ## GU-HUD | HUD frame art
 
@@ -3398,7 +3424,7 @@ _Queue position 263 · size M · area art/shared_
 - Q11 Where should the command interface sit? → Classic right-hand sidebar with build tabs
 - Q51 Interface colour theme? → Faction-coloured: each faction skins the HUD
 
-_Queue position 265 · size M · area art/shared_
+_Queue position 267 · size M · area art/shared_
 
 ## GU-LOGO | Logo and title screen
 
@@ -3408,13 +3434,13 @@ _Queue position 265 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 266 · size M · area art/shared_
+_Queue position 268 · size M · area art/shared_
 
 # Graphics: Faction A units
 
-## GA-U01 | Faction A graphics: GDI Mobile Construction Vehicle (MCV)
+## GA-U01 | Faction A graphics: UNCC Mobile Construction Vehicle (MCV)
 
-**Goal:** Sprite art for Faction A's GDI Mobile Construction Vehicle (MCV) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Mobile Construction Vehicle (MCV) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3426,11 +3452,11 @@ _Queue position 266 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 267 · size M · area art/a/units/builder_
+_Queue position 269 · size M · area art/a/units/builder_
 
-## GA-U02 | Faction A graphics: GDI Tiberium Harvester
+## GA-U02 | Faction A graphics: UNCC Tiberium Harvester
 
-**Goal:** Sprite art for Faction A's GDI Tiberium Harvester (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Tiberium Harvester (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3442,11 +3468,11 @@ _Queue position 267 · size M · area art/a/units/builder_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 268 · size M · area art/a/units/harvester_
+_Queue position 270 · size M · area art/a/units/harvester_
 
-## GA-U03 | Faction A graphics: GDI Minigunner
+## GA-U03 | Faction A graphics: UNCC Minigunner
 
-**Goal:** Sprite art for Faction A's GDI Minigunner (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Minigunner (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3458,11 +3484,11 @@ _Queue position 268 · size M · area art/a/units/harvester_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 269 · size M · area art/a/units/rifle_
+_Queue position 271 · size M · area art/a/units/rifle_
 
-## GA-U04 | Faction A graphics: GDI Rocket Soldier
+## GA-U04 | Faction A graphics: UNCC Rocket Soldier
 
-**Goal:** Sprite art for Faction A's GDI Rocket Soldier (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Rocket Soldier (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3474,11 +3500,11 @@ _Queue position 269 · size M · area art/a/units/rifle_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 270 · size M · area art/a/units/rocket_
+_Queue position 272 · size M · area art/a/units/rocket_
 
-## GA-U05 | Faction A graphics: GDI Engineer
+## GA-U05 | Faction A graphics: UNCC Engineer
 
-**Goal:** Sprite art for Faction A's GDI Engineer (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Engineer (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Decisions this job follows:** Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3495,11 +3521,11 @@ _Queue position 270 · size M · area art/a/units/rocket_
 **Decisions made:**
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 271 · size M · area art/a/units/engineer_
+_Queue position 273 · size M · area art/a/units/engineer_
 
-## GA-U06 | Faction A graphics: GDI Hum-vee
+## GA-U06 | Faction A graphics: UNCC Hum-vee
 
-**Goal:** Sprite art for Faction A's GDI Hum-vee (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Hum-vee (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3511,11 +3537,11 @@ _Queue position 271 · size M · area art/a/units/engineer_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 272 · size M · area art/a/units/scout_
+_Queue position 274 · size M · area art/a/units/scout_
 
-## GA-U07 | Faction A graphics: GDI Armoured Personnel Carrier (APC)
+## GA-U07 | Faction A graphics: UNCC Armoured Personnel Carrier (APC)
 
-**Goal:** Sprite art for Faction A's GDI Armoured Personnel Carrier (APC) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Armoured Personnel Carrier (APC) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3527,11 +3553,11 @@ _Queue position 272 · size M · area art/a/units/scout_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 273 · size M · area art/a/units/apc_
+_Queue position 275 · size M · area art/a/units/apc_
 
-## GA-U08 | Faction A graphics: GDI Light Escort Tank
+## GA-U08 | Faction A graphics: UNCC Light Escort Tank
 
-**Goal:** Sprite art for Faction A's GDI Light Escort Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Light Escort Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3543,11 +3569,11 @@ _Queue position 273 · size M · area art/a/units/apc_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 274 · size M · area art/a/units/light-tank_
+_Queue position 276 · size M · area art/a/units/light-tank_
 
-## GA-U09 | Faction A graphics: GDI Medium Tank
+## GA-U09 | Faction A graphics: UNCC Medium Tank
 
-**Goal:** Sprite art for Faction A's GDI Medium Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Medium Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3559,11 +3585,11 @@ _Queue position 274 · size M · area art/a/units/light-tank_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 275 · size M · area art/a/units/main-tank_
+_Queue position 277 · size M · area art/a/units/main-tank_
 
-## GA-U10 | Faction A graphics: GDI Mobile Artillery
+## GA-U10 | Faction A graphics: UNCC Mobile Artillery
 
-**Goal:** Sprite art for Faction A's GDI Mobile Artillery (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Mobile Artillery (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3575,11 +3601,11 @@ _Queue position 275 · size M · area art/a/units/main-tank_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 276 · size M · area art/a/units/artillery_
+_Queue position 278 · size M · area art/a/units/artillery_
 
-## GA-U11 | Faction A graphics: GDI Mobile Rocket Launch System (MLRS)
+## GA-U11 | Faction A graphics: UNCC Mobile Rocket Launch System (MLRS)
 
-**Goal:** Sprite art for Faction A's GDI Mobile Rocket Launch System (MLRS) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Mobile Rocket Launch System (MLRS) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3591,11 +3617,11 @@ _Queue position 276 · size M · area art/a/units/artillery_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 277 · size M · area art/a/units/aa_
+_Queue position 279 · size M · area art/a/units/aa_
 
-## GA-U12 | Faction A graphics: GDI Heavy Siege Rail Tank
+## GA-U12 | Faction A graphics: UNCC Heavy Siege Rail Tank
 
-**Goal:** Sprite art for Faction A's GDI Heavy Siege Rail Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Heavy Siege Rail Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3607,11 +3633,11 @@ _Queue position 277 · size M · area art/a/units/aa_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 278 · size M · area art/a/units/special-1_
+_Queue position 280 · size M · area art/a/units/special-1_
 
-## GA-U13 | Faction A graphics: GDI Mobile Rig / Command Support Vehicle
+## GA-U13 | Faction A graphics: UNCC Mobile Rig / Command Support Vehicle
 
-**Goal:** Sprite art for Faction A's GDI Mobile Rig / Command Support Vehicle (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Mobile Rig / Command Support Vehicle (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3623,11 +3649,11 @@ _Queue position 278 · size M · area art/a/units/special-1_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 279 · size M · area art/a/units/special-2_
+_Queue position 281 · size M · area art/a/units/special-2_
 
-## GA-U14 | Faction A graphics: GDI Orca VTOL Assault Craft
+## GA-U14 | Faction A graphics: UNCC Orca VTOL Assault Craft
 
-**Goal:** Sprite art for Faction A's GDI Orca VTOL Assault Craft (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Orca VTOL Assault Craft (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3644,11 +3670,11 @@ _Queue position 279 · size M · area art/a/units/special-2_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 280 · size M · area art/a/units/air_
+_Queue position 282 · size M · area art/a/units/air_
 
-## GA-U15 | Faction A graphics: GDI Mammoth Tank
+## GA-U15 | Faction A graphics: UNCC Mammoth Tank
 
-**Goal:** Sprite art for Faction A's GDI Mammoth Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Mammoth Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3660,11 +3686,11 @@ _Queue position 280 · size M · area art/a/units/air_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 281 · size M · area art/a/units/heavy-tank_
+_Queue position 283 · size M · area art/a/units/heavy-tank_
 
-## GA-U16 | Faction A graphics: GDI Heavy Orca Tactical Bomber
+## GA-U16 | Faction A graphics: UNCC Heavy Orca Tactical Bomber
 
-**Goal:** Sprite art for Faction A's GDI Heavy Orca Tactical Bomber (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Heavy Orca Tactical Bomber (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3681,11 +3707,11 @@ _Queue position 281 · size M · area art/a/units/heavy-tank_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 282 · size M · area art/a/units/bomber_
+_Queue position 284 · size M · area art/a/units/bomber_
 
-## GA-U17 | Faction A graphics: GDI Grenadier
+## GA-U17 | Faction A graphics: UNCC Grenadier
 
-**Goal:** Sprite art for Faction A's GDI Grenadier (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Grenadier (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3698,11 +3724,11 @@ _Queue position 282 · size M · area art/a/units/bomber_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 283 · size M · area art/a/units/grenadier_
+_Queue position 285 · size M · area art/a/units/grenadier_
 
-## GA-U18 | Faction A graphics: GDI Commando
+## GA-U18 | Faction A graphics: UNCC Commando
 
-**Goal:** Sprite art for Faction A's GDI Commando (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Commando (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3715,11 +3741,11 @@ _Queue position 283 · size M · area art/a/units/grenadier_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 284 · size M · area art/a/units/commando_
+_Queue position 286 · size M · area art/a/units/commando_
 
-## GA-U19 | Faction A graphics: GDI Chinook Transport Helicopter
+## GA-U19 | Faction A graphics: UNCC Chinook Transport Helicopter
 
-**Goal:** Sprite art for Faction A's GDI Chinook Transport Helicopter (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Chinook Transport Helicopter (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3737,11 +3763,11 @@ _Queue position 284 · size M · area art/a/units/commando_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 285 · size M · area art/a/units/chinook_
+_Queue position 287 · size M · area art/a/units/chinook_
 
-## GA-U20 | Faction A graphics: GDI A-10 Warthog (air strike support)
+## GA-U20 | Faction A graphics: UNCC A-10 Warthog (air strike support)
 
-**Goal:** Sprite art for Faction A's GDI A-10 Warthog (air strike support) (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC A-10 Warthog (air strike support) (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3759,11 +3785,11 @@ _Queue position 285 · size M · area art/a/units/chinook_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 286 · size M · area art/a/units/a10_
+_Queue position 288 · size M · area art/a/units/a10_
 
-## GA-U21 | Faction A graphics: GDI Food Harvester (wheat and animals)
+## GA-U21 | Faction A graphics: UNCC Food Harvester (wheat and animals)
 
-**Goal:** Sprite art for Faction A's GDI Food Harvester (wheat and animals) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Food Harvester (wheat and animals) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3777,11 +3803,11 @@ _Queue position 286 · size M · area art/a/units/a10_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 287 · size M · area art/a/units/food-harvester_
+_Queue position 289 · size M · area art/a/units/food-harvester_
 
-## GA-U22 | Faction A graphics: GDI Metal Truck (mine to refinery)
+## GA-U22 | Faction A graphics: UNCC Metal Truck (mine to refinery)
 
-**Goal:** Sprite art for Faction A's GDI Metal Truck (mine to refinery) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Metal Truck (mine to refinery) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3795,11 +3821,11 @@ _Queue position 287 · size M · area art/a/units/food-harvester_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 288 · size M · area art/a/units/mine-truck_
+_Queue position 290 · size M · area art/a/units/mine-truck_
 
-## GA-U23 | Faction A graphics: GDI Mobile Mine (unpacks on a metal seam)
+## GA-U23 | Faction A graphics: UNCC Mobile Mine (unpacks on a metal seam)
 
-**Goal:** Sprite art for Faction A's GDI Mobile Mine (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
+**Goal:** Sprite art for Faction A's UNCC Mobile Mine (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -3814,7 +3840,7 @@ _Queue position 288 · size M · area art/a/units/mine-truck_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 289 · size M · area art/a/units/mobile-mine_
+_Queue position 291 · size M · area art/a/units/mobile-mine_
 
 ## GA-U24 | Faction A graphics: Mobile Drilling Rig (unpacks on an onshore oil seep)
 
@@ -3837,7 +3863,7 @@ _Queue position 289 · size M · area art/a/units/mobile-mine_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 290 · size M · area art/a/units/oil-rig_
+_Queue position 292 · size M · area art/a/units/oil-rig_
 
 ## GA-U25 | Faction A graphics: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
 
@@ -3860,7 +3886,7 @@ _Queue position 290 · size M · area art/a/units/oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 291 · size M · area art/a/units/offshore-oil-rig_
+_Queue position 293 · size M · area art/a/units/offshore-oil-rig_
 
 ## GA-U26 | Faction A graphics: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
 
@@ -3883,7 +3909,7 @@ _Queue position 291 · size M · area art/a/units/offshore-oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 292 · size M · area art/a/units/tanker-barge_
+_Queue position 294 · size M · area art/a/units/tanker-barge_
 
 ## SZ02 | Re-render every Faction A unit at the new sizes and higher resolution
 
@@ -3898,13 +3924,13 @@ _Queue position 292 · size M · area art/a/units/tanker-barge_
 
 **Starts after:** SZ01
 
-_Queue position 293 · size M · area scripts/art/hd/models/a-*.mjs, art/units, art/cameos_
+_Queue position 295 · size M · area scripts/art/hd/models/a-*.mjs, art/units, art/cameos_
 
 # Graphics: Faction A buildings
 
-## GA-B01 | Faction A graphics: GDI Construction Yard
+## GA-B01 | Faction A graphics: UNCC Construction Yard
 
-**Goal:** Building art for Faction A's GDI Construction Yard, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Construction Yard, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3922,11 +3948,11 @@ _Queue position 293 · size M · area scripts/art/hd/models/a-*.mjs, art/units, 
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 294 · size M · area art/a/buildings/hq_
+_Queue position 296 · size M · area art/a/buildings/hq_
 
-## GA-B02 | Faction A graphics: GDI Power Plant
+## GA-B02 | Faction A graphics: UNCC Power Plant
 
-**Goal:** Building art for Faction A's GDI Power Plant, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Power Plant, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3943,11 +3969,11 @@ _Queue position 294 · size M · area art/a/buildings/hq_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 295 · size M · area art/a/buildings/power_
+_Queue position 297 · size M · area art/a/buildings/power_
 
-## GA-B03 | Faction A graphics: GDI Advanced Power Plant
+## GA-B03 | Faction A graphics: UNCC Advanced Power Plant
 
-**Goal:** Building art for Faction A's GDI Advanced Power Plant, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Advanced Power Plant, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3964,11 +3990,11 @@ _Queue position 295 · size M · area art/a/buildings/power_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 296 · size M · area art/a/buildings/power-adv_
+_Queue position 298 · size M · area art/a/buildings/power-adv_
 
-## GA-B04 | Faction A graphics: GDI Tiberium Refinery
+## GA-B04 | Faction A graphics: UNCC Tiberium Refinery
 
-**Goal:** Building art for Faction A's GDI Tiberium Refinery, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Tiberium Refinery, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3986,11 +4012,11 @@ _Queue position 296 · size M · area art/a/buildings/power-adv_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 297 · size M · area art/a/buildings/refinery_
+_Queue position 299 · size M · area art/a/buildings/refinery_
 
-## GA-B05 | Faction A graphics: GDI Barracks
+## GA-B05 | Faction A graphics: UNCC Barracks
 
-**Goal:** Building art for Faction A's GDI Barracks, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Barracks, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -4002,11 +4028,11 @@ _Queue position 297 · size M · area art/a/buildings/refinery_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 298 · size M · area art/a/buildings/barracks_
+_Queue position 300 · size M · area art/a/buildings/barracks_
 
-## GA-B06 | Faction A graphics: GDI Weapons Factory
+## GA-B06 | Faction A graphics: UNCC Weapons Factory
 
-**Goal:** Building art for Faction A's GDI Weapons Factory, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Weapons Factory, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4024,11 +4050,11 @@ _Queue position 298 · size M · area art/a/buildings/barracks_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 299 · size M · area art/a/buildings/factory_
+_Queue position 301 · size M · area art/a/buildings/factory_
 
-## GA-B07 | Faction A graphics: GDI Communications Center (radar & A-10 uplink)
+## GA-B07 | Faction A graphics: UNCC Communications Center (radar & A-10 uplink)
 
-**Goal:** Building art for Faction A's GDI Communications Center (radar & A-10 uplink), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Communications Center (radar & A-10 uplink), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -4040,11 +4066,11 @@ _Queue position 299 · size M · area art/a/buildings/factory_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 300 · size M · area art/a/buildings/radar_
+_Queue position 302 · size M · area art/a/buildings/radar_
 
-## GA-B08 | Faction A graphics: GDI Repair Facility
+## GA-B08 | Faction A graphics: UNCC Repair Facility
 
-**Goal:** Building art for Faction A's GDI Repair Facility, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Repair Facility, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q46, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4063,11 +4089,11 @@ _Queue position 300 · size M · area art/a/buildings/radar_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 301 · size M · area art/a/buildings/repair_
+_Queue position 303 · size M · area art/a/buildings/repair_
 
-## GA-B09 | Faction A graphics: GDI Tech Center / Research Lab
+## GA-B09 | Faction A graphics: UNCC Tech Center / Research Lab
 
-**Goal:** Building art for Faction A's GDI Tech Center / Research Lab, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Tech Center / Research Lab, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -4079,11 +4105,11 @@ _Queue position 301 · size M · area art/a/buildings/repair_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 302 · size M · area art/a/buildings/tech_
+_Queue position 304 · size M · area art/a/buildings/tech_
 
-## GA-B10 | Faction A graphics: GDI Guard Tower
+## GA-B10 | Faction A graphics: UNCC Guard Tower
 
-**Goal:** Building art for Faction A's GDI Guard Tower, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Guard Tower, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -4095,11 +4121,11 @@ _Queue position 302 · size M · area art/a/buildings/tech_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 303 · size M · area art/a/buildings/turret_
+_Queue position 305 · size M · area art/a/buildings/turret_
 
-## GA-B11 | Faction A graphics: GDI Advanced Guard Tower (ground & anti-air missiles)
+## GA-B11 | Faction A graphics: UNCC Advanced Guard Tower (ground & anti-air missiles)
 
-**Goal:** Building art for Faction A's GDI Advanced Guard Tower (ground & anti-air missiles), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Advanced Guard Tower (ground & anti-air missiles), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -4111,11 +4137,11 @@ _Queue position 303 · size M · area art/a/buildings/turret_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 304 · size M · area art/a/buildings/aa-site_
+_Queue position 306 · size M · area art/a/buildings/aa-site_
 
-## GA-B12 | Faction A graphics: GDI Sandbag Wall
+## GA-B12 | Faction A graphics: UNCC Sandbag Wall
 
-**Goal:** Building art for Faction A's GDI Sandbag Wall, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Sandbag Wall, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -4127,11 +4153,11 @@ _Queue position 304 · size M · area art/a/buildings/aa-site_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 305 · size M · area art/a/buildings/wall_
+_Queue position 307 · size M · area art/a/buildings/wall_
 
-## GA-B13 | Faction A graphics: GDI Helipad
+## GA-B13 | Faction A graphics: UNCC Helipad
 
-**Goal:** Building art for Faction A's GDI Helipad, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Helipad, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4148,11 +4174,11 @@ _Queue position 305 · size M · area art/a/buildings/wall_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 306 · size M · area art/a/buildings/airfield_
+_Queue position 308 · size M · area art/a/buildings/airfield_
 
-## GA-B14 | Faction A graphics: GDI Advanced Communications Center (Ion Cannon superweapon)
+## GA-B14 | Faction A graphics: UNCC Advanced Communications Center (Ion Cannon superweapon)
 
-**Goal:** Building art for Faction A's GDI Advanced Communications Center (Ion Cannon superweapon), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Advanced Communications Center (Ion Cannon superweapon), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4169,11 +4195,11 @@ _Queue position 306 · size M · area art/a/buildings/airfield_
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 307 · size M · area art/a/buildings/superweapon_
+_Queue position 309 · size M · area art/a/buildings/superweapon_
 
-## GA-B15 | Faction A graphics: GDI Tiberium Silo
+## GA-B15 | Faction A graphics: UNCC Tiberium Silo
 
-**Goal:** Building art for Faction A's GDI Tiberium Silo, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Tiberium Silo, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -4185,11 +4211,11 @@ _Queue position 307 · size M · area art/a/buildings/superweapon_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 308 · size M · area art/a/buildings/silo_
+_Queue position 310 · size M · area art/a/buildings/silo_
 
-## GA-B16 | Faction A graphics: GDI Concrete Wall & Gate
+## GA-B16 | Faction A graphics: UNCC Concrete Wall & Gate
 
-**Goal:** Building art for Faction A's GDI Concrete Wall & Gate, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Concrete Wall & Gate, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -4201,11 +4227,11 @@ _Queue position 308 · size M · area art/a/buildings/silo_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 309 · size M · area art/a/buildings/concrete-wall_
+_Queue position 311 · size M · area art/a/buildings/concrete-wall_
 
-## GA-B18 | Faction A graphics: GDI Farm (wheat, then livestock)
+## GA-B18 | Faction A graphics: UNCC Farm (wheat, then livestock)
 
-**Goal:** Building art for Faction A's GDI Farm (wheat, then livestock), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction A's UNCC Farm (wheat, then livestock), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -4217,7 +4243,7 @@ _Queue position 309 · size M · area art/a/buildings/concrete-wall_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 310 · size M · area art/a/buildings/farm_
+_Queue position 312 · size M · area art/a/buildings/farm_
 
 ## GA-B19 | Faction A graphics: Petrochemical Plant (plastics cracking & oil rig technologies)
 
@@ -4238,13 +4264,13 @@ _Queue position 310 · size M · area art/a/buildings/farm_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 311 · size M · area art/a/buildings/petrochem_
+_Queue position 313 · size M · area art/a/buildings/petrochem_
 
 # Graphics: Faction B units
 
-## GB-U01 | Faction B graphics: Nod Mobile Construction Vehicle (MCV)
+## GB-U01 | Faction B graphics: NALF Mobile Construction Vehicle (MCV)
 
-**Goal:** Sprite art for Faction B's Nod Mobile Construction Vehicle (MCV) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Mobile Construction Vehicle (MCV) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4256,11 +4282,11 @@ _Queue position 311 · size M · area art/a/buildings/petrochem_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 312 · size M · area art/b/units/builder_
+_Queue position 314 · size M · area art/b/units/builder_
 
-## GB-U02 | Faction B graphics: Nod Tiberium Harvester
+## GB-U02 | Faction B graphics: NALF Tiberium Harvester
 
-**Goal:** Sprite art for Faction B's Nod Tiberium Harvester (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Tiberium Harvester (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4272,11 +4298,11 @@ _Queue position 312 · size M · area art/b/units/builder_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 313 · size M · area art/b/units/harvester_
+_Queue position 315 · size M · area art/b/units/harvester_
 
-## GB-U03 | Faction B graphics: Nod Chem Warrior
+## GB-U03 | Faction B graphics: NALF Chem Warrior
 
-**Goal:** Sprite art for Faction B's Nod Chem Warrior (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Chem Warrior (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4288,11 +4314,11 @@ _Queue position 313 · size M · area art/b/units/harvester_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 314 · size M · area art/b/units/rifle_
+_Queue position 316 · size M · area art/b/units/rifle_
 
-## GB-U04 | Faction B graphics: Nod Flamethrower Infantry
+## GB-U04 | Faction B graphics: NALF Flamethrower Infantry
 
-**Goal:** Sprite art for Faction B's Nod Flamethrower Infantry (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Flamethrower Infantry (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4304,11 +4330,11 @@ _Queue position 314 · size M · area art/b/units/rifle_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 315 · size M · area art/b/units/rocket_
+_Queue position 317 · size M · area art/b/units/rocket_
 
-## GB-U05 | Faction B graphics: Nod Engineer
+## GB-U05 | Faction B graphics: NALF Engineer
 
-**Goal:** Sprite art for Faction B's Nod Engineer (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Engineer (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Decisions this job follows:** Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4325,11 +4351,11 @@ _Queue position 315 · size M · area art/b/units/rocket_
 **Decisions made:**
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 316 · size M · area art/b/units/engineer_
+_Queue position 318 · size M · area art/b/units/engineer_
 
-## GB-U06 | Faction B graphics: Nod Buggy
+## GB-U06 | Faction B graphics: NALF Buggy
 
-**Goal:** Sprite art for Faction B's Nod Buggy (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Buggy (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4341,11 +4367,11 @@ _Queue position 316 · size M · area art/b/units/engineer_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 317 · size M · area art/b/units/scout_
+_Queue position 319 · size M · area art/b/units/scout_
 
-## GB-U07 | Faction B graphics: Nod Armoured Assault Transport
+## GB-U07 | Faction B graphics: NALF Armoured Assault Transport
 
-**Goal:** Sprite art for Faction B's Nod Armoured Assault Transport (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Armoured Assault Transport (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4357,11 +4383,11 @@ _Queue position 317 · size M · area art/b/units/scout_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 318 · size M · area art/b/units/apc_
+_Queue position 320 · size M · area art/b/units/apc_
 
-## GB-U08 | Faction B graphics: Nod Light Tank
+## GB-U08 | Faction B graphics: NALF Light Tank
 
-**Goal:** Sprite art for Faction B's Nod Light Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Light Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4373,11 +4399,11 @@ _Queue position 318 · size M · area art/b/units/apc_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 319 · size M · area art/b/units/light-tank_
+_Queue position 321 · size M · area art/b/units/light-tank_
 
-## GB-U09 | Faction B graphics: Nod Raider Medium Tank
+## GB-U09 | Faction B graphics: NALF Raider Medium Tank
 
-**Goal:** Sprite art for Faction B's Nod Raider Medium Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Raider Medium Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4389,11 +4415,11 @@ _Queue position 319 · size M · area art/b/units/light-tank_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 320 · size M · area art/b/units/main-tank_
+_Queue position 322 · size M · area art/b/units/main-tank_
 
-## GB-U10 | Faction B graphics: Nod Mobile Artillery
+## GB-U10 | Faction B graphics: NALF Mobile Artillery
 
-**Goal:** Sprite art for Faction B's Nod Mobile Artillery (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Mobile Artillery (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4405,11 +4431,11 @@ _Queue position 320 · size M · area art/b/units/main-tank_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 321 · size M · area art/b/units/artillery_
+_Queue position 323 · size M · area art/b/units/artillery_
 
-## GB-U11 | Faction B graphics: Nod Recon Bike
+## GB-U11 | Faction B graphics: NALF Recon Bike
 
-**Goal:** Sprite art for Faction B's Nod Recon Bike (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Recon Bike (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4421,11 +4447,11 @@ _Queue position 321 · size M · area art/b/units/artillery_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 322 · size M · area art/b/units/aa_
+_Queue position 324 · size M · area art/b/units/aa_
 
-## GB-U12 | Faction B graphics: Nod Stealth Tank (Ezekiel's Wheel)
+## GB-U12 | Faction B graphics: NALF Stealth Tank (Ezekiel's Wheel)
 
-**Goal:** Sprite art for Faction B's Nod Stealth Tank (Ezekiel's Wheel) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Stealth Tank (Ezekiel's Wheel) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4437,11 +4463,11 @@ _Queue position 322 · size M · area art/b/units/aa_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 323 · size M · area art/b/units/special-1_
+_Queue position 325 · size M · area art/b/units/special-1_
 
-## GB-U13 | Faction B graphics: Nod Flame Tank
+## GB-U13 | Faction B graphics: NALF Flame Tank
 
-**Goal:** Sprite art for Faction B's Nod Flame Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Flame Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Decisions this job follows:** Q15 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4458,11 +4484,11 @@ _Queue position 323 · size M · area art/b/units/special-1_
 **Decisions made:**
 - Q15 Can vehicles crush infantry? → Yes
 
-_Queue position 324 · size M · area art/b/units/special-2_
+_Queue position 326 · size M · area art/b/units/special-2_
 
-## GB-U14 | Faction B graphics: Nod Apache Attack Helicopter
+## GB-U14 | Faction B graphics: NALF Apache Attack Helicopter
 
-**Goal:** Sprite art for Faction B's Nod Apache Attack Helicopter (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Apache Attack Helicopter (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4479,11 +4505,11 @@ _Queue position 324 · size M · area art/b/units/special-2_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 325 · size M · area art/b/units/air_
+_Queue position 327 · size M · area art/b/units/air_
 
-## GB-U15 | Faction B graphics: Nod Devil's Fist Heavy Tank
+## GB-U15 | Faction B graphics: NALF Devil's Fist Heavy Tank
 
-**Goal:** Sprite art for Faction B's Nod Devil's Fist Heavy Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Devil's Fist Heavy Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4495,11 +4521,11 @@ _Queue position 325 · size M · area art/b/units/air_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 326 · size M · area art/b/units/heavy-tank_
+_Queue position 328 · size M · area art/b/units/heavy-tank_
 
-## GB-U16 | Faction B graphics: Nod Banshee / Stealth Flying-Wing Bomber
+## GB-U16 | Faction B graphics: NALF Banshee / Stealth Flying-Wing Bomber
 
-**Goal:** Sprite art for Faction B's Nod Banshee / Stealth Flying-Wing Bomber (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Banshee / Stealth Flying-Wing Bomber (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4516,11 +4542,11 @@ _Queue position 326 · size M · area art/b/units/heavy-tank_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 327 · size M · area art/b/units/bomber_
+_Queue position 329 · size M · area art/b/units/bomber_
 
-## GB-U17 | Faction B graphics: Nod Minigunner
+## GB-U17 | Faction B graphics: NALF Minigunner
 
-**Goal:** Sprite art for Faction B's Nod Minigunner (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Minigunner (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4533,11 +4559,11 @@ _Queue position 327 · size M · area art/b/units/bomber_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 328 · size M · area art/b/units/minigunner_
+_Queue position 330 · size M · area art/b/units/minigunner_
 
-## GB-U18 | Faction B graphics: Nod Rocket Soldier
+## GB-U18 | Faction B graphics: NALF Rocket Soldier
 
-**Goal:** Sprite art for Faction B's Nod Rocket Soldier (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Rocket Soldier (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4550,11 +4576,11 @@ _Queue position 328 · size M · area art/b/units/minigunner_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 329 · size M · area art/b/units/rocket-soldier_
+_Queue position 331 · size M · area art/b/units/rocket-soldier_
 
-## GB-U19 | Faction B graphics: Nod Commando / Black Hand Saboteur
+## GB-U19 | Faction B graphics: NALF Commando / Saboteur
 
-**Goal:** Sprite art for Faction B's Nod Commando / Black Hand Saboteur (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Commando / Saboteur (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4567,11 +4593,11 @@ _Queue position 329 · size M · area art/b/units/rocket-soldier_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 330 · size M · area art/b/units/commando_
+_Queue position 332 · size M · area art/b/units/commando_
 
-## GB-U20 | Faction B graphics: Nod SSM Launcher (Honest John)
+## GB-U20 | Faction B graphics: NALF SSM Launcher (Honest John)
 
-**Goal:** Sprite art for Faction B's Nod SSM Launcher (Honest John) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF SSM Launcher (Honest John) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4584,11 +4610,11 @@ _Queue position 330 · size M · area art/b/units/commando_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 331 · size M · area art/b/units/ssm-launcher_
+_Queue position 333 · size M · area art/b/units/ssm-launcher_
 
-## GB-U21 | Faction B graphics: Nod Chinook Transport Helicopter
+## GB-U21 | Faction B graphics: NALF Chinook Transport Helicopter
 
-**Goal:** Sprite art for Faction B's Nod Chinook Transport Helicopter (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Chinook Transport Helicopter (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4606,11 +4632,11 @@ _Queue position 331 · size M · area art/b/units/ssm-launcher_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 332 · size M · area art/b/units/chinook_
+_Queue position 334 · size M · area art/b/units/chinook_
 
-## GB-U22 | Faction B graphics: Nod C-17 Cargo Plane (Airstrip vehicle delivery)
+## GB-U22 | Faction B graphics: NALF C-17 Cargo Plane (Airstrip vehicle delivery)
 
-**Goal:** Sprite art for Faction B's Nod C-17 Cargo Plane (Airstrip vehicle delivery) (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF C-17 Cargo Plane (Airstrip vehicle delivery) (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4628,11 +4654,11 @@ _Queue position 332 · size M · area art/b/units/chinook_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 333 · size M · area art/b/units/cargo-plane_
+_Queue position 335 · size M · area art/b/units/cargo-plane_
 
-## GB-U23 | Faction B graphics: Nod Food Harvester (wheat and animals)
+## GB-U23 | Faction B graphics: NALF Food Harvester (wheat and animals)
 
-**Goal:** Sprite art for Faction B's Nod Food Harvester (wheat and animals) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Food Harvester (wheat and animals) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4646,11 +4672,11 @@ _Queue position 333 · size M · area art/b/units/cargo-plane_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 334 · size M · area art/b/units/food-harvester_
+_Queue position 336 · size M · area art/b/units/food-harvester_
 
-## GB-U24 | Faction B graphics: Nod Metal Truck (mine to refinery)
+## GB-U24 | Faction B graphics: NALF Metal Truck (mine to refinery)
 
-**Goal:** Sprite art for Faction B's Nod Metal Truck (mine to refinery) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Metal Truck (mine to refinery) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4664,11 +4690,11 @@ _Queue position 334 · size M · area art/b/units/food-harvester_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 335 · size M · area art/b/units/mine-truck_
+_Queue position 337 · size M · area art/b/units/mine-truck_
 
-## GB-U25 | Faction B graphics: Nod Mobile Mine (unpacks on a metal seam)
+## GB-U25 | Faction B graphics: NALF Mobile Mine (unpacks on a metal seam)
 
-**Goal:** Sprite art for Faction B's Nod Mobile Mine (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
+**Goal:** Sprite art for Faction B's NALF Mobile Mine (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -4683,7 +4709,7 @@ _Queue position 335 · size M · area art/b/units/mine-truck_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 336 · size M · area art/b/units/mobile-mine_
+_Queue position 338 · size M · area art/b/units/mobile-mine_
 
 ## GB-U26 | Faction B graphics: Mobile Drilling Rig (unpacks on an onshore oil seep)
 
@@ -4706,7 +4732,7 @@ _Queue position 336 · size M · area art/b/units/mobile-mine_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 337 · size M · area art/b/units/oil-rig_
+_Queue position 339 · size M · area art/b/units/oil-rig_
 
 ## GB-U27 | Faction B graphics: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
 
@@ -4729,7 +4755,7 @@ _Queue position 337 · size M · area art/b/units/oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 338 · size M · area art/b/units/offshore-oil-rig_
+_Queue position 340 · size M · area art/b/units/offshore-oil-rig_
 
 ## GB-U28 | Faction B graphics: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
 
@@ -4752,7 +4778,7 @@ _Queue position 338 · size M · area art/b/units/offshore-oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 339 · size M · area art/b/units/tanker-barge_
+_Queue position 341 · size M · area art/b/units/tanker-barge_
 
 ## SZ03 | Re-render every Faction B unit at the new sizes and higher resolution
 
@@ -4767,13 +4793,13 @@ _Queue position 339 · size M · area art/b/units/tanker-barge_
 
 **Starts after:** SZ01
 
-_Queue position 340 · size M · area scripts/art/hd/models/b-*.mjs, art/units, art/cameos_
+_Queue position 342 · size M · area scripts/art/hd/models/b-*.mjs, art/units, art/cameos_
 
 # Graphics: Faction B buildings
 
-## GB-B01 | Faction B graphics: Nod Construction Yard
+## GB-B01 | Faction B graphics: NALF Construction Yard
 
-**Goal:** Building art for Faction B's Nod Construction Yard, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Construction Yard, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4791,11 +4817,11 @@ _Queue position 340 · size M · area scripts/art/hd/models/b-*.mjs, art/units, 
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 341 · size M · area art/b/buildings/hq_
+_Queue position 343 · size M · area art/b/buildings/hq_
 
-## GB-B02 | Faction B graphics: Nod Power Plant
+## GB-B02 | Faction B graphics: NALF Power Plant
 
-**Goal:** Building art for Faction B's Nod Power Plant, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Power Plant, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4812,11 +4838,11 @@ _Queue position 341 · size M · area art/b/buildings/hq_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 342 · size M · area art/b/buildings/power_
+_Queue position 344 · size M · area art/b/buildings/power_
 
-## GB-B03 | Faction B graphics: Nod Advanced Power Plant
+## GB-B03 | Faction B graphics: NALF Advanced Power Plant
 
-**Goal:** Building art for Faction B's Nod Advanced Power Plant, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Advanced Power Plant, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4833,11 +4859,11 @@ _Queue position 342 · size M · area art/b/buildings/power_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 343 · size M · area art/b/buildings/power-adv_
+_Queue position 345 · size M · area art/b/buildings/power-adv_
 
-## GB-B04 | Faction B graphics: Nod Tiberium Refinery
+## GB-B04 | Faction B graphics: NALF Tiberium Refinery
 
-**Goal:** Building art for Faction B's Nod Tiberium Refinery, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Tiberium Refinery, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4855,11 +4881,11 @@ _Queue position 343 · size M · area art/b/buildings/power-adv_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 344 · size M · area art/b/buildings/refinery_
+_Queue position 346 · size M · area art/b/buildings/refinery_
 
-## GB-B05 | Faction B graphics: Hand of Nod (barracks)
+## GB-B05 | Faction B graphics: NALF Barracks
 
-**Goal:** Building art for Faction B's Hand of Nod (barracks), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Barracks, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -4871,11 +4897,11 @@ _Queue position 344 · size M · area art/b/buildings/refinery_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 345 · size M · area art/b/buildings/barracks_
+_Queue position 347 · size M · area art/b/buildings/barracks_
 
-## GB-B06 | Faction B graphics: Nod Airstrip (vehicles delivered by C-17 cargo plane)
+## GB-B06 | Faction B graphics: NALF Airstrip (vehicles delivered by C-17 cargo plane)
 
-**Goal:** Building art for Faction B's Nod Airstrip (vehicles delivered by C-17 cargo plane), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Airstrip (vehicles delivered by C-17 cargo plane), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4893,11 +4919,11 @@ _Queue position 345 · size M · area art/b/buildings/barracks_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 346 · size M · area art/b/buildings/factory_
+_Queue position 348 · size M · area art/b/buildings/factory_
 
-## GB-B07 | Faction B graphics: Nod Communications Center (radar)
+## GB-B07 | Faction B graphics: NALF Communications Center (radar)
 
-**Goal:** Building art for Faction B's Nod Communications Center (radar), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Communications Center (radar), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -4909,11 +4935,11 @@ _Queue position 346 · size M · area art/b/buildings/factory_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 347 · size M · area art/b/buildings/radar_
+_Queue position 349 · size M · area art/b/buildings/radar_
 
-## GB-B08 | Faction B graphics: Nod Repair Facility
+## GB-B08 | Faction B graphics: NALF Repair Facility
 
-**Goal:** Building art for Faction B's Nod Repair Facility, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Repair Facility, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q46, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4932,11 +4958,11 @@ _Queue position 347 · size M · area art/b/buildings/radar_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 348 · size M · area art/b/buildings/repair_
+_Queue position 350 · size M · area art/b/buildings/repair_
 
-## GB-B09 | Faction B graphics: Nod Secret Shrine / Cybernetics Lab (tech centre)
+## GB-B09 | Faction B graphics: NALF Cybernetics Lab (tech centre)
 
-**Goal:** Building art for Faction B's Nod Secret Shrine / Cybernetics Lab (tech centre), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Cybernetics Lab (tech centre), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -4948,11 +4974,11 @@ _Queue position 348 · size M · area art/b/buildings/repair_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 349 · size M · area art/b/buildings/tech_
+_Queue position 351 · size M · area art/b/buildings/tech_
 
-## GB-B10 | Faction B graphics: Nod Gun Turret
+## GB-B10 | Faction B graphics: NALF Gun Turret
 
-**Goal:** Building art for Faction B's Nod Gun Turret, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Gun Turret, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -4964,11 +4990,11 @@ _Queue position 349 · size M · area art/b/buildings/tech_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 350 · size M · area art/b/buildings/turret_
+_Queue position 352 · size M · area art/b/buildings/turret_
 
-## GB-B11 | Faction B graphics: Nod SAM Site (pop-up surface-to-air missile bunker)
+## GB-B11 | Faction B graphics: NALF SAM Site (pop-up surface-to-air missile bunker)
 
-**Goal:** Building art for Faction B's Nod SAM Site (pop-up surface-to-air missile bunker), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF SAM Site (pop-up surface-to-air missile bunker), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4985,11 +5011,11 @@ _Queue position 350 · size M · area art/b/buildings/turret_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 351 · size M · area art/b/buildings/aa-site_
+_Queue position 353 · size M · area art/b/buildings/aa-site_
 
-## GB-B12 | Faction B graphics: Nod Chain-Link Fence & Concrete Wall
+## GB-B12 | Faction B graphics: NALF Chain-Link Fence & Concrete Wall
 
-**Goal:** Building art for Faction B's Nod Chain-Link Fence & Concrete Wall, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Chain-Link Fence & Concrete Wall, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -5001,11 +5027,11 @@ _Queue position 351 · size M · area art/b/buildings/aa-site_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 352 · size M · area art/b/buildings/wall_
+_Queue position 354 · size M · area art/b/buildings/wall_
 
-## GB-B13 | Faction B graphics: Nod Helipad
+## GB-B13 | Faction B graphics: NALF Helipad
 
-**Goal:** Building art for Faction B's Nod Helipad, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Helipad, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5022,11 +5048,11 @@ _Queue position 352 · size M · area art/b/buildings/wall_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 353 · size M · area art/b/buildings/airfield_
+_Queue position 355 · size M · area art/b/buildings/airfield_
 
-## GB-B14 | Faction B graphics: Temple of Nod (Nuclear Strike superweapon)
+## GB-B14 | Faction B graphics: NALF Missile Bunker (Nuclear Strike superweapon)
 
-**Goal:** Building art for Faction B's Temple of Nod (Nuclear Strike superweapon), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Missile Bunker (Nuclear Strike superweapon), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5043,11 +5069,11 @@ _Queue position 353 · size M · area art/b/buildings/airfield_
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 354 · size M · area art/b/buildings/superweapon_
+_Queue position 356 · size M · area art/b/buildings/superweapon_
 
-## GB-B15 | Faction B graphics: Nod Tiberium Silo
+## GB-B15 | Faction B graphics: NALF Tiberium Silo
 
-**Goal:** Building art for Faction B's Nod Tiberium Silo, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Tiberium Silo, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -5059,11 +5085,11 @@ _Queue position 354 · size M · area art/b/buildings/superweapon_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 355 · size M · area art/b/buildings/silo_
+_Queue position 357 · size M · area art/b/buildings/silo_
 
-## GB-B16 | Faction B graphics: Nod Obelisk of Light (high-power laser defence tower)
+## GB-B16 | Faction B graphics: NALF Obelisk of Light (high-power laser defence tower)
 
-**Goal:** Building art for Faction B's Nod Obelisk of Light (high-power laser defence tower), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Obelisk of Light (high-power laser defence tower), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -5075,11 +5101,11 @@ _Queue position 355 · size M · area art/b/buildings/silo_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 356 · size M · area art/b/buildings/obelisk_
+_Queue position 358 · size M · area art/b/buildings/obelisk_
 
-## GB-B18 | Faction B graphics: Nod Farm (wheat, then livestock)
+## GB-B18 | Faction B graphics: NALF Farm (wheat, then livestock)
 
-**Goal:** Building art for Faction B's Nod Farm (wheat, then livestock), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction B's NALF Farm (wheat, then livestock), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -5091,7 +5117,7 @@ _Queue position 356 · size M · area art/b/buildings/obelisk_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 357 · size M · area art/b/buildings/farm_
+_Queue position 359 · size M · area art/b/buildings/farm_
 
 ## GB-B19 | Faction B graphics: Petrochemical Plant (plastics cracking & oil rig technologies)
 
@@ -5112,13 +5138,13 @@ _Queue position 357 · size M · area art/b/buildings/farm_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 358 · size M · area art/b/buildings/petrochem_
+_Queue position 360 · size M · area art/b/buildings/petrochem_
 
 # Graphics: Faction C units
 
-## GC-U01 | Faction C graphics: Forgotten Salvage Crawler (MCV)
+## GC-U01 | Faction C graphics: GEC Mobile Coil Foundry (MCV)
 
-**Goal:** Sprite art for Faction C's Forgotten Salvage Crawler (MCV) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Mobile Coil Foundry (MCV) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5130,11 +5156,11 @@ _Queue position 358 · size M · area art/b/buildings/petrochem_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 359 · size M · area art/c/units/builder_
+_Queue position 361 · size M · area art/c/units/builder_
 
-## GC-U02 | Faction C graphics: Forgotten Tiberium Scrapper (harvests Tiberium & strips wrecks)
+## GC-U02 | Faction C graphics: GEC Crystal-Siphon Harvester (harvests Tiberium)
 
-**Goal:** Sprite art for Faction C's Forgotten Tiberium Scrapper (harvests Tiberium & strips wrecks) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Crystal-Siphon Harvester (harvests Tiberium) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5146,11 +5172,11 @@ _Queue position 359 · size M · area art/c/units/builder_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 360 · size M · area art/c/units/harvester_
+_Queue position 362 · size M · area art/c/units/harvester_
 
-## GC-U03 | Faction C graphics: Forgotten Mutant Scavenger (arc-shard carbine, heals in Tiberium)
+## GC-U03 | Faction C graphics: GEC Shock Trooper (lab-security rifleman with arc carbine)
 
-**Goal:** Sprite art for Faction C's Forgotten Mutant Scavenger (arc-shard carbine, heals in Tiberium) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Shock Trooper (lab-security rifleman with arc carbine) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5162,11 +5188,11 @@ _Queue position 360 · size M · area art/c/units/harvester_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 361 · size M · area art/c/units/rifle_
+_Queue position 363 · size M · area art/c/units/rifle_
 
-## GC-U04 | Faction C graphics: Forgotten Mutant Rocketeer / Arc-Lance Trooper
+## GC-U04 | Faction C graphics: GEC Arc-Lance Trooper (anti-armour)
 
-**Goal:** Sprite art for Faction C's Forgotten Mutant Rocketeer / Arc-Lance Trooper (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Arc-Lance Trooper (anti-armour) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5178,11 +5204,11 @@ _Queue position 361 · size M · area art/c/units/rifle_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 362 · size M · area art/c/units/rocket_
+_Queue position 364 · size M · area art/c/units/rocket_
 
-## GC-U05 | Faction C graphics: Forgotten Salvager (captures, repairs & salvages wrecks)
+## GC-U05 | Faction C graphics: GEC Engineer (captures, repairs & salvages wrecks)
 
-**Goal:** Sprite art for Faction C's Forgotten Salvager (captures, repairs & salvages wrecks) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Engineer (captures, repairs & salvages wrecks) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Decisions this job follows:** Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5199,11 +5225,11 @@ _Queue position 362 · size M · area art/c/units/rocket_
 **Decisions made:**
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 363 · size M · area art/c/units/engineer_
+_Queue position 365 · size M · area art/c/units/engineer_
 
-## GC-U06 | Faction C graphics: Forgotten Tracked Recon Skiff
+## GC-U06 | Faction C graphics: GEC Tracked Recon Skiff
 
-**Goal:** Sprite art for Faction C's Forgotten Tracked Recon Skiff (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Tracked Recon Skiff (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5215,11 +5241,11 @@ _Queue position 363 · size M · area art/c/units/engineer_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 364 · size M · area art/c/units/scout_
+_Queue position 366 · size M · area art/c/units/scout_
 
-## GC-U07 | Faction C graphics: Forgotten Battle Bus / Tracked Mutant Transport (firing ports)
+## GC-U07 | Faction C graphics: GEC Domed Troop Carrier (firing ports)
 
-**Goal:** Sprite art for Faction C's Forgotten Battle Bus / Tracked Mutant Transport (firing ports) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Domed Troop Carrier (firing ports) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5231,11 +5257,11 @@ _Queue position 364 · size M · area art/c/units/scout_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 365 · size M · area art/c/units/apc_
+_Queue position 367 · size M · area art/c/units/apc_
 
-## GC-U08 | Faction C graphics: Forgotten Patchwork Light Tank (GDI/Nod salvage + crystal arc gun)
+## GC-U08 | Faction C graphics: GEC Arc Light Tank
 
-**Goal:** Sprite art for Faction C's Forgotten Patchwork Light Tank (GDI/Nod salvage + crystal arc gun) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Arc Light Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5247,11 +5273,11 @@ _Queue position 365 · size M · area art/c/units/apc_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 366 · size M · area art/c/units/light-tank_
+_Queue position 368 · size M · area art/c/units/light-tank_
 
-## GC-U09 | Faction C graphics: Forgotten Tiberium Coil Tank
+## GC-U09 | Faction C graphics: GEC Coil Tank
 
-**Goal:** Sprite art for Faction C's Forgotten Tiberium Coil Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Coil Tank (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5263,11 +5289,11 @@ _Queue position 366 · size M · area art/c/units/light-tank_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 367 · size M · area art/c/units/main-tank_
+_Queue position 369 · size M · area art/c/units/main-tank_
 
-## GC-U10 | Faction C graphics: Forgotten Tiberium Spitter Artillery (lobs corrosive crystal shells)
+## GC-U10 | Faction C graphics: GEC Arc-Lobber Artillery (lobs crystal shells)
 
-**Goal:** Sprite art for Faction C's Forgotten Tiberium Spitter Artillery (lobs corrosive crystal shells) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Arc-Lobber Artillery (lobs crystal shells) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5279,11 +5305,11 @@ _Queue position 367 · size M · area art/c/units/main-tank_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 368 · size M · area art/c/units/artillery_
+_Queue position 370 · size M · area art/c/units/artillery_
 
-## GC-U11 | Faction C graphics: Forgotten Sky-Coil Flak Track
+## GC-U11 | Faction C graphics: GEC Sky-Coil Flak Track
 
-**Goal:** Sprite art for Faction C's Forgotten Sky-Coil Flak Track (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Sky-Coil Flak Track (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5295,11 +5321,11 @@ _Queue position 368 · size M · area art/c/units/artillery_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 369 · size M · area art/c/units/aa_
+_Queue position 371 · size M · area art/c/units/aa_
 
-## GC-U12 | Faction C graphics: Forgotten Heavy Resonance Siege Rig
+## GC-U12 | Faction C graphics: GEC Heavy Siege Coil
 
-**Goal:** Sprite art for Faction C's Forgotten Heavy Resonance Siege Rig (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Heavy Siege Coil (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5311,11 +5337,11 @@ _Queue position 369 · size M · area art/c/units/aa_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 370 · size M · area art/c/units/special-1_
+_Queue position 372 · size M · area art/c/units/special-1_
 
-## GC-U13 | Faction C graphics: Forgotten Mobile Shield & Capacitor Relay
+## GC-U13 | Faction C graphics: GEC Mobile Shield & Capacitor Relay
 
-**Goal:** Sprite art for Faction C's Forgotten Mobile Shield & Capacitor Relay (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Mobile Shield & Capacitor Relay (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5327,11 +5353,11 @@ _Queue position 370 · size M · area art/c/units/special-1_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 371 · size M · area art/c/units/special-2_
+_Queue position 373 · size M · area art/c/units/special-2_
 
-## GC-U14 | Faction C graphics: Forgotten Scrap Gyrocopter
+## GC-U14 | Faction C graphics: GEC Twin-Duct Gyrocopter
 
-**Goal:** Sprite art for Faction C's Forgotten Scrap Gyrocopter (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Twin-Duct Gyrocopter (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5348,11 +5374,11 @@ _Queue position 371 · size M · area art/c/units/special-2_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 372 · size M · area art/c/units/air_
+_Queue position 374 · size M · area art/c/units/air_
 
-## GC-U15 | Faction C graphics: Forgotten Wrecking Mammoth / Dreadnought (tracked twin-coil heavy tank)
+## GC-U15 | Faction C graphics: GEC Dreadnought (tracked twin-coil heavy tank)
 
-**Goal:** Sprite art for Faction C's Forgotten Wrecking Mammoth / Dreadnought (tracked twin-coil heavy tank) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Dreadnought (tracked twin-coil heavy tank) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5364,11 +5390,11 @@ _Queue position 372 · size M · area art/c/units/air_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 373 · size M · area art/c/units/heavy-tank_
+_Queue position 375 · size M · area art/c/units/heavy-tank_
 
-## GC-U16 | Faction C graphics: Forgotten Rigid Airship / Dirigible Tiberium Bomber
+## GC-U16 | Faction C graphics: GEC Rigid Airship Bomber
 
-**Goal:** Sprite art for Faction C's Forgotten Rigid Airship / Dirigible Tiberium Bomber (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Rigid Airship Bomber (air), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5385,11 +5411,11 @@ _Queue position 373 · size M · area art/c/units/heavy-tank_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 374 · size M · area art/c/units/bomber_
+_Queue position 376 · size M · area art/c/units/bomber_
 
-## GC-U17 | Faction C graphics: Forgotten Shard Thrower (mutant grenadier)
+## GC-U17 | Faction C graphics: GEC Shard Thrower (soldier who throws crystal charges)
 
-**Goal:** Sprite art for Faction C's Forgotten Shard Thrower (mutant grenadier) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Shard Thrower (soldier who throws crystal charges) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5402,11 +5428,11 @@ _Queue position 374 · size M · area art/c/units/bomber_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 375 · size M · area art/c/units/shard-thrower_
+_Queue position 377 · size M · area art/c/units/shard-thrower_
 
-## GC-U18 | Faction C graphics: Forgotten Mutant Hijacker (steals enemy vehicles)
+## GC-U18 | Faction C graphics: GEC Hijacker (soldier who steals enemy vehicles)
 
-**Goal:** Sprite art for Faction C's Forgotten Mutant Hijacker (steals enemy vehicles) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Hijacker (soldier who steals enemy vehicles) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5419,28 +5445,35 @@ _Queue position 375 · size M · area art/c/units/shard-thrower_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 376 · size M · area art/c/units/hijacker_
+_Queue position 378 · size M · area art/c/units/hijacker_
 
-## GC-U19 | Faction C graphics: Forgotten Umagon (mutant sniper hero, immune to Tiberium)
+## GC-U19 | Faction C graphics: GEC hero unit (what it is: Q67)
 
-**Goal:** Sprite art for Faction C's Forgotten Umagon (mutant sniper hero, immune to Tiberium) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC hero unit (what it is: Q67) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+
+**Decisions this job follows:** Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
 2. Team-colour mask layer; shadow; consistent scale vs other units.
 3. Production cameo icon per DS10.
-4. Register frames under sprite id `c-umagon` via the F09 pipeline (`npm run atlas`).
+4. Register frames under sprite id `c-hero` via the F09 pipeline (`npm run atlas`).
 5. If SZ01 is on master, render at its pixel density and detail.
 
 **Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 377 · size M · area art/c/units/umagon_
+**Decisions made:**
+- Q67 Who replaces the mutant sniper as Geneva's hero? → NOT ANSWERED: waiting on Markus, do not start
 
-## GC-U20 | Faction C graphics: Forgotten Tamed Visceroid (Tiberium creature)
+_Queue position 379 · size M · area art/c/units/hero_
 
-**Goal:** Sprite art for Faction C's Forgotten Tamed Visceroid (Tiberium creature) (creature), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+## GC-U20 | Faction C graphics: GEC Tamed Visceroid (only if Q66 keeps Visceroids)
+
+**Goal:** Sprite art for Faction C's GEC Tamed Visceroid (only if Q66 keeps Visceroids) (creature), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+
+**Decisions this job follows:** Q66 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5453,7 +5486,10 @@ _Queue position 377 · size M · area art/c/units/umagon_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 378 · size M · area art/c/units/tamed-visceroid_
+**Decisions made:**
+- Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 380 · size M · area art/c/units/tamed-visceroid_
 
 ## NW01 | No walking machines: shared track base for Faction C vehicles
 
@@ -5478,11 +5514,11 @@ _Queue position 378 · size M · area art/c/units/tamed-visceroid_
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 379 · size S · area scripts/art/hd/voltaic-parts.mjs_
+_Queue position 381 · size S · area scripts/art/hd/voltaic-parts.mjs_
 
-## GC-U21 | Faction C graphics: Forgotten Food Harvester (wheat and animals)
+## GC-U21 | Faction C graphics: GEC Food Harvester (wheat and animals)
 
-**Goal:** Sprite art for Faction C's Forgotten Food Harvester (wheat and animals) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Food Harvester (wheat and animals) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5497,11 +5533,11 @@ _Queue position 379 · size S · area scripts/art/hd/voltaic-parts.mjs_
 
 **Starts after:** DS-OK, F09, F12, SZ01, NW01
 
-_Queue position 380 · size M · area art/c/units/food-harvester_
+_Queue position 382 · size M · area art/c/units/food-harvester_
 
-## GC-U22 | Faction C graphics: Forgotten Metal Truck (mine to refinery)
+## GC-U22 | Faction C graphics: GEC Metal Truck (mine to refinery)
 
-**Goal:** Sprite art for Faction C's Forgotten Metal Truck (mine to refinery) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Metal Truck (mine to refinery) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5516,11 +5552,11 @@ _Queue position 380 · size M · area art/c/units/food-harvester_
 
 **Starts after:** DS-OK, F09, F12, SZ01, NW01
 
-_Queue position 381 · size M · area art/c/units/mine-truck_
+_Queue position 383 · size M · area art/c/units/mine-truck_
 
-## GC-U23 | Faction C graphics: Forgotten Mobile Mine (unpacks on a metal seam)
+## GC-U23 | Faction C graphics: GEC Mobile Mine (unpacks on a metal seam)
 
-**Goal:** Sprite art for Faction C's Forgotten Mobile Mine (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Mobile Mine (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Do:**
 1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).
@@ -5536,7 +5572,7 @@ _Queue position 381 · size M · area art/c/units/mine-truck_
 
 **Starts after:** DS-OK, F09, F12, SZ01, NW01
 
-_Queue position 382 · size M · area art/c/units/mobile-mine_
+_Queue position 384 · size M · area art/c/units/mobile-mine_
 
 ## GC-U24 | Faction C graphics: Mobile Drilling Rig (unpacks on an onshore oil seep)
 
@@ -5560,7 +5596,7 @@ _Queue position 382 · size M · area art/c/units/mobile-mine_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 383 · size M · area art/c/units/oil-rig_
+_Queue position 385 · size M · area art/c/units/oil-rig_
 
 ## GC-U25 | Faction C graphics: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
 
@@ -5584,7 +5620,7 @@ _Queue position 383 · size M · area art/c/units/oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 384 · size M · area art/c/units/offshore-oil-rig_
+_Queue position 386 · size M · area art/c/units/offshore-oil-rig_
 
 ## GC-U26 | Faction C graphics: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
 
@@ -5608,7 +5644,7 @@ _Queue position 384 · size M · area art/c/units/offshore-oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 385 · size M · area art/c/units/tanker-barge_
+_Queue position 387 · size M · area art/c/units/tanker-barge_
 
 ## NW02 | No walking machines: take walkers out of the design documents
 
@@ -5632,7 +5668,7 @@ _Queue position 385 · size M · area art/c/units/tanker-barge_
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 386 · size S · area docs/design-system, docs/expansion-2050_
+_Queue position 388 · size S · area docs/design-system, docs/expansion-2050_
 
 ## NW03 | No walking machines: rebuild Faction C scout vehicle on the track base
 
@@ -5653,7 +5689,7 @@ _Queue position 386 · size S · area docs/design-system, docs/expansion-2050_
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 387 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-scout.mjs, art/units/c-scout, art/cameos/cameo-c-scout_
+_Queue position 389 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-scout.mjs, art/units/c-scout, art/cameos/cameo-c-scout_
 
 ## NW04 | No walking machines: rebuild Faction C light tank on the track base
 
@@ -5674,7 +5710,7 @@ _Queue position 387 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 388 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-light-tank.mjs, art/units/c-light-tank, art/cameos/cameo-c-light-tank_
+_Queue position 390 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-light-tank.mjs, art/units/c-light-tank, art/cameos/cameo-c-light-tank_
 
 ## NW05 | No walking machines: rebuild Faction C main battle tank on the track base
 
@@ -5695,7 +5731,7 @@ _Queue position 388 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 389 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-main-tank.mjs, art/units/c-main-tank, art/cameos/cameo-c-main-tank_
+_Queue position 391 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-main-tank.mjs, art/units/c-main-tank, art/cameos/cameo-c-main-tank_
 
 ## NW06 | No walking machines: rebuild Faction C heavy assault tank on the track base
 
@@ -5716,7 +5752,7 @@ _Queue position 389 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 390 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-heavy-tank.mjs, art/units/c-heavy-tank, art/cameos/cameo-c-heavy-tank_
+_Queue position 392 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-heavy-tank.mjs, art/units/c-heavy-tank, art/cameos/cameo-c-heavy-tank_
 
 ## NW07 | No walking machines: rebuild Faction C armoured transport on the track base
 
@@ -5737,7 +5773,7 @@ _Queue position 390 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 391 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-apc.mjs, art/units/c-apc, art/cameos/cameo-c-apc_
+_Queue position 393 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-apc.mjs, art/units/c-apc, art/cameos/cameo-c-apc_
 
 ## NW08 | No walking machines: rebuild Faction C artillery on the track base
 
@@ -5758,7 +5794,7 @@ _Queue position 391 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 392 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-artillery.mjs, art/units/c-artillery, art/cameos/cameo-c-artillery_
+_Queue position 394 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-artillery.mjs, art/units/c-artillery, art/cameos/cameo-c-artillery_
 
 ## NW09 | No walking machines: rebuild Faction C anti-air vehicle on the track base
 
@@ -5779,7 +5815,7 @@ _Queue position 392 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 393 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-aa.mjs, art/units/c-aa, art/cameos/cameo-c-aa_
+_Queue position 395 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-aa.mjs, art/units/c-aa, art/cameos/cameo-c-aa_
 
 ## NW10 | No walking machines: rebuild Faction C harvester on the track base
 
@@ -5800,7 +5836,7 @@ _Queue position 393 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 394 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-harvester.mjs, art/units/c-harvester, art/cameos/cameo-c-harvester_
+_Queue position 396 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-harvester.mjs, art/units/c-harvester, art/cameos/cameo-c-harvester_
 
 ## NW11 | No walking machines: rebuild Faction C builder vehicle (deploys into HQ) on the track base
 
@@ -5821,7 +5857,7 @@ _Queue position 394 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 395 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-builder.mjs, art/units/c-builder, art/cameos/cameo-c-builder_
+_Queue position 397 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-builder.mjs, art/units/c-builder, art/cameos/cameo-c-builder_
 
 ## NW12 | No walking machines: rebuild Faction C signature unit 1 (faction unique) on the track base
 
@@ -5842,7 +5878,7 @@ _Queue position 395 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 396 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-1.mjs, art/units/c-special-1, art/cameos/cameo-c-special-1_
+_Queue position 398 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-1.mjs, art/units/c-special-1, art/cameos/cameo-c-special-1_
 
 ## NW13 | No walking machines: rebuild Faction C signature unit 2 (faction unique) on the track base
 
@@ -5863,7 +5899,7 @@ _Queue position 396 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 397 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-2.mjs, art/units/c-special-2, art/cameos/cameo-c-special-2_
+_Queue position 399 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-2.mjs, art/units/c-special-2, art/cameos/cameo-c-special-2_
 
 ## NW14 | No walking machines: remove the leg code and add a check
 
@@ -5878,7 +5914,7 @@ _Queue position 397 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 
 **Starts after:** NW02, NW03, NW04, NW05, NW06, NW07, NW08, NW09, NW10, NW11, NW12, NW13
 
-_Queue position 398 · size S · area scripts/art/hd/voltaic-parts.mjs, tests_
+_Queue position 400 · size S · area scripts/art/hd/voltaic-parts.mjs, tests_
 
 ## SZ04 | Re-render every Faction C unit at the new sizes and higher resolution
 
@@ -5894,13 +5930,13 @@ _Queue position 398 · size S · area scripts/art/hd/voltaic-parts.mjs, tests_
 
 **Starts after:** SZ01, NW14
 
-_Queue position 400 · size M · area scripts/art/hd/models/c-*.mjs, art/units, art/cameos_
+_Queue position 402 · size M · area scripts/art/hd/models/c-*.mjs, art/units, art/cameos_
 
 # Graphics: Faction C buildings
 
-## GC-B01 | Faction C graphics: Forgotten Salvage Yard (construction yard)
+## GC-B01 | Faction C graphics: GEC Construction Yard (domed central laboratory)
 
-**Goal:** Building art for Faction C's Forgotten Salvage Yard (construction yard), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Construction Yard (domed central laboratory), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5918,11 +5954,11 @@ _Queue position 400 · size M · area scripts/art/hd/models/c-*.mjs, art/units, 
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 401 · size M · area art/c/buildings/hq_
+_Queue position 403 · size M · area art/c/buildings/hq_
 
-## GC-B02 | Faction C graphics: Forgotten Generator Shack (Tiberium turbine power)
+## GC-B02 | Faction C graphics: GEC Power Plant (dynamo sphere)
 
-**Goal:** Building art for Faction C's Forgotten Generator Shack (Tiberium turbine power), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Power Plant (dynamo sphere), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5939,11 +5975,11 @@ _Queue position 401 · size M · area art/c/buildings/hq_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 402 · size M · area art/c/buildings/power_
+_Queue position 404 · size M · area art/c/buildings/power_
 
-## GC-B03 | Faction C graphics: Forgotten Tiberium Reactor (advanced power; leaks Tiberium on destruction)
+## GC-B03 | Faction C graphics: GEC Crystal Reactor (advanced power; leaks Tiberium on destruction)
 
-**Goal:** Building art for Faction C's Forgotten Tiberium Reactor (advanced power; leaks Tiberium on destruction), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Crystal Reactor (advanced power; leaks Tiberium on destruction), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5960,11 +5996,11 @@ _Queue position 402 · size M · area art/c/buildings/power_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 403 · size M · area art/c/buildings/power-adv_
+_Queue position 405 · size M · area art/c/buildings/power-adv_
 
-## GC-B04 | Faction C graphics: Forgotten Tiberium Still (refinery)
+## GC-B04 | Faction C graphics: GEC Tiberium Refinery
 
-**Goal:** Building art for Faction C's Forgotten Tiberium Still (refinery), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Tiberium Refinery, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5982,11 +6018,11 @@ _Queue position 403 · size M · area art/c/buildings/power-adv_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 404 · size M · area art/c/buildings/refinery_
+_Queue position 406 · size M · area art/c/buildings/refinery_
 
-## GC-B05 | Faction C graphics: Forgotten Mutant Hovel (barracks)
+## GC-B05 | Faction C graphics: GEC Barracks
 
-**Goal:** Building art for Faction C's Forgotten Mutant Hovel (barracks), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Barracks, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -5998,11 +6034,11 @@ _Queue position 404 · size M · area art/c/buildings/refinery_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 405 · size M · area art/c/buildings/barracks_
+_Queue position 407 · size M · area art/c/buildings/barracks_
 
-## GC-B06 | Faction C graphics: Forgotten Scrap Works (vehicle factory)
+## GC-B06 | Faction C graphics: GEC Vehicle Factory
 
-**Goal:** Building art for Faction C's Forgotten Scrap Works (vehicle factory), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Vehicle Factory, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -6020,11 +6056,11 @@ _Queue position 405 · size M · area art/c/buildings/barracks_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 406 · size M · area art/c/buildings/factory_
+_Queue position 408 · size M · area art/c/buildings/factory_
 
-## GC-B07 | Faction C graphics: Forgotten Signal Mast (radar)
+## GC-B07 | Faction C graphics: GEC Signal Mast (radar)
 
-**Goal:** Building art for Faction C's Forgotten Signal Mast (radar), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Signal Mast (radar), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -6036,11 +6072,11 @@ _Queue position 406 · size M · area art/c/buildings/factory_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 407 · size M · area art/c/buildings/radar_
+_Queue position 409 · size M · area art/c/buildings/radar_
 
-## GC-B08 | Faction C graphics: Forgotten Chop Shop (repairs & recycles captured vehicles)
+## GC-B08 | Faction C graphics: GEC Repair Bay (repairs & recycles captured vehicles)
 
-**Goal:** Building art for Faction C's Forgotten Chop Shop (repairs & recycles captured vehicles), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Repair Bay (repairs & recycles captured vehicles), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q46, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -6059,11 +6095,11 @@ _Queue position 407 · size M · area art/c/buildings/radar_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 408 · size M · area art/c/buildings/repair_
+_Queue position 410 · size M · area art/c/buildings/repair_
 
-## GC-B09 | Faction C graphics: Forgotten Tiberium Garden (tech centre & Visceroid pens)
+## GC-B09 | Faction C graphics: GEC High-Voltage Research Lab (tech centre)
 
-**Goal:** Building art for Faction C's Forgotten Tiberium Garden (tech centre & Visceroid pens), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC High-Voltage Research Lab (tech centre), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -6075,11 +6111,11 @@ _Queue position 408 · size M · area art/c/buildings/repair_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 409 · size M · area art/c/buildings/tech_
+_Queue position 411 · size M · area art/c/buildings/tech_
 
-## GC-B10 | Faction C graphics: Forgotten Scrap Gun Turret
+## GC-B10 | Faction C graphics: GEC Arc Turret
 
-**Goal:** Building art for Faction C's Forgotten Scrap Gun Turret, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Arc Turret, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -6091,11 +6127,11 @@ _Queue position 409 · size M · area art/c/buildings/tech_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 410 · size M · area art/c/buildings/turret_
+_Queue position 412 · size M · area art/c/buildings/turret_
 
-## GC-B11 | Faction C graphics: Forgotten Flak & Coil Nest (anti-air defence)
+## GC-B11 | Faction C graphics: GEC Flak & Coil Nest (anti-air defence)
 
-**Goal:** Building art for Faction C's Forgotten Flak & Coil Nest (anti-air defence), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Flak & Coil Nest (anti-air defence), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -6112,11 +6148,11 @@ _Queue position 410 · size M · area art/c/buildings/turret_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 411 · size M · area art/c/buildings/aa-site_
+_Queue position 413 · size M · area art/c/buildings/aa-site_
 
-## GC-B12 | Faction C graphics: Forgotten Junk Wall & Barricade
+## GC-B12 | Faction C graphics: GEC Wall & Gate
 
-**Goal:** Building art for Faction C's Forgotten Junk Wall & Barricade, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Wall & Gate, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -6128,11 +6164,11 @@ _Queue position 411 · size M · area art/c/buildings/aa-site_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 412 · size M · area art/c/buildings/wall_
+_Queue position 414 · size M · area art/c/buildings/wall_
 
-## GC-B13 | Faction C graphics: Forgotten Gyro Pad (helipad)
+## GC-B13 | Faction C graphics: GEC Gyro Pad (helipad)
 
-**Goal:** Building art for Faction C's Forgotten Gyro Pad (helipad), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Gyro Pad (helipad), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -6149,11 +6185,11 @@ _Queue position 412 · size M · area art/c/buildings/wall_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 413 · size M · area art/c/buildings/airfield_
+_Queue position 415 · size M · area art/c/buildings/airfield_
 
-## GC-B14 | Faction C graphics: Forgotten Bloom Spire (Tiberium Bloom superweapon)
+## GC-B14 | Faction C graphics: GEC Resonance Storm Spire (arc storm superweapon)
 
-**Goal:** Building art for Faction C's Forgotten Bloom Spire (Tiberium Bloom superweapon), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Resonance Storm Spire (arc storm superweapon), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -6170,11 +6206,11 @@ _Queue position 413 · size M · area art/c/buildings/airfield_
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 414 · size M · area art/c/buildings/superweapon_
+_Queue position 416 · size M · area art/c/buildings/superweapon_
 
-## GC-B15 | Faction C graphics: Forgotten Tiberium Vat (silo)
+## GC-B15 | Faction C graphics: GEC Tiberium Silo
 
-**Goal:** Building art for Faction C's Forgotten Tiberium Vat (silo), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Tiberium Silo, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -6186,11 +6222,11 @@ _Queue position 414 · size M · area art/c/buildings/superweapon_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 415 · size M · area art/c/buildings/silo_
+_Queue position 417 · size M · area art/c/buildings/silo_
 
-## GC-B16 | Faction C graphics: Forgotten Spore & Resonance Tower (heavy Tiberium-cloud / arc defence)
+## GC-B16 | Faction C graphics: GEC Spore & Resonance Tower (heavy Tiberium-cloud / arc defence)
 
-**Goal:** Building art for Faction C's Forgotten Spore & Resonance Tower (heavy Tiberium-cloud / arc defence), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Spore & Resonance Tower (heavy Tiberium-cloud / arc defence), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -6202,11 +6238,11 @@ _Queue position 415 · size M · area art/c/buildings/silo_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 416 · size M · area art/c/buildings/spore-tower_
+_Queue position 418 · size M · area art/c/buildings/spore-tower_
 
-## GC-B18 | Faction C graphics: Forgotten Farm (wheat, then livestock)
+## GC-B18 | Faction C graphics: GEC Farm (wheat, then livestock)
 
-**Goal:** Building art for Faction C's Forgotten Farm (wheat, then livestock), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
+**Goal:** Building art for Faction C's GEC Farm (wheat, then livestock), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.
 
 **Do:**
 1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.
@@ -6218,7 +6254,7 @@ _Queue position 416 · size M · area art/c/buildings/spore-tower_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 417 · size M · area art/c/buildings/farm_
+_Queue position 419 · size M · area art/c/buildings/farm_
 
 ## GC-B19 | Faction C graphics: Petrochemical Plant (plastics cracking & oil rig technologies)
 
@@ -6239,13 +6275,15 @@ _Queue position 417 · size M · area art/c/buildings/farm_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 418 · size M · area art/c/buildings/petrochem_
+_Queue position 420 · size M · area art/c/buildings/petrochem_
 
 # Graphics: Neutral units
 
 ## GN-U01 | Neutral graphics: Wild Visceroid (small and merged large Tiberium creature)
 
 **Goal:** Sprite art for Neutral Wild Visceroid (small and merged large Tiberium creature) (creature), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13.
+
+**Decisions this job follows:** Q66 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Facings per Q52 / HD pipeline; animations per DS13 (idle, move, attack/merge or flee, death).
@@ -6256,7 +6294,10 @@ _Queue position 418 · size M · area art/c/buildings/petrochem_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 419 · size M · area art/n/units/visceroid_
+**Decisions made:**
+- Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 421 · size M · area art/n/units/visceroid_
 
 ## GN-U02 | Neutral graphics: Civilians (villagers & technicians around neutral buildings)
 
@@ -6271,20 +6312,20 @@ _Queue position 419 · size M · area art/n/units/visceroid_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 420 · size M · area art/n/units/civilian_
+_Queue position 422 · size M · area art/n/units/civilian_
 
 # Stats: Faction A units
 
-## SA-U01 | Faction A stats and config: GDI Mobile Construction Vehicle (MCV)
+## SA-U01 | Faction A stats and config: UNCC Mobile Construction Vehicle (MCV)
 
-**Goal:** Data entry for Faction A's GDI Mobile Construction Vehicle (MCV): no art.
+**Goal:** Data entry for Faction A's UNCC Mobile Construction Vehicle (MCV): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It is drawn at 3x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
@@ -6297,18 +6338,18 @@ _Queue position 420 · size M · area art/n/units/civilian_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 421 · size S · area public/assets/data/units.json_
+_Queue position 423 · size S · area public/assets/data/units.json_
 
-## SA-U02 | Faction A stats and config: GDI Tiberium Harvester
+## SA-U02 | Faction A stats and config: UNCC Tiberium Harvester
 
-**Goal:** Data entry for Faction A's GDI Tiberium Harvester: no art.
+**Goal:** Data entry for Faction A's UNCC Tiberium Harvester: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It is drawn at 1.5x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
@@ -6321,64 +6362,18 @@ _Queue position 421 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 422 · size S · area public/assets/data/units.json_
-
-## SA-U03 | Faction A stats and config: GDI Minigunner
-
-**Goal:** Data entry for Faction A's GDI Minigunner: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 423 · size S · area public/assets/data/units.json_
-
-## SA-U04 | Faction A stats and config: GDI Rocket Soldier
-
-**Goal:** Data entry for Faction A's GDI Rocket Soldier: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 424 · size S · area public/assets/data/units.json_
 
-## SA-U05 | Faction A stats and config: GDI Engineer
+## SA-U03 | Faction A stats and config: UNCC Minigunner
 
-**Goal:** Data entry for Faction A's GDI Engineer: no art.
+**Goal:** Data entry for Faction A's UNCC Minigunner: no art.
 
-**Decisions this job follows:** Q49, Q59, Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6389,20 +6384,19 @@ _Queue position 424 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q47 Can engineers capture enemy buildings? → Yes
 
 _Queue position 425 · size S · area public/assets/data/units.json_
 
-## SA-U06 | Faction A stats and config: GDI Hum-vee
+## SA-U04 | Faction A stats and config: UNCC Rocket Soldier
 
-**Goal:** Data entry for Faction A's GDI Hum-vee: no art.
+**Goal:** Data entry for Faction A's UNCC Rocket Soldier: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6416,16 +6410,16 @@ _Queue position 425 · size S · area public/assets/data/units.json_
 
 _Queue position 426 · size S · area public/assets/data/units.json_
 
-## SA-U07 | Faction A stats and config: GDI Armoured Personnel Carrier (APC)
+## SA-U05 | Faction A stats and config: UNCC Engineer
 
-**Goal:** Data entry for Faction A's GDI Armoured Personnel Carrier (APC): no art.
+**Goal:** Data entry for Faction A's UNCC Engineer: no art.
 
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59, Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6436,19 +6430,20 @@ _Queue position 426 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q47 Can engineers capture enemy buildings? → Yes
 
 _Queue position 427 · size S · area public/assets/data/units.json_
 
-## SA-U08 | Faction A stats and config: GDI Light Escort Tank
+## SA-U06 | Faction A stats and config: UNCC Hum-vee
 
-**Goal:** Data entry for Faction A's GDI Light Escort Tank: no art.
+**Goal:** Data entry for Faction A's UNCC Hum-vee: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6462,16 +6457,16 @@ _Queue position 427 · size S · area public/assets/data/units.json_
 
 _Queue position 428 · size S · area public/assets/data/units.json_
 
-## SA-U09 | Faction A stats and config: GDI Medium Tank
+## SA-U07 | Faction A stats and config: UNCC Armoured Personnel Carrier (APC)
 
-**Goal:** Data entry for Faction A's GDI Medium Tank: no art.
+**Goal:** Data entry for Faction A's UNCC Armoured Personnel Carrier (APC): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6485,16 +6480,16 @@ _Queue position 428 · size S · area public/assets/data/units.json_
 
 _Queue position 429 · size S · area public/assets/data/units.json_
 
-## SA-U10 | Faction A stats and config: GDI Mobile Artillery
+## SA-U08 | Faction A stats and config: UNCC Light Escort Tank
 
-**Goal:** Data entry for Faction A's GDI Mobile Artillery: no art.
+**Goal:** Data entry for Faction A's UNCC Light Escort Tank: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6508,16 +6503,16 @@ _Queue position 429 · size S · area public/assets/data/units.json_
 
 _Queue position 430 · size S · area public/assets/data/units.json_
 
-## SA-U11 | Faction A stats and config: GDI Mobile Rocket Launch System (MLRS)
+## SA-U09 | Faction A stats and config: UNCC Medium Tank
 
-**Goal:** Data entry for Faction A's GDI Mobile Rocket Launch System (MLRS): no art.
+**Goal:** Data entry for Faction A's UNCC Medium Tank: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6531,16 +6526,16 @@ _Queue position 430 · size S · area public/assets/data/units.json_
 
 _Queue position 431 · size S · area public/assets/data/units.json_
 
-## SA-U12 | Faction A stats and config: GDI Heavy Siege Rail Tank
+## SA-U10 | Faction A stats and config: UNCC Mobile Artillery
 
-**Goal:** Data entry for Faction A's GDI Heavy Siege Rail Tank: no art.
+**Goal:** Data entry for Faction A's UNCC Mobile Artillery: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6554,16 +6549,16 @@ _Queue position 431 · size S · area public/assets/data/units.json_
 
 _Queue position 432 · size S · area public/assets/data/units.json_
 
-## SA-U13 | Faction A stats and config: GDI Mobile Rig / Command Support Vehicle
+## SA-U11 | Faction A stats and config: UNCC Mobile Rocket Launch System (MLRS)
 
-**Goal:** Data entry for Faction A's GDI Mobile Rig / Command Support Vehicle: no art.
+**Goal:** Data entry for Faction A's UNCC Mobile Rocket Launch System (MLRS): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6577,16 +6572,16 @@ _Queue position 432 · size S · area public/assets/data/units.json_
 
 _Queue position 433 · size S · area public/assets/data/units.json_
 
-## SA-U14 | Faction A stats and config: GDI Orca VTOL Assault Craft
+## SA-U12 | Faction A stats and config: UNCC Heavy Siege Rail Tank
 
-**Goal:** Data entry for Faction A's GDI Orca VTOL Assault Craft: no art.
+**Goal:** Data entry for Faction A's UNCC Heavy Siege Rail Tank: no art.
 
-**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6597,20 +6592,19 @@ _Queue position 433 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q12 Should there be air units? → Full air layer with AA counters
 
 _Queue position 434 · size S · area public/assets/data/units.json_
 
-## SA-U15 | Faction A stats and config: GDI Mammoth Tank
+## SA-U13 | Faction A stats and config: UNCC Mobile Rig / Command Support Vehicle
 
-**Goal:** Data entry for Faction A's GDI Mammoth Tank: no art.
+**Goal:** Data entry for Faction A's UNCC Mobile Rig / Command Support Vehicle: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6624,16 +6618,16 @@ _Queue position 434 · size S · area public/assets/data/units.json_
 
 _Queue position 435 · size S · area public/assets/data/units.json_
 
-## SA-U16 | Faction A stats and config: GDI Heavy Orca Tactical Bomber
+## SA-U14 | Faction A stats and config: UNCC Orca VTOL Assault Craft
 
-**Goal:** Data entry for Faction A's GDI Heavy Orca Tactical Bomber: no art.
+**Goal:** Data entry for Faction A's UNCC Orca VTOL Assault Craft: no art.
 
 **Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6648,16 +6642,16 @@ _Queue position 435 · size S · area public/assets/data/units.json_
 
 _Queue position 436 · size S · area public/assets/data/units.json_
 
-## SA-U17 | Faction A stats and config: GDI Grenadier
+## SA-U15 | Faction A stats and config: UNCC Mammoth Tank
 
-**Goal:** Data entry for Faction A's GDI Grenadier: no art.
+**Goal:** Data entry for Faction A's UNCC Mammoth Tank: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6671,16 +6665,16 @@ _Queue position 436 · size S · area public/assets/data/units.json_
 
 _Queue position 437 · size S · area public/assets/data/units.json_
 
-## SA-U18 | Faction A stats and config: GDI Commando
+## SA-U16 | Faction A stats and config: UNCC Heavy Orca Tactical Bomber
 
-**Goal:** Data entry for Faction A's GDI Commando: no art.
+**Goal:** Data entry for Faction A's UNCC Heavy Orca Tactical Bomber: no art.
 
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -6691,67 +6685,114 @@ _Queue position 437 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
 
 _Queue position 438 · size S · area public/assets/data/units.json_
 
-## SA-U19 | Faction A stats and config: GDI Chinook Transport Helicopter
+## SA-U17 | Faction A stats and config: UNCC Grenadier
 
-**Goal:** Data entry for Faction A's GDI Chinook Transport Helicopter: no art.
-
-**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q12 Should there be air units? → Full air layer with AA counters
-
-_Queue position 439 · size S · area public/assets/data/units.json_
-
-## SA-U20 | Faction A stats and config: GDI A-10 Warthog (air strike support)
-
-**Goal:** Data entry for Faction A's GDI A-10 Warthog (air strike support): no art.
-
-**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q12 Should there be air units? → Full air layer with AA counters
-
-_Queue position 440 · size S · area public/assets/data/units.json_
-
-## SA-U21 | Faction A stats and config: GDI Food Harvester (wheat and animals)
-
-**Goal:** Data entry for Faction A's GDI Food Harvester (wheat and animals): no art.
+**Goal:** Data entry for Faction A's UNCC Grenadier: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 439 · size S · area public/assets/data/units.json_
+
+## SA-U18 | Faction A stats and config: UNCC Commando
+
+**Goal:** Data entry for Faction A's UNCC Commando: no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 440 · size S · area public/assets/data/units.json_
+
+## SA-U19 | Faction A stats and config: UNCC Chinook Transport Helicopter
+
+**Goal:** Data entry for Faction A's UNCC Chinook Transport Helicopter: no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 441 · size S · area public/assets/data/units.json_
+
+## SA-U20 | Faction A stats and config: UNCC A-10 Warthog (air strike support)
+
+**Goal:** Data entry for Faction A's UNCC A-10 Warthog (air strike support): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 442 · size S · area public/assets/data/units.json_
+
+## SA-U21 | Faction A stats and config: UNCC Food Harvester (wheat and animals)
+
+**Goal:** Data entry for Faction A's UNCC Food Harvester (wheat and animals): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It is drawn at 1x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
@@ -6764,55 +6805,55 @@ _Queue position 440 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 441 · size S · area public/assets/data/units.json_
-
-## SA-U22 | Faction A stats and config: GDI Metal Truck (mine to refinery)
-
-**Goal:** Data entry for Faction A's GDI Metal Truck (mine to refinery): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 442 · size S · area public/assets/data/units.json_
-
-## SA-U23 | Faction A stats and config: GDI Mobile Mine (unpacks on a metal seam)
-
-**Goal:** Data entry for Faction A's GDI Mobile Mine (unpacks on a metal seam): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 443 · size S · area public/assets/data/units.json_
+
+## SA-U22 | Faction A stats and config: UNCC Metal Truck (mine to refinery)
+
+**Goal:** Data entry for Faction A's UNCC Metal Truck (mine to refinery): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 444 · size S · area public/assets/data/units.json_
+
+## SA-U23 | Faction A stats and config: UNCC Mobile Mine (unpacks on a metal seam)
+
+**Goal:** Data entry for Faction A's UNCC Mobile Mine (unpacks on a metal seam): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 445 · size S · area public/assets/data/units.json_
 
 ## SA-U24 | Faction A stats and config: Mobile Drilling Rig (unpacks on an onshore oil seep)
 
@@ -6823,57 +6864,7 @@ _Queue position 443 · size S · area public/assets/data/units.json_
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
-
-_Queue position 444 · size S · area public/assets/data/units.json_
-
-## SA-U25 | Faction A stats and config: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
-
-**Goal:** Data entry for Faction A's Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep): no art.
-
-**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
-
-_Queue position 445 · size S · area public/assets/data/units.json_
-
-## SA-U26 | Faction A stats and config: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
-
-**Goal:** Data entry for Faction A's Hover-Tanker Barge (amphibious; offshore oil rig to refinery): no art.
-
-**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
@@ -6889,11 +6880,61 @@ _Queue position 445 · size S · area public/assets/data/units.json_
 
 _Queue position 446 · size S · area public/assets/data/units.json_
 
+## SA-U25 | Faction A stats and config: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
+
+**Goal:** Data entry for Faction A's Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 447 · size S · area public/assets/data/units.json_
+
+## SA-U26 | Faction A stats and config: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
+
+**Goal:** Data entry for Faction A's Hover-Tanker Barge (amphibious; offshore oil rig to refinery): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 448 · size S · area public/assets/data/units.json_
+
 # Stats: Faction A buildings
 
-## SA-B01 | Faction A stats and config: GDI Construction Yard
+## SA-B01 | Faction A stats and config: UNCC Construction Yard
 
-**Goal:** Data entry for Faction A's GDI Construction Yard: no art.
+**Goal:** Data entry for Faction A's UNCC Construction Yard: no art.
 
 **Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -6913,57 +6954,57 @@ _Queue position 446 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 447 · size S · area public/assets/data/buildings.json_
-
-## SA-B02 | Faction A stats and config: GDI Power Plant
-
-**Goal:** Data entry for Faction A's GDI Power Plant: no art.
-
-**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q16 Should there be a power system? → Yes: low power slows production and disables defences
-
-_Queue position 448 · size S · area public/assets/data/buildings.json_
-
-## SA-B03 | Faction A stats and config: GDI Advanced Power Plant
-
-**Goal:** Data entry for Faction A's GDI Advanced Power Plant: no art.
-
-**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q16 Should there be a power system? → Yes: low power slows production and disables defences
-
 _Queue position 449 · size S · area public/assets/data/buildings.json_
 
-## SA-B04 | Faction A stats and config: GDI Tiberium Refinery
+## SA-B02 | Faction A stats and config: UNCC Power Plant
 
-**Goal:** Data entry for Faction A's GDI Tiberium Refinery: no art.
+**Goal:** Data entry for Faction A's UNCC Power Plant: no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 450 · size S · area public/assets/data/buildings.json_
+
+## SA-B03 | Faction A stats and config: UNCC Advanced Power Plant
+
+**Goal:** Data entry for Faction A's UNCC Advanced Power Plant: no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 451 · size S · area public/assets/data/buildings.json_
+
+## SA-B04 | Faction A stats and config: UNCC Tiberium Refinery
+
+**Goal:** Data entry for Faction A's UNCC Tiberium Refinery: no art.
 
 **Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -6983,57 +7024,11 @@ _Queue position 449 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 450 · size S · area public/assets/data/buildings.json_
-
-## SA-B05 | Faction A stats and config: GDI Barracks
-
-**Goal:** Data entry for Faction A's GDI Barracks: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 451 · size S · area public/assets/data/buildings.json_
-
-## SA-B06 | Faction A stats and config: GDI Weapons Factory
-
-**Goal:** Data entry for Faction A's GDI Weapons Factory: no art.
-
-**Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-5. Footprint 5x5 tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
-
 _Queue position 452 · size S · area public/assets/data/buildings.json_
 
-## SA-B07 | Faction A stats and config: GDI Communications Center (radar & A-10 uplink)
+## SA-B05 | Faction A stats and config: UNCC Barracks
 
-**Goal:** Data entry for Faction A's GDI Communications Center (radar & A-10 uplink): no art.
+**Goal:** Data entry for Faction A's UNCC Barracks: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -7053,9 +7048,55 @@ _Queue position 452 · size S · area public/assets/data/buildings.json_
 
 _Queue position 453 · size S · area public/assets/data/buildings.json_
 
-## SA-B08 | Faction A stats and config: GDI Repair Facility
+## SA-B06 | Faction A stats and config: UNCC Weapons Factory
 
-**Goal:** Data entry for Faction A's GDI Repair Facility: no art.
+**Goal:** Data entry for Faction A's UNCC Weapons Factory: no art.
+
+**Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+5. Footprint 5x5 tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
+
+_Queue position 454 · size S · area public/assets/data/buildings.json_
+
+## SA-B07 | Faction A stats and config: UNCC Communications Center (radar & A-10 uplink)
+
+**Goal:** Data entry for Faction A's UNCC Communications Center (radar & A-10 uplink): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 455 · size S · area public/assets/data/buildings.json_
+
+## SA-B08 | Faction A stats and config: UNCC Repair Facility
+
+**Goal:** Data entry for Faction A's UNCC Repair Facility: no art.
 
 **Decisions this job follows:** Q49, Q59, Q46, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -7076,55 +7117,11 @@ _Queue position 453 · size S · area public/assets/data/buildings.json_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 454 · size S · area public/assets/data/buildings.json_
-
-## SA-B09 | Faction A stats and config: GDI Tech Center / Research Lab
-
-**Goal:** Data entry for Faction A's GDI Tech Center / Research Lab: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 455 · size S · area public/assets/data/buildings.json_
-
-## SA-B10 | Faction A stats and config: GDI Guard Tower
-
-**Goal:** Data entry for Faction A's GDI Guard Tower: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 456 · size S · area public/assets/data/buildings.json_
 
-## SA-B11 | Faction A stats and config: GDI Advanced Guard Tower (ground & anti-air missiles)
+## SA-B09 | Faction A stats and config: UNCC Tech Center / Research Lab
 
-**Goal:** Data entry for Faction A's GDI Advanced Guard Tower (ground & anti-air missiles): no art.
+**Goal:** Data entry for Faction A's UNCC Tech Center / Research Lab: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -7144,9 +7141,9 @@ _Queue position 456 · size S · area public/assets/data/buildings.json_
 
 _Queue position 457 · size S · area public/assets/data/buildings.json_
 
-## SA-B12 | Faction A stats and config: GDI Sandbag Wall
+## SA-B10 | Faction A stats and config: UNCC Guard Tower
 
-**Goal:** Data entry for Faction A's GDI Sandbag Wall: no art.
+**Goal:** Data entry for Faction A's UNCC Guard Tower: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -7166,9 +7163,53 @@ _Queue position 457 · size S · area public/assets/data/buildings.json_
 
 _Queue position 458 · size S · area public/assets/data/buildings.json_
 
-## SA-B13 | Faction A stats and config: GDI Helipad
+## SA-B11 | Faction A stats and config: UNCC Advanced Guard Tower (ground & anti-air missiles)
 
-**Goal:** Data entry for Faction A's GDI Helipad: no art.
+**Goal:** Data entry for Faction A's UNCC Advanced Guard Tower (ground & anti-air missiles): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 459 · size S · area public/assets/data/buildings.json_
+
+## SA-B12 | Faction A stats and config: UNCC Sandbag Wall
+
+**Goal:** Data entry for Faction A's UNCC Sandbag Wall: no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 460 · size S · area public/assets/data/buildings.json_
+
+## SA-B13 | Faction A stats and config: UNCC Helipad
+
+**Goal:** Data entry for Faction A's UNCC Helipad: no art.
 
 **Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -7187,11 +7228,11 @@ _Queue position 458 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 459 · size S · area public/assets/data/buildings.json_
+_Queue position 461 · size S · area public/assets/data/buildings.json_
 
-## SA-B14 | Faction A stats and config: GDI Advanced Communications Center (Ion Cannon superweapon)
+## SA-B14 | Faction A stats and config: UNCC Advanced Communications Center (Ion Cannon superweapon)
 
-**Goal:** Data entry for Faction A's GDI Advanced Communications Center (Ion Cannon superweapon): no art.
+**Goal:** Data entry for Faction A's UNCC Advanced Communications Center (Ion Cannon superweapon): no art.
 
 **Decisions this job follows:** Q49, Q59, Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -7210,55 +7251,11 @@ _Queue position 459 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 460 · size S · area public/assets/data/buildings.json_
-
-## SA-B15 | Faction A stats and config: GDI Tiberium Silo
-
-**Goal:** Data entry for Faction A's GDI Tiberium Silo: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 461 · size S · area public/assets/data/buildings.json_
-
-## SA-B16 | Faction A stats and config: GDI Concrete Wall & Gate
-
-**Goal:** Data entry for Faction A's GDI Concrete Wall & Gate: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 462 · size S · area public/assets/data/buildings.json_
 
-## SA-B18 | Faction A stats and config: GDI Farm (wheat, then livestock)
+## SA-B15 | Faction A stats and config: UNCC Tiberium Silo
 
-**Goal:** Data entry for Faction A's GDI Farm (wheat, then livestock): no art.
+**Goal:** Data entry for Faction A's UNCC Tiberium Silo: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -7277,6 +7274,50 @@ _Queue position 462 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
 _Queue position 463 · size S · area public/assets/data/buildings.json_
+
+## SA-B16 | Faction A stats and config: UNCC Concrete Wall & Gate
+
+**Goal:** Data entry for Faction A's UNCC Concrete Wall & Gate: no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 464 · size S · area public/assets/data/buildings.json_
+
+## SA-B18 | Faction A stats and config: UNCC Farm (wheat, then livestock)
+
+**Goal:** Data entry for Faction A's UNCC Farm (wheat, then livestock): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 465 · size S · area public/assets/data/buildings.json_
 
 ## SA-B19 | Faction A stats and config: Petrochemical Plant (plastics cracking & oil rig technologies)
 
@@ -7299,20 +7340,20 @@ _Queue position 463 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 464 · size S · area public/assets/data/buildings.json_
+_Queue position 466 · size S · area public/assets/data/buildings.json_
 
 # Stats: Faction B units
 
-## SB-U01 | Faction B stats and config: Nod Mobile Construction Vehicle (MCV)
+## SB-U01 | Faction B stats and config: NALF Mobile Construction Vehicle (MCV)
 
-**Goal:** Data entry for Faction B's Nod Mobile Construction Vehicle (MCV): no art.
+**Goal:** Data entry for Faction B's NALF Mobile Construction Vehicle (MCV): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It is drawn at 3x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
@@ -7325,18 +7366,18 @@ _Queue position 464 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 465 · size S · area public/assets/data/units.json_
+_Queue position 467 · size S · area public/assets/data/units.json_
 
-## SB-U02 | Faction B stats and config: Nod Tiberium Harvester
+## SB-U02 | Faction B stats and config: NALF Tiberium Harvester
 
-**Goal:** Data entry for Faction B's Nod Tiberium Harvester: no art.
+**Goal:** Data entry for Faction B's NALF Tiberium Harvester: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It is drawn at 1.5x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
@@ -7349,64 +7390,18 @@ _Queue position 465 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 466 · size S · area public/assets/data/units.json_
-
-## SB-U03 | Faction B stats and config: Nod Chem Warrior
-
-**Goal:** Data entry for Faction B's Nod Chem Warrior: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 467 · size S · area public/assets/data/units.json_
-
-## SB-U04 | Faction B stats and config: Nod Flamethrower Infantry
-
-**Goal:** Data entry for Faction B's Nod Flamethrower Infantry: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 468 · size S · area public/assets/data/units.json_
 
-## SB-U05 | Faction B stats and config: Nod Engineer
+## SB-U03 | Faction B stats and config: NALF Chem Warrior
 
-**Goal:** Data entry for Faction B's Nod Engineer: no art.
+**Goal:** Data entry for Faction B's NALF Chem Warrior: no art.
 
-**Decisions this job follows:** Q49, Q59, Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7417,20 +7412,19 @@ _Queue position 468 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q47 Can engineers capture enemy buildings? → Yes
 
 _Queue position 469 · size S · area public/assets/data/units.json_
 
-## SB-U06 | Faction B stats and config: Nod Buggy
+## SB-U04 | Faction B stats and config: NALF Flamethrower Infantry
 
-**Goal:** Data entry for Faction B's Nod Buggy: no art.
+**Goal:** Data entry for Faction B's NALF Flamethrower Infantry: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7444,16 +7438,16 @@ _Queue position 469 · size S · area public/assets/data/units.json_
 
 _Queue position 470 · size S · area public/assets/data/units.json_
 
-## SB-U07 | Faction B stats and config: Nod Armoured Assault Transport
+## SB-U05 | Faction B stats and config: NALF Engineer
 
-**Goal:** Data entry for Faction B's Nod Armoured Assault Transport: no art.
+**Goal:** Data entry for Faction B's NALF Engineer: no art.
 
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59, Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7464,19 +7458,20 @@ _Queue position 470 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q47 Can engineers capture enemy buildings? → Yes
 
 _Queue position 471 · size S · area public/assets/data/units.json_
 
-## SB-U08 | Faction B stats and config: Nod Light Tank
+## SB-U06 | Faction B stats and config: NALF Buggy
 
-**Goal:** Data entry for Faction B's Nod Light Tank: no art.
+**Goal:** Data entry for Faction B's NALF Buggy: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7490,16 +7485,16 @@ _Queue position 471 · size S · area public/assets/data/units.json_
 
 _Queue position 472 · size S · area public/assets/data/units.json_
 
-## SB-U09 | Faction B stats and config: Nod Raider Medium Tank
+## SB-U07 | Faction B stats and config: NALF Armoured Assault Transport
 
-**Goal:** Data entry for Faction B's Nod Raider Medium Tank: no art.
+**Goal:** Data entry for Faction B's NALF Armoured Assault Transport: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7513,16 +7508,16 @@ _Queue position 472 · size S · area public/assets/data/units.json_
 
 _Queue position 473 · size S · area public/assets/data/units.json_
 
-## SB-U10 | Faction B stats and config: Nod Mobile Artillery
+## SB-U08 | Faction B stats and config: NALF Light Tank
 
-**Goal:** Data entry for Faction B's Nod Mobile Artillery: no art.
+**Goal:** Data entry for Faction B's NALF Light Tank: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7536,16 +7531,16 @@ _Queue position 473 · size S · area public/assets/data/units.json_
 
 _Queue position 474 · size S · area public/assets/data/units.json_
 
-## SB-U11 | Faction B stats and config: Nod Recon Bike
+## SB-U09 | Faction B stats and config: NALF Raider Medium Tank
 
-**Goal:** Data entry for Faction B's Nod Recon Bike: no art.
+**Goal:** Data entry for Faction B's NALF Raider Medium Tank: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7559,16 +7554,16 @@ _Queue position 474 · size S · area public/assets/data/units.json_
 
 _Queue position 475 · size S · area public/assets/data/units.json_
 
-## SB-U12 | Faction B stats and config: Nod Stealth Tank (Ezekiel's Wheel)
+## SB-U10 | Faction B stats and config: NALF Mobile Artillery
 
-**Goal:** Data entry for Faction B's Nod Stealth Tank (Ezekiel's Wheel): no art.
+**Goal:** Data entry for Faction B's NALF Mobile Artillery: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7582,16 +7577,62 @@ _Queue position 475 · size S · area public/assets/data/units.json_
 
 _Queue position 476 · size S · area public/assets/data/units.json_
 
-## SB-U13 | Faction B stats and config: Nod Flame Tank
+## SB-U11 | Faction B stats and config: NALF Recon Bike
 
-**Goal:** Data entry for Faction B's Nod Flame Tank: no art.
+**Goal:** Data entry for Faction B's NALF Recon Bike: no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 477 · size S · area public/assets/data/units.json_
+
+## SB-U12 | Faction B stats and config: NALF Stealth Tank (Ezekiel's Wheel)
+
+**Goal:** Data entry for Faction B's NALF Stealth Tank (Ezekiel's Wheel): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 478 · size S · area public/assets/data/units.json_
+
+## SB-U13 | Faction B stats and config: NALF Flame Tank
+
+**Goal:** Data entry for Faction B's NALF Flame Tank: no art.
 
 **Decisions this job follows:** Q49, Q59, Q15 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7604,65 +7645,18 @@ _Queue position 476 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q15 Can vehicles crush infantry? → Yes
 
-_Queue position 477 · size S · area public/assets/data/units.json_
-
-## SB-U14 | Faction B stats and config: Nod Apache Attack Helicopter
-
-**Goal:** Data entry for Faction B's Nod Apache Attack Helicopter: no art.
-
-**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q12 Should there be air units? → Full air layer with AA counters
-
-_Queue position 478 · size S · area public/assets/data/units.json_
-
-## SB-U15 | Faction B stats and config: Nod Devil's Fist Heavy Tank
-
-**Goal:** Data entry for Faction B's Nod Devil's Fist Heavy Tank: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 479 · size S · area public/assets/data/units.json_
 
-## SB-U16 | Faction B stats and config: Nod Banshee / Stealth Flying-Wing Bomber
+## SB-U14 | Faction B stats and config: NALF Apache Attack Helicopter
 
-**Goal:** Data entry for Faction B's Nod Banshee / Stealth Flying-Wing Bomber: no art.
+**Goal:** Data entry for Faction B's NALF Apache Attack Helicopter: no art.
 
 **Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7677,16 +7671,16 @@ _Queue position 479 · size S · area public/assets/data/units.json_
 
 _Queue position 480 · size S · area public/assets/data/units.json_
 
-## SB-U17 | Faction B stats and config: Nod Minigunner
+## SB-U15 | Faction B stats and config: NALF Devil's Fist Heavy Tank
 
-**Goal:** Data entry for Faction B's Nod Minigunner: no art.
+**Goal:** Data entry for Faction B's NALF Devil's Fist Heavy Tank: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7700,16 +7694,16 @@ _Queue position 480 · size S · area public/assets/data/units.json_
 
 _Queue position 481 · size S · area public/assets/data/units.json_
 
-## SB-U18 | Faction B stats and config: Nod Rocket Soldier
+## SB-U16 | Faction B stats and config: NALF Banshee / Stealth Flying-Wing Bomber
 
-**Goal:** Data entry for Faction B's Nod Rocket Soldier: no art.
+**Goal:** Data entry for Faction B's NALF Banshee / Stealth Flying-Wing Bomber: no art.
 
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7720,19 +7714,20 @@ _Queue position 481 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
 
 _Queue position 482 · size S · area public/assets/data/units.json_
 
-## SB-U19 | Faction B stats and config: Nod Commando / Black Hand Saboteur
+## SB-U17 | Faction B stats and config: NALF Minigunner
 
-**Goal:** Data entry for Faction B's Nod Commando / Black Hand Saboteur: no art.
+**Goal:** Data entry for Faction B's NALF Minigunner: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7746,16 +7741,16 @@ _Queue position 482 · size S · area public/assets/data/units.json_
 
 _Queue position 483 · size S · area public/assets/data/units.json_
 
-## SB-U20 | Faction B stats and config: Nod SSM Launcher (Honest John)
+## SB-U18 | Faction B stats and config: NALF Rocket Soldier
 
-**Goal:** Data entry for Faction B's Nod SSM Launcher (Honest John): no art.
+**Goal:** Data entry for Faction B's NALF Rocket Soldier: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -7769,64 +7764,110 @@ _Queue position 483 · size S · area public/assets/data/units.json_
 
 _Queue position 484 · size S · area public/assets/data/units.json_
 
-## SB-U21 | Faction B stats and config: Nod Chinook Transport Helicopter
+## SB-U19 | Faction B stats and config: NALF Commando / Saboteur
 
-**Goal:** Data entry for Faction B's Nod Chinook Transport Helicopter: no art.
-
-**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q12 Should there be air units? → Full air layer with AA counters
-
-_Queue position 485 · size S · area public/assets/data/units.json_
-
-## SB-U22 | Faction B stats and config: Nod C-17 Cargo Plane (Airstrip vehicle delivery)
-
-**Goal:** Data entry for Faction B's Nod C-17 Cargo Plane (Airstrip vehicle delivery): no art.
-
-**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q12 Should there be air units? → Full air layer with AA counters
-
-_Queue position 486 · size S · area public/assets/data/units.json_
-
-## SB-U23 | Faction B stats and config: Nod Food Harvester (wheat and animals)
-
-**Goal:** Data entry for Faction B's Nod Food Harvester (wheat and animals): no art.
+**Goal:** Data entry for Faction B's NALF Commando / Saboteur: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 485 · size S · area public/assets/data/units.json_
+
+## SB-U20 | Faction B stats and config: NALF SSM Launcher (Honest John)
+
+**Goal:** Data entry for Faction B's NALF SSM Launcher (Honest John): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 486 · size S · area public/assets/data/units.json_
+
+## SB-U21 | Faction B stats and config: NALF Chinook Transport Helicopter
+
+**Goal:** Data entry for Faction B's NALF Chinook Transport Helicopter: no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 487 · size S · area public/assets/data/units.json_
+
+## SB-U22 | Faction B stats and config: NALF C-17 Cargo Plane (Airstrip vehicle delivery)
+
+**Goal:** Data entry for Faction B's NALF C-17 Cargo Plane (Airstrip vehicle delivery): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 488 · size S · area public/assets/data/units.json_
+
+## SB-U23 | Faction B stats and config: NALF Food Harvester (wheat and animals)
+
+**Goal:** Data entry for Faction B's NALF Food Harvester (wheat and animals): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It is drawn at 1x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
@@ -7839,55 +7880,55 @@ _Queue position 486 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 487 · size S · area public/assets/data/units.json_
-
-## SB-U24 | Faction B stats and config: Nod Metal Truck (mine to refinery)
-
-**Goal:** Data entry for Faction B's Nod Metal Truck (mine to refinery): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 488 · size S · area public/assets/data/units.json_
-
-## SB-U25 | Faction B stats and config: Nod Mobile Mine (unpacks on a metal seam)
-
-**Goal:** Data entry for Faction B's Nod Mobile Mine (unpacks on a metal seam): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 489 · size S · area public/assets/data/units.json_
+
+## SB-U24 | Faction B stats and config: NALF Metal Truck (mine to refinery)
+
+**Goal:** Data entry for Faction B's NALF Metal Truck (mine to refinery): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 490 · size S · area public/assets/data/units.json_
+
+## SB-U25 | Faction B stats and config: NALF Mobile Mine (unpacks on a metal seam)
+
+**Goal:** Data entry for Faction B's NALF Mobile Mine (unpacks on a metal seam): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 491 · size S · area public/assets/data/units.json_
 
 ## SB-U26 | Faction B stats and config: Mobile Drilling Rig (unpacks on an onshore oil seep)
 
@@ -7898,57 +7939,7 @@ _Queue position 489 · size S · area public/assets/data/units.json_
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
-
-_Queue position 490 · size S · area public/assets/data/units.json_
-
-## SB-U27 | Faction B stats and config: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
-
-**Goal:** Data entry for Faction B's Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep): no art.
-
-**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
-
-_Queue position 491 · size S · area public/assets/data/units.json_
-
-## SB-U28 | Faction B stats and config: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
-
-**Goal:** Data entry for Faction B's Hover-Tanker Barge (amphibious; offshore oil rig to refinery): no art.
-
-**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
@@ -7964,11 +7955,61 @@ _Queue position 491 · size S · area public/assets/data/units.json_
 
 _Queue position 492 · size S · area public/assets/data/units.json_
 
+## SB-U27 | Faction B stats and config: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
+
+**Goal:** Data entry for Faction B's Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 493 · size S · area public/assets/data/units.json_
+
+## SB-U28 | Faction B stats and config: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
+
+**Goal:** Data entry for Faction B's Hover-Tanker Barge (amphibious; offshore oil rig to refinery): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 494 · size S · area public/assets/data/units.json_
+
 # Stats: Faction B buildings
 
-## SB-B01 | Faction B stats and config: Nod Construction Yard
+## SB-B01 | Faction B stats and config: NALF Construction Yard
 
-**Goal:** Data entry for Faction B's Nod Construction Yard: no art.
+**Goal:** Data entry for Faction B's NALF Construction Yard: no art.
 
 **Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -7988,57 +8029,57 @@ _Queue position 492 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 493 · size S · area public/assets/data/buildings.json_
-
-## SB-B02 | Faction B stats and config: Nod Power Plant
-
-**Goal:** Data entry for Faction B's Nod Power Plant: no art.
-
-**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q16 Should there be a power system? → Yes: low power slows production and disables defences
-
-_Queue position 494 · size S · area public/assets/data/buildings.json_
-
-## SB-B03 | Faction B stats and config: Nod Advanced Power Plant
-
-**Goal:** Data entry for Faction B's Nod Advanced Power Plant: no art.
-
-**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q16 Should there be a power system? → Yes: low power slows production and disables defences
-
 _Queue position 495 · size S · area public/assets/data/buildings.json_
 
-## SB-B04 | Faction B stats and config: Nod Tiberium Refinery
+## SB-B02 | Faction B stats and config: NALF Power Plant
 
-**Goal:** Data entry for Faction B's Nod Tiberium Refinery: no art.
+**Goal:** Data entry for Faction B's NALF Power Plant: no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 496 · size S · area public/assets/data/buildings.json_
+
+## SB-B03 | Faction B stats and config: NALF Advanced Power Plant
+
+**Goal:** Data entry for Faction B's NALF Advanced Power Plant: no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 497 · size S · area public/assets/data/buildings.json_
+
+## SB-B04 | Faction B stats and config: NALF Tiberium Refinery
+
+**Goal:** Data entry for Faction B's NALF Tiberium Refinery: no art.
 
 **Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8058,57 +8099,11 @@ _Queue position 495 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 496 · size S · area public/assets/data/buildings.json_
-
-## SB-B05 | Faction B stats and config: Hand of Nod (barracks)
-
-**Goal:** Data entry for Faction B's Hand of Nod (barracks): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 497 · size S · area public/assets/data/buildings.json_
-
-## SB-B06 | Faction B stats and config: Nod Airstrip (vehicles delivered by C-17 cargo plane)
-
-**Goal:** Data entry for Faction B's Nod Airstrip (vehicles delivered by C-17 cargo plane): no art.
-
-**Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-5. Footprint 5x5 tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
-
 _Queue position 498 · size S · area public/assets/data/buildings.json_
 
-## SB-B07 | Faction B stats and config: Nod Communications Center (radar)
+## SB-B05 | Faction B stats and config: NALF Barracks
 
-**Goal:** Data entry for Faction B's Nod Communications Center (radar): no art.
+**Goal:** Data entry for Faction B's NALF Barracks: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8128,9 +8123,55 @@ _Queue position 498 · size S · area public/assets/data/buildings.json_
 
 _Queue position 499 · size S · area public/assets/data/buildings.json_
 
-## SB-B08 | Faction B stats and config: Nod Repair Facility
+## SB-B06 | Faction B stats and config: NALF Airstrip (vehicles delivered by C-17 cargo plane)
 
-**Goal:** Data entry for Faction B's Nod Repair Facility: no art.
+**Goal:** Data entry for Faction B's NALF Airstrip (vehicles delivered by C-17 cargo plane): no art.
+
+**Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+5. Footprint 5x5 tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
+
+_Queue position 500 · size S · area public/assets/data/buildings.json_
+
+## SB-B07 | Faction B stats and config: NALF Communications Center (radar)
+
+**Goal:** Data entry for Faction B's NALF Communications Center (radar): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 501 · size S · area public/assets/data/buildings.json_
+
+## SB-B08 | Faction B stats and config: NALF Repair Facility
+
+**Goal:** Data entry for Faction B's NALF Repair Facility: no art.
 
 **Decisions this job follows:** Q49, Q59, Q46, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8151,57 +8192,13 @@ _Queue position 499 · size S · area public/assets/data/buildings.json_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 500 · size S · area public/assets/data/buildings.json_
-
-## SB-B09 | Faction B stats and config: Nod Secret Shrine / Cybernetics Lab (tech centre)
-
-**Goal:** Data entry for Faction B's Nod Secret Shrine / Cybernetics Lab (tech centre): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 501 · size S · area public/assets/data/buildings.json_
-
-## SB-B10 | Faction B stats and config: Nod Gun Turret
-
-**Goal:** Data entry for Faction B's Nod Gun Turret: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 502 · size S · area public/assets/data/buildings.json_
 
-## SB-B11 | Faction B stats and config: Nod SAM Site (pop-up surface-to-air missile bunker)
+## SB-B09 | Faction B stats and config: NALF Cybernetics Lab (tech centre)
 
-**Goal:** Data entry for Faction B's Nod SAM Site (pop-up surface-to-air missile bunker): no art.
+**Goal:** Data entry for Faction B's NALF Cybernetics Lab (tech centre): no art.
 
-**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
@@ -8216,13 +8213,12 @@ _Queue position 502 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q12 Should there be air units? → Full air layer with AA counters
 
 _Queue position 503 · size S · area public/assets/data/buildings.json_
 
-## SB-B12 | Faction B stats and config: Nod Chain-Link Fence & Concrete Wall
+## SB-B10 | Faction B stats and config: NALF Gun Turret
 
-**Goal:** Data entry for Faction B's Nod Chain-Link Fence & Concrete Wall: no art.
+**Goal:** Data entry for Faction B's NALF Gun Turret: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8242,9 +8238,9 @@ _Queue position 503 · size S · area public/assets/data/buildings.json_
 
 _Queue position 504 · size S · area public/assets/data/buildings.json_
 
-## SB-B13 | Faction B stats and config: Nod Helipad
+## SB-B11 | Faction B stats and config: NALF SAM Site (pop-up surface-to-air missile bunker)
 
-**Goal:** Data entry for Faction B's Nod Helipad: no art.
+**Goal:** Data entry for Faction B's NALF SAM Site (pop-up surface-to-air missile bunker): no art.
 
 **Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8265,9 +8261,54 @@ _Queue position 504 · size S · area public/assets/data/buildings.json_
 
 _Queue position 505 · size S · area public/assets/data/buildings.json_
 
-## SB-B14 | Faction B stats and config: Temple of Nod (Nuclear Strike superweapon)
+## SB-B12 | Faction B stats and config: NALF Chain-Link Fence & Concrete Wall
 
-**Goal:** Data entry for Faction B's Temple of Nod (Nuclear Strike superweapon): no art.
+**Goal:** Data entry for Faction B's NALF Chain-Link Fence & Concrete Wall: no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 506 · size S · area public/assets/data/buildings.json_
+
+## SB-B13 | Faction B stats and config: NALF Helipad
+
+**Goal:** Data entry for Faction B's NALF Helipad: no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 507 · size S · area public/assets/data/buildings.json_
+
+## SB-B14 | Faction B stats and config: NALF Missile Bunker (Nuclear Strike superweapon)
+
+**Goal:** Data entry for Faction B's NALF Missile Bunker (Nuclear Strike superweapon): no art.
 
 **Decisions this job follows:** Q49, Q59, Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8286,55 +8327,11 @@ _Queue position 505 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 506 · size S · area public/assets/data/buildings.json_
-
-## SB-B15 | Faction B stats and config: Nod Tiberium Silo
-
-**Goal:** Data entry for Faction B's Nod Tiberium Silo: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 507 · size S · area public/assets/data/buildings.json_
-
-## SB-B16 | Faction B stats and config: Nod Obelisk of Light (high-power laser defence tower)
-
-**Goal:** Data entry for Faction B's Nod Obelisk of Light (high-power laser defence tower): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 508 · size S · area public/assets/data/buildings.json_
 
-## SB-B18 | Faction B stats and config: Nod Farm (wheat, then livestock)
+## SB-B15 | Faction B stats and config: NALF Tiberium Silo
 
-**Goal:** Data entry for Faction B's Nod Farm (wheat, then livestock): no art.
+**Goal:** Data entry for Faction B's NALF Tiberium Silo: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8353,6 +8350,50 @@ _Queue position 508 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
 _Queue position 509 · size S · area public/assets/data/buildings.json_
+
+## SB-B16 | Faction B stats and config: NALF Obelisk of Light (high-power laser defence tower)
+
+**Goal:** Data entry for Faction B's NALF Obelisk of Light (high-power laser defence tower): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 510 · size S · area public/assets/data/buildings.json_
+
+## SB-B18 | Faction B stats and config: NALF Farm (wheat, then livestock)
+
+**Goal:** Data entry for Faction B's NALF Farm (wheat, then livestock): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 511 · size S · area public/assets/data/buildings.json_
 
 ## SB-B19 | Faction B stats and config: Petrochemical Plant (plastics cracking & oil rig technologies)
 
@@ -8375,20 +8416,20 @@ _Queue position 509 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 510 · size S · area public/assets/data/buildings.json_
+_Queue position 512 · size S · area public/assets/data/buildings.json_
 
 # Stats: Faction C units
 
-## SC-U01 | Faction C stats and config: Forgotten Salvage Crawler (MCV)
+## SC-U01 | Faction C stats and config: GEC Mobile Coil Foundry (MCV)
 
-**Goal:** Data entry for Faction C's Forgotten Salvage Crawler (MCV): no art.
+**Goal:** Data entry for Faction C's GEC Mobile Coil Foundry (MCV): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
@@ -8402,18 +8443,18 @@ _Queue position 510 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 511 · size S · area public/assets/data/units.json_
+_Queue position 513 · size S · area public/assets/data/units.json_
 
-## SC-U02 | Faction C stats and config: Forgotten Tiberium Scrapper (harvests Tiberium & strips wrecks)
+## SC-U02 | Faction C stats and config: GEC Crystal-Siphon Harvester (harvests Tiberium)
 
-**Goal:** Data entry for Faction C's Forgotten Tiberium Scrapper (harvests Tiberium & strips wrecks): no art.
+**Goal:** Data entry for Faction C's GEC Crystal-Siphon Harvester (harvests Tiberium): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
@@ -8427,64 +8468,64 @@ _Queue position 511 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 512 · size S · area public/assets/data/units.json_
-
-## SC-U03 | Faction C stats and config: Forgotten Mutant Scavenger (arc-shard carbine, heals in Tiberium)
-
-**Goal:** Data entry for Faction C's Forgotten Mutant Scavenger (arc-shard carbine, heals in Tiberium): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 513 · size S · area public/assets/data/units.json_
-
-## SC-U04 | Faction C stats and config: Forgotten Mutant Rocketeer / Arc-Lance Trooper
-
-**Goal:** Data entry for Faction C's Forgotten Mutant Rocketeer / Arc-Lance Trooper: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 514 · size S · area public/assets/data/units.json_
 
-## SC-U05 | Faction C stats and config: Forgotten Salvager (captures, repairs & salvages wrecks)
+## SC-U03 | Faction C stats and config: GEC Shock Trooper (lab-security rifleman with arc carbine)
 
-**Goal:** Data entry for Faction C's Forgotten Salvager (captures, repairs & salvages wrecks): no art.
+**Goal:** Data entry for Faction C's GEC Shock Trooper (lab-security rifleman with arc carbine): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 515 · size S · area public/assets/data/units.json_
+
+## SC-U04 | Faction C stats and config: GEC Arc-Lance Trooper (anti-armour)
+
+**Goal:** Data entry for Faction C's GEC Arc-Lance Trooper (anti-armour): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 516 · size S · area public/assets/data/units.json_
+
+## SC-U05 | Faction C stats and config: GEC Engineer (captures, repairs & salvages wrecks)
+
+**Goal:** Data entry for Faction C's GEC Engineer (captures, repairs & salvages wrecks): no art.
 
 **Decisions this job follows:** Q49, Q59, Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -8497,66 +8538,18 @@ _Queue position 514 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 515 · size S · area public/assets/data/units.json_
-
-## SC-U06 | Faction C stats and config: Forgotten Tracked Recon Skiff
-
-**Goal:** Data entry for Faction C's Forgotten Tracked Recon Skiff: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 516 · size S · area public/assets/data/units.json_
-
-## SC-U07 | Faction C stats and config: Forgotten Battle Bus / Tracked Mutant Transport (firing ports)
-
-**Goal:** Data entry for Faction C's Forgotten Battle Bus / Tracked Mutant Transport (firing ports): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 517 · size S · area public/assets/data/units.json_
 
-## SC-U08 | Faction C stats and config: Forgotten Patchwork Light Tank (GDI/Nod salvage + crystal arc gun)
+## SC-U06 | Faction C stats and config: GEC Tracked Recon Skiff
 
-**Goal:** Data entry for Faction C's Forgotten Patchwork Light Tank (GDI/Nod salvage + crystal arc gun): no art.
+**Goal:** Data entry for Faction C's GEC Tracked Recon Skiff: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
@@ -8571,16 +8564,16 @@ _Queue position 517 · size S · area public/assets/data/units.json_
 
 _Queue position 518 · size S · area public/assets/data/units.json_
 
-## SC-U09 | Faction C stats and config: Forgotten Tiberium Coil Tank
+## SC-U07 | Faction C stats and config: GEC Domed Troop Carrier (firing ports)
 
-**Goal:** Data entry for Faction C's Forgotten Tiberium Coil Tank: no art.
+**Goal:** Data entry for Faction C's GEC Domed Troop Carrier (firing ports): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
@@ -8595,16 +8588,16 @@ _Queue position 518 · size S · area public/assets/data/units.json_
 
 _Queue position 519 · size S · area public/assets/data/units.json_
 
-## SC-U10 | Faction C stats and config: Forgotten Tiberium Spitter Artillery (lobs corrosive crystal shells)
+## SC-U08 | Faction C stats and config: GEC Arc Light Tank
 
-**Goal:** Data entry for Faction C's Forgotten Tiberium Spitter Artillery (lobs corrosive crystal shells): no art.
+**Goal:** Data entry for Faction C's GEC Arc Light Tank: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
@@ -8619,16 +8612,16 @@ _Queue position 519 · size S · area public/assets/data/units.json_
 
 _Queue position 520 · size S · area public/assets/data/units.json_
 
-## SC-U11 | Faction C stats and config: Forgotten Sky-Coil Flak Track
+## SC-U09 | Faction C stats and config: GEC Coil Tank
 
-**Goal:** Data entry for Faction C's Forgotten Sky-Coil Flak Track: no art.
+**Goal:** Data entry for Faction C's GEC Coil Tank: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
@@ -8643,16 +8636,16 @@ _Queue position 520 · size S · area public/assets/data/units.json_
 
 _Queue position 521 · size S · area public/assets/data/units.json_
 
-## SC-U12 | Faction C stats and config: Forgotten Heavy Resonance Siege Rig
+## SC-U10 | Faction C stats and config: GEC Arc-Lobber Artillery (lobs crystal shells)
 
-**Goal:** Data entry for Faction C's Forgotten Heavy Resonance Siege Rig: no art.
+**Goal:** Data entry for Faction C's GEC Arc-Lobber Artillery (lobs crystal shells): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
@@ -8667,16 +8660,16 @@ _Queue position 521 · size S · area public/assets/data/units.json_
 
 _Queue position 522 · size S · area public/assets/data/units.json_
 
-## SC-U13 | Faction C stats and config: Forgotten Mobile Shield & Capacitor Relay
+## SC-U11 | Faction C stats and config: GEC Sky-Coil Flak Track
 
-**Goal:** Data entry for Faction C's Forgotten Mobile Shield & Capacitor Relay: no art.
+**Goal:** Data entry for Faction C's GEC Sky-Coil Flak Track: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
@@ -8691,18 +8684,19 @@ _Queue position 522 · size S · area public/assets/data/units.json_
 
 _Queue position 523 · size S · area public/assets/data/units.json_
 
-## SC-U14 | Faction C stats and config: Forgotten Scrap Gyrocopter
+## SC-U12 | Faction C stats and config: GEC Heavy Siege Coil
 
-**Goal:** Data entry for Faction C's Forgotten Scrap Gyrocopter: no art.
+**Goal:** Data entry for Faction C's GEC Heavy Siege Coil: no art.
 
-**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
+6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
@@ -8711,20 +8705,19 @@ _Queue position 523 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q12 Should there be air units? → Full air layer with AA counters
 
 _Queue position 524 · size S · area public/assets/data/units.json_
 
-## SC-U15 | Faction C stats and config: Forgotten Wrecking Mammoth / Dreadnought (tracked twin-coil heavy tank)
+## SC-U13 | Faction C stats and config: GEC Mobile Shield & Capacitor Relay
 
-**Goal:** Data entry for Faction C's Forgotten Wrecking Mammoth / Dreadnought (tracked twin-coil heavy tank): no art.
+**Goal:** Data entry for Faction C's GEC Mobile Shield & Capacitor Relay: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
@@ -8739,16 +8732,16 @@ _Queue position 524 · size S · area public/assets/data/units.json_
 
 _Queue position 525 · size S · area public/assets/data/units.json_
 
-## SC-U16 | Faction C stats and config: Forgotten Rigid Airship / Dirigible Tiberium Bomber
+## SC-U14 | Faction C stats and config: GEC Twin-Duct Gyrocopter
 
-**Goal:** Data entry for Faction C's Forgotten Rigid Airship / Dirigible Tiberium Bomber: no art.
+**Goal:** Data entry for Faction C's GEC Twin-Duct Gyrocopter: no art.
 
 **Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -8763,18 +8756,19 @@ _Queue position 525 · size S · area public/assets/data/units.json_
 
 _Queue position 526 · size S · area public/assets/data/units.json_
 
-## SC-U17 | Faction C stats and config: Forgotten Shard Thrower (mutant grenadier)
+## SC-U15 | Faction C stats and config: GEC Dreadnought (tracked twin-coil heavy tank)
 
-**Goal:** Data entry for Faction C's Forgotten Shard Thrower (mutant grenadier): no art.
+**Goal:** Data entry for Faction C's GEC Dreadnought (tracked twin-coil heavy tank): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
+6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
@@ -8786,16 +8780,16 @@ _Queue position 526 · size S · area public/assets/data/units.json_
 
 _Queue position 527 · size S · area public/assets/data/units.json_
 
-## SC-U18 | Faction C stats and config: Forgotten Mutant Hijacker (steals enemy vehicles)
+## SC-U16 | Faction C stats and config: GEC Rigid Airship Bomber
 
-**Goal:** Data entry for Faction C's Forgotten Mutant Hijacker (steals enemy vehicles): no art.
+**Goal:** Data entry for Faction C's GEC Rigid Airship Bomber: no art.
 
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -8806,19 +8800,20 @@ _Queue position 527 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
 
 _Queue position 528 · size S · area public/assets/data/units.json_
 
-## SC-U19 | Faction C stats and config: Forgotten Umagon (mutant sniper hero, immune to Tiberium)
+## SC-U17 | Faction C stats and config: GEC Shard Thrower (soldier who throws crystal charges)
 
-**Goal:** Data entry for Faction C's Forgotten Umagon (mutant sniper hero, immune to Tiberium): no art.
+**Goal:** Data entry for Faction C's GEC Shard Thrower (soldier who throws crystal charges): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -8832,16 +8827,16 @@ _Queue position 528 · size S · area public/assets/data/units.json_
 
 _Queue position 529 · size S · area public/assets/data/units.json_
 
-## SC-U20 | Faction C stats and config: Forgotten Tamed Visceroid (Tiberium creature)
+## SC-U18 | Faction C stats and config: GEC Hijacker (soldier who steals enemy vehicles)
 
-**Goal:** Data entry for Faction C's Forgotten Tamed Visceroid (Tiberium creature): no art.
+**Goal:** Data entry for Faction C's GEC Hijacker (soldier who steals enemy vehicles): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 
@@ -8855,16 +8850,64 @@ _Queue position 529 · size S · area public/assets/data/units.json_
 
 _Queue position 530 · size S · area public/assets/data/units.json_
 
-## SC-U21 | Faction C stats and config: Forgotten Food Harvester (wheat and animals)
+## SC-U19 | Faction C stats and config: GEC hero unit (what it is: Q67)
 
-**Goal:** Data entry for Faction C's Forgotten Food Harvester (wheat and animals): no art.
+**Goal:** Data entry for Faction C's GEC hero unit (what it is: Q67): no art.
+
+**Decisions this job follows:** Q49, Q59, Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q67 Who replaces the mutant sniper as Geneva's hero? → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 531 · size S · area public/assets/data/units.json_
+
+## SC-U20 | Faction C stats and config: GEC Tamed Visceroid (only if Q66 keeps Visceroids)
+
+**Goal:** Data entry for Faction C's GEC Tamed Visceroid (only if Q66 keeps Visceroids): no art.
+
+**Decisions this job follows:** Q49, Q59, Q66 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 532 · size S · area public/assets/data/units.json_
+
+## SC-U21 | Faction C stats and config: GEC Food Harvester (wheat and animals)
+
+**Goal:** Data entry for Faction C's GEC Food Harvester (wheat and animals): no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
@@ -8878,57 +8921,57 @@ _Queue position 530 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 531 · size S · area public/assets/data/units.json_
-
-## SC-U22 | Faction C stats and config: Forgotten Metal Truck (mine to refinery)
-
-**Goal:** Data entry for Faction C's Forgotten Metal Truck (mine to refinery): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
-7. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 532 · size S · area public/assets/data/units.json_
-
-## SC-U23 | Faction C stats and config: Forgotten Mobile Mine (unpacks on a metal seam)
-
-**Goal:** Data entry for Faction C's Forgotten Mobile Mine (unpacks on a metal seam): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
-7. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 533 · size S · area public/assets/data/units.json_
+
+## SC-U22 | Faction C stats and config: GEC Metal Truck (mine to refinery)
+
+**Goal:** Data entry for Faction C's GEC Metal Truck (mine to refinery): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
+7. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 534 · size S · area public/assets/data/units.json_
+
+## SC-U23 | Faction C stats and config: GEC Mobile Mine (unpacks on a metal seam)
+
+**Goal:** Data entry for Faction C's GEC Mobile Mine (unpacks on a metal seam): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
+7. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 535 · size S · area public/assets/data/units.json_
 
 ## SC-U24 | Faction C stats and config: Mobile Drilling Rig (unpacks on an onshore oil seep)
 
@@ -8939,59 +8982,7 @@ _Queue position 533 · size S · area public/assets/data/units.json_
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
 2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
-7. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
-
-_Queue position 534 · size S · area public/assets/data/units.json_
-
-## SC-U25 | Faction C stats and config: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
-
-**Goal:** Data entry for Faction C's Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep): no art.
-
-**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
-4. Veterancy bonuses; voice set id; sprite id.
-5. One-line role and strong/weak-against text for the tooltip.
-6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
-7. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
-
-**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
-
-**Starts after:** DS20, F08, C02, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
-
-_Queue position 535 · size S · area public/assets/data/units.json_
-
-## SC-U26 | Faction C stats and config: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
-
-**Goal:** Data entry for Faction C's Hover-Tanker Barge (amphibious; offshore oil rig to refinery): no art.
-
-**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
-2. HP, armour class, speed, turn rate, sight, movement class.
-3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
 6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
@@ -9008,11 +8999,63 @@ _Queue position 535 · size S · area public/assets/data/units.json_
 
 _Queue position 536 · size S · area public/assets/data/units.json_
 
+## SC-U25 | Faction C stats and config: Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)
+
+**Goal:** Data entry for Faction C's Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
+7. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 537 · size S · area public/assets/data/units.json_
+
+## SC-U26 | Faction C stats and config: Hover-Tanker Barge (amphibious; offshore oil rig to refinery)
+
+**Goal:** Data entry for Faction C's Hover-Tanker Barge (amphibious; offshore oil rig to refinery): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.
+2. HP, armour class, speed, turn rate, sight, movement class.
+3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).
+4. Veterancy bonuses; voice set id; sprite id.
+5. One-line role and strong/weak-against text for the tooltip.
+6. It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips.
+7. It is drawn at 2x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower.
+
+**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
+
+**Starts after:** DS20, F08, C02, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 538 · size S · area public/assets/data/units.json_
+
 # Stats: Faction C buildings
 
-## SC-B01 | Faction C stats and config: Forgotten Salvage Yard (construction yard)
+## SC-B01 | Faction C stats and config: GEC Construction Yard (domed central laboratory)
 
-**Goal:** Data entry for Faction C's Forgotten Salvage Yard (construction yard): no art.
+**Goal:** Data entry for Faction C's GEC Construction Yard (domed central laboratory): no art.
 
 **Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -9032,57 +9075,57 @@ _Queue position 536 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 537 · size S · area public/assets/data/buildings.json_
-
-## SC-B02 | Faction C stats and config: Forgotten Generator Shack (Tiberium turbine power)
-
-**Goal:** Data entry for Faction C's Forgotten Generator Shack (Tiberium turbine power): no art.
-
-**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q16 Should there be a power system? → Yes: low power slows production and disables defences
-
-_Queue position 538 · size S · area public/assets/data/buildings.json_
-
-## SC-B03 | Faction C stats and config: Forgotten Tiberium Reactor (advanced power; leaks Tiberium on destruction)
-
-**Goal:** Data entry for Faction C's Forgotten Tiberium Reactor (advanced power; leaks Tiberium on destruction): no art.
-
-**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q16 Should there be a power system? → Yes: low power slows production and disables defences
-
 _Queue position 539 · size S · area public/assets/data/buildings.json_
 
-## SC-B04 | Faction C stats and config: Forgotten Tiberium Still (refinery)
+## SC-B02 | Faction C stats and config: GEC Power Plant (dynamo sphere)
 
-**Goal:** Data entry for Faction C's Forgotten Tiberium Still (refinery): no art.
+**Goal:** Data entry for Faction C's GEC Power Plant (dynamo sphere): no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 540 · size S · area public/assets/data/buildings.json_
+
+## SC-B03 | Faction C stats and config: GEC Crystal Reactor (advanced power; leaks Tiberium on destruction)
+
+**Goal:** Data entry for Faction C's GEC Crystal Reactor (advanced power; leaks Tiberium on destruction): no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 541 · size S · area public/assets/data/buildings.json_
+
+## SC-B04 | Faction C stats and config: GEC Tiberium Refinery
+
+**Goal:** Data entry for Faction C's GEC Tiberium Refinery: no art.
 
 **Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -9102,57 +9145,11 @@ _Queue position 539 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 540 · size S · area public/assets/data/buildings.json_
-
-## SC-B05 | Faction C stats and config: Forgotten Mutant Hovel (barracks)
-
-**Goal:** Data entry for Faction C's Forgotten Mutant Hovel (barracks): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 541 · size S · area public/assets/data/buildings.json_
-
-## SC-B06 | Faction C stats and config: Forgotten Scrap Works (vehicle factory)
-
-**Goal:** Data entry for Faction C's Forgotten Scrap Works (vehicle factory): no art.
-
-**Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-5. Footprint 5x5 tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
-
 _Queue position 542 · size S · area public/assets/data/buildings.json_
 
-## SC-B07 | Faction C stats and config: Forgotten Signal Mast (radar)
+## SC-B05 | Faction C stats and config: GEC Barracks
 
-**Goal:** Data entry for Faction C's Forgotten Signal Mast (radar): no art.
+**Goal:** Data entry for Faction C's GEC Barracks: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -9172,9 +9169,55 @@ _Queue position 542 · size S · area public/assets/data/buildings.json_
 
 _Queue position 543 · size S · area public/assets/data/buildings.json_
 
-## SC-B08 | Faction C stats and config: Forgotten Chop Shop (repairs & recycles captured vehicles)
+## SC-B06 | Faction C stats and config: GEC Vehicle Factory
 
-**Goal:** Data entry for Faction C's Forgotten Chop Shop (repairs & recycles captured vehicles): no art.
+**Goal:** Data entry for Faction C's GEC Vehicle Factory: no art.
+
+**Decisions this job follows:** Q49, Q59, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+5. Footprint 5x5 tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
+
+_Queue position 544 · size S · area public/assets/data/buildings.json_
+
+## SC-B07 | Faction C stats and config: GEC Signal Mast (radar)
+
+**Goal:** Data entry for Faction C's GEC Signal Mast (radar): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 545 · size S · area public/assets/data/buildings.json_
+
+## SC-B08 | Faction C stats and config: GEC Repair Bay (repairs & recycles captured vehicles)
+
+**Goal:** Data entry for Faction C's GEC Repair Bay (repairs & recycles captured vehicles): no art.
 
 **Decisions this job follows:** Q49, Q59, Q46, Q56 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -9195,57 +9238,13 @@ _Queue position 543 · size S · area public/assets/data/buildings.json_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 544 · size S · area public/assets/data/buildings.json_
-
-## SC-B09 | Faction C stats and config: Forgotten Tiberium Garden (tech centre & Visceroid pens)
-
-**Goal:** Data entry for Faction C's Forgotten Tiberium Garden (tech centre & Visceroid pens): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 545 · size S · area public/assets/data/buildings.json_
-
-## SC-B10 | Faction C stats and config: Forgotten Scrap Gun Turret
-
-**Goal:** Data entry for Faction C's Forgotten Scrap Gun Turret: no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 546 · size S · area public/assets/data/buildings.json_
 
-## SC-B11 | Faction C stats and config: Forgotten Flak & Coil Nest (anti-air defence)
+## SC-B09 | Faction C stats and config: GEC High-Voltage Research Lab (tech centre)
 
-**Goal:** Data entry for Faction C's Forgotten Flak & Coil Nest (anti-air defence): no art.
+**Goal:** Data entry for Faction C's GEC High-Voltage Research Lab (tech centre): no art.
 
-**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
@@ -9260,13 +9259,12 @@ _Queue position 546 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q12 Should there be air units? → Full air layer with AA counters
 
 _Queue position 547 · size S · area public/assets/data/buildings.json_
 
-## SC-B12 | Faction C stats and config: Forgotten Junk Wall & Barricade
+## SC-B10 | Faction C stats and config: GEC Arc Turret
 
-**Goal:** Data entry for Faction C's Forgotten Junk Wall & Barricade: no art.
+**Goal:** Data entry for Faction C's GEC Arc Turret: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -9286,9 +9284,9 @@ _Queue position 547 · size S · area public/assets/data/buildings.json_
 
 _Queue position 548 · size S · area public/assets/data/buildings.json_
 
-## SC-B13 | Faction C stats and config: Forgotten Gyro Pad (helipad)
+## SC-B11 | Faction C stats and config: GEC Flak & Coil Nest (anti-air defence)
 
-**Goal:** Data entry for Faction C's Forgotten Gyro Pad (helipad): no art.
+**Goal:** Data entry for Faction C's GEC Flak & Coil Nest (anti-air defence): no art.
 
 **Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -9309,9 +9307,54 @@ _Queue position 548 · size S · area public/assets/data/buildings.json_
 
 _Queue position 549 · size S · area public/assets/data/buildings.json_
 
-## SC-B14 | Faction C stats and config: Forgotten Bloom Spire (Tiberium Bloom superweapon)
+## SC-B12 | Faction C stats and config: GEC Wall & Gate
 
-**Goal:** Data entry for Faction C's Forgotten Bloom Spire (Tiberium Bloom superweapon): no art.
+**Goal:** Data entry for Faction C's GEC Wall & Gate: no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 550 · size S · area public/assets/data/buildings.json_
+
+## SC-B13 | Faction C stats and config: GEC Gyro Pad (helipad)
+
+**Goal:** Data entry for Faction C's GEC Gyro Pad (helipad): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 551 · size S · area public/assets/data/buildings.json_
+
+## SC-B14 | Faction C stats and config: GEC Resonance Storm Spire (arc storm superweapon)
+
+**Goal:** Data entry for Faction C's GEC Resonance Storm Spire (arc storm superweapon): no art.
 
 **Decisions this job follows:** Q49, Q59, Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -9330,55 +9373,11 @@ _Queue position 549 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 550 · size S · area public/assets/data/buildings.json_
-
-## SC-B15 | Faction C stats and config: Forgotten Tiberium Vat (silo)
-
-**Goal:** Data entry for Faction C's Forgotten Tiberium Vat (silo): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
-_Queue position 551 · size S · area public/assets/data/buildings.json_
-
-## SC-B16 | Faction C stats and config: Forgotten Spore & Resonance Tower (heavy Tiberium-cloud / arc defence)
-
-**Goal:** Data entry for Faction C's Forgotten Spore & Resonance Tower (heavy Tiberium-cloud / arc defence): no art.
-
-**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
-2. HP, armour, clean or dirty power use/output, emissions, sight.
-3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
-4. Tooltip text.
-
-**Gate:** Schema valid; tests check prerequisites and production lists.
-
-**Starts after:** DS20, F08, B01, DS27, F12
-
-**Decisions made:**
-- Q49 Roster size per faction? → About 16 and 14
-- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-
 _Queue position 552 · size S · area public/assets/data/buildings.json_
 
-## SC-B18 | Faction C stats and config: Forgotten Farm (wheat, then livestock)
+## SC-B15 | Faction C stats and config: GEC Tiberium Silo
 
-**Goal:** Data entry for Faction C's Forgotten Farm (wheat, then livestock): no art.
+**Goal:** Data entry for Faction C's GEC Tiberium Silo: no art.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -9397,6 +9396,50 @@ _Queue position 552 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
 _Queue position 553 · size S · area public/assets/data/buildings.json_
+
+## SC-B16 | Faction C stats and config: GEC Spore & Resonance Tower (heavy Tiberium-cloud / arc defence)
+
+**Goal:** Data entry for Faction C's GEC Spore & Resonance Tower (heavy Tiberium-cloud / arc defence): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 554 · size S · area public/assets/data/buildings.json_
+
+## SC-B18 | Faction C stats and config: GEC Farm (wheat, then livestock)
+
+**Goal:** Data entry for Faction C's GEC Farm (wheat, then livestock): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Do:**
+1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
+2. HP, armour, clean or dirty power use/output, emissions, sight.
+3. Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).
+4. Tooltip text.
+
+**Gate:** Schema valid; tests check prerequisites and production lists.
+
+**Starts after:** DS20, F08, B01, DS27, F12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 555 · size S · area public/assets/data/buildings.json_
 
 ## SC-B19 | Faction C stats and config: Petrochemical Plant (plastics cracking & oil rig technologies)
 
@@ -9419,7 +9462,7 @@ _Queue position 553 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 554 · size S · area public/assets/data/buildings.json_
+_Queue position 556 · size S · area public/assets/data/buildings.json_
 
 # Stats: Neutral units
 
@@ -9427,16 +9470,21 @@ _Queue position 554 · size S · area public/assets/data/buildings.json_
 
 **Goal:** Data entry for Neutral Wild Visceroid (small and merged large Tiberium creature): no art.
 
+**Decisions this job follows:** Q66 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
 **Do:**
 1. HP, armour class, speed, sight, movement class.
-2. Weapons/abilities (Tiberium mutation, small-to-large Visceroid merge, Forgotten taming, or unarmed civilian behaviour).
+2. Weapons/abilities (for Visceroids, if Q66 keeps them: small-to-large merge and GEC taming; for civilians: unarmed behaviour).
 3. Sprite id; tooltip text.
 
 **Gate:** Schema valid; unit test spawns it and checks its neutral behaviour.
 
 **Starts after:** DS20, F08, C02
 
-_Queue position 555 · size S · area public/assets/data/units.json_
+**Decisions made:**
+- Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 557 · size S · area public/assets/data/units.json_
 
 ## SN-U02 | Neutral stats and config: Civilians (villagers & technicians around neutral buildings)
 
@@ -9444,14 +9492,14 @@ _Queue position 555 · size S · area public/assets/data/units.json_
 
 **Do:**
 1. HP, armour class, speed, sight, movement class.
-2. Weapons/abilities (Tiberium mutation, small-to-large Visceroid merge, Forgotten taming, or unarmed civilian behaviour).
+2. Weapons/abilities (for Visceroids, if Q66 keeps them: small-to-large merge and GEC taming; for civilians: unarmed behaviour).
 3. Sprite id; tooltip text.
 
 **Gate:** Schema valid; unit test spawns it and checks its neutral behaviour.
 
 **Starts after:** DS20, F08, C02
 
-_Queue position 556 · size S · area public/assets/data/units.json_
+_Queue position 558 · size S · area public/assets/data/units.json_
 
 # Stats milestone
 
@@ -9463,7 +9511,7 @@ _Queue position 556 · size S · area public/assets/data/units.json_
 
 **Starts after:** SA-U01, SA-U02, SA-U03, SA-U04, SA-U05, SA-U06, SA-U07, SA-U08, SA-U09, SA-U10, SA-U11, SA-U12, SA-U13, SA-U14, SA-U15, SA-U16, SA-U17, SA-U18, SA-U19, SA-U20, SA-U21, SA-U22, SA-U23, SA-U24, SA-U25, SA-U26, SA-B01, SA-B02, SA-B03, SA-B04, SA-B05, SA-B06, SA-B07, SA-B08, SA-B09, SA-B10, SA-B11, SA-B12, SA-B13, SA-B14, SA-B15, SA-B16, SA-B18, SA-B19, SB-U01, SB-U02, SB-U03, SB-U04, SB-U05, SB-U06, SB-U07, SB-U08, SB-U09, SB-U10, SB-U11, SB-U12, SB-U13, SB-U14, SB-U15, SB-U16, SB-U17, SB-U18, SB-U19, SB-U20, SB-U21, SB-U22, SB-U23, SB-U24, SB-U25, SB-U26, SB-U27, SB-U28, SB-B01, SB-B02, SB-B03, SB-B04, SB-B05, SB-B06, SB-B07, SB-B08, SB-B09, SB-B10, SB-B11, SB-B12, SB-B13, SB-B14, SB-B15, SB-B16, SB-B18, SB-B19, SC-U01, SC-U02, SC-U03, SC-U04, SC-U05, SC-U06, SC-U07, SC-U08, SC-U09, SC-U10, SC-U11, SC-U12, SC-U13, SC-U14, SC-U15, SC-U16, SC-U17, SC-U18, SC-U19, SC-U20, SC-U21, SC-U22, SC-U23, SC-U24, SC-U25, SC-U26, SC-B01, SC-B02, SC-B03, SC-B04, SC-B05, SC-B06, SC-B07, SC-B08, SC-B09, SC-B10, SC-B11, SC-B12, SC-B13, SC-B14, SC-B15, SC-B16, SC-B18, SC-B19, SN-U01, SN-U02
 
-_Queue position 557 · size - · area milestone_
+_Queue position 559 · size - · area milestone_
 
 # Audio
 
@@ -9475,7 +9523,7 @@ _Queue position 557 · size - · area milestone_
 
 **Starts after:** F07
 
-_Queue position 558 · size S · area src/audio_
+_Queue position 560 · size S · area src/audio_
 
 ## AU02 | UI sounds
 
@@ -9485,7 +9533,7 @@ _Queue position 558 · size S · area src/audio_
 
 **Starts after:** AU01, DS18
 
-_Queue position 560 · size S · area src/audio_
+_Queue position 562 · size S · area src/audio_
 
 ## AU03 | Weapon and explosion sounds
 
@@ -9495,7 +9543,7 @@ _Queue position 560 · size S · area src/audio_
 
 **Starts after:** AU01, DS18
 
-_Queue position 561 · size M · area src/audio_
+_Queue position 563 · size M · area src/audio_
 
 ## AU04 | Unit voice lines
 
@@ -9510,7 +9558,7 @@ _Queue position 561 · size M · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 562 · size M · area src/audio_
+_Queue position 564 · size M · area src/audio_
 
 ## AU05 | Announcer voice
 
@@ -9525,7 +9573,7 @@ _Queue position 562 · size M · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 563 · size S · area src/audio_
+_Queue position 565 · size S · area src/audio_
 
 ## AU06 | Music system
 
@@ -9540,7 +9588,7 @@ _Queue position 563 · size S · area src/audio_
 **Decisions made:**
 - Q37 Where does music come from? → Procedural / adaptive
 
-_Queue position 565 · size M · area src/audio_
+_Queue position 567 · size M · area src/audio_
 
 ## AU07 | Positional audio and voice limits
 
@@ -9550,7 +9598,7 @@ _Queue position 565 · size M · area src/audio_
 
 **Starts after:** AU03
 
-_Queue position 566 · size S · area src/audio_
+_Queue position 568 · size S · area src/audio_
 
 ## AU08 | Voice lines for feelings
 
@@ -9571,7 +9619,7 @@ _Queue position 566 · size S · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 567 · size S · area src/audio_
+_Queue position 569 · size S · area src/audio_
 
 # Performance
 
@@ -9583,7 +9631,7 @@ _Queue position 567 · size S · area src/audio_
 
 **Starts after:** F11
 
-_Queue position 568 · size S · area src/dev_
+_Queue position 570 · size S · area src/dev_
 
 ## P02 | Rendering optimisation pass
 
@@ -9593,7 +9641,7 @@ _Queue position 568 · size S · area src/dev_
 
 **Starts after:** P01, M02
 
-_Queue position 569 · size M · area src/rendering_
+_Queue position 571 · size M · area src/rendering_
 
 ## P03 | Simulation optimisation pass
 
@@ -9603,7 +9651,7 @@ _Queue position 569 · size M · area src/rendering_
 
 **Starts after:** P01, U03
 
-_Queue position 570 · size M · area src/ecs_
+_Queue position 572 · size M · area src/ecs_
 
 ## P04 | Low-end mode
 
@@ -9613,7 +9661,7 @@ _Queue position 570 · size M · area src/ecs_
 
 **Starts after:** P02
 
-_Queue position 571 · size S · area src/rendering_
+_Queue position 573 · size S · area src/rendering_
 
 # Quality
 
@@ -9625,7 +9673,7 @@ _Queue position 571 · size S · area src/rendering_
 
 **Starts after:** GM02, F06
 
-_Queue position 572 · size S · area tests/e2e_
+_Queue position 574 · size S · area tests/e2e_
 
 ## QA02 | Simulation regression suite
 
@@ -9635,7 +9683,7 @@ _Queue position 572 · size S · area tests/e2e_
 
 **Starts after:** AI08
 
-_Queue position 573 · size S · area tests/sim_
+_Queue position 575 · size S · area tests/sim_
 
 ## EM08 | Emotion balance test
 
@@ -9652,7 +9700,7 @@ _Queue position 573 · size S · area tests/sim_
 
 **Starts after:** EM03, EM05, EM06, AI08
 
-_Queue position 574 · size M · area tests/balance_
+_Queue position 576 · size M · area tests/balance_
 
 ## QA03 | Balance report
 
@@ -9662,7 +9710,7 @@ _Queue position 574 · size M · area tests/balance_
 
 **Starts after:** AI08, ST-ALL
 
-_Queue position 575 · size M · area tests/balance_
+_Queue position 577 · size M · area tests/balance_
 
 ## QA04 | Browser compatibility
 
@@ -9670,7 +9718,7 @@ _Queue position 575 · size M · area tests/balance_
 
 **Gate:** Results table.
 
-_Queue position 576 · size S · area tests_
+_Queue position 578 · size S · area tests_
 
 ## QA05 | Playtest round
 
@@ -9680,7 +9728,7 @@ _Queue position 576 · size S · area tests_
 
 **Starts after:** R01
 
-_Queue position 610 · size S · area docs_
+_Queue position 612 · size S · area docs_
 
 # Ollama advisor
 
@@ -9697,7 +9745,7 @@ _Queue position 610 · size S · area docs_
 **Decisions made:**
 - Q31 Where does Ollama run? → Either, configurable
 
-_Queue position 577 · size S · area src/ai/Ollama*_
+_Queue position 579 · size S · area src/ai/Ollama*_
 
 ## LL02 | Game state summariser
 
@@ -9707,7 +9755,7 @@ _Queue position 577 · size S · area src/ai/Ollama*_
 
 **Starts after:** LL01, EC04
 
-_Queue position 578 · size S · area src/ai/Ollama*_
+_Queue position 580 · size S · area src/ai/Ollama*_
 
 ## LL03 | Advisor panel
 
@@ -9722,7 +9770,7 @@ _Queue position 578 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 579 · size S · area src/ai/Ollama*_
+_Queue position 581 · size S · area src/ai/Ollama*_
 
 ## LL04 | One-click 'do it' build orders
 
@@ -9737,7 +9785,7 @@ _Queue position 579 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 580 · size M · area src/ai/Ollama*_
+_Queue position 582 · size M · area src/ai/Ollama*_
 
 ## LL05 | Offline fallback
 
@@ -9747,7 +9795,7 @@ _Queue position 580 · size M · area src/ai/Ollama*_
 
 **Starts after:** LL03
 
-_Queue position 581 · size S · area src/ai/Ollama*_
+_Queue position 583 · size S · area src/ai/Ollama*_
 
 ## LL06 | LLM strategy for the AI opponent
 
@@ -9762,7 +9810,7 @@ _Queue position 581 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 582 · size M · area src/ai/Ollama*_
+_Queue position 584 · size M · area src/ai/Ollama*_
 
 # Unit learning (ML)
 
@@ -9779,7 +9827,7 @@ _Queue position 582 · size M · area src/ai/Ollama*_
 **Decisions made:**
 - Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
 
-_Queue position 583 · size S · area src/ai (TensorFlow)_
+_Queue position 585 · size S · area src/ai (TensorFlow)_
 
 ## ML02 | Observation and action interface
 
@@ -9789,7 +9837,7 @@ _Queue position 583 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML01
 
-_Queue position 584 · size M · area src/ai (TensorFlow)_
+_Queue position 586 · size M · area src/ai (TensorFlow)_
 
 ## ML03 | Reward functions
 
@@ -9799,7 +9847,7 @@ _Queue position 584 · size M · area src/ai (TensorFlow)_
 
 **Starts after:** ML02
 
-_Queue position 585 · size S · area src/ai (TensorFlow)_
+_Queue position 587 · size S · area src/ai (TensorFlow)_
 
 ## ML04 | Training harness
 
@@ -9809,7 +9857,7 @@ _Queue position 585 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML03, AI08
 
-_Queue position 586 · size M · area src/ai (TensorFlow)_
+_Queue position 588 · size M · area src/ai (TensorFlow)_
 
 ## ML05 | Inference off the main thread
 
@@ -9819,7 +9867,7 @@ _Queue position 586 · size M · area src/ai (TensorFlow)_
 
 **Starts after:** ML04
 
-_Queue position 587 · size M · area src/ai (TensorFlow)_
+_Queue position 589 · size M · area src/ai (TensorFlow)_
 
 ## ML06 | Live adaptation within a match
 
@@ -9834,7 +9882,7 @@ _Queue position 587 · size M · area src/ai (TensorFlow)_
 **Decisions made:**
 - Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
 
-_Queue position 588 · size M · area src/ai (TensorFlow)_
+_Queue position 590 · size M · area src/ai (TensorFlow)_
 
 ## ML07 | Visual indicators for learned units
 
@@ -9849,7 +9897,7 @@ _Queue position 588 · size M · area src/ai (TensorFlow)_
 **Decisions made:**
 - Q29 How should players see that units have learned? → Badge plus a small 'learned' glow and per-unit stats tooltip
 
-_Queue position 589 · size S · area src/ai (TensorFlow)_
+_Queue position 591 · size S · area src/ai (TensorFlow)_
 
 ## ML08 | Evaluation against scripted micro
 
@@ -9859,7 +9907,7 @@ _Queue position 589 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML05
 
-_Queue position 590 · size S · area src/ai (TensorFlow)_
+_Queue position 592 · size S · area src/ai (TensorFlow)_
 
 # Multiplayer
 
@@ -9871,7 +9919,7 @@ _Queue position 590 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** E07
 
-_Queue position 591 · size S · area game-server, src/net_
+_Queue position 593 · size S · area game-server, src/net_
 
 ## MP02 | Server rooms
 
@@ -9887,7 +9935,7 @@ _Queue position 591 · size S · area game-server, src/net_
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 592 · size M · area game-server, src/net_
+_Queue position 594 · size M · area game-server, src/net_
 
 ## MP03 | Lobby UI
 
@@ -9902,7 +9950,7 @@ _Queue position 592 · size M · area game-server, src/net_
 **Decisions made:**
 - Q34 How do players find matches? → Lobby codes only
 
-_Queue position 593 · size M · area game-server, src/net_
+_Queue position 595 · size M · area game-server, src/net_
 
 ## MP04 | Lockstep command transport
 
@@ -9917,7 +9965,7 @@ _Queue position 593 · size M · area game-server, src/net_
 **Decisions made:**
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 
-_Queue position 594 · size L · area game-server, src/net_
+_Queue position 596 · size L · area game-server, src/net_
 
 ## MP05 | Latency handling
 
@@ -9927,7 +9975,7 @@ _Queue position 594 · size L · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 595 · size M · area game-server, src/net_
+_Queue position 597 · size M · area game-server, src/net_
 
 ## MP06 | Disconnect and reconnect
 
@@ -9937,7 +9985,7 @@ _Queue position 595 · size M · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 596 · size M · area game-server, src/net_
+_Queue position 598 · size M · area game-server, src/net_
 
 ## MP07 | In-game chat and pings
 
@@ -9947,7 +9995,7 @@ _Queue position 596 · size M · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 597 · size S · area game-server, src/net_
+_Queue position 599 · size S · area game-server, src/net_
 
 ## MP08 | Spectator mode
 
@@ -9957,7 +10005,7 @@ _Queue position 597 · size S · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 598 · size S · area game-server, src/net_
+_Queue position 600 · size S · area game-server, src/net_
 
 ## MP09 | Player identity
 
@@ -9972,7 +10020,7 @@ _Queue position 598 · size S · area game-server, src/net_
 **Decisions made:**
 - Q35 Do players need accounts? → No, guest names
 
-_Queue position 599 · size S · area game-server, src/net_
+_Queue position 601 · size S · area game-server, src/net_
 
 ## MP10 | Server deployment
 
@@ -9987,13 +10035,13 @@ _Queue position 599 · size S · area game-server, src/net_
 **Decisions made:**
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 600 · size M · area game-server, src/net_
+_Queue position 602 · size M · area game-server, src/net_
 
 # 2050 expansion
 
 ## EX01 | 2050 edition: era selector ('classic' vs '2050') and data schema
 
-**Goal:** Add an era ruleset selector ('classic' 1950s vs '2050' Reclamation War) to data schemas, loader and Skirmish Setup, mapping faction slots to GDI / NCZM (`factionA`), Brotherhood of Nod / ERF (`factionB`) and The Forgotten / GOS (`factionC`).
+**Goal:** Add an era ruleset selector ('classic' 1950s vs '2050' Reclamation War) to data schemas, loader and Skirmish Setup, mapping faction slots to the Northern Clean-Zone Mandate, NCZM (`factionA`), the Equatorial Reclamation Front, ERF (`factionB`) and the Geneva-Orbital Syndicate, GOS (`factionC`).
 
 **Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -10011,28 +10059,28 @@ _Queue position 600 · size M · area game-server, src/net_
 **Decisions made:**
 - Q13 Should there be naval units? → Later, after launch
 
-_Queue position 601 · size M · area public/assets/data, src/data, src/ui_
+_Queue position 603 · size M · area public/assets/data, src/data, src/ui_
 
 ## EX02 | 2050 edition: tiered Tiberium/Cherenkovite ecology, Ion Storms and 2050 Visceroids
 
-**Goal:** Implement 2050 Yellow/Amber/Red tiered crystal biomes, razor-vein thickets, seismic spore-vents, piezoelectric Ion Storms (grounding aircraft, boosting GOS power), and wild/tamed 2050 Visceroids.
+**Goal:** Implement 2050 Yellow/Amber/Red tiered crystal biomes, razor-vein thickets, seismic spore-vents, piezoelectric Ion Storms (grounding aircraft, boosting GOS power), and wild/tamed 2050 Visceroids (Visceroids only if Q66 keeps them).
 
 **Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
 
 **Do:**
 1. Add contamination tier layer, creep tick and razor-vein/spore-vent hazards.
 2. Implement Ion Storm telegraph/active/dissipation cycle that forces VTOLs/Orcas to land and boosts GOS capacitor output.
-3. Wire wild Visceroid spawning/merging and Forgotten/GOS taming (`U26`).
+3. Wire wild Visceroid spawning/merging and GOS taming (`U26`), only if Q66 keeps them.
 
 **Gate:** Deterministic sim tests for creep, vents, Ion Storms and Visceroid merging.
 
 **Starts after:** EX01, EC09, U18
 
-_Queue position 602 · size L · area src/ecs, src/mapgen_
+_Queue position 604 · size L · area src/ecs, src/mapgen_
 
-## EX03 | 2050 edition: amphibious hover and blue-water naval layer (incl. GDI Missile Gunboat)
+## EX03 | 2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)
 
-**Goal:** Add hover-amphibious and blue-water naval navigation layers, coastal Shipyard (`B15`) placement, and the 4 naval roles (`N01` GDI Missile Gunboat Mk.III, `N02` Landing Transport/Hover Ferry, `N03` Missile Corvette, `N04` Capital Cruiser).
+**Goal:** Add hover-amphibious and blue-water naval navigation layers, coastal Shipyard (`B15`) placement, and the 4 naval roles (`N01` NCZM Missile Gunboat Mk.III, `N02` Landing Transport/Hover Ferry, `N03` Missile Corvette, `N04` Capital Cruiser).
 
 **Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -10041,7 +10089,7 @@ _Queue position 602 · size L · area src/ecs, src/mapgen_
 **Do:**
 1. Extend passability and pathfinding for `hover` (land + surf + razor-veins) and `naval` (deep water).
 2. Validate half-shore/half-water Shipyard placement and beaching unload for `N02`.
-3. Wire `N01` GDI Missile Gunboat Mk.III as the direct 2050 evolution of Tiberian Dawn's classic GDI Gunboat.
+3. Wire `N01` NCZM Missile Gunboat Mk.III as the direct 2050 evolution of Tiberian Dawn's classic Gunboat.
 
 **Gate:** Pathfinding and Shipyard tests pass; coastal test map GIF.
 
@@ -10050,7 +10098,7 @@ _Queue position 602 · size L · area src/ecs, src/mapgen_
 **Decisions made:**
 - Q13 Should there be naval units? → Later, after launch
 
-_Queue position 603 · size L · area src/ecs, src/map_
+_Queue position 605 · size L · area src/ecs, src/map_
 
 ## EX04 | 2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs
 
@@ -10067,11 +10115,11 @@ _Queue position 603 · size L · area src/ecs, src/map_
 
 **Starts after:** EX01, C03
 
-_Queue position 604 · size M · area src/ecs_
+_Queue position 606 · size M · area src/ecs_
 
-## EX05 | 2050 edition graphics & stats: GDI Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)
+## EX05 | 2050 edition graphics & stats: NCZM Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)
 
-**Goal:** Flagship 2050 air wing requested by Markus: Three.js WebGL HD PBR 3D models, animations, cameos and 2050 stats for the iconic **GDI ORCA Mk.IV Assault VTOL** (`U14`), **ORCA Strike Bomber** (`U16`), **ORCA Carryall / Chinook Heavy VTOL Transport** (`U24`), and **2050 Orca VTOL Pad** (`B13`).
+**Goal:** Flagship 2050 air wing requested by Markus: Three.js WebGL HD PBR 3D models, animations, cameos and 2050 stats for the iconic **NCZM ORCA Mk.IV Assault VTOL** (`U14`), **ORCA Strike Bomber** (`U16`), **ORCA Carryall / Chinook Heavy VTOL Transport** (`U24`), and **2050 Orca VTOL Pad** (`B13`).
 
 **Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -10089,48 +10137,48 @@ _Queue position 604 · size M · area src/ecs_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 605 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
+_Queue position 607 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
 
-## EX06 | 2050 edition graphics & stats: GDI (NCZM) evolved C&C land & naval roster
+## EX06 | 2050 edition graphics & stats: NCZM evolved C&C land & naval roster
 
-**Goal:** 2050 HD PBR models, cameos and stats for GDI (`NCZM` / `factionA`) evolved classic C&C units and buildings: MCV, Harvester, Exo-Minigunner, Smart-Rocket Trooper, Engineer, Sonic/EMP Grenadier, Ghost Commando, Hum-vee Mk.IV, Amphibious APC, Light Tank, Medium Tank (X-66 Predator), **Mammoth Tank Mk.IV (X-666)**, MLRS, Juggernaut Rail Tank, Mobile Rig, A-10II Strike Jet, **GDI Missile Gunboat Mk.III** fleet, Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink, Shipyard and Vulcan-Rail Bastion.
+**Goal:** 2050 HD PBR models, cameos and stats for the NCZM (`factionA`) evolved classic C&C units and buildings: MCV, Harvester, Exo-Minigunner, Smart-Rocket Trooper, Engineer, Sonic/EMP Grenadier, Ghost Commando, Hum-vee Mk.IV, Amphibious APC, Light Tank, Medium Tank (X-66 Predator), **Mammoth Tank Mk.IV (X-666)**, MLRS, Juggernaut Rail Tank, Mobile Rig, A-10II Strike Jet, **NCZM Missile Gunboat Mk.III** fleet, Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink, Shipyard and Vulcan-Rail Bastion.
 
 **Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
 
-**Gate:** `?debug=roster` shows the full 2050 GDI roster at every facing; schema valid; PR screenshots.
+**Gate:** `?debug=roster` shows the full 2050 NCZM roster at every facing; schema valid; PR screenshots.
 
 **Starts after:** EX03, EX05
 
-_Queue position 606 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
+_Queue position 608 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
 
-## EX07 | 2050 edition graphics & stats: Brotherhood of Nod (ERF) evolved C&C land, air & naval roster
+## EX07 | 2050 edition graphics & stats: ERF evolved C&C land, air & naval roster
 
-**Goal:** 2050 HD PBR models, cameos and stats for Brotherhood of Nod (`ERF` / `factionB`) evolved classic C&C units and buildings: MCV, Harvester, Militia Rifleman, Rocket Raider, Engineer, Black Hand Flamethrower & Chem-Warrior, Cyborg/Black Hand Commando, Raider Buggy, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Flame Tank (Devil's Tongue)**, Mobile Artillery, **SSM Launcher Mk.II**, **Apache / Venom Stealth VTOL**, Banshee Bomber, Chinook, C-17 Drop-Jet, Hydrofoil naval fleet, Hand of Nod, Airstrip, SAM Site, Silo, **Obelisk of Light Mk.III**, **Temple of Nod** and Shipyard.
+**Goal:** 2050 HD PBR models, cameos and stats for the ERF (`factionB`) evolved classic C&C units and buildings: MCV, Harvester, Militia Rifleman, Rocket Raider, Engineer, Flamethrower & Chem-Warrior, Cyborg Commando, Raider Buggy, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Flame Tank (Devil's Tongue)**, Mobile Artillery, **SSM Launcher Mk.II**, **Apache / Venom Stealth VTOL**, Banshee Bomber, Chinook, C-17 Drop-Jet, Hydrofoil naval fleet, Barracks, Airstrip, SAM Site, Silo, **Obelisk of Light Mk.III**, **Missile Bunker** and Shipyard.
 
 **Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
 
-**Gate:** `?debug=roster` shows the full 2050 Nod roster at every facing; schema valid; PR screenshots.
+**Gate:** `?debug=roster` shows the full 2050 ERF roster at every facing; schema valid; PR screenshots.
 
 **Starts after:** EX03, EX04
 
-_Queue position 607 · size L · area scripts/art/hd, art/2050/b, public/assets/data_
+_Queue position 609 · size L · area scripts/art/hd, art/2050/b, public/assets/data_
 
-## EX08 | 2050 edition graphics & stats: Forgotten (GOS) 2050 tracked crystal-tech, air & naval roster
+## EX08 | 2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster
 
-**Goal:** 2050 HD PBR models, cameos and stats for The Forgotten / GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Salvage Crawler, Siphon Harvester, Scavenger, Arc-Lance, Salvager, Shard Thrower, Hijacker, Umagon Sniper, **Tamed Apex Visceroid**, Tracked LIDAR Skiff, Battle Bus, Patchwork/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Bloom Spire / Orbital Lance and Shipyard.
+**Goal:** 2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, the hero from Q67, Tamed Apex Visceroid (only if Q66 keeps it), Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.
 
 **Decisions this job follows:** Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
 
-**Gate:** `?debug=roster` shows the full 2050 Forgotten/GOS roster with zero walker legs; schema valid; PR screenshots.
+**Gate:** `?debug=roster` shows the full 2050 GOS roster with zero walker legs; schema valid; PR screenshots.
 
 **Starts after:** EX03, EX04, NW01
 
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 608 · size L · area scripts/art/hd, art/2050/c, public/assets/data_
+_Queue position 610 · size L · area scripts/art/hd, art/2050/c, public/assets/data_
 
 # Release
 
@@ -10147,7 +10195,7 @@ _Queue position 608 · size L · area scripts/art/hd, art/2050/c, public/assets/
 **Decisions made:**
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 609 · size S · area deployment_
+_Queue position 611 · size S · area deployment_
 
 ## R02 | Versioning and changelog
 
@@ -10157,7 +10205,7 @@ _Queue position 609 · size S · area deployment_
 
 **Starts after:** F06
 
-_Queue position 611 · size S · area repo_
+_Queue position 613 · size S · area repo_
 
 ## R03 | Licence and attribution
 
@@ -10172,7 +10220,7 @@ _Queue position 611 · size S · area repo_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 612 · size S · area repo_
+_Queue position 614 · size S · area repo_
 
 ## R04 | Landing page
 
@@ -10182,7 +10230,7 @@ _Queue position 612 · size S · area repo_
 
 **Starts after:** R01, DS26
 
-_Queue position 613 · size S · area site_
+_Queue position 615 · size S · area site_
 
 ## R05 | Crash and error reporting (opt-in)
 
@@ -10192,4 +10240,4 @@ _Queue position 613 · size S · area site_
 
 **Starts after:** R01
 
-_Queue position 614 · size S · area src_
+_Queue position 616 · size S · area src_
