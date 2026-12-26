@@ -14,9 +14,11 @@
  */
 
 import { tilesOf } from './TileIds.js';
+import { createSeededRng } from '../core/seededRandom.js';
 
 class AutoTiler {
-    constructor(tileDefinitions) {
+    constructor(tileDefinitions, seed = 1) {
+        this.rng = createSeededRng(seed);
         // Initialize constants first
         // Bitmasking constants for 8-directional neighbors
         this.NEIGHBORS = {
@@ -155,7 +157,7 @@ class AutoTiler {
         }
         
         // Default terrain variation
-        if (options.enableVariation && Math.random() < 0.1) {
+        if (options.enableVariation && this.rng.chance(0.1)) {
             return this.selectVariationTile(baseTile, mask);
         }
         
@@ -227,10 +229,10 @@ class AutoTiler {
         
         if (!hasNonTreeNeighbor) {
             // Deep forest - might add variation
-            if (options.enableVariation && Math.random() < 0.15) {
+            if (options.enableVariation && this.rng.chance(0.15)) {
                 const treeTiles = this.tileDefinitions.trees.variations || ['tree-1', 'tree-2', 'tree-3'];
                 return {
-                    tileId: treeTiles[Math.floor(Math.random() * treeTiles.length)],
+                    tileId: this.rng.pick(treeTiles),
                     layer: 'base',
                     isCorner: false,
                     mask: mask
@@ -242,7 +244,7 @@ class AutoTiler {
         // Forest edge - select appropriate tree tile
         const edgeTrees = this.tileDefinitions.trees.edge || ['tree-5', 'tree-6'];
         return {
-            tileId: edgeTrees[Math.floor(Math.random() * edgeTrees.length)],
+            tileId: this.rng.pick(edgeTrees),
             layer: 'base',
             isCorner: false,
             mask: mask
@@ -277,7 +279,7 @@ class AutoTiler {
         }
         
         return {
-            tileId: rockTiles[Math.floor(Math.random() * rockTiles.length)],
+            tileId: this.rng.pick(rockTiles),
             layer: 'base',
             isCorner: false,
             mask: mask
@@ -380,7 +382,7 @@ class AutoTiler {
      */
     selectFromWeightedList(tileOptions) {
         if (Array.isArray(tileOptions)) {
-            return tileOptions[Math.floor(Math.random() * tileOptions.length)];
+            return this.rng.pick(tileOptions);
         }
         
         if (typeof tileOptions === 'object') {
@@ -388,7 +390,7 @@ class AutoTiler {
             const weights = Object.values(tileOptions);
             
             const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
-            let random = Math.random() * totalWeight;
+            let random = this.rng.next() * totalWeight;
             
             for (let i = 0; i < tiles.length; i++) {
                 random -= weights[i];
@@ -414,7 +416,7 @@ class AutoTiler {
             const filteredVariations = variations.filter(tile => tile !== baseTile);
             if (filteredVariations.length > 0) {
                 return {
-                    tileId: filteredVariations[Math.floor(Math.random() * filteredVariations.length)],
+                    tileId: this.rng.pick(filteredVariations),
                     layer: 'base',
                     isCorner: false,
                     mask: mask

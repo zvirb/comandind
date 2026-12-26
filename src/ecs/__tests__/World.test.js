@@ -6,9 +6,11 @@
 import { World } from "../World.js";
 import { Entity } from "../Entity.js";
 
+let nextMockEntityId = 1;
+
 // Mock Entity and System classes for testing
 class MockEntity {
-    constructor(id = `entity-${Date.now()}-${Math.random()}`) {
+    constructor(id = `entity-${nextMockEntityId++}`) {
         this.id = id;
         this.active = true;
         this.destroyed = false;

@@ -1,6 +1,7 @@
 import * as tf from "@tensorflow/tfjs";
 import { TrainingConfig, validateTrainingConfig, getPhaseConfig } from "./TrainingConfig.js";
 import { ExperienceBuffer } from "../components/ExperienceBuffer.js";
+import { createSeededRng } from "../../core/seededRandom.js";
 
 /**
  * Training Manager for Q-Learning Neural Networks
@@ -27,11 +28,15 @@ export class TrainingManager {
         this.targetNetwork = options.targetNetwork || null;
         this.optimizer = null;
 
+        // Seeded RNG for reproducible training runs (E02)
+        this.rng = options.rng || createSeededRng(options.seed ?? 1);
+
         // Experience buffer
         this.experienceBuffer = options.experienceBuffer || new ExperienceBuffer({
             maxSize: 10000,
             batchSize: this.config.learning.batchSize,
-            prioritizedReplay: this.config.performance.prioritizedReplay
+            prioritizedReplay: this.config.performance.prioritizedReplay,
+            rng: this.rng.fork("experience-buffer")
         });
 
         // Performance tracking
@@ -370,9 +375,9 @@ export class TrainingManager {
     async selectAction(state) {
         const epsilon = this.getCurrentEpsilon();
         
-        if (Math.random() < epsilon) {
+        if (this.rng.next() < epsilon) {
             // Random exploration
-            return Math.floor(Math.random() * this.config.network.outputSize);
+            return Math.floor(this.rng.next() * this.config.network.outputSize);
         } else {
             // Exploitation using Q-network
             return this.getBestAction(state);
@@ -537,9 +542,9 @@ export class TrainingManager {
      */
     simulateEnvironmentStep(state, action) {
         // This would be replaced with actual game environment interaction
-        const nextState = state.map((val, i) => val + (Math.random() - 0.5) * 0.1);
-        const reward = Math.random() * 10 - 5; // Random reward between -5 and 5
-        const done = Math.random() < 0.01; // 1% chance of episode end
+        const nextState = state.map((val, i) => val + (this.rng.next() - 0.5) * 0.1);
+        const reward = this.rng.next() * 10 - 5; // Random reward between -5 and 5
+        const done = this.rng.next() < 0.01; // 1% chance of episode end
         
         return {
             nextState: new Float32Array(nextState),
@@ -552,7 +557,7 @@ export class TrainingManager {
      * Creates a random state vector (placeholder)
      */
     createRandomState() {
-        return new Float32Array(36).map(() => Math.random() * 2 - 1);
+        return new Float32Array(36).map(() => this.rng.next() * 2 - 1);
     }
 
     /**

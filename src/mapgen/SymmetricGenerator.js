@@ -1,3 +1,5 @@
+import { generateFreshSeed } from '../core/seededRandom.js';
+
 /**
  * SymmetricGenerator - Multiplayer Symmetric Map Generation
  * 
@@ -39,7 +41,7 @@ class SymmetricGenerator {
         // Random seed for deterministic generation
         this.seed = options.seed !== undefined && Number.isFinite(Number(options.seed))
             ? (Math.trunc(Number(options.seed)) >>> 0)
-            : Math.floor(Math.random() * 1000000);
+            : generateFreshSeed();
         this.rng = this.createSeededRNG(this.seed);
     }
 

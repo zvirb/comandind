@@ -1,4 +1,5 @@
 import { Component } from "../../ecs/Component.js";
+import { createSeededRng } from "../../core/seededRandom.js";
 
 /**
  * Q-Learning Component for AI decision making
@@ -40,6 +41,9 @@ export class QLearningComponent extends Component {
         // Decision timing
         this.lastDecisionTime = 0;
         this.decisionInterval = options.decisionInterval || 500; // ms between decisions
+
+        // Seeded RNG for reproducible exploration (E02)
+        this.rng = options.rng || createSeededRng(options.seed ?? 1);
     }
     
     /**
@@ -115,9 +119,9 @@ export class QLearningComponent extends Component {
         let actionId;
         let isExploration = false;
         
-        if (this.isTraining && Math.random() < this.epsilon) {
+        if (this.isTraining && this.rng.next() < this.epsilon) {
             // Exploration: random action
-            actionId = Math.floor(Math.random() * this.actionSpace.length);
+            actionId = Math.floor(this.rng.next() * this.actionSpace.length);
             isExploration = true;
         } else {
             // Exploitation: best action from Q-network
@@ -126,7 +130,7 @@ export class QLearningComponent extends Component {
                 actionId = this.getBestActionFromNetwork();
             } else {
                 // Fallback: random action if no network available
-                actionId = Math.floor(Math.random() * this.actionSpace.length);
+                actionId = Math.floor(this.rng.next() * this.actionSpace.length);
                 isExploration = true;
             }
         }
@@ -145,7 +149,7 @@ export class QLearningComponent extends Component {
     getBestActionFromNetwork() {
         // TODO: Implement neural network forward pass
         // For now, return a simple heuristic or random action
-        return Math.floor(Math.random() * this.actionSpace.length);
+        return Math.floor(this.rng.next() * this.actionSpace.length);
     }
     
     /**
