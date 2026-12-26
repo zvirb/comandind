@@ -231,8 +231,8 @@
   },
   "repair": {
     "name": "Repair bay",
-    "width": 3,
-    "height": 3,
+    "width": 5,
+    "height": 5,
     "tier": 2,
     "prerequisites": [
       "factory"
