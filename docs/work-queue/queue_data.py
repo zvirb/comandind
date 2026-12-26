@@ -1951,7 +1951,7 @@ for gid, title, goal, dec in GSH:
 GFX_IDS += ["GV10", "GV11"]
 J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays", "Graphics: shared",
   "art/story, scripts/art", "M", ["DS-OK", "F09", "GT09"],
-  goal="Illustrated panel art and animated vector theater-map layers for all 16 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.",
+  goal="Illustrated panel art and animated vector theater-map layers for all 18 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/design-system/mood-board.md", "docs/design-system/colour-tokens.md"],
   do=["Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for Acts I-IV (1947 Benghazi bolide newsreel, Basel bell-jar lab, UN quarantine map, Cairo walkout & Alpine dam blueprint, Cyrenaica concrete belt, Dusk wadi harvester raid, Sinai crater-rim oscillating tanks, Suez stalemate growth-ring map, teletype energy intercept, overgrown Levant blast wall, Valais Catalytic Resonance Towers, triple `04:00` command desks, catalytic inversion, zero-hour sabotage & railway-gun strike, stratospheric anvil plume, 1956-2049 global spore time-lapse).",
       "Keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`."],
