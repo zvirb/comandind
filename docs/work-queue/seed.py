@@ -10,7 +10,7 @@ sys.path.insert(0, str(here))
 from queue_data import ANSWERS, CLOSED, HOLDS, NOT_NEEDED, PRIORITY, ROWS, RUN_CHOICES  # noqa: E402
 
 GROUP_RANK = ["Questions", "Foundation", "Design system", "Engine", "Map", "Unit behaviour", "Combat", "Economy",
-              "Base building", "Game modes", "Interface", "Fog of war", "AI opponent", "Graphics: shared",
+              "Base building", "Game modes", "Campaign", "Interface", "Fog of war", "AI opponent", "Graphics: shared",
               "Graphics: Faction A units", "Graphics: Faction A buildings", "Graphics: Faction B units",
               "Graphics: Faction B buildings", "Graphics: Faction C units", "Graphics: Faction C buildings", "Stats: Faction A units", "Stats: Faction A buildings",
               "Stats: Faction B units", "Stats: Faction B buildings", "Stats: Faction C units",

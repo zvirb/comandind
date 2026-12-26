@@ -108,6 +108,20 @@ Q("Q53", "What identity should Faction C have?",
 Q("Q54", "What replaces the legs on Faction C's 11 walking machines?", ["Hover", "Tracks", "Wheels"], 0,
   "Markus ruled out walking machines on 26 Dec 2026. Faction A already has tracks and Faction B wheels.")
 
+BIG_BUILDINGS = ["B01", "B04", "B06", "B08"]  # HQ, refinery, vehicle factory, repair bay
+Q("Q55", "How much room do the bigger vehicles take on the map?",
+  ["Real size: they need wide gaps", "Drawn big, move like a tank", "In between: 2 tiles wide at most"], 2,
+  "Markus's new sizes make the builder about 4 x 2.5 tiles. Picture: https://github.com/zvirb/comandind/blob/pr-screenshots/SZ01/new-sizes.png")
+Q("Q56", "How big should the HQ, factory and refinery be?",
+  ["Grow a lot: HQ and factory 5x5, refinery 4x4", "Keep them at 3x3"], 0,
+  "At 3x the builder is longer than the 3x3 headquarters it unpacks into and the 3x3 factory that makes it.",
+  blocks=[f"{k}{f}-{b}" for k in "GS" for f in "ABC" for b in BIG_BUILDINGS])
+Q("Q57", "Which side does a campaign map grow on?",
+  ["Each mission picks the side", "Always the same side"], 0,
+  "The story decides where the front moves, and the map can wind instead of becoming one long strip.", blocks=["CM02"])
+Q("Q58", "What carries over to the next campaign mission besides buildings?",
+  ["Only buildings", "Veterans and part of the stockpile", "Everything that survived"], 0, "", blocks=["CM01"])
+
 # ---------------------------------------------------------------- Foundation
 J("F01", "Fix the build and boot to an empty game scene", "Foundation", "index.html, src/index.js", "S",
   goal="`npm run build` passes and New Game opens a clean, empty game scene instead of the rotating test squares.",
@@ -211,23 +225,27 @@ J("E08", "Game speed and pause", "Engine", "src/core", "S", ["E01"], decisions=[
 J("M01", "Tile map model with passability layers", "Map", "src/map", "M", ["E01"],
   goal="Map grid with terrain type, height/cliff, passability per movement class (infantry, wheeled, tracked, air, naval) and occupancy.", gate="Unit tests for passability queries.")
 J("M02", "Chunked terrain renderer", "Map", "src/rendering", "M", ["M01", "DS-OK"],
-  goal="Terrain renders in cached chunks (render textures), only visible chunks drawn.", gate="160x160 map at 60 FPS while panning.")
+  goal="Terrain renders in cached chunks (render textures), only visible chunks drawn. Maps are very large and grow between campaign missions (Markus, 26 Dec 2026).",
+  do=["Keep a fixed number of chunks in memory, whatever the map size, and free the ones far from the camera.",
+      "Read the size from the TileMap each time instead of storing it, and offer a way to redraw everything after the map grows (LM02)."],
+  gate="1024x1024 tile map at 60 FPS while panning; memory stays flat while crossing it.")
 J("M03", "Autotiling and terrain transitions", "Map", "src/mapgen/AutoTiler.js", "M", ["M02", "GT01"],
   goal="Shores, cliffs and biome edges pick the right transition tiles.", gate="Visual test map with every transition.")
 J("M04", "Hook the map generator into New Game", "Map", "src/mapgen", "M", ["M01", "F13"], decisions=["Q19", "Q21"],
   goal="Skirmish setup generates a map from a seed with createCompetitiveGenerator. The generator already runs headless in Node (checked 7 Dec 2026), so this is wiring and trimming, not rewriting.",
   do=["Drop ML/OpenRA paths from the default path; keep optional.", "Show and reuse the seed."],
   gate="10 seeds valid via MapValidator; generation under 2 s for large maps.")
-J("M05", "Resource field placement and depletion data", "Map", "src/mapgen/ResourcePlacer.js", "S", ["M04"], decisions=["Q07", "Q08"],
+J("M05", "Resource field placement and depletion data", "Map", "src/mapgen/ResourcePlacer.js", "S", ["M04", "RS01"], decisions=["Q07", "Q08"],
   goal="Fields placed fairly per start position with amounts and regrowth settings.", gate="Fairness test: each start has equal resource value within 5%.")
 J("M06", "Start positions for 2 to N players", "Map", "src/mapgen/SymmetricGenerator.js", "S", ["M04"], decisions=["Q22"],
   goal="Symmetric start positions for every supported player count.", gate="Distance and resource fairness tests per player count.")
 J("M07", "Minimap", "Map", "src/ui", "M", ["M02", "DS09"],
-  goal="Minimap shows terrain, units by team colour, camera box; click/drag moves camera; right-click issues move.", gate="GIF in PR.")
+  goal="Minimap shows terrain, units by team colour, camera box; click/drag moves camera; right-click issues move. It must stay readable on very large maps, up to 1024x1024 tiles, and on maps that are not square.", gate="GIF in PR.")
 J("M08", "Camera bounds, zoom levels and edge scroll feel", "Map", "src/core/Camera.js", "S", ["M02", "DS19"],
   goal="Camera clamps to map, 3 zoom levels with smooth steps, edge scroll and keyboard speeds per DS19.", gate="Settings-controlled scroll speed works.")
 J("M09", "Map file format and loader", "Map", "src/map", "S", ["M01"],
-  goal="Versioned JSON map format (tiles, resources, starts, props, neutral buildings).", gate="Round-trip test.")
+  goal="Versioned JSON map format (tiles, resources, strip mine sites, starts, props, neutral buildings).",
+  do=["Pack the tile layers (for example run lengths), so a 1024x1024 map stays a few MB."], gate="Round-trip test, including a 1024x1024 map.")
 J("M10", "Map editor", "Map", "src/editor", "L", ["M09", "M03"], decisions=["Q20"],
   goal="In-browser editor: paint terrain, place resources, starts, props; save/load map files.", gate="Make and play a map in a GIF.")
 J("M11", "Map pool and map picker", "Map", "src/ui", "S", ["M09", "UI08"],
@@ -237,13 +255,36 @@ J("M12", "Props and decorations", "Map", "src/rendering", "S", ["M02", "GT04"],
 J("M13", "Neutral tech buildings", "Map", "src/ecs", "M", ["M04", "U12"], decisions=["Q48"],
   goal="Capturable neutral buildings give bonuses (income, vision, healing).", gate="Capture test.")
 
+J("LM01", "Very large maps: sizes and limits", "Map", "public/assets/data/rules.json, src/mapgen", "M", ["M04"], decisions=["Q19"],
+  goal="Maps are very large (Markus, 26 Dec 2026: \"Maps will be very large\"). One size per player count (Q19), from data.",
+  do=["Put the sizes in rules.json: 256x256 tiles for 1 to 2 players, 384x384 for 3 to 4, 512x512 for 5 to 8. 256x256 is also the size of one campaign area (CM02). The engine must hold 1024x1024.",
+      "Make the generator reach those sizes: build in blocks where wave function collapse is too slow, off the main thread, with real progress for the loading screen (UI07).",
+      "`grep -rnE \"2000|worldBounds\" src` finds sizes fixed at 2000 px (pathfinding, harvesters, selection, GameScene). Take every one from the map instead.",
+      "Space start positions and resource fields by travel time, so a bigger map doesn't mean minutes of driving to the first field."],
+  gate="10 seeds per size pass MapValidator; a 512x512 map is ready in under 15 s with the page still responding; a unit can be sent from one corner to the other; screenshot of a whole 512x512 map.")
+J("LM02", "Grow a map: add an area to any side", "Map", "src/map", "M", ["M01"],
+  goal="A finished map can get bigger without losing anything on it. The campaign uses this between missions (CM02).",
+  read=["src/map/TileMap.js"],
+  do=["Add a function that adds columns or rows on the north, south, east or west side. Tiles are stored as y * width + x, so re-index terrain, elevation, flags, building ids and footprints, and unit positions.",
+      "Growing north or west moves every tile. Return the shift, and apply it to everything that stores a position: buildings, units, orders, rally points, camera, seen areas.",
+      "`toJSON` saves terrain, elevation and flags only. Leave buildings and units to CM01.",
+      "A cliff or water edge must not wall off the new area: check that a tracked vehicle of the largest width can cross the seam."],
+  gate="Tests: grow on each side, and twice in a row; every building stays on the same ground and every order still points at the same place.")
+J("HM01", "Strip mine sites on maps", "Map", "src/map, src/mapgen", "M", ["M05"],
+  goal="Metals come from strip mines that are already on the map (Markus, 26 Dec 2026: \"Mining should exist on maps in existing strip mines\"). Players build a Mine at one.",
+  do=["A strip mine site is a stepped pit of about 8x8 tiles with a ramp, a metal (steel or copper) and an amount. The pit floor blocks building; the level rim has room for a Mine (2x2) within the 3-tile reach, and a road out that is wide enough for the metal truck.",
+      "The resource data from RS01 also has concrete and diesel deposits. Concrete quarries use the same pit; diesel stays a seep.",
+      "Place sites fairly per start position: one near each base, richer ones further out. Add them to the map format (M09) and to MapValidator.",
+      "Show them on the minimap once the player has seen them."],
+  gate="10 seeds: every start has a site it can reach with the metal truck, and value per start is equal within 5%; screenshot.")
+
 # ---------------------------------------------------------------- Units (behaviour)
 U = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Unit behaviour", "src/ecs", size, deps, goal=goal, gate=gate, decisions=decisions)
 U("U01", "Selection: click, shift, box, double-click by type", "M", ["M01", "DS11"],
   "Select own units the standard ways; one SelectionSystem (delete the duplicate OptimizedSelectionSystem or the other).", "Hit-test unit tests; GIF.")
 U("U02", "Control groups and camera jump", "S", ["U01"], "Ctrl+1-9 assign, 1-9 select, double-tap centres camera.", "Tests.")
 U("U03", "Pathfinding: A* for single units, flow fields for groups", "L", ["M01", "E04"],
-  "Units path around obstacles per movement class; large groups share a flow field.", "100 units cross the map without jams in a benchmark.")
+  "Units path around obstacles per movement class and vehicle width (Q55: big vehicles need gaps as wide as they are); large groups share a flow field.", "100 units cross the map without jams in a benchmark; the same on a 1024x1024 map, where long routes are planned in sectors so an order never stalls the game; a vehicle 3 tiles wide never enters a 2-tile gap.", ["Q55"])
 U("U04", "Group movement and formations", "M", ["U03"], "Groups arrive spread out; optional formation drag.", "GIF.", ["Q43"])
 U("U05", "Waypoints and command queueing", "S", ["U03", "E03"], "Shift-click queues move/attack/build orders with visible waypoint lines.", "Tests.", ["Q43"])
 U("U06", "Unit separation and collision", "M", ["U03"], "Units don't overlap; blocked units wait or repath.", "Stress test 200 units.")
@@ -251,6 +292,9 @@ U("U07", "Stances: aggressive, guard, hold, return fire", "S", ["C03"], "Per-uni
 U("U08", "Attack-move and force-fire", "S", ["C03"], "A-click attack-moves; Ctrl-click forces fire on ground or ally.", "Tests.")
 U("U09", "Transports: load and unload", "M", ["U03"], "Infantry board transports and unload at a point.", "Test and GIF.")
 U("U10", "Deploy: builder vehicle into HQ and back", "S", ["U03"], "Builder deploys into the HQ on valid ground; HQ can pack up.", "Tests.")
+U("SZ05", "Big vehicles take their real room", "M", ["U03", "U06", "SZ01"],
+  "Vehicles block and need as much ground as they show (Q55): builder about 4 x 2.5 tiles, metal truck about 3 x 2, crystal harvester about 2 x 1.5. Pathfinding width, collision, selection ring, click area, health bar and crushing follow the size in the unit's data. The builder checks that the HQ fits before it deploys, and factories open an exit wide enough for what they make. Also check the generator: every base must have a way out at least 3 tiles wide.",
+  "Tests per size: takes a 3-tile gap, refuses a 2-tile gap, never overlaps a cliff or wall; a builder leaves a factory and deploys; GIF of the builder passing between buildings.", ["Q55", "Q56"])
 U("U11", "Infantry crushing", "S", ["U06"], "Tracked vehicles crush enemy infantry they drive over.", "Test.", ["Q15"])
 U("U12", "Engineers: capture and repair", "M", ["U03", "C07"], "Engineer enters building: capture enemy or repair own.", "Tests.", ["Q46", "Q47"])
 U("U13", "Air movement layer", "L", ["U03"], "Aircraft fly over terrain, return to airfield to rearm.", "Tests.", ["Q12"])
@@ -273,13 +317,25 @@ C("C10", "Superweapons", "M", ["C05", "B02"], "Charge timer, warning to all play
 
 # ---------------------------------------------------------------- Economy
 E = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Economy", "src/ecs/economy", size, deps, goal=goal, gate=gate, decisions=decisions)
-E("EC01", "Resource fields: harvest, deplete, regrow", "S", ["M05"], "Fields hold amounts; harvesting reduces them; regrowth per Q08.", "Tests.", ["Q07", "Q08"])
-E("EC02", "Harvester behaviour loop", "M", ["EC01", "U03"], "Wire the existing HarvesterAISystem: find field, gather, return, unload, repeat; handle lost refinery/field.", "3-minute sim income within expected range.")
-E("EC03", "Refinery docking and unload queue", "S", ["EC02"], "Harvesters queue at the dock; unload animation time.", "Tests.")
-E("EC04", "Credits, storage and spending", "S", ["EC02"], "Credits balance; spending is deducted progressively as things build.", "Tests.")
+J("RS01", "Bring in the multi-resource work that is waiting on the laptop", "Economy", "public/assets/data, src/data, src/game/resources.js, src/ecs, docs/work-queue/queue_data.py", "L", ["F08"],
+  goal="The game has more resources than crystals: food, concrete, steel, diesel, copper and crystal, plus clean and dirty energy, with a recipe cost per unit and building. The code, tests and queue rows for it exist only as uncommitted changes in E:\\commandInd on Markus's laptop. Get them onto master.",
+  read=["On the laptop: `git -C E:/commandInd diff --ignore-space-at-eol`, and the new files `src/game/resources.js` and `src/game/__tests__/resources.test.js`"],
+  do=["This row can only be done on the laptop. If E:\\commandInd is not reachable, take another row. Copy the changes into your own worktree. Change, stage, stash and clean nothing in E:\\commandInd.",
+      "Its base is older than master and almost every file shows up as changed because of line endings: carry over only the real changes, about 23 files. Skip its jobs.md and tasks.json, and run seed.py instead.",
+      "Merge its queue rows by hand: DS27, EC08 to EC11, GT07 and the Mine and Farm buildings are new; EC01 to EC07, M05, M13, B02, AI03 and others got new text. Keep both sides, and keep every row and dependency master has gained since.",
+      "Where it disagrees with what Markus said on 26 Dec 2026, his words win: crystals are gathered straight from the field by the crystal harvester, so they need no Mine; mined metal goes from the Mine to the refinery in its own truck (HM04).",
+      "Merged queue text lands with this row. DS27 is a design system row, so it still waits for his approval."],
+  gate="Its own tests and all of master's pass; units and buildings load with recipe costs; the PR lists every file left behind and why; `git status` in E:\\commandInd is the same before and after.")
+E("EC01", "Resource fields: harvest, deplete, regrow", "S", ["M05", "RS01"], "Fields hold amounts; harvesting reduces them; regrowth per Q08.", "Tests.", ["Q07", "Q08"])
+E("EC02", "Harvester behaviour loop", "M", ["EC01", "U03"], "Wire the existing HarvesterAISystem for the crystal harvester: find crystal field, gather, return, unload, repeat; handle lost refinery/field. Each kind of harvester takes only its own resource (from its data), so HM03 and HM04 can reuse the loop.", "3-minute sim income within expected range.")
+E("EC03", "Refinery docking and unload queue", "S", ["EC02"], "Crystal harvesters, food harvesters and metal trucks queue at the refinery dock and unload their own resource; the dock and the queue fit a vehicle 3 tiles long; unload animation time.", "Tests.")
+E("EC04", "Credits, storage and spending", "S", ["EC02", "RS01"], "Credits balance; spending is deducted progressively as things build.", "Tests.")
 E("EC05", "Power system", "M", ["EC04"], "Power produced/consumed; low power slows production and disables some defences.", "Tests.", ["Q16"])
 E("EC06", "Sell buildings", "S", ["EC04"], "Sell refunds half, with sell animation.", "Test.")
 E("EC07", "Upkeep or population cap", "S", ["EC04"], "Per Q18.", "Tests.", ["Q18"])
+
+E("HM03", "Food harvester: wheat and animals", "M", ["EC02", "EC03"], "A second harvester for food (Markus, 26 Dec 2026: \"two harvesters, one for crystal mining (1.5x) and one for wheat/animals 1x\"). Unit id `food-harvester`. It reaps ripe wheat fields and collects livestock and wild herds, then unloads food at the refinery. Wheat grows back; a herd grows back slowly while some animals are left. Animals are part of the map, not units a player commands, so the no-walking-machines rule does not touch them. Farms from RS01 are where the wheat and livestock stand.", "Tests: goes only to food, never to crystals; switches between wheat and animals when one runs out; wheat regrows; 3-minute sim income within expected range; GIF.")
+E("HM04", "Metal truck: from the Mine to the refinery", "M", ["EC03", "HM01", "B02"], "Metals are dug by a Mine building at a strip mine site and carried to the refinery by the metal truck (Markus, 26 Dec 2026: \"mining for metals 2x and travels from mining building to harvestor building (refinery)\"). Unit id `mine-truck`. The Mine fills its own store and stops when it is full; the truck loads there, drives to the nearest refinery, unloads and returns. Several trucks share a Mine. If the Mine or the refinery is lost, the truck looks for another or waits at base. The truck never digs, and harvesters never load at a Mine.", "Tests: full round trip; two trucks on one Mine; Mine destroyed and refinery destroyed; metal in the stockpile equals metal dug less what is in transit; GIF.")
 
 # ---------------------------------------------------------------- Base building
 B = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Base building", "src/ecs/building, src/ui", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -306,7 +362,7 @@ UI("UI02", "Sidebar / command card with build tabs", "M", ["B04"], "Build and un
 UI("UI03", "Selection panel", "S", ["U01"], "Selected unit portraits, health, rank; multi-select grid.", "Screenshot.")
 UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, cost, build time, role, strong/weak against.", "Screenshot.")
 UI("UI05", "Alerts and announcer messages", "S", ["AU05"], "Base under attack, unit lost, building complete... with minimap ping and sound.", "Tests for alert throttling.")
-UI("UI06", "Main menu", "S", ["F07"], "Skirmish, Multiplayer, Map editor, Settings, Credits, Quit per DS22.", "Screenshot.")
+UI("UI06", "Main menu", "S", ["F07"], "Skirmish, Campaign (hidden until CM04), Multiplayer, Map editor, Settings, Credits, Quit per DS22.", "Screenshot.")
 UI("UI07", "Loading screen with real progress", "S", ["F07"], "Shows asset and map generation progress and a tip.", "Screenshot.")
 UI("UI08", "Skirmish setup screen", "M", ["F07"], "Players, factions, colours, teams, AI difficulty, map, start credits, speed, win condition.", "Screenshot.")
 UI("UI09", "Settings: graphics, audio, controls", "M", ["F07"], "Volume sliders, scroll speed, UI scale, key rebinding saved locally.", "Tests for persistence.")
@@ -324,11 +380,48 @@ J("GM01", "Skirmish rules: start credits, tech level, units", "Game modes", "src
 J("GM02", "Win and lose conditions", "Game modes", "src/game", "S", ["C07"], decisions=["Q24"], goal="Detect defeat per chosen condition; surrender.", gate="Tests.")
 J("GM03", "Free-for-all and teams", "Game modes", "src/game", "S", ["GM02"], decisions=["Q22", "Q23"], goal="Team colours, shared vision for allies, team victory.", gate="Tests.")
 
+# ---------------------------------------------------------------- Campaign
+# Markus, 26 Dec 2026: "campaigns continue by expanding the map by 1 unit (original size added on each time, keeping all
+# buildings from previous game (unless campaign calls for some to be destroyed or very damaged)." This replaces the older
+# "no campaign" line.
+CM = lambda id, title, size, deps, goal, do, gate, decisions=(): J(id, title, "Campaign", "src/campaign", size, deps, goal=goal, do=do, gate=gate, decisions=decisions)
+CM("CM01", "Carry the base over to the next mission", "M", ["E06", "LM02", "U15", "EC04"],
+   "When a mission is won, its map, every building on it, the units that earned a rank and part of the stockpile are saved and are there when the next mission starts.",
+   ["Save per building: type, owner, tile, health, damage state, rally point, and a Mine's or farm's own state. Include walls and captured buildings. Save the ground too: used-up fields, rubble and explored areas.",
+    "Enemy buildings that are still standing stay as well, unless the mission says otherwise.",
+    "Units with at least one rank come along with their rank and health and wait at the HQ. Units without a rank stay behind (Q58).",
+    "A share of each resource comes along: 25%, up to a cap. Keep both numbers in rules.json.", "Timers, orders and unfinished production start fresh."],
+   "Test: win, save, load, start the next mission: every building is on the same ground with the same health; a ranked unit is there, an unranked one is not; the stockpile share and cap hold.", ["Q58"])
+CM("CM02", "Grow the map for each mission", "M", ["CM01", "LM01", "HM01"],
+   "Each mission adds one more area of the original size (256x256 tiles, LM01) to the map of the mission before: mission 1 is one area, mission 2 is two, mission 3 is three.",
+   ["The new area joins on the side the mission names (Q57), through LM02. It is generated from a seed or read from a map file, and always brings its own crystal fields, food and a strip mine site.",
+    "Blend the seam: ground, water, cliffs and roads run on, and the largest vehicle can cross in at least two places.",
+    "A mission can only add an area where none is yet. Areas that are not used stay solid shroud, so the map need not be a rectangle.",
+    "The new area starts unexplored; the old one stays explored."],
+   "Tests: three missions in a row on different sides, with all buildings unmoved; screenshots of the map after missions 1, 2 and 3.", ["Q57"])
+CM("CM03", "Mission files: goals, events and damage to the old base", "M", ["CM02", "GM02"],
+   "A mission is data: briefing, new area, goals, events and what happened to the player's base in between.",
+   ["Goals: destroy, hold for a time, capture, gather an amount, bring a unit somewhere. Events: on a timer, on entering an area, on a goal done.",
+    "Buildings stay as they were unless the mission file names them: `destroyed` leaves rubble, `damaged` sets a share of health and shows the matching damage look (C07). It can name a type, an area or a number picked by seed.",
+    "Never leave the player unable to go on: if the HQ or the last refinery is destroyed, the mission file must give a builder or a replacement. Check that when the file loads.",
+    "The briefing tells the player what was lost."],
+   "Schema and tests per goal and event; a test mission destroys one named building and damages two; a file that leaves no way to build is refused.")
+CM("CM04", "Campaign screens and saved progress", "S", ["CM03", "UI06", "UI11"],
+   "Main menu gets Campaign: pick a faction, see the missions and the growing map, continue, or replay an earlier mission from its saved start.",
+   ["Progress is kept in the browser per faction. Losing restarts the mission from its start, with the base as it was then.", "Follow the screen flows in DS21."],
+   "Tests for saving and continuing; screenshots of each screen.")
+CM("CM05", "First playable campaign: three missions, one faction", "M", ["CM04", "AI07"],
+   "Three missions that prove the whole idea in play: base built in mission 1, still standing in 2, partly wrecked at the start of 3.",
+   ["Take the story from docs/expansion-2050/storyboard-1950-first-war.md, with Faction A.",
+    "Mission 1 teaches crystals and food, mission 2 adds metal at a strip mine in the new area, mission 3 opens with part of the base destroyed.",
+    "Longer campaigns and the other factions get rows of their own after Markus has played this one."],
+   "All three can be won in one sitting, played through in a browser; 60 FPS on the mission 3 map with a full base; screenshots at the start of each mission.")
+
 # ---------------------------------------------------------------- AI opponent
 A = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "AI opponent", "src/ai", size, deps, goal=goal, gate=gate, decisions=decisions)
 A("AI01", "AI framework: behaviour trees and blackboard", "M", ["E03"], "Opponent issues the same commands as a player via behaviour trees (src/ai/behaviorTree exists).", "Tests.")
 A("AI02", "Build orders per faction", "S", ["AI01", "B04"], "Data-driven openings per faction.", "AI reaches tier 2 in a target time.")
-A("AI03", "Economy management", "S", ["AI02", "EC02"], "Keeps harvesters busy, expands to new fields, balances power.", "Sim test.")
+A("AI03", "Economy management", "S", ["AI02", "EC02", "HM03", "HM04"], "Keeps both kinds of harvester and the metal trucks busy, builds Mines at strip mine sites, expands to new fields, balances power.", "Sim test.")
 A("AI04", "Army composition and counters", "M", ["AI02"], "Builds counters to what it has seen.", "Sim test.")
 A("AI05", "Attack waves and target choice", "M", ["AI04"], "Gathers, attacks weak points, retreats when losing.", "Sim test.")
 A("AI06", "Base defence response", "S", ["AI05"], "Pulls units home when the base is attacked.", "Sim test.")
@@ -380,7 +473,7 @@ MP("MP09", "Player identity", "S", ["MP03"], "Per Q35.", "Test.", ["Q35"])
 MP("MP10", "Server deployment", "M", ["MP04"], "Deploy per Q33 with health checks.", "Live test.", ["Q33"])
 
 # ---------------------------------------------------------------- Performance & QA
-J("P01", "Performance budget and benchmark scene", "Performance", "src/dev", "S", ["F11"], goal="Benchmark: 300 units fighting on a large map, records FPS, sim ms, memory.", gate="Numbers in PR; CI stores them.")
+J("P01", "Performance budget and benchmark scene", "Performance", "src/dev", "S", ["F11"], goal="Benchmark: 300 units fighting on a 512x512 map, and a 1024x1024 map as a late campaign has, records FPS, sim ms, memory.", gate="Numbers in PR; CI stores them.")
 J("P02", "Rendering optimisation pass", "Performance", "src/rendering", "M", ["P01", "M02"], goal="Atlases, batching, culling meet 60 FPS in the benchmark.", gate="Benchmark result.")
 J("P03", "Simulation optimisation pass", "Performance", "src/ecs", "M", ["P01", "U03"], goal="Sim tick under 8 ms with 300 units.", gate="Benchmark result.")
 J("P04", "Low-end mode", "Performance", "src/rendering", "S", ["P02"], goal="Reduced effects and resolution option.", gate="Benchmark on throttled CPU.")
@@ -434,7 +527,7 @@ J("DS-OK", "Design system sign-off", "Design system", "milestone", "-",
 # ---------------------------------------------------------------- Roster (graphics + stats rows per unit/building)
 UNITS = [
     ("builder", "Builder vehicle (deploys into HQ)", "vehicle"),
-    ("harvester", "Harvester", "vehicle"),
+    ("harvester", "Crystal harvester", "vehicle"),
     ("rifle", "Rifle infantry", "infantry"),
     ("rocket", "Anti-armour infantry", "infantry"),
     ("engineer", "Engineer", "infantry"),
@@ -450,7 +543,20 @@ UNITS = [
     # U15-U16 added for Q49 (about 16 units per faction), chosen by Markus on 19 Dec 2026
     ("heavy-tank", "Heavy assault tank", "vehicle"),
     ("bomber", "Bomber", "air"),
+    # U17-U18 asked for by Markus on 26 Dec 2026
+    ("food-harvester", "Food harvester (wheat and animals)", "vehicle"),
+    ("mine-truck", "Metal truck (Mine to refinery)", "vehicle"),
 ]
+# Size against the unit's first 48-unit render (Markus, 26 Dec 2026). The two new vehicles are measured against the first harvester.
+UNIT_SCALE = {"builder": 3, "harvester": 1.5, "food-harvester": 1, "mine-truck": 2}
+NEW_UNIT_ART = {
+    "food-harvester": ["Same size as the first harvester (1x), so clearly smaller than the crystal harvester beside it.",
+                       "A wide reaper bar in front for wheat and a slatted pen on the back for animals. Animations: `harvest`, plus an empty and a full look."],
+    "mine-truck": ["Twice the size of the first harvester (2x): a heavy ore hauler with a deep open tipper and no digging gear, since the Mine digs.",
+                   "Animations: `load`, `unload` (the tipper lifts), plus an empty and a full look with ore, not crystals."],
+}
+# Footprints Markus set on 26 Dec 2026 (Q56); the repair bay follows, so that a builder fits
+BIG_FOOTPRINTS = {"hq": "5x5", "factory": "5x5", "refinery": "4x4", "repair": "5x5"}
 BUILDINGS = [
     ("hq", "Headquarters / construction yard"), ("power", "Power plant"), ("power-adv", "Advanced power plant"),
     ("refinery", "Refinery"), ("barracks", "Barracks"), ("factory", "Vehicle factory"), ("radar", "Radar / command centre"),
@@ -469,20 +575,23 @@ for fk, fname in FACTIONS:
         gid, sid = f"G{fk}-U{i:02d}", f"S{fk}-U{i:02d}"
         GFX_IDS.append(gid); STAT_IDS.append(sid)
         J(gid, f"{fname} graphics: {uname}", f"Graphics: {fname} units", f"art/{fk.lower()}/units/{uid}", "M",
-          ["DS-OK", "F09"] + fdeps, decisions=extra,
+          ["DS-OK", "F09"] + fdeps + (["SZ01"] + (["NW01"] if fk == "C" else []) if uid in NEW_UNIT_ART else []), decisions=extra,
           goal=f"Sprite art for {fname}'s {uname.lower()} ({cls}), graphics only, following DS13 and the {fname} identity sheet (DS02).",
           do=["Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).",
               "Team-colour mask layer; shadow; consistent scale vs other units.",
-              "Production cameo icon per DS10.", f"Register frames under sprite id `{fk.lower()}-{uid}` via the F09 pipeline."],
+              "Production cameo icon per DS10.", f"Register frames under sprite id `{fk.lower()}-{uid}` via the F09 pipeline."]
+             + NEW_UNIT_ART.get(uid, []) + (["It runs on the NW01 track base: no legs (Q54)."] if fk == "C" and uid in NEW_UNIT_ART else []),
           gate=f"`?debug=roster` shows it beside the other {fname} units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.")
         J(sid, f"{fname} stats and config: {uname}", f"Stats: {fname} units", "public/assets/data/units.json", "S",
-          ["DS20", "F08", "C02"] + fdeps, decisions=["Q49"] + extra,
+          ["DS20", "F08", "C02", "RS01"] + fdeps, decisions=["Q49"] + extra,
           goal=f"Data entry for {fname}'s {uname.lower()}: no art.",
           do=["Cost, build time, prerequisites, tier.", "HP, armour class, speed, turn rate, sight, movement class.",
               "Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).",
               "Veterancy bonuses; voice set id; sprite id.", "One-line role and strong/weak-against text for the tooltip."]
              + (["It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips."]
-                if fk == "C" and uid in LEGGED else []),
+                if fk == "C" and (uid in LEGGED or uid in NEW_UNIT_ART) else [])
+             + ([f"It is drawn at {UNIT_SCALE[uid]}x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower."]
+                if uid in UNIT_SCALE else []),
           gate="Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.")
     for i, (bid, bname) in enumerate(BUILDINGS, 1):
         extra = {"airfield": ["Q12"], "superweapon": ["Q14"], "power-adv": ["Q16"], "power": ["Q16"], "repair": ["Q46"]}.get(bid, [])
@@ -492,13 +601,15 @@ for fk, fname in FACTIONS:
           ["DS-OK", "F09"] + fdeps, decisions=extra,
           goal=f"Building art for {fname}'s {bname.lower()}, graphics only, per DS14 and DS02.",
           do=["Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.",
-              "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Sprite id `{fk.lower()}-{bid}`."],
+              "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Sprite id `{fk.lower()}-{bid}`."]
+             + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), with a door, dock or pad that visibly fits the biggest vehicle using it."] if bid in BIG_FOOTPRINTS else []),
           gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
         J(sid, f"{fname} stats and config: {bname}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
-          ["DS20", "F08", "B01"] + fdeps, decisions=["Q49"] + extra,
+          ["DS20", "F08", "B01", "RS01"] + fdeps, decisions=["Q49"] + extra,
           goal=f"Data entry for {fname}'s {bname.lower()}: no art.",
           do=["Cost, build time, prerequisites, tier, footprint.", "HP, armour, power use/output, sight.",
-              "Production lists (what it builds), weapons for defences, special effects (radar, repair, superweapon charge).", "Tooltip text."],
+              "Production lists (what it builds), weapons for defences, special effects (radar, repair, superweapon charge).", "Tooltip text."]
+             + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both."] if bid in BIG_FOOTPRINTS else []),
           gate="Schema valid; tests check prerequisites and production lists.")
 
 # No walking machines (Markus, 26 Dec 2026): the 11 legged Faction C vehicles are rebuilt on tracks (Q54).
@@ -558,6 +669,30 @@ J("NW14", "No walking machines: remove the leg code and add a check", NW_GROUP, 
       "Look at all 48 units in `?debug=roster` and rebuild any machine that still has legs."],
   gate="The test fails on a model with walker legs and passes on `master`; roster screenshot of all three factions in the PR.")
 
+# New vehicle sizes and sharper renders (Markus, 26 Dec 2026)
+SZ_GROUP = "Graphics: shared"
+J("SZ01", "New vehicle sizes and sharper, more detailed renders: the pipeline", SZ_GROUP,
+  "scripts/art/unitCatalog.js, scripts/art/hd, scripts/atlas, docs/design-system/unit-art-spec.md", "M", ["DS-OK", "F09"],
+  goal="The renderer can draw units at the sizes Markus set and at a higher resolution. Markus, 26 Dec 2026: \"All builder units should be sized larger x3, harvesters X1.5, two harvesters, one for crystal mining (1.5x) and one for wheat/animals 1x, mining for metals 2x\", and \"re-renders them, and makes the renders even more detailed (higher resolution)\".",
+  read=["Size picture: https://github.com/zvirb/comandind/blob/pr-screenshots/SZ01/new-sizes.png", "scripts/art/unitCatalog.js", "scripts/atlas/pack.js"],
+  do=["Add a size factor per role to the unit catalogue: builder 3, crystal harvester 1.5, food harvester 1, metal truck 2, all others 1. The two new vehicles are measured against the first harvester. Frame, shadow area and anchor grow with it.",
+      "Add a pixel density: art is drawn with 2 image pixels per game pixel and shown at half scale, so it stays sharp when zoomed in and on high-density screens. Never enlarge an old PNG: render again from the model.",
+      "Raise the detail that the extra pixels can show: finer plates, bolts, hatches, grilles, wheels and wear in `materials.mjs` and shared parts. Outlines and roles must read as before at 50% zoom, and the outline stays 1 game pixel.",
+      "Watch memory: a 300 px builder at density 2 needs about 250 MB for its colour frames alone. Trim empty edges, load only the factions in the match, and stay under 256 MB of unit textures per faction, masks included. If the builder can't fit, give it density 1 at its new size, which already has 3 times today's pixels across. Record what you chose.",
+      "An atlas page is 2048 px. Check that the largest frame fits and that a unit can span pages.",
+      "Update the size table and the pixel rules in DS13 (`unit-art-spec.md`)."],
+  gate="Test renders of the Faction A builder, crystal harvester and main battle tank, old beside new, at 100% and at the closest zoom; texture memory per faction in the PR; `npm run atlas` passes.")
+for sz, fk, fname, extra_deps in (("SZ02", "A", "Faction A", []), ("SZ03", "B", "Faction B", []), ("SZ04", "C", "Faction C", ["NW14"])):
+    GFX_IDS.append(sz)
+    J(sz, f"Re-render every {fname} unit at the new sizes and higher resolution", f"Graphics: {fname} units",
+      f"scripts/art/hd/models/{fk.lower()}-*.mjs, art/units, art/cameos", "M", ["SZ01"] + extra_deps,
+      goal=f"All {fname} units are rendered again, sharper and more detailed, with the builder at 3x and the crystal harvester at 1.5x.",
+      do=["Add model detail where the higher resolution shows a flat or empty surface, most of all on the builder and the harvester, which are now seen large.",
+          "All 16 units, so that the set matches; cameos too. The food harvester and metal truck come from their own rows.",
+          "Keep the design, colours and outline of each unit."]
+         + (["Starts after the walking machines are rebuilt on tracks (NW14), so no legs are rendered again."] if fk == "C" else []),
+      gate="`?debug=roster` shows all units at every facing, sharp at the closest zoom, 0 clipped cells, inside the SZ01 memory limit; before and after screenshots at game size in the PR.")
+
 # shared graphics
 GSH = [
     ("GT01", "Terrain tiles: temperate biome", "Every base tile and transition per DS15.", ["Q21"]),
@@ -566,6 +701,7 @@ GSH = [
     ("GT04", "Props: trees, rocks, ruins, civilian structures", "Blocking and cosmetic props per biome.", []),
     ("GT05", "Resource field and resource node art", "Growth stages and depletion per Q07/Q08.", ["Q07", "Q08"]),
     ("GT06", "Neutral tech buildings", "Capturable neutral buildings.", ["Q48"]),
+    ("HM02", "Strip mine pit art", "Stepped open pit with benches, a ramp, a level rim and a haul road, per biome (Q21), with steel, copper and concrete looks and a worked-out look. Size and shape come from HM01.", ["Q21"]),
     ("GV01", "Effects: muzzle flashes", "Per weapon class, per facing where needed.", []),
     ("GV02", "Effects: projectiles and trails", "Bullets, shells, rockets, missiles, energy if Q01 needs it.", []),
     ("GV03", "Effects: explosions small/medium/large", "Ground and air variants.", []),
@@ -643,6 +779,11 @@ ANSWERS = {
     "Q51": "Faction-coloured: each faction skins the HUD",
     "Q52": "16",
     "Q54": "Tracks",  # decision card in the project thread "Replace all walking units", 26 Dec 2026
+    # Q55-Q58: decision cards in the project thread "Grill me on the game design", 26 Dec 2026
+    "Q55": "Real size: they need wide gaps",
+    "Q56": "Grow a lot: HQ and factory 5x5, refinery 4x4",
+    "Q57": "Each mission picks the side",
+    "Q58": "Veterans and part of the stockpile",
     "Q53": "Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile",
 }
 
@@ -710,6 +851,34 @@ RUN_CHOICES = [
         "chose": "Remove all originality restrictions and rebuild all 48 unit models with the Three.js WebGL HD PBR pipeline",
         "instead_of": ["Keep originality bans and flat 2D low-poly canvas units"],
         "why": "Explicit directive from Markus on 26 Dec 2026: he prefers the feel of the older GDI-style HD PBR units and asked to remove originality requirements that get in the way.",
+    },
+    {
+        "date": "2026-12-26", "job": "LM01", "question": "How large is a very large map, and what is one campaign area?",
+        "chose": "256x256 tiles for 1 to 2 players and for one campaign area, 384x384 for 3 to 4, 512x512 for 5 to 8",
+        "instead_of": ["128x128 for one area", "512x512 for one area"],
+        "why": "Markus gave no number. 256 tiles is about 12 screens across, and 16 areas still fit in 1024x1024.",
+    },
+    {
+        "date": "2026-12-26", "job": "GA-B08", "question": "Does the repair bay grow with the HQ and factory?",
+        "chose": "Yes, to 5x5", "instead_of": ["Keep it at 3x3"],
+        "why": "Markus set the HQ, factory and refinery (Q56). A builder about 4 tiles long can't be repaired on a 3x3 pad.",
+    },
+    {
+        "date": "2026-12-26", "job": "CM01", "question": "How much of the stockpile carries over?",
+        "chose": "25% of each resource, up to a cap, both in rules.json", "instead_of": ["50%", "A fixed amount"],
+        "why": "Markus chose a capped share (Q58) without a number. A quarter rewards saving without deciding the next mission.",
+    },
+    {
+        "date": "2026-12-26", "job": "HM04", "question": "What does the metal truck carry?",
+        "chose": "Everything a Mine digs: steel, copper, concrete and diesel",
+        "instead_of": ["Only steel and copper, with other vehicles for the rest"],
+        "why": "One hauler for all mines keeps the roster at the three vehicles Markus named.",
+    },
+    {
+        "date": "2026-12-26", "job": "SZ02", "question": "Which units are rendered again at higher resolution?",
+        "chose": "All 16 units of each faction",
+        "instead_of": ["Only the builder and harvesters"],
+        "why": "Sharp big vehicles beside soft tanks would look like two different games.",
     },
 ]
 
