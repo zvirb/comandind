@@ -131,3 +131,13 @@ export {
     createProjectileRecord,
     resetProjectileRecord
 } from "./combat/ProjectileSystem.js";
+export {
+    BUILDING_DAMAGE_STATES,
+    DEFAULT_RUBBLE_DURATION_MS,
+    DAMAGED_THRESHOLD,
+    CRITICAL_THRESHOLD,
+    getBuildingDamageState,
+    getBuildingExplosionSize,
+    RubbleComponent,
+    BuildingDamageSystem
+} from "./combat/BuildingDamageSystem.js";

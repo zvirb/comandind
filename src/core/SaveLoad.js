@@ -26,6 +26,7 @@ import {
 } from "../ecs/Component.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { TileMap } from "../map/TileMap.js";
 
@@ -43,7 +44,8 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     SelectableComponent,
     CommandComponent,
     MobileMineComponent,
-    MetalTruckComponent
+    MetalTruckComponent,
+    RubbleComponent
 });
 
 // Visual/runtime-only fields that must never enter save JSON.
