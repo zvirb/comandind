@@ -66,6 +66,23 @@ export const BIOME_PALETTES = Object.freeze({
         cliffStripe: "#383530",
         rampSurface: "#6F6452",
         rampEdge: "#4A463E"
+    }),
+    desert: Object.freeze({
+        water: BIOME_COLORS.desert.water,        // #3E6468
+        waterDeep: "#325256",
+        waterWave: "#5C8589",
+        shore: "#7E7259",                        // Muted damp oasis sand
+        ground: BIOME_COLORS.desert.ground,      // #9A8562
+        earth: BIOME_COLORS.desert.earth,        // #866E51
+        road: BIOME_COLORS.desert.road,          // #A6967A
+        roadMarking: "#B0A186",
+        cliff: BIOME_COLORS.desert.cliff,        // #74604A
+        cliffLip: "#B4A080",
+        cliffTop: "#927E5D",
+        cliffDark: "#332920",
+        cliffStripe: "#4D3F31",
+        rampSurface: "#8C7557",
+        rampEdge: "#5C4D3B"
     })
 });
 
