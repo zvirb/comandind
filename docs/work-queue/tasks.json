@@ -1,5 +1,5 @@
 {
- "rules": "# House rules (paste above every job prompt)\n\nYou are working on **Command & Independent Thought**, a classic base-building browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.\n\n**Where work lands**\n- Work on the `job/...` branch that `queue_tool.py claim` made from latest `master`. One PR per claim into `master`.\n- PR title starts with the job ID, e.g. `J05: Render a generated map`. When `next` offered several rows together, name them all: `SA-U03, SA-U04: Stats for rocket infantry and engineer`. A merged PR marks exactly the rows in its title as done, so never name a row that is not finished.\n- PR body: what changed, the exact commands that check it and their results, a **Screenshot** section (see below), how to undo it, and anything you left undone.\n- Merge your own PR once it passes: when CI is green on the PR's head commit and it merges cleanly, squash-merge it, pinned to that commit (Markus, 19 Dec 2026). If `master` moved, merge it into your branch and let CI pass again first. Never merge a draft, a design system row (DS01-DS26, DS-OK), or a PR whose CI failed or has not finished: leave it open and say why.\n- A gate that fails only because of failures `master` already has, identically, does not hold a job back: run the same check on `master`, list both results in the PR and open it ready (Markus, 22 Dec 2026).\n\n**Art and Design System**\n- Classic base-building RTS aesthetics (including GDI/Nod/C&C-inspired silhouettes, palettes, and naming) are welcomed — Markus removed the originality restrictions on 26 Dec 2026 so art can capture the classic feel.\n- Unit sprites use the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`), pre-rendered into compact PNG sprite sheets and packed by `npm run atlas`. No ripped binary assets from other games' installations.\n- Design system rows (DS01-DS26) need Markus's approval: leave the PR open for him. His merge is the approval.\n- Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).\n\n**More than one agent works here (Claude Code and Antigravity)**\n- `python3 docs/work-queue/queue_tool.py next` names the row to take, or several small rows that change the same file: do those in one PR. It reads merged PRs, open PRs and claim branches from GitHub. Don't work out what is free from `jobs.md`, `tasks.json`, the tracker or a `qdb` copy: none of them know what has been merged.\n- Claim with `queue_tool.py claim <ids> --run \"<run name>\"` before doing any work. `REFUSED` means someone else has it: run `next` again. Never make a claim branch by hand.\n- Read the job with `queue_tool.py show <id>`, not by opening `jobs.md`.\n- Any agent and any model may take any row that `next` offers.\n- Push your work at least once an hour. A claim with no PR and no push for 6 hours counts as dead, and the row is offered again.\n- Can't go on, and nothing is on the branch yet: `queue_tool.py release <id>`. Otherwise open a draft PR that says what is left.\n- Never commit to `master`, and never push to another agent's branch. If `master` moves, merge it into your branch; never rebase or force-push.\n- Work in your own clone or git worktree. Leave uncommitted changes you did not make alone.\n\n**Decisions**\n- Markus's answers are in `decisions.md`. If it disagrees with the tracker, follow `decisions.md`. Skip jobs it lists as ruled out.\n- Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. A job that waits on an open question row is not free: pick another. For any other undecided point, follow \"When a job needs a decision\" below.\n\n**Build and checks (Markus, 26 Dec 2026)**\n- When a pull request changes code, assets, dependencies or build settings, run every check below, including playing the game in a browser. When it changes only docs or queue data, run `python3 docs/work-queue/seed.py` and the queue tool's test, and list the others as \"not run: no game code changed\". CI must pass before any merge.\n- `npm ci`, then `npm run build` must pass.\n- `npx jest` must not get worse than on `master`. Add or update tests for the logic you touch (pure logic in plain functions so it can be unit tested without WebGL).\n- Run the game (`npm run dev`) and check the change in a browser. Headless Chromium with `--use-gl=swiftshader` works for this.\n- Screenshot gate: see the next section. It is part of every PR, whatever changed.\n- No new console errors on boot or during the feature.\n\n**Screenshot of the work (every PR; Markus, 19 Dec 2026)**\n- Every PR shows a screenshot of the finished work, unless the job changed nothing a person can see.\n- Visual work means anything visible changed: game scene, map, units, sprites, effects, UI, HUD, menus, pages, styling or design-system previews.\n- Take at least one PNG of the finished change in headless Chromium (Playwright, `--use-gl=swiftshader`, 1280x720, device scale factor 2), framed so the changed part is clearly on screen. When the job changes something that already existed, add a before shot from `master`. Look at every PNG before using it: a blank, black or loading screen is not a screenshot.\n- Push the PNGs to the `pr-screenshots` branch as `<JOB-ID>/<name>.png` (create it as an orphan branch holding only those folders if it does not exist). Only add files there; never force-push. If your push is refused, fetch, rebase your one commit onto `origin/pr-screenshots` and push again.\n- In the PR body, under a **Screenshot** heading, embed each one as `![what it shows](https://github.com/zvirb/comandind/blob/pr-screenshots/<JOB-ID>/<name>.png?raw=true)` with one line on what to look at.\n- No visual change (logic, data, tests, tooling or docs only): the Screenshot section says `None: no visual change (<one-line reason>)`.\n- Visual work where the screenshot could not be taken: say why in the Screenshot section and in the run's notification. This never blocks the merge: passing PRs always auto-merge (Markus, 19 Dec 2026).\n\n**Finish, then take the next one**\n- Once the PR is open with auto-merge on, don't wait for CI. Run `next` again and start the next job. Go back to every PR you opened before the run ends: merge what passed, fix what failed.\n- Stop only at a real usage limit, when `next` says `NOTHING`, or when the computer is too busy. Never park, split or hand back a row to save time or tokens.\n- After a failure, re-run only what failed until it passes. Don't re-run a check when none of the files it covers changed. CI runs the full set on every PR.\n- When a check can reproduce the bug you fix, add a test that fails without the fix. When only a person can see it, show before and after screenshots and say in one line why there is no test. Never weaken, skip or delete a test to get a pass.\n- Don't add rows for parts of your own job or for small findings: fix them in the PR you have open, or list them under what is left undone. A real fault that affects players gets a row. So does anything Markus asks for.\n- Handed back twice for the same reason: add the row to `HOLDS` in `queue_data.py` with that reason and the row it waits on, so nobody takes it again too early.\n\n**Keep the repo lean**\n- Don't commit generated reports, evidence logs, `*_SUCCESS.md` style summaries, screenshots, or scratch files to your job branch or `master`. Screenshots go on the `pr-screenshots` branch and are shown in the PR.\n- Don't add new dependencies without saying why in the PR. Prefer code that already exists in `src/` over rewriting it, but delete dead code you replace.\n- Wire features into the real game entry (`src/index.js` / the game scene), not into standalone demo or test HTML pages.\n\n**When a job needs a decision (Markus, 24 Dec 2026)**\n- Don't add question rows for Markus, and don't end a run, a PR or a notification with a question. Follow his earlier answers in `decisions.md`. If none settles it, take the option you would recommend and carry on.\n- Record each choice in `RUN_CHOICES` in `queue_data.py`, in the job's own PR: the date, job id, question, what you chose, the other options and why. Run `seed.py`; it lists them in `decisions.md`, where Markus can overrule them. Read that list first and follow it, so two runs don't choose differently.\n- These still go to Markus: money, privacy, security, releases, and anything that can't be undone (a force-push, a history rewrite, deleting more than the job names). Changing one of his answers or approving a design system row is also his.\n- For those, add one question row to `queue_data.py` with the next free `Q` id, after checking that no open question row asks the same thing: `Q(\"Q54\", \"<question, verb first>\", [\"<option>\", \"<option>\"], rec=<index>, why=\"<why, with evidence>\", blocks=[\"<row ids that wait on the answer>\"], asked_by=\"<PR link or job id>\")`. Give 2 to 4 options. `blocks` keeps those rows from being offered until he answers. Run `seed.py` and ship it alone on branch `queue/<Q-id>-<short-name>`, titled `<Q-id>: question for Markus`; it auto-merges when CI passes. Leave the job's PR as a draft that names the question row id, and name only that id in the final message.\n- If the job's gate can't be met, open the PR as a draft and say exactly what fails.",
+ "rules": "# House rules (paste above every job prompt)\n\nYou are working on **Command & Independent Thought**, a classic base-building browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.\n\n**Where work lands**\n- Work on the `job/...` branch that `queue_tool.py claim` made from latest `master`. One PR per claim into `master`.\n- PR title starts with the job ID, e.g. `J05: Render a generated map`. When `next` offered several rows together, name them all: `SA-U03, SA-U04: Stats for rocket infantry and engineer`. A merged PR marks exactly the rows in its title as done, so never name a row that is not finished.\n- PR body: what changed, the exact commands that check it and their results, a **Screenshot** section (see below), how to undo it, and anything you left undone.\n- Merge your own PR once it passes: when CI is green on the PR's head commit and it merges cleanly, squash-merge it, pinned to that commit (Markus, 19 Dec 2026). If `master` moved, merge it into your branch and let CI pass again first. Never merge a draft, a design system row (DS01-DS26, DS-OK), or a PR whose CI failed or has not finished: leave it open and say why.\n- A gate that fails only because of failures `master` already has, identically, does not hold a job back: run the same check on `master`, list both results in the PR and open it ready (Markus, 22 Dec 2026).\n\n**Art and Design System**\n- Classic base-building RTS aesthetics (including GDI/Nod/C&C-inspired silhouettes, palettes, and naming) are welcomed — Markus removed the originality restrictions on 26 Dec 2026 so art can capture the classic feel.\n- Unit sprites use the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`), pre-rendered into compact PNG sprite sheets and packed by `npm run atlas`. No ripped binary assets from other games' installations.\n- No walking machines (Markus, 26 Dec 2026): \"I don't want any walking units\", \"Unless they are people\". Infantry walk; vehicles never have legs. Where a design page still says walker, follow this rule. Rows NW01-NW14 replace the ones already built.\n- Design system rows (DS01-DS26) need Markus's approval: leave the PR open for him. His merge is the approval.\n- Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).\n\n**More than one agent works here (Claude Code and Antigravity)**\n- `python3 docs/work-queue/queue_tool.py next` names the row to take, or several small rows that change the same file: do those in one PR. It reads merged PRs, open PRs and claim branches from GitHub. Don't work out what is free from `jobs.md`, `tasks.json`, the tracker or a `qdb` copy: none of them know what has been merged.\n- Claim with `queue_tool.py claim <ids> --run \"<run name>\"` before doing any work. `REFUSED` means someone else has it: run `next` again. Never make a claim branch by hand.\n- Read the job with `queue_tool.py show <id>`, not by opening `jobs.md`.\n- Any agent and any model may take any row that `next` offers.\n- Push your work at least once an hour. A claim with no PR and no push for 6 hours counts as dead, and the row is offered again.\n- Can't go on, and nothing is on the branch yet: `queue_tool.py release <id>`. Otherwise open a draft PR that says what is left.\n- Never commit to `master`, and never push to another agent's branch. If `master` moves, merge it into your branch; never rebase or force-push.\n- Work in your own clone or git worktree. Leave uncommitted changes you did not make alone.\n\n**Decisions**\n- Markus's answers are in `decisions.md`. If it disagrees with the tracker, follow `decisions.md`. Skip jobs it lists as ruled out.\n- Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. A job that waits on an open question row is not free: pick another. For any other undecided point, follow \"When a job needs a decision\" below.\n\n**Build and checks (Markus, 26 Dec 2026)**\n- When a pull request changes code, assets, dependencies or build settings, run every check below, including playing the game in a browser. When it changes only docs or queue data, run `python3 docs/work-queue/seed.py` and the queue tool's test, and list the others as \"not run: no game code changed\". CI must pass before any merge.\n- `npm ci`, then `npm run build` must pass.\n- `npx jest` must not get worse than on `master`. Add or update tests for the logic you touch (pure logic in plain functions so it can be unit tested without WebGL).\n- Run the game (`npm run dev`) and check the change in a browser. Headless Chromium with `--use-gl=swiftshader` works for this.\n- Screenshot gate: see the next section. It is part of every PR, whatever changed.\n- No new console errors on boot or during the feature.\n\n**Screenshot of the work (every PR; Markus, 19 Dec 2026)**\n- Every PR shows a screenshot of the finished work, unless the job changed nothing a person can see.\n- Visual work means anything visible changed: game scene, map, units, sprites, effects, UI, HUD, menus, pages, styling or design-system previews.\n- Take at least one PNG of the finished change in headless Chromium (Playwright, `--use-gl=swiftshader`, 1280x720, device scale factor 2), framed so the changed part is clearly on screen. When the job changes something that already existed, add a before shot from `master`. Look at every PNG before using it: a blank, black or loading screen is not a screenshot.\n- Push the PNGs to the `pr-screenshots` branch as `<JOB-ID>/<name>.png` (create it as an orphan branch holding only those folders if it does not exist). Only add files there; never force-push. If your push is refused, fetch, rebase your one commit onto `origin/pr-screenshots` and push again.\n- In the PR body, under a **Screenshot** heading, embed each one as `![what it shows](https://github.com/zvirb/comandind/blob/pr-screenshots/<JOB-ID>/<name>.png?raw=true)` with one line on what to look at.\n- No visual change (logic, data, tests, tooling or docs only): the Screenshot section says `None: no visual change (<one-line reason>)`.\n- Visual work where the screenshot could not be taken: say why in the Screenshot section and in the run's notification. This never blocks the merge: passing PRs always auto-merge (Markus, 19 Dec 2026).\n\n**Finish, then take the next one**\n- Once the PR is open with auto-merge on, don't wait for CI. Run `next` again and start the next job. Go back to every PR you opened before the run ends: merge what passed, fix what failed.\n- Stop only at a real usage limit, when `next` says `NOTHING`, or when the computer is too busy. Never park, split or hand back a row to save time or tokens.\n- After a failure, re-run only what failed until it passes. Don't re-run a check when none of the files it covers changed. CI runs the full set on every PR.\n- When a check can reproduce the bug you fix, add a test that fails without the fix. When only a person can see it, show before and after screenshots and say in one line why there is no test. Never weaken, skip or delete a test to get a pass.\n- Don't add rows for parts of your own job or for small findings: fix them in the PR you have open, or list them under what is left undone. A real fault that affects players gets a row. So does anything Markus asks for.\n- Handed back twice for the same reason: add the row to `HOLDS` in `queue_data.py` with that reason and the row it waits on, so nobody takes it again too early.\n\n**Keep the repo lean**\n- Don't commit generated reports, evidence logs, `*_SUCCESS.md` style summaries, screenshots, or scratch files to your job branch or `master`. Screenshots go on the `pr-screenshots` branch and are shown in the PR.\n- Don't add new dependencies without saying why in the PR. Prefer code that already exists in `src/` over rewriting it, but delete dead code you replace.\n- Wire features into the real game entry (`src/index.js` / the game scene), not into standalone demo or test HTML pages.\n\n**When a job needs a decision (Markus, 24 Dec 2026)**\n- Don't add question rows for Markus, and don't end a run, a PR or a notification with a question. Follow his earlier answers in `decisions.md`. If none settles it, take the option you would recommend and carry on.\n- Record each choice in `RUN_CHOICES` in `queue_data.py`, in the job's own PR: the date, job id, question, what you chose, the other options and why. Run `seed.py`; it lists them in `decisions.md`, where Markus can overrule them. Read that list first and follow it, so two runs don't choose differently.\n- These still go to Markus: money, privacy, security, releases, and anything that can't be undone (a force-push, a history rewrite, deleting more than the job names). Changing one of his answers or approving a design system row is also his.\n- For those, add one question row to `queue_data.py` with the next free `Q` id, after checking that no open question row asks the same thing: `Q(\"Q54\", \"<question, verb first>\", [\"<option>\", \"<option>\"], rec=<index>, why=\"<why, with evidence>\", blocks=[\"<row ids that wait on the answer>\"], asked_by=\"<PR link or job id>\")`. Give 2 to 4 options. `blocks` keeps those rows from being offered until he answers. Run `seed.py` and ship it alone on branch `queue/<Q-id>-<short-name>`, titled `<Q-id>: question for Markus`; it auto-merges when CI passes. Leave the job's PR as a draft that names the question row id, and name only that id in the final message.\n- If the job's gate can't be met, open the PR as a draft and say exactly what fails.",
  "tasks": [
   {
    "id": "Q01",
@@ -990,16 +990,16 @@
    "dependsOn": [
     "Q03"
    ],
-   "prompt": "## Q53 | What identity should Faction C have?\n\nA. Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile  (recommended)\nB. Air power: airships, gunships and paratroops; weak on the ground\nC. Massed numbers: cheap infantry and light vehicles in waves\nD. Two factions at launch, add a third later\n\nWhy the recommendation: Fits the dieselpunk setting and is clearly different from A and B.",
+   "prompt": "## Q53 | What identity should Faction C have?\n\nA. Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile  (recommended)\nB. Air power: airships, gunships and paratroops; weak on the ground\nC. Massed numbers: cheap infantry and light vehicles in waves\nD. Two factions at launch, add a third later\n\nWhy the recommendation: Fits the dieselpunk setting and is clearly different from A and B.",
    "options": [
-    "Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile",
+    "Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile",
     "Air power: airships, gunships and paratroops; weak on the ground",
     "Massed numbers: cheap infantry and light vehicles in waves",
     "Two factions at launch, add a third later"
    ],
    "recommended": 0,
    "agent": "markus",
-   "answer": "Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile"
+   "answer": "Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile"
   },
   {
    "id": "F01",
@@ -4610,8 +4610,216 @@
    ]
   },
   {
-   "id": "GC-B01",
+   "id": "NW01",
    "order": 281,
+   "kind": "job",
+   "title": "No walking machines: shared hover base for Faction C vehicles",
+   "group": "Graphics: Faction C units",
+   "area": "scripts/art/hd/voltaic-parts.mjs",
+   "size": "S",
+   "dependsOn": [
+    "F09",
+    "DS-OK"
+   ],
+   "prompt": "## NW01 | No walking machines: shared hover base for Faction C vehicles\n\n**Goal:** One reusable hover base that replaces the walker legs under Faction C's 11 legged vehicles. Markus, 26 Dec 2026: no walking units, unless they are people.\n\n**Read first:** `scripts/art/hd/voltaic-parts.mjs`; `scripts/art/hd/render-hd-units.mjs`; `docs/design-system/unit-art-spec.md`; Mock-up, hover column: https://github.com/zvirb/comandind/blob/pr-screenshots/NW01/leg-replacement-options.png\n\n**Do:**\n1. Add `addHoverBase(THREE, parent, vm, { halfWidth, halfLength, height })`: an oval ring with a dark iron skirt, an ivory deck, copper coil posts around the edge and a thin ozone-blue glow under it. It fills the space the legs left, so the hull does not float above a gap.\n2. Add `animateHoverBase(base, anim, frameIdx)`: a small bob and glow pulse on `move`, still on `idle`. Nothing steps or swings.\n3. Make the shape longer than it is wide, with a clear front, so all 16 facings can be told apart.\n4. Fit it to `c-main-tank` as the proof, but leave that unit's final sprites to its own row.\n5. Leave `addWalkerLegs` in place until NW14; the other models still import it.\n6. On Linux the renderer needs a `python` command with Pillow and numpy, and `CHROMIUM_EXECUTABLE_PATH` set to the installed Chromium.\n\n**Gate:** A test render of `c-main-tank` on the new base has no legs, no gap under the hull and 0 clipped cells; screenshot at game size in the PR.\n\n**Starts after:** DS-OK, F09",
+   "decisions": []
+  },
+  {
+   "id": "NW02",
+   "order": 282,
+   "kind": "job",
+   "title": "No walking machines: take walkers out of the design documents",
+   "group": "Graphics: Faction C units",
+   "area": "docs/design-system, docs/expansion-2050",
+   "size": "S",
+   "dependsOn": [
+    "DS-OK"
+   ],
+   "prompt": "## NW02 | No walking machines: take walkers out of the design documents\n\n**Goal:** No document tells an agent to draw or build a legged machine, so legs can't come back in a later rebuild.\n\n**Read first:** `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/design-system/unit-roles-balance.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. `grep -rniE \"walker|strider|legged|\\blegs?\\b|biped|tripod|quadruped|digitigrade\" docs/design-system docs/expansion-2050 docs/VISION.md` lists the places. Rewrite each one that describes a machine: 1950s Faction C vehicles hover on a copper coil ring, and the 2050 GOS walkers become hover vehicles of the same role.\n2. Keep people as they are: infantry still walk, run and go prone. Building supports and camera tripods may stay.\n3. Faction C stays the tall, ringed, domed faction. Replace 'daylight under the legs' with the glowing hover ring as its silhouette cue.\n4. Carry the rules over, not only the words: heavy hover vehicles still crush infantry (Q15), the turret still turns freely of the hull, and 2050 GOS vehicles still cross razor-veins without a penalty, because hover units already do.\n5. Cover both storyboards, and add one line to `unit-art-spec.md`: no machine has legs.\n\n**Gate:** Every remaining match of that grep is a person, a building part or the new rule; list them in the PR.\n\n**Starts after:** DS-OK",
+   "decisions": []
+  },
+  {
+   "id": "NW03",
+   "order": 283,
+   "kind": "job",
+   "title": "No walking machines: rebuild Faction C scout vehicle on the hover base",
+   "group": "Graphics: Faction C units",
+   "area": "scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-scout.mjs, art/units/c-scout, art/cameos/cameo-c-scout",
+   "size": "S",
+   "dependsOn": [
+    "NW01"
+   ],
+   "prompt": "## NW03 | No walking machines: rebuild Faction C scout vehicle on the hover base\n\n**Goal:** `c-scout` hovers instead of walking. The rest of the unit keeps its current look.\n\n**Do:**\n1. In `scripts/art/hd/models/c-scout.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.\n2. Keep the glass-fronted dome and the light arc prod. The lightest and smallest base of the set.\n3. Run `npm run render:units c-scout` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.\n4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.\n\n**Gate:** `?debug=roster` shows `c-scout` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.\n\n**Starts after:** NW01",
+   "decisions": []
+  },
+  {
+   "id": "NW04",
+   "order": 284,
+   "kind": "job",
+   "title": "No walking machines: rebuild Faction C light tank on the hover base",
+   "group": "Graphics: Faction C units",
+   "area": "scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-light-tank.mjs, art/units/c-light-tank, art/cameos/cameo-c-light-tank",
+   "size": "S",
+   "dependsOn": [
+    "NW01"
+   ],
+   "prompt": "## NW04 | No walking machines: rebuild Faction C light tank on the hover base\n\n**Goal:** `c-light-tank` hovers instead of walking. The rest of the unit keeps its current look.\n\n**Do:**\n1. In `scripts/art/hd/models/c-light-tank.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.\n2. Keep the domed turret and single arc barrel.\n3. Run `npm run render:units c-light-tank` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.\n4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.\n\n**Gate:** `?debug=roster` shows `c-light-tank` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.\n\n**Starts after:** NW01",
+   "decisions": []
+  },
+  {
+   "id": "NW05",
+   "order": 285,
+   "kind": "job",
+   "title": "No walking machines: rebuild Faction C main battle tank on the hover base",
+   "group": "Graphics: Faction C units",
+   "area": "scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-main-tank.mjs, art/units/c-main-tank, art/cameos/cameo-c-main-tank",
+   "size": "S",
+   "dependsOn": [
+    "NW01"
+   ],
+   "prompt": "## NW05 | No walking machines: rebuild Faction C main battle tank on the hover base\n\n**Goal:** `c-main-tank` hovers instead of walking. The rest of the unit keeps its current look.\n\n**Do:**\n1. In `scripts/art/hd/models/c-main-tank.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.\n2. Keep the side coil drums, domed turret and ringed barrel. The renderer already reports 2 clipped cells for this unit: fix that too.\n3. Run `npm run render:units c-main-tank` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.\n4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.\n\n**Gate:** `?debug=roster` shows `c-main-tank` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.\n\n**Starts after:** NW01",
+   "decisions": []
+  },
+  {
+   "id": "NW06",
+   "order": 286,
+   "kind": "job",
+   "title": "No walking machines: rebuild Faction C heavy assault tank on the hover base",
+   "group": "Graphics: Faction C units",
+   "area": "scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-heavy-tank.mjs, art/units/c-heavy-tank, art/cameos/cameo-c-heavy-tank",
+   "size": "S",
+   "dependsOn": [
+    "NW01"
+   ],
+   "prompt": "## NW06 | No walking machines: rebuild Faction C heavy assault tank on the hover base\n\n**Goal:** `c-heavy-tank` hovers instead of walking. The rest of the unit keeps its current look.\n\n**Do:**\n1. In `scripts/art/hd/models/c-heavy-tank.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.\n2. Keep the twin barrels and coil mast. The widest base of the tanks, so it reads heavier than the main battle tank.\n3. Run `npm run render:units c-heavy-tank` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.\n4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.\n\n**Gate:** `?debug=roster` shows `c-heavy-tank` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.\n\n**Starts after:** NW01",
+   "decisions": []
+  },
+  {
+   "id": "NW07",
+   "order": 287,
+   "kind": "job",
+   "title": "No walking machines: rebuild Faction C armoured transport on the hover base",
+   "group": "Graphics: Faction C units",
+   "area": "scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-apc.mjs, art/units/c-apc, art/cameos/cameo-c-apc",
+   "size": "S",
+   "dependsOn": [
+    "NW01"
+   ],
+   "prompt": "## NW07 | No walking machines: rebuild Faction C armoured transport on the hover base\n\n**Goal:** `c-apc` hovers instead of walking. The rest of the unit keeps its current look.\n\n**Do:**\n1. In `scripts/art/hd/models/c-apc.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.\n2. Keep the domed troop hull and porcelain viewports. Leave a visible rear hatch or ramp at ground level for infantry.\n3. Run `npm run render:units c-apc` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.\n4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.\n\n**Gate:** `?debug=roster` shows `c-apc` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.\n\n**Starts after:** NW01",
+   "decisions": []
+  },
+  {
+   "id": "NW08",
+   "order": 288,
+   "kind": "job",
+   "title": "No walking machines: rebuild Faction C artillery on the hover base",
+   "group": "Graphics: Faction C units",
+   "area": "scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-artillery.mjs, art/units/c-artillery, art/cameos/cameo-c-artillery",
+   "size": "S",
+   "dependsOn": [
+    "NW01"
+   ],
+   "prompt": "## NW08 | No walking machines: rebuild Faction C artillery on the hover base\n\n**Goal:** `c-artillery` hovers instead of walking. The rest of the unit keeps its current look.\n\n**Do:**\n1. In `scripts/art/hd/models/c-artillery.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.\n2. Keep the high-elevation brass arc-lobber. Replace the braced-leg look with the base settling lower during `fire`.\n3. Run `npm run render:units c-artillery` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.\n4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.\n\n**Gate:** `?debug=roster` shows `c-artillery` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.\n\n**Starts after:** NW01",
+   "decisions": []
+  },
+  {
+   "id": "NW09",
+   "order": 289,
+   "kind": "job",
+   "title": "No walking machines: rebuild Faction C anti-air vehicle on the hover base",
+   "group": "Graphics: Faction C units",
+   "area": "scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-aa.mjs, art/units/c-aa, art/cameos/cameo-c-aa",
+   "size": "S",
+   "dependsOn": [
+    "NW01"
+   ],
+   "prompt": "## NW09 | No walking machines: rebuild Faction C anti-air vehicle on the hover base\n\n**Goal:** `c-aa` hovers instead of walking. The rest of the unit keeps its current look.\n\n**Do:**\n1. In `scripts/art/hd/models/c-aa.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.\n2. Keep the tall sky-coil and the rotating twin discharge horns.\n3. Run `npm run render:units c-aa` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.\n4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.\n\n**Gate:** `?debug=roster` shows `c-aa` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.\n\n**Starts after:** NW01",
+   "decisions": []
+  },
+  {
+   "id": "NW10",
+   "order": 290,
+   "kind": "job",
+   "title": "No walking machines: rebuild Faction C harvester on the hover base",
+   "group": "Graphics: Faction C units",
+   "area": "scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-harvester.mjs, art/units/c-harvester, art/cameos/cameo-c-harvester",
+   "size": "S",
+   "dependsOn": [
+    "NW01"
+   ],
+   "prompt": "## NW10 | No walking machines: rebuild Faction C harvester on the hover base\n\n**Goal:** `c-harvester` hovers instead of walking. The rest of the unit keeps its current look.\n\n**Do:**\n1. In `scripts/art/hd/models/c-harvester.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.\n2. Keep the glowing vat and the extraction prongs; the `harvest` animation must still reach the ground.\n3. Run `npm run render:units c-harvester` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.\n4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.\n\n**Gate:** `?debug=roster` shows `c-harvester` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.\n\n**Starts after:** NW01",
+   "decisions": []
+  },
+  {
+   "id": "NW11",
+   "order": 291,
+   "kind": "job",
+   "title": "No walking machines: rebuild Faction C builder vehicle (deploys into HQ) on the hover base",
+   "group": "Graphics: Faction C units",
+   "area": "scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-builder.mjs, art/units/c-builder, art/cameos/cameo-c-builder",
+   "size": "S",
+   "dependsOn": [
+    "NW01"
+   ],
+   "prompt": "## NW11 | No walking machines: rebuild Faction C builder vehicle (deploys into HQ) on the hover base\n\n**Goal:** `c-builder` hovers instead of walking. The rest of the unit keeps its current look.\n\n**Do:**\n1. In `scripts/art/hd/models/c-builder.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.\n2. Keep the copper coil tower that unfolds in `deploy`. The base settles onto the ground during `deploy`, instead of bracing its legs.\n3. Run `npm run render:units c-builder` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.\n4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.\n\n**Gate:** `?debug=roster` shows `c-builder` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.\n\n**Starts after:** NW01",
+   "decisions": []
+  },
+  {
+   "id": "NW12",
+   "order": 292,
+   "kind": "job",
+   "title": "No walking machines: rebuild Faction C signature unit 1 (faction unique) on the hover base",
+   "group": "Graphics: Faction C units",
+   "area": "scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-1.mjs, art/units/c-special-1, art/cameos/cameo-c-special-1",
+   "size": "S",
+   "dependsOn": [
+    "NW01"
+   ],
+   "prompt": "## NW12 | No walking machines: rebuild Faction C signature unit 1 (faction unique) on the hover base\n\n**Goal:** `c-special-1` hovers instead of walking. The rest of the unit keeps its current look.\n\n**Do:**\n1. In `scripts/art/hd/models/c-special-1.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.\n2. Heavy Siege Coil: keep the towering triple-ringed spire and plasma core. Drop the names Strider and Walker.\n3. Run `npm run render:units c-special-1` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.\n4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.\n\n**Gate:** `?debug=roster` shows `c-special-1` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.\n\n**Starts after:** NW01",
+   "decisions": []
+  },
+  {
+   "id": "NW13",
+   "order": 293,
+   "kind": "job",
+   "title": "No walking machines: rebuild Faction C signature unit 2 (faction unique) on the hover base",
+   "group": "Graphics: Faction C units",
+   "area": "scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-2.mjs, art/units/c-special-2, art/cameos/cameo-c-special-2",
+   "size": "S",
+   "dependsOn": [
+    "NW01"
+   ],
+   "prompt": "## NW13 | No walking machines: rebuild Faction C signature unit 2 (faction unique) on the hover base\n\n**Goal:** `c-special-2` hovers instead of walking. The rest of the unit keeps its current look.\n\n**Do:**\n1. In `scripts/art/hd/models/c-special-2.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.\n2. Mobile Capacitor / Field Relay: keep its spinning coil parts. Drop the name Walker.\n3. Run `npm run render:units c-special-2` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.\n4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.\n\n**Gate:** `?debug=roster` shows `c-special-2` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.\n\n**Starts after:** NW01",
+   "decisions": []
+  },
+  {
+   "id": "NW14",
+   "order": 294,
+   "kind": "job",
+   "title": "No walking machines: remove the leg code and add a check",
+   "group": "Graphics: Faction C units",
+   "area": "scripts/art/hd/voltaic-parts.mjs, tests",
+   "size": "S",
+   "dependsOn": [
+    "NW02",
+    "NW03",
+    "NW04",
+    "NW05",
+    "NW06",
+    "NW07",
+    "NW08",
+    "NW09",
+    "NW10",
+    "NW11",
+    "NW12",
+    "NW13"
+   ],
+   "prompt": "## NW14 | No walking machines: remove the leg code and add a check\n\n**Goal:** The walker code is gone, and a test fails if a legged machine is added again.\n\n**Do:**\n1. Delete `addWalkerLegs` and `animateWalkerLegs`.\n2. Add a Jest test that reads `scripts/art/hd/models/*.mjs` and fails if a model that is not infantry uses walker-leg helpers or calls itself a walker or strider. The infantry rig is allowed.\n3. Look at all 48 units in `?debug=roster` and rebuild any machine that still has legs.\n\n**Gate:** The test fails on a model with walker legs and passes on `master`; roster screenshot of all three factions in the PR.\n\n**Starts after:** NW02, NW03, NW04, NW05, NW06, NW07, NW08, NW09, NW10, NW11, NW12, NW13",
+   "decisions": []
+  },
+  {
+   "id": "GC-B01",
+   "order": 295,
    "kind": "job",
    "title": "Faction C graphics: Headquarters / construction yard",
    "group": "Graphics: Faction C buildings",
@@ -4627,7 +4835,7 @@
   },
   {
    "id": "GC-B02",
-   "order": 282,
+   "order": 296,
    "kind": "job",
    "title": "Faction C graphics: Power plant",
    "group": "Graphics: Faction C buildings",
@@ -4646,7 +4854,7 @@
   },
   {
    "id": "GC-B03",
-   "order": 283,
+   "order": 297,
    "kind": "job",
    "title": "Faction C graphics: Advanced power plant",
    "group": "Graphics: Faction C buildings",
@@ -4665,7 +4873,7 @@
   },
   {
    "id": "GC-B04",
-   "order": 284,
+   "order": 298,
    "kind": "job",
    "title": "Faction C graphics: Refinery",
    "group": "Graphics: Faction C buildings",
@@ -4681,7 +4889,7 @@
   },
   {
    "id": "GC-B05",
-   "order": 285,
+   "order": 299,
    "kind": "job",
    "title": "Faction C graphics: Barracks",
    "group": "Graphics: Faction C buildings",
@@ -4697,7 +4905,7 @@
   },
   {
    "id": "GC-B06",
-   "order": 286,
+   "order": 300,
    "kind": "job",
    "title": "Faction C graphics: Vehicle factory",
    "group": "Graphics: Faction C buildings",
@@ -4713,7 +4921,7 @@
   },
   {
    "id": "GC-B07",
-   "order": 287,
+   "order": 301,
    "kind": "job",
    "title": "Faction C graphics: Radar / command centre",
    "group": "Graphics: Faction C buildings",
@@ -4729,7 +4937,7 @@
   },
   {
    "id": "GC-B08",
-   "order": 288,
+   "order": 302,
    "kind": "job",
    "title": "Faction C graphics: Repair bay",
    "group": "Graphics: Faction C buildings",
@@ -4748,7 +4956,7 @@
   },
   {
    "id": "GC-B09",
-   "order": 289,
+   "order": 303,
    "kind": "job",
    "title": "Faction C graphics: Tech centre",
    "group": "Graphics: Faction C buildings",
@@ -4764,7 +4972,7 @@
   },
   {
    "id": "GC-B10",
-   "order": 290,
+   "order": 304,
    "kind": "job",
    "title": "Faction C graphics: Ground defence turret",
    "group": "Graphics: Faction C buildings",
@@ -4780,7 +4988,7 @@
   },
   {
    "id": "GC-B11",
-   "order": 291,
+   "order": 305,
    "kind": "job",
    "title": "Faction C graphics: Anti-air defence",
    "group": "Graphics: Faction C buildings",
@@ -4796,7 +5004,7 @@
   },
   {
    "id": "GC-B12",
-   "order": 292,
+   "order": 306,
    "kind": "job",
    "title": "Faction C graphics: Wall segment and gate",
    "group": "Graphics: Faction C buildings",
@@ -4812,7 +5020,7 @@
   },
   {
    "id": "GC-B13",
-   "order": 293,
+   "order": 307,
    "kind": "job",
    "title": "Faction C graphics: Airfield",
    "group": "Graphics: Faction C buildings",
@@ -4831,7 +5039,7 @@
   },
   {
    "id": "GC-B14",
-   "order": 294,
+   "order": 308,
    "kind": "job",
    "title": "Faction C graphics: Superweapon",
    "group": "Graphics: Faction C buildings",
@@ -4850,7 +5058,7 @@
   },
   {
    "id": "SA-U01",
-   "order": 295,
+   "order": 309,
    "kind": "job",
    "title": "Faction A stats and config: Builder vehicle (deploys into HQ)",
    "group": "Stats: Faction A units",
@@ -4869,7 +5077,7 @@
   },
   {
    "id": "SA-U02",
-   "order": 296,
+   "order": 310,
    "kind": "job",
    "title": "Faction A stats and config: Harvester",
    "group": "Stats: Faction A units",
@@ -4888,7 +5096,7 @@
   },
   {
    "id": "SA-U03",
-   "order": 297,
+   "order": 311,
    "kind": "job",
    "title": "Faction A stats and config: Rifle infantry",
    "group": "Stats: Faction A units",
@@ -4907,7 +5115,7 @@
   },
   {
    "id": "SA-U04",
-   "order": 298,
+   "order": 312,
    "kind": "job",
    "title": "Faction A stats and config: Anti-armour infantry",
    "group": "Stats: Faction A units",
@@ -4926,7 +5134,7 @@
   },
   {
    "id": "SA-U05",
-   "order": 299,
+   "order": 313,
    "kind": "job",
    "title": "Faction A stats and config: Engineer",
    "group": "Stats: Faction A units",
@@ -4945,7 +5153,7 @@
   },
   {
    "id": "SA-U06",
-   "order": 300,
+   "order": 314,
    "kind": "job",
    "title": "Faction A stats and config: Scout vehicle",
    "group": "Stats: Faction A units",
@@ -4964,7 +5172,7 @@
   },
   {
    "id": "SA-U07",
-   "order": 301,
+   "order": 315,
    "kind": "job",
    "title": "Faction A stats and config: Armoured transport",
    "group": "Stats: Faction A units",
@@ -4983,7 +5191,7 @@
   },
   {
    "id": "SA-U08",
-   "order": 302,
+   "order": 316,
    "kind": "job",
    "title": "Faction A stats and config: Light tank",
    "group": "Stats: Faction A units",
@@ -5002,7 +5210,7 @@
   },
   {
    "id": "SA-U09",
-   "order": 303,
+   "order": 317,
    "kind": "job",
    "title": "Faction A stats and config: Main battle tank",
    "group": "Stats: Faction A units",
@@ -5021,7 +5229,7 @@
   },
   {
    "id": "SA-U10",
-   "order": 304,
+   "order": 318,
    "kind": "job",
    "title": "Faction A stats and config: Artillery",
    "group": "Stats: Faction A units",
@@ -5040,7 +5248,7 @@
   },
   {
    "id": "SA-U11",
-   "order": 305,
+   "order": 319,
    "kind": "job",
    "title": "Faction A stats and config: Anti-air vehicle",
    "group": "Stats: Faction A units",
@@ -5059,7 +5267,7 @@
   },
   {
    "id": "SA-U12",
-   "order": 306,
+   "order": 320,
    "kind": "job",
    "title": "Faction A stats and config: Signature unit 1 (faction unique)",
    "group": "Stats: Faction A units",
@@ -5078,7 +5286,7 @@
   },
   {
    "id": "SA-U13",
-   "order": 307,
+   "order": 321,
    "kind": "job",
    "title": "Faction A stats and config: Signature unit 2 (faction unique)",
    "group": "Stats: Faction A units",
@@ -5097,7 +5305,7 @@
   },
   {
    "id": "SA-U14",
-   "order": 308,
+   "order": 322,
    "kind": "job",
    "title": "Faction A stats and config: Attack aircraft",
    "group": "Stats: Faction A units",
@@ -5118,7 +5326,7 @@
   },
   {
    "id": "SA-U15",
-   "order": 309,
+   "order": 323,
    "kind": "job",
    "title": "Faction A stats and config: Heavy assault tank",
    "group": "Stats: Faction A units",
@@ -5137,7 +5345,7 @@
   },
   {
    "id": "SA-U16",
-   "order": 310,
+   "order": 324,
    "kind": "job",
    "title": "Faction A stats and config: Bomber",
    "group": "Stats: Faction A units",
@@ -5158,7 +5366,7 @@
   },
   {
    "id": "SA-B01",
-   "order": 311,
+   "order": 325,
    "kind": "job",
    "title": "Faction A stats and config: Headquarters / construction yard",
    "group": "Stats: Faction A buildings",
@@ -5177,7 +5385,7 @@
   },
   {
    "id": "SA-B02",
-   "order": 312,
+   "order": 326,
    "kind": "job",
    "title": "Faction A stats and config: Power plant",
    "group": "Stats: Faction A buildings",
@@ -5198,7 +5406,7 @@
   },
   {
    "id": "SA-B03",
-   "order": 313,
+   "order": 327,
    "kind": "job",
    "title": "Faction A stats and config: Advanced power plant",
    "group": "Stats: Faction A buildings",
@@ -5219,7 +5427,7 @@
   },
   {
    "id": "SA-B04",
-   "order": 314,
+   "order": 328,
    "kind": "job",
    "title": "Faction A stats and config: Refinery",
    "group": "Stats: Faction A buildings",
@@ -5238,7 +5446,7 @@
   },
   {
    "id": "SA-B05",
-   "order": 315,
+   "order": 329,
    "kind": "job",
    "title": "Faction A stats and config: Barracks",
    "group": "Stats: Faction A buildings",
@@ -5257,7 +5465,7 @@
   },
   {
    "id": "SA-B06",
-   "order": 316,
+   "order": 330,
    "kind": "job",
    "title": "Faction A stats and config: Vehicle factory",
    "group": "Stats: Faction A buildings",
@@ -5276,7 +5484,7 @@
   },
   {
    "id": "SA-B07",
-   "order": 317,
+   "order": 331,
    "kind": "job",
    "title": "Faction A stats and config: Radar / command centre",
    "group": "Stats: Faction A buildings",
@@ -5295,7 +5503,7 @@
   },
   {
    "id": "SA-B08",
-   "order": 318,
+   "order": 332,
    "kind": "job",
    "title": "Faction A stats and config: Repair bay",
    "group": "Stats: Faction A buildings",
@@ -5316,7 +5524,7 @@
   },
   {
    "id": "SA-B09",
-   "order": 319,
+   "order": 333,
    "kind": "job",
    "title": "Faction A stats and config: Tech centre",
    "group": "Stats: Faction A buildings",
@@ -5335,7 +5543,7 @@
   },
   {
    "id": "SA-B10",
-   "order": 320,
+   "order": 334,
    "kind": "job",
    "title": "Faction A stats and config: Ground defence turret",
    "group": "Stats: Faction A buildings",
@@ -5354,7 +5562,7 @@
   },
   {
    "id": "SA-B11",
-   "order": 321,
+   "order": 335,
    "kind": "job",
    "title": "Faction A stats and config: Anti-air defence",
    "group": "Stats: Faction A buildings",
@@ -5373,7 +5581,7 @@
   },
   {
    "id": "SA-B12",
-   "order": 322,
+   "order": 336,
    "kind": "job",
    "title": "Faction A stats and config: Wall segment and gate",
    "group": "Stats: Faction A buildings",
@@ -5392,7 +5600,7 @@
   },
   {
    "id": "SA-B13",
-   "order": 323,
+   "order": 337,
    "kind": "job",
    "title": "Faction A stats and config: Airfield",
    "group": "Stats: Faction A buildings",
@@ -5413,7 +5621,7 @@
   },
   {
    "id": "SA-B14",
-   "order": 324,
+   "order": 338,
    "kind": "job",
    "title": "Faction A stats and config: Superweapon",
    "group": "Stats: Faction A buildings",
@@ -5434,7 +5642,7 @@
   },
   {
    "id": "SB-U01",
-   "order": 325,
+   "order": 339,
    "kind": "job",
    "title": "Faction B stats and config: Builder vehicle (deploys into HQ)",
    "group": "Stats: Faction B units",
@@ -5453,7 +5661,7 @@
   },
   {
    "id": "SB-U02",
-   "order": 326,
+   "order": 340,
    "kind": "job",
    "title": "Faction B stats and config: Harvester",
    "group": "Stats: Faction B units",
@@ -5472,7 +5680,7 @@
   },
   {
    "id": "SB-U03",
-   "order": 327,
+   "order": 341,
    "kind": "job",
    "title": "Faction B stats and config: Rifle infantry",
    "group": "Stats: Faction B units",
@@ -5491,7 +5699,7 @@
   },
   {
    "id": "SB-U04",
-   "order": 328,
+   "order": 342,
    "kind": "job",
    "title": "Faction B stats and config: Anti-armour infantry",
    "group": "Stats: Faction B units",
@@ -5510,7 +5718,7 @@
   },
   {
    "id": "SB-U05",
-   "order": 329,
+   "order": 343,
    "kind": "job",
    "title": "Faction B stats and config: Engineer",
    "group": "Stats: Faction B units",
@@ -5529,7 +5737,7 @@
   },
   {
    "id": "SB-U06",
-   "order": 330,
+   "order": 344,
    "kind": "job",
    "title": "Faction B stats and config: Scout vehicle",
    "group": "Stats: Faction B units",
@@ -5548,7 +5756,7 @@
   },
   {
    "id": "SB-U07",
-   "order": 331,
+   "order": 345,
    "kind": "job",
    "title": "Faction B stats and config: Armoured transport",
    "group": "Stats: Faction B units",
@@ -5567,7 +5775,7 @@
   },
   {
    "id": "SB-U08",
-   "order": 332,
+   "order": 346,
    "kind": "job",
    "title": "Faction B stats and config: Light tank",
    "group": "Stats: Faction B units",
@@ -5586,7 +5794,7 @@
   },
   {
    "id": "SB-U09",
-   "order": 333,
+   "order": 347,
    "kind": "job",
    "title": "Faction B stats and config: Main battle tank",
    "group": "Stats: Faction B units",
@@ -5605,7 +5813,7 @@
   },
   {
    "id": "SB-U10",
-   "order": 334,
+   "order": 348,
    "kind": "job",
    "title": "Faction B stats and config: Artillery",
    "group": "Stats: Faction B units",
@@ -5624,7 +5832,7 @@
   },
   {
    "id": "SB-U11",
-   "order": 335,
+   "order": 349,
    "kind": "job",
    "title": "Faction B stats and config: Anti-air vehicle",
    "group": "Stats: Faction B units",
@@ -5643,7 +5851,7 @@
   },
   {
    "id": "SB-U12",
-   "order": 336,
+   "order": 350,
    "kind": "job",
    "title": "Faction B stats and config: Signature unit 1 (faction unique)",
    "group": "Stats: Faction B units",
@@ -5662,7 +5870,7 @@
   },
   {
    "id": "SB-U13",
-   "order": 337,
+   "order": 351,
    "kind": "job",
    "title": "Faction B stats and config: Signature unit 2 (faction unique)",
    "group": "Stats: Faction B units",
@@ -5681,7 +5889,7 @@
   },
   {
    "id": "SB-U14",
-   "order": 338,
+   "order": 352,
    "kind": "job",
    "title": "Faction B stats and config: Attack aircraft",
    "group": "Stats: Faction B units",
@@ -5702,7 +5910,7 @@
   },
   {
    "id": "SB-U15",
-   "order": 339,
+   "order": 353,
    "kind": "job",
    "title": "Faction B stats and config: Heavy assault tank",
    "group": "Stats: Faction B units",
@@ -5721,7 +5929,7 @@
   },
   {
    "id": "SB-U16",
-   "order": 340,
+   "order": 354,
    "kind": "job",
    "title": "Faction B stats and config: Bomber",
    "group": "Stats: Faction B units",
@@ -5742,7 +5950,7 @@
   },
   {
    "id": "SB-B01",
-   "order": 341,
+   "order": 355,
    "kind": "job",
    "title": "Faction B stats and config: Headquarters / construction yard",
    "group": "Stats: Faction B buildings",
@@ -5761,7 +5969,7 @@
   },
   {
    "id": "SB-B02",
-   "order": 342,
+   "order": 356,
    "kind": "job",
    "title": "Faction B stats and config: Power plant",
    "group": "Stats: Faction B buildings",
@@ -5782,7 +5990,7 @@
   },
   {
    "id": "SB-B03",
-   "order": 343,
+   "order": 357,
    "kind": "job",
    "title": "Faction B stats and config: Advanced power plant",
    "group": "Stats: Faction B buildings",
@@ -5803,7 +6011,7 @@
   },
   {
    "id": "SB-B04",
-   "order": 344,
+   "order": 358,
    "kind": "job",
    "title": "Faction B stats and config: Refinery",
    "group": "Stats: Faction B buildings",
@@ -5822,7 +6030,7 @@
   },
   {
    "id": "SB-B05",
-   "order": 345,
+   "order": 359,
    "kind": "job",
    "title": "Faction B stats and config: Barracks",
    "group": "Stats: Faction B buildings",
@@ -5841,7 +6049,7 @@
   },
   {
    "id": "SB-B06",
-   "order": 346,
+   "order": 360,
    "kind": "job",
    "title": "Faction B stats and config: Vehicle factory",
    "group": "Stats: Faction B buildings",
@@ -5860,7 +6068,7 @@
   },
   {
    "id": "SB-B07",
-   "order": 347,
+   "order": 361,
    "kind": "job",
    "title": "Faction B stats and config: Radar / command centre",
    "group": "Stats: Faction B buildings",
@@ -5879,7 +6087,7 @@
   },
   {
    "id": "SB-B08",
-   "order": 348,
+   "order": 362,
    "kind": "job",
    "title": "Faction B stats and config: Repair bay",
    "group": "Stats: Faction B buildings",
@@ -5900,7 +6108,7 @@
   },
   {
    "id": "SB-B09",
-   "order": 349,
+   "order": 363,
    "kind": "job",
    "title": "Faction B stats and config: Tech centre",
    "group": "Stats: Faction B buildings",
@@ -5919,7 +6127,7 @@
   },
   {
    "id": "SB-B10",
-   "order": 350,
+   "order": 364,
    "kind": "job",
    "title": "Faction B stats and config: Ground defence turret",
    "group": "Stats: Faction B buildings",
@@ -5938,7 +6146,7 @@
   },
   {
    "id": "SB-B11",
-   "order": 351,
+   "order": 365,
    "kind": "job",
    "title": "Faction B stats and config: Anti-air defence",
    "group": "Stats: Faction B buildings",
@@ -5957,7 +6165,7 @@
   },
   {
    "id": "SB-B12",
-   "order": 352,
+   "order": 366,
    "kind": "job",
    "title": "Faction B stats and config: Wall segment and gate",
    "group": "Stats: Faction B buildings",
@@ -5976,7 +6184,7 @@
   },
   {
    "id": "SB-B13",
-   "order": 353,
+   "order": 367,
    "kind": "job",
    "title": "Faction B stats and config: Airfield",
    "group": "Stats: Faction B buildings",
@@ -5997,7 +6205,7 @@
   },
   {
    "id": "SB-B14",
-   "order": 354,
+   "order": 368,
    "kind": "job",
    "title": "Faction B stats and config: Superweapon",
    "group": "Stats: Faction B buildings",
@@ -6018,7 +6226,7 @@
   },
   {
    "id": "SC-U01",
-   "order": 355,
+   "order": 369,
    "kind": "job",
    "title": "Faction C stats and config: Builder vehicle (deploys into HQ)",
    "group": "Stats: Faction C units",
@@ -6031,14 +6239,14 @@
     "C02",
     "DS20"
    ],
-   "prompt": "## SC-U01 | Faction C stats and config: Builder vehicle (deploys into HQ)\n\n**Goal:** Data entry for Faction C's builder vehicle (deploys into hq): no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
+   "prompt": "## SC-U01 | Faction C stats and config: Builder vehicle (deploys into HQ)\n\n**Goal:** Data entry for Faction C's builder vehicle (deploys into hq): no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
    "decisions": [
     "Q49"
    ]
   },
   {
    "id": "SC-U02",
-   "order": 356,
+   "order": 370,
    "kind": "job",
    "title": "Faction C stats and config: Harvester",
    "group": "Stats: Faction C units",
@@ -6051,14 +6259,14 @@
     "C02",
     "DS20"
    ],
-   "prompt": "## SC-U02 | Faction C stats and config: Harvester\n\n**Goal:** Data entry for Faction C's harvester: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
+   "prompt": "## SC-U02 | Faction C stats and config: Harvester\n\n**Goal:** Data entry for Faction C's harvester: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
    "decisions": [
     "Q49"
    ]
   },
   {
    "id": "SC-U03",
-   "order": 357,
+   "order": 371,
    "kind": "job",
    "title": "Faction C stats and config: Rifle infantry",
    "group": "Stats: Faction C units",
@@ -6078,7 +6286,7 @@
   },
   {
    "id": "SC-U04",
-   "order": 358,
+   "order": 372,
    "kind": "job",
    "title": "Faction C stats and config: Anti-armour infantry",
    "group": "Stats: Faction C units",
@@ -6098,7 +6306,7 @@
   },
   {
    "id": "SC-U05",
-   "order": 359,
+   "order": 373,
    "kind": "job",
    "title": "Faction C stats and config: Engineer",
    "group": "Stats: Faction C units",
@@ -6118,7 +6326,7 @@
   },
   {
    "id": "SC-U06",
-   "order": 360,
+   "order": 374,
    "kind": "job",
    "title": "Faction C stats and config: Scout vehicle",
    "group": "Stats: Faction C units",
@@ -6131,14 +6339,14 @@
     "C02",
     "DS20"
    ],
-   "prompt": "## SC-U06 | Faction C stats and config: Scout vehicle\n\n**Goal:** Data entry for Faction C's scout vehicle: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
+   "prompt": "## SC-U06 | Faction C stats and config: Scout vehicle\n\n**Goal:** Data entry for Faction C's scout vehicle: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
    "decisions": [
     "Q49"
    ]
   },
   {
    "id": "SC-U07",
-   "order": 361,
+   "order": 375,
    "kind": "job",
    "title": "Faction C stats and config: Armoured transport",
    "group": "Stats: Faction C units",
@@ -6151,14 +6359,14 @@
     "C02",
     "DS20"
    ],
-   "prompt": "## SC-U07 | Faction C stats and config: Armoured transport\n\n**Goal:** Data entry for Faction C's armoured transport: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
+   "prompt": "## SC-U07 | Faction C stats and config: Armoured transport\n\n**Goal:** Data entry for Faction C's armoured transport: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
    "decisions": [
     "Q49"
    ]
   },
   {
    "id": "SC-U08",
-   "order": 362,
+   "order": 376,
    "kind": "job",
    "title": "Faction C stats and config: Light tank",
    "group": "Stats: Faction C units",
@@ -6171,14 +6379,14 @@
     "C02",
     "DS20"
    ],
-   "prompt": "## SC-U08 | Faction C stats and config: Light tank\n\n**Goal:** Data entry for Faction C's light tank: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
+   "prompt": "## SC-U08 | Faction C stats and config: Light tank\n\n**Goal:** Data entry for Faction C's light tank: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
    "decisions": [
     "Q49"
    ]
   },
   {
    "id": "SC-U09",
-   "order": 363,
+   "order": 377,
    "kind": "job",
    "title": "Faction C stats and config: Main battle tank",
    "group": "Stats: Faction C units",
@@ -6191,14 +6399,14 @@
     "C02",
     "DS20"
    ],
-   "prompt": "## SC-U09 | Faction C stats and config: Main battle tank\n\n**Goal:** Data entry for Faction C's main battle tank: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
+   "prompt": "## SC-U09 | Faction C stats and config: Main battle tank\n\n**Goal:** Data entry for Faction C's main battle tank: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
    "decisions": [
     "Q49"
    ]
   },
   {
    "id": "SC-U10",
-   "order": 364,
+   "order": 378,
    "kind": "job",
    "title": "Faction C stats and config: Artillery",
    "group": "Stats: Faction C units",
@@ -6211,14 +6419,14 @@
     "C02",
     "DS20"
    ],
-   "prompt": "## SC-U10 | Faction C stats and config: Artillery\n\n**Goal:** Data entry for Faction C's artillery: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
+   "prompt": "## SC-U10 | Faction C stats and config: Artillery\n\n**Goal:** Data entry for Faction C's artillery: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
    "decisions": [
     "Q49"
    ]
   },
   {
    "id": "SC-U11",
-   "order": 365,
+   "order": 379,
    "kind": "job",
    "title": "Faction C stats and config: Anti-air vehicle",
    "group": "Stats: Faction C units",
@@ -6231,14 +6439,14 @@
     "C02",
     "DS20"
    ],
-   "prompt": "## SC-U11 | Faction C stats and config: Anti-air vehicle\n\n**Goal:** Data entry for Faction C's anti-air vehicle: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
+   "prompt": "## SC-U11 | Faction C stats and config: Anti-air vehicle\n\n**Goal:** Data entry for Faction C's anti-air vehicle: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
    "decisions": [
     "Q49"
    ]
   },
   {
    "id": "SC-U12",
-   "order": 366,
+   "order": 380,
    "kind": "job",
    "title": "Faction C stats and config: Signature unit 1 (faction unique)",
    "group": "Stats: Faction C units",
@@ -6251,14 +6459,14 @@
     "C02",
     "DS20"
    ],
-   "prompt": "## SC-U12 | Faction C stats and config: Signature unit 1 (faction unique)\n\n**Goal:** Data entry for Faction C's signature unit 1 (faction unique): no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
+   "prompt": "## SC-U12 | Faction C stats and config: Signature unit 1 (faction unique)\n\n**Goal:** Data entry for Faction C's signature unit 1 (faction unique): no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
    "decisions": [
     "Q49"
    ]
   },
   {
    "id": "SC-U13",
-   "order": 367,
+   "order": 381,
    "kind": "job",
    "title": "Faction C stats and config: Signature unit 2 (faction unique)",
    "group": "Stats: Faction C units",
@@ -6271,14 +6479,14 @@
     "C02",
     "DS20"
    ],
-   "prompt": "## SC-U13 | Faction C stats and config: Signature unit 2 (faction unique)\n\n**Goal:** Data entry for Faction C's signature unit 2 (faction unique): no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
+   "prompt": "## SC-U13 | Faction C stats and config: Signature unit 2 (faction unique)\n\n**Goal:** Data entry for Faction C's signature unit 2 (faction unique): no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
    "decisions": [
     "Q49"
    ]
   },
   {
    "id": "SC-U14",
-   "order": 368,
+   "order": 382,
    "kind": "job",
    "title": "Faction C stats and config: Attack aircraft",
    "group": "Stats: Faction C units",
@@ -6300,7 +6508,7 @@
   },
   {
    "id": "SC-U15",
-   "order": 369,
+   "order": 383,
    "kind": "job",
    "title": "Faction C stats and config: Heavy assault tank",
    "group": "Stats: Faction C units",
@@ -6313,14 +6521,14 @@
     "C02",
     "DS20"
    ],
-   "prompt": "## SC-U15 | Faction C stats and config: Heavy assault tank\n\n**Goal:** Data entry for Faction C's heavy assault tank: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
+   "prompt": "## SC-U15 | Faction C stats and config: Heavy assault tank\n\n**Goal:** Data entry for Faction C's heavy assault tank: no art.\n\n**Decisions this job follows:** Q49 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Cost, build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, F12",
    "decisions": [
     "Q49"
    ]
   },
   {
    "id": "SC-U16",
-   "order": 370,
+   "order": 384,
    "kind": "job",
    "title": "Faction C stats and config: Bomber",
    "group": "Stats: Faction C units",
@@ -6342,7 +6550,7 @@
   },
   {
    "id": "SC-B01",
-   "order": 371,
+   "order": 385,
    "kind": "job",
    "title": "Faction C stats and config: Headquarters / construction yard",
    "group": "Stats: Faction C buildings",
@@ -6362,7 +6570,7 @@
   },
   {
    "id": "SC-B02",
-   "order": 372,
+   "order": 386,
    "kind": "job",
    "title": "Faction C stats and config: Power plant",
    "group": "Stats: Faction C buildings",
@@ -6384,7 +6592,7 @@
   },
   {
    "id": "SC-B03",
-   "order": 373,
+   "order": 387,
    "kind": "job",
    "title": "Faction C stats and config: Advanced power plant",
    "group": "Stats: Faction C buildings",
@@ -6406,7 +6614,7 @@
   },
   {
    "id": "SC-B04",
-   "order": 374,
+   "order": 388,
    "kind": "job",
    "title": "Faction C stats and config: Refinery",
    "group": "Stats: Faction C buildings",
@@ -6426,7 +6634,7 @@
   },
   {
    "id": "SC-B05",
-   "order": 375,
+   "order": 389,
    "kind": "job",
    "title": "Faction C stats and config: Barracks",
    "group": "Stats: Faction C buildings",
@@ -6446,7 +6654,7 @@
   },
   {
    "id": "SC-B06",
-   "order": 376,
+   "order": 390,
    "kind": "job",
    "title": "Faction C stats and config: Vehicle factory",
    "group": "Stats: Faction C buildings",
@@ -6466,7 +6674,7 @@
   },
   {
    "id": "SC-B07",
-   "order": 377,
+   "order": 391,
    "kind": "job",
    "title": "Faction C stats and config: Radar / command centre",
    "group": "Stats: Faction C buildings",
@@ -6486,7 +6694,7 @@
   },
   {
    "id": "SC-B08",
-   "order": 378,
+   "order": 392,
    "kind": "job",
    "title": "Faction C stats and config: Repair bay",
    "group": "Stats: Faction C buildings",
@@ -6508,7 +6716,7 @@
   },
   {
    "id": "SC-B09",
-   "order": 379,
+   "order": 393,
    "kind": "job",
    "title": "Faction C stats and config: Tech centre",
    "group": "Stats: Faction C buildings",
@@ -6528,7 +6736,7 @@
   },
   {
    "id": "SC-B10",
-   "order": 380,
+   "order": 394,
    "kind": "job",
    "title": "Faction C stats and config: Ground defence turret",
    "group": "Stats: Faction C buildings",
@@ -6548,7 +6756,7 @@
   },
   {
    "id": "SC-B11",
-   "order": 381,
+   "order": 395,
    "kind": "job",
    "title": "Faction C stats and config: Anti-air defence",
    "group": "Stats: Faction C buildings",
@@ -6568,7 +6776,7 @@
   },
   {
    "id": "SC-B12",
-   "order": 382,
+   "order": 396,
    "kind": "job",
    "title": "Faction C stats and config: Wall segment and gate",
    "group": "Stats: Faction C buildings",
@@ -6588,7 +6796,7 @@
   },
   {
    "id": "SC-B13",
-   "order": 383,
+   "order": 397,
    "kind": "job",
    "title": "Faction C stats and config: Airfield",
    "group": "Stats: Faction C buildings",
@@ -6610,7 +6818,7 @@
   },
   {
    "id": "SC-B14",
-   "order": 384,
+   "order": 398,
    "kind": "job",
    "title": "Faction C stats and config: Superweapon",
    "group": "Stats: Faction C buildings",
@@ -6632,7 +6840,7 @@
   },
   {
    "id": "ST-ALL",
-   "order": 385,
+   "order": 399,
    "kind": "job",
    "title": "Roster complete: all stats rows merged",
    "group": "Stats milestone",
@@ -6735,7 +6943,7 @@
   },
   {
    "id": "AU01",
-   "order": 386,
+   "order": 400,
    "kind": "job",
    "title": "Audio engine and mixer",
    "group": "Audio",
@@ -6749,7 +6957,7 @@
   },
   {
    "id": "U16",
-   "order": 387,
+   "order": 401,
    "kind": "job",
    "title": "Unit acknowledgement hooks",
    "group": "Unit behaviour",
@@ -6764,7 +6972,7 @@
   },
   {
    "id": "AU02",
-   "order": 388,
+   "order": 402,
    "kind": "job",
    "title": "UI sounds",
    "group": "Audio",
@@ -6779,7 +6987,7 @@
   },
   {
    "id": "AU03",
-   "order": 389,
+   "order": 403,
    "kind": "job",
    "title": "Weapon and explosion sounds",
    "group": "Audio",
@@ -6794,7 +7002,7 @@
   },
   {
    "id": "AU04",
-   "order": 390,
+   "order": 404,
    "kind": "job",
    "title": "Unit voice lines",
    "group": "Audio",
@@ -6812,7 +7020,7 @@
   },
   {
    "id": "AU05",
-   "order": 391,
+   "order": 405,
    "kind": "job",
    "title": "Announcer voice",
    "group": "Audio",
@@ -6830,7 +7038,7 @@
   },
   {
    "id": "UI05",
-   "order": 392,
+   "order": 406,
    "kind": "job",
    "title": "Alerts and announcer messages",
    "group": "Interface",
@@ -6845,7 +7053,7 @@
   },
   {
    "id": "AU06",
-   "order": 393,
+   "order": 407,
    "kind": "job",
    "title": "Music system",
    "group": "Audio",
@@ -6863,7 +7071,7 @@
   },
   {
    "id": "AU07",
-   "order": 394,
+   "order": 408,
    "kind": "job",
    "title": "Positional audio and voice limits",
    "group": "Audio",
@@ -6877,7 +7085,7 @@
   },
   {
    "id": "P01",
-   "order": 395,
+   "order": 409,
    "kind": "job",
    "title": "Performance budget and benchmark scene",
    "group": "Performance",
@@ -6891,7 +7099,7 @@
   },
   {
    "id": "P02",
-   "order": 396,
+   "order": 410,
    "kind": "job",
    "title": "Rendering optimisation pass",
    "group": "Performance",
@@ -6906,7 +7114,7 @@
   },
   {
    "id": "P03",
-   "order": 397,
+   "order": 411,
    "kind": "job",
    "title": "Simulation optimisation pass",
    "group": "Performance",
@@ -6921,7 +7129,7 @@
   },
   {
    "id": "P04",
-   "order": 398,
+   "order": 412,
    "kind": "job",
    "title": "Low-end mode",
    "group": "Performance",
@@ -6935,7 +7143,7 @@
   },
   {
    "id": "QA01",
-   "order": 399,
+   "order": 413,
    "kind": "job",
    "title": "End-to-end smoke test",
    "group": "Quality",
@@ -6950,7 +7158,7 @@
   },
   {
    "id": "QA02",
-   "order": 400,
+   "order": 414,
    "kind": "job",
    "title": "Simulation regression suite",
    "group": "Quality",
@@ -6964,7 +7172,7 @@
   },
   {
    "id": "QA03",
-   "order": 401,
+   "order": 415,
    "kind": "job",
    "title": "Balance report",
    "group": "Quality",
@@ -6979,7 +7187,7 @@
   },
   {
    "id": "QA04",
-   "order": 402,
+   "order": 416,
    "kind": "job",
    "title": "Browser compatibility",
    "group": "Quality",
@@ -6993,7 +7201,7 @@
   },
   {
    "id": "LL01",
-   "order": 403,
+   "order": 417,
    "kind": "job",
    "title": "Ollama client and settings",
    "group": "Ollama advisor",
@@ -7010,7 +7218,7 @@
   },
   {
    "id": "LL02",
-   "order": 404,
+   "order": 418,
    "kind": "job",
    "title": "Game state summariser",
    "group": "Ollama advisor",
@@ -7025,7 +7233,7 @@
   },
   {
    "id": "LL03",
-   "order": 405,
+   "order": 419,
    "kind": "job",
    "title": "Advisor panel",
    "group": "Ollama advisor",
@@ -7042,7 +7250,7 @@
   },
   {
    "id": "LL04",
-   "order": 406,
+   "order": 420,
    "kind": "job",
    "title": "One-click 'do it' build orders",
    "group": "Ollama advisor",
@@ -7060,7 +7268,7 @@
   },
   {
    "id": "LL05",
-   "order": 407,
+   "order": 421,
    "kind": "job",
    "title": "Offline fallback",
    "group": "Ollama advisor",
@@ -7074,7 +7282,7 @@
   },
   {
    "id": "LL06",
-   "order": 408,
+   "order": 422,
    "kind": "job",
    "title": "LLM strategy for the AI opponent",
    "group": "Ollama advisor",
@@ -7092,7 +7300,7 @@
   },
   {
    "id": "ML01",
-   "order": 409,
+   "order": 423,
    "kind": "job",
    "title": "Decision doc for learning approach",
    "group": "Unit learning (ML)",
@@ -7109,7 +7317,7 @@
   },
   {
    "id": "ML02",
-   "order": 410,
+   "order": 424,
    "kind": "job",
    "title": "Observation and action interface",
    "group": "Unit learning (ML)",
@@ -7123,7 +7331,7 @@
   },
   {
    "id": "ML03",
-   "order": 411,
+   "order": 425,
    "kind": "job",
    "title": "Reward functions",
    "group": "Unit learning (ML)",
@@ -7137,7 +7345,7 @@
   },
   {
    "id": "ML04",
-   "order": 412,
+   "order": 426,
    "kind": "job",
    "title": "Training harness",
    "group": "Unit learning (ML)",
@@ -7152,7 +7360,7 @@
   },
   {
    "id": "ML05",
-   "order": 413,
+   "order": 427,
    "kind": "job",
    "title": "Inference off the main thread",
    "group": "Unit learning (ML)",
@@ -7166,7 +7374,7 @@
   },
   {
    "id": "ML06",
-   "order": 414,
+   "order": 428,
    "kind": "job",
    "title": "Live adaptation within a match",
    "group": "Unit learning (ML)",
@@ -7183,7 +7391,7 @@
   },
   {
    "id": "ML07",
-   "order": 415,
+   "order": 429,
    "kind": "job",
    "title": "Visual indicators for learned units",
    "group": "Unit learning (ML)",
@@ -7201,7 +7409,7 @@
   },
   {
    "id": "ML08",
-   "order": 416,
+   "order": 430,
    "kind": "job",
    "title": "Evaluation against scripted micro",
    "group": "Unit learning (ML)",
@@ -7215,7 +7423,7 @@
   },
   {
    "id": "MP01",
-   "order": 417,
+   "order": 431,
    "kind": "job",
    "title": "Desync detection",
    "group": "Multiplayer",
@@ -7229,7 +7437,7 @@
   },
   {
    "id": "MP02",
-   "order": 418,
+   "order": 432,
    "kind": "job",
    "title": "Server rooms",
    "group": "Multiplayer",
@@ -7248,7 +7456,7 @@
   },
   {
    "id": "MP03",
-   "order": 419,
+   "order": 433,
    "kind": "job",
    "title": "Lobby UI",
    "group": "Multiplayer",
@@ -7266,7 +7474,7 @@
   },
   {
    "id": "MP04",
-   "order": 420,
+   "order": 434,
    "kind": "job",
    "title": "Lockstep command transport",
    "group": "Multiplayer",
@@ -7284,7 +7492,7 @@
   },
   {
    "id": "MP05",
-   "order": 421,
+   "order": 435,
    "kind": "job",
    "title": "Latency handling",
    "group": "Multiplayer",
@@ -7298,7 +7506,7 @@
   },
   {
    "id": "MP06",
-   "order": 422,
+   "order": 436,
    "kind": "job",
    "title": "Disconnect and reconnect",
    "group": "Multiplayer",
@@ -7312,7 +7520,7 @@
   },
   {
    "id": "MP07",
-   "order": 423,
+   "order": 437,
    "kind": "job",
    "title": "In-game chat and pings",
    "group": "Multiplayer",
@@ -7326,7 +7534,7 @@
   },
   {
    "id": "MP08",
-   "order": 424,
+   "order": 438,
    "kind": "job",
    "title": "Spectator mode",
    "group": "Multiplayer",
@@ -7340,7 +7548,7 @@
   },
   {
    "id": "MP09",
-   "order": 425,
+   "order": 439,
    "kind": "job",
    "title": "Player identity",
    "group": "Multiplayer",
@@ -7357,7 +7565,7 @@
   },
   {
    "id": "MP10",
-   "order": 426,
+   "order": 440,
    "kind": "job",
    "title": "Server deployment",
    "group": "Multiplayer",
@@ -7374,7 +7582,7 @@
   },
   {
    "id": "R01",
-   "order": 427,
+   "order": 441,
    "kind": "job",
    "title": "Production build and hosting",
    "group": "Release",
@@ -7391,7 +7599,7 @@
   },
   {
    "id": "QA05",
-   "order": 428,
+   "order": 442,
    "kind": "job",
    "title": "Playtest round",
    "group": "Quality",
@@ -7405,7 +7613,7 @@
   },
   {
    "id": "R02",
-   "order": 429,
+   "order": 443,
    "kind": "job",
    "title": "Versioning and changelog",
    "group": "Release",
@@ -7419,7 +7627,7 @@
   },
   {
    "id": "R03",
-   "order": 430,
+   "order": 444,
    "kind": "job",
    "title": "Licence and attribution",
    "group": "Release",
@@ -7436,7 +7644,7 @@
   },
   {
    "id": "R04",
-   "order": 431,
+   "order": 445,
    "kind": "job",
    "title": "Landing page",
    "group": "Release",
@@ -7451,7 +7659,7 @@
   },
   {
    "id": "R05",
-   "order": 432,
+   "order": 446,
    "kind": "job",
    "title": "Crash and error reporting (opt-in)",
    "group": "Release",

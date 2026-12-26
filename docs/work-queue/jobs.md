@@ -527,14 +527,14 @@ _Queue position 51 · size - · area decision_
 
 ## Q53 | What identity should Faction C have?
 
-A. Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile  (recommended)
+A. Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile  (recommended)
 B. Air power: airships, gunships and paratroops; weak on the ground
 C. Massed numbers: cheap infantry and light vehicles in waves
 D. Two factions at launch, add a third later
 
 Why the recommendation: Fits the dieselpunk setting and is clearly different from A and B.
 
-**Markus's answer:** Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile
+**Markus's answer:** Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile
 
 _Queue position 52 · size - · area decision_
 
@@ -730,7 +730,7 @@ _Queue position 64 · size S · area src/dev_
 
 **Decisions made:**
 - Q03 How many factions at launch? → Three
-- Q53 What identity should Faction C have? → Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile
+- Q53 What identity should Faction C have? → Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile
 
 _Queue position 65 · size S · area public/assets/data_
 
@@ -821,7 +821,7 @@ _Queue position 70 · size S · area docs/design-system, src/theme_
 - Q02 How different should the two factions play? → Fully asymmetric rosters and mechanics
 - Q04 What identity should Faction A have? → Heavy armour and fortification: slow, tough, expensive
 - Q05 What identity should Faction B have? → Speed and stealth: raiders, hit-and-run, cloaking
-- Q53 What identity should Faction C have? → Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile
+- Q53 What identity should Faction C have? → Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile
 - Q06 How should faction, unit and building names be picked? → Keep role names (e.g. Light Tank) and only name the factions
 
 _Queue position 71 · size S · area docs/design-system, src/theme_
@@ -1565,7 +1565,7 @@ _Queue position 191 · size M · area src/ecs_
 
 **Starts after:** U01, AU01
 
-_Queue position 387 · size S · area src/ecs_
+_Queue position 401 · size S · area src/ecs_
 
 # Combat
 
@@ -2101,7 +2101,7 @@ _Queue position 202 · size S · area src/ui_
 
 **Starts after:** AU05, DS-OK
 
-_Queue position 392 · size S · area src/ui_
+_Queue position 406 · size S · area src/ui_
 
 # Fog of war
 
@@ -3737,6 +3737,236 @@ _Queue position 279 · size M · area art/c/units/heavy-tank_
 
 _Queue position 280 · size M · area art/c/units/bomber_
 
+## NW01 | No walking machines: shared hover base for Faction C vehicles
+
+**Goal:** One reusable hover base that replaces the walker legs under Faction C's 11 legged vehicles. Markus, 26 Dec 2026: no walking units, unless they are people.
+
+**Read first:** `scripts/art/hd/voltaic-parts.mjs`; `scripts/art/hd/render-hd-units.mjs`; `docs/design-system/unit-art-spec.md`; Mock-up, hover column: https://github.com/zvirb/comandind/blob/pr-screenshots/NW01/leg-replacement-options.png
+
+**Do:**
+1. Add `addHoverBase(THREE, parent, vm, { halfWidth, halfLength, height })`: an oval ring with a dark iron skirt, an ivory deck, copper coil posts around the edge and a thin ozone-blue glow under it. It fills the space the legs left, so the hull does not float above a gap.
+2. Add `animateHoverBase(base, anim, frameIdx)`: a small bob and glow pulse on `move`, still on `idle`. Nothing steps or swings.
+3. Make the shape longer than it is wide, with a clear front, so all 16 facings can be told apart.
+4. Fit it to `c-main-tank` as the proof, but leave that unit's final sprites to its own row.
+5. Leave `addWalkerLegs` in place until NW14; the other models still import it.
+6. On Linux the renderer needs a `python` command with Pillow and numpy, and `CHROMIUM_EXECUTABLE_PATH` set to the installed Chromium.
+
+**Gate:** A test render of `c-main-tank` on the new base has no legs, no gap under the hull and 0 clipped cells; screenshot at game size in the PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 281 · size S · area scripts/art/hd/voltaic-parts.mjs_
+
+## NW02 | No walking machines: take walkers out of the design documents
+
+**Goal:** No document tells an agent to draw or build a legged machine, so legs can't come back in a later rebuild.
+
+**Read first:** `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/design-system/unit-roles-balance.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
+
+**Do:**
+1. `grep -rniE "walker|strider|legged|\blegs?\b|biped|tripod|quadruped|digitigrade" docs/design-system docs/expansion-2050 docs/VISION.md` lists the places. Rewrite each one that describes a machine: 1950s Faction C vehicles hover on a copper coil ring, and the 2050 GOS walkers become hover vehicles of the same role.
+2. Keep people as they are: infantry still walk, run and go prone. Building supports and camera tripods may stay.
+3. Faction C stays the tall, ringed, domed faction. Replace 'daylight under the legs' with the glowing hover ring as its silhouette cue.
+4. Carry the rules over, not only the words: heavy hover vehicles still crush infantry (Q15), the turret still turns freely of the hull, and 2050 GOS vehicles still cross razor-veins without a penalty, because hover units already do.
+5. Cover both storyboards, and add one line to `unit-art-spec.md`: no machine has legs.
+
+**Gate:** Every remaining match of that grep is a person, a building part or the new rule; list them in the PR.
+
+**Starts after:** DS-OK
+
+_Queue position 282 · size S · area docs/design-system, docs/expansion-2050_
+
+## NW03 | No walking machines: rebuild Faction C scout vehicle on the hover base
+
+**Goal:** `c-scout` hovers instead of walking. The rest of the unit keeps its current look.
+
+**Do:**
+1. In `scripts/art/hd/models/c-scout.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.
+2. Keep the glass-fronted dome and the light arc prod. The lightest and smallest base of the set.
+3. Run `npm run render:units c-scout` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.
+4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.
+
+**Gate:** `?debug=roster` shows `c-scout` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.
+
+**Starts after:** NW01
+
+_Queue position 283 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-scout.mjs, art/units/c-scout, art/cameos/cameo-c-scout_
+
+## NW04 | No walking machines: rebuild Faction C light tank on the hover base
+
+**Goal:** `c-light-tank` hovers instead of walking. The rest of the unit keeps its current look.
+
+**Do:**
+1. In `scripts/art/hd/models/c-light-tank.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.
+2. Keep the domed turret and single arc barrel.
+3. Run `npm run render:units c-light-tank` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.
+4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.
+
+**Gate:** `?debug=roster` shows `c-light-tank` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.
+
+**Starts after:** NW01
+
+_Queue position 284 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-light-tank.mjs, art/units/c-light-tank, art/cameos/cameo-c-light-tank_
+
+## NW05 | No walking machines: rebuild Faction C main battle tank on the hover base
+
+**Goal:** `c-main-tank` hovers instead of walking. The rest of the unit keeps its current look.
+
+**Do:**
+1. In `scripts/art/hd/models/c-main-tank.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.
+2. Keep the side coil drums, domed turret and ringed barrel. The renderer already reports 2 clipped cells for this unit: fix that too.
+3. Run `npm run render:units c-main-tank` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.
+4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.
+
+**Gate:** `?debug=roster` shows `c-main-tank` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.
+
+**Starts after:** NW01
+
+_Queue position 285 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-main-tank.mjs, art/units/c-main-tank, art/cameos/cameo-c-main-tank_
+
+## NW06 | No walking machines: rebuild Faction C heavy assault tank on the hover base
+
+**Goal:** `c-heavy-tank` hovers instead of walking. The rest of the unit keeps its current look.
+
+**Do:**
+1. In `scripts/art/hd/models/c-heavy-tank.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.
+2. Keep the twin barrels and coil mast. The widest base of the tanks, so it reads heavier than the main battle tank.
+3. Run `npm run render:units c-heavy-tank` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.
+4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.
+
+**Gate:** `?debug=roster` shows `c-heavy-tank` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.
+
+**Starts after:** NW01
+
+_Queue position 286 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-heavy-tank.mjs, art/units/c-heavy-tank, art/cameos/cameo-c-heavy-tank_
+
+## NW07 | No walking machines: rebuild Faction C armoured transport on the hover base
+
+**Goal:** `c-apc` hovers instead of walking. The rest of the unit keeps its current look.
+
+**Do:**
+1. In `scripts/art/hd/models/c-apc.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.
+2. Keep the domed troop hull and porcelain viewports. Leave a visible rear hatch or ramp at ground level for infantry.
+3. Run `npm run render:units c-apc` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.
+4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.
+
+**Gate:** `?debug=roster` shows `c-apc` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.
+
+**Starts after:** NW01
+
+_Queue position 287 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-apc.mjs, art/units/c-apc, art/cameos/cameo-c-apc_
+
+## NW08 | No walking machines: rebuild Faction C artillery on the hover base
+
+**Goal:** `c-artillery` hovers instead of walking. The rest of the unit keeps its current look.
+
+**Do:**
+1. In `scripts/art/hd/models/c-artillery.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.
+2. Keep the high-elevation brass arc-lobber. Replace the braced-leg look with the base settling lower during `fire`.
+3. Run `npm run render:units c-artillery` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.
+4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.
+
+**Gate:** `?debug=roster` shows `c-artillery` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.
+
+**Starts after:** NW01
+
+_Queue position 288 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-artillery.mjs, art/units/c-artillery, art/cameos/cameo-c-artillery_
+
+## NW09 | No walking machines: rebuild Faction C anti-air vehicle on the hover base
+
+**Goal:** `c-aa` hovers instead of walking. The rest of the unit keeps its current look.
+
+**Do:**
+1. In `scripts/art/hd/models/c-aa.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.
+2. Keep the tall sky-coil and the rotating twin discharge horns.
+3. Run `npm run render:units c-aa` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.
+4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.
+
+**Gate:** `?debug=roster` shows `c-aa` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.
+
+**Starts after:** NW01
+
+_Queue position 289 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-aa.mjs, art/units/c-aa, art/cameos/cameo-c-aa_
+
+## NW10 | No walking machines: rebuild Faction C harvester on the hover base
+
+**Goal:** `c-harvester` hovers instead of walking. The rest of the unit keeps its current look.
+
+**Do:**
+1. In `scripts/art/hd/models/c-harvester.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.
+2. Keep the glowing vat and the extraction prongs; the `harvest` animation must still reach the ground.
+3. Run `npm run render:units c-harvester` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.
+4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.
+
+**Gate:** `?debug=roster` shows `c-harvester` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.
+
+**Starts after:** NW01
+
+_Queue position 290 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-harvester.mjs, art/units/c-harvester, art/cameos/cameo-c-harvester_
+
+## NW11 | No walking machines: rebuild Faction C builder vehicle (deploys into HQ) on the hover base
+
+**Goal:** `c-builder` hovers instead of walking. The rest of the unit keeps its current look.
+
+**Do:**
+1. In `scripts/art/hd/models/c-builder.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.
+2. Keep the copper coil tower that unfolds in `deploy`. The base settles onto the ground during `deploy`, instead of bracing its legs.
+3. Run `npm run render:units c-builder` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.
+4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.
+
+**Gate:** `?debug=roster` shows `c-builder` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.
+
+**Starts after:** NW01
+
+_Queue position 291 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-builder.mjs, art/units/c-builder, art/cameos/cameo-c-builder_
+
+## NW12 | No walking machines: rebuild Faction C signature unit 1 (faction unique) on the hover base
+
+**Goal:** `c-special-1` hovers instead of walking. The rest of the unit keeps its current look.
+
+**Do:**
+1. In `scripts/art/hd/models/c-special-1.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.
+2. Heavy Siege Coil: keep the towering triple-ringed spire and plasma core. Drop the names Strider and Walker.
+3. Run `npm run render:units c-special-1` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.
+4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.
+
+**Gate:** `?debug=roster` shows `c-special-1` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.
+
+**Starts after:** NW01
+
+_Queue position 292 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-1.mjs, art/units/c-special-1, art/cameos/cameo-c-special-1_
+
+## NW13 | No walking machines: rebuild Faction C signature unit 2 (faction unique) on the hover base
+
+**Goal:** `c-special-2` hovers instead of walking. The rest of the unit keeps its current look.
+
+**Do:**
+1. In `scripts/art/hd/models/c-special-2.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 hover base, sized to this hull. Rewrite the comment at the top.
+2. Mobile Capacitor / Field Relay: keep its spinning coil parts. Drop the name Walker.
+3. Run `npm run render:units c-special-2` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.
+4. Compare it with the other Faction C vehicles: each role must still be told apart by its outline.
+
+**Gate:** `?debug=roster` shows `c-special-2` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.
+
+**Starts after:** NW01
+
+_Queue position 293 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-2.mjs, art/units/c-special-2, art/cameos/cameo-c-special-2_
+
+## NW14 | No walking machines: remove the leg code and add a check
+
+**Goal:** The walker code is gone, and a test fails if a legged machine is added again.
+
+**Do:**
+1. Delete `addWalkerLegs` and `animateWalkerLegs`.
+2. Add a Jest test that reads `scripts/art/hd/models/*.mjs` and fails if a model that is not infantry uses walker-leg helpers or calls itself a walker or strider. The infantry rig is allowed.
+3. Look at all 48 units in `?debug=roster` and rebuild any machine that still has legs.
+
+**Gate:** The test fails on a model with walker legs and passes on `master`; roster screenshot of all three factions in the PR.
+
+**Starts after:** NW02, NW03, NW04, NW05, NW06, NW07, NW08, NW09, NW10, NW11, NW12, NW13
+
+_Queue position 294 · size S · area scripts/art/hd/voltaic-parts.mjs, tests_
+
 # Graphics: Faction C buildings
 
 ## GC-B01 | Faction C graphics: Headquarters / construction yard
@@ -3753,7 +3983,7 @@ _Queue position 280 · size M · area art/c/units/bomber_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 281 · size M · area art/c/buildings/hq_
+_Queue position 295 · size M · area art/c/buildings/hq_
 
 ## GC-B02 | Faction C graphics: Power plant
 
@@ -3774,7 +4004,7 @@ _Queue position 281 · size M · area art/c/buildings/hq_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 282 · size M · area art/c/buildings/power_
+_Queue position 296 · size M · area art/c/buildings/power_
 
 ## GC-B03 | Faction C graphics: Advanced power plant
 
@@ -3795,7 +4025,7 @@ _Queue position 282 · size M · area art/c/buildings/power_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 283 · size M · area art/c/buildings/power-adv_
+_Queue position 297 · size M · area art/c/buildings/power-adv_
 
 ## GC-B04 | Faction C graphics: Refinery
 
@@ -3811,7 +4041,7 @@ _Queue position 283 · size M · area art/c/buildings/power-adv_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 284 · size M · area art/c/buildings/refinery_
+_Queue position 298 · size M · area art/c/buildings/refinery_
 
 ## GC-B05 | Faction C graphics: Barracks
 
@@ -3827,7 +4057,7 @@ _Queue position 284 · size M · area art/c/buildings/refinery_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 285 · size M · area art/c/buildings/barracks_
+_Queue position 299 · size M · area art/c/buildings/barracks_
 
 ## GC-B06 | Faction C graphics: Vehicle factory
 
@@ -3843,7 +4073,7 @@ _Queue position 285 · size M · area art/c/buildings/barracks_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 286 · size M · area art/c/buildings/factory_
+_Queue position 300 · size M · area art/c/buildings/factory_
 
 ## GC-B07 | Faction C graphics: Radar / command centre
 
@@ -3859,7 +4089,7 @@ _Queue position 286 · size M · area art/c/buildings/factory_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 287 · size M · area art/c/buildings/radar_
+_Queue position 301 · size M · area art/c/buildings/radar_
 
 ## GC-B08 | Faction C graphics: Repair bay
 
@@ -3880,7 +4110,7 @@ _Queue position 287 · size M · area art/c/buildings/radar_
 **Decisions made:**
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
-_Queue position 288 · size M · area art/c/buildings/repair_
+_Queue position 302 · size M · area art/c/buildings/repair_
 
 ## GC-B09 | Faction C graphics: Tech centre
 
@@ -3896,7 +4126,7 @@ _Queue position 288 · size M · area art/c/buildings/repair_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 289 · size M · area art/c/buildings/tech_
+_Queue position 303 · size M · area art/c/buildings/tech_
 
 ## GC-B10 | Faction C graphics: Ground defence turret
 
@@ -3912,7 +4142,7 @@ _Queue position 289 · size M · area art/c/buildings/tech_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 290 · size M · area art/c/buildings/turret_
+_Queue position 304 · size M · area art/c/buildings/turret_
 
 ## GC-B11 | Faction C graphics: Anti-air defence
 
@@ -3928,7 +4158,7 @@ _Queue position 290 · size M · area art/c/buildings/turret_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 291 · size M · area art/c/buildings/aa-site_
+_Queue position 305 · size M · area art/c/buildings/aa-site_
 
 ## GC-B12 | Faction C graphics: Wall segment and gate
 
@@ -3944,7 +4174,7 @@ _Queue position 291 · size M · area art/c/buildings/aa-site_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 292 · size M · area art/c/buildings/wall_
+_Queue position 306 · size M · area art/c/buildings/wall_
 
 ## GC-B13 | Faction C graphics: Airfield
 
@@ -3965,7 +4195,7 @@ _Queue position 292 · size M · area art/c/buildings/wall_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 293 · size M · area art/c/buildings/airfield_
+_Queue position 307 · size M · area art/c/buildings/airfield_
 
 ## GC-B14 | Faction C graphics: Superweapon
 
@@ -3986,7 +4216,7 @@ _Queue position 293 · size M · area art/c/buildings/airfield_
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 294 · size M · area art/c/buildings/superweapon_
+_Queue position 308 · size M · area art/c/buildings/superweapon_
 
 # Stats: Faction A units
 
@@ -4010,7 +4240,7 @@ _Queue position 294 · size M · area art/c/buildings/superweapon_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 295 · size S · area public/assets/data/units.json_
+_Queue position 309 · size S · area public/assets/data/units.json_
 
 ## SA-U02 | Faction A stats and config: Harvester
 
@@ -4032,7 +4262,7 @@ _Queue position 295 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 296 · size S · area public/assets/data/units.json_
+_Queue position 310 · size S · area public/assets/data/units.json_
 
 ## SA-U03 | Faction A stats and config: Rifle infantry
 
@@ -4054,7 +4284,7 @@ _Queue position 296 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 297 · size S · area public/assets/data/units.json_
+_Queue position 311 · size S · area public/assets/data/units.json_
 
 ## SA-U04 | Faction A stats and config: Anti-armour infantry
 
@@ -4076,7 +4306,7 @@ _Queue position 297 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 298 · size S · area public/assets/data/units.json_
+_Queue position 312 · size S · area public/assets/data/units.json_
 
 ## SA-U05 | Faction A stats and config: Engineer
 
@@ -4098,7 +4328,7 @@ _Queue position 298 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 299 · size S · area public/assets/data/units.json_
+_Queue position 313 · size S · area public/assets/data/units.json_
 
 ## SA-U06 | Faction A stats and config: Scout vehicle
 
@@ -4120,7 +4350,7 @@ _Queue position 299 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 300 · size S · area public/assets/data/units.json_
+_Queue position 314 · size S · area public/assets/data/units.json_
 
 ## SA-U07 | Faction A stats and config: Armoured transport
 
@@ -4142,7 +4372,7 @@ _Queue position 300 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 301 · size S · area public/assets/data/units.json_
+_Queue position 315 · size S · area public/assets/data/units.json_
 
 ## SA-U08 | Faction A stats and config: Light tank
 
@@ -4164,7 +4394,7 @@ _Queue position 301 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 302 · size S · area public/assets/data/units.json_
+_Queue position 316 · size S · area public/assets/data/units.json_
 
 ## SA-U09 | Faction A stats and config: Main battle tank
 
@@ -4186,7 +4416,7 @@ _Queue position 302 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 303 · size S · area public/assets/data/units.json_
+_Queue position 317 · size S · area public/assets/data/units.json_
 
 ## SA-U10 | Faction A stats and config: Artillery
 
@@ -4208,7 +4438,7 @@ _Queue position 303 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 304 · size S · area public/assets/data/units.json_
+_Queue position 318 · size S · area public/assets/data/units.json_
 
 ## SA-U11 | Faction A stats and config: Anti-air vehicle
 
@@ -4230,7 +4460,7 @@ _Queue position 304 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 305 · size S · area public/assets/data/units.json_
+_Queue position 319 · size S · area public/assets/data/units.json_
 
 ## SA-U12 | Faction A stats and config: Signature unit 1 (faction unique)
 
@@ -4252,7 +4482,7 @@ _Queue position 305 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 306 · size S · area public/assets/data/units.json_
+_Queue position 320 · size S · area public/assets/data/units.json_
 
 ## SA-U13 | Faction A stats and config: Signature unit 2 (faction unique)
 
@@ -4274,7 +4504,7 @@ _Queue position 306 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 307 · size S · area public/assets/data/units.json_
+_Queue position 321 · size S · area public/assets/data/units.json_
 
 ## SA-U14 | Faction A stats and config: Attack aircraft
 
@@ -4297,7 +4527,7 @@ _Queue position 307 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 308 · size S · area public/assets/data/units.json_
+_Queue position 322 · size S · area public/assets/data/units.json_
 
 ## SA-U15 | Faction A stats and config: Heavy assault tank
 
@@ -4319,7 +4549,7 @@ _Queue position 308 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 309 · size S · area public/assets/data/units.json_
+_Queue position 323 · size S · area public/assets/data/units.json_
 
 ## SA-U16 | Faction A stats and config: Bomber
 
@@ -4342,7 +4572,7 @@ _Queue position 309 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 310 · size S · area public/assets/data/units.json_
+_Queue position 324 · size S · area public/assets/data/units.json_
 
 # Stats: Faction A buildings
 
@@ -4365,7 +4595,7 @@ _Queue position 310 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 311 · size S · area public/assets/data/buildings.json_
+_Queue position 325 · size S · area public/assets/data/buildings.json_
 
 ## SA-B02 | Faction A stats and config: Power plant
 
@@ -4387,7 +4617,7 @@ _Queue position 311 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 312 · size S · area public/assets/data/buildings.json_
+_Queue position 326 · size S · area public/assets/data/buildings.json_
 
 ## SA-B03 | Faction A stats and config: Advanced power plant
 
@@ -4409,7 +4639,7 @@ _Queue position 312 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 313 · size S · area public/assets/data/buildings.json_
+_Queue position 327 · size S · area public/assets/data/buildings.json_
 
 ## SA-B04 | Faction A stats and config: Refinery
 
@@ -4430,7 +4660,7 @@ _Queue position 313 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 314 · size S · area public/assets/data/buildings.json_
+_Queue position 328 · size S · area public/assets/data/buildings.json_
 
 ## SA-B05 | Faction A stats and config: Barracks
 
@@ -4451,7 +4681,7 @@ _Queue position 314 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 315 · size S · area public/assets/data/buildings.json_
+_Queue position 329 · size S · area public/assets/data/buildings.json_
 
 ## SA-B06 | Faction A stats and config: Vehicle factory
 
@@ -4472,7 +4702,7 @@ _Queue position 315 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 316 · size S · area public/assets/data/buildings.json_
+_Queue position 330 · size S · area public/assets/data/buildings.json_
 
 ## SA-B07 | Faction A stats and config: Radar / command centre
 
@@ -4493,7 +4723,7 @@ _Queue position 316 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 317 · size S · area public/assets/data/buildings.json_
+_Queue position 331 · size S · area public/assets/data/buildings.json_
 
 ## SA-B08 | Faction A stats and config: Repair bay
 
@@ -4515,7 +4745,7 @@ _Queue position 317 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
-_Queue position 318 · size S · area public/assets/data/buildings.json_
+_Queue position 332 · size S · area public/assets/data/buildings.json_
 
 ## SA-B09 | Faction A stats and config: Tech centre
 
@@ -4536,7 +4766,7 @@ _Queue position 318 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 319 · size S · area public/assets/data/buildings.json_
+_Queue position 333 · size S · area public/assets/data/buildings.json_
 
 ## SA-B10 | Faction A stats and config: Ground defence turret
 
@@ -4557,7 +4787,7 @@ _Queue position 319 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 320 · size S · area public/assets/data/buildings.json_
+_Queue position 334 · size S · area public/assets/data/buildings.json_
 
 ## SA-B11 | Faction A stats and config: Anti-air defence
 
@@ -4578,7 +4808,7 @@ _Queue position 320 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 321 · size S · area public/assets/data/buildings.json_
+_Queue position 335 · size S · area public/assets/data/buildings.json_
 
 ## SA-B12 | Faction A stats and config: Wall segment and gate
 
@@ -4599,7 +4829,7 @@ _Queue position 321 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 322 · size S · area public/assets/data/buildings.json_
+_Queue position 336 · size S · area public/assets/data/buildings.json_
 
 ## SA-B13 | Faction A stats and config: Airfield
 
@@ -4621,7 +4851,7 @@ _Queue position 322 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 323 · size S · area public/assets/data/buildings.json_
+_Queue position 337 · size S · area public/assets/data/buildings.json_
 
 ## SA-B14 | Faction A stats and config: Superweapon
 
@@ -4643,7 +4873,7 @@ _Queue position 323 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 324 · size S · area public/assets/data/buildings.json_
+_Queue position 338 · size S · area public/assets/data/buildings.json_
 
 # Stats: Faction B units
 
@@ -4667,7 +4897,7 @@ _Queue position 324 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 325 · size S · area public/assets/data/units.json_
+_Queue position 339 · size S · area public/assets/data/units.json_
 
 ## SB-U02 | Faction B stats and config: Harvester
 
@@ -4689,7 +4919,7 @@ _Queue position 325 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 326 · size S · area public/assets/data/units.json_
+_Queue position 340 · size S · area public/assets/data/units.json_
 
 ## SB-U03 | Faction B stats and config: Rifle infantry
 
@@ -4711,7 +4941,7 @@ _Queue position 326 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 327 · size S · area public/assets/data/units.json_
+_Queue position 341 · size S · area public/assets/data/units.json_
 
 ## SB-U04 | Faction B stats and config: Anti-armour infantry
 
@@ -4733,7 +4963,7 @@ _Queue position 327 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 328 · size S · area public/assets/data/units.json_
+_Queue position 342 · size S · area public/assets/data/units.json_
 
 ## SB-U05 | Faction B stats and config: Engineer
 
@@ -4755,7 +4985,7 @@ _Queue position 328 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 329 · size S · area public/assets/data/units.json_
+_Queue position 343 · size S · area public/assets/data/units.json_
 
 ## SB-U06 | Faction B stats and config: Scout vehicle
 
@@ -4777,7 +5007,7 @@ _Queue position 329 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 330 · size S · area public/assets/data/units.json_
+_Queue position 344 · size S · area public/assets/data/units.json_
 
 ## SB-U07 | Faction B stats and config: Armoured transport
 
@@ -4799,7 +5029,7 @@ _Queue position 330 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 331 · size S · area public/assets/data/units.json_
+_Queue position 345 · size S · area public/assets/data/units.json_
 
 ## SB-U08 | Faction B stats and config: Light tank
 
@@ -4821,7 +5051,7 @@ _Queue position 331 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 332 · size S · area public/assets/data/units.json_
+_Queue position 346 · size S · area public/assets/data/units.json_
 
 ## SB-U09 | Faction B stats and config: Main battle tank
 
@@ -4843,7 +5073,7 @@ _Queue position 332 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 333 · size S · area public/assets/data/units.json_
+_Queue position 347 · size S · area public/assets/data/units.json_
 
 ## SB-U10 | Faction B stats and config: Artillery
 
@@ -4865,7 +5095,7 @@ _Queue position 333 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 334 · size S · area public/assets/data/units.json_
+_Queue position 348 · size S · area public/assets/data/units.json_
 
 ## SB-U11 | Faction B stats and config: Anti-air vehicle
 
@@ -4887,7 +5117,7 @@ _Queue position 334 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 335 · size S · area public/assets/data/units.json_
+_Queue position 349 · size S · area public/assets/data/units.json_
 
 ## SB-U12 | Faction B stats and config: Signature unit 1 (faction unique)
 
@@ -4909,7 +5139,7 @@ _Queue position 335 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 336 · size S · area public/assets/data/units.json_
+_Queue position 350 · size S · area public/assets/data/units.json_
 
 ## SB-U13 | Faction B stats and config: Signature unit 2 (faction unique)
 
@@ -4931,7 +5161,7 @@ _Queue position 336 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 337 · size S · area public/assets/data/units.json_
+_Queue position 351 · size S · area public/assets/data/units.json_
 
 ## SB-U14 | Faction B stats and config: Attack aircraft
 
@@ -4954,7 +5184,7 @@ _Queue position 337 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 338 · size S · area public/assets/data/units.json_
+_Queue position 352 · size S · area public/assets/data/units.json_
 
 ## SB-U15 | Faction B stats and config: Heavy assault tank
 
@@ -4976,7 +5206,7 @@ _Queue position 338 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 339 · size S · area public/assets/data/units.json_
+_Queue position 353 · size S · area public/assets/data/units.json_
 
 ## SB-U16 | Faction B stats and config: Bomber
 
@@ -4999,7 +5229,7 @@ _Queue position 339 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 340 · size S · area public/assets/data/units.json_
+_Queue position 354 · size S · area public/assets/data/units.json_
 
 # Stats: Faction B buildings
 
@@ -5022,7 +5252,7 @@ _Queue position 340 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 341 · size S · area public/assets/data/buildings.json_
+_Queue position 355 · size S · area public/assets/data/buildings.json_
 
 ## SB-B02 | Faction B stats and config: Power plant
 
@@ -5044,7 +5274,7 @@ _Queue position 341 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 342 · size S · area public/assets/data/buildings.json_
+_Queue position 356 · size S · area public/assets/data/buildings.json_
 
 ## SB-B03 | Faction B stats and config: Advanced power plant
 
@@ -5066,7 +5296,7 @@ _Queue position 342 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 343 · size S · area public/assets/data/buildings.json_
+_Queue position 357 · size S · area public/assets/data/buildings.json_
 
 ## SB-B04 | Faction B stats and config: Refinery
 
@@ -5087,7 +5317,7 @@ _Queue position 343 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 344 · size S · area public/assets/data/buildings.json_
+_Queue position 358 · size S · area public/assets/data/buildings.json_
 
 ## SB-B05 | Faction B stats and config: Barracks
 
@@ -5108,7 +5338,7 @@ _Queue position 344 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 345 · size S · area public/assets/data/buildings.json_
+_Queue position 359 · size S · area public/assets/data/buildings.json_
 
 ## SB-B06 | Faction B stats and config: Vehicle factory
 
@@ -5129,7 +5359,7 @@ _Queue position 345 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 346 · size S · area public/assets/data/buildings.json_
+_Queue position 360 · size S · area public/assets/data/buildings.json_
 
 ## SB-B07 | Faction B stats and config: Radar / command centre
 
@@ -5150,7 +5380,7 @@ _Queue position 346 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 347 · size S · area public/assets/data/buildings.json_
+_Queue position 361 · size S · area public/assets/data/buildings.json_
 
 ## SB-B08 | Faction B stats and config: Repair bay
 
@@ -5172,7 +5402,7 @@ _Queue position 347 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
-_Queue position 348 · size S · area public/assets/data/buildings.json_
+_Queue position 362 · size S · area public/assets/data/buildings.json_
 
 ## SB-B09 | Faction B stats and config: Tech centre
 
@@ -5193,7 +5423,7 @@ _Queue position 348 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 349 · size S · area public/assets/data/buildings.json_
+_Queue position 363 · size S · area public/assets/data/buildings.json_
 
 ## SB-B10 | Faction B stats and config: Ground defence turret
 
@@ -5214,7 +5444,7 @@ _Queue position 349 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 350 · size S · area public/assets/data/buildings.json_
+_Queue position 364 · size S · area public/assets/data/buildings.json_
 
 ## SB-B11 | Faction B stats and config: Anti-air defence
 
@@ -5235,7 +5465,7 @@ _Queue position 350 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 351 · size S · area public/assets/data/buildings.json_
+_Queue position 365 · size S · area public/assets/data/buildings.json_
 
 ## SB-B12 | Faction B stats and config: Wall segment and gate
 
@@ -5256,7 +5486,7 @@ _Queue position 351 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 352 · size S · area public/assets/data/buildings.json_
+_Queue position 366 · size S · area public/assets/data/buildings.json_
 
 ## SB-B13 | Faction B stats and config: Airfield
 
@@ -5278,7 +5508,7 @@ _Queue position 352 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 353 · size S · area public/assets/data/buildings.json_
+_Queue position 367 · size S · area public/assets/data/buildings.json_
 
 ## SB-B14 | Faction B stats and config: Superweapon
 
@@ -5300,7 +5530,7 @@ _Queue position 353 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 354 · size S · area public/assets/data/buildings.json_
+_Queue position 368 · size S · area public/assets/data/buildings.json_
 
 # Stats: Faction C units
 
@@ -5316,6 +5546,7 @@ _Queue position 354 · size S · area public/assets/data/buildings.json_
 3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
+6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
@@ -5324,7 +5555,7 @@ _Queue position 354 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 355 · size S · area public/assets/data/units.json_
+_Queue position 369 · size S · area public/assets/data/units.json_
 
 ## SC-U02 | Faction C stats and config: Harvester
 
@@ -5338,6 +5569,7 @@ _Queue position 355 · size S · area public/assets/data/units.json_
 3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
+6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
@@ -5346,7 +5578,7 @@ _Queue position 355 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 356 · size S · area public/assets/data/units.json_
+_Queue position 370 · size S · area public/assets/data/units.json_
 
 ## SC-U03 | Faction C stats and config: Rifle infantry
 
@@ -5368,7 +5600,7 @@ _Queue position 356 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 357 · size S · area public/assets/data/units.json_
+_Queue position 371 · size S · area public/assets/data/units.json_
 
 ## SC-U04 | Faction C stats and config: Anti-armour infantry
 
@@ -5390,7 +5622,7 @@ _Queue position 357 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 358 · size S · area public/assets/data/units.json_
+_Queue position 372 · size S · area public/assets/data/units.json_
 
 ## SC-U05 | Faction C stats and config: Engineer
 
@@ -5412,7 +5644,7 @@ _Queue position 358 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 359 · size S · area public/assets/data/units.json_
+_Queue position 373 · size S · area public/assets/data/units.json_
 
 ## SC-U06 | Faction C stats and config: Scout vehicle
 
@@ -5426,6 +5658,7 @@ _Queue position 359 · size S · area public/assets/data/units.json_
 3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
+6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
@@ -5434,7 +5667,7 @@ _Queue position 359 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 360 · size S · area public/assets/data/units.json_
+_Queue position 374 · size S · area public/assets/data/units.json_
 
 ## SC-U07 | Faction C stats and config: Armoured transport
 
@@ -5448,6 +5681,7 @@ _Queue position 360 · size S · area public/assets/data/units.json_
 3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
+6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
@@ -5456,7 +5690,7 @@ _Queue position 360 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 361 · size S · area public/assets/data/units.json_
+_Queue position 375 · size S · area public/assets/data/units.json_
 
 ## SC-U08 | Faction C stats and config: Light tank
 
@@ -5470,6 +5704,7 @@ _Queue position 361 · size S · area public/assets/data/units.json_
 3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
+6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
@@ -5478,7 +5713,7 @@ _Queue position 361 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 362 · size S · area public/assets/data/units.json_
+_Queue position 376 · size S · area public/assets/data/units.json_
 
 ## SC-U09 | Faction C stats and config: Main battle tank
 
@@ -5492,6 +5727,7 @@ _Queue position 362 · size S · area public/assets/data/units.json_
 3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
+6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
@@ -5500,7 +5736,7 @@ _Queue position 362 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 363 · size S · area public/assets/data/units.json_
+_Queue position 377 · size S · area public/assets/data/units.json_
 
 ## SC-U10 | Faction C stats and config: Artillery
 
@@ -5514,6 +5750,7 @@ _Queue position 363 · size S · area public/assets/data/units.json_
 3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
+6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
@@ -5522,7 +5759,7 @@ _Queue position 363 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 364 · size S · area public/assets/data/units.json_
+_Queue position 378 · size S · area public/assets/data/units.json_
 
 ## SC-U11 | Faction C stats and config: Anti-air vehicle
 
@@ -5536,6 +5773,7 @@ _Queue position 364 · size S · area public/assets/data/units.json_
 3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
+6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
@@ -5544,7 +5782,7 @@ _Queue position 364 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 365 · size S · area public/assets/data/units.json_
+_Queue position 379 · size S · area public/assets/data/units.json_
 
 ## SC-U12 | Faction C stats and config: Signature unit 1 (faction unique)
 
@@ -5558,6 +5796,7 @@ _Queue position 365 · size S · area public/assets/data/units.json_
 3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
+6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
@@ -5566,7 +5805,7 @@ _Queue position 365 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 366 · size S · area public/assets/data/units.json_
+_Queue position 380 · size S · area public/assets/data/units.json_
 
 ## SC-U13 | Faction C stats and config: Signature unit 2 (faction unique)
 
@@ -5580,6 +5819,7 @@ _Queue position 366 · size S · area public/assets/data/units.json_
 3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
+6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
@@ -5588,7 +5828,7 @@ _Queue position 366 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 367 · size S · area public/assets/data/units.json_
+_Queue position 381 · size S · area public/assets/data/units.json_
 
 ## SC-U14 | Faction C stats and config: Attack aircraft
 
@@ -5611,7 +5851,7 @@ _Queue position 367 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 368 · size S · area public/assets/data/units.json_
+_Queue position 382 · size S · area public/assets/data/units.json_
 
 ## SC-U15 | Faction C stats and config: Heavy assault tank
 
@@ -5625,6 +5865,7 @@ _Queue position 368 · size S · area public/assets/data/units.json_
 3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).
 4. Veterancy bonuses; voice set id; sprite id.
 5. One-line role and strong/weak-against text for the tooltip.
+6. It hovers: no legs, and no walker wording in names or tooltips (see NW01). Ground movement class, so it is blocked by the same terrain as other vehicles.
 
 **Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.
 
@@ -5633,7 +5874,7 @@ _Queue position 368 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 369 · size S · area public/assets/data/units.json_
+_Queue position 383 · size S · area public/assets/data/units.json_
 
 ## SC-U16 | Faction C stats and config: Bomber
 
@@ -5656,7 +5897,7 @@ _Queue position 369 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 370 · size S · area public/assets/data/units.json_
+_Queue position 384 · size S · area public/assets/data/units.json_
 
 # Stats: Faction C buildings
 
@@ -5679,7 +5920,7 @@ _Queue position 370 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 371 · size S · area public/assets/data/buildings.json_
+_Queue position 385 · size S · area public/assets/data/buildings.json_
 
 ## SC-B02 | Faction C stats and config: Power plant
 
@@ -5701,7 +5942,7 @@ _Queue position 371 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 372 · size S · area public/assets/data/buildings.json_
+_Queue position 386 · size S · area public/assets/data/buildings.json_
 
 ## SC-B03 | Faction C stats and config: Advanced power plant
 
@@ -5723,7 +5964,7 @@ _Queue position 372 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 373 · size S · area public/assets/data/buildings.json_
+_Queue position 387 · size S · area public/assets/data/buildings.json_
 
 ## SC-B04 | Faction C stats and config: Refinery
 
@@ -5744,7 +5985,7 @@ _Queue position 373 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 374 · size S · area public/assets/data/buildings.json_
+_Queue position 388 · size S · area public/assets/data/buildings.json_
 
 ## SC-B05 | Faction C stats and config: Barracks
 
@@ -5765,7 +6006,7 @@ _Queue position 374 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 375 · size S · area public/assets/data/buildings.json_
+_Queue position 389 · size S · area public/assets/data/buildings.json_
 
 ## SC-B06 | Faction C stats and config: Vehicle factory
 
@@ -5786,7 +6027,7 @@ _Queue position 375 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 376 · size S · area public/assets/data/buildings.json_
+_Queue position 390 · size S · area public/assets/data/buildings.json_
 
 ## SC-B07 | Faction C stats and config: Radar / command centre
 
@@ -5807,7 +6048,7 @@ _Queue position 376 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 377 · size S · area public/assets/data/buildings.json_
+_Queue position 391 · size S · area public/assets/data/buildings.json_
 
 ## SC-B08 | Faction C stats and config: Repair bay
 
@@ -5829,7 +6070,7 @@ _Queue position 377 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
-_Queue position 378 · size S · area public/assets/data/buildings.json_
+_Queue position 392 · size S · area public/assets/data/buildings.json_
 
 ## SC-B09 | Faction C stats and config: Tech centre
 
@@ -5850,7 +6091,7 @@ _Queue position 378 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 379 · size S · area public/assets/data/buildings.json_
+_Queue position 393 · size S · area public/assets/data/buildings.json_
 
 ## SC-B10 | Faction C stats and config: Ground defence turret
 
@@ -5871,7 +6112,7 @@ _Queue position 379 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 380 · size S · area public/assets/data/buildings.json_
+_Queue position 394 · size S · area public/assets/data/buildings.json_
 
 ## SC-B11 | Faction C stats and config: Anti-air defence
 
@@ -5892,7 +6133,7 @@ _Queue position 380 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 381 · size S · area public/assets/data/buildings.json_
+_Queue position 395 · size S · area public/assets/data/buildings.json_
 
 ## SC-B12 | Faction C stats and config: Wall segment and gate
 
@@ -5913,7 +6154,7 @@ _Queue position 381 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 
-_Queue position 382 · size S · area public/assets/data/buildings.json_
+_Queue position 396 · size S · area public/assets/data/buildings.json_
 
 ## SC-B13 | Faction C stats and config: Airfield
 
@@ -5935,7 +6176,7 @@ _Queue position 382 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 383 · size S · area public/assets/data/buildings.json_
+_Queue position 397 · size S · area public/assets/data/buildings.json_
 
 ## SC-B14 | Faction C stats and config: Superweapon
 
@@ -5957,7 +6198,7 @@ _Queue position 383 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → About 16 and 14
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 384 · size S · area public/assets/data/buildings.json_
+_Queue position 398 · size S · area public/assets/data/buildings.json_
 
 # Stats milestone
 
@@ -5969,7 +6210,7 @@ _Queue position 384 · size S · area public/assets/data/buildings.json_
 
 **Starts after:** SA-U01, SA-U02, SA-U03, SA-U04, SA-U05, SA-U06, SA-U07, SA-U08, SA-U09, SA-U10, SA-U11, SA-U12, SA-U13, SA-U14, SA-U15, SA-U16, SA-B01, SA-B02, SA-B03, SA-B04, SA-B05, SA-B06, SA-B07, SA-B08, SA-B09, SA-B10, SA-B11, SA-B12, SA-B13, SA-B14, SB-U01, SB-U02, SB-U03, SB-U04, SB-U05, SB-U06, SB-U07, SB-U08, SB-U09, SB-U10, SB-U11, SB-U12, SB-U13, SB-U14, SB-U15, SB-U16, SB-B01, SB-B02, SB-B03, SB-B04, SB-B05, SB-B06, SB-B07, SB-B08, SB-B09, SB-B10, SB-B11, SB-B12, SB-B13, SB-B14, SC-U01, SC-U02, SC-U03, SC-U04, SC-U05, SC-U06, SC-U07, SC-U08, SC-U09, SC-U10, SC-U11, SC-U12, SC-U13, SC-U14, SC-U15, SC-U16, SC-B01, SC-B02, SC-B03, SC-B04, SC-B05, SC-B06, SC-B07, SC-B08, SC-B09, SC-B10, SC-B11, SC-B12, SC-B13, SC-B14
 
-_Queue position 385 · size - · area milestone_
+_Queue position 399 · size - · area milestone_
 
 # Audio
 
@@ -5981,7 +6222,7 @@ _Queue position 385 · size - · area milestone_
 
 **Starts after:** F07
 
-_Queue position 386 · size S · area src/audio_
+_Queue position 400 · size S · area src/audio_
 
 ## AU02 | UI sounds
 
@@ -5991,7 +6232,7 @@ _Queue position 386 · size S · area src/audio_
 
 **Starts after:** AU01, DS18
 
-_Queue position 388 · size S · area src/audio_
+_Queue position 402 · size S · area src/audio_
 
 ## AU03 | Weapon and explosion sounds
 
@@ -6001,7 +6242,7 @@ _Queue position 388 · size S · area src/audio_
 
 **Starts after:** AU01, DS18
 
-_Queue position 389 · size M · area src/audio_
+_Queue position 403 · size M · area src/audio_
 
 ## AU04 | Unit voice lines
 
@@ -6016,7 +6257,7 @@ _Queue position 389 · size M · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 390 · size M · area src/audio_
+_Queue position 404 · size M · area src/audio_
 
 ## AU05 | Announcer voice
 
@@ -6031,7 +6272,7 @@ _Queue position 390 · size M · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 391 · size S · area src/audio_
+_Queue position 405 · size S · area src/audio_
 
 ## AU06 | Music system
 
@@ -6046,7 +6287,7 @@ _Queue position 391 · size S · area src/audio_
 **Decisions made:**
 - Q37 Where does music come from? → Procedural / adaptive
 
-_Queue position 393 · size M · area src/audio_
+_Queue position 407 · size M · area src/audio_
 
 ## AU07 | Positional audio and voice limits
 
@@ -6056,7 +6297,7 @@ _Queue position 393 · size M · area src/audio_
 
 **Starts after:** AU03
 
-_Queue position 394 · size S · area src/audio_
+_Queue position 408 · size S · area src/audio_
 
 # Performance
 
@@ -6068,7 +6309,7 @@ _Queue position 394 · size S · area src/audio_
 
 **Starts after:** F11
 
-_Queue position 395 · size S · area src/dev_
+_Queue position 409 · size S · area src/dev_
 
 ## P02 | Rendering optimisation pass
 
@@ -6078,7 +6319,7 @@ _Queue position 395 · size S · area src/dev_
 
 **Starts after:** P01, M02
 
-_Queue position 396 · size M · area src/rendering_
+_Queue position 410 · size M · area src/rendering_
 
 ## P03 | Simulation optimisation pass
 
@@ -6088,7 +6329,7 @@ _Queue position 396 · size M · area src/rendering_
 
 **Starts after:** P01, U03
 
-_Queue position 397 · size M · area src/ecs_
+_Queue position 411 · size M · area src/ecs_
 
 ## P04 | Low-end mode
 
@@ -6098,7 +6339,7 @@ _Queue position 397 · size M · area src/ecs_
 
 **Starts after:** P02
 
-_Queue position 398 · size S · area src/rendering_
+_Queue position 412 · size S · area src/rendering_
 
 # Quality
 
@@ -6110,7 +6351,7 @@ _Queue position 398 · size S · area src/rendering_
 
 **Starts after:** GM02, F06
 
-_Queue position 399 · size S · area tests/e2e_
+_Queue position 413 · size S · area tests/e2e_
 
 ## QA02 | Simulation regression suite
 
@@ -6120,7 +6361,7 @@ _Queue position 399 · size S · area tests/e2e_
 
 **Starts after:** AI08
 
-_Queue position 400 · size S · area tests/sim_
+_Queue position 414 · size S · area tests/sim_
 
 ## QA03 | Balance report
 
@@ -6130,7 +6371,7 @@ _Queue position 400 · size S · area tests/sim_
 
 **Starts after:** AI08, ST-ALL
 
-_Queue position 401 · size M · area tests/balance_
+_Queue position 415 · size M · area tests/balance_
 
 ## QA04 | Browser compatibility
 
@@ -6138,7 +6379,7 @@ _Queue position 401 · size M · area tests/balance_
 
 **Gate:** Results table.
 
-_Queue position 402 · size S · area tests_
+_Queue position 416 · size S · area tests_
 
 ## QA05 | Playtest round
 
@@ -6148,7 +6389,7 @@ _Queue position 402 · size S · area tests_
 
 **Starts after:** R01
 
-_Queue position 428 · size S · area docs_
+_Queue position 442 · size S · area docs_
 
 # Ollama advisor
 
@@ -6165,7 +6406,7 @@ _Queue position 428 · size S · area docs_
 **Decisions made:**
 - Q31 Where does Ollama run? → Either, configurable
 
-_Queue position 403 · size S · area src/ai/Ollama*_
+_Queue position 417 · size S · area src/ai/Ollama*_
 
 ## LL02 | Game state summariser
 
@@ -6175,7 +6416,7 @@ _Queue position 403 · size S · area src/ai/Ollama*_
 
 **Starts after:** LL01, EC04
 
-_Queue position 404 · size S · area src/ai/Ollama*_
+_Queue position 418 · size S · area src/ai/Ollama*_
 
 ## LL03 | Advisor panel
 
@@ -6190,7 +6431,7 @@ _Queue position 404 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 405 · size S · area src/ai/Ollama*_
+_Queue position 419 · size S · area src/ai/Ollama*_
 
 ## LL04 | One-click 'do it' build orders
 
@@ -6205,7 +6446,7 @@ _Queue position 405 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 406 · size M · area src/ai/Ollama*_
+_Queue position 420 · size M · area src/ai/Ollama*_
 
 ## LL05 | Offline fallback
 
@@ -6215,7 +6456,7 @@ _Queue position 406 · size M · area src/ai/Ollama*_
 
 **Starts after:** LL03
 
-_Queue position 407 · size S · area src/ai/Ollama*_
+_Queue position 421 · size S · area src/ai/Ollama*_
 
 ## LL06 | LLM strategy for the AI opponent
 
@@ -6230,7 +6471,7 @@ _Queue position 407 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 408 · size M · area src/ai/Ollama*_
+_Queue position 422 · size M · area src/ai/Ollama*_
 
 # Unit learning (ML)
 
@@ -6247,7 +6488,7 @@ _Queue position 408 · size M · area src/ai/Ollama*_
 **Decisions made:**
 - Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
 
-_Queue position 409 · size S · area src/ai (TensorFlow)_
+_Queue position 423 · size S · area src/ai (TensorFlow)_
 
 ## ML02 | Observation and action interface
 
@@ -6257,7 +6498,7 @@ _Queue position 409 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML01
 
-_Queue position 410 · size M · area src/ai (TensorFlow)_
+_Queue position 424 · size M · area src/ai (TensorFlow)_
 
 ## ML03 | Reward functions
 
@@ -6267,7 +6508,7 @@ _Queue position 410 · size M · area src/ai (TensorFlow)_
 
 **Starts after:** ML02
 
-_Queue position 411 · size S · area src/ai (TensorFlow)_
+_Queue position 425 · size S · area src/ai (TensorFlow)_
 
 ## ML04 | Training harness
 
@@ -6277,7 +6518,7 @@ _Queue position 411 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML03, AI08
 
-_Queue position 412 · size M · area src/ai (TensorFlow)_
+_Queue position 426 · size M · area src/ai (TensorFlow)_
 
 ## ML05 | Inference off the main thread
 
@@ -6287,7 +6528,7 @@ _Queue position 412 · size M · area src/ai (TensorFlow)_
 
 **Starts after:** ML04
 
-_Queue position 413 · size M · area src/ai (TensorFlow)_
+_Queue position 427 · size M · area src/ai (TensorFlow)_
 
 ## ML06 | Live adaptation within a match
 
@@ -6302,7 +6543,7 @@ _Queue position 413 · size M · area src/ai (TensorFlow)_
 **Decisions made:**
 - Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
 
-_Queue position 414 · size M · area src/ai (TensorFlow)_
+_Queue position 428 · size M · area src/ai (TensorFlow)_
 
 ## ML07 | Visual indicators for learned units
 
@@ -6317,7 +6558,7 @@ _Queue position 414 · size M · area src/ai (TensorFlow)_
 **Decisions made:**
 - Q29 How should players see that units have learned? → Badge plus a small 'learned' glow and per-unit stats tooltip
 
-_Queue position 415 · size S · area src/ai (TensorFlow)_
+_Queue position 429 · size S · area src/ai (TensorFlow)_
 
 ## ML08 | Evaluation against scripted micro
 
@@ -6327,7 +6568,7 @@ _Queue position 415 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML05
 
-_Queue position 416 · size S · area src/ai (TensorFlow)_
+_Queue position 430 · size S · area src/ai (TensorFlow)_
 
 # Multiplayer
 
@@ -6339,7 +6580,7 @@ _Queue position 416 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** E07
 
-_Queue position 417 · size S · area game-server, src/net_
+_Queue position 431 · size S · area game-server, src/net_
 
 ## MP02 | Server rooms
 
@@ -6355,7 +6596,7 @@ _Queue position 417 · size S · area game-server, src/net_
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 418 · size M · area game-server, src/net_
+_Queue position 432 · size M · area game-server, src/net_
 
 ## MP03 | Lobby UI
 
@@ -6370,7 +6611,7 @@ _Queue position 418 · size M · area game-server, src/net_
 **Decisions made:**
 - Q34 How do players find matches? → Lobby codes only
 
-_Queue position 419 · size M · area game-server, src/net_
+_Queue position 433 · size M · area game-server, src/net_
 
 ## MP04 | Lockstep command transport
 
@@ -6385,7 +6626,7 @@ _Queue position 419 · size M · area game-server, src/net_
 **Decisions made:**
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 
-_Queue position 420 · size L · area game-server, src/net_
+_Queue position 434 · size L · area game-server, src/net_
 
 ## MP05 | Latency handling
 
@@ -6395,7 +6636,7 @@ _Queue position 420 · size L · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 421 · size M · area game-server, src/net_
+_Queue position 435 · size M · area game-server, src/net_
 
 ## MP06 | Disconnect and reconnect
 
@@ -6405,7 +6646,7 @@ _Queue position 421 · size M · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 422 · size M · area game-server, src/net_
+_Queue position 436 · size M · area game-server, src/net_
 
 ## MP07 | In-game chat and pings
 
@@ -6415,7 +6656,7 @@ _Queue position 422 · size M · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 423 · size S · area game-server, src/net_
+_Queue position 437 · size S · area game-server, src/net_
 
 ## MP08 | Spectator mode
 
@@ -6425,7 +6666,7 @@ _Queue position 423 · size S · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 424 · size S · area game-server, src/net_
+_Queue position 438 · size S · area game-server, src/net_
 
 ## MP09 | Player identity
 
@@ -6440,7 +6681,7 @@ _Queue position 424 · size S · area game-server, src/net_
 **Decisions made:**
 - Q35 Do players need accounts? → No, guest names
 
-_Queue position 425 · size S · area game-server, src/net_
+_Queue position 439 · size S · area game-server, src/net_
 
 ## MP10 | Server deployment
 
@@ -6455,7 +6696,7 @@ _Queue position 425 · size S · area game-server, src/net_
 **Decisions made:**
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 426 · size M · area game-server, src/net_
+_Queue position 440 · size M · area game-server, src/net_
 
 # Release
 
@@ -6472,7 +6713,7 @@ _Queue position 426 · size M · area game-server, src/net_
 **Decisions made:**
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 427 · size S · area deployment_
+_Queue position 441 · size S · area deployment_
 
 ## R02 | Versioning and changelog
 
@@ -6482,7 +6723,7 @@ _Queue position 427 · size S · area deployment_
 
 **Starts after:** F06
 
-_Queue position 429 · size S · area repo_
+_Queue position 443 · size S · area repo_
 
 ## R03 | Licence and attribution
 
@@ -6497,7 +6738,7 @@ _Queue position 429 · size S · area repo_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 430 · size S · area repo_
+_Queue position 444 · size S · area repo_
 
 ## R04 | Landing page
 
@@ -6507,7 +6748,7 @@ _Queue position 430 · size S · area repo_
 
 **Starts after:** R01, DS26
 
-_Queue position 431 · size S · area site_
+_Queue position 445 · size S · area site_
 
 ## R05 | Crash and error reporting (opt-in)
 
@@ -6517,4 +6758,4 @@ _Queue position 431 · size S · area site_
 
 **Starts after:** R01
 
-_Queue position 432 · size S · area src_
+_Queue position 446 · size S · area src_
