@@ -58,9 +58,7 @@ class MapValidator {
             performance: { valid: false, issues: [] },
             suggestions: []
         };
-        
-        // Pathfinding for accessibility checks
-        this.pathfinder = new MapPathfinder();
+
     }
 
     /**
@@ -720,34 +718,30 @@ class MapValidator {
     }
 
     findInaccessibleResources(terrain, resources, startingPositions) {
-        const inaccessible = [];
-        
-        for (let i = 0; i < resources.length; i++) {
-            const field = resources[i];
-            if (field.length === 0) continue;
-            
-            const testTile = field[0];
-            let accessible = false;
-            
-            for (const startPos of startingPositions) {
-                const path = this.pathfinder.findPath(
-                    terrain, 
-                    { x: startPos.x, y: startPos.y },
-                    { x: testTile.x, y: testTile.y }
-                );
-                
-                if (path && path.length > 0) {
-                    accessible = true;
-                    break;
-                }
-            }
-            
-            if (!accessible) {
-                inaccessible.push(i);
-            }
+        const reached = this.floodFrom(terrain, startingPositions);
+        const width = terrain[0].length;
+        return resources.flatMap((field, i) => (
+            field.length > 0 && !reached[field[0].y * width + field[0].x] ? [i] : []
+        ));
+    }
+
+    /**
+     * Mark every tile that can be reached from any of these positions
+     */
+    floodFrom(terrain, positions) {
+        const width = terrain[0].length;
+        const reached = new Uint8Array(width * terrain.length);
+        const queue = [];
+        const visit = (x, y) => {
+            if (reached[y * width + x]) return;
+            reached[y * width + x] = 1;
+            queue.push({ x, y });
+        };
+        for (const { x, y } of positions) visit(x, y);
+        for (let head = 0; head < queue.length; head++) {
+            for (const { x, y } of this.getPassableNeighbors(terrain, queue[head].x, queue[head].y)) visit(x, y);
         }
-        
-        return inaccessible;
+        return reached;
     }
 
     // Additional helper methods...
@@ -757,8 +751,11 @@ class MapValidator {
     }
 
     checkStartingPositionConnectivity(terrain, startingPositions, regions) {
-        // Implementation for checking if all starts are connected
-        return { allConnected: true, isolatedPlayers: [] }; // Placeholder
+        const reached = this.floodFrom(terrain, startingPositions.slice(0, 1));
+        const isolatedPlayers = startingPositions
+            .filter(({ x, y }) => !reached[y * terrain[0].length + x])
+            .map((pos) => pos.playerId ?? pos.id);
+        return { allConnected: isolatedPlayers.length === 0, isolatedPlayers };
     }
 
     identifyChokepoints(terrain) {
@@ -904,57 +901,8 @@ class MapValidator {
             suggestions: []
         };
     }
-}
 
-/**
- * Simple pathfinder for accessibility validation
- */
-class MapPathfinder {
-    findPath(terrain, start, end) {
-        // Simple A* pathfinding implementation
-        const openSet = [{ ...start, g: 0, h: this.heuristic(start, end), f: 0 }];
-        const closedSet = new Set();
-        
-        while (openSet.length > 0) {
-            openSet.sort((a, b) => a.f - b.f);
-            const current = openSet.shift();
-            
-            if (current.x === end.x && current.y === end.y) {
-                return this.reconstructPath(current);
-            }
-            
-            closedSet.add(`${current.x},${current.y}`);
-            
-            const neighbors = this.getNeighbors(terrain, current.x, current.y);
-            for (const neighbor of neighbors) {
-                const key = `${neighbor.x},${neighbor.y}`;
-                if (closedSet.has(key)) continue;
-                
-                const tentativeG = current.g + 1;
-                const existing = openSet.find(n => n.x === neighbor.x && n.y === neighbor.y);
-                
-                if (!existing) {
-                    neighbor.g = tentativeG;
-                    neighbor.h = this.heuristic(neighbor, end);
-                    neighbor.f = neighbor.g + neighbor.h;
-                    neighbor.parent = current;
-                    openSet.push(neighbor);
-                } else if (tentativeG < existing.g) {
-                    existing.g = tentativeG;
-                    existing.f = existing.g + existing.h;
-                    existing.parent = current;
-                }
-            }
-        }
-        
-        return null; // No path found
-    }
-    
-    heuristic(a, b) {
-        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-    }
-    
-    getNeighbors(terrain, x, y) {
+    getPassableNeighbors(terrain, x, y) {
         const neighbors = [];
         const directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
         
@@ -974,18 +922,6 @@ class MapPathfinder {
     
     isPassable(tile) {
         return tile && !tile.startsWith('water-') && !tile.startsWith('rock-');
-    }
-    
-    reconstructPath(node) {
-        const path = [];
-        let current = node;
-        
-        while (current) {
-            path.unshift({ x: current.x, y: current.y });
-            current = current.parent;
-        }
-        
-        return path;
     }
 }
 
