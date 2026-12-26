@@ -1,0 +1,225 @@
+/**
+ * Pure building placement validation rules (B02, M01, DS12).
+ *
+ * Checks every footprint tile individually against map bounds, buildable
+ * terrain, flags (`UNBUILDABLE | IMPASSABLE | RAMP`), uniform elevation,
+ * existing building occupancy, and ground-unit occupancy (air units flying
+ * overhead do NOT block ground placement). Also enforces proximity to the
+ * player's own buildings.
+ *
+ * Pure module: no DOM, PIXI, wall-clock timers, or Math.random.
+ */
+
+import { TERRAIN, TILE_FLAGS } from "../../map/TileMap.js";
+import { BuildingComponent, TransformComponent } from "../Component.js";
+
+export const DEFAULT_BUILD_RADIUS_TILES = 6;
+
+const BUILDABLE_TERRAINS = new Set([TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD]);
+const BLOCKING_FLAGS = TILE_FLAGS.UNBUILDABLE | TILE_FLAGS.IMPASSABLE | TILE_FLAGS.RAMP;
+
+export const PLACEMENT_REASONS = Object.freeze({
+    OK: "ok",
+    OUT_OF_BOUNDS: "out-of-bounds",
+    BLOCKED_TERRAIN: "blocked-terrain",
+    ELEVATION_MISMATCH: "elevation-mismatch",
+    OCCUPIED_BUILDING: "occupied-building",
+    OCCUPIED_UNIT: "occupied-unit",
+    TOO_FAR_FROM_BASE: "too-far-from-base"
+});
+
+/**
+ * Evaluate a single tile `(tx, ty)` for building placement.
+ * Returns `{ tx, ty, free, reason, elevation }`.
+ */
+export function evaluateTileBuildability(tileMap, tx, ty, expectedElevation = null) {
+    if (!tileMap || !tileMap.inBounds(tx, ty)) {
+        return { tx, ty, free: false, reason: PLACEMENT_REASONS.OUT_OF_BOUNDS, elevation: null };
+    }
+
+    const terrain = tileMap.getTerrain(tx, ty);
+    if (!BUILDABLE_TERRAINS.has(terrain)) {
+        return { tx, ty, free: false, reason: PLACEMENT_REASONS.BLOCKED_TERRAIN, elevation: tileMap.getElevation(tx, ty) };
+    }
+
+    if (tileMap.hasFlag(tx, ty, BLOCKING_FLAGS)) {
+        return { tx, ty, free: false, reason: PLACEMENT_REASONS.BLOCKED_TERRAIN, elevation: tileMap.getElevation(tx, ty) };
+    }
+
+    const elevation = tileMap.getElevation(tx, ty);
+    if (expectedElevation !== null && elevation !== expectedElevation) {
+        return { tx, ty, free: false, reason: PLACEMENT_REASONS.ELEVATION_MISMATCH, elevation };
+    }
+
+    if (tileMap.getBuildingAt(tx, ty) !== 0) {
+        return { tx, ty, free: false, reason: PLACEMENT_REASONS.OCCUPIED_BUILDING, elevation };
+    }
+
+    // Air units fly above ground buildings; only ground occupants block placement.
+    if (tileMap.getUnitsAt(tx, ty, "ground").length > 0) {
+        return { tx, ty, free: false, reason: PLACEMENT_REASONS.OCCUPIED_UNIT, elevation };
+    }
+
+    return { tx, ty, free: true, reason: PLACEMENT_REASONS.OK, elevation };
+}
+
+/**
+ * Closest-edge Euclidean distance in tiles between two tile rectangles
+ * `{ tx, ty, width, height }`. Overlapping or touching rectangles return 0.
+ */
+export function footprintDistanceTiles(a, b) {
+    const aW = Math.max(1, Number(a.width) || 1);
+    const aH = Math.max(1, Number(a.height) || 1);
+    const bW = Math.max(1, Number(b.width) || 1);
+    const bH = Math.max(1, Number(b.height) || 1);
+
+    const aRight = a.tx + aW;
+    const aBottom = a.ty + aH;
+    const bRight = b.tx + bW;
+    const bBottom = b.ty + bH;
+
+    const dx = Math.max(0, b.tx - aRight, a.tx - bRight);
+    const dy = Math.max(0, b.ty - aBottom, a.ty - bBottom);
+    return Math.hypot(dx, dy);
+}
+
+/**
+ * True when the candidate footprint is within build radius of at least one
+ * friendly building (or when `allowInitialBase` and none exist yet).
+ */
+export function isNearFriendlyBuilding({
+    tx,
+    ty,
+    width = 1,
+    height = 1,
+    friendlyBuildings = [],
+    buildRadiusTiles = DEFAULT_BUILD_RADIUS_TILES,
+    allowInitialBase = false
+}) {
+    if (!Array.isArray(friendlyBuildings) || friendlyBuildings.length === 0) {
+        return Boolean(allowInitialBase);
+    }
+    const candidate = { tx, ty, width, height };
+    return friendlyBuildings.some((b) => {
+        if (!b) return false;
+        const radius = Number.isFinite(b.buildRadiusTiles) ? b.buildRadiusTiles : buildRadiusTiles;
+        return footprintDistanceTiles(candidate, b) <= radius;
+    });
+}
+
+/**
+ * Validate a complete building footprint against terrain, occupancy, elevation,
+ * and friendly base proximity. Returns a `height x width` boolean `cells` grid
+ * directly compatible with DS12 `drawPlacementGrid()`.
+ */
+export function evaluateBuildingPlacement({
+    tileMap,
+    tx,
+    ty,
+    width = 1,
+    height = 1,
+    friendlyBuildings = [],
+    buildRadiusTiles = DEFAULT_BUILD_RADIUS_TILES,
+    allowInitialBase = false
+}) {
+    const w = Math.max(1, Math.trunc(Number(width) || 1));
+    const h = Math.max(1, Math.trunc(Number(height) || 1));
+    const gx = Math.trunc(Number(tx) || 0);
+    const gy = Math.trunc(Number(ty) || 0);
+
+    const nearBase = isNearFriendlyBuilding({
+        tx: gx,
+        ty: gy,
+        width: w,
+        height: h,
+        friendlyBuildings,
+        buildRadiusTiles,
+        allowInitialBase
+    });
+
+    let expectedElevation = null;
+    const cells = [];
+    const tileResults = [];
+    const blockedTiles = [];
+    let firstReason = PLACEMENT_REASONS.OK;
+
+    for (let dy = 0; dy < h; dy++) {
+        const row = [];
+        for (let dx = 0; dx < w; dx++) {
+            const cx = gx + dx;
+            const cy = gy + dy;
+            const result = evaluateTileBuildability(tileMap, cx, cy, expectedElevation);
+            if (expectedElevation === null && result.elevation !== null) {
+                expectedElevation = result.elevation;
+            }
+            tileResults.push(result);
+            const cellFree = result.free && nearBase;
+            row.push(cellFree);
+            if (!result.free) {
+                blockedTiles.push(result);
+                if (firstReason === PLACEMENT_REASONS.OK) {
+                    firstReason = result.reason;
+                }
+            }
+        }
+        cells.push(row);
+    }
+
+    let reason = firstReason;
+    if (!nearBase && firstReason === PLACEMENT_REASONS.OK) {
+        reason = PLACEMENT_REASONS.TOO_FAR_FROM_BASE;
+    }
+
+    const valid = nearBase && blockedTiles.length === 0;
+    return {
+        valid,
+        reason: valid ? PLACEMENT_REASONS.OK : reason,
+        nearBase,
+        cells,
+        tileResults,
+        blockedTiles,
+        footprint: { tx: gx, ty: gy, width: w, height: h }
+    };
+}
+
+/**
+ * Extract active friendly building footprints from a World or entity iterable
+ * for base-proximity checks and green build-area circles.
+ */
+export function extractFriendlyBuildingFootprints(
+    worldOrEntities,
+    faction,
+    tileSize = 48,
+    buildingDefs = null,
+    defaultBuildRadius = DEFAULT_BUILD_RADIUS_TILES
+) {
+    const entities = worldOrEntities?.entities ?? worldOrEntities;
+    if (!entities) return [];
+    const out = [];
+
+    for (const entity of entities) {
+        if (!entity || !entity.active || entity.destroyed) continue;
+        const b = entity.getComponent(BuildingComponent);
+        const t = entity.getComponent(TransformComponent);
+        if (!b || !t || b.faction !== faction) continue;
+
+        const def = buildingDefs instanceof Map
+            ? buildingDefs.get(b.buildingType)
+            : (buildingDefs && typeof buildingDefs === "object" ? buildingDefs[b.buildingType] : null);
+        const width = Math.max(1, Math.trunc(Number(def?.width) || 1));
+        const height = Math.max(1, Math.trunc(Number(def?.height) || 1));
+        const tx = Math.floor(t.x / tileSize - width / 2 + 0.0001);
+        const ty = Math.floor(t.y / tileSize - height / 2 + 0.0001);
+
+        out.push({
+            id: entity.id,
+            buildingType: b.buildingType,
+            tx,
+            ty,
+            width,
+            height,
+            buildRadiusTiles: Number.isFinite(def?.buildRadiusTiles) ? def.buildRadiusTiles : defaultBuildRadius
+        });
+    }
+    return out;
+}

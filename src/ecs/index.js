@@ -7,6 +7,7 @@
 export { Entity } from "./Entity.js";
 export { World } from "./World.js";
 export { EntityFactory } from "./EntityFactory.js";
+export { ObjectPool, ComponentPoolRegistry } from "./ObjectPool.js";
 
 // Base classes
 export { Component } from "./Component.js";
@@ -37,10 +38,41 @@ export {
 } from "./System.js";
 
 export { SelectionSystem } from "./SelectionSystem.js";
+export { HarvesterAISystem } from "./HarvesterAISystem.js";
 export {
     RESOURCE_STAGE_COUNT,
     CRYSTAL_VARIANTS,
     computeResourceStage,
     BlossomTreeComponent,
-    ResourceFieldSystem
+    ResourceFieldSystem,
+    MAX_DOCK_VEHICLE_LENGTH_TILES,
+    DOCK_BAY_LENGTH_TILES,
+    DOCK_BAY_WIDTH_TILES,
+    QUEUE_SLOT_SPACING_TILES,
+    DEFAULT_UNLOAD_ANIMATION_MS,
+    UNLOAD_PHASES,
+    DEFAULT_REFINERY_RESOURCES,
+    computeUnloadPhase,
+    computeDockGeometry,
+    RefineryDockQueue
 } from "./economy/index.js";
+export {
+    AIR_STATES,
+    AIRCRAFT_SPECS,
+    HelipadComponent,
+    AircraftComponent,
+    canWeaponHitAircraft,
+    AirUnitSystem
+} from "./air/index.js";
+export {
+    MCV_UNIT_IDS,
+    YARD_BUILDING_ID,
+    MCV_DEPLOY_FOOTPRINT,
+    DEPLOY_REASONS,
+    isMcvEntity,
+    isConstructionYardEntity,
+    canDeployMcv,
+    deployMcvToYard,
+    packUpYardToMcv,
+    McvDeploySystem
+} from "./deploy/index.js";

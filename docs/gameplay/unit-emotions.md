@@ -69,7 +69,7 @@ The options for showing them, drawn on the game's own units (Q65):
 | Commandos and hero units | Yes, but they never panic |
 | Aircraft | Yes, panic sends them home |
 | Units inside a transport | On hold until they get out |
-| Buildings, mines, walls, Visceroids | No |
+| Buildings, mines, unpacked rigs, walls, wild creatures | No |
 
 Each unit also has a steady nerve of 90% to 110%, worked out from its id, so a squad doesn't break in the same instant.
 
@@ -107,7 +107,7 @@ Fair fights stay fair and the stronger side still wins. Loyalty matters. No unit
 
 - Whole numbers only. No `Math.random`, `Date.now` or `Math.pow`. Times are in milliseconds of simulation time, because the tick rate can change.
 - Events of a turn are collected first and applied at the end, sorted by unit id, so the order in which units are stored never matters.
-- Each unit thinks every 0.5 seconds, spread over the turns by its id. Neighbours come from the combat map grid (`TargetGrid`). In a plain Node test this typically took about 0.2 ms a turn for 1,000 units on a 60 x 60 tile field and 0.4 ms packed into 30 x 30.
+- Each unit thinks every 0.5 seconds, spread over the turns by its id. Neighbours come from the combat map grid (`TargetGrid`), which needs a lookup for friends as well as enemies. In a plain Node test this typically took about 0.2 ms a turn for 1,000 units on a 60 x 60 tile field and 0.4 ms packed into 30 x 30.
 - Feelings, panic time and the last order go into `hashSimState`, the save file and the replay.
 - Combat asks one function for a unit's damage and rate of fire. Rank and feelings are both added there.
 - Drawing and sound only read feelings. They never change them.

@@ -90,6 +90,25 @@ module.exports = {
                         "object": "performance",
                         "property": "now",
                         "message": "Use deterministic world.simTimeMs / tick instead of performance.now() in sim code (E01)."
+                    },
+                    {
+                        "object": "Math",
+                        "property": "random",
+                        "message": "Use SeededRNG from src/core/seededRandom.js instead of Math.random() (E02)."
+                    }
+                ]
+            }
+        },
+        {
+            // Ban Math.random across simulation, AI, and map generation (E02).
+            "files": ["src/ecs/**/*.js", "src/ai/**/*.js", "src/mapgen/**/*.js"],
+            "rules": {
+                "no-restricted-properties": [
+                    "error",
+                    {
+                        "object": "Math",
+                        "property": "random",
+                        "message": "Use SeededRNG from src/core/seededRandom.js instead of Math.random() (E02)."
                     }
                 ]
             }

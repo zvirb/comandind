@@ -1,5 +1,6 @@
 import { TERRAIN, TILE_FLAGS, TERRAIN_COST } from "./TileMap.js";
 import { NavMap } from "../pathfinding/NavMap.js";
+import { shiftMarineOilSeep } from "./mapFeatures.js";
 
 /** Tiles of free ground the largest vehicle needs from side to side: the builder at three times its old size. */
 export const LARGEST_VEHICLE_WIDTH = 3;
@@ -12,9 +13,12 @@ export const LARGEST_VEHICLE_WIDTH = 3;
  * (one side has no room for the vehicle, or buildings fill the whole edge),
  * and `changed` lists the tiles, as { tx, ty }, that were cleared for the pass.
  */
-export function growMap(map, side, area) {
+export function growMap(map, side, area, features = null) {
     const shift = map.grow(side, area);
     shift.seam = openSeam(map, shift, LARGEST_VEHICLE_WIDTH);
+    if (features && Array.isArray(features.marineOilSeeps)) {
+        shift.marineOilSeeps = features.marineOilSeeps.map((seep) => shiftMarineOilSeep(seep, shift));
+    }
     return shift;
 }
 

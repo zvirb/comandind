@@ -1,17 +1,70 @@
+import { generateFreshSeed } from '../core/seededRandom.js';
+
 /**
  * SymmetricGenerator - Multiplayer Symmetric Map Generation
- * 
+ *
  * This system generates balanced, symmetric maps for competitive multiplayer
- * gameplay. It supports various symmetry types and ensures fair starting
- * conditions for all players.
- * 
- * Key Features:
- * - Multiple symmetry types (rotational, mirror, point)
- * - Balanced starting positions and resources
- * - Fair terrain distribution
- * - Customizable player counts (2, 4, 6, 8 players)
- * - Validation of symmetry integrity
+ * gameplay. It supports rotational symmetry for every player count 2..8 (Q22)
+ * and ensures fair starting positions and resources for all players.
  */
+
+export const SUPPORTED_PLAYER_COUNTS = Object.freeze([2, 3, 4, 5, 6, 7, 8]);
+
+function symRound(value) {
+    return Math.sign(value) * Math.round(Math.abs(value));
+}
+
+/**
+ * Compute distance fairness metrics for a set of starting positions (M06).
+ */
+export function computeStartPositionMetrics(positions = [], width = 0, height = 0) {
+    if (!Array.isArray(positions) || positions.length === 0) {
+        return {
+            count: 0,
+            centerDistances: [],
+            nearestOpponentDistances: [],
+            minPairDistance: 0,
+            centerDistDiffPct: 0,
+            nearestOpponentDiffPct: 0,
+            fair: false
+        };
+    }
+
+    const centerX = Math.floor(width / 2);
+    const centerY = Math.floor(height / 2);
+    const centerDistances = positions.map((p) => Math.hypot(p.x - centerX, p.y - centerY));
+
+    let minPairDistance = Infinity;
+    const nearestOpponentDistances = positions.map((p, i) => {
+        let nearest = Infinity;
+        for (let j = 0; j < positions.length; j++) {
+            if (i === j) continue;
+            const d = Math.hypot(p.x - positions[j].x, p.y - positions[j].y);
+            if (d < nearest) nearest = d;
+            if (d < minPairDistance) minPairDistance = d;
+        }
+        return positions.length > 1 ? nearest : 0;
+    });
+    if (!Number.isFinite(minPairDistance)) minPairDistance = 0;
+
+    const diffPct = (vals) => {
+        const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+        return avg > 0 ? ((Math.max(...vals) - Math.min(...vals)) / avg) * 100 : 0;
+    };
+
+    const centerDistDiffPct = diffPct(centerDistances);
+    const nearestOpponentDiffPct = positions.length > 1 ? diffPct(nearestOpponentDistances) : 0;
+
+    return {
+        count: positions.length,
+        centerDistances,
+        nearestOpponentDistances,
+        minPairDistance,
+        centerDistDiffPct,
+        nearestOpponentDiffPct,
+        fair: centerDistDiffPct <= 5 && nearestOpponentDiffPct <= 5
+    };
+}
 
 class SymmetricGenerator {
     constructor(width, height, playerCount, options = {}) {
@@ -39,7 +92,7 @@ class SymmetricGenerator {
         // Random seed for deterministic generation
         this.seed = options.seed !== undefined && Number.isFinite(Number(options.seed))
             ? (Math.trunc(Number(options.seed)) >>> 0)
-            : Math.floor(Math.random() * 1000000);
+            : generateFreshSeed();
         this.rng = this.createSeededRNG(this.seed);
     }
 
@@ -245,20 +298,23 @@ class SymmetricGenerator {
         const centerY = Math.floor(this.height / 2);
         
         // Calculate starting distance from center
-        const startDistance = Math.min(this.width, this.height) * 0.35;
+        const startDistance = Math.floor(Math.min(this.width, this.height) * 0.35);
+        const pad = this.options.startingAreaRadius;
         
         for (let player = 0; player < this.playerCount; player++) {
             const angle = (player * 2 * Math.PI) / this.playerCount;
+            const ox = Math.cos(angle) * startDistance;
+            const oy = Math.sin(angle) * startDistance;
             
-            const x = Math.round(centerX + Math.cos(angle) * startDistance);
-            const y = Math.round(centerY + Math.sin(angle) * startDistance);
+            const rawX = centerX + symRound(ox);
+            const rawY = centerY + symRound(oy);
+            const x = Math.max(pad, Math.min(this.width - 1 - pad, rawX));
+            const y = Math.max(pad, Math.min(this.height - 1 - pad, rawY));
             
             positions.push({
                 playerId: player,
-                x: Math.max(this.options.startingAreaRadius, 
-                    Math.min(this.width - this.options.startingAreaRadius, x)),
-                y: Math.max(this.options.startingAreaRadius,
-                    Math.min(this.height - this.options.startingAreaRadius, y)),
+                x,
+                y,
                 team: player % 2, // Simple team assignment for team games
                 startingArea: this.defineStartingArea(x, y)
             });
@@ -507,14 +563,13 @@ class SymmetricGenerator {
      * Validate configuration compatibility
      */
     validateConfiguration() {
-        const validPlayerCounts = [2, 4, 6, 8];
-        if (!validPlayerCounts.includes(this.playerCount)) {
-            throw new Error(`Invalid player count: ${this.playerCount}. Must be one of: ${validPlayerCounts.join(', ')}`);
+        if (!SUPPORTED_PLAYER_COUNTS.includes(this.playerCount)) {
+            throw new Error(`Invalid player count: ${this.playerCount}. Must be one of: ${SUPPORTED_PLAYER_COUNTS.join(', ')}`);
         }
         
         // Check symmetry type compatibility
         const symmetryCompatibility = {
-            'rotational': [2, 4, 6, 8],
+            'rotational': SUPPORTED_PLAYER_COUNTS,
             'mirror': [2, 4],
             'point': [2, 4, 6, 8]
         };

@@ -1,0 +1,552 @@
+/**
+ * Reusable deterministic Canvas2D terrain tile generator following DS15 & DS03.
+ *
+ * Shared by GT01 (temperate), and structured so GT02 (desert) and GT03 (winter)
+ * can plug in their palettes from `src/theme/colors.js` with identical shapes.
+ *
+ * Pure deterministic: zero Math.random(), zero DOM dependencies.
+ * All ground detail sits on a 24x24 grid of 2x2 px macro cells (DS15 §1:
+ * no detail smaller than 2 px, <= 8% intra-material light/dark variation).
+ */
+
+import { BIOME_COLORS } from "../../src/theme/colors.js";
+
+export const TILE_SIZE = 48;
+export const MACRO_PX = 2;
+export const MACRO_GRID = TILE_SIZE / MACRO_PX; // 24x24 macro cells
+
+export const MATERIAL_ORDER = Object.freeze([
+    "water",
+    "shore",
+    "ground",
+    "earth",
+    "road"
+]);
+
+export const TRANSITION_PAIRS = Object.freeze([
+    Object.freeze(["water", "shore"]),
+    Object.freeze(["shore", "ground"]),
+    Object.freeze(["ground", "earth"]),
+    Object.freeze(["earth", "road"])
+]);
+
+export const CLIFF_VARIANTS = Object.freeze([
+    "south",
+    "north",
+    "east",
+    "west",
+    "corner-nw",
+    "corner-ne",
+    "corner-sw",
+    "corner-se",
+    "ramp-south",
+    "ramp-north",
+    "ramp-east",
+    "ramp-west"
+]);
+
+/**
+ * Biome palettes derived directly from DS03 `BIOME_COLORS` so terrain stays
+ * strictly within the saturation/lightness ceilings of each biome.
+ */
+export const BIOME_PALETTES = Object.freeze({
+    temperate: Object.freeze({
+        water: BIOME_COLORS.temperate.water,     // #33505A (L 28%, S 28%)
+        waterDeep: "#2A434C",
+        waterWave: "#4E707C",
+        shore: "#786F5B",                        // Light muted sand (DS15 §3, L 41%, S 14%)
+        ground: BIOME_COLORS.temperate.ground,   // #5A6648 (L 34%, S 17%)
+        earth: BIOME_COLORS.temperate.earth,     // #6A5E4B (L 35%, S 17%)
+        road: BIOME_COLORS.temperate.road,       // #5C6268 (L 38%, S 6%)
+        roadMarking: "#656B71",
+        cliff: BIOME_COLORS.temperate.cliff,     // #55524A
+        cliffLip: "#847F73",
+        cliffTop: "#626C50",
+        cliffDark: "#24221F",
+        cliffStripe: "#383530",
+        rampSurface: "#6F6452",
+        rampEdge: "#4A463E"
+    })
+});
+
+function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+}
+
+function hexToRgb(hex) {
+    const clean = hex.replace("#", "");
+    const n = parseInt(clean, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function rgbCss(r, g, b, a = 1) {
+    const rr = clamp(Math.round(r), 0, 255);
+    const gg = clamp(Math.round(g), 0, 255);
+    const bb = clamp(Math.round(b), 0, 255);
+    if (a >= 1) return `rgb(${rr},${gg},${bb})`;
+    return `rgba(${rr},${gg},${bb},${a})`;
+}
+
+/** Deterministic integer hash in [0, 1). */
+function hash2D(x, y, seed) {
+    let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed | 0, 1442695041);
+    h = (h ^ (h >>> 13)) >>> 0;
+    h = Math.imul(h, 1274126177) >>> 0;
+    h = (h ^ (h >>> 16)) >>> 0;
+    return h / 4294967296;
+}
+
+/** Periodic toroidal value noise wrapping cleanly at `period`. */
+function periodicNoise(x, y, period, seed) {
+    const px = ((x % period) + period) % period;
+    const py = ((y % period) + period) % period;
+    const ix = Math.floor(px);
+    const iy = Math.floor(py);
+    const fx = px - ix;
+    const fy = py - iy;
+    const ux = fx * fx * (3 - 2 * fx);
+    const uy = fy * fy * (3 - 2 * fy);
+    const ix1 = (ix + 1) % period;
+    const iy1 = (iy + 1) % period;
+    const a = hash2D(ix, iy, seed);
+    const b = hash2D(ix1, iy, seed);
+    const c = hash2D(ix, iy1, seed);
+    const d = hash2D(ix1, iy1, seed);
+    return (a + (b - a) * ux) + ((c + (d - c) * ux) - (a + (b - a) * ux)) * uy;
+}
+
+function materialSeed(material) {
+    const idx = MATERIAL_ORDER.indexOf(material);
+    return (idx + 1) * 1013 + 7919;
+}
+
+/**
+ * Sample periodic base RGB for a material at macro cell `(cx, cy)`.
+ * Tone modulation stays inside +-4.2% (strictly below DS15 §1's 8% cap).
+ */
+function sampleMaterialRgb(palette, material, cx, cy) {
+    const baseHex = palette[material];
+    const [br, bg, bb] = hexToRgb(baseHex);
+    const seed = materialSeed(material);
+    const coarse = periodicNoise((cx / MACRO_GRID) * 4, (cy / MACRO_GRID) * 4, 4, seed);
+    const fine = periodicNoise((cx / MACRO_GRID) * 8, (cy / MACRO_GRID) * 8, 8, seed + 37);
+    const tone = 1 + ((coarse * 0.65 + fine * 0.35) - 0.5) * 0.068;
+    return [br * tone, bg * tone, bb * tone];
+}
+
+function fillCell(ctx, cx, cy, r, g, b) {
+    ctx.fillStyle = rgbCss(r, g, b);
+    ctx.fillRect(cx * MACRO_PX, cy * MACRO_PX, MACRO_PX, MACRO_PX);
+}
+
+/** Paint shared periodic base across all 24x24 macro cells. */
+function drawBaseMaterial(ctx, palette, material) {
+    for (let cy = 0; cy < MACRO_GRID; cy++) {
+        for (let cx = 0; cx < MACRO_GRID; cx++) {
+            const [r, g, b] = sampleMaterialRgb(palette, material, cx, cy);
+            fillCell(ctx, cx, cy, r, g, b);
+        }
+    }
+}
+
+/**
+ * Add subtle interior-only detail (distFromEdge >= 3 macro cells) so all 4
+ * plain variants remain 100% seamless with each other and transition tiles.
+ */
+function drawPlainVariantDetails(ctx, palette, material, variant) {
+    const base = hexToRgb(palette[material]);
+    const darker = [base[0] * 0.96, base[1] * 0.96, base[2] * 0.96];
+    const lighter = [base[0] * 1.04, base[1] * 1.04, base[2] * 1.04];
+    const seed = materialSeed(material) + variant * 311 + 17;
+
+    if (material === "ground") {
+        // Subtle 2x2 / 4x2 olive grass blade tufts
+        const tufts = 5 + (variant % 3);
+        for (let i = 0; i < tufts; i++) {
+            const cx = 3 + Math.floor(hash2D(i, variant, seed) * (MACRO_GRID - 7));
+            const cy = 3 + Math.floor(hash2D(variant, i, seed + 19) * (MACRO_GRID - 7));
+            fillCell(ctx, cx, cy, lighter[0], lighter[1], lighter[2]);
+            fillCell(ctx, cx + 1, cy, darker[0], darker[1], darker[2]);
+            if (i % 2 === 0 && cy + 1 < MACRO_GRID - 3) {
+                fillCell(ctx, cx, cy + 1, darker[0], darker[1], darker[2]);
+            }
+        }
+    } else if (material === "earth") {
+        // Small muted soil pebbles & furrow flecks
+        const flecks = 6 + (variant % 2);
+        for (let i = 0; i < flecks; i++) {
+            const cx = 3 + Math.floor(hash2D(i, variant, seed + 5) * (MACRO_GRID - 7));
+            const cy = 3 + Math.floor(hash2D(variant, i, seed + 23) * (MACRO_GRID - 7));
+            const useLight = i % 2 === 0;
+            const c = useLight ? lighter : darker;
+            fillCell(ctx, cx, cy, c[0], c[1], c[2]);
+            if (useLight && cx + 1 < MACRO_GRID - 3) {
+                fillCell(ctx, cx + 1, cy, darker[0], darker[1], darker[2]);
+            }
+        }
+    } else if (material === "shore") {
+        // Damp sand ripple bands running horizontally
+        for (let i = 0; i < 4; i++) {
+            const cx = 3 + Math.floor(hash2D(i, variant, seed + 9) * (MACRO_GRID - 10));
+            const cy = 3 + Math.floor(hash2D(variant, i, seed + 41) * (MACRO_GRID - 6));
+            const len = 2 + (i % 2);
+            for (let k = 0; k < len; k++) {
+                fillCell(ctx, cx + k, cy, lighter[0], lighter[1], lighter[2]);
+                if (cy + 1 < MACRO_GRID - 3) {
+                    fillCell(ctx, cx + k, cy + 1, darker[0], darker[1], darker[2]);
+                }
+            }
+        }
+    } else if (material === "road") {
+        // Subtle weathered tarmac aggregate & seam flecks (low contrast)
+        for (let i = 0; i < 5; i++) {
+            const cx = 3 + Math.floor(hash2D(i, variant, seed + 13) * (MACRO_GRID - 7));
+            const cy = 3 + Math.floor(hash2D(variant, i, seed + 53) * (MACRO_GRID - 7));
+            const c = i % 2 === 0 ? lighter : darker;
+            fillCell(ctx, cx, cy, c[0], c[1], c[2]);
+        }
+        // Subtle faint dashed centre-line mark only on variant 1 & 3 (still muted)
+        if (variant === 1 || variant === 3) {
+            const mark = hexToRgb(palette.roadMarking);
+            for (let cx = 6; cx < 18; cx += 6) {
+                fillCell(ctx, cx, 11, mark[0], mark[1], mark[2]);
+                fillCell(ctx, cx + 1, 11, mark[0], mark[1], mark[2]);
+            }
+        }
+    }
+}
+
+/**
+ * Animated 4-frame water loop (DS15 §4): strictly darker than all ground tiles,
+ * with short horizontal light wave crests drifting cleanly across the tile torus.
+ */
+function drawWaterTile(ctx, palette, frame, frames) {
+    const [wr, wg, wb] = hexToRgb(palette.water);
+    const [dr, dg, db] = hexToRgb(palette.waterDeep);
+    const [cr, cg, cb] = hexToRgb(palette.waterWave);
+    const shiftX = (frame / Math.max(1, frames)) * 6; // drifts right across 4 frames (wraps mod 6)
+
+    for (let cy = 0; cy < MACRO_GRID; cy++) {
+        for (let cx = 0; cx < MACRO_GRID; cx++) {
+            const n = periodicNoise(((cx / MACRO_GRID) * 6 + shiftX) % 6, (cy / MACRO_GRID) * 4, 6, 4099);
+            const t = clamp((n - 0.35) * 1.4, 0, 1);
+            const r = dr + (wr - dr) * t;
+            const g = dg + (wg - dg) * t;
+            const b = db + (wb - db) * t;
+            fillCell(ctx, cx, cy, r, g, b);
+        }
+    }
+
+    // Short horizontal wave crests (6–10 px wide, 2 px tall) wrapping toroidally
+    const waveSeeds = [
+        [2, 3, 4],
+        [14, 6, 3],
+        [7, 11, 5],
+        [18, 15, 3],
+        [3, 19, 4],
+        [13, 21, 3]
+    ];
+    const cellOffset = Math.round((frame / Math.max(1, frames)) * MACRO_GRID) % MACRO_GRID;
+    for (let i = 0; i < waveSeeds.length; i++) {
+        const [bx, by, len] = waveSeeds[i];
+        const bobY = (i + frame) % 2 === 0 ? 0 : 1;
+        const wy = (by + bobY) % MACRO_GRID;
+        for (let k = 0; k < len; k++) {
+            const wx = (bx + cellOffset + k) % MACRO_GRID;
+            const highlight = k === 0 || k === len - 1 ? 0.55 : 0.9;
+            const r = wr + (cr - wr) * highlight;
+            const g = wg + (cg - wg) * highlight;
+            const b = wb + (cb - wb) * highlight;
+            fillCell(ctx, wx, wy, r, g, b);
+        }
+    }
+}
+
+/**
+ * Corner-blended transition tile (DS15 §2):
+ * mask = topLeft*1 + topRight*2 + bottomRight*4 + bottomLeft*8.
+ * Boundary crosses every tile side at its exact midpoint (24 px), with edge-
+ * pinned organic wobble (<= 5.5 px) inside the tile.
+ */
+function drawTransitionTile(ctx, palette, lowMat, highMat, mask) {
+    const tl = (mask & 1) ? 1 : 0;
+    const tr = (mask & 2) ? 1 : 0;
+    const br = (mask & 4) ? 1 : 0;
+    const bl = (mask & 8) ? 1 : 0;
+
+    if (mask === 0) {
+        drawBaseMaterial(ctx, palette, lowMat);
+        return;
+    }
+    if (mask === 15) {
+        drawBaseMaterial(ctx, palette, highMat);
+        return;
+    }
+
+    const pairSeed = materialSeed(lowMat) * 3 + materialSeed(highMat) * 7;
+    const isShoreEdge = lowMat === "water" && highMat === "shore";
+
+    for (let cy = 0; cy < MACRO_GRID; cy++) {
+        const v = (cy + 0.5) / MACRO_GRID;
+        for (let cx = 0; cx < MACRO_GRID; cx++) {
+            const u = (cx + 0.5) / MACRO_GRID;
+            const bilinear = tl * (1 - u) * (1 - v)
+                + tr * u * (1 - v)
+                + br * u * v
+                + bl * (1 - u) * v;
+
+            // Pin boundary to 0.5 along all four tile edges so any matching neighbours join cleanly
+            const pin = Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
+            const wobble = (periodicNoise(u * 4, v * 4, 4, pairSeed) - 0.5) * 0.24 * pin;
+            const mix = clamp((bilinear + wobble - 0.5) * 16 + 0.5, 0, 1);
+
+            const lowRgb = sampleMaterialRgb(palette, lowMat, cx, cy);
+            const highRgb = sampleMaterialRgb(palette, highMat, cx, cy);
+            let r = lowRgb[0] + (highRgb[0] - lowRgb[0]) * mix;
+            let g = lowRgb[1] + (highRgb[1] - lowRgb[1]) * mix;
+            let b = lowRgb[2] + (highRgb[2] - lowRgb[2]) * mix;
+
+            // Subtle wet-sand shoreline foam rim or upper-left lip along transitions
+            if (mix > 0.22 && mix < 0.78) {
+                const band = 1 - Math.abs(mix - 0.5) / 0.28;
+                const amt = band * (0.28 + 0.72 * pin);
+                if (isShoreEdge) {
+                    const wet = hexToRgb(palette.waterWave);
+                    r = r + (wet[0] - r) * amt * 0.45;
+                    g = g + (wet[1] - g) * amt * 0.45;
+                    b = b + (wet[2] - b) * amt * 0.45;
+                } else {
+                    const shade = mix > 0.5 ? 1.045 : 0.945;
+                    r = r * (1 - amt * 0.55) + r * shade * (amt * 0.55);
+                    g = g * (1 - amt * 0.55) + g * shade * (amt * 0.55);
+                    b = b * (1 - amt * 0.55) + b * shade * (amt * 0.55);
+                }
+            }
+
+            fillCell(ctx, cx, cy, r, g, b);
+        }
+    }
+}
+
+/** Draw striated rock wall rectangle inside a cliff tile (2 px columns). */
+function drawRockFace(ctx, palette, x, y, w, h, lightBias = 0, seed = 17) {
+    const dark = hexToRgb(palette.cliffDark);
+    const stripe = hexToRgb(palette.cliffStripe);
+    const mid = hexToRgb(palette.cliff);
+    const colW = MACRO_PX;
+    for (let px = x; px < x + w; px += colW) {
+        const idx = Math.floor(px / colW);
+        const hVal = hash2D(idx, y, seed);
+        const base = hVal < 0.4 ? dark : hVal < 0.8 ? stripe : mid;
+        const mult = 1 + lightBias * 0.22 + (hash2D(idx, y + 7, seed + 5) - 0.5) * 0.14;
+        ctx.fillStyle = rgbCss(base[0] * mult, base[1] * mult, base[2] * mult);
+        ctx.fillRect(px, y, Math.min(colW, x + w - px), h);
+    }
+    // Horizontal strata cracks (2 px tall)
+    ctx.fillStyle = "rgba(11, 13, 16, 0.36)";
+    for (let py = y + 8; py < y + h - 4; py += 10) {
+        ctx.fillRect(x, py, w, 2);
+    }
+}
+
+/**
+ * Draw DS15 §4 cliffs (1 tile high: bright upper-left rim, dark striped face,
+ * drop shadow at foot) and passable graded ramps (frames 0..11).
+ */
+function drawCliffTile(ctx, palette, variantIdx) {
+    const variant = CLIFF_VARIANTS[variantIdx] || "south";
+    // Start on seamless ground base so cliff edges blend into the map ground
+    drawBaseMaterial(ctx, palette, "ground");
+
+    const lip = palette.cliffLip;
+    const top = palette.cliffTop;
+    const ramp = palette.rampSurface;
+    const rampEdge = palette.rampEdge;
+    const shadow = "rgba(8, 10, 14, 0.48)";
+
+    if (variant === "south") {
+        // Upper plateau top, crisp bright rim, tall dark striped south face, foot shadow
+        ctx.fillStyle = top;
+        ctx.fillRect(0, 0, TILE_SIZE, 6);
+        ctx.fillStyle = lip;
+        ctx.fillRect(0, 6, TILE_SIZE, 6);
+        drawRockFace(ctx, palette, 0, 12, TILE_SIZE, 28, -0.25, 101);
+        ctx.fillStyle = shadow;
+        ctx.fillRect(0, 40, TILE_SIZE, 6);
+        return;
+    }
+
+    if (variant === "north") {
+        // Back edge facing away from upper-left light
+        ctx.fillStyle = shadow;
+        ctx.fillRect(0, 2, TILE_SIZE, 6);
+        drawRockFace(ctx, palette, 0, 8, TILE_SIZE, 16, -0.6, 103);
+        ctx.fillStyle = lip;
+        ctx.fillRect(0, 24, TILE_SIZE, 4);
+        ctx.fillStyle = top;
+        ctx.fillRect(0, 28, TILE_SIZE, 20);
+        return;
+    }
+
+    if (variant === "west") {
+        // West-facing cliff catches upper-left grazing light
+        ctx.fillStyle = shadow;
+        ctx.fillRect(2, 0, 6, TILE_SIZE);
+        drawRockFace(ctx, palette, 8, 0, 18, TILE_SIZE, 0.45, 107);
+        ctx.fillStyle = lip;
+        ctx.fillRect(26, 0, 4, TILE_SIZE);
+        ctx.fillStyle = top;
+        ctx.fillRect(30, 0, 18, TILE_SIZE);
+        return;
+    }
+
+    if (variant === "east") {
+        // East-facing cliff sits in deeper shadow
+        ctx.fillStyle = top;
+        ctx.fillRect(0, 0, 16, TILE_SIZE);
+        ctx.fillStyle = lip;
+        ctx.fillRect(16, 0, 4, TILE_SIZE);
+        drawRockFace(ctx, palette, 20, 0, 20, TILE_SIZE, -0.75, 109);
+        ctx.fillStyle = shadow;
+        ctx.fillRect(40, 0, 8, TILE_SIZE);
+        return;
+    }
+
+    if (variant === "corner-nw") {
+        ctx.fillStyle = shadow;
+        ctx.fillRect(2, 2, 46, 46);
+        drawRockFace(ctx, palette, 8, 8, 40, 18, 0.25, 113);
+        drawRockFace(ctx, palette, 8, 8, 18, 40, 0.35, 115);
+        ctx.fillStyle = lip;
+        ctx.fillRect(24, 24, 24, 4);
+        ctx.fillRect(24, 24, 4, 24);
+        ctx.fillStyle = top;
+        ctx.fillRect(28, 28, 20, 20);
+        return;
+    }
+
+    if (variant === "corner-ne") {
+        ctx.fillStyle = shadow;
+        ctx.fillRect(0, 2, 46, 46);
+        drawRockFace(ctx, palette, 0, 8, 40, 18, -0.45, 127);
+        drawRockFace(ctx, palette, 22, 8, 18, 40, -0.7, 129);
+        ctx.fillStyle = lip;
+        ctx.fillRect(0, 24, 24, 4);
+        ctx.fillRect(20, 24, 4, 24);
+        ctx.fillStyle = top;
+        ctx.fillRect(0, 28, 20, 20);
+        return;
+    }
+
+    if (variant === "corner-sw") {
+        ctx.fillStyle = top;
+        ctx.fillRect(28, 0, 20, 10);
+        ctx.fillStyle = lip;
+        ctx.fillRect(26, 0, 4, 12);
+        ctx.fillRect(26, 6, 22, 6);
+        drawRockFace(ctx, palette, 8, 0, 18, 40, 0.35, 131);
+        drawRockFace(ctx, palette, 8, 12, 40, 28, -0.2, 133);
+        ctx.fillStyle = shadow;
+        ctx.fillRect(4, 0, 4, 44);
+        ctx.fillRect(4, 40, 44, 6);
+        return;
+    }
+
+    if (variant === "corner-se") {
+        ctx.fillStyle = top;
+        ctx.fillRect(0, 0, 18, 10);
+        ctx.fillStyle = lip;
+        ctx.fillRect(16, 0, 4, 12);
+        ctx.fillRect(0, 6, 20, 6);
+        drawRockFace(ctx, palette, 20, 0, 20, 40, -0.65, 137);
+        drawRockFace(ctx, palette, 0, 12, 40, 28, -0.35, 139);
+        ctx.fillStyle = shadow;
+        ctx.fillRect(40, 0, 6, 44);
+        ctx.fillRect(0, 40, 46, 6);
+        return;
+    }
+
+    // Passable ramps: graded earth slope framed by tapered rock cheeks + tread lines
+    if (variant === "ramp-south" || variant === "ramp-north") {
+        const southDown = variant === "ramp-south";
+        ctx.fillStyle = rampEdge;
+        ctx.fillRect(0, 0, 8, TILE_SIZE);
+        ctx.fillRect(40, 0, 8, TILE_SIZE);
+        drawRockFace(ctx, palette, 0, southDown ? 10 : 8, 6, 30, 0.2, 149);
+        drawRockFace(ctx, palette, 42, southDown ? 10 : 8, 6, 30, -0.5, 151);
+
+        ctx.fillStyle = ramp;
+        ctx.fillRect(8, 0, 32, TILE_SIZE);
+        // Graded elevation bands so slope direction reads in greyscale
+        for (let i = 0; i < 6; i++) {
+            const bandY = i * 8;
+            const k = southDown ? 1 - i * 0.045 : 0.78 + i * 0.045;
+            const [rr, rg, rb] = hexToRgb(ramp);
+            ctx.fillStyle = rgbCss(rr * k, rg * k, rb * k);
+            ctx.fillRect(8, bandY, 32, 6);
+            ctx.fillStyle = "rgba(11, 13, 16, 0.22)";
+            ctx.fillRect(8, bandY + 6, 32, 2);
+        }
+        ctx.fillStyle = lip;
+        ctx.fillRect(6, 0, 2, TILE_SIZE);
+        ctx.fillRect(40, 0, 2, TILE_SIZE);
+        return;
+    }
+
+    // ramp-east / ramp-west
+    const eastDown = variant === "ramp-east";
+    ctx.fillStyle = rampEdge;
+    ctx.fillRect(0, 0, TILE_SIZE, 8);
+    ctx.fillRect(0, 40, TILE_SIZE, 8);
+    drawRockFace(ctx, palette, 8, 0, 32, 6, 0.2, 157);
+    drawRockFace(ctx, palette, 8, 42, 32, 6, -0.5, 163);
+
+    ctx.fillStyle = ramp;
+    ctx.fillRect(0, 8, TILE_SIZE, 32);
+    for (let i = 0; i < 6; i++) {
+        const bandX = i * 8;
+        const k = eastDown ? 1 - i * 0.045 : 0.78 + i * 0.045;
+        const [rr, rg, rb] = hexToRgb(ramp);
+        ctx.fillStyle = rgbCss(rr * k, rg * k, rb * k);
+        ctx.fillRect(bandX, 8, 6, 32);
+        ctx.fillStyle = "rgba(11, 13, 16, 0.22)";
+        ctx.fillRect(bandX + 6, 8, 2, 32);
+    }
+    ctx.fillStyle = lip;
+    ctx.fillRect(0, 6, TILE_SIZE, 2);
+    ctx.fillRect(0, 40, TILE_SIZE, 2);
+}
+
+/**
+ * Main entry point called by `art/shared/terrain-<biome>/draw.js`.
+ */
+export function drawTerrainTile(ctx, biomeName, { animation, frame = 0, frames = 1 }) {
+    const palette = BIOME_PALETTES[biomeName];
+    if (!palette) {
+        throw new Error(`Unknown terrain biome palette: ${biomeName}`);
+    }
+
+    if (animation === "water") {
+        drawWaterTile(ctx, palette, frame, frames);
+        return;
+    }
+
+    if (animation === "shore" || animation === "ground" || animation === "earth" || animation === "road") {
+        drawBaseMaterial(ctx, palette, animation);
+        drawPlainVariantDetails(ctx, palette, animation, frame);
+        return;
+    }
+
+    if (animation === "cliff") {
+        drawCliffTile(ctx, palette, frame);
+        return;
+    }
+
+    const pair = TRANSITION_PAIRS.find(([low, high]) => `${low}-${high}` === animation);
+    if (pair) {
+        drawTransitionTile(ctx, palette, pair[0], pair[1], frame & 15);
+        return;
+    }
+
+    throw new Error(`Unknown terrain tile animation: ${animation}`);
+}
