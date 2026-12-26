@@ -31,7 +31,7 @@ export function extendPathfindingSystem(PathfindingSystemClass) {
         
         this.pathCache.set(cacheKey, {
             path: [...path],
-            timestamp: performance.now()
+            timestamp: this.world?.simTimeMs ?? 0
         });
     };
     
@@ -44,7 +44,7 @@ export function extendPathfindingSystem(PathfindingSystemClass) {
         
         // Don't recalculate too frequently
         if (!movement.lastPathUpdate || 
-            (performance.now() - movement.lastPathUpdate) < 1000) {
+            ((this.world?.simTimeMs ?? 0) - movement.lastPathUpdate) < 1000) {
             return false;
         }
         
@@ -55,7 +55,7 @@ export function extendPathfindingSystem(PathfindingSystemClass) {
             
             // If other units are blocking the next waypoint
             if (nearbyEntities.length > 2) { // Allow some tolerance
-                movement.lastPathUpdate = performance.now();
+                movement.lastPathUpdate = this.world?.simTimeMs ?? 0;
                 return true;
             }
         }
@@ -84,7 +84,7 @@ export function extendPathfindingSystem(PathfindingSystemClass) {
      * OPTIMIZATION: Clean up old cache entries
      */
     PathfindingSystemClass.prototype.cleanupPathCache = function() {
-        const now = performance.now();
+        const now = this.world?.simTimeMs ?? 0;
         const keysToDelete = [];
         
         for (const [key, value] of this.pathCache.entries()) {

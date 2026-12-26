@@ -13,7 +13,7 @@ export class ResourceNodeComponent extends Component {
         this.harvestTime = 3000; // 3 seconds per harvest
         this.depleted = false;
         this.regenerationRate = 0; // Some nodes regenerate
-        this.lastRegenTime = Date.now();
+        this.lastRegenTime = 0;
         
         // Spatial optimization
         this.harvestRadius = 32; // Radius for harvester positioning
@@ -85,9 +85,8 @@ export class ResourceNodeComponent extends Component {
     /**
      * Update regeneration (if applicable)
      */
-    updateRegeneration(deltaTime) {
+    updateRegeneration(deltaTime, now = this.simNow()) {
         if (this.regenerationRate > 0 && !this.depleted) {
-            const now = Date.now();
             if (now - this.lastRegenTime >= 5000) { // Regenerate every 5 seconds
                 this.currentAmount = Math.min(
                     this.maxAmount, 
@@ -142,7 +141,7 @@ export class HarvesterComponent extends Component {
         
         this.state = "harvesting";
         this.targetResourceNode = resourceNode;
-        this.harvestStartTime = Date.now();
+        this.harvestStartTime = this.simNow();
         this.isAtResource = true;
         
         // Reserve the resource node
@@ -169,14 +168,14 @@ export class HarvesterComponent extends Component {
         
         const actualHarvest = this.targetResourceNode.harvest(harvestAmount);
         this.currentLoad += actualHarvest;
-        this.lastHarvestTime = Date.now();
+        this.lastHarvestTime = this.simNow();
         
         // Check if node is depleted or we're full
         if (this.targetResourceNode.depleted || this.isFull()) {
             this.finishHarvesting();
         } else {
             // Continue harvesting - reset timer
-            this.harvestStartTime = Date.now();
+            this.harvestStartTime = this.simNow();
         }
         
         return actualHarvest;
@@ -209,7 +208,7 @@ export class HarvesterComponent extends Component {
         }
         
         this.state = "unloading";
-        this.unloadStartTime = Date.now();
+        this.unloadStartTime = this.simNow();
         return true;
     }
     
@@ -240,24 +239,22 @@ export class HarvesterComponent extends Component {
     /**
      * Check if ready to harvest (cooldown)
      */
-    canHarvest() {
-        const now = Date.now();
+    canHarvest(now = this.simNow()) {
         return (now - this.lastHarvestTime) >= this.harvestSpeed;
     }
     
     /**
      * Check if ready to search for resources
      */
-    canSearch() {
-        const now = Date.now();
+    canSearch(now = this.simNow()) {
         return (now - this.lastSearchTime) >= this.searchCooldown;
     }
     
     /**
      * Update search timer
      */
-    updateSearchTime() {
-        this.lastSearchTime = Date.now();
+    updateSearchTime(now = this.simNow()) {
+        this.lastSearchTime = now;
     }
     
     /**
@@ -291,7 +288,7 @@ export class EconomyComponent extends Component {
         this.totalSpent = 0;
         
         // Income tracking
-        this.lastIncomeUpdate = Date.now();
+        this.lastIncomeUpdate = 0;
         this.incomeHistory = [];
         this.maxHistoryLength = 60; // Track 60 seconds of income
         
@@ -301,7 +298,7 @@ export class EconomyComponent extends Component {
         
         // Performance metrics
         this.harvestEfficiency = 1.0; // Multiplier for harvest rates
-        this.lastEconomyUpdate = Date.now();
+        this.lastEconomyUpdate = 0;
     }
     
     /**
@@ -312,7 +309,7 @@ export class EconomyComponent extends Component {
         this.totalEarned += amount;
         
         // Update income tracking
-        const now = Date.now();
+        const now = this.simNow();
         this.incomeHistory.push({
             amount,
             timestamp: now
@@ -339,8 +336,7 @@ export class EconomyComponent extends Component {
     /**
      * Get current income per second
      */
-    getIncomePerSecond() {
-        const now = Date.now();
+    getIncomePerSecond(now = this.simNow()) {
         const oneSecondAgo = now - 1000;
         
         let recentIncome = 0;
@@ -356,8 +352,7 @@ export class EconomyComponent extends Component {
     /**
      * Clean old income history
      */
-    cleanIncomeHistory() {
-        const now = Date.now();
+    cleanIncomeHistory(now = this.simNow()) {
         const maxAge = this.maxHistoryLength * 1000; // Convert to milliseconds
         
         this.incomeHistory = this.incomeHistory.filter(

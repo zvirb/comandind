@@ -158,7 +158,7 @@ export class PathfindingSystem extends System {
      * Update pathfinding for all entities with performance optimizations
      */
     update(deltaTime) {
-        const frameStartTime = performance.now();
+        const frameStartTime = this.world?.simTimeMs ?? 0;
         this.performanceStats.pathsCalculatedThisFrame = 0;
         this.performanceStats.spatialQueriesPerFrame = 0;
         
@@ -462,7 +462,7 @@ export class PathfindingSystem extends System {
         );
         
         const cachedPath = this.pathCache.get(cacheKey);
-        if (cachedPath && (performance.now() - cachedPath.timestamp) < this.cacheTimeout) {
+        if (cachedPath && ((this.world?.simTimeMs ?? 0) - cachedPath.timestamp) < this.cacheTimeout) {
             this.cacheHits++;
             movement.path = [...cachedPath.path];
             movement.pathIndex = 0;
@@ -487,7 +487,7 @@ export class PathfindingSystem extends System {
         const request = {
             entity,
             priority,
-            timestamp: performance.now(),
+            timestamp: this.world?.simTimeMs ?? 0,
             cacheKey
         };
         
@@ -534,7 +534,7 @@ export class PathfindingSystem extends System {
         
         while (this.pathRequestQueue.length > 0 && 
                processedCount < this.maxPathsPerFrame &&
-               (performance.now() - frameStartTime) < this.timeSliceLimit) {
+               ((this.world?.simTimeMs ?? 0) - frameStartTime) < this.timeSliceLimit) {
             
             const request = this.pathRequestQueue.shift();
             
@@ -632,7 +632,7 @@ export class PathfindingSystem extends System {
      * OPTIMIZATION: Enhanced path calculation with caching
      */
     calculatePathOptimized(request) {
-        const startTime = performance.now();
+        const startTime = this.world?.simTimeMs ?? 0;
         const entity = request.entity;
         const movement = entity.getComponent(MovementComponent);
         const transform = entity.getComponent(TransformComponent);
@@ -680,7 +680,7 @@ export class PathfindingSystem extends System {
             this.processingRequests.delete(entity.id);
             
             // Update performance stats
-            const calculationTime = performance.now() - startTime;
+            const calculationTime = (this.world?.simTimeMs ?? 0) - startTime;
             this.performanceStats.averagePathCalculationTime = 
                 (this.performanceStats.averagePathCalculationTime * 0.9) + (calculationTime * 0.1);
         }

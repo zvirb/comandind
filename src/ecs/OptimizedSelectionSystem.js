@@ -124,12 +124,12 @@ export class OptimizedSelectionSystem extends System {
      * Update spatial partitioning tree with current entity positions
      */
     updateSpatialTree() {
-        const now = Date.now();
+        const now = this.world?.simTimeMs ?? 0;
         if (now - this.lastSpatialUpdate < this.spatialUpdateInterval) {
             return; // Skip update if not enough time has passed
         }
         
-        const startTime = performance.now();
+        const startTime = this.world?.simTimeMs ?? 0;
         
         // Clear and rebuild spatial tree
         this.spatialTree.clear();
@@ -161,7 +161,7 @@ export class OptimizedSelectionSystem extends System {
         this.lastSpatialUpdate = now;
         
         // Update performance stats
-        const updateTime = performance.now() - startTime;
+        const updateTime = (this.world?.simTimeMs ?? 0) - startTime;
         this.performanceStats.entityCount = this.entities.size;
         this.performanceStats.quadTreeDepth = this.spatialTree.getMaxDepth();
         
@@ -174,7 +174,7 @@ export class OptimizedSelectionSystem extends System {
      * Get entity at world position using QuadTree (O(log n) instead of O(n))
      */
     getEntityAtPosition(x, y) {
-        const startTime = performance.now();
+        const startTime = this.world?.simTimeMs ?? 0;
         this.performanceStats.spatialQueries++;
         
         // Use QuadTree for fast spatial lookup
@@ -204,7 +204,7 @@ export class OptimizedSelectionSystem extends System {
         }
         
         // Update performance tracking
-        const selectionTime = performance.now() - startTime;
+        const selectionTime = (this.world?.simTimeMs ?? 0) - startTime;
         this.performanceStats.lastSelectionTime = selectionTime;
         this.performanceStats.averageSelectionTime = 
             (this.performanceStats.averageSelectionTime * 0.9) + (selectionTime * 0.1);
@@ -216,7 +216,7 @@ export class OptimizedSelectionSystem extends System {
      * Select entities within a box using QuadTree optimization
      */
     selectEntitiesInBox(minX, minY, maxX, maxY, addToSelection = false) {
-        const startTime = performance.now();
+        const startTime = this.world?.simTimeMs ?? 0;
         
         if (!addToSelection) {
             this.clearSelection();
@@ -239,7 +239,7 @@ export class OptimizedSelectionSystem extends System {
             }
         }
         
-        const selectionTime = performance.now() - startTime;
+        const selectionTime = (this.world?.simTimeMs ?? 0) - startTime;
         console.log(`Box selection took ${selectionTime.toFixed(2)}ms for ${entitiesInBox.length} potential entities`);
     }
     
@@ -691,7 +691,7 @@ export class OptimizedSelectionSystem extends System {
         this.updateSpatialTree();
         
         // Invalidate entity cache periodically
-        const now = Date.now();
+        const now = this.world?.simTimeMs ?? 0;
         if (now - this.lastCacheInvalidation > this.cacheInvalidateInterval) {
             this.entityCache.clear();
             this.lastCacheInvalidation = now;

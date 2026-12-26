@@ -1,5 +1,8 @@
 import { log } from "../utils/logger.js";
 
+/** Default fixed simulation tick rate (Hz), decoupled from 60 FPS rendering (E01). */
+export const DEFAULT_SIM_TICK_HZ = 15;
+
 export class GameLoop {
     constructor(updateCallback, renderCallback, targetFPS = 60) {
         this.updateCallback = updateCallback;
@@ -15,6 +18,8 @@ export class GameLoop {
         this.accumulator = 0;
         this.currentTime = 0;
         this.frameCount = 0;
+        this.tickCount = 0;
+        this.simTimeMs = 0;
         
         // Performance tracking
         this.fps = 0;
@@ -78,8 +83,7 @@ export class GameLoop {
             let updateSteps = 0;
             while (this.accumulator >= this.fixedDeltaTime && updateSteps < this.maxUpdateSteps) {
                 try {
-                    // Call update with fixed delta time
-                    this.updateCallback(this.fixedDeltaTime / 1000); // Convert to seconds
+                    this.stepTick();
                 } catch (updateError) {
                     log.error("Error in update callback:", updateError);
                     log.error("Stack trace:", updateError.stack);
@@ -98,8 +102,8 @@ export class GameLoop {
                 this.accumulator = 0;
             }
             
-            // Calculate interpolation value for smooth rendering
-            const interpolation = this.accumulator / this.fixedDeltaTime;
+            // Calculate clamped interpolation value for smooth rendering
+            const interpolation = Math.max(0, Math.min(1, this.accumulator / this.fixedDeltaTime));
             
             try {
                 // Render with interpolation
@@ -149,6 +153,22 @@ export class GameLoop {
         return this.frameTime;
     }
     
+    /** Execute exactly one fixed simulation tick and advance deterministic counters. */
+    stepTick() {
+        const dtSeconds = this.fixedDeltaTime / 1000;
+        this.tickCount++;
+        this.simTimeMs = Math.round(this.tickCount * this.fixedDeltaTime);
+        this.updateCallback(dtSeconds);
+    }
+
+    getTickCount() {
+        return this.tickCount;
+    }
+
+    getSimTimeMs() {
+        return this.simTimeMs;
+    }
+
     // Get total frames rendered
     getFrameCount() {
         return this.frameCount;

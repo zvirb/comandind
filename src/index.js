@@ -1,7 +1,7 @@
 // Enable CSP support for unsafe-eval restrictions - loaded early
 import '@pixi/unsafe-eval';
 import { Application } from './core/Application.js';
-import { GameLoop } from './core/GameLoop.js';
+import { GameLoop, DEFAULT_SIM_TICK_HZ } from './core/GameLoop.js';
 import { Camera } from './core/Camera.js';
 import { PerformanceMonitor } from './utils/PerformanceMonitor.js';
 import { InputHandler } from './core/InputHandler.js';
@@ -67,7 +67,7 @@ class CommandAndIndependentThought {
             this.gameLoop = new GameLoop(
                 this.update.bind(this),
                 this.render.bind(this),
-                60 // Target 60 FPS
+                DEFAULT_SIM_TICK_HZ // Fixed 15 Hz sim ticks, 60 FPS interpolated render (E01)
             );
             
             this.updateLoadingProgress(70, "Setting up input handlers...");
