@@ -27,7 +27,8 @@ export const LOW_POWER_MIN_PRODUCTION_MULTIPLIER = 0.25;
 export const CLEAN_POWER_REQUIRED_MESSAGE =
     "Requires Clean Energy (build an Advanced Power Plant or capture a Substation)";
 
-function lookupBuildingDef(buildingDefs, buildingType) {
+/** A definition by building type, from a Map or a plain object. */
+export function lookupBuildingDef(buildingDefs, buildingType) {
     if (!buildingDefs || !buildingType) return null;
     if (buildingDefs instanceof Map) return buildingDefs.get(buildingType) || null;
     return buildingDefs[buildingType] || null;

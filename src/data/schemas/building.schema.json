@@ -83,6 +83,11 @@
       "type": "integer",
       "minimum": 0
     },
+    "powerRange": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Tiles from its middle that this plant or substation feeds."
+    },
     "energyType": {
       "enum": [
         "dirty",
