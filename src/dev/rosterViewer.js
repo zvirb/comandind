@@ -10,6 +10,7 @@
  *   - Live DS03 team-colour mask tinting (Players 1-8)
  */
 
+import { ROSTER_1950 } from "../data/roster1950.js";
 import { TEAM_COLORS } from "../theme/colors.js";
 
 const FACTION_META = [
@@ -142,8 +143,11 @@ export async function openRosterViewer() {
         if (first) state.faction = first.id;
     }
 
-    /** Sprite ids of a role that are drawn and belong to the chosen set, the 1950s one first. */
-    const idsOf = (prefix, role) => [["1950", `${prefix}-1950-${role}`], ["2050", `${prefix}-${role}`]]
+    /** Drawn sprite ids of the chosen set: the 1950s units that share this role's frame size, then the 2050 unit of the role. */
+    const idsOf = (prefix, role) => [
+        ...Object.entries(ROSTER_1950[prefix].units).filter(([, { like }]) => like === role).map(([id]) => ["1950", `${prefix}-1950-${id}`]),
+        ["2050", `${prefix}-${role}`]
+    ]
         .filter(([set, id]) => (state.set === "both" || state.set === set) && manifest.sprites[id]?.group === "units")
         .map(([, id]) => id);
 

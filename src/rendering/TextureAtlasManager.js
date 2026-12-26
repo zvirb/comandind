@@ -1,6 +1,6 @@
 import * as PIXI from "pixi.js";
 import { AtlasSprite } from "./AtlasSprite.js";
-import { BASE_GAME_ART } from "../data/gameData.js";
+import { coveredSpriteIds } from "../data/gameData.js";
 import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, spriteFrameIndexes, spritePages } from "./atlasManifest.js";
 
 /**
@@ -46,7 +46,7 @@ export class TextureAtlasManager {
     /** The sprites a match draws: a 2050 drawing is left out once its unit has a 1950s one, to save texture memory. */
     getMatchSpriteIds() {
         const ids = this.getSpriteIds();
-        const replaced = new Set(ids.filter((id) => id.includes(`-${BASE_GAME_ART}-`)).map((id) => id.replace(`-${BASE_GAME_ART}-`, "-")));
+        const replaced = coveredSpriteIds(ids);
         return ids.filter((id) => !replaced.has(id));
     }
 

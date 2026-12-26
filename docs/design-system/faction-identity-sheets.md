@@ -2,6 +2,8 @@
 
 **Status: approved by Markus.** Signed off on 26 December 2026. Rows that start after DS02 (DS03 colour tokens, DS18 audio language, DS20 unit roles and balance, DS23 logo and title screen art direction) build on it.
 
+> **For the 1950s base game, the lists win.** Markus, 27 December 2026: units and buildings should match the time, the factions, their philosophy and realism, and not be made to match each other or the existing ones. What each side has is in [units-1950.md](../gameplay/units-1950.md) and [buildings-1950.md](../gameplay/buildings-1950.md). The shapes, materials and colours below still hold; where a unit or building named here is not in those lists, it is not in the base game.
+
 **Decisions this page follows**
 
 | Question | Markus's answer | What it means for faction identity |
