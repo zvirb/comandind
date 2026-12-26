@@ -21,7 +21,6 @@ flowchart LR
 ```
 
 ### Key recurring locations
-- **Marsa Zarqa (Cyrenaica coast):** Fictional fishing port a few miles from the first crater, and the story's view of the war from ordinary homes. Its name meant "blue harbour" long before the crystal fell.
 - **Cyrenaica Basin (North Africa):** First surveyed 1947 bolide crater; site of the initial UNCC quarantine wall and NALF counter-raids.
 - **Suez–Levant Corridor:** Contested refinery and shipping chokepoint linking Mediterranean impact fields to South Asian bolide zones.
 - **Geneva–Valais Alpine Ring:** Hydroelectric valley and Basel chemical-energetics corridor converted by GEC into a continental Cherenkovite synthesis and catalytic-resonance tower complex.
@@ -48,7 +47,7 @@ flowchart LR
 - **Visual Composition & Lighting:** Oblique view over a cluttered bakelite-and-mahogany lab bench: lead-lined glass bell jar cradling a jagged hand-sized cyan crystal cluster beside a brass bomb calorimeter and mercury manometer gauges pinned hard right. Shadows fall long and warm across chalkboards crammed with reaction stoichiometry, catalytic yield curves, and crossed-out fission equations.
 - **Audio / SFX:** Steady vacuum-pump thrum; crisp fountain pen scratching paper; muted chime of glass flasks.
 - **VO / Dialogue:**
-  > **CHIEF CHEMIST (GEC, voiceover):** *"It leaves no fission fallout, yet a single gramme catalyses enough exothermic energy to fire a boiler turbine for a week — or blow a test cell off its bolts if the pressure slips. We are logging it as Cherenkovite, after its blue glow. The press already calls it Blueglass. Tell the diplomats the atom bomb is no longer the most dangerous thing on Earth."*
+  > **CHIEF CHEMIST (University of Geneva, voiceover):** *"It leaves no fission fallout, yet a single gramme catalyses enough exothermic energy to fire a boiler turbine for a week — or blow a test cell off its bolts if the pressure slips. We are logging it as Cherenkovite, after its blue glow. The press already calls it Blueglass. Tell the diplomats the atom bomb is no longer the most dangerous thing on Earth."*
 
 ### Panel 1.3 — *The Quarantine Mandate*
 - **Date & Location:** 08 March 1948 — UN Security Council Emergency Chamber & World Map
