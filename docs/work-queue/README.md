@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 565 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 567 rows.
 
 | File | What it is |
 |---|---|
@@ -33,7 +33,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 
 ## Row types
 
-- **Questions (Q01-Q61):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
+- **Questions (Q01-Q63):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
 - **Design system (DS01-DS27, DS-OK):** small steps covering look, UI/UX, gameplay feel, unit and building art specs, effects, audio language and balance framework. `DS-OK` is the sign-off: every graphics row and interface row waits on it.
 - **Graphics rows (GA-*, GB-*, GC-*, GN-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction (`GA-*` GDI, `GB-*` Brotherhood of Nod, `GC-*` The Forgotten, `GN-*` Neutral: Visceroid & Civilians), plus terrain, effects and UI art.
 - **No walking machines (NW01-NW14):** rebuild Faction C's 11 legged vehicles on tracks (Q54), one row per unit.

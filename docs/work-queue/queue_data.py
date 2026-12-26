@@ -131,6 +131,13 @@ Q("Q60", "How big should the first campaign be?", ["Three campaigns of 4 mission
 Q("Q61", "How large is one map area?", ["128 x 128 tiles", "Very large: 256 x 256 tiles", "512 x 512 tiles"], 1,
   "A main tank takes about 6 minutes to cross it, and four areas are as big as one 512 x 512 map.")
 
+Q("Q62", "Which resources should always lie in strip mines?",
+  ["Steel, copper and concrete", "Those three plus diesel", "Everything except food"], 0,
+  "Metals and stone are dug from seams. Diesel bubbles up from a seep, and crystals and wheat stay in open fields.", blocks=["HM06"])
+
+Q("Q63", "Can an unpacked mine pack up and move to another seam?", ["Yes, it packs up like the builder", "No, it stays once unpacked"], 0,
+  "He chose that a seam is final: when it runs out the mine is spent, and the player builds a new one for the next seam.", blocks=["EC13"])
+
 # ---------------------------------------------------------------- Foundation
 J("F01", "Fix the build and boot to an empty game scene", "Foundation", "index.html, src/index.js", "S",
   goal="`npm run build` passes and New Game opens a clean, empty game scene instead of the rotating test squares.",
@@ -371,10 +378,10 @@ E("EC10", "Forgotten wreck salvage and Chop Shop economy", "S", ["EC02", "C06"],
 
 E("EC11", "Pollution and smog", "M", ["EC05", "DS27"], "Match-wide smog from 0 to 100, raised by dirty energy and lowered by clean energy, with the four tiers in src/game/resources.js: Clean Skies, Industrial Haze, Acid Smog, Blackout Crisis. Higher tiers cut farm yield, crystal regrowth, building health and dirty plant output.", "Deterministic sim tests for all four tiers.")
 E("EC12", "Trading between resources", "S", ["EC04"], "Exchange command for the six commodities: 4:1 at first, 3:1 with a working refinery, 2:1 with a captured trade depot (M13). The trade, hunt and energy buttons on the resource bar change match state directly: send them through the command system (E03) instead.", "Tests for each rate, for refused trades and for replay of a trade.")
-E("EC13", "Mobile mine: unpack on a seam and dig", "M", ["EC01", "U10", "HM05", "HM06"], "The mine is a vehicle, a type of harvester, not a building that is placed (Markus, 26 Dec 2026: \"you unpack a mine (a type of harvestor) on the seam tile and then mining harvestors can go to and from that location\"). Unit id `mobile-mine`, made in the vehicle factory from tier 1. It drives down the ramp, unpacks on a free seam tile (HM06) or a diesel seep (HM05), and digs into its own store until that is full or the seam is used up. It can pack up and move to another seam, taking what is in its store. It works far from the base and needs no power. Several can work one strip mine, each on its own seam tiles. Unpacked it is the `mine` entry of buildings.json: take it off the build menu, and replace the rule that links every deposit within 3 tiles (`miningRadius`, `isDepositWithinMineRange`, MineComponent.linkNearbyNodes) with the seam it stands on. Reuse the unpack order of the builder (U10).", "Tests: refused off a seam and on a taken seam; unpacks, digs, fills and stops; packs up and works at a second seam; digging ends when it is destroyed; saved and loaded while unpacked; GIF.")
+E("EC13", "Mobile mine: unpack on a seam and dig", "M", ["EC01", "U10", "HM05", "HM06"], "The mine is a vehicle, a type of harvester, not a building that is placed (Markus, 26 Dec 2026: \"you unpack a mine (a type of harvestor) on the seam tile and then mining harvestors can go to and from that location\"). Unit id `mobile-mine`, made in the vehicle factory from tier 1. It drives down the ramp, unpacks on a free seam tile (HM06) or a diesel seep (HM05), and digs into its own store until that is full or the seam is used up. Unpacking is final (Q63): it can not pack up again, and when its seam is used up and its store is empty the mine is spent, so the player makes a new one for the next seam. It works far from the base and needs no power. Several can work one strip mine, each on its own seam tiles. Unpacked it is the `mine` entry of buildings.json: take it off the build menu, and replace the rule that links every deposit within 3 tiles (`miningRadius`, `isDepositWithinMineRange`, MineComponent.linkNearbyNodes) with the seam it stands on. Reuse the unpack order of the builder (U10), without the way back.", "Tests: refused off a seam and on a taken seam; unpacks, digs, fills and stops; can not pack up or move; a used-up seam leaves a spent mine once the last load is gone; digging ends when it is destroyed; saved and loaded while unpacked; GIF.")
 E("EC14", "Farms, wheat, livestock and hunting", "M", ["EC01", "B02", "HM05"], "A Farm grows wheat fields around it (tier 1), then pasture with sheep, pigs and poultry (tier 2), then cattle (tier 3). Fields and animals hold food for the food harvester (HM03) to collect. Armed units can also hunt wild herds: the `Hunt +Food` button on the resource bar gives food without end today, so replace it with a real hunt that uses up animals on the map.", "Tests for each tier, for smog cutting the yield once EC11 is in, and for a herd that runs out.")
 E("HM03", "Food harvester: wheat and animals", "M", ["EC02", "EC03", "EC14"], "A second harvester for food (Markus, 26 Dec 2026: \"two harvesters, one for crystal mining (1.5x) and one for wheat/animals 1x\"). Unit id `food-harvester`. It reaps ripe wheat fields and collects livestock and wild herds, then unloads food at the refinery. Wheat grows back; a herd grows back slowly while some animals are left. Animals are part of the map, not units a player commands, so the no-walking-machines rule does not touch them. Farms and wild herds (EC14) are where the food stands.", "Tests: goes only to food, never to crystals; switches between wheat and animals when one runs out; wheat regrows; 3-minute sim income within expected range; GIF.")
-E("HM04", "Metal truck: from the Mine to the refinery", "M", ["EC03", "EC13"], "Metals are dug by a mobile mine that is unpacked on a seam (EC13) and carried to the refinery by the metal truck (Markus, 26 Dec 2026: \"mining for metals 2x and travels from mining building to harvestor building (refinery)\"). Unit id `mine-truck`. The truck drives down into the strip mine, loads from the mine's store, drives to the nearest refinery, unloads and returns. Several trucks share a mine. If the mine is lost or packs up, or the refinery is lost, the truck looks for another or waits at base. The truck never digs, and other harvesters never load at a mine.", "Tests: full round trip; two trucks on one mine; mine destroyed, mine packed up and refinery destroyed; metal in the stockpile equals metal dug less what is in transit; GIF.")
+E("HM04", "Metal truck: from the Mine to the refinery", "M", ["EC03", "EC13"], "Metals are dug by a mobile mine that is unpacked on a seam (EC13) and carried to the refinery by the metal truck (Markus, 26 Dec 2026: \"mining for metals 2x and travels from mining building to harvestor building (refinery)\"). Unit id `mine-truck`. The truck drives down into the strip mine, loads from the mine's store, drives to the nearest refinery, unloads and returns. Several trucks share a mine. If the mine is lost or spent, or the refinery is lost, the truck looks for another or waits at base. The truck never digs, and other harvesters never load at a mine.", "Tests: full round trip; two trucks on one mine; mine destroyed, mine spent and refinery destroyed; metal in the stockpile equals metal dug less what is in transit; GIF.")
 
 # ---------------------------------------------------------------- Base building
 B = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Base building", "src/ecs/building, src/ui", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -466,7 +473,7 @@ for cid, fk, fname, side, cdeps in (("CM05", "A", "UN Containment Command", "qua
 A = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "AI opponent", "src/ai", size, deps, goal=goal, gate=gate, decisions=decisions)
 A("AI01", "AI framework: behaviour trees and blackboard", "M", ["E03"], "Opponent issues the same commands as a player via behaviour trees (src/ai/behaviorTree exists).", "Tests.")
 A("AI02", "Build orders per faction", "S", ["AI01", "B04"], "Data-driven openings per faction.", "AI reaches tier 2 in a target time.")
-A("AI03", "Economy management", "S", ["AI02", "EC02", "HM03", "HM04", "EC11", "EC12"], "Keeps both kinds of harvester and the metal trucks busy, sends mobile mines to seams in strip mines and moves them when a seam runs out, builds and upgrades Farms, trades what it has too much of, expands to new fields, balances power and moves to clean energy before smog hurts it.", "Sim test.")
+A("AI03", "Economy management", "S", ["AI02", "EC02", "HM03", "HM04", "EC11", "EC12"], "Keeps both kinds of harvester and the metal trucks busy, sends mobile mines to seams in strip mines and makes new ones when a seam runs out, builds and upgrades Farms, trades what it has too much of, expands to new fields, balances power and moves to clean energy before smog hurts it.", "Sim test.")
 A("AI04", "Army composition and counters", "M", ["AI02"], "Builds counters to what it has seen.", "Sim test.")
 A("AI05", "Attack waves and target choice", "M", ["AI04"], "Gathers, attacks weak points, retreats when losing.", "Sim test.")
 A("AI06", "Base defence response", "S", ["AI05"], "Pulls units home when the base is attacked.", "Sim test.")
@@ -752,7 +759,7 @@ NEW_UNIT_ART = {
     "mine-truck": ["Twice the size of the first harvester (2x): a heavy ore hauler with a deep open tipper and no digging gear, since the mobile mine digs.",
                    "Animations: `load`, `unload` (the tipper lifts), plus an empty and a full look with ore, not crystals."],
     "mobile-mine": ["Twice the size of the first harvester (2x): a tracked or wheeled digging rig with its bucket wheel or drill folded for the road. It is a harvester, not a building, so no walls or foundations.",
-                    "Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (played backwards to pack up), `dig`, plus an empty and a full store.",
+                    "Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (one way, it never packs up again, Q63), `dig`, an empty and a full store, and a spent look.",
                     "A metal truck must be able to pull up beside it to load."],
 }
 # Footprints Markus set on 26 Dec 2026 (Q56); the repair bay follows, so that a builder fits
@@ -1052,6 +1059,8 @@ ANSWERS = {
     "Q54": "Tracks",  # decision card in the project thread "Replace all walking units", 26 Dec 2026
     # Q55-Q61: decision cards in the project thread "Grill me on the game design", 26 Dec 2026
     "Q61": "Very large: 256 x 256 tiles",
+    "Q62": "Steel, copper and concrete",
+    "Q63": "No, it stays once unpacked",
     "Q60": "Three campaigns of 4 missions",
     "Q59": "Unlock them with the tech tiers",
     "Q55": "Real size: they need wide gaps",
@@ -1180,8 +1189,8 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-26", "job": "EC13", "question": "What can the mobile mine do that Markus did not say?",
-        "chose": "It is 2x, can pack up and move, needs no power, digs diesel seeps too, and several can work one strip mine",
-        "instead_of": ["It stays for good once unpacked", "One mine per strip mine"],
+        "chose": "It is 2x, needs no power, digs diesel seeps too, and several can work one strip mine",
+        "instead_of": ["1.5x, like the crystal harvester", "One mine per strip mine"],
         "why": "Markus called the mine a type of harvester that you unpack, so it works like the builder. These are open questions to him: his answer replaces them.",
     },
     {

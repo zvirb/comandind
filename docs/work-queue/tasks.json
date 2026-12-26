@@ -1182,8 +1182,51 @@
    "answer": "Very large: 256 x 256 tiles"
   },
   {
-   "id": "F01",
+   "id": "Q62",
    "order": 61,
+   "kind": "question",
+   "title": "Which resources should always lie in strip mines?",
+   "group": "Questions",
+   "area": "decision",
+   "size": "-",
+   "dependsOn": [],
+   "prompt": "## Q62 | Which resources should always lie in strip mines?\n\nA. Steel, copper and concrete  (recommended)\nB. Those three plus diesel\nC. Everything except food\n\nWhy the recommendation: Metals and stone are dug from seams. Diesel bubbles up from a seep, and crystals and wheat stay in open fields.",
+   "options": [
+    "Steel, copper and concrete",
+    "Those three plus diesel",
+    "Everything except food"
+   ],
+   "recommended": 0,
+   "agent": "markus",
+   "blocks": [
+    "HM06"
+   ],
+   "answer": "Steel, copper and concrete"
+  },
+  {
+   "id": "Q63",
+   "order": 62,
+   "kind": "question",
+   "title": "Can an unpacked mine pack up and move to another seam?",
+   "group": "Questions",
+   "area": "decision",
+   "size": "-",
+   "dependsOn": [],
+   "prompt": "## Q63 | Can an unpacked mine pack up and move to another seam?\n\nA. Yes, it packs up like the builder  (recommended)\nB. No, it stays once unpacked\n\nWhy the recommendation: He chose that a seam is final: when it runs out the mine is spent, and the player builds a new one for the next seam.",
+   "options": [
+    "Yes, it packs up like the builder",
+    "No, it stays once unpacked"
+   ],
+   "recommended": 0,
+   "agent": "markus",
+   "blocks": [
+    "EC13"
+   ],
+   "answer": "No, it stays once unpacked"
+  },
+  {
+   "id": "F01",
+   "order": 63,
    "kind": "job",
    "title": "Fix the build and boot to an empty game scene",
    "group": "Foundation",
@@ -1195,7 +1238,7 @@
   },
   {
    "id": "F02",
-   "order": 62,
+   "order": 64,
    "kind": "job",
    "title": "Remove EA files and C&C names from the tree (placeholder ids)",
    "group": "Foundation",
@@ -1209,7 +1252,7 @@
   },
   {
    "id": "Q42",
-   "order": 63,
+   "order": 65,
    "kind": "question",
    "title": "Can I force-push the repo to purge EA files from history?",
    "group": "Questions",
@@ -1230,7 +1273,7 @@
   },
   {
    "id": "F03",
-   "order": 64,
+   "order": 66,
    "kind": "job",
    "title": "Purge EA files from git history",
    "group": "Foundation",
@@ -1248,7 +1291,7 @@
   },
   {
    "id": "F04",
-   "order": 65,
+   "order": 67,
    "kind": "job",
    "title": "Prune repo clutter",
    "group": "Foundation",
@@ -1262,7 +1305,7 @@
   },
   {
    "id": "F05",
-   "order": 66,
+   "order": 68,
    "kind": "job",
    "title": "Fix or delete the failing test suites",
    "group": "Foundation",
@@ -1276,7 +1319,7 @@
   },
   {
    "id": "F06",
-   "order": 67,
+   "order": 69,
    "kind": "job",
    "title": "CI on every PR",
    "group": "Foundation",
@@ -1290,7 +1333,7 @@
   },
   {
    "id": "F07",
-   "order": 68,
+   "order": 70,
    "kind": "job",
    "title": "Scene manager: menu, setup, game, results",
    "group": "Foundation",
@@ -1304,7 +1347,7 @@
   },
   {
    "id": "F08",
-   "order": 69,
+   "order": 71,
    "kind": "job",
    "title": "Data-driven config with schema validation",
    "group": "Foundation",
@@ -1318,7 +1361,7 @@
   },
   {
    "id": "F09",
-   "order": 70,
+   "order": 72,
    "kind": "job",
    "title": "Sprite pipeline: source art to packed atlases",
    "group": "Foundation",
@@ -1332,7 +1375,7 @@
   },
   {
    "id": "F10",
-   "order": 71,
+   "order": 73,
    "kind": "job",
    "title": "Remove debug overlays and noisy logging from the default build",
    "group": "Foundation",
@@ -1346,7 +1389,7 @@
   },
   {
    "id": "F11",
-   "order": 72,
+   "order": 74,
    "kind": "job",
    "title": "Developer cheat console",
    "group": "Foundation",
@@ -1360,7 +1403,7 @@
   },
   {
    "id": "F12",
-   "order": 73,
+   "order": 75,
    "kind": "job",
    "title": "Add Faction C to the game data",
    "group": "Foundation",
@@ -1380,7 +1423,7 @@
   },
   {
    "id": "F13",
-   "order": 74,
+   "order": 76,
    "kind": "job",
    "title": "Rename the map generator's tile ids and OpenRA test group",
    "group": "Foundation",
@@ -1394,7 +1437,7 @@
   },
   {
    "id": "F14",
-   "order": 75,
+   "order": 77,
    "kind": "job",
    "title": "Delete the old validation and phase-10 deploy scripts, then puppeteer",
    "group": "Foundation",
@@ -1408,7 +1451,7 @@
   },
   {
    "id": "F15",
-   "order": 76,
+   "order": 78,
    "kind": "job",
    "title": "Move playwright to devDependencies",
    "group": "Foundation",
@@ -1422,7 +1465,7 @@
   },
   {
    "id": "F16",
-   "order": 77,
+   "order": 79,
    "kind": "job",
    "title": "Clean out leftover demo, tooling and research folders",
    "group": "Foundation",
@@ -1436,7 +1479,7 @@
   },
   {
    "id": "DS01",
-   "order": 78,
+   "order": 80,
    "kind": "job",
    "title": "Mood board and visual pillars",
    "group": "Design system",
@@ -1456,7 +1499,7 @@
   },
   {
    "id": "DS02",
-   "order": 79,
+   "order": 81,
    "kind": "job",
    "title": "Faction identity sheets",
    "group": "Design system",
@@ -1481,7 +1524,7 @@
   },
   {
    "id": "DS03",
-   "order": 80,
+   "order": 82,
    "kind": "job",
    "title": "Colour tokens",
    "group": "Design system",
@@ -1498,7 +1541,7 @@
   },
   {
    "id": "DS04",
-   "order": 81,
+   "order": 83,
    "kind": "job",
    "title": "Typography",
    "group": "Design system",
@@ -1512,7 +1555,7 @@
   },
   {
    "id": "DS05",
-   "order": 82,
+   "order": 84,
    "kind": "job",
    "title": "Spacing, borders, radius, elevation tokens",
    "group": "Design system",
@@ -1526,7 +1569,7 @@
   },
   {
    "id": "DS06",
-   "order": 83,
+   "order": 85,
    "kind": "job",
    "title": "Icon style and base icon set",
    "group": "Design system",
@@ -1540,7 +1583,7 @@
   },
   {
    "id": "DS07",
-   "order": 84,
+   "order": 86,
    "kind": "job",
    "title": "Cursor style",
    "group": "Design system",
@@ -1554,7 +1597,7 @@
   },
   {
    "id": "DS08",
-   "order": 85,
+   "order": 87,
    "kind": "job",
    "title": "Buttons and controls",
    "group": "Design system",
@@ -1568,7 +1611,7 @@
   },
   {
    "id": "DS09",
-   "order": 86,
+   "order": 88,
    "kind": "job",
    "title": "HUD layout",
    "group": "Design system",
@@ -1585,7 +1628,7 @@
   },
   {
    "id": "DS10",
-   "order": 87,
+   "order": 89,
    "kind": "job",
    "title": "Build cameo and production tile",
    "group": "Design system",
@@ -1599,7 +1642,7 @@
   },
   {
    "id": "DS11",
-   "order": 88,
+   "order": 90,
    "kind": "job",
    "title": "Selection and health visuals",
    "group": "Design system",
@@ -1613,7 +1656,7 @@
   },
   {
    "id": "DS12",
-   "order": 89,
+   "order": 91,
    "kind": "job",
    "title": "World feedback visuals",
    "group": "Design system",
@@ -1627,7 +1670,7 @@
   },
   {
    "id": "DS13",
-   "order": 90,
+   "order": 92,
    "kind": "job",
    "title": "Unit art spec",
    "group": "Design system",
@@ -1649,7 +1692,7 @@
   },
   {
    "id": "DS14",
-   "order": 91,
+   "order": 93,
    "kind": "job",
    "title": "Building art spec",
    "group": "Design system",
@@ -1663,7 +1706,7 @@
   },
   {
    "id": "DS15",
-   "order": 92,
+   "order": 94,
    "kind": "job",
    "title": "Terrain art spec",
    "group": "Design system",
@@ -1684,7 +1727,7 @@
   },
   {
    "id": "DS16",
-   "order": 93,
+   "order": 95,
    "kind": "job",
    "title": "Effects language",
    "group": "Design system",
@@ -1698,7 +1741,7 @@
   },
   {
    "id": "DS17",
-   "order": 94,
+   "order": 96,
    "kind": "job",
    "title": "Motion and animation timing",
    "group": "Design system",
@@ -1712,7 +1755,7 @@
   },
   {
    "id": "DS18",
-   "order": 95,
+   "order": 97,
    "kind": "job",
    "title": "Audio language",
    "group": "Design system",
@@ -1731,7 +1774,7 @@
   },
   {
    "id": "DS19",
-   "order": 96,
+   "order": 98,
    "kind": "job",
    "title": "Gameplay feel targets",
    "group": "Design system",
@@ -1748,7 +1791,7 @@
   },
   {
    "id": "DS20",
-   "order": 97,
+   "order": 99,
    "kind": "job",
    "title": "Unit roles and balance framework",
    "group": "Design system",
@@ -1771,7 +1814,7 @@
   },
   {
    "id": "DS21",
-   "order": 98,
+   "order": 100,
    "kind": "job",
    "title": "Screen flows and wireframes",
    "group": "Design system",
@@ -1785,7 +1828,7 @@
   },
   {
    "id": "DS22",
-   "order": 99,
+   "order": 101,
    "kind": "job",
    "title": "Accessibility rules",
    "group": "Design system",
@@ -1799,7 +1842,7 @@
   },
   {
    "id": "DS23",
-   "order": 100,
+   "order": 102,
    "kind": "job",
    "title": "Logo and title screen art direction",
    "group": "Design system",
@@ -1813,7 +1856,7 @@
   },
   {
    "id": "DS24",
-   "order": 101,
+   "order": 103,
    "kind": "job",
    "title": "Theme tokens in code",
    "group": "Design system",
@@ -1828,7 +1871,7 @@
   },
   {
    "id": "DS25",
-   "order": 102,
+   "order": 104,
    "kind": "job",
    "title": "Component gallery (?debug=ui)",
    "group": "Design system",
@@ -1845,7 +1888,7 @@
   },
   {
    "id": "DS26",
-   "order": 103,
+   "order": 105,
    "kind": "job",
    "title": "Design system docs site",
    "group": "Design system",
@@ -1859,7 +1902,7 @@
   },
   {
    "id": "DS27",
-   "order": 104,
+   "order": 106,
    "kind": "job",
    "title": "Resources, farms, mines and energy: look and rules",
    "group": "Design system",
@@ -1887,7 +1930,7 @@
   },
   {
    "id": "DS-OK",
-   "order": 105,
+   "order": 107,
    "kind": "job",
    "title": "Design system sign-off",
    "group": "Design system",
@@ -1926,7 +1969,7 @@
   },
   {
    "id": "F17",
-   "order": 106,
+   "order": 108,
    "kind": "job",
    "title": "Align faction display names and roster metadata to GDI, Nod and The Forgotten",
    "group": "Foundation",
@@ -1941,7 +1984,7 @@
   },
   {
    "id": "E01",
-   "order": 107,
+   "order": 109,
    "kind": "job",
    "title": "Fixed-tick deterministic simulation loop",
    "group": "Engine",
@@ -1955,7 +1998,7 @@
   },
   {
    "id": "E02",
-   "order": 108,
+   "order": 110,
    "kind": "job",
    "title": "Seeded random number generator everywhere",
    "group": "Engine",
@@ -1969,7 +2012,7 @@
   },
   {
    "id": "E03",
-   "order": 109,
+   "order": 111,
    "kind": "job",
    "title": "Command system for all player actions",
    "group": "Engine",
@@ -1983,7 +2026,7 @@
   },
   {
    "id": "E04",
-   "order": 110,
+   "order": 112,
    "kind": "job",
    "title": "Spatial index for units and buildings",
    "group": "Engine",
@@ -1997,7 +2040,7 @@
   },
   {
    "id": "E05",
-   "order": 111,
+   "order": 113,
    "kind": "job",
    "title": "Entity lifecycle and object pooling",
    "group": "Engine",
@@ -2011,7 +2054,7 @@
   },
   {
    "id": "E06",
-   "order": 112,
+   "order": 114,
    "kind": "job",
    "title": "Save and load a match",
    "group": "Engine",
@@ -2025,7 +2068,7 @@
   },
   {
    "id": "E07",
-   "order": 113,
+   "order": 115,
    "kind": "job",
    "title": "Replay recording and playback",
    "group": "Engine",
@@ -2039,7 +2082,7 @@
   },
   {
    "id": "E08",
-   "order": 114,
+   "order": 116,
    "kind": "job",
    "title": "Game speed and pause",
    "group": "Engine",
@@ -2056,7 +2099,7 @@
   },
   {
    "id": "M01",
-   "order": 115,
+   "order": 117,
    "kind": "job",
    "title": "Tile map model with passability layers",
    "group": "Map",
@@ -2070,7 +2113,7 @@
   },
   {
    "id": "M02",
-   "order": 116,
+   "order": 118,
    "kind": "job",
    "title": "Chunked terrain renderer",
    "group": "Map",
@@ -2085,7 +2128,7 @@
   },
   {
    "id": "M04",
-   "order": 117,
+   "order": 119,
    "kind": "job",
    "title": "Hook the map generator into New Game",
    "group": "Map",
@@ -2105,7 +2148,7 @@
   },
   {
    "id": "M05",
-   "order": 118,
+   "order": 120,
    "kind": "job",
    "title": "Resource field placement and depletion data",
    "group": "Map",
@@ -2124,7 +2167,7 @@
   },
   {
    "id": "M06",
-   "order": 119,
+   "order": 121,
    "kind": "job",
    "title": "Start positions for 2 to N players",
    "group": "Map",
@@ -2141,7 +2184,7 @@
   },
   {
    "id": "M07",
-   "order": 120,
+   "order": 122,
    "kind": "job",
    "title": "Minimap",
    "group": "Map",
@@ -2156,7 +2199,7 @@
   },
   {
    "id": "M08",
-   "order": 121,
+   "order": 123,
    "kind": "job",
    "title": "Camera bounds, zoom levels and edge scroll feel",
    "group": "Map",
@@ -2171,7 +2214,7 @@
   },
   {
    "id": "M09",
-   "order": 122,
+   "order": 124,
    "kind": "job",
    "title": "Map file format and loader",
    "group": "Map",
@@ -2185,7 +2228,7 @@
   },
   {
    "id": "LM01",
-   "order": 123,
+   "order": 125,
    "kind": "job",
    "title": "Very large maps: sizes and limits",
    "group": "Map",
@@ -2204,7 +2247,7 @@
   },
   {
    "id": "LM02",
-   "order": 124,
+   "order": 126,
    "kind": "job",
    "title": "Grow a map: add an area to any side",
    "group": "Map",
@@ -2218,7 +2261,7 @@
   },
   {
    "id": "LM03",
-   "order": 125,
+   "order": 127,
    "kind": "job",
    "title": "Terrain renderer for very large, growing maps",
    "group": "Map",
@@ -2232,7 +2275,7 @@
   },
   {
    "id": "HM01",
-   "order": 126,
+   "order": 128,
    "kind": "job",
    "title": "Strip mine sites on maps",
    "group": "Map",
@@ -2246,7 +2289,7 @@
   },
   {
    "id": "U01",
-   "order": 127,
+   "order": 129,
    "kind": "job",
    "title": "Selection: click, shift, box, double-click by type",
    "group": "Unit behaviour",
@@ -2261,7 +2304,7 @@
   },
   {
    "id": "U02",
-   "order": 128,
+   "order": 130,
    "kind": "job",
    "title": "Control groups and camera jump",
    "group": "Unit behaviour",
@@ -2275,7 +2318,7 @@
   },
   {
    "id": "U03",
-   "order": 129,
+   "order": 131,
    "kind": "job",
    "title": "Pathfinding: A* for single units, flow fields for groups",
    "group": "Unit behaviour",
@@ -2293,7 +2336,7 @@
   },
   {
    "id": "U04",
-   "order": 130,
+   "order": 132,
    "kind": "job",
    "title": "Group movement and formations",
    "group": "Unit behaviour",
@@ -2310,7 +2353,7 @@
   },
   {
    "id": "U05",
-   "order": 131,
+   "order": 133,
    "kind": "job",
    "title": "Waypoints and command queueing",
    "group": "Unit behaviour",
@@ -2328,7 +2371,7 @@
   },
   {
    "id": "U06",
-   "order": 132,
+   "order": 134,
    "kind": "job",
    "title": "Unit separation and collision",
    "group": "Unit behaviour",
@@ -2342,7 +2385,7 @@
   },
   {
    "id": "U09",
-   "order": 133,
+   "order": 135,
    "kind": "job",
    "title": "Transports: load and unload",
    "group": "Unit behaviour",
@@ -2356,7 +2399,7 @@
   },
   {
    "id": "U10",
-   "order": 134,
+   "order": 136,
    "kind": "job",
    "title": "Deploy: MCV into Construction Yard and back",
    "group": "Unit behaviour",
@@ -2370,7 +2413,7 @@
   },
   {
    "id": "U11",
-   "order": 135,
+   "order": 137,
    "kind": "job",
    "title": "Infantry crushing",
    "group": "Unit behaviour",
@@ -2387,7 +2430,7 @@
   },
   {
    "id": "U13",
-   "order": 136,
+   "order": 138,
    "kind": "job",
    "title": "Helicopters, VTOLs and air support",
    "group": "Unit behaviour",
@@ -2404,7 +2447,7 @@
   },
   {
    "id": "C01",
-   "order": 137,
+   "order": 139,
    "kind": "job",
    "title": "Weapon data model",
    "group": "Combat",
@@ -2418,7 +2461,7 @@
   },
   {
    "id": "C02",
-   "order": 138,
+   "order": 140,
    "kind": "job",
    "title": "Armour classes and damage matrix",
    "group": "Combat",
@@ -2433,7 +2476,7 @@
   },
   {
    "id": "C03",
-   "order": 139,
+   "order": 141,
    "kind": "job",
    "title": "Target acquisition and auto-targeting",
    "group": "Combat",
@@ -2448,7 +2491,7 @@
   },
   {
    "id": "U07",
-   "order": 140,
+   "order": 142,
    "kind": "job",
    "title": "Stances: aggressive, guard, hold, return fire",
    "group": "Unit behaviour",
@@ -2462,7 +2505,7 @@
   },
   {
    "id": "U08",
-   "order": 141,
+   "order": 143,
    "kind": "job",
    "title": "Attack-move and force-fire",
    "group": "Unit behaviour",
@@ -2476,7 +2519,7 @@
   },
   {
    "id": "U15",
-   "order": 142,
+   "order": 144,
    "kind": "job",
    "title": "Veterancy",
    "group": "Unit behaviour",
@@ -2493,7 +2536,7 @@
   },
   {
    "id": "U17",
-   "order": 143,
+   "order": 145,
    "kind": "job",
    "title": "Commando C4 demolition, Hijacker vehicle theft and sniper heroes",
    "group": "Unit behaviour",
@@ -2508,7 +2551,7 @@
   },
   {
    "id": "C04",
-   "order": 144,
+   "order": 146,
    "kind": "job",
    "title": "Projectiles: instant, ballistic, homing",
    "group": "Combat",
@@ -2522,7 +2565,7 @@
   },
   {
    "id": "C05",
-   "order": 145,
+   "order": 147,
    "kind": "job",
    "title": "Splash damage and friendly fire rules",
    "group": "Combat",
@@ -2536,7 +2579,7 @@
   },
   {
    "id": "C09",
-   "order": 146,
+   "order": 148,
    "kind": "job",
    "title": "Anti-air rules",
    "group": "Combat",
@@ -2554,7 +2597,7 @@
   },
   {
    "id": "C11",
-   "order": 147,
+   "order": 149,
    "kind": "job",
    "title": "GDI A-10 napalm air strike and support powers",
    "group": "Combat",
@@ -2572,7 +2615,7 @@
   },
   {
    "id": "EC01",
-   "order": 148,
+   "order": 150,
    "kind": "job",
    "title": "Resource fields: harvest, deplete, Blossom Tree regrowth",
    "group": "Economy",
@@ -2591,7 +2634,7 @@
   },
   {
    "id": "HM05",
-   "order": 149,
+   "order": 151,
    "kind": "job",
    "title": "Diesel seeps, wild herds and Blossom Trees on maps",
    "group": "Map",
@@ -2613,7 +2656,7 @@
   },
   {
    "id": "HM06",
-   "order": 150,
+   "order": 152,
    "kind": "job",
    "title": "Seams in strip mines",
    "group": "Map",
@@ -2621,17 +2664,19 @@
    "size": "M",
    "dependsOn": [
     "Q59",
+    "Q62",
     "HM01",
     "HM05"
    ],
-   "prompt": "## HM06 | Seams in strip mines\n\n**Goal:** Strip mines are part of the terrain, with the metal in a seam that a mobile mine unpacks on. Markus, 26 Dec 2026: \"What I meant by the strip mines is not a building, but that we need to always put the resources in strip mines that need to be built into the terrain. So there needs to be a seam for the metal and then you unpack a mine (a type of harvestor) on the seam tile and then mining harvestors can go to and from that location\". HM01 built closed pits with a pad on the rim for a Mine building instead.\n\n**Decisions this job follows:** Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `src/map/stripMines.js`; `src/map/mapFeatures.js`; `src/map/mapFormat.js`; `src/map/growMap.js`; `src/mapgen/MapValidator.js`\n\n**Do:**\n1. Give each site seam tiles: bands of steel, copper or concrete along the benches and floor of the pit. The site's amount is split over them, and a used-up seam tile stays as bare rock.\n2. Vehicles can drive down the ramp and across the pit floor. Leave room for a mobile mine (2x) on a seam while two metal trucks pass each other on the way in and out (Q55), and make the pit bigger than 8x8 if it needs that. Ordinary buildings are still refused in the pit.\n3. Remove the pad on the rim (`minePad`, `canPlaceMineAtStripMine`, the 3-tile reach) and its tests. Add a query for \"is this a free seam tile, and of what\" for EC13.\n4. Steel, copper and concrete are placed only in strip mines, never as loose deposits. The number of sites grows with the map: `placeStripMineSites` still gives 2 players 6 sites on a 256x256 map, the same as on 48x36.\n5. Diesel seeps (`createDieselSeep` in src/map/mapFeatures.js) were built with a pad for a Mine building too: replace it with one seep tile that a mobile mine unpacks on and level ground around it.\n6. Keep seams in saved matches, in the map file format (src/map/mapFormat.js, now without `minePad`) and when the map grows (LM02), and draw them so that they stand out from the pit.\n\n**Gate:** 10 seeds across 2, 4, 6 and 8 players: every seam can be reached by the widest vehicle that uses it; metal value per start is equal within 5%; no steel, copper or concrete lies outside a strip mine; seams survive growing the map; screenshot of a pit with its seams.\n\n**Starts after:** HM01, HM05",
+   "prompt": "## HM06 | Seams in strip mines\n\n**Goal:** Strip mines are part of the terrain, with the metal in a seam that a mobile mine unpacks on. Markus, 26 Dec 2026: \"What I meant by the strip mines is not a building, but that we need to always put the resources in strip mines that need to be built into the terrain. So there needs to be a seam for the metal and then you unpack a mine (a type of harvestor) on the seam tile and then mining harvestors can go to and from that location\". HM01 built closed pits with a pad on the rim for a Mine building instead.\n\n**Decisions this job follows:** Q59, Q62 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `src/map/stripMines.js`; `src/map/mapFeatures.js`; `src/map/mapFormat.js`; `src/map/growMap.js`; `src/mapgen/MapValidator.js`\n\n**Do:**\n1. Give each site seam tiles: bands of steel, copper or concrete along the benches and floor of the pit. The site's amount is split over them, and a used-up seam tile stays as bare rock.\n2. Vehicles can drive down the ramp and across the pit floor. Leave room for a mobile mine (2x) on a seam while two metal trucks pass each other on the way in and out (Q55), and make the pit bigger than 8x8 if it needs that. Ordinary buildings are still refused in the pit.\n3. Remove the pad on the rim (`minePad`, `canPlaceMineAtStripMine`, the 3-tile reach) and its tests. Add a query for \"is this a free seam tile, and of what\" for EC13.\n4. Steel, copper and concrete are placed only in strip mines, never as loose deposits. The number of sites grows with the map: `placeStripMineSites` still gives 2 players 6 sites on a 256x256 map, the same as on 48x36.\n5. Diesel seeps (`createDieselSeep` in src/map/mapFeatures.js) were built with a pad for a Mine building too: replace it with one seep tile that a mobile mine unpacks on and level ground around it.\n6. Keep seams in saved matches, in the map file format (src/map/mapFormat.js, now without `minePad`) and when the map grows (LM02), and draw them so that they stand out from the pit.\n\n**Gate:** 10 seeds across 2, 4, 6 and 8 players: every seam can be reached by the widest vehicle that uses it; metal value per start is equal within 5%; no steel, copper or concrete lies outside a strip mine; seams survive growing the map; screenshot of a pit with its seams.\n\n**Starts after:** HM01, HM05",
    "decisions": [
-    "Q59"
+    "Q59",
+    "Q62"
    ]
   },
   {
    "id": "EC02",
-   "order": 151,
+   "order": 153,
    "kind": "job",
    "title": "Harvester behaviour loop",
    "group": "Economy",
@@ -2646,7 +2691,7 @@
   },
   {
    "id": "EC03",
-   "order": 152,
+   "order": 154,
    "kind": "job",
    "title": "Refinery docking and unload queue",
    "group": "Economy",
@@ -2660,7 +2705,7 @@
   },
   {
    "id": "EC04",
-   "order": 153,
+   "order": 155,
    "kind": "job",
    "title": "Stockpiles, recipe costs and spending",
    "group": "Economy",
@@ -2674,7 +2719,7 @@
   },
   {
    "id": "EC05",
-   "order": 154,
+   "order": 156,
    "kind": "job",
    "title": "Power system",
    "group": "Economy",
@@ -2691,7 +2736,7 @@
   },
   {
    "id": "EC06",
-   "order": 155,
+   "order": 157,
    "kind": "job",
    "title": "Sell buildings",
    "group": "Economy",
@@ -2705,7 +2750,7 @@
   },
   {
    "id": "EC07",
-   "order": 156,
+   "order": 158,
    "kind": "job",
    "title": "Upkeep or population cap",
    "group": "Economy",
@@ -2722,7 +2767,7 @@
   },
   {
    "id": "EC08",
-   "order": 157,
+   "order": 159,
    "kind": "job",
    "title": "Tiberium storage: Refineries and Tiberium Silos",
    "group": "Economy",
@@ -2736,7 +2781,7 @@
   },
   {
    "id": "EC09",
-   "order": 158,
+   "order": 160,
    "kind": "job",
    "title": "Tiberium infantry hazard and Forgotten Tiberium healing",
    "group": "Economy",
@@ -2753,7 +2798,7 @@
   },
   {
    "id": "U18",
-   "order": 159,
+   "order": 161,
    "kind": "job",
    "title": "Visceroids: Tiberium mutation, merging and Forgotten taming",
    "group": "Unit behaviour",
@@ -2767,7 +2812,7 @@
   },
   {
    "id": "EC11",
-   "order": 160,
+   "order": 162,
    "kind": "job",
    "title": "Pollution and smog",
    "group": "Economy",
@@ -2782,7 +2827,7 @@
   },
   {
    "id": "EC12",
-   "order": 161,
+   "order": 163,
    "kind": "job",
    "title": "Trading between resources",
    "group": "Economy",
@@ -2796,24 +2841,27 @@
   },
   {
    "id": "EC13",
-   "order": 162,
+   "order": 164,
    "kind": "job",
    "title": "Mobile mine: unpack on a seam and dig",
    "group": "Economy",
    "area": "src/ecs/economy",
    "size": "M",
    "dependsOn": [
+    "Q63",
     "HM06",
     "HM05",
     "U10",
     "EC01"
    ],
-   "prompt": "## EC13 | Mobile mine: unpack on a seam and dig\n\n**Goal:** The mine is a vehicle, a type of harvester, not a building that is placed (Markus, 26 Dec 2026: \"you unpack a mine (a type of harvestor) on the seam tile and then mining harvestors can go to and from that location\"). Unit id `mobile-mine`, made in the vehicle factory from tier 1. It drives down the ramp, unpacks on a free seam tile (HM06) or a diesel seep (HM05), and digs into its own store until that is full or the seam is used up. It can pack up and move to another seam, taking what is in its store. It works far from the base and needs no power. Several can work one strip mine, each on its own seam tiles. Unpacked it is the `mine` entry of buildings.json: take it off the build menu, and replace the rule that links every deposit within 3 tiles (`miningRadius`, `isDepositWithinMineRange`, MineComponent.linkNearbyNodes) with the seam it stands on. Reuse the unpack order of the builder (U10).\n\n**Gate:** Tests: refused off a seam and on a taken seam; unpacks, digs, fills and stops; packs up and works at a second seam; digging ends when it is destroyed; saved and loaded while unpacked; GIF.\n\n**Starts after:** EC01, U10, HM05, HM06",
-   "decisions": []
+   "prompt": "## EC13 | Mobile mine: unpack on a seam and dig\n\n**Goal:** The mine is a vehicle, a type of harvester, not a building that is placed (Markus, 26 Dec 2026: \"you unpack a mine (a type of harvestor) on the seam tile and then mining harvestors can go to and from that location\"). Unit id `mobile-mine`, made in the vehicle factory from tier 1. It drives down the ramp, unpacks on a free seam tile (HM06) or a diesel seep (HM05), and digs into its own store until that is full or the seam is used up. Unpacking is final (Q63): it can not pack up again, and when its seam is used up and its store is empty the mine is spent, so the player makes a new one for the next seam. It works far from the base and needs no power. Several can work one strip mine, each on its own seam tiles. Unpacked it is the `mine` entry of buildings.json: take it off the build menu, and replace the rule that links every deposit within 3 tiles (`miningRadius`, `isDepositWithinMineRange`, MineComponent.linkNearbyNodes) with the seam it stands on. Reuse the unpack order of the builder (U10), without the way back.\n\n**Decisions this job follows:** Q63 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Tests: refused off a seam and on a taken seam; unpacks, digs, fills and stops; can not pack up or move; a used-up seam leaves a spent mine once the last load is gone; digging ends when it is destroyed; saved and loaded while unpacked; GIF.\n\n**Starts after:** EC01, U10, HM05, HM06",
+   "decisions": [
+    "Q63"
+   ]
   },
   {
    "id": "HM04",
-   "order": 163,
+   "order": 165,
    "kind": "job",
    "title": "Metal truck: from the Mine to the refinery",
    "group": "Economy",
@@ -2823,12 +2871,12 @@
     "EC03",
     "EC13"
    ],
-   "prompt": "## HM04 | Metal truck: from the Mine to the refinery\n\n**Goal:** Metals are dug by a mobile mine that is unpacked on a seam (EC13) and carried to the refinery by the metal truck (Markus, 26 Dec 2026: \"mining for metals 2x and travels from mining building to harvestor building (refinery)\"). Unit id `mine-truck`. The truck drives down into the strip mine, loads from the mine's store, drives to the nearest refinery, unloads and returns. Several trucks share a mine. If the mine is lost or packs up, or the refinery is lost, the truck looks for another or waits at base. The truck never digs, and other harvesters never load at a mine.\n\n**Gate:** Tests: full round trip; two trucks on one mine; mine destroyed, mine packed up and refinery destroyed; metal in the stockpile equals metal dug less what is in transit; GIF.\n\n**Starts after:** EC03, EC13",
+   "prompt": "## HM04 | Metal truck: from the Mine to the refinery\n\n**Goal:** Metals are dug by a mobile mine that is unpacked on a seam (EC13) and carried to the refinery by the metal truck (Markus, 26 Dec 2026: \"mining for metals 2x and travels from mining building to harvestor building (refinery)\"). Unit id `mine-truck`. The truck drives down into the strip mine, loads from the mine's store, drives to the nearest refinery, unloads and returns. Several trucks share a mine. If the mine is lost or spent, or the refinery is lost, the truck looks for another or waits at base. The truck never digs, and other harvesters never load at a mine.\n\n**Gate:** Tests: full round trip; two trucks on one mine; mine destroyed, mine spent and refinery destroyed; metal in the stockpile equals metal dug less what is in transit; GIF.\n\n**Starts after:** EC03, EC13",
    "decisions": []
   },
   {
    "id": "B01",
-   "order": 164,
+   "order": 166,
    "kind": "job",
    "title": "Tech tree and prerequisites from data",
    "group": "Base building",
@@ -2847,7 +2895,7 @@
   },
   {
    "id": "B02",
-   "order": 165,
+   "order": 167,
    "kind": "job",
    "title": "Placement rules and ghost",
    "group": "Base building",
@@ -2862,7 +2910,7 @@
   },
   {
    "id": "C10",
-   "order": 166,
+   "order": 168,
    "kind": "job",
    "title": "Superweapons",
    "group": "Combat",
@@ -2880,7 +2928,7 @@
   },
   {
    "id": "EC14",
-   "order": 167,
+   "order": 169,
    "kind": "job",
    "title": "Farms, wheat, livestock and hunting",
    "group": "Economy",
@@ -2896,7 +2944,7 @@
   },
   {
    "id": "HM03",
-   "order": 168,
+   "order": 170,
    "kind": "job",
    "title": "Food harvester: wheat and animals",
    "group": "Economy",
@@ -2912,7 +2960,7 @@
   },
   {
    "id": "B03",
-   "order": 169,
+   "order": 171,
    "kind": "job",
    "title": "Construction progress and animation",
    "group": "Base building",
@@ -2926,7 +2974,7 @@
   },
   {
    "id": "B04",
-   "order": 170,
+   "order": 172,
    "kind": "job",
    "title": "Production queues",
    "group": "Base building",
@@ -2940,7 +2988,7 @@
   },
   {
    "id": "B05",
-   "order": 171,
+   "order": 173,
    "kind": "job",
    "title": "Rally points",
    "group": "Base building",
@@ -2954,7 +3002,7 @@
   },
   {
    "id": "B06",
-   "order": 172,
+   "order": 174,
    "kind": "job",
    "title": "Walls: Sandbags, Chain-link, Concrete and Junk walls",
    "group": "Base building",
@@ -2968,7 +3016,7 @@
   },
   {
    "id": "B07",
-   "order": 173,
+   "order": 175,
    "kind": "job",
    "title": "Base defences",
    "group": "Base building",
@@ -2983,7 +3031,7 @@
   },
   {
    "id": "B08",
-   "order": 174,
+   "order": 176,
    "kind": "job",
    "title": "Communications Center unlocks radar minimap",
    "group": "Base building",
@@ -2998,7 +3046,7 @@
   },
   {
    "id": "B09",
-   "order": 175,
+   "order": 177,
    "kind": "job",
    "title": "Nod Airstrip C-17 cargo-plane vehicle delivery",
    "group": "Base building",
@@ -3013,7 +3061,7 @@
   },
   {
    "id": "CM01",
-   "order": 176,
+   "order": 178,
    "kind": "job",
    "title": "Carry the base over to the next mission",
    "group": "Campaign",
@@ -3033,7 +3081,7 @@
   },
   {
    "id": "CM02",
-   "order": 177,
+   "order": 179,
    "kind": "job",
    "title": "Grow the map for each mission",
    "group": "Campaign",
@@ -3053,7 +3101,7 @@
   },
   {
    "id": "UI01",
-   "order": 178,
+   "order": 180,
    "kind": "job",
    "title": "Resource and power bar",
    "group": "Interface",
@@ -3071,7 +3119,7 @@
   },
   {
    "id": "UI02",
-   "order": 179,
+   "order": 181,
    "kind": "job",
    "title": "Sidebar / command card with build tabs",
    "group": "Interface",
@@ -3089,7 +3137,7 @@
   },
   {
    "id": "UI03",
-   "order": 180,
+   "order": 182,
    "kind": "job",
    "title": "Selection panel",
    "group": "Interface",
@@ -3104,7 +3152,7 @@
   },
   {
    "id": "UI04",
-   "order": 181,
+   "order": 183,
    "kind": "job",
    "title": "Tooltips with stats",
    "group": "Interface",
@@ -3119,7 +3167,7 @@
   },
   {
    "id": "UI06",
-   "order": 182,
+   "order": 184,
    "kind": "job",
    "title": "Main menu",
    "group": "Interface",
@@ -3134,7 +3182,7 @@
   },
   {
    "id": "UI07",
-   "order": 183,
+   "order": 185,
    "kind": "job",
    "title": "Loading screen with real progress",
    "group": "Interface",
@@ -3149,7 +3197,7 @@
   },
   {
    "id": "UI08",
-   "order": 184,
+   "order": 186,
    "kind": "job",
    "title": "Skirmish setup screen",
    "group": "Interface",
@@ -3164,7 +3212,7 @@
   },
   {
    "id": "M11",
-   "order": 185,
+   "order": 187,
    "kind": "job",
    "title": "Map pool and map picker",
    "group": "Map",
@@ -3179,7 +3227,7 @@
   },
   {
    "id": "GM01",
-   "order": 186,
+   "order": 188,
    "kind": "job",
    "title": "Skirmish rules: start credits, tech level, units",
    "group": "Game modes",
@@ -3193,7 +3241,7 @@
   },
   {
    "id": "UI09",
-   "order": 187,
+   "order": 189,
    "kind": "job",
    "title": "Settings: graphics, audio, controls",
    "group": "Interface",
@@ -3208,7 +3256,7 @@
   },
   {
    "id": "UI10",
-   "order": 188,
+   "order": 190,
    "kind": "job",
    "title": "Pause menu",
    "group": "Interface",
@@ -3223,7 +3271,7 @@
   },
   {
    "id": "UI12",
-   "order": 189,
+   "order": 191,
    "kind": "job",
    "title": "Hotkeys and hotkey reference",
    "group": "Interface",
@@ -3238,7 +3286,7 @@
   },
   {
    "id": "UI15",
-   "order": 190,
+   "order": 192,
    "kind": "job",
    "title": "Text ready for translation",
    "group": "Interface",
@@ -3257,7 +3305,7 @@
   },
   {
    "id": "UI16",
-   "order": 191,
+   "order": 193,
    "kind": "job",
    "title": "Touch controls",
    "group": "Interface",
@@ -3276,7 +3324,7 @@
   },
   {
    "id": "UI17",
-   "order": 192,
+   "order": 194,
    "kind": "job",
    "title": "Credits and licences screen",
    "group": "Interface",
@@ -3294,7 +3342,7 @@
   },
   {
    "id": "FW01",
-   "order": 193,
+   "order": 195,
    "kind": "job",
    "title": "Visibility grid with reference counting",
    "group": "Fog of war",
@@ -3309,7 +3357,7 @@
   },
   {
    "id": "U14",
-   "order": 194,
+   "order": 196,
    "kind": "job",
    "title": "Stealth and detection",
    "group": "Unit behaviour",
@@ -3323,7 +3371,7 @@
   },
   {
    "id": "FW02",
-   "order": 195,
+   "order": 197,
    "kind": "job",
    "title": "Shroud and fog rendering",
    "group": "Fog of war",
@@ -3341,7 +3389,7 @@
   },
   {
    "id": "FW03",
-   "order": 196,
+   "order": 198,
    "kind": "job",
    "title": "Last-seen enemy buildings",
    "group": "Fog of war",
@@ -3355,7 +3403,7 @@
   },
   {
    "id": "FW04",
-   "order": 197,
+   "order": 199,
    "kind": "job",
    "title": "Fog on minimap and hidden enemy units",
    "group": "Fog of war",
@@ -3370,7 +3418,7 @@
   },
   {
    "id": "AI01",
-   "order": 198,
+   "order": 200,
    "kind": "job",
    "title": "AI framework: behaviour trees and blackboard",
    "group": "AI opponent",
@@ -3384,7 +3432,7 @@
   },
   {
    "id": "AI02",
-   "order": 199,
+   "order": 201,
    "kind": "job",
    "title": "Build orders per faction",
    "group": "AI opponent",
@@ -3399,7 +3447,7 @@
   },
   {
    "id": "AI03",
-   "order": 200,
+   "order": 202,
    "kind": "job",
    "title": "Economy management",
    "group": "AI opponent",
@@ -3413,12 +3461,12 @@
     "HM04",
     "AI02"
    ],
-   "prompt": "## AI03 | Economy management\n\n**Goal:** Keeps both kinds of harvester and the metal trucks busy, sends mobile mines to seams in strip mines and moves them when a seam runs out, builds and upgrades Farms, trades what it has too much of, expands to new fields, balances power and moves to clean energy before smog hurts it.\n\n**Gate:** Sim test.\n\n**Starts after:** AI02, EC02, HM03, HM04, EC11, EC12",
+   "prompt": "## AI03 | Economy management\n\n**Goal:** Keeps both kinds of harvester and the metal trucks busy, sends mobile mines to seams in strip mines and makes new ones when a seam runs out, builds and upgrades Farms, trades what it has too much of, expands to new fields, balances power and moves to clean energy before smog hurts it.\n\n**Gate:** Sim test.\n\n**Starts after:** AI02, EC02, HM03, HM04, EC11, EC12",
    "decisions": []
   },
   {
    "id": "AI04",
-   "order": 201,
+   "order": 203,
    "kind": "job",
    "title": "Army composition and counters",
    "group": "AI opponent",
@@ -3432,7 +3480,7 @@
   },
   {
    "id": "AI05",
-   "order": 202,
+   "order": 204,
    "kind": "job",
    "title": "Attack waves and target choice",
    "group": "AI opponent",
@@ -3446,7 +3494,7 @@
   },
   {
    "id": "AI06",
-   "order": 203,
+   "order": 205,
    "kind": "job",
    "title": "Base defence response",
    "group": "AI opponent",
@@ -3460,7 +3508,7 @@
   },
   {
    "id": "AI07",
-   "order": 204,
+   "order": 206,
    "kind": "job",
    "title": "Difficulty levels",
    "group": "AI opponent",
@@ -3477,7 +3525,7 @@
   },
   {
    "id": "AI08",
-   "order": 205,
+   "order": 207,
    "kind": "job",
    "title": "Headless AI vs AI harness",
    "group": "AI opponent",
@@ -3491,7 +3539,7 @@
   },
   {
    "id": "AI09",
-   "order": 206,
+   "order": 208,
    "kind": "job",
    "title": "Scripted micro: focus fire, retreat, kiting",
    "group": "AI opponent",
@@ -3505,7 +3553,7 @@
   },
   {
    "id": "SZ01",
-   "order": 207,
+   "order": 209,
    "kind": "job",
    "title": "New vehicle sizes and sharper, more detailed renders: the pipeline",
    "group": "Graphics: shared",
@@ -3520,7 +3568,7 @@
   },
   {
    "id": "SZ05",
-   "order": 208,
+   "order": 210,
    "kind": "job",
    "title": "Big vehicles take their real room",
    "group": "Unit behaviour",
@@ -3541,7 +3589,7 @@
   },
   {
    "id": "GT01",
-   "order": 209,
+   "order": 211,
    "kind": "job",
    "title": "Terrain tiles: temperate biome",
    "group": "Graphics: shared",
@@ -3559,7 +3607,7 @@
   },
   {
    "id": "M03",
-   "order": 210,
+   "order": 212,
    "kind": "job",
    "title": "Autotiling and terrain transitions",
    "group": "Map",
@@ -3574,7 +3622,7 @@
   },
   {
    "id": "M10",
-   "order": 211,
+   "order": 213,
    "kind": "job",
    "title": "Map editor",
    "group": "Map",
@@ -3592,7 +3640,7 @@
   },
   {
    "id": "GT02",
-   "order": 212,
+   "order": 214,
    "kind": "job",
    "title": "Terrain tiles: desert biome",
    "group": "Graphics: shared",
@@ -3610,7 +3658,7 @@
   },
   {
    "id": "GT03",
-   "order": 213,
+   "order": 215,
    "kind": "job",
    "title": "Terrain tiles: winter biome",
    "group": "Graphics: shared",
@@ -3628,7 +3676,7 @@
   },
   {
    "id": "GT04",
-   "order": 214,
+   "order": 216,
    "kind": "job",
    "title": "Props: trees, rocks, ruins, civilian structures",
    "group": "Graphics: shared",
@@ -3643,7 +3691,7 @@
   },
   {
    "id": "M12",
-   "order": 215,
+   "order": 217,
    "kind": "job",
    "title": "Props and decorations",
    "group": "Map",
@@ -3658,7 +3706,7 @@
   },
   {
    "id": "GT05",
-   "order": 216,
+   "order": 218,
    "kind": "job",
    "title": "Tiberium crystal fields (green & blue) and Blossom Trees",
    "group": "Graphics: shared",
@@ -3678,7 +3726,7 @@
   },
   {
    "id": "GT06",
-   "order": 217,
+   "order": 219,
    "kind": "job",
    "title": "Neutral buildings: Hospital, Bio-Research Lab, Oil Derrick & Civilian structures",
    "group": "Graphics: shared",
@@ -3696,7 +3744,7 @@
   },
   {
    "id": "GT07",
-   "order": 218,
+   "order": 220,
    "kind": "job",
    "title": "Wheat, pasture, livestock and wild herds",
    "group": "Graphics: shared",
@@ -3714,7 +3762,7 @@
   },
   {
    "id": "HM02",
-   "order": 219,
+   "order": 221,
    "kind": "job",
    "title": "Strip mine pit art",
    "group": "Graphics: shared",
@@ -3733,7 +3781,7 @@
   },
   {
    "id": "GV01",
-   "order": 220,
+   "order": 222,
    "kind": "job",
    "title": "Effects: muzzle flashes",
    "group": "Graphics: shared",
@@ -3748,7 +3796,7 @@
   },
   {
    "id": "GV02",
-   "order": 221,
+   "order": 223,
    "kind": "job",
    "title": "Effects: projectiles and trails",
    "group": "Graphics: shared",
@@ -3763,7 +3811,7 @@
   },
   {
    "id": "GV03",
-   "order": 222,
+   "order": 224,
    "kind": "job",
    "title": "Effects: explosions small/medium/large",
    "group": "Graphics: shared",
@@ -3778,7 +3826,7 @@
   },
   {
    "id": "GV04",
-   "order": 223,
+   "order": 225,
    "kind": "job",
    "title": "Effects: smoke, fire and building damage",
    "group": "Graphics: shared",
@@ -3793,7 +3841,7 @@
   },
   {
    "id": "C07",
-   "order": 224,
+   "order": 226,
    "kind": "job",
    "title": "Building damage states and destruction",
    "group": "Combat",
@@ -3808,7 +3856,7 @@
   },
   {
    "id": "U12",
-   "order": 225,
+   "order": 227,
    "kind": "job",
    "title": "Engineers: capture and repair",
    "group": "Unit behaviour",
@@ -3828,7 +3876,7 @@
   },
   {
    "id": "M13",
-   "order": 226,
+   "order": 228,
    "kind": "job",
    "title": "Neutral tech buildings",
    "group": "Map",
@@ -3846,7 +3894,7 @@
   },
   {
    "id": "C08",
-   "order": 227,
+   "order": 229,
    "kind": "job",
    "title": "Repair",
    "group": "Combat",
@@ -3863,7 +3911,7 @@
   },
   {
    "id": "GM02",
-   "order": 228,
+   "order": 230,
    "kind": "job",
    "title": "Win and lose conditions",
    "group": "Game modes",
@@ -3880,7 +3928,7 @@
   },
   {
    "id": "GM03",
-   "order": 229,
+   "order": 231,
    "kind": "job",
    "title": "Free-for-all and teams",
    "group": "Game modes",
@@ -3899,7 +3947,7 @@
   },
   {
    "id": "CM03",
-   "order": 230,
+   "order": 232,
    "kind": "job",
    "title": "Mission files: goals, events and damage to the old base",
    "group": "Campaign",
@@ -3914,7 +3962,7 @@
   },
   {
    "id": "UI11",
-   "order": 231,
+   "order": 233,
    "kind": "job",
    "title": "Victory/defeat and match stats",
    "group": "Interface",
@@ -3929,7 +3977,7 @@
   },
   {
    "id": "CM04",
-   "order": 232,
+   "order": 234,
    "kind": "job",
    "title": "Campaign screens and saved progress",
    "group": "Campaign",
@@ -3945,7 +3993,7 @@
   },
   {
    "id": "CM05",
-   "order": 233,
+   "order": 235,
    "kind": "job",
    "title": "Faction A campaign: 4 missions",
    "group": "Campaign",
@@ -3963,7 +4011,7 @@
   },
   {
    "id": "CM06",
-   "order": 234,
+   "order": 236,
    "kind": "job",
    "title": "Faction B campaign: 4 missions",
    "group": "Campaign",
@@ -3980,7 +4028,7 @@
   },
   {
    "id": "UI14",
-   "order": 235,
+   "order": 237,
    "kind": "job",
    "title": "Tutorial skirmish",
    "group": "Interface",
@@ -3998,7 +4046,7 @@
   },
   {
    "id": "GV05",
-   "order": 236,
+   "order": 238,
    "kind": "job",
    "title": "Effects: wrecks and debris",
    "group": "Graphics: shared",
@@ -4013,7 +4061,7 @@
   },
   {
    "id": "C06",
-   "order": 237,
+   "order": 239,
    "kind": "job",
    "title": "Death, wrecks and debris",
    "group": "Combat",
@@ -4028,7 +4076,7 @@
   },
   {
    "id": "EC10",
-   "order": 238,
+   "order": 240,
    "kind": "job",
    "title": "Forgotten wreck salvage and Chop Shop economy",
    "group": "Economy",
@@ -4043,7 +4091,7 @@
   },
   {
    "id": "GU-UI-ICONS",
-   "order": 239,
+   "order": 241,
    "kind": "job",
    "title": "Interface icon set",
    "group": "Graphics: shared",
@@ -4058,7 +4106,7 @@
   },
   {
    "id": "GU-CURSORS",
-   "order": 240,
+   "order": 242,
    "kind": "job",
    "title": "Cursor set",
    "group": "Graphics: shared",
@@ -4073,7 +4121,7 @@
   },
   {
    "id": "UI13",
-   "order": 241,
+   "order": 243,
    "kind": "job",
    "title": "Cursors in the game",
    "group": "Interface",
@@ -4088,7 +4136,7 @@
   },
   {
    "id": "GU-HUD",
-   "order": 242,
+   "order": 244,
    "kind": "job",
    "title": "HUD frame art",
    "group": "Graphics: shared",
@@ -4108,7 +4156,7 @@
   },
   {
    "id": "GU-LOGO",
-   "order": 243,
+   "order": 245,
    "kind": "job",
    "title": "Logo and title screen",
    "group": "Graphics: shared",
@@ -4123,7 +4171,7 @@
   },
   {
    "id": "GA-U01",
-   "order": 244,
+   "order": 246,
    "kind": "job",
    "title": "Faction A graphics: GDI Mobile Construction Vehicle (MCV)",
    "group": "Graphics: Faction A units",
@@ -4138,7 +4186,7 @@
   },
   {
    "id": "GA-U02",
-   "order": 245,
+   "order": 247,
    "kind": "job",
    "title": "Faction A graphics: GDI Tiberium Harvester",
    "group": "Graphics: Faction A units",
@@ -4153,7 +4201,7 @@
   },
   {
    "id": "GA-U03",
-   "order": 246,
+   "order": 248,
    "kind": "job",
    "title": "Faction A graphics: GDI Minigunner",
    "group": "Graphics: Faction A units",
@@ -4168,7 +4216,7 @@
   },
   {
    "id": "GA-U04",
-   "order": 247,
+   "order": 249,
    "kind": "job",
    "title": "Faction A graphics: GDI Rocket Soldier",
    "group": "Graphics: Faction A units",
@@ -4183,7 +4231,7 @@
   },
   {
    "id": "GA-U05",
-   "order": 248,
+   "order": 250,
    "kind": "job",
    "title": "Faction A graphics: GDI Engineer",
    "group": "Graphics: Faction A units",
@@ -4201,7 +4249,7 @@
   },
   {
    "id": "GA-U06",
-   "order": 249,
+   "order": 251,
    "kind": "job",
    "title": "Faction A graphics: GDI Hum-vee",
    "group": "Graphics: Faction A units",
@@ -4216,7 +4264,7 @@
   },
   {
    "id": "GA-U07",
-   "order": 250,
+   "order": 252,
    "kind": "job",
    "title": "Faction A graphics: GDI Armoured Personnel Carrier (APC)",
    "group": "Graphics: Faction A units",
@@ -4231,7 +4279,7 @@
   },
   {
    "id": "GA-U08",
-   "order": 251,
+   "order": 253,
    "kind": "job",
    "title": "Faction A graphics: GDI Light Escort Tank",
    "group": "Graphics: Faction A units",
@@ -4246,7 +4294,7 @@
   },
   {
    "id": "GA-U09",
-   "order": 252,
+   "order": 254,
    "kind": "job",
    "title": "Faction A graphics: GDI Medium Tank",
    "group": "Graphics: Faction A units",
@@ -4261,7 +4309,7 @@
   },
   {
    "id": "GA-U10",
-   "order": 253,
+   "order": 255,
    "kind": "job",
    "title": "Faction A graphics: GDI Mobile Artillery",
    "group": "Graphics: Faction A units",
@@ -4276,7 +4324,7 @@
   },
   {
    "id": "GA-U11",
-   "order": 254,
+   "order": 256,
    "kind": "job",
    "title": "Faction A graphics: GDI Mobile Rocket Launch System (MLRS)",
    "group": "Graphics: Faction A units",
@@ -4291,7 +4339,7 @@
   },
   {
    "id": "GA-U12",
-   "order": 255,
+   "order": 257,
    "kind": "job",
    "title": "Faction A graphics: GDI Heavy Siege Rail Tank",
    "group": "Graphics: Faction A units",
@@ -4306,7 +4354,7 @@
   },
   {
    "id": "GA-U13",
-   "order": 256,
+   "order": 258,
    "kind": "job",
    "title": "Faction A graphics: GDI Mobile Rig / Command Support Vehicle",
    "group": "Graphics: Faction A units",
@@ -4321,7 +4369,7 @@
   },
   {
    "id": "GA-U14",
-   "order": 257,
+   "order": 259,
    "kind": "job",
    "title": "Faction A graphics: GDI Orca VTOL Assault Craft",
    "group": "Graphics: Faction A units",
@@ -4339,7 +4387,7 @@
   },
   {
    "id": "GA-U15",
-   "order": 258,
+   "order": 260,
    "kind": "job",
    "title": "Faction A graphics: GDI Mammoth Tank",
    "group": "Graphics: Faction A units",
@@ -4354,7 +4402,7 @@
   },
   {
    "id": "GA-U16",
-   "order": 259,
+   "order": 261,
    "kind": "job",
    "title": "Faction A graphics: GDI Heavy Orca Tactical Bomber",
    "group": "Graphics: Faction A units",
@@ -4372,7 +4420,7 @@
   },
   {
    "id": "GA-U17",
-   "order": 260,
+   "order": 262,
    "kind": "job",
    "title": "Faction A graphics: GDI Grenadier",
    "group": "Graphics: Faction A units",
@@ -4387,7 +4435,7 @@
   },
   {
    "id": "GA-U18",
-   "order": 261,
+   "order": 263,
    "kind": "job",
    "title": "Faction A graphics: GDI Commando",
    "group": "Graphics: Faction A units",
@@ -4402,7 +4450,7 @@
   },
   {
    "id": "GA-U19",
-   "order": 262,
+   "order": 264,
    "kind": "job",
    "title": "Faction A graphics: GDI Chinook Transport Helicopter",
    "group": "Graphics: Faction A units",
@@ -4420,7 +4468,7 @@
   },
   {
    "id": "GA-U20",
-   "order": 263,
+   "order": 265,
    "kind": "job",
    "title": "Faction A graphics: GDI A-10 Warthog (air strike support)",
    "group": "Graphics: Faction A units",
@@ -4438,7 +4486,7 @@
   },
   {
    "id": "GA-U21",
-   "order": 264,
+   "order": 266,
    "kind": "job",
    "title": "Faction A graphics: GDI Food Harvester (wheat and animals)",
    "group": "Graphics: Faction A units",
@@ -4454,7 +4502,7 @@
   },
   {
    "id": "GA-U22",
-   "order": 265,
+   "order": 267,
    "kind": "job",
    "title": "Faction A graphics: GDI Metal Truck (mine to refinery)",
    "group": "Graphics: Faction A units",
@@ -4470,7 +4518,7 @@
   },
   {
    "id": "GA-U23",
-   "order": 266,
+   "order": 268,
    "kind": "job",
    "title": "Faction A graphics: GDI Mobile Mine (unpacks on a metal seam)",
    "group": "Graphics: Faction A units",
@@ -4481,12 +4529,12 @@
     "DS-OK",
     "SZ01"
    ],
-   "prompt": "## GA-U23 | Faction A graphics: GDI Mobile Mine (unpacks on a metal seam)\n\n**Goal:** Sprite art for Faction A's GDI Mobile Mine (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-mobile-mine` via the F09 pipeline (`npm run atlas`).\n5. Twice the size of the first harvester (2x): a tracked or wheeled digging rig with its bucket wheel or drill folded for the road. It is a harvester, not a building, so no walls or foundations.\n6. Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (played backwards to pack up), `dig`, plus an empty and a full store.\n7. A metal truck must be able to pull up beside it to load.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, SZ01",
+   "prompt": "## GA-U23 | Faction A graphics: GDI Mobile Mine (unpacks on a metal seam)\n\n**Goal:** Sprite art for Faction A's GDI Mobile Mine (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-mobile-mine` via the F09 pipeline (`npm run atlas`).\n5. Twice the size of the first harvester (2x): a tracked or wheeled digging rig with its bucket wheel or drill folded for the road. It is a harvester, not a building, so no walls or foundations.\n6. Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (one way, it never packs up again, Q63), `dig`, an empty and a full store, and a spent look.\n7. A metal truck must be able to pull up beside it to load.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, SZ01",
    "decisions": []
   },
   {
    "id": "SZ02",
-   "order": 267,
+   "order": 269,
    "kind": "job",
    "title": "Re-render every Faction A unit at the new sizes and higher resolution",
    "group": "Graphics: Faction A units",
@@ -4500,7 +4548,7 @@
   },
   {
    "id": "GA-B01",
-   "order": 268,
+   "order": 270,
    "kind": "job",
    "title": "Faction A graphics: GDI Construction Yard",
    "group": "Graphics: Faction A buildings",
@@ -4518,7 +4566,7 @@
   },
   {
    "id": "GA-B02",
-   "order": 269,
+   "order": 271,
    "kind": "job",
    "title": "Faction A graphics: GDI Power Plant",
    "group": "Graphics: Faction A buildings",
@@ -4536,7 +4584,7 @@
   },
   {
    "id": "GA-B03",
-   "order": 270,
+   "order": 272,
    "kind": "job",
    "title": "Faction A graphics: GDI Advanced Power Plant",
    "group": "Graphics: Faction A buildings",
@@ -4554,7 +4602,7 @@
   },
   {
    "id": "GA-B04",
-   "order": 271,
+   "order": 273,
    "kind": "job",
    "title": "Faction A graphics: GDI Tiberium Refinery",
    "group": "Graphics: Faction A buildings",
@@ -4572,7 +4620,7 @@
   },
   {
    "id": "GA-B05",
-   "order": 272,
+   "order": 274,
    "kind": "job",
    "title": "Faction A graphics: GDI Barracks",
    "group": "Graphics: Faction A buildings",
@@ -4587,7 +4635,7 @@
   },
   {
    "id": "GA-B06",
-   "order": 273,
+   "order": 275,
    "kind": "job",
    "title": "Faction A graphics: GDI Weapons Factory",
    "group": "Graphics: Faction A buildings",
@@ -4605,7 +4653,7 @@
   },
   {
    "id": "GA-B07",
-   "order": 274,
+   "order": 276,
    "kind": "job",
    "title": "Faction A graphics: GDI Communications Center (radar & A-10 uplink)",
    "group": "Graphics: Faction A buildings",
@@ -4620,7 +4668,7 @@
   },
   {
    "id": "GA-B08",
-   "order": 275,
+   "order": 277,
    "kind": "job",
    "title": "Faction A graphics: GDI Repair Facility",
    "group": "Graphics: Faction A buildings",
@@ -4640,7 +4688,7 @@
   },
   {
    "id": "GA-B09",
-   "order": 276,
+   "order": 278,
    "kind": "job",
    "title": "Faction A graphics: GDI Tech Center / Research Lab",
    "group": "Graphics: Faction A buildings",
@@ -4655,7 +4703,7 @@
   },
   {
    "id": "GA-B10",
-   "order": 277,
+   "order": 279,
    "kind": "job",
    "title": "Faction A graphics: GDI Guard Tower",
    "group": "Graphics: Faction A buildings",
@@ -4670,7 +4718,7 @@
   },
   {
    "id": "GA-B11",
-   "order": 278,
+   "order": 280,
    "kind": "job",
    "title": "Faction A graphics: GDI Advanced Guard Tower (ground & anti-air missiles)",
    "group": "Graphics: Faction A buildings",
@@ -4685,7 +4733,7 @@
   },
   {
    "id": "GA-B12",
-   "order": 279,
+   "order": 281,
    "kind": "job",
    "title": "Faction A graphics: GDI Sandbag Wall",
    "group": "Graphics: Faction A buildings",
@@ -4700,7 +4748,7 @@
   },
   {
    "id": "GA-B13",
-   "order": 280,
+   "order": 282,
    "kind": "job",
    "title": "Faction A graphics: GDI Helipad",
    "group": "Graphics: Faction A buildings",
@@ -4718,7 +4766,7 @@
   },
   {
    "id": "GA-B14",
-   "order": 281,
+   "order": 283,
    "kind": "job",
    "title": "Faction A graphics: GDI Advanced Communications Center (Ion Cannon superweapon)",
    "group": "Graphics: Faction A buildings",
@@ -4736,7 +4784,7 @@
   },
   {
    "id": "GA-B15",
-   "order": 282,
+   "order": 284,
    "kind": "job",
    "title": "Faction A graphics: GDI Tiberium Silo",
    "group": "Graphics: Faction A buildings",
@@ -4751,7 +4799,7 @@
   },
   {
    "id": "GA-B16",
-   "order": 283,
+   "order": 285,
    "kind": "job",
    "title": "Faction A graphics: GDI Concrete Wall & Gate",
    "group": "Graphics: Faction A buildings",
@@ -4766,7 +4814,7 @@
   },
   {
    "id": "GA-B18",
-   "order": 284,
+   "order": 286,
    "kind": "job",
    "title": "Faction A graphics: GDI Farm (wheat, then livestock)",
    "group": "Graphics: Faction A buildings",
@@ -4781,7 +4829,7 @@
   },
   {
    "id": "GB-U01",
-   "order": 285,
+   "order": 287,
    "kind": "job",
    "title": "Faction B graphics: Nod Mobile Construction Vehicle (MCV)",
    "group": "Graphics: Faction B units",
@@ -4796,7 +4844,7 @@
   },
   {
    "id": "GB-U02",
-   "order": 286,
+   "order": 288,
    "kind": "job",
    "title": "Faction B graphics: Nod Tiberium Harvester",
    "group": "Graphics: Faction B units",
@@ -4811,7 +4859,7 @@
   },
   {
    "id": "GB-U03",
-   "order": 287,
+   "order": 289,
    "kind": "job",
    "title": "Faction B graphics: Nod Chem Warrior",
    "group": "Graphics: Faction B units",
@@ -4826,7 +4874,7 @@
   },
   {
    "id": "GB-U04",
-   "order": 288,
+   "order": 290,
    "kind": "job",
    "title": "Faction B graphics: Nod Flamethrower Infantry",
    "group": "Graphics: Faction B units",
@@ -4841,7 +4889,7 @@
   },
   {
    "id": "GB-U05",
-   "order": 289,
+   "order": 291,
    "kind": "job",
    "title": "Faction B graphics: Nod Engineer",
    "group": "Graphics: Faction B units",
@@ -4859,7 +4907,7 @@
   },
   {
    "id": "GB-U06",
-   "order": 290,
+   "order": 292,
    "kind": "job",
    "title": "Faction B graphics: Nod Buggy",
    "group": "Graphics: Faction B units",
@@ -4874,7 +4922,7 @@
   },
   {
    "id": "GB-U07",
-   "order": 291,
+   "order": 293,
    "kind": "job",
    "title": "Faction B graphics: Nod Armoured Assault Transport",
    "group": "Graphics: Faction B units",
@@ -4889,7 +4937,7 @@
   },
   {
    "id": "GB-U08",
-   "order": 292,
+   "order": 294,
    "kind": "job",
    "title": "Faction B graphics: Nod Light Tank",
    "group": "Graphics: Faction B units",
@@ -4904,7 +4952,7 @@
   },
   {
    "id": "GB-U09",
-   "order": 293,
+   "order": 295,
    "kind": "job",
    "title": "Faction B graphics: Nod Raider Medium Tank",
    "group": "Graphics: Faction B units",
@@ -4919,7 +4967,7 @@
   },
   {
    "id": "GB-U10",
-   "order": 294,
+   "order": 296,
    "kind": "job",
    "title": "Faction B graphics: Nod Mobile Artillery",
    "group": "Graphics: Faction B units",
@@ -4934,7 +4982,7 @@
   },
   {
    "id": "GB-U11",
-   "order": 295,
+   "order": 297,
    "kind": "job",
    "title": "Faction B graphics: Nod Recon Bike",
    "group": "Graphics: Faction B units",
@@ -4949,7 +4997,7 @@
   },
   {
    "id": "GB-U12",
-   "order": 296,
+   "order": 298,
    "kind": "job",
    "title": "Faction B graphics: Nod Stealth Tank (Ezekiel's Wheel)",
    "group": "Graphics: Faction B units",
@@ -4964,7 +5012,7 @@
   },
   {
    "id": "GB-U13",
-   "order": 297,
+   "order": 299,
    "kind": "job",
    "title": "Faction B graphics: Nod Flame Tank",
    "group": "Graphics: Faction B units",
@@ -4982,7 +5030,7 @@
   },
   {
    "id": "GB-U14",
-   "order": 298,
+   "order": 300,
    "kind": "job",
    "title": "Faction B graphics: Nod Apache Attack Helicopter",
    "group": "Graphics: Faction B units",
@@ -5000,7 +5048,7 @@
   },
   {
    "id": "GB-U15",
-   "order": 299,
+   "order": 301,
    "kind": "job",
    "title": "Faction B graphics: Nod Devil's Fist Heavy Tank",
    "group": "Graphics: Faction B units",
@@ -5015,7 +5063,7 @@
   },
   {
    "id": "GB-U16",
-   "order": 300,
+   "order": 302,
    "kind": "job",
    "title": "Faction B graphics: Nod Banshee / Stealth Flying-Wing Bomber",
    "group": "Graphics: Faction B units",
@@ -5033,7 +5081,7 @@
   },
   {
    "id": "GB-U17",
-   "order": 301,
+   "order": 303,
    "kind": "job",
    "title": "Faction B graphics: Nod Minigunner",
    "group": "Graphics: Faction B units",
@@ -5048,7 +5096,7 @@
   },
   {
    "id": "GB-U18",
-   "order": 302,
+   "order": 304,
    "kind": "job",
    "title": "Faction B graphics: Nod Rocket Soldier",
    "group": "Graphics: Faction B units",
@@ -5063,7 +5111,7 @@
   },
   {
    "id": "GB-U19",
-   "order": 303,
+   "order": 305,
    "kind": "job",
    "title": "Faction B graphics: Nod Commando / Black Hand Saboteur",
    "group": "Graphics: Faction B units",
@@ -5078,7 +5126,7 @@
   },
   {
    "id": "GB-U20",
-   "order": 304,
+   "order": 306,
    "kind": "job",
    "title": "Faction B graphics: Nod SSM Launcher (Honest John)",
    "group": "Graphics: Faction B units",
@@ -5093,7 +5141,7 @@
   },
   {
    "id": "GB-U21",
-   "order": 305,
+   "order": 307,
    "kind": "job",
    "title": "Faction B graphics: Nod Chinook Transport Helicopter",
    "group": "Graphics: Faction B units",
@@ -5111,7 +5159,7 @@
   },
   {
    "id": "GB-U22",
-   "order": 306,
+   "order": 308,
    "kind": "job",
    "title": "Faction B graphics: Nod C-17 Cargo Plane (Airstrip vehicle delivery)",
    "group": "Graphics: Faction B units",
@@ -5129,7 +5177,7 @@
   },
   {
    "id": "GB-U23",
-   "order": 307,
+   "order": 309,
    "kind": "job",
    "title": "Faction B graphics: Nod Food Harvester (wheat and animals)",
    "group": "Graphics: Faction B units",
@@ -5145,7 +5193,7 @@
   },
   {
    "id": "GB-U24",
-   "order": 308,
+   "order": 310,
    "kind": "job",
    "title": "Faction B graphics: Nod Metal Truck (mine to refinery)",
    "group": "Graphics: Faction B units",
@@ -5161,7 +5209,7 @@
   },
   {
    "id": "GB-U25",
-   "order": 309,
+   "order": 311,
    "kind": "job",
    "title": "Faction B graphics: Nod Mobile Mine (unpacks on a metal seam)",
    "group": "Graphics: Faction B units",
@@ -5172,12 +5220,12 @@
     "DS-OK",
     "SZ01"
    ],
-   "prompt": "## GB-U25 | Faction B graphics: Nod Mobile Mine (unpacks on a metal seam)\n\n**Goal:** Sprite art for Faction B's Nod Mobile Mine (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-mobile-mine` via the F09 pipeline (`npm run atlas`).\n5. Twice the size of the first harvester (2x): a tracked or wheeled digging rig with its bucket wheel or drill folded for the road. It is a harvester, not a building, so no walls or foundations.\n6. Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (played backwards to pack up), `dig`, plus an empty and a full store.\n7. A metal truck must be able to pull up beside it to load.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, SZ01",
+   "prompt": "## GB-U25 | Faction B graphics: Nod Mobile Mine (unpacks on a metal seam)\n\n**Goal:** Sprite art for Faction B's Nod Mobile Mine (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-mobile-mine` via the F09 pipeline (`npm run atlas`).\n5. Twice the size of the first harvester (2x): a tracked or wheeled digging rig with its bucket wheel or drill folded for the road. It is a harvester, not a building, so no walls or foundations.\n6. Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (one way, it never packs up again, Q63), `dig`, an empty and a full store, and a spent look.\n7. A metal truck must be able to pull up beside it to load.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, SZ01",
    "decisions": []
   },
   {
    "id": "SZ03",
-   "order": 310,
+   "order": 312,
    "kind": "job",
    "title": "Re-render every Faction B unit at the new sizes and higher resolution",
    "group": "Graphics: Faction B units",
@@ -5191,7 +5239,7 @@
   },
   {
    "id": "GB-B01",
-   "order": 311,
+   "order": 313,
    "kind": "job",
    "title": "Faction B graphics: Nod Construction Yard",
    "group": "Graphics: Faction B buildings",
@@ -5209,7 +5257,7 @@
   },
   {
    "id": "GB-B02",
-   "order": 312,
+   "order": 314,
    "kind": "job",
    "title": "Faction B graphics: Nod Power Plant",
    "group": "Graphics: Faction B buildings",
@@ -5227,7 +5275,7 @@
   },
   {
    "id": "GB-B03",
-   "order": 313,
+   "order": 315,
    "kind": "job",
    "title": "Faction B graphics: Nod Advanced Power Plant",
    "group": "Graphics: Faction B buildings",
@@ -5245,7 +5293,7 @@
   },
   {
    "id": "GB-B04",
-   "order": 314,
+   "order": 316,
    "kind": "job",
    "title": "Faction B graphics: Nod Tiberium Refinery",
    "group": "Graphics: Faction B buildings",
@@ -5263,7 +5311,7 @@
   },
   {
    "id": "GB-B05",
-   "order": 315,
+   "order": 317,
    "kind": "job",
    "title": "Faction B graphics: Hand of Nod (barracks)",
    "group": "Graphics: Faction B buildings",
@@ -5278,7 +5326,7 @@
   },
   {
    "id": "GB-B06",
-   "order": 316,
+   "order": 318,
    "kind": "job",
    "title": "Faction B graphics: Nod Airstrip (vehicles delivered by C-17 cargo plane)",
    "group": "Graphics: Faction B buildings",
@@ -5296,7 +5344,7 @@
   },
   {
    "id": "GB-B07",
-   "order": 317,
+   "order": 319,
    "kind": "job",
    "title": "Faction B graphics: Nod Communications Center (radar)",
    "group": "Graphics: Faction B buildings",
@@ -5311,7 +5359,7 @@
   },
   {
    "id": "GB-B08",
-   "order": 318,
+   "order": 320,
    "kind": "job",
    "title": "Faction B graphics: Nod Repair Facility",
    "group": "Graphics: Faction B buildings",
@@ -5331,7 +5379,7 @@
   },
   {
    "id": "GB-B09",
-   "order": 319,
+   "order": 321,
    "kind": "job",
    "title": "Faction B graphics: Nod Secret Shrine / Cybernetics Lab (tech centre)",
    "group": "Graphics: Faction B buildings",
@@ -5346,7 +5394,7 @@
   },
   {
    "id": "GB-B10",
-   "order": 320,
+   "order": 322,
    "kind": "job",
    "title": "Faction B graphics: Nod Gun Turret",
    "group": "Graphics: Faction B buildings",
@@ -5361,7 +5409,7 @@
   },
   {
    "id": "GB-B11",
-   "order": 321,
+   "order": 323,
    "kind": "job",
    "title": "Faction B graphics: Nod SAM Site (pop-up surface-to-air missile bunker)",
    "group": "Graphics: Faction B buildings",
@@ -5379,7 +5427,7 @@
   },
   {
    "id": "GB-B12",
-   "order": 322,
+   "order": 324,
    "kind": "job",
    "title": "Faction B graphics: Nod Chain-Link Fence & Concrete Wall",
    "group": "Graphics: Faction B buildings",
@@ -5394,7 +5442,7 @@
   },
   {
    "id": "GB-B13",
-   "order": 323,
+   "order": 325,
    "kind": "job",
    "title": "Faction B graphics: Nod Helipad",
    "group": "Graphics: Faction B buildings",
@@ -5412,7 +5460,7 @@
   },
   {
    "id": "GB-B14",
-   "order": 324,
+   "order": 326,
    "kind": "job",
    "title": "Faction B graphics: Temple of Nod (Nuclear Strike superweapon)",
    "group": "Graphics: Faction B buildings",
@@ -5430,7 +5478,7 @@
   },
   {
    "id": "GB-B15",
-   "order": 325,
+   "order": 327,
    "kind": "job",
    "title": "Faction B graphics: Nod Tiberium Silo",
    "group": "Graphics: Faction B buildings",
@@ -5445,7 +5493,7 @@
   },
   {
    "id": "GB-B16",
-   "order": 326,
+   "order": 328,
    "kind": "job",
    "title": "Faction B graphics: Nod Obelisk of Light (high-power laser defence tower)",
    "group": "Graphics: Faction B buildings",
@@ -5460,7 +5508,7 @@
   },
   {
    "id": "GB-B18",
-   "order": 327,
+   "order": 329,
    "kind": "job",
    "title": "Faction B graphics: Nod Farm (wheat, then livestock)",
    "group": "Graphics: Faction B buildings",
@@ -5475,7 +5523,7 @@
   },
   {
    "id": "GC-U01",
-   "order": 328,
+   "order": 330,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Salvage Crawler (MCV)",
    "group": "Graphics: Faction C units",
@@ -5491,7 +5539,7 @@
   },
   {
    "id": "GC-U02",
-   "order": 329,
+   "order": 331,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Tiberium Scrapper (harvests Tiberium & strips wrecks)",
    "group": "Graphics: Faction C units",
@@ -5507,7 +5555,7 @@
   },
   {
    "id": "GC-U03",
-   "order": 330,
+   "order": 332,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Mutant Scavenger (arc-shard carbine, heals in Tiberium)",
    "group": "Graphics: Faction C units",
@@ -5523,7 +5571,7 @@
   },
   {
    "id": "GC-U04",
-   "order": 331,
+   "order": 333,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Mutant Rocketeer / Arc-Lance Trooper",
    "group": "Graphics: Faction C units",
@@ -5539,7 +5587,7 @@
   },
   {
    "id": "GC-U05",
-   "order": 332,
+   "order": 334,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Salvager (captures, repairs & salvages wrecks)",
    "group": "Graphics: Faction C units",
@@ -5558,7 +5606,7 @@
   },
   {
    "id": "GC-U06",
-   "order": 333,
+   "order": 335,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Tracked Recon Skiff",
    "group": "Graphics: Faction C units",
@@ -5574,7 +5622,7 @@
   },
   {
    "id": "GC-U07",
-   "order": 334,
+   "order": 336,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Battle Bus / Tracked Mutant Transport (firing ports)",
    "group": "Graphics: Faction C units",
@@ -5590,7 +5638,7 @@
   },
   {
    "id": "GC-U08",
-   "order": 335,
+   "order": 337,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Patchwork Light Tank (GDI/Nod salvage + crystal arc gun)",
    "group": "Graphics: Faction C units",
@@ -5606,7 +5654,7 @@
   },
   {
    "id": "GC-U09",
-   "order": 336,
+   "order": 338,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Tiberium Coil Tank",
    "group": "Graphics: Faction C units",
@@ -5622,7 +5670,7 @@
   },
   {
    "id": "GC-U10",
-   "order": 337,
+   "order": 339,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Tiberium Spitter Artillery (lobs corrosive crystal shells)",
    "group": "Graphics: Faction C units",
@@ -5638,7 +5686,7 @@
   },
   {
    "id": "GC-U11",
-   "order": 338,
+   "order": 340,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Sky-Coil Flak Track",
    "group": "Graphics: Faction C units",
@@ -5654,7 +5702,7 @@
   },
   {
    "id": "GC-U12",
-   "order": 339,
+   "order": 341,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Heavy Resonance Siege Rig",
    "group": "Graphics: Faction C units",
@@ -5670,7 +5718,7 @@
   },
   {
    "id": "GC-U13",
-   "order": 340,
+   "order": 342,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Mobile Shield & Capacitor Relay",
    "group": "Graphics: Faction C units",
@@ -5686,7 +5734,7 @@
   },
   {
    "id": "GC-U14",
-   "order": 341,
+   "order": 343,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Scrap Gyrocopter",
    "group": "Graphics: Faction C units",
@@ -5705,7 +5753,7 @@
   },
   {
    "id": "GC-U15",
-   "order": 342,
+   "order": 344,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Wrecking Mammoth / Dreadnought (tracked twin-coil heavy tank)",
    "group": "Graphics: Faction C units",
@@ -5721,7 +5769,7 @@
   },
   {
    "id": "GC-U16",
-   "order": 343,
+   "order": 345,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Rigid Airship / Dirigible Tiberium Bomber",
    "group": "Graphics: Faction C units",
@@ -5740,7 +5788,7 @@
   },
   {
    "id": "GC-U17",
-   "order": 344,
+   "order": 346,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Shard Thrower (mutant grenadier)",
    "group": "Graphics: Faction C units",
@@ -5756,7 +5804,7 @@
   },
   {
    "id": "GC-U18",
-   "order": 345,
+   "order": 347,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Mutant Hijacker (steals enemy vehicles)",
    "group": "Graphics: Faction C units",
@@ -5772,7 +5820,7 @@
   },
   {
    "id": "GC-U19",
-   "order": 346,
+   "order": 348,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Umagon (mutant sniper hero, immune to Tiberium)",
    "group": "Graphics: Faction C units",
@@ -5788,7 +5836,7 @@
   },
   {
    "id": "GC-U20",
-   "order": 347,
+   "order": 349,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Tamed Visceroid (Tiberium creature)",
    "group": "Graphics: Faction C units",
@@ -5804,7 +5852,7 @@
   },
   {
    "id": "NW01",
-   "order": 348,
+   "order": 350,
    "kind": "job",
    "title": "No walking machines: shared track base for Faction C vehicles",
    "group": "Graphics: Faction C units",
@@ -5822,7 +5870,7 @@
   },
   {
    "id": "GC-U21",
-   "order": 349,
+   "order": 351,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Food Harvester (wheat and animals)",
    "group": "Graphics: Faction C units",
@@ -5840,7 +5888,7 @@
   },
   {
    "id": "GC-U22",
-   "order": 350,
+   "order": 352,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Metal Truck (mine to refinery)",
    "group": "Graphics: Faction C units",
@@ -5858,7 +5906,7 @@
   },
   {
    "id": "GC-U23",
-   "order": 351,
+   "order": 353,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Mobile Mine (unpacks on a metal seam)",
    "group": "Graphics: Faction C units",
@@ -5871,12 +5919,12 @@
     "NW01",
     "SZ01"
    ],
-   "prompt": "## GC-U23 | Faction C graphics: Forgotten Mobile Mine (unpacks on a metal seam)\n\n**Goal:** Sprite art for Faction C's Forgotten Mobile Mine (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-mobile-mine` via the F09 pipeline (`npm run atlas`).\n5. Twice the size of the first harvester (2x): a tracked or wheeled digging rig with its bucket wheel or drill folded for the road. It is a harvester, not a building, so no walls or foundations.\n6. Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (played backwards to pack up), `dig`, plus an empty and a full store.\n7. A metal truck must be able to pull up beside it to load.\n8. It runs on the NW01 track base: no legs (Q54).\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12, SZ01, NW01",
+   "prompt": "## GC-U23 | Faction C graphics: Forgotten Mobile Mine (unpacks on a metal seam)\n\n**Goal:** Sprite art for Faction C's Forgotten Mobile Mine (unpacks on a metal seam) (vehicle), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-mobile-mine` via the F09 pipeline (`npm run atlas`).\n5. Twice the size of the first harvester (2x): a tracked or wheeled digging rig with its bucket wheel or drill folded for the road. It is a harvester, not a building, so no walls or foundations.\n6. Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (one way, it never packs up again, Q63), `dig`, an empty and a full store, and a spent look.\n7. A metal truck must be able to pull up beside it to load.\n8. It runs on the NW01 track base: no legs (Q54).\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12, SZ01, NW01",
    "decisions": []
   },
   {
    "id": "NW02",
-   "order": 352,
+   "order": 354,
    "kind": "job",
    "title": "No walking machines: take walkers out of the design documents",
    "group": "Graphics: Faction C units",
@@ -5893,7 +5941,7 @@
   },
   {
    "id": "NW03",
-   "order": 353,
+   "order": 355,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C scout vehicle on the track base",
    "group": "Graphics: Faction C units",
@@ -5910,7 +5958,7 @@
   },
   {
    "id": "NW04",
-   "order": 354,
+   "order": 356,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C light tank on the track base",
    "group": "Graphics: Faction C units",
@@ -5927,7 +5975,7 @@
   },
   {
    "id": "NW05",
-   "order": 355,
+   "order": 357,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C main battle tank on the track base",
    "group": "Graphics: Faction C units",
@@ -5944,7 +5992,7 @@
   },
   {
    "id": "NW06",
-   "order": 356,
+   "order": 358,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C heavy assault tank on the track base",
    "group": "Graphics: Faction C units",
@@ -5961,7 +6009,7 @@
   },
   {
    "id": "NW07",
-   "order": 357,
+   "order": 359,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C armoured transport on the track base",
    "group": "Graphics: Faction C units",
@@ -5978,7 +6026,7 @@
   },
   {
    "id": "NW08",
-   "order": 358,
+   "order": 360,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C artillery on the track base",
    "group": "Graphics: Faction C units",
@@ -5995,7 +6043,7 @@
   },
   {
    "id": "NW09",
-   "order": 359,
+   "order": 361,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C anti-air vehicle on the track base",
    "group": "Graphics: Faction C units",
@@ -6012,7 +6060,7 @@
   },
   {
    "id": "NW10",
-   "order": 360,
+   "order": 362,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C harvester on the track base",
    "group": "Graphics: Faction C units",
@@ -6029,7 +6077,7 @@
   },
   {
    "id": "NW11",
-   "order": 361,
+   "order": 363,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C builder vehicle (deploys into HQ) on the track base",
    "group": "Graphics: Faction C units",
@@ -6046,7 +6094,7 @@
   },
   {
    "id": "NW12",
-   "order": 362,
+   "order": 364,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C signature unit 1 (faction unique) on the track base",
    "group": "Graphics: Faction C units",
@@ -6063,7 +6111,7 @@
   },
   {
    "id": "NW13",
-   "order": 363,
+   "order": 365,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C signature unit 2 (faction unique) on the track base",
    "group": "Graphics: Faction C units",
@@ -6080,7 +6128,7 @@
   },
   {
    "id": "NW14",
-   "order": 364,
+   "order": 366,
    "kind": "job",
    "title": "No walking machines: remove the leg code and add a check",
    "group": "Graphics: Faction C units",
@@ -6105,7 +6153,7 @@
   },
   {
    "id": "CM07",
-   "order": 365,
+   "order": 367,
    "kind": "job",
    "title": "Faction C campaign: 4 missions",
    "group": "Campaign",
@@ -6123,7 +6171,7 @@
   },
   {
    "id": "SZ04",
-   "order": 366,
+   "order": 368,
    "kind": "job",
    "title": "Re-render every Faction C unit at the new sizes and higher resolution",
    "group": "Graphics: Faction C units",
@@ -6138,7 +6186,7 @@
   },
   {
    "id": "GC-B01",
-   "order": 367,
+   "order": 369,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Salvage Yard (construction yard)",
    "group": "Graphics: Faction C buildings",
@@ -6157,7 +6205,7 @@
   },
   {
    "id": "GC-B02",
-   "order": 368,
+   "order": 370,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Generator Shack (Tiberium turbine power)",
    "group": "Graphics: Faction C buildings",
@@ -6176,7 +6224,7 @@
   },
   {
    "id": "GC-B03",
-   "order": 369,
+   "order": 371,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Tiberium Reactor (advanced power; leaks Tiberium on destruction)",
    "group": "Graphics: Faction C buildings",
@@ -6195,7 +6243,7 @@
   },
   {
    "id": "GC-B04",
-   "order": 370,
+   "order": 372,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Tiberium Still (refinery)",
    "group": "Graphics: Faction C buildings",
@@ -6214,7 +6262,7 @@
   },
   {
    "id": "GC-B05",
-   "order": 371,
+   "order": 373,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Mutant Hovel (barracks)",
    "group": "Graphics: Faction C buildings",
@@ -6230,7 +6278,7 @@
   },
   {
    "id": "GC-B06",
-   "order": 372,
+   "order": 374,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Scrap Works (vehicle factory)",
    "group": "Graphics: Faction C buildings",
@@ -6249,7 +6297,7 @@
   },
   {
    "id": "GC-B07",
-   "order": 373,
+   "order": 375,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Signal Mast (radar)",
    "group": "Graphics: Faction C buildings",
@@ -6265,7 +6313,7 @@
   },
   {
    "id": "GC-B08",
-   "order": 374,
+   "order": 376,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Chop Shop (repairs & recycles captured vehicles)",
    "group": "Graphics: Faction C buildings",
@@ -6286,7 +6334,7 @@
   },
   {
    "id": "GC-B09",
-   "order": 375,
+   "order": 377,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Tiberium Garden (tech centre & Visceroid pens)",
    "group": "Graphics: Faction C buildings",
@@ -6302,7 +6350,7 @@
   },
   {
    "id": "GC-B10",
-   "order": 376,
+   "order": 378,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Scrap Gun Turret",
    "group": "Graphics: Faction C buildings",
@@ -6318,7 +6366,7 @@
   },
   {
    "id": "GC-B11",
-   "order": 377,
+   "order": 379,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Flak & Coil Nest (anti-air defence)",
    "group": "Graphics: Faction C buildings",
@@ -6337,7 +6385,7 @@
   },
   {
    "id": "GC-B12",
-   "order": 378,
+   "order": 380,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Junk Wall & Barricade",
    "group": "Graphics: Faction C buildings",
@@ -6353,7 +6401,7 @@
   },
   {
    "id": "GC-B13",
-   "order": 379,
+   "order": 381,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Gyro Pad (helipad)",
    "group": "Graphics: Faction C buildings",
@@ -6372,7 +6420,7 @@
   },
   {
    "id": "GC-B14",
-   "order": 380,
+   "order": 382,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Bloom Spire (Tiberium Bloom superweapon)",
    "group": "Graphics: Faction C buildings",
@@ -6391,7 +6439,7 @@
   },
   {
    "id": "GC-B15",
-   "order": 381,
+   "order": 383,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Tiberium Vat (silo)",
    "group": "Graphics: Faction C buildings",
@@ -6407,7 +6455,7 @@
   },
   {
    "id": "GC-B16",
-   "order": 382,
+   "order": 384,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Spore & Resonance Tower (heavy Tiberium-cloud / arc defence)",
    "group": "Graphics: Faction C buildings",
@@ -6423,7 +6471,7 @@
   },
   {
    "id": "GC-B18",
-   "order": 383,
+   "order": 385,
    "kind": "job",
    "title": "Faction C graphics: Forgotten Farm (wheat, then livestock)",
    "group": "Graphics: Faction C buildings",
@@ -6439,7 +6487,7 @@
   },
   {
    "id": "GN-U01",
-   "order": 384,
+   "order": 386,
    "kind": "job",
    "title": "Neutral graphics: Wild Visceroid (small and merged large Tiberium creature)",
    "group": "Graphics: Neutral units",
@@ -6454,7 +6502,7 @@
   },
   {
    "id": "GN-U02",
-   "order": 385,
+   "order": 387,
    "kind": "job",
    "title": "Neutral graphics: Civilians (villagers & technicians around neutral buildings)",
    "group": "Graphics: Neutral units",
@@ -6469,7 +6517,7 @@
   },
   {
    "id": "SA-U01",
-   "order": 386,
+   "order": 388,
    "kind": "job",
    "title": "Faction A stats and config: GDI Mobile Construction Vehicle (MCV)",
    "group": "Stats: Faction A units",
@@ -6491,7 +6539,7 @@
   },
   {
    "id": "SA-U02",
-   "order": 387,
+   "order": 389,
    "kind": "job",
    "title": "Faction A stats and config: GDI Tiberium Harvester",
    "group": "Stats: Faction A units",
@@ -6513,7 +6561,7 @@
   },
   {
    "id": "SA-U03",
-   "order": 388,
+   "order": 390,
    "kind": "job",
    "title": "Faction A stats and config: GDI Minigunner",
    "group": "Stats: Faction A units",
@@ -6535,7 +6583,7 @@
   },
   {
    "id": "SA-U04",
-   "order": 389,
+   "order": 391,
    "kind": "job",
    "title": "Faction A stats and config: GDI Rocket Soldier",
    "group": "Stats: Faction A units",
@@ -6557,7 +6605,7 @@
   },
   {
    "id": "SA-U05",
-   "order": 390,
+   "order": 392,
    "kind": "job",
    "title": "Faction A stats and config: GDI Engineer",
    "group": "Stats: Faction A units",
@@ -6581,7 +6629,7 @@
   },
   {
    "id": "SA-U06",
-   "order": 391,
+   "order": 393,
    "kind": "job",
    "title": "Faction A stats and config: GDI Hum-vee",
    "group": "Stats: Faction A units",
@@ -6603,7 +6651,7 @@
   },
   {
    "id": "SA-U07",
-   "order": 392,
+   "order": 394,
    "kind": "job",
    "title": "Faction A stats and config: GDI Armoured Personnel Carrier (APC)",
    "group": "Stats: Faction A units",
@@ -6625,7 +6673,7 @@
   },
   {
    "id": "SA-U08",
-   "order": 393,
+   "order": 395,
    "kind": "job",
    "title": "Faction A stats and config: GDI Light Escort Tank",
    "group": "Stats: Faction A units",
@@ -6647,7 +6695,7 @@
   },
   {
    "id": "SA-U09",
-   "order": 394,
+   "order": 396,
    "kind": "job",
    "title": "Faction A stats and config: GDI Medium Tank",
    "group": "Stats: Faction A units",
@@ -6669,7 +6717,7 @@
   },
   {
    "id": "SA-U10",
-   "order": 395,
+   "order": 397,
    "kind": "job",
    "title": "Faction A stats and config: GDI Mobile Artillery",
    "group": "Stats: Faction A units",
@@ -6691,7 +6739,7 @@
   },
   {
    "id": "SA-U11",
-   "order": 396,
+   "order": 398,
    "kind": "job",
    "title": "Faction A stats and config: GDI Mobile Rocket Launch System (MLRS)",
    "group": "Stats: Faction A units",
@@ -6713,7 +6761,7 @@
   },
   {
    "id": "SA-U12",
-   "order": 397,
+   "order": 399,
    "kind": "job",
    "title": "Faction A stats and config: GDI Heavy Siege Rail Tank",
    "group": "Stats: Faction A units",
@@ -6735,7 +6783,7 @@
   },
   {
    "id": "SA-U13",
-   "order": 398,
+   "order": 400,
    "kind": "job",
    "title": "Faction A stats and config: GDI Mobile Rig / Command Support Vehicle",
    "group": "Stats: Faction A units",
@@ -6757,7 +6805,7 @@
   },
   {
    "id": "SA-U14",
-   "order": 399,
+   "order": 401,
    "kind": "job",
    "title": "Faction A stats and config: GDI Orca VTOL Assault Craft",
    "group": "Stats: Faction A units",
@@ -6781,7 +6829,7 @@
   },
   {
    "id": "SA-U15",
-   "order": 400,
+   "order": 402,
    "kind": "job",
    "title": "Faction A stats and config: GDI Mammoth Tank",
    "group": "Stats: Faction A units",
@@ -6803,7 +6851,7 @@
   },
   {
    "id": "SA-U16",
-   "order": 401,
+   "order": 403,
    "kind": "job",
    "title": "Faction A stats and config: GDI Heavy Orca Tactical Bomber",
    "group": "Stats: Faction A units",
@@ -6827,7 +6875,7 @@
   },
   {
    "id": "SA-U17",
-   "order": 402,
+   "order": 404,
    "kind": "job",
    "title": "Faction A stats and config: GDI Grenadier",
    "group": "Stats: Faction A units",
@@ -6849,7 +6897,7 @@
   },
   {
    "id": "SA-U18",
-   "order": 403,
+   "order": 405,
    "kind": "job",
    "title": "Faction A stats and config: GDI Commando",
    "group": "Stats: Faction A units",
@@ -6871,7 +6919,7 @@
   },
   {
    "id": "SA-U19",
-   "order": 404,
+   "order": 406,
    "kind": "job",
    "title": "Faction A stats and config: GDI Chinook Transport Helicopter",
    "group": "Stats: Faction A units",
@@ -6895,7 +6943,7 @@
   },
   {
    "id": "SA-U20",
-   "order": 405,
+   "order": 407,
    "kind": "job",
    "title": "Faction A stats and config: GDI A-10 Warthog (air strike support)",
    "group": "Stats: Faction A units",
@@ -6919,7 +6967,7 @@
   },
   {
    "id": "SA-U21",
-   "order": 406,
+   "order": 408,
    "kind": "job",
    "title": "Faction A stats and config: GDI Food Harvester (wheat and animals)",
    "group": "Stats: Faction A units",
@@ -6941,7 +6989,7 @@
   },
   {
    "id": "SA-U22",
-   "order": 407,
+   "order": 409,
    "kind": "job",
    "title": "Faction A stats and config: GDI Metal Truck (mine to refinery)",
    "group": "Stats: Faction A units",
@@ -6963,7 +7011,7 @@
   },
   {
    "id": "SA-U23",
-   "order": 408,
+   "order": 410,
    "kind": "job",
    "title": "Faction A stats and config: GDI Mobile Mine (unpacks on a metal seam)",
    "group": "Stats: Faction A units",
@@ -6985,7 +7033,7 @@
   },
   {
    "id": "SA-B01",
-   "order": 409,
+   "order": 411,
    "kind": "job",
    "title": "Faction A stats and config: GDI Construction Yard",
    "group": "Stats: Faction A buildings",
@@ -7009,7 +7057,7 @@
   },
   {
    "id": "SA-B02",
-   "order": 410,
+   "order": 412,
    "kind": "job",
    "title": "Faction A stats and config: GDI Power Plant",
    "group": "Stats: Faction A buildings",
@@ -7033,7 +7081,7 @@
   },
   {
    "id": "SA-B03",
-   "order": 411,
+   "order": 413,
    "kind": "job",
    "title": "Faction A stats and config: GDI Advanced Power Plant",
    "group": "Stats: Faction A buildings",
@@ -7057,7 +7105,7 @@
   },
   {
    "id": "SA-B04",
-   "order": 412,
+   "order": 414,
    "kind": "job",
    "title": "Faction A stats and config: GDI Tiberium Refinery",
    "group": "Stats: Faction A buildings",
@@ -7081,7 +7129,7 @@
   },
   {
    "id": "SA-B05",
-   "order": 413,
+   "order": 415,
    "kind": "job",
    "title": "Faction A stats and config: GDI Barracks",
    "group": "Stats: Faction A buildings",
@@ -7103,7 +7151,7 @@
   },
   {
    "id": "SA-B06",
-   "order": 414,
+   "order": 416,
    "kind": "job",
    "title": "Faction A stats and config: GDI Weapons Factory",
    "group": "Stats: Faction A buildings",
@@ -7127,7 +7175,7 @@
   },
   {
    "id": "SA-B07",
-   "order": 415,
+   "order": 417,
    "kind": "job",
    "title": "Faction A stats and config: GDI Communications Center (radar & A-10 uplink)",
    "group": "Stats: Faction A buildings",
@@ -7149,7 +7197,7 @@
   },
   {
    "id": "SA-B08",
-   "order": 416,
+   "order": 418,
    "kind": "job",
    "title": "Faction A stats and config: GDI Repair Facility",
    "group": "Stats: Faction A buildings",
@@ -7175,7 +7223,7 @@
   },
   {
    "id": "SA-B09",
-   "order": 417,
+   "order": 419,
    "kind": "job",
    "title": "Faction A stats and config: GDI Tech Center / Research Lab",
    "group": "Stats: Faction A buildings",
@@ -7197,7 +7245,7 @@
   },
   {
    "id": "SA-B10",
-   "order": 418,
+   "order": 420,
    "kind": "job",
    "title": "Faction A stats and config: GDI Guard Tower",
    "group": "Stats: Faction A buildings",
@@ -7219,7 +7267,7 @@
   },
   {
    "id": "SA-B11",
-   "order": 419,
+   "order": 421,
    "kind": "job",
    "title": "Faction A stats and config: GDI Advanced Guard Tower (ground & anti-air missiles)",
    "group": "Stats: Faction A buildings",
@@ -7241,7 +7289,7 @@
   },
   {
    "id": "SA-B12",
-   "order": 420,
+   "order": 422,
    "kind": "job",
    "title": "Faction A stats and config: GDI Sandbag Wall",
    "group": "Stats: Faction A buildings",
@@ -7263,7 +7311,7 @@
   },
   {
    "id": "SA-B13",
-   "order": 421,
+   "order": 423,
    "kind": "job",
    "title": "Faction A stats and config: GDI Helipad",
    "group": "Stats: Faction A buildings",
@@ -7287,7 +7335,7 @@
   },
   {
    "id": "SA-B14",
-   "order": 422,
+   "order": 424,
    "kind": "job",
    "title": "Faction A stats and config: GDI Advanced Communications Center (Ion Cannon superweapon)",
    "group": "Stats: Faction A buildings",
@@ -7311,7 +7359,7 @@
   },
   {
    "id": "SA-B15",
-   "order": 423,
+   "order": 425,
    "kind": "job",
    "title": "Faction A stats and config: GDI Tiberium Silo",
    "group": "Stats: Faction A buildings",
@@ -7333,7 +7381,7 @@
   },
   {
    "id": "SA-B16",
-   "order": 424,
+   "order": 426,
    "kind": "job",
    "title": "Faction A stats and config: GDI Concrete Wall & Gate",
    "group": "Stats: Faction A buildings",
@@ -7355,7 +7403,7 @@
   },
   {
    "id": "SA-B18",
-   "order": 425,
+   "order": 427,
    "kind": "job",
    "title": "Faction A stats and config: GDI Farm (wheat, then livestock)",
    "group": "Stats: Faction A buildings",
@@ -7377,7 +7425,7 @@
   },
   {
    "id": "SB-U01",
-   "order": 426,
+   "order": 428,
    "kind": "job",
    "title": "Faction B stats and config: Nod Mobile Construction Vehicle (MCV)",
    "group": "Stats: Faction B units",
@@ -7399,7 +7447,7 @@
   },
   {
    "id": "SB-U02",
-   "order": 427,
+   "order": 429,
    "kind": "job",
    "title": "Faction B stats and config: Nod Tiberium Harvester",
    "group": "Stats: Faction B units",
@@ -7421,7 +7469,7 @@
   },
   {
    "id": "SB-U03",
-   "order": 428,
+   "order": 430,
    "kind": "job",
    "title": "Faction B stats and config: Nod Chem Warrior",
    "group": "Stats: Faction B units",
@@ -7443,7 +7491,7 @@
   },
   {
    "id": "SB-U04",
-   "order": 429,
+   "order": 431,
    "kind": "job",
    "title": "Faction B stats and config: Nod Flamethrower Infantry",
    "group": "Stats: Faction B units",
@@ -7465,7 +7513,7 @@
   },
   {
    "id": "SB-U05",
-   "order": 430,
+   "order": 432,
    "kind": "job",
    "title": "Faction B stats and config: Nod Engineer",
    "group": "Stats: Faction B units",
@@ -7489,7 +7537,7 @@
   },
   {
    "id": "SB-U06",
-   "order": 431,
+   "order": 433,
    "kind": "job",
    "title": "Faction B stats and config: Nod Buggy",
    "group": "Stats: Faction B units",
@@ -7511,7 +7559,7 @@
   },
   {
    "id": "SB-U07",
-   "order": 432,
+   "order": 434,
    "kind": "job",
    "title": "Faction B stats and config: Nod Armoured Assault Transport",
    "group": "Stats: Faction B units",
@@ -7533,7 +7581,7 @@
   },
   {
    "id": "SB-U08",
-   "order": 433,
+   "order": 435,
    "kind": "job",
    "title": "Faction B stats and config: Nod Light Tank",
    "group": "Stats: Faction B units",
@@ -7555,7 +7603,7 @@
   },
   {
    "id": "SB-U09",
-   "order": 434,
+   "order": 436,
    "kind": "job",
    "title": "Faction B stats and config: Nod Raider Medium Tank",
    "group": "Stats: Faction B units",
@@ -7577,7 +7625,7 @@
   },
   {
    "id": "SB-U10",
-   "order": 435,
+   "order": 437,
    "kind": "job",
    "title": "Faction B stats and config: Nod Mobile Artillery",
    "group": "Stats: Faction B units",
@@ -7599,7 +7647,7 @@
   },
   {
    "id": "SB-U11",
-   "order": 436,
+   "order": 438,
    "kind": "job",
    "title": "Faction B stats and config: Nod Recon Bike",
    "group": "Stats: Faction B units",
@@ -7621,7 +7669,7 @@
   },
   {
    "id": "SB-U12",
-   "order": 437,
+   "order": 439,
    "kind": "job",
    "title": "Faction B stats and config: Nod Stealth Tank (Ezekiel's Wheel)",
    "group": "Stats: Faction B units",
@@ -7643,7 +7691,7 @@
   },
   {
    "id": "SB-U13",
-   "order": 438,
+   "order": 440,
    "kind": "job",
    "title": "Faction B stats and config: Nod Flame Tank",
    "group": "Stats: Faction B units",
@@ -7667,7 +7715,7 @@
   },
   {
    "id": "SB-U14",
-   "order": 439,
+   "order": 441,
    "kind": "job",
    "title": "Faction B stats and config: Nod Apache Attack Helicopter",
    "group": "Stats: Faction B units",
@@ -7691,7 +7739,7 @@
   },
   {
    "id": "SB-U15",
-   "order": 440,
+   "order": 442,
    "kind": "job",
    "title": "Faction B stats and config: Nod Devil's Fist Heavy Tank",
    "group": "Stats: Faction B units",
@@ -7713,7 +7761,7 @@
   },
   {
    "id": "SB-U16",
-   "order": 441,
+   "order": 443,
    "kind": "job",
    "title": "Faction B stats and config: Nod Banshee / Stealth Flying-Wing Bomber",
    "group": "Stats: Faction B units",
@@ -7737,7 +7785,7 @@
   },
   {
    "id": "SB-U17",
-   "order": 442,
+   "order": 444,
    "kind": "job",
    "title": "Faction B stats and config: Nod Minigunner",
    "group": "Stats: Faction B units",
@@ -7759,7 +7807,7 @@
   },
   {
    "id": "SB-U18",
-   "order": 443,
+   "order": 445,
    "kind": "job",
    "title": "Faction B stats and config: Nod Rocket Soldier",
    "group": "Stats: Faction B units",
@@ -7781,7 +7829,7 @@
   },
   {
    "id": "SB-U19",
-   "order": 444,
+   "order": 446,
    "kind": "job",
    "title": "Faction B stats and config: Nod Commando / Black Hand Saboteur",
    "group": "Stats: Faction B units",
@@ -7803,7 +7851,7 @@
   },
   {
    "id": "SB-U20",
-   "order": 445,
+   "order": 447,
    "kind": "job",
    "title": "Faction B stats and config: Nod SSM Launcher (Honest John)",
    "group": "Stats: Faction B units",
@@ -7825,7 +7873,7 @@
   },
   {
    "id": "SB-U21",
-   "order": 446,
+   "order": 448,
    "kind": "job",
    "title": "Faction B stats and config: Nod Chinook Transport Helicopter",
    "group": "Stats: Faction B units",
@@ -7849,7 +7897,7 @@
   },
   {
    "id": "SB-U22",
-   "order": 447,
+   "order": 449,
    "kind": "job",
    "title": "Faction B stats and config: Nod C-17 Cargo Plane (Airstrip vehicle delivery)",
    "group": "Stats: Faction B units",
@@ -7873,7 +7921,7 @@
   },
   {
    "id": "SB-U23",
-   "order": 448,
+   "order": 450,
    "kind": "job",
    "title": "Faction B stats and config: Nod Food Harvester (wheat and animals)",
    "group": "Stats: Faction B units",
@@ -7895,7 +7943,7 @@
   },
   {
    "id": "SB-U24",
-   "order": 449,
+   "order": 451,
    "kind": "job",
    "title": "Faction B stats and config: Nod Metal Truck (mine to refinery)",
    "group": "Stats: Faction B units",
@@ -7917,7 +7965,7 @@
   },
   {
    "id": "SB-U25",
-   "order": 450,
+   "order": 452,
    "kind": "job",
    "title": "Faction B stats and config: Nod Mobile Mine (unpacks on a metal seam)",
    "group": "Stats: Faction B units",
@@ -7939,7 +7987,7 @@
   },
   {
    "id": "SB-B01",
-   "order": 451,
+   "order": 453,
    "kind": "job",
    "title": "Faction B stats and config: Nod Construction Yard",
    "group": "Stats: Faction B buildings",
@@ -7963,7 +8011,7 @@
   },
   {
    "id": "SB-B02",
-   "order": 452,
+   "order": 454,
    "kind": "job",
    "title": "Faction B stats and config: Nod Power Plant",
    "group": "Stats: Faction B buildings",
@@ -7987,7 +8035,7 @@
   },
   {
    "id": "SB-B03",
-   "order": 453,
+   "order": 455,
    "kind": "job",
    "title": "Faction B stats and config: Nod Advanced Power Plant",
    "group": "Stats: Faction B buildings",
@@ -8011,7 +8059,7 @@
   },
   {
    "id": "SB-B04",
-   "order": 454,
+   "order": 456,
    "kind": "job",
    "title": "Faction B stats and config: Nod Tiberium Refinery",
    "group": "Stats: Faction B buildings",
@@ -8035,7 +8083,7 @@
   },
   {
    "id": "SB-B05",
-   "order": 455,
+   "order": 457,
    "kind": "job",
    "title": "Faction B stats and config: Hand of Nod (barracks)",
    "group": "Stats: Faction B buildings",
@@ -8057,7 +8105,7 @@
   },
   {
    "id": "SB-B06",
-   "order": 456,
+   "order": 458,
    "kind": "job",
    "title": "Faction B stats and config: Nod Airstrip (vehicles delivered by C-17 cargo plane)",
    "group": "Stats: Faction B buildings",
@@ -8081,7 +8129,7 @@
   },
   {
    "id": "SB-B07",
-   "order": 457,
+   "order": 459,
    "kind": "job",
    "title": "Faction B stats and config: Nod Communications Center (radar)",
    "group": "Stats: Faction B buildings",
@@ -8103,7 +8151,7 @@
   },
   {
    "id": "SB-B08",
-   "order": 458,
+   "order": 460,
    "kind": "job",
    "title": "Faction B stats and config: Nod Repair Facility",
    "group": "Stats: Faction B buildings",
@@ -8129,7 +8177,7 @@
   },
   {
    "id": "SB-B09",
-   "order": 459,
+   "order": 461,
    "kind": "job",
    "title": "Faction B stats and config: Nod Secret Shrine / Cybernetics Lab (tech centre)",
    "group": "Stats: Faction B buildings",
@@ -8151,7 +8199,7 @@
   },
   {
    "id": "SB-B10",
-   "order": 460,
+   "order": 462,
    "kind": "job",
    "title": "Faction B stats and config: Nod Gun Turret",
    "group": "Stats: Faction B buildings",
@@ -8173,7 +8221,7 @@
   },
   {
    "id": "SB-B11",
-   "order": 461,
+   "order": 463,
    "kind": "job",
    "title": "Faction B stats and config: Nod SAM Site (pop-up surface-to-air missile bunker)",
    "group": "Stats: Faction B buildings",
@@ -8197,7 +8245,7 @@
   },
   {
    "id": "SB-B12",
-   "order": 462,
+   "order": 464,
    "kind": "job",
    "title": "Faction B stats and config: Nod Chain-Link Fence & Concrete Wall",
    "group": "Stats: Faction B buildings",
@@ -8219,7 +8267,7 @@
   },
   {
    "id": "SB-B13",
-   "order": 463,
+   "order": 465,
    "kind": "job",
    "title": "Faction B stats and config: Nod Helipad",
    "group": "Stats: Faction B buildings",
@@ -8243,7 +8291,7 @@
   },
   {
    "id": "SB-B14",
-   "order": 464,
+   "order": 466,
    "kind": "job",
    "title": "Faction B stats and config: Temple of Nod (Nuclear Strike superweapon)",
    "group": "Stats: Faction B buildings",
@@ -8267,7 +8315,7 @@
   },
   {
    "id": "SB-B15",
-   "order": 465,
+   "order": 467,
    "kind": "job",
    "title": "Faction B stats and config: Nod Tiberium Silo",
    "group": "Stats: Faction B buildings",
@@ -8289,7 +8337,7 @@
   },
   {
    "id": "SB-B16",
-   "order": 466,
+   "order": 468,
    "kind": "job",
    "title": "Faction B stats and config: Nod Obelisk of Light (high-power laser defence tower)",
    "group": "Stats: Faction B buildings",
@@ -8311,7 +8359,7 @@
   },
   {
    "id": "SB-B18",
-   "order": 467,
+   "order": 469,
    "kind": "job",
    "title": "Faction B stats and config: Nod Farm (wheat, then livestock)",
    "group": "Stats: Faction B buildings",
@@ -8333,7 +8381,7 @@
   },
   {
    "id": "SC-U01",
-   "order": 468,
+   "order": 470,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Salvage Crawler (MCV)",
    "group": "Stats: Faction C units",
@@ -8356,7 +8404,7 @@
   },
   {
    "id": "SC-U02",
-   "order": 469,
+   "order": 471,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Tiberium Scrapper (harvests Tiberium & strips wrecks)",
    "group": "Stats: Faction C units",
@@ -8379,7 +8427,7 @@
   },
   {
    "id": "SC-U03",
-   "order": 470,
+   "order": 472,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Mutant Scavenger (arc-shard carbine, heals in Tiberium)",
    "group": "Stats: Faction C units",
@@ -8402,7 +8450,7 @@
   },
   {
    "id": "SC-U04",
-   "order": 471,
+   "order": 473,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Mutant Rocketeer / Arc-Lance Trooper",
    "group": "Stats: Faction C units",
@@ -8425,7 +8473,7 @@
   },
   {
    "id": "SC-U05",
-   "order": 472,
+   "order": 474,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Salvager (captures, repairs & salvages wrecks)",
    "group": "Stats: Faction C units",
@@ -8450,7 +8498,7 @@
   },
   {
    "id": "SC-U06",
-   "order": 473,
+   "order": 475,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Tracked Recon Skiff",
    "group": "Stats: Faction C units",
@@ -8473,7 +8521,7 @@
   },
   {
    "id": "SC-U07",
-   "order": 474,
+   "order": 476,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Battle Bus / Tracked Mutant Transport (firing ports)",
    "group": "Stats: Faction C units",
@@ -8496,7 +8544,7 @@
   },
   {
    "id": "SC-U08",
-   "order": 475,
+   "order": 477,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Patchwork Light Tank (GDI/Nod salvage + crystal arc gun)",
    "group": "Stats: Faction C units",
@@ -8519,7 +8567,7 @@
   },
   {
    "id": "SC-U09",
-   "order": 476,
+   "order": 478,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Tiberium Coil Tank",
    "group": "Stats: Faction C units",
@@ -8542,7 +8590,7 @@
   },
   {
    "id": "SC-U10",
-   "order": 477,
+   "order": 479,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Tiberium Spitter Artillery (lobs corrosive crystal shells)",
    "group": "Stats: Faction C units",
@@ -8565,7 +8613,7 @@
   },
   {
    "id": "SC-U11",
-   "order": 478,
+   "order": 480,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Sky-Coil Flak Track",
    "group": "Stats: Faction C units",
@@ -8588,7 +8636,7 @@
   },
   {
    "id": "SC-U12",
-   "order": 479,
+   "order": 481,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Heavy Resonance Siege Rig",
    "group": "Stats: Faction C units",
@@ -8611,7 +8659,7 @@
   },
   {
    "id": "SC-U13",
-   "order": 480,
+   "order": 482,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Mobile Shield & Capacitor Relay",
    "group": "Stats: Faction C units",
@@ -8634,7 +8682,7 @@
   },
   {
    "id": "SC-U14",
-   "order": 481,
+   "order": 483,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Scrap Gyrocopter",
    "group": "Stats: Faction C units",
@@ -8659,7 +8707,7 @@
   },
   {
    "id": "SC-U15",
-   "order": 482,
+   "order": 484,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Wrecking Mammoth / Dreadnought (tracked twin-coil heavy tank)",
    "group": "Stats: Faction C units",
@@ -8682,7 +8730,7 @@
   },
   {
    "id": "SC-U16",
-   "order": 483,
+   "order": 485,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Rigid Airship / Dirigible Tiberium Bomber",
    "group": "Stats: Faction C units",
@@ -8707,7 +8755,7 @@
   },
   {
    "id": "SC-U17",
-   "order": 484,
+   "order": 486,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Shard Thrower (mutant grenadier)",
    "group": "Stats: Faction C units",
@@ -8730,7 +8778,7 @@
   },
   {
    "id": "SC-U18",
-   "order": 485,
+   "order": 487,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Mutant Hijacker (steals enemy vehicles)",
    "group": "Stats: Faction C units",
@@ -8753,7 +8801,7 @@
   },
   {
    "id": "SC-U19",
-   "order": 486,
+   "order": 488,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Umagon (mutant sniper hero, immune to Tiberium)",
    "group": "Stats: Faction C units",
@@ -8776,7 +8824,7 @@
   },
   {
    "id": "SC-U20",
-   "order": 487,
+   "order": 489,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Tamed Visceroid (Tiberium creature)",
    "group": "Stats: Faction C units",
@@ -8799,7 +8847,7 @@
   },
   {
    "id": "SC-U21",
-   "order": 488,
+   "order": 490,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Food Harvester (wheat and animals)",
    "group": "Stats: Faction C units",
@@ -8822,7 +8870,7 @@
   },
   {
    "id": "SC-U22",
-   "order": 489,
+   "order": 491,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Metal Truck (mine to refinery)",
    "group": "Stats: Faction C units",
@@ -8845,7 +8893,7 @@
   },
   {
    "id": "SC-U23",
-   "order": 490,
+   "order": 492,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Mobile Mine (unpacks on a metal seam)",
    "group": "Stats: Faction C units",
@@ -8868,7 +8916,7 @@
   },
   {
    "id": "SC-B01",
-   "order": 491,
+   "order": 493,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Salvage Yard (construction yard)",
    "group": "Stats: Faction C buildings",
@@ -8893,7 +8941,7 @@
   },
   {
    "id": "SC-B02",
-   "order": 492,
+   "order": 494,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Generator Shack (Tiberium turbine power)",
    "group": "Stats: Faction C buildings",
@@ -8918,7 +8966,7 @@
   },
   {
    "id": "SC-B03",
-   "order": 493,
+   "order": 495,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Tiberium Reactor (advanced power; leaks Tiberium on destruction)",
    "group": "Stats: Faction C buildings",
@@ -8943,7 +8991,7 @@
   },
   {
    "id": "SC-B04",
-   "order": 494,
+   "order": 496,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Tiberium Still (refinery)",
    "group": "Stats: Faction C buildings",
@@ -8968,7 +9016,7 @@
   },
   {
    "id": "SC-B05",
-   "order": 495,
+   "order": 497,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Mutant Hovel (barracks)",
    "group": "Stats: Faction C buildings",
@@ -8991,7 +9039,7 @@
   },
   {
    "id": "SC-B06",
-   "order": 496,
+   "order": 498,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Scrap Works (vehicle factory)",
    "group": "Stats: Faction C buildings",
@@ -9016,7 +9064,7 @@
   },
   {
    "id": "SC-B07",
-   "order": 497,
+   "order": 499,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Signal Mast (radar)",
    "group": "Stats: Faction C buildings",
@@ -9039,7 +9087,7 @@
   },
   {
    "id": "SC-B08",
-   "order": 498,
+   "order": 500,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Chop Shop (repairs & recycles captured vehicles)",
    "group": "Stats: Faction C buildings",
@@ -9066,7 +9114,7 @@
   },
   {
    "id": "SC-B09",
-   "order": 499,
+   "order": 501,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Tiberium Garden (tech centre & Visceroid pens)",
    "group": "Stats: Faction C buildings",
@@ -9089,7 +9137,7 @@
   },
   {
    "id": "SC-B10",
-   "order": 500,
+   "order": 502,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Scrap Gun Turret",
    "group": "Stats: Faction C buildings",
@@ -9112,7 +9160,7 @@
   },
   {
    "id": "SC-B11",
-   "order": 501,
+   "order": 503,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Flak & Coil Nest (anti-air defence)",
    "group": "Stats: Faction C buildings",
@@ -9137,7 +9185,7 @@
   },
   {
    "id": "SC-B12",
-   "order": 502,
+   "order": 504,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Junk Wall & Barricade",
    "group": "Stats: Faction C buildings",
@@ -9160,7 +9208,7 @@
   },
   {
    "id": "SC-B13",
-   "order": 503,
+   "order": 505,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Gyro Pad (helipad)",
    "group": "Stats: Faction C buildings",
@@ -9185,7 +9233,7 @@
   },
   {
    "id": "SC-B14",
-   "order": 504,
+   "order": 506,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Bloom Spire (Tiberium Bloom superweapon)",
    "group": "Stats: Faction C buildings",
@@ -9210,7 +9258,7 @@
   },
   {
    "id": "SC-B15",
-   "order": 505,
+   "order": 507,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Tiberium Vat (silo)",
    "group": "Stats: Faction C buildings",
@@ -9233,7 +9281,7 @@
   },
   {
    "id": "SC-B16",
-   "order": 506,
+   "order": 508,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Spore & Resonance Tower (heavy Tiberium-cloud / arc defence)",
    "group": "Stats: Faction C buildings",
@@ -9256,7 +9304,7 @@
   },
   {
    "id": "SC-B18",
-   "order": 507,
+   "order": 509,
    "kind": "job",
    "title": "Faction C stats and config: Forgotten Farm (wheat, then livestock)",
    "group": "Stats: Faction C buildings",
@@ -9279,7 +9327,7 @@
   },
   {
    "id": "SN-U01",
-   "order": 508,
+   "order": 510,
    "kind": "job",
    "title": "Neutral stats and config: Wild Visceroid (small and merged large Tiberium creature)",
    "group": "Stats: Neutral units",
@@ -9295,7 +9343,7 @@
   },
   {
    "id": "SN-U02",
-   "order": 509,
+   "order": 511,
    "kind": "job",
    "title": "Neutral stats and config: Civilians (villagers & technicians around neutral buildings)",
    "group": "Stats: Neutral units",
@@ -9311,7 +9359,7 @@
   },
   {
    "id": "ST-ALL",
-   "order": 510,
+   "order": 512,
    "kind": "job",
    "title": "Roster complete: all stats rows merged",
    "group": "Stats milestone",
@@ -9448,7 +9496,7 @@
   },
   {
    "id": "AU01",
-   "order": 511,
+   "order": 513,
    "kind": "job",
    "title": "Audio engine and mixer",
    "group": "Audio",
@@ -9462,7 +9510,7 @@
   },
   {
    "id": "U16",
-   "order": 512,
+   "order": 514,
    "kind": "job",
    "title": "Unit acknowledgement hooks",
    "group": "Unit behaviour",
@@ -9477,7 +9525,7 @@
   },
   {
    "id": "AU02",
-   "order": 513,
+   "order": 515,
    "kind": "job",
    "title": "UI sounds",
    "group": "Audio",
@@ -9492,7 +9540,7 @@
   },
   {
    "id": "AU03",
-   "order": 514,
+   "order": 516,
    "kind": "job",
    "title": "Weapon and explosion sounds",
    "group": "Audio",
@@ -9507,7 +9555,7 @@
   },
   {
    "id": "AU04",
-   "order": 515,
+   "order": 517,
    "kind": "job",
    "title": "Unit voice lines",
    "group": "Audio",
@@ -9525,7 +9573,7 @@
   },
   {
    "id": "AU05",
-   "order": 516,
+   "order": 518,
    "kind": "job",
    "title": "Announcer voice",
    "group": "Audio",
@@ -9543,7 +9591,7 @@
   },
   {
    "id": "UI05",
-   "order": 517,
+   "order": 519,
    "kind": "job",
    "title": "Alerts and announcer messages",
    "group": "Interface",
@@ -9558,7 +9606,7 @@
   },
   {
    "id": "AU06",
-   "order": 518,
+   "order": 520,
    "kind": "job",
    "title": "Music system",
    "group": "Audio",
@@ -9576,7 +9624,7 @@
   },
   {
    "id": "AU07",
-   "order": 519,
+   "order": 521,
    "kind": "job",
    "title": "Positional audio and voice limits",
    "group": "Audio",
@@ -9590,7 +9638,7 @@
   },
   {
    "id": "P01",
-   "order": 520,
+   "order": 522,
    "kind": "job",
    "title": "Performance budget and benchmark scene",
    "group": "Performance",
@@ -9604,7 +9652,7 @@
   },
   {
    "id": "P02",
-   "order": 521,
+   "order": 523,
    "kind": "job",
    "title": "Rendering optimisation pass",
    "group": "Performance",
@@ -9619,7 +9667,7 @@
   },
   {
    "id": "P03",
-   "order": 522,
+   "order": 524,
    "kind": "job",
    "title": "Simulation optimisation pass",
    "group": "Performance",
@@ -9634,7 +9682,7 @@
   },
   {
    "id": "P04",
-   "order": 523,
+   "order": 525,
    "kind": "job",
    "title": "Low-end mode",
    "group": "Performance",
@@ -9648,7 +9696,7 @@
   },
   {
    "id": "QA01",
-   "order": 524,
+   "order": 526,
    "kind": "job",
    "title": "End-to-end smoke test",
    "group": "Quality",
@@ -9663,7 +9711,7 @@
   },
   {
    "id": "QA02",
-   "order": 525,
+   "order": 527,
    "kind": "job",
    "title": "Simulation regression suite",
    "group": "Quality",
@@ -9677,7 +9725,7 @@
   },
   {
    "id": "QA03",
-   "order": 526,
+   "order": 528,
    "kind": "job",
    "title": "Balance report",
    "group": "Quality",
@@ -9692,7 +9740,7 @@
   },
   {
    "id": "QA04",
-   "order": 527,
+   "order": 529,
    "kind": "job",
    "title": "Browser compatibility",
    "group": "Quality",
@@ -9706,7 +9754,7 @@
   },
   {
    "id": "LL01",
-   "order": 528,
+   "order": 530,
    "kind": "job",
    "title": "Ollama client and settings",
    "group": "Ollama advisor",
@@ -9723,7 +9771,7 @@
   },
   {
    "id": "LL02",
-   "order": 529,
+   "order": 531,
    "kind": "job",
    "title": "Game state summariser",
    "group": "Ollama advisor",
@@ -9738,7 +9786,7 @@
   },
   {
    "id": "LL03",
-   "order": 530,
+   "order": 532,
    "kind": "job",
    "title": "Advisor panel",
    "group": "Ollama advisor",
@@ -9755,7 +9803,7 @@
   },
   {
    "id": "LL04",
-   "order": 531,
+   "order": 533,
    "kind": "job",
    "title": "One-click 'do it' build orders",
    "group": "Ollama advisor",
@@ -9773,7 +9821,7 @@
   },
   {
    "id": "LL05",
-   "order": 532,
+   "order": 534,
    "kind": "job",
    "title": "Offline fallback",
    "group": "Ollama advisor",
@@ -9787,7 +9835,7 @@
   },
   {
    "id": "LL06",
-   "order": 533,
+   "order": 535,
    "kind": "job",
    "title": "LLM strategy for the AI opponent",
    "group": "Ollama advisor",
@@ -9805,7 +9853,7 @@
   },
   {
    "id": "ML01",
-   "order": 534,
+   "order": 536,
    "kind": "job",
    "title": "Decision doc for learning approach",
    "group": "Unit learning (ML)",
@@ -9822,7 +9870,7 @@
   },
   {
    "id": "ML02",
-   "order": 535,
+   "order": 537,
    "kind": "job",
    "title": "Observation and action interface",
    "group": "Unit learning (ML)",
@@ -9836,7 +9884,7 @@
   },
   {
    "id": "ML03",
-   "order": 536,
+   "order": 538,
    "kind": "job",
    "title": "Reward functions",
    "group": "Unit learning (ML)",
@@ -9850,7 +9898,7 @@
   },
   {
    "id": "ML04",
-   "order": 537,
+   "order": 539,
    "kind": "job",
    "title": "Training harness",
    "group": "Unit learning (ML)",
@@ -9865,7 +9913,7 @@
   },
   {
    "id": "ML05",
-   "order": 538,
+   "order": 540,
    "kind": "job",
    "title": "Inference off the main thread",
    "group": "Unit learning (ML)",
@@ -9879,7 +9927,7 @@
   },
   {
    "id": "ML06",
-   "order": 539,
+   "order": 541,
    "kind": "job",
    "title": "Live adaptation within a match",
    "group": "Unit learning (ML)",
@@ -9896,7 +9944,7 @@
   },
   {
    "id": "ML07",
-   "order": 540,
+   "order": 542,
    "kind": "job",
    "title": "Visual indicators for learned units",
    "group": "Unit learning (ML)",
@@ -9914,7 +9962,7 @@
   },
   {
    "id": "ML08",
-   "order": 541,
+   "order": 543,
    "kind": "job",
    "title": "Evaluation against scripted micro",
    "group": "Unit learning (ML)",
@@ -9928,7 +9976,7 @@
   },
   {
    "id": "MP01",
-   "order": 542,
+   "order": 544,
    "kind": "job",
    "title": "Desync detection",
    "group": "Multiplayer",
@@ -9942,7 +9990,7 @@
   },
   {
    "id": "MP02",
-   "order": 543,
+   "order": 545,
    "kind": "job",
    "title": "Server rooms",
    "group": "Multiplayer",
@@ -9961,7 +10009,7 @@
   },
   {
    "id": "MP03",
-   "order": 544,
+   "order": 546,
    "kind": "job",
    "title": "Lobby UI",
    "group": "Multiplayer",
@@ -9979,7 +10027,7 @@
   },
   {
    "id": "MP04",
-   "order": 545,
+   "order": 547,
    "kind": "job",
    "title": "Lockstep command transport",
    "group": "Multiplayer",
@@ -9997,7 +10045,7 @@
   },
   {
    "id": "MP05",
-   "order": 546,
+   "order": 548,
    "kind": "job",
    "title": "Latency handling",
    "group": "Multiplayer",
@@ -10011,7 +10059,7 @@
   },
   {
    "id": "MP06",
-   "order": 547,
+   "order": 549,
    "kind": "job",
    "title": "Disconnect and reconnect",
    "group": "Multiplayer",
@@ -10025,7 +10073,7 @@
   },
   {
    "id": "MP07",
-   "order": 548,
+   "order": 550,
    "kind": "job",
    "title": "In-game chat and pings",
    "group": "Multiplayer",
@@ -10039,7 +10087,7 @@
   },
   {
    "id": "MP08",
-   "order": 549,
+   "order": 551,
    "kind": "job",
    "title": "Spectator mode",
    "group": "Multiplayer",
@@ -10053,7 +10101,7 @@
   },
   {
    "id": "MP09",
-   "order": 550,
+   "order": 552,
    "kind": "job",
    "title": "Player identity",
    "group": "Multiplayer",
@@ -10070,7 +10118,7 @@
   },
   {
    "id": "MP10",
-   "order": 551,
+   "order": 553,
    "kind": "job",
    "title": "Server deployment",
    "group": "Multiplayer",
@@ -10087,7 +10135,7 @@
   },
   {
    "id": "EX01",
-   "order": 552,
+   "order": 554,
    "kind": "job",
    "title": "2050 edition: era selector ('classic' vs '2050') and data schema",
    "group": "2050 expansion",
@@ -10105,7 +10153,7 @@
   },
   {
    "id": "EX02",
-   "order": 553,
+   "order": 555,
    "kind": "job",
    "title": "2050 edition: tiered Tiberium/Cherenkovite ecology, Ion Storms and 2050 Visceroids",
    "group": "2050 expansion",
@@ -10121,7 +10169,7 @@
   },
   {
    "id": "EX03",
-   "order": 554,
+   "order": 556,
    "kind": "job",
    "title": "2050 edition: amphibious hover and blue-water naval layer (incl. GDI Missile Gunboat)",
    "group": "2050 expansion",
@@ -10140,7 +10188,7 @@
   },
   {
    "id": "EX04",
-   "order": 555,
+   "order": 557,
    "kind": "job",
    "title": "2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs",
    "group": "2050 expansion",
@@ -10155,7 +10203,7 @@
   },
   {
    "id": "EX05",
-   "order": 556,
+   "order": 558,
    "kind": "job",
    "title": "2050 edition graphics & stats: GDI Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)",
    "group": "2050 expansion",
@@ -10175,7 +10223,7 @@
   },
   {
    "id": "EX06",
-   "order": 557,
+   "order": 559,
    "kind": "job",
    "title": "2050 edition graphics & stats: GDI (NCZM) evolved C&C land & naval roster",
    "group": "2050 expansion",
@@ -10190,7 +10238,7 @@
   },
   {
    "id": "EX07",
-   "order": 558,
+   "order": 560,
    "kind": "job",
    "title": "2050 edition graphics & stats: Brotherhood of Nod (ERF) evolved C&C land, air & naval roster",
    "group": "2050 expansion",
@@ -10205,7 +10253,7 @@
   },
   {
    "id": "EX08",
-   "order": 559,
+   "order": 561,
    "kind": "job",
    "title": "2050 edition graphics & stats: Forgotten (GOS) 2050 tracked crystal-tech, air & naval roster",
    "group": "2050 expansion",
@@ -10224,7 +10272,7 @@
   },
   {
    "id": "R01",
-   "order": 560,
+   "order": 562,
    "kind": "job",
    "title": "Production build and hosting",
    "group": "Release",
@@ -10241,7 +10289,7 @@
   },
   {
    "id": "QA05",
-   "order": 561,
+   "order": 563,
    "kind": "job",
    "title": "Playtest round",
    "group": "Quality",
@@ -10255,7 +10303,7 @@
   },
   {
    "id": "R02",
-   "order": 562,
+   "order": 564,
    "kind": "job",
    "title": "Versioning and changelog",
    "group": "Release",
@@ -10269,7 +10317,7 @@
   },
   {
    "id": "R03",
-   "order": 563,
+   "order": 565,
    "kind": "job",
    "title": "Licence and attribution",
    "group": "Release",
@@ -10286,7 +10334,7 @@
   },
   {
    "id": "R04",
-   "order": 564,
+   "order": 566,
    "kind": "job",
    "title": "Landing page",
    "group": "Release",
@@ -10301,7 +10349,7 @@
   },
   {
    "id": "R05",
-   "order": 565,
+   "order": 567,
    "kind": "job",
    "title": "Crash and error reporting (opt-in)",
    "group": "Release",
