@@ -1,410 +1,285 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
-import { MovementComponent, TransformComponent, SelectableComponent, UnitComponent, BuildingComponent, VelocityComponent } from "./Component.js";
-import { NavigationGrid } from "../pathfinding/NavigationGrid.js";
-import { AStar } from "../pathfinding/AStar.js";
-import { extendPathfindingSystem } from "./PathfindingSystemExtensions.js";
-import { log } from "../utils/logger.js";
+import { MovementComponent, TransformComponent, UnitComponent, BuildingComponent, VelocityComponent } from "./Component.js";
+import { NavMap } from "../pathfinding/NavMap.js";
+import { RoutePlanner, STEPS_PER_TICK } from "../pathfinding/RoutePlanner.js";
+
+/** Waypoints count as reached this close, so a wide vehicle keeps clear of the walls beside its route. */
+const WAYPOINT_DISTANCE = 1;
 
 /**
- * Pathfinding System - Manages pathfinding and movement for all entities
+ * Pathfinding System - gives every ordered unit a route and drives it there.
+ *
+ * With a TileMap, routes go around terrain and buildings for the unit's
+ * movement class and width, and units ordered together share one search (see
+ * RoutePlanner). Without one (Christmas mode, sprite test) units go straight.
  */
 export class PathfindingSystem extends System {
-    constructor(world, worldWidth = 2000, worldHeight = 2000) {
+    constructor(world, tileMap = null) {
         super(world);
-        this.priority = 3; // Run before movement system
+        this.priority = 3; // Run after movement systems, so its velocity is the one used next
         this.requiredComponents = [MovementComponent, TransformComponent];
-        
-        // Create navigation grid
-        this.navGrid = new NavigationGrid(worldWidth, worldHeight, 16);
-        
-        // Create pathfinder
-        this.pathfinder = new AStar(this.navGrid);
-        
-        // Track obstacles
-        this.obstacles = new Map();
-        
-        // PERFORMANCE OPTIMIZATION 1: Enhanced Path Caching
-        this.pathCache = new Map();
-        this.cacheHits = 0;
-        this.cacheMisses = 0;
-        this.maxCacheSize = 500;
-        this.cacheTimeout = 5000; // 5 seconds
-        
-        // PERFORMANCE OPTIMIZATION 2: Path Request Queue with Priority
-        this.pathRequestQueue = [];
-        this.maxPathsPerFrame = 3; // Limit pathfinding calculations per frame
-        this.processingRequests = new Set();
-        
-        // PERFORMANCE OPTIMIZATION 3: Time-Slicing
-        this.timeSliceLimit = 8; // 8ms max per frame for pathfinding
-        this.currentTimeSlice = 0;
-        
-        // PERFORMANCE OPTIMIZATION 4: Spatial Partitioning
-        this.spatialGrid = new Map();
-        this.spatialCellSize = 128; // Larger cells for spatial queries
-        this.spatialCols = Math.ceil(worldWidth / this.spatialCellSize);
-        this.spatialRows = Math.ceil(worldHeight / this.spatialCellSize);
-        
-        // Performance tracking
-        this.performanceStats = {
-            pathsCalculatedThisFrame: 0,
-            averagePathCalculationTime: 0,
-            spatialQueriesPerFrame: 0,
-            cacheHitRatio: 0
-        };
-        
-        // Debug visualization
-        this.debugMode = false;
-        this.debugGraphics = null;
-        this.pathVisuals = new Map();
-        
+
+        this.tileMap = tileMap;
+        this.nav = tileMap ? new NavMap(tileMap) : null;
+        this.planner = tileMap ? new RoutePlanner(this.nav) : null;
+        this.stepsPerTick = STEPS_PER_TICK;
+
+        this.plans = new Map(); // entity id -> { targetX, targetY, group, path, index }
+        this.groupOrders = new Map(); // entity id -> { id, x, y }, until the next update
+        this.nextGroupId = 1;
+        this.footprints = new Map(); // building id -> tile rectangle
+
         // Group movement
         this.groupMoveFormation = "box"; // box, line, wedge
         this.groupSpacing = 40;
-        
-        // Initialize spatial grid
-        this.initializeSpatialGrid();
+
+        // Debug visualization
+        this.debugMode = false;
+        this.debugGraphics = null;
     }
-    
-    /**
-     * Initialize debug visualization
-     */
-    enableDebugMode(pixiStage) {
-        this.debugMode = true;
-        
-        // Create debug graphics layers
-        this.debugGraphics = new PIXI.Container();
-        this.debugGraphics.name = "pathfinding-debug";
-        
-        // Grid visualization
-        this.gridGraphics = new PIXI.Graphics();
-        this.debugGraphics.addChild(this.gridGraphics);
-        
-        // Path visualization
-        this.pathGraphics = new PIXI.Graphics();
-        this.debugGraphics.addChild(this.pathGraphics);
-        
-        pixiStage.addChild(this.debugGraphics);
-        
-        // Setup navigation grid debug
-        this.navGrid.createDebugVisualization(this.gridGraphics);
-        this.updateDebugGrid();
+
+    /** Build the navigation layers these units need now, so the first order in a match does not wait for them. */
+    prepare(movers) {
+        if (!this.nav) return;
+        for (const { movementClass, navWidth } of movers) {
+            if (movementClass !== "air") this.nav.layer(movementClass, navWidth);
+        }
     }
-    
-    /**
-     * Called when entity is added to system
-     */
+
+    /** Buildings are tracked too: they block the ground they stand on. */
+    matchesEntity(entity) {
+        return super.matchesEntity(entity)
+            || (entity.hasComponent(BuildingComponent) && entity.hasComponent(TransformComponent));
+    }
+
     onEntityAdded(entity) {
-        // Register buildings as static obstacles
-        if (entity.hasComponent(BuildingComponent)) {
-            const transform = entity.getComponent(TransformComponent);
-            // const building = entity.getComponent(BuildingComponent); // Not currently used
-            
-            // Add to navigation grid as obstacle
-            const width = 64; // Default building size
-            const height = 64;
-            this.navGrid.addStaticObstacle(transform.x, transform.y, width, height);
-            this.obstacles.set(entity.id, { type: "static", entity });
-        }
-        // Register units as dynamic obstacles
-        else if (entity.hasComponent(UnitComponent)) {
-            const transform = entity.getComponent(TransformComponent);
-            const radius = 8; // Unit collision radius
-            
-            this.navGrid.addDynamicObstacle(entity.id, transform.x, transform.y, radius);
-            this.obstacles.set(entity.id, { type: "dynamic", entity });
-        }
+        if (!this.nav || !entity.hasComponent(BuildingComponent)) return;
+        const { x, y } = entity.getComponent(TransformComponent);
+        const building = entity.getComponent(BuildingComponent);
+        const { tileSize } = this.tileMap;
+        const halfW = (building.footprintWidth || tileSize) / 2;
+        const halfH = (building.footprintHeight || tileSize) / 2;
+        // A building that only touches a tile's edge does not take that tile
+        const rect = {
+            x0: Math.floor((x - halfW + 1) / tileSize),
+            y0: Math.floor((y - halfH + 1) / tileSize),
+            x1: Math.floor((x + halfW - 1) / tileSize),
+            y1: Math.floor((y + halfH - 1) / tileSize)
+        };
+        this.footprints.set(entity.id, rect);
+        this.tileMap.setBuildingOccupancy(
+            entity.id, rect.x0, rect.y0, rect.x1 - rect.x0 + 1, rect.y1 - rect.y0 + 1
+        );
+        this.groundChanged(rect);
     }
-    
-    /**
-     * Called when entity is removed from system
-     */
+
     onEntityRemoved(entity) {
-        // Remove from navigation grid
-        if (this.obstacles.has(entity.id)) {
-            const obstacle = this.obstacles.get(entity.id);
-            
-            if (obstacle.type === "dynamic") {
-                this.navGrid.removeDynamicObstacle(entity.id);
+        this.plans.delete(entity.id);
+        this.groupOrders.delete(entity.id);
+        const rect = this.footprints.get(entity.id);
+        if (!rect) return;
+        this.footprints.delete(entity.id);
+        if (this.destroyed) return;
+        this.tileMap.clearBuildingOccupancy(entity.id);
+        this.groundChanged(rect);
+    }
+
+    /** Tiles opened or closed: units whose way is now blocked get a new route. */
+    groundChanged({ x0, y0, x1, y1 }) {
+        this.nav.refresh(x0, y0, x1, y1);
+        for (const entity of this.entities) {
+            const plan = this.plans.get(entity.id);
+            if (!plan || !plan.path || plan.path.length === 0) continue;
+            const movement = entity.getComponent(MovementComponent);
+            if (movement.path !== plan.path || movement.movementClass === "air") continue;
+            let from = entity.getComponent(TransformComponent);
+            for (let i = movement.pathIndex; i < plan.path.length; i++) {
+                if (!this.planner.legIsClear(movement.movementClass, movement.navWidth, from, plan.path[i])) {
+                    plan.stale = true;
+                    break;
+                }
+                from = plan.path[i];
             }
-            // Static obstacles remain (buildings don't move)
-            
-            this.obstacles.delete(entity.id);
-        }
-        
-        // OPTIMIZATION: Clean up spatial grid
-        if (entity._spatialKey) {
-            const cell = this.spatialGrid.get(entity._spatialKey);
-            if (cell) {
-                cell.delete(entity);
-            }
-        }
-        
-        // OPTIMIZATION: Remove from processing requests
-        this.processingRequests.delete(entity.id);
-        
-        // Clean up path visuals
-        if (this.pathVisuals.has(entity.id)) {
-            const visual = this.pathVisuals.get(entity.id);
-            if (visual.parent) {
-                visual.parent.removeChild(visual);
-            }
-            this.pathVisuals.delete(entity.id);
         }
     }
-    
-    /**
-     * Update pathfinding for all entities with performance optimizations
-     */
+
     update(deltaTime) {
-        const frameStartTime = this.world?.simTimeMs ?? 0;
-        this.performanceStats.pathsCalculatedThisFrame = 0;
-        this.performanceStats.spatialQueriesPerFrame = 0;
-        
-        // OPTIMIZATION: Process path requests with time-slicing
-        this.processPathRequestQueue(frameStartTime);
-        
-        // Update entities and handle movement
+        if (this.planner) {
+            this.collectOrders();
+            this.planner.update(this.stepsPerTick);
+        }
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);
-            const transform = entity.getComponent(TransformComponent);
-            
-            // Update spatial partitioning
-            this.updateEntitySpatialPosition(entity);
-            
-            // Check if entity needs a new path
-            if (movement.isMoving && movement.targetX !== null && movement.targetY !== null) {
-                // Use cached path or queue new request if no path exists
-                if (movement.path.length === 0) {
-                    this.requestPath(entity);
+            if (!movement || !movement.isMoving || movement.path.length === 0) continue;
+            this.followPath(entity, deltaTime);
+            const plan = this.plans.get(entity.id);
+            if (plan) plan.index = movement.pathIndex;
+        }
+        if (this.debugMode) this.drawDebug();
+    }
+
+    /** Find units with a new target and send their orders to the planner, one request per goal. */
+    collectOrders() {
+        const requests = new Map();
+        for (const entity of this.entities) {
+            const movement = entity.getComponent(MovementComponent);
+            if (!movement) continue;
+            if (!movement.isMoving || movement.targetX === null || movement.targetY === null) {
+                this.plans.delete(entity.id);
+                continue;
+            }
+            const old = this.plans.get(entity.id);
+            // setTarget() swaps in a new path array, which is how an order shows
+            const ordered = !old || movement.path !== old.path;
+            if (!ordered && !old.stale) continue;
+            const group = ordered ? this.groupOrders.get(entity.id) : old.group;
+            const sameTarget = old && old.targetX === movement.targetX && old.targetY === movement.targetY;
+            if (ordered && sameTarget && !old.stale && !group) {
+                // The same order again, as units chasing a standing target give: keep going
+                movement.path = old.path;
+                movement.pathIndex = old.index;
+                continue;
+            }
+            const plan = {
+                targetX: movement.targetX, targetY: movement.targetY, group, path: movement.path, index: 0, stale: false
+            };
+            this.plans.set(entity.id, plan);
+            if (movement.movementClass !== "air") this.plan(entity, movement, plan, requests);
+        }
+        this.groupOrders.clear();
+        for (const request of requests.values()) this.planner.request(request);
+    }
+
+    plan(entity, movement, plan, requests) {
+        // Stand still until the route is there, normally within this same tick
+        plan.path = movement.path = [];
+        movement.pathIndex = 0;
+        movement.arrivalDistance = WAYPOINT_DISTANCE;
+        const velocity = entity.getComponent(VelocityComponent);
+        if (velocity) velocity.vx = velocity.vy = 0;
+
+        const { group } = plan;
+        const goalX = group ? group.x : movement.targetX;
+        const goalY = group ? group.y : movement.targetY;
+        const { movementClass, navWidth } = movement;
+        const { tileSize } = this.tileMap;
+        const goal = group ? `g${group.id}` : `${Math.floor(goalX / tileSize)},${Math.floor(goalY / tileSize)}`;
+        const key = `${movementClass}:${navWidth}:${goal}`;
+        if (!requests.has(key)) requests.set(key, { movementClass, width: navWidth, goalX, goalY, units: [] });
+
+        const { x, y } = entity.getComponent(TransformComponent);
+        requests.get(key).units.push({
+            x,
+            y,
+            slotX: group ? movement.targetX : undefined,
+            slotY: group ? movement.targetY : undefined,
+            cancelled: () => !entity.active || this.plans.get(entity.id) !== plan || movement.path !== plan.path,
+            onRoute: (points) => {
+                if (!points || points.length === 0) {
+                    movement.stop();
+                    return;
                 }
-                
-                // Follow the path
-                if (movement.path.length > 0) {
-                    this.followPath(entity, deltaTime);
-                    
-                    // OPTIMIZATION: Check if path needs recalculation due to obstacles
-                    if (this.shouldRecalculatePath(entity)) {
-                        this.invalidatePath(entity);
-                        this.requestPath(entity);
-                    }
-                }
+                plan.path = movement.path = points;
+                movement.pathIndex = 0;
             }
-            
-            // Update dynamic obstacle position (less frequently)
-            if (entity.hasComponent(UnitComponent) && Math.random() < 0.1) { // 10% chance per frame
-                this.navGrid.updateDynamicObstacle(entity.id, transform.x, transform.y, 8);
-            }
-        }
-        
-        // Clean up old cache entries periodically
-        if (Math.random() < 0.01) { // 1% chance per frame
-            this.cleanupPathCache();
-        }
-        
-        // Update performance statistics
-        this.updatePerformanceStats();
-        
-        // Update debug visualization
-        if (this.debugMode) {
-            this.updateDebugVisualization();
-        }
+        });
     }
-    
-    /**
-     * OPTIMIZATION: Initialize spatial grid for fast entity queries
-     */
-    initializeSpatialGrid() {
-        for (let y = 0; y < this.spatialRows; y++) {
-            for (let x = 0; x < this.spatialCols; x++) {
-                this.spatialGrid.set(`${x},${y}`, new Set());
-            }
-        }
-    }
-    
-    /**
-     * OPTIMIZATION: Update entity position in spatial grid
-     */
-    updateEntitySpatialPosition(entity) {
-        const transform = entity.getComponent(TransformComponent);
-        const cellX = Math.floor(transform.x / this.spatialCellSize);
-        const cellY = Math.floor(transform.y / this.spatialCellSize);
-        const newKey = `${cellX},${cellY}`;
-        
-        // Remove from old cell if exists
-        if (entity._spatialKey && entity._spatialKey !== newKey) {
-            const oldCell = this.spatialGrid.get(entity._spatialKey);
-            if (oldCell) {
-                oldCell.delete(entity);
-            }
-        }
-        
-        // Add to new cell
-        if (cellX >= 0 && cellX < this.spatialCols && cellY >= 0 && cellY < this.spatialRows) {
-            const cell = this.spatialGrid.get(newKey);
-            if (cell) {
-                cell.add(entity);
-                entity._spatialKey = newKey;
-            }
-        }
-    }
-    
-    /**
-     * OPTIMIZATION: Fast spatial query for nearby entities
-     */
-    getNearbyEntities(centerX, centerY, radius) {
-        this.performanceStats.spatialQueriesPerFrame++;
-        
-        const result = [];
-        const cellRadius = Math.ceil(radius / this.spatialCellSize);
-        const centerCellX = Math.floor(centerX / this.spatialCellSize);
-        const centerCellY = Math.floor(centerY / this.spatialCellSize);
-        
-        for (let dy = -cellRadius; dy <= cellRadius; dy++) {
-            for (let dx = -cellRadius; dx <= cellRadius; dx++) {
-                const cellX = centerCellX + dx;
-                const cellY = centerCellY + dy;
-                
-                if (cellX >= 0 && cellX < this.spatialCols && cellY >= 0 && cellY < this.spatialRows) {
-                    const cell = this.spatialGrid.get(`${cellX},${cellY}`);
-                    if (cell) {
-                        for (const entity of cell) {
-                            const transform = entity.getComponent(TransformComponent);
-                            const distance = Math.sqrt(
-                                Math.pow(transform.x - centerX, 2) + 
-                                Math.pow(transform.y - centerY, 2)
-                            );
-                            if (distance <= radius) {
-                                result.push(entity);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        
-        return result;
-    }
-    
-    /**
-     * Calculate path for an entity (legacy method - kept for compatibility)
-     */
-    calculatePath(entity) {
-        // Redirect to optimized request system
-        this.requestPath(entity);
-    }
-    
+
     /**
      * Make entity follow its path
      */
     followPath(entity, deltaTime) {
         const movement = entity.getComponent(MovementComponent);
         const transform = entity.getComponent(TransformComponent);
-        
-        if (movement.pathIndex >= movement.path.length) {
-            // Reached end of path
-            movement.stop();
-            return;
-        }
-        
-        // Get current waypoint
-        const waypoint = movement.path[movement.pathIndex];
-        
-        // Calculate direction to waypoint
-        const dx = waypoint.x - transform.x;
-        const dy = waypoint.y - transform.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        
-        // Check if reached waypoint
-        if (distance <= movement.arrivalDistance) {
-            movement.pathIndex++;
-            
-            // Check if this was the last waypoint
+        const velocity = entity.getComponent(VelocityComponent);
+
+        let dx = 0;
+        let dy = 0;
+        let distance = 0;
+        for (;;) {
+            const waypoint = movement.path[movement.pathIndex];
+            if (waypoint) {
+                dx = waypoint.x - transform.x;
+                dy = waypoint.y - transform.y;
+                distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance > movement.arrivalDistance) break;
+                movement.pathIndex++;
+            }
             if (movement.pathIndex >= movement.path.length) {
                 movement.stop();
+                if (velocity) velocity.vx = velocity.vy = 0;
+                return;
             }
-            return;
         }
-        
-        // Move towards waypoint
-        const moveDistance = movement.speed * deltaTime;
-        
-        if (distance > 0) {
-            // Normalize direction and apply speed
-            const vx = (dx / distance) * movement.speed;
-            const vy = (dy / distance) * movement.speed;
-            
-            // Update velocity component if entity has one
-            const velocity = entity.getComponent(VelocityComponent);
-            if (velocity) {
-                velocity.vx = vx;
-                velocity.vy = vy;
-            } else {
-                // Direct position update
-                transform.x += (dx / distance) * moveDistance;
-                transform.y += (dy / distance) * moveDistance;
-            }
-            
-            // Update rotation to face movement direction
-            if (entity.hasComponent(UnitComponent)) {
-                const unit = entity.getComponent(UnitComponent);
-                unit.facing = Math.atan2(dy, dx);
-                transform.rotation = unit.facing;
-            }
+
+        // Never overshoot the waypoint: past it could be a wall
+        const step = Math.min(movement.speed * deltaTime, distance);
+        if (velocity) {
+            velocity.vx = (dx / distance) * (step / deltaTime);
+            velocity.vy = (dy / distance) * (step / deltaTime);
+        } else {
+            transform.x += (dx / distance) * step;
+            transform.y += (dy / distance) * step;
+        }
+
+        // Update rotation to face movement direction
+        const unit = entity.getComponent(UnitComponent);
+        if (unit) {
+            unit.facing = Math.atan2(dy, dx);
+            transform.rotation = unit.facing;
         }
     }
-    
+
     /**
-     * Calculate group movement formation
+     * Send a group to one place: the units share a route and spread out at the end.
      */
     calculateGroupMovement(entities, targetX, targetY) {
-        if (entities.length === 0) return;
-        
-        // Calculate center of group
-        // let centerX = 0, centerY = 0;
-        // for (const entity of entities) {
-        //     const transform = entity.getComponent(TransformComponent);
-        //     centerX += transform.x;
-        //     centerY += transform.y;
-        // }
-        // centerX /= entities.length;
-        // centerY /= entities.length;
-        // TODO: Use centerX and centerY for formation calculation
-        
-        // Calculate formation positions
-        const positions = this.getFormationPositions(
-            entities.length, 
-            targetX, 
-            targetY,
-            this.groupMoveFormation
-        );
-        
-        // Assign positions to entities
-        entities.forEach((entity, index) => {
-            const movement = entity.getComponent(MovementComponent);
-            if (movement && positions[index]) {
-                movement.setTarget(positions[index].x, positions[index].y);
-            }
+        const movers = entities.filter((entity) => entity.getComponent(MovementComponent));
+        if (movers.length === 0) return;
+        const group = { id: this.nextGroupId++, x: targetX, y: targetY };
+
+        // Each width parks in a block of its own, narrow vehicles in front
+        const blocks = new Map();
+        for (const entity of movers) {
+            const width = this.tileMap ? entity.getComponent(MovementComponent).navWidth : 1;
+            if (!blocks.has(width)) blocks.set(width, []);
+            blocks.get(width).push(entity);
+        }
+        const rows = [...blocks].sort(([a], [b]) => a - b).map(([width, units]) => {
+            const spacing = width > 1 ? Math.max(this.groupSpacing, width * this.tileMap.tileSize) : this.groupSpacing;
+            const slots = this.getFormationPositions(units.length, 0, 0, this.groupMoveFormation, spacing);
+            const top = Math.min(...slots.map(({ y }) => y)) - spacing / 2;
+            const bottom = Math.max(...slots.map(({ y }) => y)) + spacing / 2;
+            return { units, slots, top, height: bottom - top };
         });
+        const single = rows.length === 1;
+        let y = targetY - rows.reduce((sum, { height }) => sum + height, 0) / 2;
+        for (const { units, slots, top, height } of rows) {
+            const offset = single ? targetY : y - top;
+            units.forEach((entity, i) => {
+                entity.getComponent(MovementComponent).setTarget(targetX + slots[i].x, offset + slots[i].y);
+                this.groupOrders.set(entity.id, group);
+            });
+            y += height;
+        }
     }
-    
+
     /**
      * Get formation positions for group movement
      */
-    getFormationPositions(count, centerX, centerY, formation = "box") {
+    getFormationPositions(count, centerX, centerY, formation = "box", spacing = this.groupSpacing) {
         const positions = [];
-        const spacing = this.groupSpacing;
-        
+
         switch (formation) {
         case "box": {
             const cols = Math.ceil(Math.sqrt(count));
             const rows = Math.ceil(count / cols);
-                
+
             for (let i = 0; i < count; i++) {
                 const row = Math.floor(i / cols);
                 const col = i % cols;
-                    
+
                 positions.push({
                     x: centerX + (col - cols/2) * spacing,
                     y: centerY + (row - rows/2) * spacing
@@ -412,7 +287,7 @@ export class PathfindingSystem extends System {
             }
             break;
         }
-            
+
         case "line": {
             for (let i = 0; i < count; i++) {
                 positions.push({
@@ -422,18 +297,18 @@ export class PathfindingSystem extends System {
             }
             break;
         }
-            
+
         case "wedge": {
             let row = 0;
             let posInRow = 0;
             let maxInRow = 1;
-                
+
             for (let i = 0; i < count; i++) {
                 positions.push({
                     x: centerX + (posInRow - maxInRow/2) * spacing,
                     y: centerY + row * spacing
                 });
-                    
+
                 posInRow++;
                 if (posInRow >= maxInRow) {
                     row++;
@@ -444,282 +319,52 @@ export class PathfindingSystem extends System {
             break;
         }
         }
-        
+
         return positions;
     }
-    
-    /**
-     * OPTIMIZATION: Request path with priority queueing
-     */
-    requestPath(entity) {
-        const movement = entity.getComponent(MovementComponent);
-        const transform = entity.getComponent(TransformComponent);
-        
-        // Check cache first
-        const cacheKey = this.getPathCacheKey(
-            transform.x, transform.y,
-            movement.targetX, movement.targetY
-        );
-        
-        const cachedPath = this.pathCache.get(cacheKey);
-        if (cachedPath && ((this.world?.simTimeMs ?? 0) - cachedPath.timestamp) < this.cacheTimeout) {
-            this.cacheHits++;
-            movement.path = [...cachedPath.path];
-            movement.pathIndex = 0;
-            
-            if (this.debugMode) {
-                this.visualizePath(entity, movement.path);
-            }
+
+    /** Show or hide the routes units are driving (P with ?debug=1). */
+    toggleDebugMode(pixiStage) {
+        this.debugMode = !this.debugMode;
+        if (this.debugMode) {
+            this.debugGraphics = new PIXI.Graphics();
+            this.debugGraphics.name = "pathfinding-debug";
+            pixiStage.addChild(this.debugGraphics);
             return;
         }
-        
-        this.cacheMisses++;
-        
-        // Avoid duplicate requests
-        if (this.processingRequests.has(entity.id)) {
-            return;
-        }
-        
-        // Calculate priority based on entity importance and urgency
-        const priority = this.calculatePathPriority(entity);
-        
-        // Add to queue
-        const request = {
-            entity,
-            priority,
-            timestamp: this.world?.simTimeMs ?? 0,
-            cacheKey
-        };
-        
-        this.pathRequestQueue.push(request);
-        this.pathRequestQueue.sort((a, b) => b.priority - a.priority); // Higher priority first
-        this.processingRequests.add(entity.id);
+        if (this.debugGraphics.parent) this.debugGraphics.parent.removeChild(this.debugGraphics);
+        this.debugGraphics.destroy();
+        this.debugGraphics = null;
     }
-    
-    /**
-     * OPTIMIZATION: Calculate priority for path requests
-     */
-    calculatePathPriority(entity) {
-        let priority = 50; // Base priority
-        
-        // Higher priority for selected units
-        if (entity.hasComponent(SelectableComponent)) {
-            const selectable = entity.getComponent(SelectableComponent);
-            if (selectable.isSelected) {
-                priority += 30;
-            }
-        }
-        
-        // Higher priority for combat units
-        if (entity.hasComponent("CombatComponent")) {
-            priority += 20;
-        }
-        
-        // Higher priority for units closer to camera/player view
-        const transform = entity.getComponent(TransformComponent);
-        const distanceFromCenter = Math.sqrt(
-            Math.pow(transform.x - 600, 2) + // Assuming 1200px viewport
-            Math.pow(transform.y - 400, 2)  // Assuming 800px viewport
-        );
-        priority += Math.max(0, 30 - distanceFromCenter / 50);
-        
-        return priority;
-    }
-    
-    /**
-     * OPTIMIZATION: Process path request queue with time-slicing
-     */
-    processPathRequestQueue(frameStartTime) {
-        let processedCount = 0;
-        
-        while (this.pathRequestQueue.length > 0 && 
-               processedCount < this.maxPathsPerFrame &&
-               ((this.world?.simTimeMs ?? 0) - frameStartTime) < this.timeSliceLimit) {
-            
-            const request = this.pathRequestQueue.shift();
-            
-            // Skip if entity no longer exists or doesn't need path
-            if (!request.entity.active || !request.entity.getComponent(MovementComponent).isMoving) {
-                this.processingRequests.delete(request.entity.id);
-                continue;
-            }
-            
-            this.calculatePathOptimized(request);
-            processedCount++;
-            this.performanceStats.pathsCalculatedThisFrame++;
-        }
-    }
-    
-    /**
-     * Visualize path for debugging
-     */
-    visualizePath(entity, path) {
-        if (!this.pathGraphics) return;
-        
-        // Remove old path visual
-        if (this.pathVisuals.has(entity.id)) {
-            const oldVisual = this.pathVisuals.get(entity.id);
-            if (oldVisual.parent) {
-                oldVisual.parent.removeChild(oldVisual);
-            }
-        }
-        
-        // Create new path visual
-        const pathVisual = new PIXI.Graphics();
-        
-        // Draw path line
-        pathVisual.lineStyle(2, 0x00ffff, 0.6);
-        if (path.length > 0) {
-            pathVisual.moveTo(path[0].x, path[0].y);
-            for (let i = 1; i < path.length; i++) {
-                pathVisual.lineTo(path[i].x, path[i].y);
-            }
-        }
-        
-        // Draw waypoints
-        pathVisual.lineStyle(1, 0xffff00, 0.8);
-        for (const point of path) {
-            pathVisual.beginFill(0xffff00, 0.4);
-            pathVisual.drawCircle(point.x, point.y, 3);
-            pathVisual.endFill();
-        }
-        
-        this.pathGraphics.addChild(pathVisual);
-        this.pathVisuals.set(entity.id, pathVisual);
-    }
-    
-    /**
-     * Update debug grid visualization
-     */
-    updateDebugGrid() {
-        if (this.navGrid && this.debugMode) {
-            this.navGrid.updateDebugVisualization();
-        }
-    }
-    
-    /**
-     * Update all debug visualizations
-     */
-    updateDebugVisualization() {
-        // Update paths
-        this.pathGraphics.clear();
-        
+
+    drawDebug() {
+        const g = this.debugGraphics;
+        g.clear();
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);
-            if (movement.path.length > 0) {
-                this.visualizePath(entity, movement.path);
+            if (!movement || !movement.isMoving || movement.path.length === 0) continue;
+            const { x, y } = entity.getComponent(TransformComponent);
+            const rest = movement.path.slice(movement.pathIndex);
+            // Wide band: the ground the vehicle needs. Thin line: its route.
+            const band = this.tileMap ? movement.navWidth * this.tileMap.tileSize : 0;
+            for (const [width, color, alpha] of [[band, 0x00ffff, 0.06], [2, 0x00ffff, 0.8]]) {
+                if (width === 0) continue;
+                g.lineStyle(width, color, alpha);
+                g.moveTo(x, y);
+                for (const point of rest) g.lineTo(point.x, point.y);
             }
+            g.lineStyle(0);
+            g.beginFill(0xffff00, 0.9);
+            for (const point of rest) g.drawCircle(point.x, point.y, 4);
+            g.endFill();
         }
     }
-    
-    /**
-     * Toggle debug mode
-     */
-    toggleDebugMode(pixiStage) {
-        if (this.debugMode) {
-            // Disable debug mode
-            this.debugMode = false;
-            if (this.debugGraphics && this.debugGraphics.parent) {
-                this.debugGraphics.parent.removeChild(this.debugGraphics);
-            }
-        } else {
-            // Enable debug mode
-            this.enableDebugMode(pixiStage);
-        }
-    }
-    
-    /**
-     * OPTIMIZATION: Enhanced path calculation with caching
-     */
-    calculatePathOptimized(request) {
-        const startTime = this.world?.simTimeMs ?? 0;
-        const entity = request.entity;
-        const movement = entity.getComponent(MovementComponent);
-        const transform = entity.getComponent(TransformComponent);
-        
-        try {
-            // Clear old path from navigation grid (so unit doesn't block itself)
-            this.navGrid.removeDynamicObstacle(entity.id);
-            
-            // Find path with enhanced A*
-            const path = this.pathfinder.findPathOptimized(
-                transform.x, transform.y,
-                movement.targetX, movement.targetY,
-                entity
-            );
-            
-            // Re-add unit to navigation grid
-            if (entity.hasComponent(UnitComponent)) {
-                this.navGrid.addDynamicObstacle(entity.id, transform.x, transform.y, 8);
-            }
-            
-            if (path && path.length > 0) {
-                // Remove first point (current position)
-                if (path.length > 1) {
-                    path.shift();
-                }
-                
-                movement.path = path;
-                movement.pathIndex = 0;
-                
-                // Cache the result
-                this.cachePathResult(request.cacheKey, path);
-                
-                // Visualize path in debug mode
-                if (this.debugMode) {
-                    this.visualizePath(entity, path);
-                }
-            } else {
-                // No path found
-                movement.stop();
-                if (this.debugMode) {
-                    log.debug(`No path found for entity ${entity.id}`);
-                }
-            }
-        } finally {
-            this.processingRequests.delete(entity.id);
-            
-            // Update performance stats
-            const calculationTime = (this.world?.simTimeMs ?? 0) - startTime;
-            this.performanceStats.averagePathCalculationTime = 
-                (this.performanceStats.averagePathCalculationTime * 0.9) + (calculationTime * 0.1);
-        }
-    }
-    
-    /**
-     * Get comprehensive pathfinding statistics
-     */
+
     getStats() {
         return {
-            gridStats: this.navGrid.getStats(),
-            pathfinderStats: this.pathfinder.getStats(),
-            obstacleCount: this.obstacles.size,
-            debugMode: this.debugMode,
-            
-            // Performance optimization stats
-            performance: {
-                pathsCalculatedThisFrame: this.performanceStats.pathsCalculatedThisFrame,
-                averagePathCalculationTime: this.performanceStats.averagePathCalculationTime,
-                spatialQueriesPerFrame: this.performanceStats.spatialQueriesPerFrame,
-                cacheHitRatio: this.performanceStats.cacheHitRatio,
-                
-                // Cache statistics
-                cacheSize: this.pathCache.size,
-                maxCacheSize: this.maxCacheSize,
-                cacheHits: this.cacheHits,
-                cacheMisses: this.cacheMisses,
-                
-                // Queue statistics
-                queueLength: this.pathRequestQueue.length,
-                maxPathsPerFrame: this.maxPathsPerFrame,
-                timeSliceLimit: this.timeSliceLimit,
-                
-                // Spatial partitioning
-                spatialCellSize: this.spatialCellSize,
-                spatialGridSize: `${this.spatialCols}x${this.spatialRows}`
-            }
+            plans: this.plans.size,
+            waiting: this.planner ? this.planner.requests.length + (this.planner.active ? 1 : 0) : 0,
+            ...(this.planner ? this.planner.stats : {})
         };
     }
 }
-// Apply performance extensions
-extendPathfindingSystem(PathfindingSystem);

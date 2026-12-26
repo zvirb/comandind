@@ -1,0 +1,92 @@
+import { NavMap, SECTOR } from "../NavMap.js";
+import { TERRAIN, TILE_FLAGS } from "../../map/TileMap.js";
+import { battlefield, mapFrom } from "../../dev/testMaps.js";
+
+const tileOf = (map, x, y) => y * map.width + x;
+
+describe("NavMap", () => {
+    test("clearance is the largest free square from a tile, including the map edge", () => {
+        const nav = new NavMap(mapFrom([
+            ".....",
+            ".....",
+            "...#.",
+            "....."
+        ]));
+        const { clear } = nav.layer("tracked", 1);
+        expect(clear[0]).toBe(3); // stopped by the cliff at (3, 2)
+        expect(clear[3]).toBe(2);
+        expect(clear[4]).toBe(1);
+        expect(clear[2 * 5 + 3]).toBe(0);
+    });
+
+    test("terrain is passable per movement class", () => {
+        const map = mapFrom(["..~.."]);
+        map.setTerrain(1, 0, TERRAIN.TREES);
+        const nav = new NavMap(map);
+        const infantry = nav.layer("infantry");
+        const tracked = nav.layer("tracked");
+        expect(infantry.fits(1, 0)).toBe(true);
+        expect(tracked.fits(1, 0)).toBe(false);
+        expect(infantry.fits(2, 0)).toBe(false);
+        expect(nav.layer("naval").fits(2, 0)).toBe(true);
+    });
+
+    test("cliff edges block a step, and a ramp opens it", () => {
+        const map = mapFrom(["....", "....", "....", "...."]);
+        for (let y = 0; y < 4; y++) {
+            map.setElevation(2, y, 1);
+            map.setElevation(3, y, 1);
+        }
+        const nav = new NavMap(map);
+        const one = nav.layer("tracked", 1);
+        const two = nav.layer("tracked", 2);
+        expect(one.canStep(1, 0, 1)).toBe(false);
+        expect(one.canStep(1, 0, 5)).toBe(false);
+        expect(two.fits(1, 0)).toBe(false); // would stand across the edge
+        expect(one.componentOf(0)).not.toBe(one.componentOf(3));
+
+        map.setFlag(1, 3, TILE_FLAGS.RAMP);
+        nav.refresh(1, 3, 1, 3);
+        expect(one.canStep(1, 3, 1)).toBe(true);
+        expect(one.componentOf(0)).toBe(one.componentOf(3));
+    });
+
+    test("areas joined only by a 2-tile gap are separate for a 3-tile vehicle", () => {
+        const rows = Array.from({ length: 40 }, (_, y) => {
+            const wall = y === 20 || y === 21 ? "" : "#";
+            return ".".repeat(20) + (wall || ".") + ".".repeat(19);
+        });
+        const map = mapFrom(rows);
+        const nav = new NavMap(map);
+        const joined = (width) => {
+            const layer = nav.layer("tracked", width);
+            return layer.componentOf(tileOf(map, 5, 5)) === layer.componentOf(tileOf(map, 30, 30));
+        };
+        expect(joined(1)).toBe(true);
+        expect(joined(2)).toBe(true);
+        expect(joined(3)).toBe(false);
+    });
+
+    test("updating after a building gives the same result as building from scratch", () => {
+        const map = battlefield(96);
+        const nav = new NavMap(map);
+        const widths = [1, 2, 3];
+        widths.forEach((w) => nav.layer("tracked", w));
+        const dump = (n) => widths.map((w) => {
+            const layer = n.layer("tracked", w);
+            return {
+                clear: layer.clear, labels: layer.labels, component: layer.component,
+                sectors: layer.sectors.map(({ nodes, links, dist }) => ({ nodes, links, dist }))
+            };
+        });
+        const spots = [[SECTOR - 2, SECTOR - 2], [40, 47], [0, 0], [91, 91]];
+        spots.forEach(([x, y], i) => {
+            map.setBuildingOccupancy(i + 1, x, y, 5, 5);
+            nav.refresh(x, y, x + 4, y + 4);
+        });
+        expect(dump(nav)).toEqual(dump(new NavMap(map)));
+        map.clearBuildingOccupancy(2);
+        nav.refresh(40, 47, 44, 51);
+        expect(dump(nav)).toEqual(dump(new NavMap(map)));
+    });
+});

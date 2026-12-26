@@ -993,6 +993,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-26", "job": "U03", "question": "How is a vehicle's width measured when it turns?",
+        "chose": "As a square: a builder of 4 x 2.5 tiles needs 3 free tiles in every direction",
+        "instead_of": ["Its real outline, turning with it"],
+        "why": "The outline would let a long vehicle into a lane it can't turn round in, and a square keeps route planning fast on 1024x1024 maps.",
+    },
+    {
         "date": "2026-12-26", "job": "DS08", "question": "What text colour goes on accent buttons?",
         "chose": "color-void",
         "instead_of": ["color-ink-inverse from DS03", "White"],
@@ -1124,4 +1130,6 @@ CLOSED = {
     "DS24": "PR #53",
     "DS25": "PR #53",
     "DS26": "PR #53",
+    # Built in project threads, whose pull requests come from claude/ branches
+    "U03": "PR \"U03: Pathfinding by vehicle width, shared group routes and sector planning\"",
 }
