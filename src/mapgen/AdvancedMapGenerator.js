@@ -20,6 +20,7 @@ import AutoTiler from './AutoTiler.js';
 import ResourcePlacer from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
+import { placeStripMineSites } from '../map/stripMines.js';
 import { tileKind, baseTile, TILE_KINDS } from './TileIds.js';
 
 class AdvancedMapGenerator {
@@ -51,6 +52,7 @@ class AdvancedMapGenerator {
             startingAreaSize: 8,
             expansionSites: 2,
             symmetricStartingResources: false,
+            placeStripMines: true,
             seed: undefined,
             
             // Quality settings
@@ -220,12 +222,23 @@ class AdvancedMapGenerator {
         
         // Step 5: Add final touches
         const finalizedMap = this.finalizeMap(processedTerrain, resources, config);
+
+        // Step 5b: Place strip mine sites & concrete quarries (HM01)
+        const stripMines = config.placeStripMines !== false
+            ? placeStripMineSites(finalizedMap, startingPositions, {
+                width: config.width,
+                height: config.height,
+                seed: config.seed,
+                resources
+            })
+            : [];
         
         // Step 6: Create complete result
         return {
             terrain: finalizedMap,
             resources: resources,
             startingPositions: startingPositions,
+            stripMines: stripMines,
             metadata: {
                 width: config.width,
                 height: config.height,

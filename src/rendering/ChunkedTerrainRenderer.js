@@ -9,6 +9,7 @@
 
 import * as PIXI from "pixi.js";
 import { TERRAIN } from "../map/TileMap.js";
+import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
 import {
     BIOME_PALETTES,
     DEFAULT_CHUNK_TILES,
@@ -209,10 +210,105 @@ export class ChunkedTerrainRenderer {
         }
 
         this.renderer.render(g, { renderTexture: entry.texture, clear: true });
+        this._drawStripMinesOverlay(g, rect, tileSize);
+        if (this.grid.stripMines && this.grid.stripMines.length > 0) {
+            this.renderer.render(g, { renderTexture: entry.texture, clear: false });
+        }
         this.dirtyChunks.delete(key);
         this.stats.rebuilds++;
         this.stats.cachedChunks = this.chunks.size;
         return entry;
+    }
+
+    /**
+     * Draw stepped 8x8 dieselpunk excavation pits, ore seams, haul ramps, and
+     * 2x2 Mine pad markers over any strip mine overlapping this chunk (HM01).
+     */
+    _drawStripMinesOverlay(g, rect, tileSize) {
+        const mines = this.grid.stripMines;
+        if (!mines || mines.length === 0) return;
+        g.clear();
+        const originX = rect.x0 * tileSize;
+        const originY = rect.y0 * tileSize;
+
+        for (const site of mines) {
+            if (
+                site.x + site.width < rect.x0 || site.x >= rect.x0 + rect.width ||
+                site.y + site.height < rect.y0 || site.y >= rect.y0 + rect.height
+            ) {
+                continue;
+            }
+            const sx = site.x * tileSize - originX;
+            const sy = site.y * tileSize - originY;
+            const sw = site.width * tileSize;
+            const sh = site.height * tileSize;
+            const oreColor = STRIP_MINE_DEFAULTS[site.resourceType]?.color ?? 0x94a3b8;
+
+            // Level excavation rim outline
+            g.lineStyle(2, 0x3b352c, 0.85);
+            g.beginFill(0x8a7d65, 0.35);
+            g.drawRect(sx, sy, sw, sh);
+            g.endFill();
+
+            // Outer stepped bench terrace (-1)
+            const px = site.pitBounds.x * tileSize - originX;
+            const py = site.pitBounds.y * tileSize - originY;
+            const pw = site.pitBounds.width * tileSize;
+            const ph = site.pitBounds.height * tileSize;
+            g.lineStyle(2, 0x262320, 0.9);
+            g.beginFill(0x524c44, 0.92);
+            g.drawRect(px, py, pw, ph);
+            g.endFill();
+
+            // Inner deep pit core (-2) + dark shadow lip
+            const cx = site.coreBounds.x * tileSize - originX;
+            const cy = site.coreBounds.y * tileSize - originY;
+            const cw = site.coreBounds.width * tileSize;
+            const ch = site.coreBounds.height * tileSize;
+            g.lineStyle(2, 0x141418, 0.95);
+            g.beginFill(0x2f2d2a, 0.96);
+            g.drawRect(cx, cy, cw, ch);
+            g.endFill();
+
+            // Exposed ore vein seams (steel / concrete / copper)
+            g.lineStyle(0);
+            g.beginFill(oreColor, 0.95);
+            g.drawPolygon([
+                cx + cw * 0.14, cy + ch * 0.28,
+                cx + cw * 0.56, cy + ch * 0.18,
+                cx + cw * 0.86, cy + ch * 0.44,
+                cx + cw * 0.72, cy + ch * 0.78,
+                cx + cw * 0.26, cy + ch * 0.72
+            ]);
+            g.endFill();
+            g.beginFill(0xffffff, 0.28);
+            g.drawPolygon([
+                cx + cw * 0.24, cy + ch * 0.34,
+                cx + cw * 0.52, cy + ch * 0.26,
+                cx + cw * 0.62, cy + ch * 0.48
+            ]);
+            g.endFill();
+
+            // 2-tile-wide haul ramp for the metal truck
+            for (const rt of site.rampTiles) {
+                const rx = rt.x * tileSize - originX;
+                const ry = rt.y * tileSize - originY;
+                g.beginFill(0x7c7468, 0.95);
+                g.drawRect(rx, ry, tileSize, tileSize);
+                g.endFill();
+                g.beginFill(0xe89d24, 0.65);
+                g.drawRect(rx + 4, ry + tileSize * 0.45, tileSize - 8, 4);
+                g.endFill();
+            }
+
+            // Recommended 2x2 Mine build pad dashed border on the level rim
+            const mp = site.minePad;
+            g.lineStyle(2, oreColor, 0.95);
+            g.beginFill(oreColor, 0.16);
+            g.drawRect(mp.x * tileSize - originX, mp.y * tileSize - originY, mp.width * tileSize, mp.height * tileSize);
+            g.endFill();
+            g.lineStyle(0);
+        }
     }
 
     /**
