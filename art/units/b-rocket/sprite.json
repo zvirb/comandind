@@ -1,7 +1,7 @@
 {
   "size": [
-    32,
-    32
+    48,
+    48
   ],
   "anchor": [
     0.5,
@@ -21,7 +21,7 @@
       "loop": true
     },
     "fire": {
-      "frames": 3,
+      "frames": 2,
       "fps": 12,
       "loop": false
     },
@@ -31,7 +31,7 @@
       "loop": true
     },
     "death": {
-      "frames": 4,
+      "frames": 3,
       "fps": 10,
       "loop": false
     }

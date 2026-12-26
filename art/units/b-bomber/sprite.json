@@ -1,7 +1,7 @@
 {
   "size": [
-    96,
-    96
+    108,
+    108
   ],
   "anchor": [
     0.5,
@@ -26,7 +26,7 @@
       "loop": false
     },
     "death": {
-      "frames": 4,
+      "frames": 3,
       "fps": 12,
       "loop": false
     }
