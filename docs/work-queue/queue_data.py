@@ -763,7 +763,14 @@ MP("MP10", "Server deployment", "M", ["MP04"], "Deploy per Q33 with health check
 
 # ---------------------------------------------------------------- Performance & QA
 J("P01", "Performance budget and benchmark scene", "Performance", "src/dev", "S", ["F11"], goal="Benchmark: 300 units fighting on a 512x512 map, and a 1024x1024 map as a late campaign has, records FPS, sim ms, memory.", gate="Numbers in PR; CI stores them.")
-J("P02", "Rendering optimisation pass", "Performance", "src/rendering", "M", ["P01", "M02"], goal="Atlases, batching, culling meet 60 FPS in the benchmark.", gate="Benchmark result.")
+J("P02", "Rendering optimisation pass", "Performance", "src/rendering", "M", ["P01", "M02"],
+  read=["src/rendering/TextureAtlasManager.js", "scripts/atlas/cli.js", "src/data/roster1950.js"],
+  goal="Atlases, batching, culling meet 60 FPS in the benchmark, and a match loads only the art it can show.",
+  do=["Today a match loads the art of all three sides: 681 MB of texture memory and a 113 MB download on 27 Dec 2026, before any 1950s drawing.",
+      "Pack the atlas pages per side, with the shared art on pages of its own, and load only the sides that play in the match.",
+      "Load naval yards, piers and ships (about 155 MB for the yards and piers) only on maps with a sea.",
+      "A side whose 1950s drawing is missing still needs its 2050 stand-in: load the ids `matchSpriteIds` gives for the sides in the match."],
+  gate="Benchmark result, with texture memory and download size before and after for a match of two sides on a map with and without a sea.")
 J("P03", "Simulation optimisation pass", "Performance", "src/ecs", "M", ["P01", "U03"], goal="Sim tick under 8 ms with 300 units.", gate="Benchmark result.")
 J("P04", "Low-end mode", "Performance", "src/rendering", "S", ["P02"], goal="Reduced effects and resolution option.", gate="Benchmark on throttled CPU.")
 J("QA01", "End-to-end smoke test", "Quality", "tests/e2e", "S", ["GM02", "F06"], goal="Playwright: boot, start skirmish, issue orders, force win via cheat, back to menu.", gate="Runs in CI.")
@@ -1198,6 +1205,8 @@ for fk, fname in FACTIONS:
           do=[f"A new model and new sprites under the id `{pre}-1950-{bid}`, with `node scripts/art/hd/render-hd-buildings.mjs {pre}-1950-{bid}`. Footprint and headroom come from `src/data/roster1950.js`.",
               "Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.",
               "Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`" + pre + "-<role>` is the 2050 set).",
+              "Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.",
+              "Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.",
               ERA_1950] + DOCK_ART.get(b["covers"], [])
              + (["A door, dock or pad must visibly fit the biggest vehicle using it."] if b["covers"] in BIG_FOOTPRINTS else []),
           gate="`?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.")

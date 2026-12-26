@@ -5298,8 +5298,10 @@ _Queue position 370 · size M · area art/a/buildings/pylon_
 1. A new model and new sprites under the id `a-1950-command-post`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-command-post`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. A door, dock or pad must visibly fit the biggest vehicle using it.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. A door, dock or pad must visibly fit the biggest vehicle using it.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5320,7 +5322,9 @@ _Queue position 371 · size M · area art/buildings/a-1950-command-post_
 1. A new model and new sprites under the id `a-1950-coal-power-station`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-coal-power-station`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5338,7 +5342,9 @@ _Queue position 372 · size M · area art/buildings/a-1950-coal-power-station_
 1. A new model and new sprites under the id `a-1950-crystal-power-station`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-crystal-power-station`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5358,8 +5364,10 @@ _Queue position 373 · size M · area art/buildings/a-1950-crystal-power-station
 1. A new model and new sprites under the id `a-1950-ore-works`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-ore-works`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. A door, dock or pad must visibly fit the biggest vehicle using it.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. A door, dock or pad must visibly fit the biggest vehicle using it.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5380,7 +5388,9 @@ _Queue position 374 · size M · area art/buildings/a-1950-ore-works_
 1. A new model and new sprites under the id `a-1950-hut-camp`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-hut-camp`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5400,8 +5410,10 @@ _Queue position 375 · size M · area art/buildings/a-1950-hut-camp_
 1. A new model and new sprites under the id `a-1950-tank-works`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-tank-works`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. A door, dock or pad must visibly fit the biggest vehicle using it.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. A door, dock or pad must visibly fit the biggest vehicle using it.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5424,8 +5436,10 @@ _Queue position 376 · size M · area art/buildings/a-1950-tank-works_
 1. A new model and new sprites under the id `a-1950-field-workshop`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-field-workshop`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. A door, dock or pad must visibly fit the biggest vehicle using it.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. A door, dock or pad must visibly fit the biggest vehicle using it.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5446,7 +5460,9 @@ _Queue position 377 · size M · area art/buildings/a-1950-field-workshop_
 1. A new model and new sprites under the id `a-1950-radar-station`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-radar-station`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5464,7 +5480,9 @@ _Queue position 378 · size M · area art/buildings/a-1950-radar-station_
 1. A new model and new sprites under the id `a-1950-ordnance-office`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-ordnance-office`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5482,7 +5500,9 @@ _Queue position 379 · size M · area art/buildings/a-1950-ordnance-office_
 1. A new model and new sprites under the id `a-1950-pillbox`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-pillbox`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5500,7 +5520,9 @@ _Queue position 380 · size M · area art/buildings/a-1950-pillbox_
 1. A new model and new sprites under the id `a-1950-twin-gun-battery`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-twin-gun-battery`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5518,7 +5540,9 @@ _Queue position 381 · size M · area art/buildings/a-1950-twin-gun-battery_
 1. A new model and new sprites under the id `a-1950-flak-pit`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-flak-pit`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5536,7 +5560,9 @@ _Queue position 382 · size M · area art/buildings/a-1950-flak-pit_
 1. A new model and new sprites under the id `a-1950-searchlight-tower`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-searchlight-tower`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5554,7 +5580,9 @@ _Queue position 383 · size M · area art/buildings/a-1950-searchlight-tower_
 1. A new model and new sprites under the id `a-1950-blast-wall`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-blast-wall`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5572,7 +5600,9 @@ _Queue position 384 · size M · area art/buildings/a-1950-blast-wall_
 1. A new model and new sprites under the id `a-1950-wire-fence`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-wire-fence`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5590,7 +5620,9 @@ _Queue position 385 · size M · area art/buildings/a-1950-wire-fence_
 1. A new model and new sprites under the id `a-1950-airbase`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-airbase`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5608,7 +5640,9 @@ _Queue position 386 · size M · area art/buildings/a-1950-airbase_
 1. A new model and new sprites under the id `a-1950-crystal-vault`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-crystal-vault`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5626,7 +5660,9 @@ _Queue position 387 · size M · area art/buildings/a-1950-crystal-vault_
 1. A new model and new sprites under the id `a-1950-atomic-bomber-field`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-atomic-bomber-field`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5644,7 +5680,9 @@ _Queue position 388 · size M · area art/buildings/a-1950-atomic-bomber-field_
 1. A new model and new sprites under the id `a-1950-ration-farm`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-ration-farm`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5662,7 +5700,9 @@ _Queue position 389 · size M · area art/buildings/a-1950-ration-farm_
 1. A new model and new sprites under the id `a-1950-oil-refinery`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-oil-refinery`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5680,9 +5720,11 @@ _Queue position 390 · size M · area art/buildings/a-1950-oil-refinery_
 1. A new model and new sprites under the id `a-1950-naval-yard`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-naval-yard`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. 6x4 tiles: 2 rows on the shore with halls and a crane, 2 rows in the water with a slipway and an open dock where a damaged ship lies during repair.
-6. Draw it for each of the 4 shore directions. Active animations: crane, welding sparks.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. 6x4 tiles: 2 rows on the shore with halls and a crane, 2 rows in the water with a slipway and an open dock where a damaged ship lies during repair.
+8. Draw it for each of the 4 shore directions. Active animations: crane, welding sparks.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5700,9 +5742,11 @@ _Queue position 391 · size M · area art/buildings/a-1950-naval-yard_
 1. A new model and new sprites under the id `a-1950-pier`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-pier`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. 2x6 tiles: the first 2 on land, the other 4 on piles over the water, with a deck that vehicles drive on, bollards and a small loading crane.
-6. Draw it for each of the 4 shore directions; water shows between the piles.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. 2x6 tiles: the first 2 on land, the other 4 on piles over the water, with a deck that vehicles drive on, bollards and a small loading crane.
+8. Draw it for each of the 4 shore directions; water shows between the piles.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -5720,7 +5764,9 @@ _Queue position 392 · size M · area art/buildings/a-1950-pier_
 1. A new model and new sprites under the id `a-1950-railway-siege-gun`, with `node scripts/art/hd/render-hd-buildings.mjs a-1950-railway-siege-gun`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`a-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7099,8 +7145,10 @@ _Queue position 465 · size M · area art/b/buildings/pylon_
 1. A new model and new sprites under the id `b-1950-command-trailer`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-command-trailer`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. A door, dock or pad must visibly fit the biggest vehicle using it.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. A door, dock or pad must visibly fit the biggest vehicle using it.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7121,7 +7169,9 @@ _Queue position 466 · size M · area art/buildings/b-1950-command-trailer_
 1. A new model and new sprites under the id `b-1950-generator-pit`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-generator-pit`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7139,7 +7189,9 @@ _Queue position 467 · size M · area art/buildings/b-1950-generator-pit_
 1. A new model and new sprites under the id `b-1950-blueglass-boiler`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-blueglass-boiler`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7159,8 +7211,10 @@ _Queue position 468 · size M · area art/buildings/b-1950-blueglass-boiler_
 1. A new model and new sprites under the id `b-1950-crushing-yard`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-crushing-yard`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. A door, dock or pad must visibly fit the biggest vehicle using it.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. A door, dock or pad must visibly fit the biggest vehicle using it.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7181,7 +7235,9 @@ _Queue position 469 · size M · area art/buildings/b-1950-crushing-yard_
 1. A new model and new sprites under the id `b-1950-tent-camp`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-tent-camp`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7201,8 +7257,10 @@ _Queue position 470 · size M · area art/buildings/b-1950-tent-camp_
 1. A new model and new sprites under the id `b-1950-desert-workshop`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-desert-workshop`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. A door, dock or pad must visibly fit the biggest vehicle using it.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. A door, dock or pad must visibly fit the biggest vehicle using it.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7225,8 +7283,10 @@ _Queue position 471 · size M · area art/buildings/b-1950-desert-workshop_
 1. A new model and new sprites under the id `b-1950-scrapyard`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-scrapyard`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. A door, dock or pad must visibly fit the biggest vehicle using it.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. A door, dock or pad must visibly fit the biggest vehicle using it.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7247,7 +7307,9 @@ _Queue position 472 · size M · area art/buildings/b-1950-scrapyard_
 1. A new model and new sprites under the id `b-1950-listening-post`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-listening-post`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7265,7 +7327,9 @@ _Queue position 473 · size M · area art/buildings/b-1950-listening-post_
 1. A new model and new sprites under the id `b-1950-cave-arsenal`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-cave-arsenal`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7283,7 +7347,9 @@ _Queue position 474 · size M · area art/buildings/b-1950-cave-arsenal_
 1. A new model and new sprites under the id `b-1950-dug-in-gun`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-dug-in-gun`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7301,7 +7367,9 @@ _Queue position 475 · size M · area art/buildings/b-1950-dug-in-gun_
 1. A new model and new sprites under the id `b-1950-quad-gun-pit`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-quad-gun-pit`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7319,7 +7387,9 @@ _Queue position 476 · size M · area art/buildings/b-1950-quad-gun-pit_
 1. A new model and new sprites under the id `b-1950-tunnel-entrance`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-tunnel-entrance`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7337,7 +7407,9 @@ _Queue position 477 · size M · area art/buildings/b-1950-tunnel-entrance_
 1. A new model and new sprites under the id `b-1950-minefield`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-minefield`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7355,7 +7427,9 @@ _Queue position 478 · size M · area art/buildings/b-1950-minefield_
 1. A new model and new sprites under the id `b-1950-rubble-barricade`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-rubble-barricade`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7373,7 +7447,9 @@ _Queue position 479 · size M · area art/buildings/b-1950-rubble-barricade_
 1. A new model and new sprites under the id `b-1950-decoy-site`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-decoy-site`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7391,7 +7467,9 @@ _Queue position 480 · size M · area art/buildings/b-1950-decoy-site_
 1. A new model and new sprites under the id `b-1950-smugglers-airstrip`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-smugglers-airstrip`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7409,7 +7487,9 @@ _Queue position 481 · size M · area art/buildings/b-1950-smugglers-airstrip_
 1. A new model and new sprites under the id `b-1950-buried-cache`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-buried-cache`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7427,7 +7507,9 @@ _Queue position 482 · size M · area art/buildings/b-1950-buried-cache_
 1. A new model and new sprites under the id `b-1950-gas-rocket-site`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-gas-rocket-site`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7445,7 +7527,9 @@ _Queue position 483 · size M · area art/buildings/b-1950-gas-rocket-site_
 1. A new model and new sprites under the id `b-1950-oasis-farm`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-oasis-farm`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7463,7 +7547,9 @@ _Queue position 484 · size M · area art/buildings/b-1950-oasis-farm_
 1. A new model and new sprites under the id `b-1950-oil-still`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-oil-still`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7481,9 +7567,11 @@ _Queue position 485 · size M · area art/buildings/b-1950-oil-still_
 1. A new model and new sprites under the id `b-1950-boat-slip`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-boat-slip`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. 6x4 tiles: 2 rows on the shore with halls and a crane, 2 rows in the water with a slipway and an open dock where a damaged ship lies during repair.
-6. Draw it for each of the 4 shore directions. Active animations: crane, welding sparks.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. 6x4 tiles: 2 rows on the shore with halls and a crane, 2 rows in the water with a slipway and an open dock where a damaged ship lies during repair.
+8. Draw it for each of the 4 shore directions. Active animations: crane, welding sparks.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -7501,9 +7589,11 @@ _Queue position 486 · size M · area art/buildings/b-1950-boat-slip_
 1. A new model and new sprites under the id `b-1950-jetty`, with `node scripts/art/hd/render-hd-buildings.mjs b-1950-jetty`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`b-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. 2x6 tiles: the first 2 on land, the other 4 on piles over the water, with a deck that vehicles drive on, bollards and a small loading crane.
-6. Draw it for each of the 4 shore directions; water shows between the piles.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. 2x6 tiles: the first 2 on land, the other 4 on piles over the water, with a deck that vehicles drive on, bollards and a small loading crane.
+8. Draw it for each of the 4 shore directions; water shows between the piles.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9144,8 +9234,10 @@ _Queue position 571 · size M · area art/c/buildings/pylon_
 1. A new model and new sprites under the id `c-1950-domed-laboratory`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-domed-laboratory`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. A door, dock or pad must visibly fit the biggest vehicle using it.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. A door, dock or pad must visibly fit the biggest vehicle using it.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9166,7 +9258,9 @@ _Queue position 572 · size M · area art/buildings/c-1950-domed-laboratory_
 1. A new model and new sprites under the id `c-1950-turbine-house`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-turbine-house`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9184,7 +9278,9 @@ _Queue position 573 · size M · area art/buildings/c-1950-turbine-house_
 1. A new model and new sprites under the id `c-1950-crystal-reactor`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-crystal-reactor`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9204,8 +9300,10 @@ _Queue position 574 · size M · area art/buildings/c-1950-crystal-reactor_
 1. A new model and new sprites under the id `c-1950-purification-plant`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-purification-plant`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. A door, dock or pad must visibly fit the biggest vehicle using it.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. A door, dock or pad must visibly fit the biggest vehicle using it.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9226,7 +9324,9 @@ _Queue position 575 · size M · area art/buildings/c-1950-purification-plant_
 1. A new model and new sprites under the id `c-1950-staff-quarters`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-staff-quarters`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9246,8 +9346,10 @@ _Queue position 576 · size M · area art/buildings/c-1950-staff-quarters_
 1. A new model and new sprites under the id `c-1950-prototype-hall`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-prototype-hall`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. A door, dock or pad must visibly fit the biggest vehicle using it.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. A door, dock or pad must visibly fit the biggest vehicle using it.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9270,8 +9372,10 @@ _Queue position 577 · size M · area art/buildings/c-1950-prototype-hall_
 1. A new model and new sprites under the id `c-1950-calibration-bay`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-calibration-bay`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. A door, dock or pad must visibly fit the biggest vehicle using it.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. A door, dock or pad must visibly fit the biggest vehicle using it.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9292,7 +9396,9 @@ _Queue position 578 · size M · area art/buildings/c-1950-calibration-bay_
 1. A new model and new sprites under the id `c-1950-radio-telescope`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-radio-telescope`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9310,7 +9416,9 @@ _Queue position 579 · size M · area art/buildings/c-1950-radio-telescope_
 1. A new model and new sprites under the id `c-1950-cyclotron-hall`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-cyclotron-hall`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9328,7 +9436,9 @@ _Queue position 580 · size M · area art/buildings/c-1950-cyclotron-hall_
 1. A new model and new sprites under the id `c-1950-tesla-tower`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-tesla-tower`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9346,7 +9456,9 @@ _Queue position 581 · size M · area art/buildings/c-1950-tesla-tower_
 1. A new model and new sprites under the id `c-1950-radar-flak-post`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-radar-flak-post`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9364,7 +9476,9 @@ _Queue position 582 · size M · area art/buildings/c-1950-radar-flak-post_
 1. A new model and new sprites under the id `c-1950-electric-fence`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-electric-fence`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9382,7 +9496,9 @@ _Queue position 583 · size M · area art/buildings/c-1950-electric-fence_
 1. A new model and new sprites under the id `c-1950-observation-balloon`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-observation-balloon`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9400,7 +9516,9 @@ _Queue position 584 · size M · area art/buildings/c-1950-observation-balloon_
 1. A new model and new sprites under the id `c-1950-airship-mast`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-airship-mast`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9418,7 +9536,9 @@ _Queue position 585 · size M · area art/buildings/c-1950-airship-mast_
 1. A new model and new sprites under the id `c-1950-crystal-gallery`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-crystal-gallery`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9436,7 +9556,9 @@ _Queue position 586 · size M · area art/buildings/c-1950-crystal-gallery_
 1. A new model and new sprites under the id `c-1950-resonance-spire`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-resonance-spire`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9454,7 +9576,9 @@ _Queue position 587 · size M · area art/buildings/c-1950-resonance-spire_
 1. A new model and new sprites under the id `c-1950-greenhouse`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-greenhouse`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9472,7 +9596,9 @@ _Queue position 588 · size M · area art/buildings/c-1950-greenhouse_
 1. A new model and new sprites under the id `c-1950-chemistry-works`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-chemistry-works`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9490,9 +9616,11 @@ _Queue position 589 · size M · area art/buildings/c-1950-chemistry-works_
 1. A new model and new sprites under the id `c-1950-test-dock`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-test-dock`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. 6x4 tiles: 2 rows on the shore with halls and a crane, 2 rows in the water with a slipway and an open dock where a damaged ship lies during repair.
-6. Draw it for each of the 4 shore directions. Active animations: crane, welding sparks.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. 6x4 tiles: 2 rows on the shore with halls and a crane, 2 rows in the water with a slipway and an open dock where a damaged ship lies during repair.
+8. Draw it for each of the 4 shore directions. Active animations: crane, welding sparks.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -9510,9 +9638,11 @@ _Queue position 590 · size M · area art/buildings/c-1950-test-dock_
 1. A new model and new sprites under the id `c-1950-research-pier`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-research-pier`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
-4. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
-5. 2x6 tiles: the first 2 on land, the other 4 on piles over the water, with a deck that vehicles drive on, bollards and a small loading crane.
-6. Draw it for each of the 4 shore directions; water shows between the piles.
+4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
+5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
+7. 2x6 tiles: the first 2 on land, the other 4 on piles over the water, with a deck that vehicles drive on, bollards and a small loading crane.
+8. Draw it for each of the 4 shore directions; water shows between the piles.
 
 **Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.
 
@@ -13878,9 +14008,17 @@ _Queue position 775 · size S · area src/dev_
 
 ## P02 | Rendering optimisation pass
 
-**Goal:** Atlases, batching, culling meet 60 FPS in the benchmark.
+**Goal:** Atlases, batching, culling meet 60 FPS in the benchmark, and a match loads only the art it can show.
 
-**Gate:** Benchmark result.
+**Read first:** `src/rendering/TextureAtlasManager.js`; `scripts/atlas/cli.js`; `src/data/roster1950.js`
+
+**Do:**
+1. Today a match loads the art of all three sides: 681 MB of texture memory and a 113 MB download on 27 Dec 2026, before any 1950s drawing.
+2. Pack the atlas pages per side, with the shared art on pages of its own, and load only the sides that play in the match.
+3. Load naval yards, piers and ships (about 155 MB for the yards and piers) only on maps with a sea.
+4. A side whose 1950s drawing is missing still needs its 2050 stand-in: load the ids `matchSpriteIds` gives for the sides in the match.
+
+**Gate:** Benchmark result, with texture memory and download size before and after for a match of two sides on a map with and without a sea.
 
 **Starts after:** P01, M02
 
