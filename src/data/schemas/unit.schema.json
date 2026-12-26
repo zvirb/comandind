@@ -49,6 +49,8 @@
         "diesel": { "type": "integer", "minimum": 0 },
         "copper": { "type": "integer", "minimum": 0 },
         "crystal": { "type": "integer", "minimum": 0 },
+        "plastics": { "type": "integer", "minimum": 0 },
+        "helium": { "type": "integer", "minimum": 0 },
         "dirty-energy": { "type": "integer", "minimum": 0 },
         "clean-energy": { "type": "integer", "minimum": 0 }
       }

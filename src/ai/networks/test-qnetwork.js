@@ -6,6 +6,9 @@
 import * as tf from "@tensorflow/tfjs";
 import { QNetwork } from "./QNetwork.js";
 import { NetworkConfig } from "./NetworkConfig.js";
+import { createSeededRng } from "../../core/seededRandom.js";
+
+const testRng = createSeededRng(1);
 
 // Configure TensorFlow.js for testing
 tf.setBackend("cpu"); // Use CPU for consistent testing
@@ -33,7 +36,7 @@ async function testQNetwork() {
         console.log("2️⃣ Testing Q-value prediction...");
         
         // Create sample state (36 dimensions as specified)
-        const sampleState = Array.from({ length: 36 }, (_, i) => Math.random() * 2 - 1);
+        const sampleState = Array.from({ length: 36 }, (_, i) => testRng.next() * 2 - 1);
         const batchedStates = [sampleState, sampleState.map(x => x * 0.5)];
         
         const startTime = performance.now();
@@ -63,14 +66,14 @@ async function testQNetwork() {
         
         const mockBatch = {
             states: [
-                Array.from({ length: 36 }, () => Math.random()),
-                Array.from({ length: 36 }, () => Math.random())
+                Array.from({ length: 36 }, () => testRng.next()),
+                Array.from({ length: 36 }, () => testRng.next())
             ],
             actions: [2, 5],
             rewards: [1.0, 0.5],
             nextStates: [
-                Array.from({ length: 36 }, () => Math.random()),
-                Array.from({ length: 36 }, () => Math.random())
+                Array.from({ length: 36 }, () => testRng.next()),
+                Array.from({ length: 36 }, () => testRng.next())
             ],
             dones: [false, true]
         };
@@ -148,7 +151,7 @@ async function benchmarkPerformance() {
     
     // Benchmark prediction speed
     const states = Array.from({ length: 32 }, () => 
-        Array.from({ length: 36 }, () => Math.random() * 2 - 1)
+        Array.from({ length: 36 }, () => testRng.next() * 2 - 1)
     );
     
     const times = [];

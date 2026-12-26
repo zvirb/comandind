@@ -8,7 +8,14 @@
 
 import AdvancedMapGenerator from './AdvancedMapGenerator.js';
 import WaveFunctionCollapse from './WaveFunctionCollapse.js';
-import AutoTiler from './AutoTiler.js';
+import AutoTiler, {
+    CLIFF_FRAME_INDEX,
+    DS15_MATERIAL_ORDER,
+    buildTransitionShowcaseMap,
+    computeCornerMask,
+    resolveAutotileGrid,
+    resolveAutotileTileAt
+} from './AutoTiler.js';
 import ResourcePlacer from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
@@ -48,8 +55,10 @@ export function normalizeSeed(seed) {
     return randomSeed();
 }
 
+import { generateFreshSeed } from "../core/seededRandom.js";
+
 export function randomSeed() {
-    return Math.floor(Math.random() * 900000) + 100000;
+    return generateFreshSeed();
 }
 
 /** Map size for a number of players (Q19), from `mapSizes` in rules.json: [{ maxPlayers, tiles }], smallest first. */
@@ -63,6 +72,12 @@ export {
     AdvancedMapGenerator,
     WaveFunctionCollapse,
     AutoTiler,
+    CLIFF_FRAME_INDEX,
+    DS15_MATERIAL_ORDER,
+    buildTransitionShowcaseMap,
+    computeCornerMask,
+    resolveAutotileGrid,
+    resolveAutotileTileAt,
     ResourcePlacer,
     SymmetricGenerator,
     MapValidator

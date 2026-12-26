@@ -1,4 +1,4 @@
-import { OptimizedSelectionSystem } from "./OptimizedSelectionSystem.js";
+import { SelectionSystem } from "./SelectionSystem.js";
 import { HarvesterAISystem } from "./HarvesterAISystem.js";
 import { ResourceNodeComponent, HarvesterComponent, EconomyComponent } from "./ResourceComponents.js";
 import { QuadTree } from "../utils/QuadTree.js";
@@ -95,7 +95,7 @@ export class BackendSystemIntegrator {
     async initializeOptimizedSelection() {
         console.log("🎯 Initializing optimized selection system...");
 
-        this.optimizedSelectionSystem = new OptimizedSelectionSystem(
+        this.optimizedSelectionSystem = new SelectionSystem(
             this.world,
             this.inputHandler,
             this.camera,

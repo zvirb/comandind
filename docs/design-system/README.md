@@ -32,3 +32,4 @@ See every part working with `?debug=ui` ([Component gallery](component-gallery.m
 | DS24 | [Theme tokens in code](theme-tokens.md) | Approved |
 | DS25 | [Component gallery](component-gallery.md) | Approved |
 | DS26 | [Design system docs site](docs-site.md) | Approved |
+| DS27 | [Resources, farms, mines and energy](resources-economy.md) | Approved |

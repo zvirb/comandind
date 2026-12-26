@@ -558,13 +558,41 @@ export class TileMap {
         return map;
     }
 
-    /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask }). */
-    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask }) {
+    /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask, stripMines }). */
+    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask, stripMines }) {
         const map = new TileMap({ width, height, tileSize, biome });
         map.terrain.set(tiles);
         if (richMask) {
             for (let i = 0; i < richMask.length; i++) {
                 if (richMask[i]) map.flags[i] |= TILE_FLAGS.RESOURCE_RICH;
+            }
+        }
+        if (Array.isArray(stripMines)) {
+            for (const site of stripMines) {
+                if (!site) continue;
+                if (Array.isArray(site.pitTiles) && site.pitTiles.length > 0) {
+                    for (const pt of site.pitTiles) {
+                        if (map.inBounds(pt.x, pt.y)) {
+                            map.flags[map.index(pt.x, pt.y)] |= TILE_FLAGS.UNBUILDABLE;
+                        }
+                    }
+                } else if (site.pitBounds) {
+                    const p = site.pitBounds;
+                    for (let ty = p.y; ty < p.y + p.height; ty++) {
+                        for (let tx = p.x; tx < p.x + p.width; tx++) {
+                            if (map.inBounds(tx, ty)) {
+                                map.flags[map.index(tx, ty)] |= TILE_FLAGS.UNBUILDABLE;
+                            }
+                        }
+                    }
+                }
+                if (Array.isArray(site.rampTiles)) {
+                    for (const rt of site.rampTiles) {
+                        if (map.inBounds(rt.x, rt.y)) {
+                            map.flags[map.index(rt.x, rt.y)] |= TILE_FLAGS.RAMP;
+                        }
+                    }
+                }
             }
         }
         return map;

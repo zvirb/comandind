@@ -422,7 +422,8 @@ export class CombatSystem extends System {
      */
     chooseTarget(entity, combat) {
         const { target } = combat;
-        const keeps = target?.active && isInRange(entity, target) && areEnemies(entity, target) && hitOn(combat, target) > 0;
+        // Sides first: a dead target's object may already be something else (ObjectPool)
+        const keeps = target?.active && areEnemies(entity, target) && hitOn(combat, target) > 0 && isInRange(entity, target);
         if (!keeps) return this.findTarget(entity);
         const threat = threatOf(entity, target);
         if (threat === THREAT.DANGER || !combat.canAttack()) return target;

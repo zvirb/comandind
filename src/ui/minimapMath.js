@@ -139,21 +139,33 @@ export function rasterizeTerrainToRGBA(grid, outWidth, outHeight) {
         }
     }
 
-    // Stamp strip mines so excavation pits read clearly even on 1024x1024 maps
+    // Stamp strip mines preserving organic pitTile silhouettes (HM07)
     if (Array.isArray(grid.stripMines)) {
         for (const site of grid.stripMines) {
             const rgb = hexToRgb(STRIP_MINE_DEFAULTS[site.resourceType]?.color ?? 0x94a3b8);
-            const sx0 = Math.max(0, Math.floor((site.x / mapW) * w));
-            const sy0 = Math.max(0, Math.floor((site.y / mapH) * h));
-            const sx1 = Math.min(w, Math.max(sx0 + 2, Math.ceil(((site.x + site.width) / mapW) * w)));
-            const sy1 = Math.min(h, Math.max(sy0 + 2, Math.ceil(((site.y + site.height) / mapH) * h)));
-            for (let py = sy0; py < sy1; py++) {
-                for (let px = sx0; px < sx1; px++) {
+            if (Array.isArray(site.pitTiles) && site.pitTiles.length > 0) {
+                for (const pt of site.pitTiles) {
+                    const px = Math.min(w - 1, Math.max(0, Math.floor((pt.x / mapW) * w)));
+                    const py = Math.min(h - 1, Math.max(0, Math.floor((pt.y / mapH) * h)));
                     const o = (py * w + px) * 4;
                     rgba[o] = rgb[0];
                     rgba[o + 1] = rgb[1];
                     rgba[o + 2] = rgb[2];
                     rgba[o + 3] = 255;
+                }
+            } else {
+                const sx0 = Math.max(0, Math.floor((site.x / mapW) * w));
+                const sy0 = Math.max(0, Math.floor((site.y / mapH) * h));
+                const sx1 = Math.min(w, Math.max(sx0 + 2, Math.ceil(((site.x + site.width) / mapW) * w)));
+                const sy1 = Math.min(h, Math.max(sy0 + 2, Math.ceil(((site.y + site.height) / mapH) * h)));
+                for (let py = sy0; py < sy1; py++) {
+                    for (let px = sx0; px < sx1; px++) {
+                        const o = (py * w + px) * 4;
+                        rgba[o] = rgb[0];
+                        rgba[o + 1] = rgb[1];
+                        rgba[o + 2] = rgb[2];
+                        rgba[o + 3] = 255;
+                    }
                 }
             }
         }
@@ -163,13 +175,41 @@ export function rasterizeTerrainToRGBA(grid, outWidth, outHeight) {
     if (Array.isArray(grid.dieselSeeps)) {
         const dieselRgb = parseHexStringToRgb("#D97706");
         for (const seep of grid.dieselSeeps) {
-            const px = Math.min(w - 1, Math.max(0, Math.floor(((seep.x + 1) / mapW) * w)));
-            const py = Math.min(h - 1, Math.max(0, Math.floor(((seep.y + 1) / mapH) * h)));
+            const sx = seep.seepTile ? seep.seepTile.x : seep.x;
+            const sy = seep.seepTile ? seep.seepTile.y : seep.y;
+            const px = Math.min(w - 1, Math.max(0, Math.floor(((sx + 0.5) / mapW) * w)));
+            const py = Math.min(h - 1, Math.max(0, Math.floor(((sy + 0.5) / mapH) * h)));
             const o = (py * w + px) * 4;
             rgba[o] = dieselRgb[0];
             rgba[o + 1] = dieselRgb[1];
             rgba[o + 2] = dieselRgb[2];
             rgba[o + 3] = 255;
+        }
+    }
+
+    // Stamp discovered offshore Marine Oil Seeps as crisp cyan/violet 2x2 markers (HM08)
+    if (Array.isArray(grid.marineOilSeeps)) {
+        const cyanRgb = parseHexStringToRgb("#38BDF8");
+        const violetRgb = parseHexStringToRgb("#A855F7");
+        for (const seep of grid.marineOilSeeps) {
+            if (!seep || seep.discovered === false) continue;
+            const cx = seep.centerX ?? (seep.x + (seep.width || 4) / 2);
+            const cy = seep.centerY ?? (seep.y + (seep.height || 4) / 2);
+            const px = Math.min(w - 2, Math.max(0, Math.floor((cx / mapW) * w)));
+            const py = Math.min(h - 2, Math.max(0, Math.floor((cy / mapH) * h)));
+            const stamps = [
+                [px, py, cyanRgb],
+                [px + 1, py, violetRgb],
+                [px, py + 1, violetRgb],
+                [px + 1, py + 1, cyanRgb]
+            ];
+            for (const [sx, sy, rgb] of stamps) {
+                const o = (sy * w + sx) * 4;
+                rgba[o] = rgb[0];
+                rgba[o + 1] = rgb[1];
+                rgba[o + 2] = rgb[2];
+                rgba[o + 3] = 255;
+            }
         }
     }
 

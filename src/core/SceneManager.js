@@ -16,6 +16,7 @@
 export const SCENES = Object.freeze({
     MENU: "menu",
     SETUP: "setup",
+    EDITOR: "editor",
     LOADING: "loading",
     GAME: "game",
     RESULTS: "results"
@@ -23,10 +24,11 @@ export const SCENES = Object.freeze({
 
 /** Allowed moves between the game's scenes. */
 export const DEFAULT_TRANSITIONS = Object.freeze({
-    [SCENES.MENU]: [SCENES.SETUP],
+    [SCENES.MENU]: [SCENES.SETUP, SCENES.EDITOR],
     [SCENES.SETUP]: [SCENES.MENU, SCENES.LOADING],
+    [SCENES.EDITOR]: [SCENES.MENU, SCENES.LOADING],
     [SCENES.LOADING]: [SCENES.GAME, SCENES.MENU],
-    [SCENES.GAME]: [SCENES.RESULTS, SCENES.MENU],
+    [SCENES.GAME]: [SCENES.RESULTS, SCENES.MENU, SCENES.EDITOR],
     [SCENES.RESULTS]: [SCENES.MENU, SCENES.SETUP]
 });
 

@@ -10,7 +10,8 @@
 import {
     checkFeatureOverlaps,
     computeMapFeatureFairness,
-    isTileReachableByGround
+    isTileReachableByGround,
+    queryFreeDieselSeepTile
 } from "../../map/mapFeatures.js";
 import { createCompetitiveGenerator } from "../index.js";
 
@@ -56,6 +57,10 @@ describe("Diesel seeps, wild herds and Blossom Trees (HM05 gate)", () => {
                 const seep = map.dieselSeeps.find((s) => s.ownerPlayerId === pid);
                 const herd = map.wildHerds.find((h) => h.ownerPlayerId === pid);
                 expect(seep.isPit).toBe(false);
+                expect(seep.width).toBe(1);
+                expect(seep.height).toBe(1);
+                expect("minePad" in seep).toBe(false);
+                expect(queryFreeDieselSeepTile(map.dieselSeeps, seep.seepTile.x, seep.seepTile.y).free).toBe(true);
                 expect(isTileReachableByGround(map.terrain, pos, seep)).toBe(true);
                 expect(isTileReachableByGround(map.terrain, pos, herd)).toBe(true);
             }

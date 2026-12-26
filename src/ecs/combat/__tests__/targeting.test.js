@@ -145,6 +145,16 @@ describe("automatic targets", () => {
         expect(targetOf(tank)).toBe(second);
     });
 
+    test("a destroyed target whose object is used again for something else is forgotten", () => {
+        const tank = unit("main-tank", 0);
+        const target = unit("engineer", 2, "factionB");
+        target.getComponent(HealthComponent).currentHealth = 1;
+        while (world.entities.has(target)) run(0.1);
+        expect(world.createEntity()).toBe(target);
+        run(0.1);
+        expect(targetOf(tank)).toBeNull();
+    });
+
     test("a computer-controlled guard goes after an enemy, not its own side", () => {
         const guard = factory.createUnit("main-tank", at(0), at(0), "factionB");
         unit("main-tank", -2, "factionB");
@@ -196,6 +206,7 @@ describe("attack orders", () => {
             entities: new Set([tank, enemy, friend]),
             selectedEntities: new Set([tank]),
             camera: { screenToWorld: (x, y) => ({ x, y }) },
+            performanceStats: {},
             getEntityAtPosition: SelectionSystem.prototype.getEntityAtPosition,
             issueCommandToSelected: (command, target) => orders.push([command, target]),
             showCommandMarker: () => {}

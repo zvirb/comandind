@@ -7,6 +7,7 @@
 export { Entity } from "./Entity.js";
 export { World } from "./World.js";
 export { EntityFactory } from "./EntityFactory.js";
+export { ObjectPool, ComponentPoolRegistry } from "./ObjectPool.js";
 
 // Base classes
 export { Component } from "./Component.js";
@@ -38,9 +39,84 @@ export {
 
 export { SelectionSystem } from "./SelectionSystem.js";
 export {
+    DRAG_THRESHOLD_PX,
+    DEFAULT_DOUBLE_CLICK_MS,
+    DEFAULT_DOUBLE_CLICK_RADIUS_PX,
+    getEntityFaction,
+    getEntityTypeKey,
+    isBuildingEntity,
+    isOwnSelectable,
+    getSelectionShapeSpec,
+    getHealthBarColor,
+    entityContainsPoint,
+    hitTestPoint,
+    computeDragBox,
+    hitTestBox,
+    selectSameTypeInViewport
+} from "./selectionMath.js";
+export { HarvesterAISystem } from "./HarvesterAISystem.js";
+export {
     RESOURCE_STAGE_COUNT,
     CRYSTAL_VARIANTS,
     computeResourceStage,
     BlossomTreeComponent,
-    ResourceFieldSystem
+    ResourceFieldSystem,
+    MAX_DOCK_VEHICLE_LENGTH_TILES,
+    DOCK_BAY_LENGTH_TILES,
+    DOCK_BAY_WIDTH_TILES,
+    QUEUE_SLOT_SPACING_TILES,
+    DEFAULT_UNLOAD_ANIMATION_MS,
+    UNLOAD_PHASES,
+    DEFAULT_REFINERY_RESOURCES,
+    computeUnloadPhase,
+    computeDockGeometry,
+    RefineryDockQueue,
+    MOBILE_MINE_UNIT_ID,
+    SOLID_SEAM_RESOURCES,
+    DEFAULT_MOBILE_MINE_CAPACITY,
+    DEFAULT_MOBILE_MINE_DIG_RATE,
+    DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS,
+    MOBILE_MINE_REASONS,
+    MobileMineComponent,
+    isMobileMineEntity,
+    isSeamTileOccupied,
+    canUnpackMobileMine,
+    unpackMobileMine,
+    packUpMobileMine,
+    MobileMineSystem,
+    METAL_TRUCK_UNIT_ID,
+    METAL_TRUCK_SOLID_RESOURCES,
+    METAL_TRUCK_OIL_RESOURCES,
+    METAL_TRUCK_RESOURCES,
+    DEFAULT_METAL_TRUCK_CAPACITY,
+    DEFAULT_METAL_TRUCK_LOAD_RATE,
+    DEFAULT_METAL_TRUCK_LOAD_INTERVAL_MS,
+    DEFAULT_METAL_TRUCK_UNLOAD_MS,
+    DEFAULT_PICKUP_RADIUS,
+    DEFAULT_DROPOFF_RADIUS,
+    MetalTruckComponent,
+    getLandExtractorInfo,
+    canTruckLoadFromExtractor,
+    transferFromExtractorToTruck,
+    MetalTruckSystem
 } from "./economy/index.js";
+export {
+    AIR_STATES,
+    AIRCRAFT_SPECS,
+    HelipadComponent,
+    AircraftComponent,
+    canWeaponHitAircraft,
+    AirUnitSystem
+} from "./air/index.js";
+export {
+    MCV_UNIT_IDS,
+    YARD_BUILDING_ID,
+    MCV_DEPLOY_FOOTPRINT,
+    DEPLOY_REASONS,
+    isMcvEntity,
+    isConstructionYardEntity,
+    canDeployMcv,
+    deployMcvToYard,
+    packUpYardToMcv,
+    McvDeploySystem
+} from "./deploy/index.js";

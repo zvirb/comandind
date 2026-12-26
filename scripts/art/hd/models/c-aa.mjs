@@ -1,7 +1,8 @@
 /**
- * Faction C AA: Tall tripod sky-coil walker with rotating twin copper discharge horns.
+ * Faction C AA (NW09 / Q54): Sky-coil anti-air chassis with rotating twin
+ * copper discharge horns mounted on the shared Voltaic raised-pod track base.
  */
-import { makeVoltaicMaterials, addWalkerLegs, animateWalkerLegs, createTeslaCoil } from "/hd/voltaic-parts.mjs";
+import { makeVoltaicMaterials, addTrackBase, animateTrackBase, createTeslaCoil } from "/hd/voltaic-parts.mjs";
 
 export function buildUnit(THREE, materials, spec) {
   const pal = spec.palette || materials.PALETTES.voltaic;
@@ -10,7 +11,7 @@ export function buildUnit(THREE, materials, spec) {
 
   const root = new THREE.Group();
   const body = new THREE.Group();
-  body.position.set(0, 1.05, 0);
+  body.position.set(0, 0.68, 0);
   root.add(body);
 
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 0.56, 8), vm.ivory);
@@ -33,21 +34,24 @@ export function buildUnit(THREE, materials, spec) {
     rotor.add(horn.group);
   }
 
-  const legs = addWalkerLegs(THREE, root, vm, [
-    { x: -0.92, y: 1.02, z: -0.78, hipOut: 0.55, lowerLen: 1.10, thickness: 0.20, footR: 0.24 },
-    { x: 0.92, y: 1.02, z: -0.78, hipOut: 0.55, lowerLen: 1.10, thickness: 0.20, footR: 0.24 },
-    { x: 0.0, y: 1.02, z: 1.02, hipOut: 0.50, lowerLen: 1.10, thickness: 0.20, footR: 0.24 }
-  ]);
+  const tracks = addTrackBase(THREE, root, vm, {
+    halfWidth: 0.96,
+    halfLength: 1.32,
+    height: 0.68,
+    podWidth: 0.34,
+    wheelCount: 4
+  });
 
   return {
     root,
     rotors: [rotor],
+    tracks,
     muzzles: [
-      new THREE.Vector3(-0.75, 2.95, 0),
-      new THREE.Vector3(0.75, 2.95, 0)
+      new THREE.Vector3(-0.75, 2.58, 0),
+      new THREE.Vector3(0.75, 2.58, 0)
     ],
     applyPose(anim, frameIdx) {
-      animateWalkerLegs(legs, anim, frameIdx);
+      animateTrackBase(tracks, anim, frameIdx);
       rotor.rotation.y = frameIdx * 0.7;
     }
   };

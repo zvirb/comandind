@@ -6,12 +6,10 @@ import {
     spendResources as spendPoolResources,
     tradeResources as tradePoolResources,
     requiresMineForResource,
-    isDepositWithinMineRange,
     createFarmState,
     upgradeFarmState,
     calculateFarmFoodYield,
     huntWildGame,
-    DEFAULT_MINE_RADIUS_TILES,
     DEFAULT_TRADE_RATIO
 } from "../game/resources.js";
 
@@ -169,31 +167,54 @@ export class ResourceNodeComponent extends Component {
  * Harvester Component - Resource gathering units
  */
 export class HarvesterComponent extends Component {
-    constructor(capacity = 700, harvestSpeed = 3000) {
+    constructor(capacity = 700, harvestSpeed = 3000, options = {}) {
         super();
-        this.maxCapacity = capacity; // credits per full load (placeholder)
+        this.maxCapacity = capacity; // cargo units per full load
         this.currentLoad = 0;
         this.carriedResourceType = null;
         this.lastDeliveredType = null;
-        this.harvestSpeed = harvestSpeed; // 3 seconds per harvest
-        this.lastHarvestTime = 0;
-        
+        this.harvestSpeed = harvestSpeed; // ms per harvest action
+        this.lastHarvestTime = -harvestSpeed; // ready to harvest on arrival
+
+        // Data-driven resource and drop-off filtering (EC02, reused by HM03 & HM04)
+        this.resourceTypes = Array.isArray(options.resourceTypes)
+            ? [...options.resourceTypes]
+            : (options.resourceType ? [options.resourceType] : ["crystal"]);
+        this.dropoffTypes = Array.isArray(options.dropoffTypes)
+            ? [...options.dropoffTypes]
+            : ["refinery", "construction_yard"];
+        this.creditsPerUnit = options.creditsPerUnit ?? 1;
+        this.dropoffRadius = options.dropoffRadius ?? 64;
+
         // AI State
-        this.state = "idle"; // idle, seeking, harvesting, returning, unloading
+        this.state = "idle"; // idle, seeking, moving_to_resource, harvesting, returning, waiting_for_refinery, queued_for_dock, unloading
         this.targetResourceNode = null;
         this.homeRefineryId = null;
         this.harvestStartTime = 0;
-        
+
         // Performance optimization
-        this.searchRadius = 200; // Radius to search for resources
-        this.lastSearchTime = 0;
-        this.searchCooldown = 2000; // 2 seconds between searches
-        
-        // Movement state
+        this.searchRadius = options.searchRadius ?? 2000;
+        this.searchCooldown = options.searchCooldown ?? 1000;
+        this.lastSearchTime = -this.searchCooldown; // ready to search immediately
+
+        // Movement & dock queue state
         this.moveToResourceTime = 0;
         this.isAtResource = false;
         this.unloadStartTime = 0;
-        this.unloadTime = 3000; // 3 seconds to unload
+        this.unloadTime = options.unloadTime ?? 3000; // ms to unload
+        this.unloadProgress = 0;
+        this.unloadPhase = null;
+        this.dockQueueSlot = -1;
+    }
+
+    /** True iff this harvester is allowed to gather `resourceType`. */
+    acceptsResource(resourceType) {
+        return this.resourceTypes.includes(resourceType);
+    }
+
+    /** True iff this harvester can unload at `buildingType`. */
+    acceptsDropoff(buildingType) {
+        return this.dropoffTypes.includes(buildingType);
     }
     
     /**
@@ -525,35 +546,39 @@ export class EconomyComponent extends Component {
 }
 
 /**
- * Mine Component - On-site extractor required near mineral/fuel deposits.
+ * Mine Component - Tracks the solid strip-mine seam pocket an unpacked mine
+ * occupies (EC13 / Q63). Replaces the legacy 3-tile radius linking rule.
  */
 export class MineComponent extends Component {
-    constructor(miningRadiusTiles = DEFAULT_MINE_RADIUS_TILES) {
+    constructor(options = {}) {
         super();
-        this.miningRadiusTiles = miningRadiusTiles;
-        this.operational = true;
-        this.linkedNodeIds = [];
+        this.operational = options.operational !== false;
+        this.powerRequired = 0;
+        this.stripMineId = options.stripMineId ?? null;
+        this.pocketId = options.pocketId ?? null;
+        this.seamTileX = options.seamTileX ?? null;
+        this.seamTileY = options.seamTileY ?? null;
     }
 
-    /**
-     * Link all mineable resource nodes within range and mark them as established
-     * when this mine is operational.
-     *
-     * @param {{x:number, y:number}} minePos
-     * @param {Array<{id?: *, x:number, y:number, node: ResourceNodeComponent}>} nodesWithPos
-     * @param {number} tileSize
-     */
-    linkNearbyNodes(minePos, nodesWithPos = [], tileSize = 24) {
-        const maxDist = this.miningRadiusTiles * tileSize;
-        this.linkedNodeIds = [];
-        for (const entry of nodesWithPos) {
-            if (!entry || !entry.node || !entry.node.requiresMine) continue;
-            if (isDepositWithinMineRange(entry, minePos, maxDist)) {
-                entry.node.setMineEstablished(this.operational);
-                if (entry.id !== undefined) this.linkedNodeIds.push(entry.id);
-            }
-        }
-        return this.linkedNodeIds;
+    /** Bind this mine to a specific solid strip-mine seam pocket tile. */
+    bindToSeam({ stripMineId = null, pocketId = null, tx = null, ty = null } = {}) {
+        this.stripMineId = stripMineId;
+        this.pocketId = pocketId;
+        this.seamTileX = tx;
+        this.seamTileY = ty;
+    }
+
+    /** Release the currently occupied seam pocket tile. */
+    unbindFromSeam() {
+        this.stripMineId = null;
+        this.pocketId = null;
+        this.seamTileX = null;
+        this.seamTileY = null;
+    }
+
+    /** True iff this mine is currently bound to a seam tile. */
+    isBoundToSeam() {
+        return this.seamTileX !== null && this.seamTileY !== null;
     }
 }
 

@@ -5,3 +5,68 @@ export {
     BlossomTreeComponent,
     ResourceFieldSystem
 } from "./ResourceFieldSystem.js";
+export { HarvesterAISystem } from "../HarvesterAISystem.js";
+export {
+    RESOURCE_DISPLAY_NAMES,
+    getResourceDisplayName,
+    formatPausedBuildReason,
+    buildPaymentSchedule,
+    createStagedBuild,
+    advanceStagedBuild,
+    cancelStagedBuild
+} from "./StockpileSpending.js";
+export {
+    POWER_STATES,
+    LOW_POWER_MIN_PRODUCTION_MULTIPLIER,
+    CLEAN_POWER_REQUIRED_MESSAGE,
+    buildingRequiresCleanEnergy,
+    isPoweredDefence,
+    computePowerProductionMultiplier,
+    computeFactionPowerGrid,
+    isBuildingOnline,
+    getDisabledBuildings
+} from "./PowerGrid.js";
+export {
+    MAX_DOCK_VEHICLE_LENGTH_TILES,
+    DOCK_BAY_LENGTH_TILES,
+    DOCK_BAY_WIDTH_TILES,
+    QUEUE_SLOT_SPACING_TILES,
+    DEFAULT_UNLOAD_ANIMATION_MS,
+    UNLOAD_PHASES,
+    DEFAULT_REFINERY_RESOURCES,
+    computeUnloadPhase,
+    computeDockGeometry,
+    RefineryDockQueue
+} from "./RefineryDockQueue.js";
+export {
+    MOBILE_MINE_UNIT_ID,
+    SOLID_SEAM_RESOURCES,
+    DEFAULT_MOBILE_MINE_CAPACITY,
+    DEFAULT_MOBILE_MINE_DIG_RATE,
+    DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS,
+    MOBILE_MINE_REASONS,
+    MobileMineComponent,
+    isMobileMineEntity,
+    isSeamTileOccupied,
+    canUnpackMobileMine,
+    unpackMobileMine,
+    packUpMobileMine,
+    MobileMineSystem
+} from "./MobileMineSystem.js";
+export {
+    METAL_TRUCK_UNIT_ID,
+    METAL_TRUCK_SOLID_RESOURCES,
+    METAL_TRUCK_OIL_RESOURCES,
+    METAL_TRUCK_RESOURCES,
+    DEFAULT_METAL_TRUCK_CAPACITY,
+    DEFAULT_METAL_TRUCK_LOAD_RATE,
+    DEFAULT_METAL_TRUCK_LOAD_INTERVAL_MS,
+    DEFAULT_METAL_TRUCK_UNLOAD_MS,
+    DEFAULT_PICKUP_RADIUS,
+    DEFAULT_DROPOFF_RADIUS,
+    MetalTruckComponent,
+    getLandExtractorInfo,
+    canTruckLoadFromExtractor,
+    transferFromExtractorToTruck,
+    MetalTruckSystem
+} from "./MetalTruckSystem.js";

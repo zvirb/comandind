@@ -16,13 +16,14 @@
  */
 
 import {
-    canPlaceMineAtStripMine,
+    STRIP_MINE_RESOURCES,
     computeStripMineFairness,
     isStripMineReachable
 } from '../map/stripMines.js';
 import {
     checkFeatureOverlaps,
     computeMapFeatureFairness,
+    isMarineSeepAmphibiouslyReachable,
     isTileReachableByGround
 } from '../map/mapFeatures.js';
 
@@ -72,7 +73,7 @@ class MapValidator {
      * @returns {Object} - Validation results with scores and suggestions
      */
     validateMap(mapData) {
-        const { terrain, resources, startingPositions, stripMines, dieselSeeps, wildHerds, blossomTrees, metadata } = mapData;
+        const { terrain, resources, startingPositions, stripMines, dieselSeeps, marineOilSeeps, wildHerds, blossomTrees, metadata } = mapData;
         
         this.resetResults();
         
@@ -119,10 +120,11 @@ class MapValidator {
             this.results.stripMines = { valid: true, issues: [] };
         }
 
-        // Diesel seeps, wild herds, and Blossom Trees validation (HM05)
-        if (Array.isArray(dieselSeeps) || Array.isArray(wildHerds) || Array.isArray(blossomTrees)) {
+        // Diesel seeps, marine oil seeps, wild herds, and Blossom Trees validation (HM05 / HM08)
+        if (Array.isArray(dieselSeeps) || Array.isArray(marineOilSeeps) || Array.isArray(wildHerds) || Array.isArray(blossomTrees)) {
             this.validateMapFeatures(terrain, {
                 dieselSeeps: dieselSeeps || [],
+                marineOilSeeps: marineOilSeeps || [],
                 wildHerds: wildHerds || [],
                 blossomTrees: blossomTrees || [],
                 resources: resources || [],
@@ -509,16 +511,55 @@ class MapValidator {
     }
 
     /**
-     * Validate strip mine sites for reachability, 2x2 Mine pad fit, and 5% fairness (HM01).
+     * Validate strip mine sites for seam tiles, reachability, and 5% fairness (HM01, HM06).
      */
     validateStripMines(terrain, stripMines, startingPositions) {
         const issues = [];
         for (const site of stripMines) {
-            if (!canPlaceMineAtStripMine(site, site.minePad.x, site.minePad.y)) {
+            if (!Array.isArray(site.seamTiles) || site.seamTiles.length === 0) {
                 issues.push({
-                    type: 'mine_pad_invalid',
+                    type: 'missing_seams',
                     severity: 'high',
-                    message: `Strip mine ${site.id} has no valid 2x2 Mine pad within 3-tile reach`
+                    message: `Strip mine ${site.id} has no seam tiles`
+                });
+            } else {
+                const invalidSeam = site.seamTiles.some(
+                    (s) => !STRIP_MINE_RESOURCES.includes(s.resourceType)
+                );
+                if (invalidSeam) {
+                    issues.push({
+                        type: 'invalid_seam_resource',
+                        severity: 'high',
+                        message: `Strip mine ${site.id} contains an invalid seam resource type`
+                    });
+                }
+            }
+            if (site.width < 12 || site.height < 12) {
+                issues.push({
+                    type: 'strip_mine_too_small',
+                    severity: 'high',
+                    message: `Strip mine ${site.id} bounding size ${site.width}x${site.height} is below 12x12 minimum (HM07)`
+                });
+            }
+            if ((site.rampWidth || 0) < 4) {
+                issues.push({
+                    type: 'strip_mine_ramp_narrow',
+                    severity: 'high',
+                    message: `Strip mine ${site.id} ramp width ${site.rampWidth} is below 4-tile minimum`
+                });
+            }
+            if (Array.isArray(site.seamPockets) && site.seamPockets.length < 2) {
+                issues.push({
+                    type: 'strip_mine_few_pockets',
+                    severity: 'high',
+                    message: `Strip mine ${site.id} has fewer than 2 distinct seam pockets`
+                });
+            }
+            if ('minePad' in site) {
+                issues.push({
+                    type: 'legacy_mine_pad',
+                    severity: 'high',
+                    message: `Strip mine ${site.id} still carries removed minePad`
                 });
             }
         }
@@ -561,15 +602,18 @@ class MapValidator {
     /**
      * Validate diesel seeps, wild herds, and Blossom Trees (HM05).
      */
-    validateMapFeatures(terrain, { dieselSeeps, wildHerds, blossomTrees, resources, stripMines, startingPositions }) {
+    validateMapFeatures(terrain, { dieselSeeps, marineOilSeeps = [], wildHerds, blossomTrees, resources, stripMines, startingPositions }) {
         const issues = [];
-        for (const msg of checkFeatureOverlaps({ dieselSeeps, wildHerds, stripMines, resources })) {
+        for (const msg of checkFeatureOverlaps({ dieselSeeps, marineOilSeeps, wildHerds, stripMines, resources })) {
             issues.push({ type: 'feature_overlap', severity: 'high', message: msg });
         }
         if (startingPositions.length > 0) {
-            const fairness = computeMapFeatureFairness({ dieselSeeps, wildHerds }, startingPositions, 5);
+            const fairness = computeMapFeatureFairness({ dieselSeeps, marineOilSeeps, wildHerds }, startingPositions, 5);
             if (!fairness.diesel.ok) {
                 issues.push({ type: 'diesel_imbalance', severity: 'high', message: `Diesel seep imbalance ${fairness.diesel.maxDiffPct.toFixed(1)}%` });
+            }
+            if (!fairness.marine.ok) {
+                issues.push({ type: 'marine_oil_imbalance', severity: 'high', message: `Marine oil seep imbalance ${fairness.marine.maxDiffPct.toFixed(1)}%` });
             }
             if (!fairness.food.ok) {
                 issues.push({ type: 'herd_imbalance', severity: 'high', message: `Wild herd food imbalance ${fairness.food.maxDiffPct.toFixed(1)}%` });
@@ -577,9 +621,17 @@ class MapValidator {
             for (const pos of startingPositions) {
                 const pid = pos.playerId ?? pos.id ?? 0;
                 const seep = dieselSeeps.find((s) => s.ownerPlayerId === pid);
+                const marineSeep = marineOilSeeps.find((s) => s.ownerPlayerId === pid);
                 const herd = wildHerds.find((h) => h.ownerPlayerId === pid);
                 if (seep && !isTileReachableByGround(terrain, pos, seep)) {
                     issues.push({ type: 'diesel_unreachable', severity: 'high', message: `${seep.id} unreachable from player ${pid}` });
+                }
+                if (marineOilSeeps.length > 0) {
+                    if (!marineSeep) {
+                        issues.push({ type: 'marine_oil_missing', severity: 'high', message: `Missing marine oil seep for player ${pid}` });
+                    } else if (!isMarineSeepAmphibiouslyReachable(terrain, pos, marineSeep)) {
+                        issues.push({ type: 'marine_oil_unreachable', severity: 'high', message: `${marineSeep.id} not amphibiously reachable from player ${pid}` });
+                    }
                 }
                 if (herd && !isTileReachableByGround(terrain, pos, herd)) {
                     issues.push({ type: 'herd_unreachable', severity: 'high', message: `${herd.id} unreachable from player ${pid}` });

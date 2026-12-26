@@ -1,31 +1,50 @@
 /**
- * Gate tests for HM01: Strip mine sites on maps.
- * - 8x8 stepped pit with ramp wide enough for metal truck, blocked pit floor,
- *   and 2x2 Mine pad within 3-tile reach
- * - Concrete quarries reuse the same pit layout; diesel stays a seep
- * - 10 seeds: every start can reach its steel & concrete sites and value per
- *   start is equal within 5%
- * - Minimap fog-of-war visibility helper hides unseen sites
+ * Gate tests for HM01 & HM06: Strip mine sites with drivable seams.
+ * - 10x10 stepped pit with wide 4-tile haul ramp, drivable pit floor
+ *   (room for a 2x mobile mine + two passing metal trucks per Q55),
+ *   ordinary buildings refused inside the pit (`isBuildable === false`),
+ *   no `minePad`
+ * - Bands of steel, copper or concrete seam tiles along the bench and floor;
+ *   exact split of site amount; depleted seam stays as bare rock
+ * - EC13 query `queryFreeSeamTile` reports free / depleted / occupied / not-a-seam
+ * - 10 seeds across 2, 4, 6 and 8 players: every seam reachable by widest vehicle
+ *   that uses it, value per start equal within 5%, no steel/copper/concrete
+ *   outside a strip mine
+ * - `placeStripMineSites` gives 2 players 6 sites on both 48x36 and 256x256
+ * - Seams survive SaveLoad, mapFormat, and growMap (`shiftStripMineSite`)
  */
 
 import {
-    MINE_FOOTPRINT,
+    METAL_TRUCK_WIDTH,
+    MOBILE_MINE_WIDTH,
+    RAMP_WIDTH_TILES,
+    STRIP_MINE_RESOURCES,
     STRIP_MINE_SIZE,
-    canPlaceMineAtStripMine,
     computeStripMineFairness,
+    createStripMineSite,
     getVisibleStripMineSites,
+    harvestSeamTile,
     isPitFloorTile,
-    isStripMineReachable
+    isStripMineReachable,
+    placeStripMineSites,
+    queryFreeSeamTile,
+    shiftStripMineSite
 } from "../../map/stripMines.js";
+import { TileMap } from "../../map/TileMap.js";
+import { NavMap } from "../../pathfinding/NavMap.js";
+import { mapDataToTileGrid } from "../../rendering/terrainChunkMath.js";
+import { loadMapFile, saveMapFile } from "../../map/mapFormat.js";
+import { deserializeMatch, serializeMatch } from "../../core/SaveLoad.js";
+import { World } from "../../ecs/World.js";
 import { createCompetitiveGenerator } from "../index.js";
 
-describe("Strip mine sites on maps (HM01 gate)", () => {
+describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
     const TEN_SEEDS = [
         101010, 202020, 303030, 404040, 505050,
         606060, 707070, 808080, 909090, 123456
     ];
 
-    test("10 seeds: every start has reachable steel & concrete sites with value equal within 5%", async () => {
+    test("10 seeds across 2/4/6/8 players: seams reachable, fair within 5%, no loose metal, pit unbuildable", async () => {
         for (let i = 0; i < TEN_SEEDS.length; i++) {
             const seed = TEN_SEEDS[i];
             const playerCount = [2, 4, 6, 8][i % 4];
@@ -36,42 +55,168 @@ describe("Strip mine sites on maps (HM01 gate)", () => {
             expect(Array.isArray(map.stripMines)).toBe(true);
             expect(map.stripMines.length).toBeGreaterThanOrEqual(playerCount * 2);
 
+            // Fairness within 5%
             const fairness = computeStripMineFairness(map.stripMines, map.startingPositions, 5);
             expect(fairness.allHaveStarterPair).toBe(true);
             expect(fairness.maxDiffPct).toBeLessThanOrEqual(5);
             expect(fairness.fair).toBe(true);
 
-            // Confirm MapValidator checks stripMines cleanly
+            // MapValidator checks stripMines cleanly
             expect(map.validation.stripMines.valid).toBe(true);
             expect(map.validation.overall.valid).toBe(true);
 
-            // Confirm diesel is NOT placed as a strip mine (stays a seep)
+            // Diesel is NOT placed as a strip mine (stays a seep)
             expect(map.stripMines.some((s) => s.resourceType === "diesel")).toBe(false);
 
-            // Confirm copper expansion sites exist further out
+            // Copper expansion sites exist further out
             expect(map.stripMines.some((s) => s.resourceType === "copper" && s.expansion)).toBe(true);
 
-            for (const site of map.stripMines) {
-                expect(site.width).toBe(STRIP_MINE_SIZE);
-                expect(site.height).toBe(STRIP_MINE_SIZE);
-                expect(site.rampWidth).toBeGreaterThanOrEqual(2);
-                expect(site.minePad.width).toBe(MINE_FOOTPRINT);
-                expect(site.minePad.height).toBe(MINE_FOOTPRINT);
-                // Pit floor blocks building; rim pad accepts a 2x2 Mine within 3-tile reach
-                expect(isPitFloorTile(site, site.centerX, site.centerY)).toBe(true);
-                expect(canPlaceMineAtStripMine(site, site.minePad.x, site.minePad.y)).toBe(true);
+            // No steel, copper, or concrete lies outside a strip mine (Q62)
+            for (const field of map.resources) {
+                for (const tile of field) {
+                    expect(STRIP_MINE_RESOURCES.includes(tile.type)).toBe(false);
+                }
             }
 
-            // Every player can reach all of their starter strip mines
+            // Build TileMap + NavMap to check driveability vs building refusal
+            const tileMap = TileMap.fromTileGrid(mapDataToTileGrid(map, 48));
+            const width = Math.max(MOBILE_MINE_WIDTH, METAL_TRUCK_WIDTH);
+            const navLayer = new NavMap(tileMap).layer("tracked", width);
+
+            const seenShapeIds = new Set();
+            for (const site of map.stripMines) {
+                expect(site.width).toBeGreaterThanOrEqual(STRIP_MINE_SIZE);
+                expect(site.height).toBeGreaterThanOrEqual(STRIP_MINE_SIZE);
+                expect(site.width).toBeGreaterThanOrEqual(12);
+                expect(site.height).toBeGreaterThanOrEqual(12);
+                expect(site.rampWidth).toBeGreaterThanOrEqual(RAMP_WIDTH_TILES);
+                expect(Array.isArray(site.ramps)).toBe(true);
+                expect(site.ramps.length).toBeGreaterThanOrEqual(1);
+                expect(site.ramps.length).toBeLessThanOrEqual(3);
+                expect(Array.isArray(site.pitTiles)).toBe(true);
+                expect(site.pitTiles.length).toBeGreaterThan(0);
+                // Non-rectangular organic silhouette (fill ratio strictly below full inner box)
+                const innerArea = (site.width - 2) * (site.height - 2);
+                expect(site.pitTiles.length).toBeLessThan(innerArea);
+                seenShapeIds.add(site.shapeId);
+                expect("minePad" in site).toBe(false);
+                expect(Array.isArray(site.seamPockets)).toBe(true);
+                expect(site.seamPockets.length).toBeGreaterThanOrEqual(2);
+                expect(site.seamPockets.length).toBeLessThanOrEqual(4);
+                expect(Array.isArray(site.seamTiles)).toBe(true);
+                expect(site.seamTiles.length).toBeGreaterThan(0);
+
+                // Seam amounts split site maxAmount exactly
+                const seamSum = site.seamTiles.reduce((sum, s) => sum + s.amount, 0);
+                expect(seamSum).toBe(site.maxAmount);
+
+                // Ordinary buildings are refused in the pit while vehicles can drive across
+                expect(isPitFloorTile(site, site.centerX, site.centerY)).toBe(true);
+                expect(tileMap.isBuildable(site.centerX, site.centerY, 1, 1)).toBe(false);
+                expect(tileMap.isPassable(site.centerX, site.centerY, "tracked")).toBe(true);
+
+                // Every seam tile is passable for a width-2 vehicle and inside the pit
+                for (const seam of site.seamTiles) {
+                    expect(tileMap.isBuildable(seam.x, seam.y, 1, 1)).toBe(false);
+                    expect(tileMap.isPassable(seam.x, seam.y, "tracked")).toBe(true);
+                    expect(navLayer.componentOf(tileMap.index(seam.x, seam.y))).toBeGreaterThanOrEqual(0);
+                }
+            }
+            // Varied organic shapes across roles (not identical squares)
+            expect(seenShapeIds.size).toBeGreaterThanOrEqual(2);
+
+            // Every player start can reach all starter strip mines AND their seam tiles
             for (const pos of map.startingPositions) {
                 const pid = pos.playerId ?? pos.id ?? 0;
                 const starter = map.stripMines.filter((s) => s.ownerPlayerId === pid);
                 expect(starter.length).toBe(2);
+                const startComp = navLayer.componentOf(tileMap.index(pos.x, pos.y));
+                expect(startComp).toBeGreaterThanOrEqual(0);
                 for (const site of starter) {
                     expect(isStripMineReachable(map.terrain, pos, site)).toBe(true);
+                    for (const seam of site.seamTiles) {
+                        expect(navLayer.componentOf(tileMap.index(seam.x, seam.y))).toBe(startComp);
+                    }
                 }
             }
         }
+    });
+
+    test("EC13 queryFreeSeamTile and depletion turn exhausted seam into bare rock", () => {
+        const site = createStripMineSite({ id: "steel-test", x: 10, y: 10, resourceType: "steel", amount: 120 });
+        const seam = site.seamTiles[0];
+
+        expect(queryFreeSeamTile([site], 0, 0)).toMatchObject({ free: false, reason: "not-a-seam" });
+        expect(queryFreeSeamTile([site], seam.x, seam.y)).toMatchObject({
+            free: true,
+            resourceType: "steel",
+            amount: seam.amount
+        });
+        expect(queryFreeSeamTile([site], seam.x, seam.y, () => true)).toMatchObject({
+            free: false,
+            resourceType: "steel",
+            reason: "occupied"
+        });
+
+        const res = harvestSeamTile(site, seam.x, seam.y, 999);
+        expect(res.depleted).toBe(true);
+        expect(seam.amount).toBe(0);
+        expect(seam.surface).toBe("rock");
+        expect(queryFreeSeamTile([site], seam.x, seam.y)).toMatchObject({
+            free: false,
+            resourceType: "steel",
+            reason: "depleted"
+        });
+        expect(site.amount).toBe(120 - seam.maxAmount);
+    });
+
+    test("placeStripMineSites gives 2 players 6 sites on both 48x36 and 256x256 maps, and grows above 256", () => {
+        const makeTerrain = (w, h) => Array.from({ length: h }, () => Array(w).fill("sand-1"));
+
+        const small = placeStripMineSites(
+            makeTerrain(48, 36),
+            [{ playerId: 0, x: 12, y: 18 }, { playerId: 1, x: 36, y: 18 }],
+            { width: 48, height: 36 }
+        );
+        expect(small).toHaveLength(6);
+
+        const medium = placeStripMineSites(
+            makeTerrain(256, 256),
+            [{ playerId: 0, x: 48, y: 128 }, { playerId: 1, x: 208, y: 128 }],
+            { width: 256, height: 256 }
+        );
+        expect(medium).toHaveLength(6);
+
+        const large = placeStripMineSites(
+            makeTerrain(384, 384),
+            [{ playerId: 0, x: 64, y: 192 }, { playerId: 1, x: 320, y: 192 }],
+            { width: 384, height: 384 }
+        );
+        expect(large.length).toBeGreaterThan(6);
+    });
+
+    test("seams survive SaveLoad, mapFormat (without minePad), and growMap shift", () => {
+        const site = createStripMineSite({ id: "copper-save", x: 6, y: 5, resourceType: "copper", rampDirection: "east" });
+        harvestSeamTile(site, site.seamTiles[0].x, site.seamTiles[0].y, 999);
+
+        const tileMap = new TileMap({ width: 32, height: 32 });
+        const world = new World();
+        const saved = serializeMatch({ world, tileMap, stripMines: [site] });
+        const loadedMatch = deserializeMatch(saved, { world: new World() });
+        expect(loadedMatch.stripMines).toEqual([site]);
+        expect(loadedMatch.stripMines[0].seamTiles[0].surface).toBe("rock");
+        expect("minePad" in loadedMatch.stripMines[0]).toBe(false);
+
+        const mapJson = saveMapFile({ tileMap, stripMines: [site] });
+        const loadedMap = loadMapFile(mapJson);
+        expect(loadedMap.stripMines).toEqual([site]);
+        expect("minePad" in loadedMap.stripMines[0]).toBe(false);
+
+        const shift = tileMap.grow("north", 8);
+        const shifted = shiftStripMineSite(site, shift);
+        expect(shifted.seamTiles[0].x).toBe(site.seamTiles[0].x);
+        expect(shifted.seamTiles[0].y).toBe(site.seamTiles[0].y + 8);
+        expect(shifted.seamTiles[0].surface).toBe("rock");
     });
 
     test("minimap helper reveals strip mines only after explored", async () => {

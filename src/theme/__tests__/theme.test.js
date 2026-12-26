@@ -1,6 +1,6 @@
 import {
-    BUILD_TABS, CURSORS, EXPLOSIONS, FACTION_SKINS, FONT_FILES, ICONS, PIXI_COLORS, SHARED_COLORS, SIGNAL_COLORS,
-    STATUS_COLORS, TEAM_COLORS, UI_SCALES, WEAPON_EFFECTS, applyTheme, buildingFrame, buildingMotion, contrast,
+    BUILD_TABS, CURSORS, EXPLOSIONS, FACTION_SKINS, FONT_FILES, ICONS, PIXI_COLORS, RESOURCE_COLORS,
+    SHARED_COLORS, SIGNAL_COLORS, STATUS_COLORS, TEAM_COLORS, UI_SCALES, WEAPON_EFFECTS, applyTheme, buildingFrame, buildingMotion, contrast,
     cornerTile, cursorCss, damageState, duration, formatClock, formatCount, formatQueue, healthToken, hudLayout,
     installTheme, pixiTextStyle, themeCss, toPixi
 } from "../index.js";
@@ -165,8 +165,18 @@ describe("page output", () => {
         expect(() => cursorCss("bogus")).toThrow("Unknown cursor");
     });
 
-    test("icons use currentColor only", () => {
+    test("icons use currentColor only and include all DS27 resource icons", () => {
         for (const svg of Object.values(ICONS)) expect(svg).not.toMatch(/#[0-9a-f]{3,6}/i);
+        const expectedRes = [
+            "food", "concrete", "steel", "diesel", "copper", "crystal",
+            "plastics", "helium", "dirty-energy", "clean-energy", "smog"
+        ];
+        for (const id of expectedRes) {
+            expect(ICONS[`res-${id}`]).toContain("viewBox=\"0 0 24 24\"");
+            expect(RESOURCE_COLORS[id]).toMatch(/^#[0-9a-fA-F]{6}$/);
+        }
+        expect(RESOURCE_COLORS.plastics).toBe("#C084FC");
+        expect(RESOURCE_COLORS.helium).toBe("#67E8F9");
     });
 
     test("canvas text carries a halo over terrain", () => {

@@ -6,7 +6,16 @@ import {
     UnitMovementSystem,
     CombatSystem,
     AISystem,
-    SelectionSystem
+    SelectionSystem,
+    TransformComponent,
+    VelocityComponent,
+    HealthComponent,
+    UnitComponent,
+    MovementComponent,
+    SelectableComponent,
+    CommandComponent,
+    MobileMineComponent,
+    MetalTruckComponent
 } from "../ecs/index.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { CommandSystem } from "../core/CommandSystem.js";
@@ -15,6 +24,7 @@ import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { Minimap } from "../ui/Minimap.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
+import { shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
 import { SCENES } from "../core/SceneManager.js";
@@ -23,6 +33,8 @@ import { keyScroll, edgeScrollVelocity, END_MATCH_KEY } from "./gameInput.js";
 import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf } from "../data/gameData.js";
 import {
     createMatchState,
+    STARTING_UNIT_FALLBACK_SPECS,
+    getStartingUnitSpecs,
     getFactionResources,
     getMatchSmogTier,
     tradeFactionResources,
@@ -64,6 +76,9 @@ export class GameScene {
         this.minimap = null;
         this.christmas = null; // only while params.christmas is set
         this.playerFaction = FACTION_IDS[0];
+        this.winCondition = "destroy-buildings";
+        this.superweaponsEnabled = true;
+        this.matchPlayers = null;
         this.resourceHud = null;
         this.resourceHudValues = {};
         this.smogHudBadge = null;
@@ -86,10 +101,13 @@ export class GameScene {
             ? params.speed
             : getSpeedPreset(params.speedId ?? this.services.speedId).multiplier;
         this.match = createMatchState({
-            startingCredits: gameData.rules.startingCredits,
+            startingCredits: params.startingCredits ?? gameData.rules.startingCredits,
             startingResources: gameData.rules.startingResources,
             speed: initialSpeed
         });
+        this.winCondition = params.winCondition || "destroy-buildings";
+        this.superweaponsEnabled = params.superweapons !== false;
+        this.matchPlayers = Array.isArray(params.players) ? params.players : null;
         this.playerFaction = params.playerFaction || params.faction || FACTION_IDS[0];
         this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerFaction });
         this.mapData = params.mapData || null;
@@ -140,7 +158,8 @@ export class GameScene {
             camera,
             application.stage,
             application.view,
-            this.commandSystem
+            this.commandSystem,
+            { playerFaction: this.playerFaction }
         );
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world));
@@ -159,6 +178,29 @@ export class GameScene {
 
         if (isSpriteTest()) spawnSpriteTest(this.entityFactory);
 
+        if (params.fromEditor && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
+            const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
+            const squads = [
+                { faction: FACTION_IDS[0], units: ["builder", "main-tank", "main-tank", "scout"] },
+                { faction: FACTION_IDS[1], units: ["builder", "main-tank", "scout"] }
+            ];
+            for (let i = 0; i < Math.min(squads.length, this.mapData.startingPositions.length); i++) {
+                const start = this.mapData.startingPositions[i];
+                const squad = squads[i];
+                squad.units.forEach((unitId, uIdx) => {
+                    const ox = (uIdx % 2 === 0 ? -2.2 : 2.2) * tileSize;
+                    const oy = (uIdx < 2 ? -1.2 : 1.8) * tileSize;
+                    try {
+                        this.entityFactory.createUnit(unitId, (start.x + 0.5) * tileSize + ox, (start.y + 0.5) * tileSize + oy, squad.faction);
+                    } catch {
+                        // Ignore optional missing unit defs
+                    }
+                });
+            }
+        } else if (!isSpriteTest() && !params.christmas && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
+            this.spawnStartingUnits();
+        }
+
         if (params.christmas) this.christmas = new ChristmasMode(this);
 
         this.bindInput();
@@ -168,18 +210,65 @@ export class GameScene {
     }
 
     /**
+     * Spawn each player's starting units at match start (Q71 / EC15 / GM01):
+     * 1 builder/MCV + 1 free `mobile-mine` + 1 free `mine-truck`.
+     */
+    spawnStartingUnits() {
+        const starts = this.mapData?.startingPositions || [];
+        if (!this.world || !this.entityFactory || starts.length === 0) return [];
+        const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
+        const playerEntries = this.matchPlayers && this.matchPlayers.length > 0
+            ? this.matchPlayers
+            : [{ faction: this.playerFaction }, { faction: FACTION_IDS.find((f) => f !== this.playerFaction) || FACTION_IDS[1] }];
+        const spawned = [];
+        for (let i = 0; i < Math.min(starts.length, playerEntries.length); i++) {
+            const faction = playerEntries[i]?.faction || FACTION_IDS[i % FACTION_IDS.length];
+            const specs = getStartingUnitSpecs({ startPosition: starts[i], faction, tileSize });
+            for (const spec of specs) {
+                let entity = this.entityFactory.createUnit(spec.unitId, spec.x, spec.y, spec.faction);
+                if (!entity && STARTING_UNIT_FALLBACK_SPECS[spec.unitId]) {
+                    const fallback = STARTING_UNIT_FALLBACK_SPECS[spec.unitId];
+                    entity = this.world.createEntity();
+                    entity.addComponent(new TransformComponent(spec.x, spec.y));
+                    entity.addComponent(new VelocityComponent(0, 0, fallback.speed));
+                    entity.addComponent(new HealthComponent(fallback.health, fallback.armour));
+                    entity.addComponent(new UnitComponent(spec.unitId, spec.faction, 0));
+                    const move = new MovementComponent();
+                    move.movementClass = fallback.movementClass;
+                    move.navWidth = fallback.navWidth;
+                    entity.addComponent(move);
+                    entity.addComponent(new SelectableComponent(10));
+                    entity.addComponent(new CommandComponent());
+                    if (spec.unitId === "mobile-mine") {
+                        entity.addComponent(new MobileMineComponent());
+                    } else if (spec.unitId === "mine-truck") {
+                        entity.addComponent(new MetalTruckComponent());
+                    }
+                    this.world.refreshEntity(entity);
+                }
+                if (entity) spawned.push(entity);
+            }
+        }
+        return spawned;
+    }
+
+    /**
      * Add an area on one side of the running match's map (LM02). `area` is a
      * TileMap or a number of tiles; everything stays on the ground it was on.
      */
-    growMap(side, area, stripMines = []) {
-        const oldMines = this.terrainRenderer.grid.stripMines;
+    growMap(side, area, stripMines = [], dieselSeeps = [], marineOilSeeps = []) {
+        const oldMines = this.terrainRenderer.grid.stripMines || [];
+        const oldSeeps = this.terrainRenderer.grid.dieselSeeps || [];
+        const oldMarineSeeps = this.terrainRenderer.grid.marineOilSeeps || [];
         const shift = growMap(this.tileMap, side, area);
         this.world.shiftPosition(shift);
         this.commandSystem.shiftPosition(shift);
         this.services.camera.shiftPosition(shift);
         this.terrainRenderer.setMap({
             ...mapDataToTileGrid(this.tileMap),
-            stripMines: [...oldMines.map((site) => shiftStripMineSite(site, shift)), ...stripMines]
+            stripMines: [...oldMines.map((site) => shiftStripMineSite(site, shift)), ...stripMines],
+            dieselSeeps: [...oldSeeps.map((seep) => shiftDieselSeep(seep, shift)), ...dieselSeeps],
+            marineOilSeeps: [...oldMarineSeeps.map((seep) => shiftMarineOilSeep(seep, shift)), ...marineOilSeeps]
         });
         return shift;
     }
@@ -197,14 +286,23 @@ export class GameScene {
         };
 
         bind("mousemove", (event) => {
-            const v = edgeScrollVelocity(event.clientX, event.clientY, window.innerWidth, window.innerHeight);
+            const playableWidth = Math.max(0, window.innerWidth - (camera.sidebarWidthPx || 0));
+            const speed = camera.getEffectiveEdgeSpeed();
+            const v = edgeScrollVelocity(
+                event.clientX,
+                event.clientY,
+                playableWidth,
+                window.innerHeight,
+                speed,
+                camera.edgeScrollMarginPx
+            );
             camera.velocity.x = v.x;
             camera.velocity.y = v.y;
         });
 
         bind("keydown", (event) => {
             if (this.christmas) this.christmas.onKeyDown(event);
-            const scroll = keyScroll(event.key);
+            const scroll = keyScroll(event.key, camera.getEffectiveKeySpeed());
             if (scroll) {
                 camera.velocity[scroll.axis] = scroll.value;
                 return;
@@ -232,7 +330,8 @@ export class GameScene {
         });
 
         const zoom = (event) => {
-            camera.zoomToPoint(camera.scale + event.delta, event.clientX, event.clientY);
+            if (event.delta === 0) return;
+            camera.stepZoom(event.delta > 0 ? 1 : -1, event.clientX, event.clientY);
         };
         bind("pinchzoom", zoom);
         bind("wheelzoom", zoom);
@@ -481,6 +580,18 @@ export class GameScene {
         bar.appendChild(dirtyBtn);
         bar.appendChild(cleanBtn);
         bar.appendChild(pauseBtn);
+
+        if (this.params?.fromEditor) {
+            const editorBtn = document.createElement("button");
+            editorBtn.id = "back-to-editor-btn";
+            editorBtn.type = "button";
+            editorBtn.textContent = "Back to Editor";
+            editorBtn.style.cssText = `${btnStyle}background:#1e3a5f;border-color:#38bdf8;color:#e0f2fe;`;
+            editorBtn.addEventListener("click", () => {
+                this.manager.change(SCENES.EDITOR).catch((err) => log.error("Return to editor failed:", err));
+            });
+            bar.appendChild(editorBtn);
+        }
 
         const banner = document.createElement("div");
         banner.id = "pause-banner";
