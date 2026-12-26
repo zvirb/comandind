@@ -12,7 +12,7 @@ import {
     AIComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { THREAT, areEnemies, hitOn, isInRange, targetCost, threatOf } from "./combat/targeting.js";
+import { THREAT, areEnemies, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
 import { TargetGrid } from "./combat/TargetGrid.js";
 
 /**
@@ -435,7 +435,7 @@ export class CombatSystem extends System {
         const { x, y } = entity.getComponent(TransformComponent);
         const { range } = entity.getComponent(CombatComponent);
         if (!this.targets) this.targets = new TargetGrid(this.world.entities);
-        return this.targets.best(x, y, range, (target, distance) => targetCost(entity, target, distance));
+        return this.targets.bestEnemy(sideOf(entity), x, y, range, (target, distance) => targetCost(entity, target, distance));
     }
 
     performAttack(attacker, target) {
@@ -565,6 +565,6 @@ export class AISystem extends System {
     findNearbyEnemy(entity, radius) {
         const { x, y } = entity.getComponent(TransformComponent);
         if (!this.targets) this.targets = new TargetGrid(this.world.entities);
-        return this.targets.best(x, y, radius, (other, distance) => areEnemies(entity, other) ? distance : Infinity);
+        return this.targets.bestEnemy(sideOf(entity), x, y, radius);
     }
 }

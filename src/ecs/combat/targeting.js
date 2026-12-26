@@ -72,13 +72,13 @@ export function threatOf(attacker, target) {
 }
 
 /**
- * How little an attacker wants to pick a target by itself: the lowest goes
+ * How little an attacker wants to pick an enemy by itself: the lowest goes
  * first, Infinity is never picked. Threat decides; between equal threats it
  * is the damage of a shot against the distance, which can count for up to half.
  */
 export function targetCost(attacker, target, distance) {
     const combat = attacker.getComponent(CombatComponent);
-    if (distance < combat.minRange || !areEnemies(attacker, target)) return Infinity;
+    if (distance < combat.minRange) return Infinity;
     // Walls are only shot on orders
     if (target.getComponent(BuildingComponent)?.buildingType === "wall") return Infinity;
     const hit = hitOn(combat, target);
