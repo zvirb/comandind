@@ -1,20 +1,11 @@
+/** @jest-environment node */
 /**
- * Unit tests for the DS13 low-poly 3D-to-sprite engine, unit catalog,
- * and registered art folders.
+ * Unit tests for the Three.js HD PBR unit catalog, synchronous sheet slicer,
+ * and all 48 registered unit sprites + 48 DS10 cameos + 48 HD model files.
  */
 import fs from "fs";
 import path from "path";
-import {
-    LIFT,
-    SUN_DIR,
-    boxFaces,
-    computeLight,
-    computeTeamShade,
-    deathPose,
-    faceNormal,
-    projectPoint,
-    rotateZ
-} from "../../scripts/art/render3d.js";
+import { createCanvas } from "canvas";
 import {
     CAMEO_SPEC,
     FACINGS,
@@ -24,57 +15,11 @@ import {
     spriteJsonForCameo,
     spriteJsonForUnit
 } from "../../scripts/art/unitCatalog.js";
+import { createSheetDrawer } from "../../scripts/art/sliceSheet.js";
 
 const ROOT = path.resolve(__dirname, "../..");
 
-describe("render3d pure math (DS13 / Q09 / Q52)", () => {
-    test("SUN_DIR is a unit vector pointing from upper-left above", () => {
-        const len = Math.hypot(SUN_DIR[0], SUN_DIR[1], SUN_DIR[2]);
-        expect(len).toBeCloseTo(1, 5);
-        expect(SUN_DIR[0]).toBeLessThan(0); // left
-        expect(SUN_DIR[1]).toBeGreaterThan(0); // north
-        expect(SUN_DIR[2]).toBeGreaterThan(0); // elevated
-    });
-
-    test("rotateZ moves North (+Y) clockwise to East (+X) at PI/2", () => {
-        const [x, y, z] = rotateZ([0, 10, 3], Math.PI / 2);
-        expect(x).toBeCloseTo(10, 4);
-        expect(y).toBeCloseTo(0, 4);
-        expect(z).toBeCloseTo(3, 4);
-    });
-
-    test("projectPoint applies 45° oblique lift", () => {
-        const [sx, sy] = projectPoint([5, 10, 10], 2, 32, 40);
-        expect(sx).toBeCloseTo(42, 4);
-        expect(sy).toBeCloseTo(40 - 40 * LIFT, 4);
-    });
-
-    test("upper-left face is brighter than lower-right face", () => {
-        const lit = computeLight(SUN_DIR, "#808080");
-        const opp = computeLight([-SUN_DIR[0], -SUN_DIR[1], -SUN_DIR[2]], "#808080");
-        expect(lit[0]).toBeGreaterThan(opp[0] + 40);
-        expect(computeTeamShade(SUN_DIR)).toBeGreaterThan(computeTeamShade([1, -1, 0]));
-    });
-
-    test("boxFaces returns 6 valid outward faces and normal helper works", () => {
-        const faces = boxFaces(0, 0, 0, 10, 10, 10, "#6f755d", { teamTop: true });
-        expect(faces).toHaveLength(6);
-        expect(faces.filter((f) => f.team)).toHaveLength(1);
-        const topNormal = faceNormal(faces[0].verts);
-        expect(topNormal[2]).toBeGreaterThan(0.9);
-    });
-
-    test("deathPose progresses smoothly from flash to charred collapse", () => {
-        const start = deathPose(0, 4);
-        const end = deathPose(3, 4);
-        expect(start.showFlash).toBe(true);
-        expect(end.showFlash).toBe(false);
-        expect(end.charAmount).toBeGreaterThan(start.charAmount);
-        expect(end.tilt).toBeGreaterThan(start.tilt);
-    });
-});
-
-describe("unitCatalog (DS13 / Q49 / Q52)", () => {
+describe("unitCatalog & getSheetLayout (DS13 / Q49 / Q52)", () => {
     test("defines all 16 unit roles with 16 facings and team masks", () => {
         expect(UNIT_ROLES).toHaveLength(16);
         for (const role of UNIT_ROLES) {
@@ -99,36 +44,67 @@ describe("unitCatalog (DS13 / Q49 / Q52)", () => {
         expect(layout.rows).toBe(16);
         expect(layout.cols).toBe(8);
         const slot = layout.slotFor("idle", 0, 4);
-        expect(slot).toEqual({ col: layout.columns.findIndex((c) => c.animation === "idle" && c.frame === 0), row: 4 });
+        expect(slot).toEqual({
+            col: layout.columns.findIndex((c) => c.animation === "idle" && c.frame === 0),
+            row: 4
+        });
         expect(layout.slotFor("missing", 0, 0)).toBeNull();
     });
 
-    test("cameo config matches DS10 144×108 spec", () => {
+    test("cameo config matches DS10 144x108 spec", () => {
         const cameo = spriteJsonForCameo();
         expect(cameo.size).toEqual([144, 108]);
         expect(CAMEO_SPEC.team).toBe(true);
     });
 });
 
-describe("All 3 factions registered art (GA/GB/GC-U01..U16)", () => {
-    test.each(["a", "b", "c"])("all 16 faction '%s' unit sprites and cameos exist with 16 facings and no placeholder flag", (prefix) => {
-        for (const role of UNIT_ROLES) {
-            const unitDir = path.join(ROOT, "art/units", `${prefix}-${role}`);
-            const cameoDir = path.join(ROOT, "art/cameos", `cameo-${prefix}-${role}`);
-            expect(fs.existsSync(path.join(unitDir, "draw.js"))).toBe(true);
-            const hasCameo = fs.existsSync(path.join(cameoDir, "draw.js")) ||
-                (fs.existsSync(path.join(cameoDir, "idle/0-0.png")) &&
-                    fs.existsSync(path.join(cameoDir, "idle/0-0.team.png")));
-            expect(hasCameo).toBe(true);
-            const uCfg = JSON.parse(fs.readFileSync(path.join(unitDir, "sprite.json"), "utf8"));
-            const cCfg = JSON.parse(fs.readFileSync(path.join(cameoDir, "sprite.json"), "utf8"));
-            expect(uCfg.facings).toBe(16);
-            expect(uCfg.team).toBe(true);
-            expect(uCfg.placeholder).toBeUndefined();
-            expect(cCfg.size).toEqual([144, 108]);
-            expect(cCfg.team).toBe(true);
+describe("sliceSheet synchronous HD sprite slicer", () => {
+    test("draws non-empty base and team frames from pre-rendered sheets", () => {
+        const cfg = spriteJsonForUnit("main-tank", { faction: "factionA" });
+        const draw = createSheetDrawer(path.join(ROOT, "art/units/a-main-tank"), cfg);
+        const [w, h] = cfg.size;
+
+        for (const layer of ["base", "team"]) {
+            const canvas = createCanvas(w, h);
+            const ctx = canvas.getContext("2d");
+            draw(ctx, { layer, animation: "idle", facing: 4, frame: 0, width: w, height: h });
+            const pixels = ctx.getImageData(0, 0, w, h).data;
+            let opaque = 0;
+            for (let i = 3; i < pixels.length; i += 4) {
+                if (pixels[i] > 10) opaque++;
+            }
+            expect(opaque).toBeGreaterThan(20);
         }
     });
+});
+
+describe("All 3 factions HD PBR art (48 units + 48 cameos + 48 models)", () => {
+    test.each(["a", "b", "c"])(
+        "all 16 faction '%s' unit sheets, cameos, and Three.js models exist with 16 facings",
+        (prefix) => {
+            for (const role of UNIT_ROLES) {
+                const id = `${prefix}-${role}`;
+                const unitDir = path.join(ROOT, "art/units", id);
+                const cameoDir = path.join(ROOT, "art/cameos", `cameo-${id}`);
+                const modelFile = path.join(ROOT, "scripts/art/hd/models", `${id}.mjs`);
+
+                expect(fs.existsSync(modelFile)).toBe(true);
+                expect(fs.existsSync(path.join(unitDir, "draw.js"))).toBe(true);
+                expect(fs.existsSync(path.join(unitDir, "sheet.png"))).toBe(true);
+                expect(fs.existsSync(path.join(unitDir, "sheet.team.png"))).toBe(true);
+                expect(fs.existsSync(path.join(cameoDir, "idle/0-0.png"))).toBe(true);
+                expect(fs.existsSync(path.join(cameoDir, "idle/0-0.team.png"))).toBe(true);
+
+                const uCfg = JSON.parse(fs.readFileSync(path.join(unitDir, "sprite.json"), "utf8"));
+                const cCfg = JSON.parse(fs.readFileSync(path.join(cameoDir, "sprite.json"), "utf8"));
+                expect(uCfg.facings).toBe(16);
+                expect(uCfg.team).toBe(true);
+                expect(uCfg.placeholder).toBeUndefined();
+                expect(cCfg.size).toEqual([144, 108]);
+                expect(cCfg.team).toBe(true);
+            }
+        }
+    );
 
     test("art/units contains exactly 48 unit models and zero placeholder sprites", () => {
         const dirs = fs.readdirSync(path.join(ROOT, "art/units"), { withFileTypes: true })
