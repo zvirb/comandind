@@ -1,0 +1,85 @@
+{
+  "_note": "Data-driven faction opening build orders (AI02). Each step lists { itemId, category, producer, targetCount }. All primary openings fit within rules.json startingResources to reach Tier 2 (refinery + factory) within targetTier2TimeMs.",
+  "factionA": {
+    "openings": [
+      {
+        "id": "fortified-economy",
+        "name": "Fortified Economy",
+        "targetTier2TimeMs": 90000,
+        "steps": [
+          { "itemId": "power", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "refinery", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "barracks", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "factory", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "rifle", "category": "unit", "producer": "barracks", "targetCount": 2 }
+        ]
+      },
+      {
+        "id": "early-barracks",
+        "name": "Early Barracks Defence",
+        "targetTier2TimeMs": 90000,
+        "steps": [
+          { "itemId": "power", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "barracks", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "refinery", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "factory", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "rifle", "category": "unit", "producer": "barracks", "targetCount": 1 }
+        ]
+      }
+    ]
+  },
+  "factionB": {
+    "openings": [
+      {
+        "id": "fast-raider",
+        "name": "Fast Raider",
+        "targetTier2TimeMs": 90000,
+        "steps": [
+          { "itemId": "power", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "refinery", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "factory", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "scout", "category": "unit", "producer": "factory", "targetCount": 1 }
+        ]
+      },
+      {
+        "id": "raider-infantry",
+        "name": "Raider Infantry",
+        "targetTier2TimeMs": 90000,
+        "steps": [
+          { "itemId": "power", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "barracks", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "refinery", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "rifle", "category": "unit", "producer": "barracks", "targetCount": 2 },
+          { "itemId": "factory", "category": "building", "producer": "hq", "targetCount": 1 }
+        ]
+      }
+    ]
+  },
+  "factionC": {
+    "openings": [
+      {
+        "id": "dual-power-tech",
+        "name": "Dual-Power Tech",
+        "targetTier2TimeMs": 90000,
+        "steps": [
+          { "itemId": "power", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "refinery", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "factory", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "power", "category": "building", "producer": "hq", "targetCount": 2 }
+        ]
+      },
+      {
+        "id": "steady-tech",
+        "name": "Steady Tech Ramp",
+        "targetTier2TimeMs": 90000,
+        "steps": [
+          { "itemId": "power", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "refinery", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "barracks", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "factory", "category": "building", "producer": "hq", "targetCount": 1 },
+          { "itemId": "power", "category": "building", "producer": "hq", "targetCount": 2 }
+        ]
+      }
+    ]
+  }
+}
