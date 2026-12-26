@@ -15,14 +15,65 @@ import {
 /**
  * Match-wide state that is not an entity. Pure logic, no PIXI or DOM.
  *
- * Tracks legacy `credits`, the 8-resource dieselpunk + New Energies `resources`
+ * Tracks legacy `credits`, the 10-resource dieselpunk + New Energies `resources`
  * pools per faction (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`,
- * `dirty-energy`, `clean-energy`), global `pollution` (0..100), per-faction
- * `emissions`, `instantBuild`, `revealMap` and simulation speed.
+ * `plastics`, `helium`, `dirty-energy`, `clean-energy`), global `pollution` (0..100),
+ * per-faction `emissions`, `instantBuild`, `revealMap` and simulation speed.
  */
 
 export const MIN_SPEED = 0;
 export const MAX_SPEED = 8;
+
+/** Q71 / EC15: free Tier 1 bootstrap units spawned alongside each player's start. */
+export const STARTING_UNIT_LOADOUT = Object.freeze(["builder", "mobile-mine", "mine-truck"]);
+
+/** Safe placeholder stats for bootstrap units before EC13/S* definitions land in units.json. */
+export const STARTING_UNIT_FALLBACK_SPECS = Object.freeze({
+    "mobile-mine": Object.freeze({
+        health: 650,
+        speed: 14,
+        armour: "heavy",
+        movementClass: "tracked",
+        navWidth: 2
+    }),
+    "mine-truck": Object.freeze({
+        health: 450,
+        speed: 22,
+        armour: "light",
+        movementClass: "wheeled",
+        navWidth: 2
+    })
+});
+
+/**
+ * Deterministic spawn specs for a player's starting units (Q71 / GM01):
+ * 1 `builder`, 1 free `mobile-mine`, and 1 free `mine-truck`, spaced cleanly
+ * around the starting tile so large 2x utility vehicles never overlap.
+ */
+export function getStartingUnitSpecs({
+    startPosition = { x: 0, y: 0 },
+    faction = FACTION_IDS[0],
+    tileSize = 48,
+    loadout = STARTING_UNIT_LOADOUT
+} = {}) {
+    const cx = (startPosition.x + 0.5) * tileSize;
+    const cy = (startPosition.y + 0.5) * tileSize;
+    const offsets = [
+        [0, 0],
+        [-3.5, 2.0],
+        [3.5, 2.0]
+    ];
+    return loadout.map((unitId, index) => {
+        const [ox, oy] = offsets[index] || [((index % 3) - 1) * 3.5, Math.floor(index / 3) * 3];
+        return {
+            unitId,
+            faction,
+            x: cx + ox * tileSize,
+            y: cy + oy * tileSize,
+            free: true
+        };
+    });
+}
 
 export function createMatchState({
     startingCredits = 0,
@@ -39,6 +90,7 @@ export function createMatchState({
         resources: Object.fromEntries(factions.map((id) => [id, createResourcePool(startingResources || {})])),
         pollution: 0,
         emissions: Object.fromEntries(factions.map((id) => [id, 0])),
+        startingUnits: Object.fromEntries(factions.map((id) => [id, [...STARTING_UNIT_LOADOUT]])),
         instantBuild: false,
         revealMap: false,
         speed: Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed)),

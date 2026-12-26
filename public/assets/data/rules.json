@@ -74,6 +74,28 @@
       "regrows": true,
       "requiresMine": false
     },
+    "plastics": {
+      "id": "plastics",
+      "name": "Polymer Plastics",
+      "kind": "commodity",
+      "tier": 3,
+      "color": "#C084FC",
+      "valuePerLoad": 4,
+      "fieldAmount": 1,
+      "regrows": false,
+      "requiresMine": false
+    },
+    "helium": {
+      "id": "helium",
+      "name": "Wellhead Helium",
+      "kind": "commodity",
+      "tier": 3,
+      "color": "#67E8F9",
+      "valuePerLoad": 3,
+      "fieldAmount": 160,
+      "regrows": false,
+      "requiresMine": true
+    },
     "dirty-energy": {
       "id": "dirty-energy",
       "name": "Dirty Energy",
@@ -97,11 +119,13 @@
   },
   "startingResources": {
     "food": 25,
-    "concrete": 30,
-    "steel": 25,
+    "concrete": 40,
+    "steel": 35,
     "diesel": 0,
     "copper": 0,
     "crystal": 0,
+    "plastics": 0,
+    "helium": 0,
     "dirty-energy": 12,
     "clean-energy": 0
   },

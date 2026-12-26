@@ -40,6 +40,8 @@
         "diesel",
         "copper",
         "crystal",
+        "plastics",
+        "helium",
         "dirty-energy",
         "clean-energy"
       ],
@@ -147,6 +149,40 @@
             "pollutionPerLoad": { "type": "number" }
           }
         },
+        "plastics": {
+          "type": "object",
+          "required": ["id", "name", "kind", "tier", "color", "valuePerLoad", "fieldAmount"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "const": "plastics" },
+            "name": { "type": "string", "minLength": 1 },
+            "kind": { "enum": ["commodity", "energy"] },
+            "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "valuePerLoad": { "type": "integer", "minimum": 1 },
+            "fieldAmount": { "type": "integer", "minimum": 1 },
+            "regrows": { "type": "boolean" },
+            "requiresMine": { "type": "boolean" },
+            "pollutionPerLoad": { "type": "number" }
+          }
+        },
+        "helium": {
+          "type": "object",
+          "required": ["id", "name", "kind", "tier", "color", "valuePerLoad", "fieldAmount"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "const": "helium" },
+            "name": { "type": "string", "minLength": 1 },
+            "kind": { "enum": ["commodity", "energy"] },
+            "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "valuePerLoad": { "type": "integer", "minimum": 1 },
+            "fieldAmount": { "type": "integer", "minimum": 1 },
+            "regrows": { "type": "boolean" },
+            "requiresMine": { "type": "boolean" },
+            "pollutionPerLoad": { "type": "number" }
+          }
+        },
         "dirty-energy": {
           "type": "object",
           "required": ["id", "name", "kind", "tier", "color", "valuePerLoad", "fieldAmount"],
@@ -192,6 +228,8 @@
         "diesel",
         "copper",
         "crystal",
+        "plastics",
+        "helium",
         "dirty-energy",
         "clean-energy"
       ],
@@ -203,6 +241,8 @@
         "diesel": { "type": "integer", "minimum": 0 },
         "copper": { "type": "integer", "minimum": 0 },
         "crystal": { "type": "integer", "minimum": 0 },
+        "plastics": { "type": "integer", "minimum": 0 },
+        "helium": { "type": "integer", "minimum": 0 },
         "dirty-energy": { "type": "integer", "minimum": 0 },
         "clean-energy": { "type": "integer", "minimum": 0 }
       }

@@ -1,6 +1,6 @@
 /**
  * Gate tests for EC04: Stockpiles, recipe costs and spending.
- * - Per-faction stockpiles cover all 8 resources.
+ * - Per-faction stockpiles cover all 10 resources.
  * - Step-by-step recipe deduction sums exactly to the full recipe cost.
  * - Clean energy substitutes for dirty energy (and never vice versa).
  * - Missing resources pause the build without partial deduction, name the
@@ -27,6 +27,8 @@ describe("Stockpiles and step-by-step recipe spending (EC04 gate)", () => {
             diesel: 3,
             copper: 5,
             crystal: 13,
+            plastics: 2,
+            helium: 1,
             "dirty-energy": 4,
             "clean-energy": 6
         };

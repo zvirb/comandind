@@ -1,7 +1,7 @@
 /**
  * Per-faction stockpile management and step-by-step recipe spending (EC04).
  *
- * Deducts 8-resource recipe costs incrementally as units/buildings construct,
+ * Deducts 10-resource recipe costs incrementally as units/buildings construct,
  * substituting spare `clean-energy` for `dirty-energy` (never vice versa).
  * When any required resource for the current step is missing, the build pauses
  * without losing progress or deducting a partial step, and names the missing
@@ -30,6 +30,8 @@ export const RESOURCE_DISPLAY_NAMES = Object.freeze({
     diesel: "Diesel",
     copper: "Copper",
     crystal: "Crystal",
+    plastics: "Plastics",
+    helium: "Helium",
     "dirty-energy": "Dirty Energy",
     "clean-energy": "Clean Energy"
 });
@@ -50,7 +52,7 @@ export function formatPausedBuildReason(missingResource) {
 }
 
 /**
- * Split an 8-resource integer recipe cost into `totalSteps` discrete payments
+ * Split a 10-resource integer recipe cost into `totalSteps` discrete payments
  * whose sum matches `normalizeCost(cost)` exactly with zero drift.
  */
 export function buildPaymentSchedule(cost, totalSteps) {

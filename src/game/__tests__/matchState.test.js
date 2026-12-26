@@ -1,5 +1,7 @@
 import {
     createMatchState,
+    STARTING_UNIT_LOADOUT,
+    getStartingUnitSpecs,
     addCredits,
     getFactionResources,
     addFactionResource,
@@ -35,23 +37,40 @@ test("addCredits changes one faction and stops at zero", () => {
     expect(() => addCredits(match, "nobody", 1)).toThrow("Unknown faction");
 });
 
-test("each faction starts with the 8 starting resources and zero pollution", () => {
+test("each faction starts with the 10 starting resources, bootstrap loadout, and zero pollution", () => {
     const start = {
-        food: 10,
-        concrete: 12,
-        steel: 8,
-        diesel: 6,
-        copper: 4,
-        crystal: 3,
-        "dirty-energy": 5,
-        "clean-energy": 2
+        food: 25,
+        concrete: 40,
+        steel: 35,
+        diesel: 0,
+        copper: 0,
+        crystal: 0,
+        plastics: 0,
+        helium: 0,
+        "dirty-energy": 12,
+        "clean-energy": 0
     };
     const match = createMatchState({ startingResources: start });
     expect(getFactionResources(match, "factionA")).toEqual(start);
     expect(getFactionResources(match, "factionB")).toEqual(start);
     expect(getFactionResources(match, "factionC")).toEqual(start);
+    expect(match.startingUnits.factionA).toEqual(["builder", "mobile-mine", "mine-truck"]);
+    expect(match.startingUnits.factionB).toEqual(STARTING_UNIT_LOADOUT);
+    expect(match.startingUnits.factionC).toEqual(STARTING_UNIT_LOADOUT);
     expect(match.pollution).toBe(0);
     expect(getMatchSmogTier(match).id).toBe("clean-skies");
+});
+
+test("getStartingUnitSpecs spawns 1 builder, 1 free mobile-mine, and 1 free mine-truck spaced apart (Q71)", () => {
+    const specs = getStartingUnitSpecs({ startPosition: { x: 10, y: 10 }, faction: "factionA", tileSize: 48 });
+    expect(specs.map((s) => s.unitId)).toEqual(["builder", "mobile-mine", "mine-truck"]);
+    expect(specs.every((s) => s.free === true && s.faction === "factionA")).toBe(true);
+    const d01 = Math.hypot(specs[1].x - specs[0].x, specs[1].y - specs[0].y);
+    const d02 = Math.hypot(specs[2].x - specs[0].x, specs[2].y - specs[0].y);
+    const d12 = Math.hypot(specs[2].x - specs[1].x, specs[2].y - specs[1].y);
+    expect(d01).toBeGreaterThanOrEqual(48 * 3);
+    expect(d02).toBeGreaterThanOrEqual(48 * 3);
+    expect(d12).toBeGreaterThanOrEqual(48 * 6);
 });
 
 test("faction resource helpers add, spend (with pollution), burn, synthesize, hunt and trade", () => {

@@ -37,11 +37,13 @@ const SIM_DT_SEC = 1 / DEFAULT_SIM_TICK_HZ;
 
 const DEFAULT_STARTING_RESOURCES = Object.freeze({
     food: 25,
-    concrete: 30,
-    steel: 25,
+    concrete: 40,
+    steel: 35,
     diesel: 0,
     copper: 0,
     crystal: 0,
+    plastics: 0,
+    helium: 0,
     "dirty-energy": 12,
     "clean-energy": 0
 });
