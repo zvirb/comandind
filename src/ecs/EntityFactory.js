@@ -20,6 +20,11 @@ import {
     WildGameComponent
 } from "./ResourceComponents.js";
 import { log } from "../utils/logger.js";
+import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
+
+/** How far a guarding unit notices enemies, and how far it strays from its post, in tiles. */
+const GUARD_ALERT_TILES = 8;
+const GUARD_LEASH_TILES = 12;
 
 /**
  * Entity Factory - Creates common entity types with appropriate components.
@@ -54,7 +59,7 @@ export class EntityFactory {
 
     /** Combat component for a unit or building definition. Data ranges are in tiles, the component's in pixels. */
     createCombat({ damage, range, attackSpeed, weaponInfo }) {
-        const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : 24;
+        const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
         return new CombatComponent(damage, range * tile, attackSpeed || 1, weaponInfo, (weaponInfo?.minRange ?? 0) * tile);
     }
 
@@ -93,6 +98,9 @@ export class EntityFactory {
         const ai = new AIComponent("guard");
         ai.spawnX = x;
         ai.spawnY = y;
+        const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
+        ai.alertRadius = GUARD_ALERT_TILES * tile;
+        ai.leashRadius = GUARD_LEASH_TILES * tile;
         entity.addComponent(ai);
 
         return this.world.refreshEntity(entity);
@@ -117,7 +125,7 @@ export class EntityFactory {
         entity.addComponent(new HealthComponent(buildingInfo.health || 200, buildingInfo.armour));
         const buildingComp = new BuildingComponent(buildingId, faction, buildingInfo.cost || 0);
         if (buildingInfo.costs) buildingComp.costs = { ...buildingInfo.costs };
-        const tileSize = this.gameData.getTileSize ? this.gameData.getTileSize() : 24;
+        const tileSize = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
         buildingComp.footprintWidth = (buildingInfo.width || 1) * tileSize;
         buildingComp.footprintHeight = (buildingInfo.height || 1) * tileSize;
         entity.addComponent(buildingComp);
@@ -125,7 +133,7 @@ export class EntityFactory {
         entity.addComponent(new CommandComponent());
 
         if (buildingId === "farm") {
-            const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : 24;
+            const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
             entity.addComponent(new FarmComponent(
                 Math.round(x / tile),
                 Math.round(y / tile),
@@ -255,7 +263,7 @@ export class EntityFactory {
      * Create a starter base: headquarters, power plant and barracks.
      */
     createBase(centerX, centerY, faction = FACTION_IDS[0]) {
-        const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : 24;
+        const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
         const layout = [
             ["hq", 0, 0],
             ["power", 4 * tile, 0],

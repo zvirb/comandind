@@ -1,5 +1,6 @@
 import { System } from "../System.js";
 import { ObjectPool } from "../ObjectPool.js";
+import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import {
     TransformComponent,
     HealthComponent,
@@ -14,7 +15,6 @@ import { hitOn, halfSize, distanceToEdge, sideOf } from "./targeting.js";
  * Pure deterministic ECS logic: no PIXI, DOM, wall-clock timers, or Math.random.
  */
 
-export const DEFAULT_TILE_SIZE = 24;
 export const DEFAULT_POOL_MAX_SIZE = 1024;
 export const BALLISTIC_HIT_RADIUS = 18;
 export const HOMING_HIT_RADIUS = 12;
