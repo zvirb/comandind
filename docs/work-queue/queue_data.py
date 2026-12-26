@@ -1665,7 +1665,9 @@ PRIORITY = [
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
-HOLDS = {}
+HOLDS = {i: {"reason": "The 1950s unit list is being rewritten to match the story (Markus, 27 Dec 2026: the units drawn so far suit the 2050 "
+                       "edition, not the 1950s). Draw no unit and fill in no unit stats until that is merged. Nothing already drawn is removed.", "until": None}
+         for i in GFX_IDS + STAT_IDS if i[1] in "ABCN" and i[2:4] == "-U"}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
