@@ -716,6 +716,8 @@ C. Body language only
 
 Why the recommendation: The badge is the only one where all four feelings are easy to tell apart at normal game size. Picture: docs/gameplay/how-feelings-show.png
 
+**Markus's answer:** Coloured ring on the ground
+
 _Queue position 68 · size - · area decision_
 
 ## Q42 | Can I force-push the repo to purge EA files from history?
@@ -2942,24 +2944,25 @@ _Queue position 255 · size M · area src/ui_
 
 ## EM07 | Show what units feel
 
-**Goal:** Players see at a glance which units panic, are angry, proud or loyal, in the way Q65 names. The selection panel shows all four feelings.
+**Goal:** Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.
 
 **Decisions this job follows:** Q65 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/gameplay/unit-emotions.md`
 
 **Do:**
-1. Show a feeling on the map only while it is strong (600 or more) or the unit panics. With several, show the first of: panic, anger, pride, loyalty.
-2. Loyalty is strong at 900 or more, or it would show on most units.
-3. In the selection panel: four small bars with names, and one line that says why (`Lost 3 friends`). A panicking unit says it will carry out the last order.
-4. Shape and colour both tell feelings apart (DS22). Leave rank pips, health bars, group numbers and the learned glow (DS11) clear.
+1. Draw the GU-MOOD ring under every unit the player can see, enemies too, only while a feeling is strong (600 or more) or the unit panics. One ring at a time, the first of: panic, anger, pride, loyalty.
+2. The ring lies on the ground: above terrain and shadows, below the unit. It moves with the unit and doesn't pulse under Reduced Motion (DS22).
+3. Loyalty is strong at 900 or more, or it would show on most units.
+4. In the selection panel: four small bars with names, and one line that says why (`Lost 3 friends`). A panicking unit says it will carry out the last order.
+5. Shape and colour both tell feelings apart (DS22). Leave the selection ring, rank pips, health bars, group numbers and the learned glow (DS11) clear.
 
 **Gate:** Screenshots at 100% and 50% zoom of a battle with all four feelings; tests for which feeling shows.
 
 **Starts after:** DS-OK, EM02, UI03, GU-MOOD
 
 **Decisions made:**
-- Q65 How should you see what a unit feels? → NOT ANSWERED: waiting on Markus, do not start
+- Q65 How should you see what a unit feels? → Coloured ring on the ground
 
 _Queue position 262 · size S · area src/ui_
 
@@ -3356,9 +3359,9 @@ _Queue position 257 · size M · area art/shared_
 
 _Queue position 260 · size M · area art/shared_
 
-## GU-MOOD | Signs for unit feelings
+## GU-MOOD | Rings for unit feelings
 
-**Goal:** Panic, angry, proud and loyal, drawn the way Q65 names, readable at normal game size and at 50% zoom. Each has its own shape as well as colour (DS22) and stays apart from the rank pips and learned glow (DS11). See docs/gameplay/unit-emotions.md and the sketches in docs/gameplay/how-feelings-show.png. Graphics only, following the design system.
+**Goal:** A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md. Graphics only, following the design system.
 
 **Decisions this job follows:** Q65 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3367,7 +3370,7 @@ _Queue position 260 · size M · area art/shared_
 **Starts after:** DS-OK, F09
 
 **Decisions made:**
-- Q65 How should you see what a unit feels? → NOT ANSWERED: waiting on Markus, do not start
+- Q65 How should you see what a unit feels? → Coloured ring on the ground
 
 _Queue position 261 · size M · area art/shared_
 

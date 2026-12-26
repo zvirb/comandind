@@ -500,11 +500,12 @@ UI("UI01", "Resource and power bar", "S", ["EC04", "EC11", "EC12", "EC15", "DS27
 UI("UI02", "Sidebar / command card with build tabs", "M", ["B04"], "Build and unit tabs, cameos with progress, queue counts, disabled states per DS10.", "GIF.", ["Q11"])
 UI("UI03", "Selection panel", "S", ["U01"], "Selected unit portraits, health, rank; multi-select grid.", "Screenshot.")
 J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", "UI03", "GU-MOOD"], read=[EMO], decisions=["Q65"],
-  goal="Players see at a glance which units panic, are angry, proud or loyal, in the way Q65 names. The selection panel shows all four feelings.",
-  do=["Show a feeling on the map only while it is strong (600 or more) or the unit panics. With several, show the first of: panic, anger, pride, loyalty.",
+  goal="Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.",
+  do=["Draw the GU-MOOD ring under every unit the player can see, enemies too, only while a feeling is strong (600 or more) or the unit panics. One ring at a time, the first of: panic, anger, pride, loyalty.",
+      "The ring lies on the ground: above terrain and shadows, below the unit. It moves with the unit and doesn't pulse under Reduced Motion (DS22).",
       "Loyalty is strong at 900 or more, or it would show on most units.",
       "In the selection panel: four small bars with names, and one line that says why (`Lost 3 friends`). A panicking unit says it will carry out the last order.",
-      "Shape and colour both tell feelings apart (DS22). Leave rank pips, health bars, group numbers and the learned glow (DS11) clear."],
+      "Shape and colour both tell feelings apart (DS22). Leave the selection ring, rank pips, health bars, group numbers and the learned glow (DS11) clear."],
   gate="Screenshots at 100% and 50% zoom of a battle with all four feelings; tests for which feeling shows.")
 UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, recipe cost with missing resources marked, build time, role, strong/weak against.", "Screenshot.")
 UI("UI05", "Alerts and announcer messages", "S", ["AU05"], "Base under attack, unit lost, building complete... with minimap ping and sound.", "Tests for alert throttling.")
@@ -1065,7 +1066,7 @@ GSH = [
     ("GV04", "Effects: smoke, fire and building damage", "Loops for damaged buildings.", []),
     ("GV05", "Effects: wrecks and debris", "Vehicle wrecks, infantry deaths, rubble.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the resource, energy and smog icons from DS27.", []),
-    ("GU-MOOD", "Signs for unit feelings", "Panic, angry, proud and loyal, drawn the way Q65 names, readable at normal game size and at 50% zoom. Each has its own shape as well as colour (DS22) and stays apart from the rank pips and learned glow (DS11). See docs/gameplay/unit-emotions.md and the sketches in docs/gameplay/how-feelings-show.png.", []),
+    ("GU-MOOD", "Rings for unit feelings", "A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md.", ["Q65"]),
     ("GU-CURSORS", "Cursor set", "Every cursor from DS07 at 1x and 2x.", []),
     ("GU-HUD", "HUD frame art", "Sidebar/command card frame, minimap frame, bars per DS09.", ["Q11", "Q51"]),
     ("GU-LOGO", "Logo and title screen", "Per DS23.", []),
@@ -1200,6 +1201,7 @@ ANSWERS = {
     "Q70": "Organic, variable-shape terraced terrain excavations (minimum 12x12 tiles) holding the seams",
     "Q71": "Start with 1 free Mobile Mine and 1 Metal Truck alongside the MCV, plus 40 concrete and 35 steel",
     "Q64": "Only when they panic",  # decision card in the project thread "Give units full emotions", 26 Dec 2026
+    "Q65": "Coloured ring on the ground",  # decision card in the same thread, 26 Dec 2026
     "Q60": "Three campaigns of 4 missions",
     "Q59": "Unlock them with the tech tiers",
     "Q55": "Real size: they need wide gaps",

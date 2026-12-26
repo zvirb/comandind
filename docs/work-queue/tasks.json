@@ -1353,7 +1353,8 @@
    "blocks": [
     "EM07",
     "GU-MOOD"
-   ]
+   ],
+   "answer": "Coloured ring on the ground"
   },
   {
    "id": "F01",
@@ -4486,7 +4487,7 @@
    "id": "GU-MOOD",
    "order": 261,
    "kind": "job",
-   "title": "Signs for unit feelings",
+   "title": "Rings for unit feelings",
    "group": "Graphics: shared",
    "area": "art/shared",
    "size": "M",
@@ -4495,7 +4496,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GU-MOOD | Signs for unit feelings\n\n**Goal:** Panic, angry, proud and loyal, drawn the way Q65 names, readable at normal game size and at 50% zoom. Each has its own shape as well as colour (DS22) and stays apart from the rank pips and learned glow (DS11). See docs/gameplay/unit-emotions.md and the sketches in docs/gameplay/how-feelings-show.png. Graphics only, following the design system.\n\n**Decisions this job follows:** Q65 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GU-MOOD | Rings for unit feelings\n\n**Goal:** A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md. Graphics only, following the design system.\n\n**Decisions this job follows:** Q65 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q65"
    ]
@@ -4515,7 +4516,7 @@
     "DS-OK",
     "GU-MOOD"
    ],
-   "prompt": "## EM07 | Show what units feel\n\n**Goal:** Players see at a glance which units panic, are angry, proud or loyal, in the way Q65 names. The selection panel shows all four feelings.\n\n**Decisions this job follows:** Q65 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/unit-emotions.md`\n\n**Do:**\n1. Show a feeling on the map only while it is strong (600 or more) or the unit panics. With several, show the first of: panic, anger, pride, loyalty.\n2. Loyalty is strong at 900 or more, or it would show on most units.\n3. In the selection panel: four small bars with names, and one line that says why (`Lost 3 friends`). A panicking unit says it will carry out the last order.\n4. Shape and colour both tell feelings apart (DS22). Leave rank pips, health bars, group numbers and the learned glow (DS11) clear.\n\n**Gate:** Screenshots at 100% and 50% zoom of a battle with all four feelings; tests for which feeling shows.\n\n**Starts after:** DS-OK, EM02, UI03, GU-MOOD",
+   "prompt": "## EM07 | Show what units feel\n\n**Goal:** Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.\n\n**Decisions this job follows:** Q65 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/unit-emotions.md`\n\n**Do:**\n1. Draw the GU-MOOD ring under every unit the player can see, enemies too, only while a feeling is strong (600 or more) or the unit panics. One ring at a time, the first of: panic, anger, pride, loyalty.\n2. The ring lies on the ground: above terrain and shadows, below the unit. It moves with the unit and doesn't pulse under Reduced Motion (DS22).\n3. Loyalty is strong at 900 or more, or it would show on most units.\n4. In the selection panel: four small bars with names, and one line that says why (`Lost 3 friends`). A panicking unit says it will carry out the last order.\n5. Shape and colour both tell feelings apart (DS22). Leave the selection ring, rank pips, health bars, group numbers and the learned glow (DS11) clear.\n\n**Gate:** Screenshots at 100% and 50% zoom of a battle with all four feelings; tests for which feeling shows.\n\n**Starts after:** DS-OK, EM02, UI03, GU-MOOD",
    "decisions": [
     "Q65"
    ]

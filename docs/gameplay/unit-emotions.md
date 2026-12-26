@@ -8,7 +8,7 @@ How units feel fear, anger, pride and loyalty, and what they do about it. Jobs E
 |---|---|---|
 | Full emotions (26 Dec 2026) | "Units feel fear, anger, pride and loyalty, and act on them." | Four feelings for each unit, not one morale bar. |
 | Q64 May units disobey? | Only when they panic | Panic is the only state that ignores an order, and it ends by itself within 8 seconds. |
-| Q65 How do feelings show? | See `decisions.md` | Used by EM07 and GU-MOOD. |
+| Q65 How do feelings show? | Coloured ring on the ground | One ring at a time, only while a feeling is strong. |
 | Q27 Veterancy | Five ranks | Rank makes a unit steadier and prouder. |
 | Q32 Netcode | Deterministic lockstep | Whole numbers and simulation time only. |
 
@@ -48,7 +48,16 @@ Limits that keep it fair:
 - Feelings never change speed, range, sight or cost.
 - The player's side, AI sides and every faction use the same rules.
 
-The options for showing them, drawn on the game's own units (Q65):
+Markus chose the ring on the ground (Q65), row B in the picture:
+
+| Feeling | Ring |
+|---|---|
+| Panic | Violet, dashed |
+| Anger | Red, spiked |
+| Pride | Gold, double |
+| Loyalty | Blue, with four ticks |
+
+A unit shows one ring at a time, the first in this list. It sits outside the white selection ring, so both can show at once.
 
 ![Three ways to show feelings: a badge above the unit, a ring on the ground, or body language only](how-feelings-show.png)
 
