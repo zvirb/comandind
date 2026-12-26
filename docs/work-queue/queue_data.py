@@ -185,6 +185,13 @@ J("F16", "Clean out leftover demo, tooling and research folders", "Foundation", 
       "Before deleting, check nothing in `src`, `tests`, CI or package.json uses them; keep and name anything that is still used.",
       "Remove links to the deleted files from README and docs."],
   gate="Unused leftover folders listed above are gone; npm ci, build and jest pass; PR lists deleted paths. No history rewrite.")
+J("F17", "Align faction display names and roster metadata to GDI, Nod and The Forgotten", "Foundation",
+  "public/assets/data/factions.json, docs/design-system/faction-identity-sheets.md", "S", ["F12", "DS-OK"],
+  goal="Keep internal slot ids (`factionA`, `factionB`, `factionC`, `neutral`) for code/atlas compatibility while setting display names, HUD labels and lore notes to Global Defense Initiative (GDI), Brotherhood of Nod, and The Forgotten (Tiberium mutant & Voltaic scavenger confederation), with glowing green/blue Tiberium crystal fields.",
+  do=["Update `public/assets/data/factions.json` display names and palettes notes for GDI (`factionA`), Brotherhood of Nod (`factionB`), The Forgotten (`factionC`) and Neutral (`neutral`).",
+      "Add a C&C Tiberian Dawn alignment table to `docs/design-system/faction-identity-sheets.md` mapping every unit and building slot (`a-*`, `b-*`, `c-*`, `n-*`) to its C&C unit/building identity.",
+      "Update tests asserting old faction display strings."],
+  gate="Build and jest pass; `?debug=roster` and `?debug=ui` show GDI, Brotherhood of Nod, and The Forgotten.")
 
 # ---------------------------------------------------------------- Engine
 J("E01", "Fixed-tick deterministic simulation loop", "Engine", "src/core/GameLoop.js, src/ecs", "L", ["F07"],
@@ -219,7 +226,7 @@ J("M04", "Hook the map generator into New Game", "Map", "src/mapgen", "M", ["M01
   do=["Drop ML/OpenRA paths from the default path; keep optional.", "Show and reuse the seed."],
   gate="10 seeds valid via MapValidator; generation under 2 s for large maps.")
 J("M05", "Resource field placement and depletion data", "Map", "src/mapgen/ResourcePlacer.js", "S", ["M04"], decisions=["Q07", "Q08"],
-  goal="Fields placed fairly per start position with amounts and regrowth settings.", gate="Fairness test: each start has equal resource value within 5%.")
+  goal="Tiberium field placement (green fields, high-value blue Tiberium deposits, and Blossom Trees) placed fairly per start position with amounts and regrowth settings.", gate="Fairness test: each start has equal resource value within 5%.")
 J("M06", "Start positions for 2 to N players", "Map", "src/mapgen/SymmetricGenerator.js", "S", ["M04"], decisions=["Q22"],
   goal="Symmetric start positions for every supported player count.", gate="Distance and resource fairness tests per player count.")
 J("M07", "Minimap", "Map", "src/ui", "M", ["M02", "DS09"],
@@ -235,7 +242,7 @@ J("M11", "Map pool and map picker", "Map", "src/ui", "S", ["M09", "UI08"],
 J("M12", "Props and decorations", "Map", "src/rendering", "S", ["M02", "GT04"],
   goal="Trees, rocks, ruins placed by the generator; some block movement, some are cosmetic.", gate="Screenshot of a generated map with props.")
 J("M13", "Neutral tech buildings", "Map", "src/ecs", "M", ["M04", "U12"], decisions=["Q48"],
-  goal="Capturable neutral buildings give bonuses (income, vision, healing).", gate="Capture test.")
+  goal="Capturable neutral tech & civilian buildings (Hospital, Bio-Research Lab, Oil Derrick / Tech Center, Civilian structures) giving classic C&C bonuses (healing, tech, income, vision).", gate="Capture test.")
 
 # ---------------------------------------------------------------- Units (behaviour)
 U = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Unit behaviour", "src/ecs", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -250,18 +257,20 @@ U("U06", "Unit separation and collision", "M", ["U03"], "Units don't overlap; bl
 U("U07", "Stances: aggressive, guard, hold, return fire", "S", ["C03"], "Per-unit stance changes auto-targeting and chasing.", "Tests per stance.")
 U("U08", "Attack-move and force-fire", "S", ["C03"], "A-click attack-moves; Ctrl-click forces fire on ground or ally.", "Tests.")
 U("U09", "Transports: load and unload", "M", ["U03"], "Infantry board transports and unload at a point.", "Test and GIF.")
-U("U10", "Deploy: builder vehicle into HQ and back", "S", ["U03"], "Builder deploys into the HQ on valid ground; HQ can pack up.", "Tests.")
+U("U10", "Deploy: MCV into Construction Yard and back", "S", ["U03"], "MCV (GDI/Nod Mobile Construction Vehicle, Forgotten Salvage Crawler) deploys into the Construction Yard on valid ground; yard can pack up.", "Tests.")
 U("U11", "Infantry crushing", "S", ["U06"], "Tracked vehicles crush enemy infantry they drive over.", "Test.", ["Q15"])
-U("U12", "Engineers: capture and repair", "M", ["U03", "C07"], "Engineer enters building: capture enemy or repair own.", "Tests.", ["Q46", "Q47"])
-U("U13", "Air movement layer", "L", ["U03"], "Aircraft fly over terrain, return to airfield to rearm.", "Tests.", ["Q12"])
-U("U14", "Stealth and detection", "M", ["FW01"], "Cloaked units hidden unless near a detector.", "Tests.")
+U("U12", "Engineers: capture and repair", "M", ["U03", "C07"], "Engineer (and Forgotten Salvager) enters building: instant/timed capture of enemy or neutral buildings, repair own buildings; Forgotten Salvagers also strip vehicle wrecks.", "Tests.", ["Q46", "Q47"])
+U("U13", "Helicopters, VTOLs and air support", "L", ["U03"], "Helicopters and VTOLs (GDI Orca, Nod Apache, Chinook transports, Forgotten Scrap Gyro, heavy bombers) fly over terrain and rearm on Helipads; support aircraft (GDI A-10 napalm strike, Nod C-17 cargo plane) fly passes across the map.", "Tests.", ["Q12"])
+U("U14", "Stealth and detection", "M", ["FW01"], "Cloaked units (Nod Stealth Tank, stealth raiders) shimmer when firing/damaged and stay hidden unless adjacent to infantry or inside a detector's radius (Guard Tower, Advanced Guard Tower, Obelisk, Comm Center).", "Tests.")
 U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
 U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
+U("U17", "Commando C4 demolition, Hijacker vehicle theft and sniper heroes", "M", ["U03", "C03"], "GDI/Nod Commandos and Forgotten Umagon snipe infantry at range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; Forgotten Mutant Hijacker steals enemy vehicles.", "Tests per ability.")
+U("U18", "Visceroids: Tiberium mutation, merging and Forgotten taming", "S", ["EC09"], "Unprotected infantry killed in Tiberium or by Chem Warriors can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Forgotten units can tame/command Visceroids.", "Tests.")
 
 # ---------------------------------------------------------------- Combat
 C = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Combat", "src/ecs/combat", size, deps, goal=goal, gate=gate, decisions=decisions)
 C("C01", "Weapon data model", "S", ["F08"], "Weapons from data: damage, rate, range, min range, projectile, splash, targets ground/air.", "Schema tests.")
-C("C02", "Armour classes and damage matrix", "S", ["C01", "DS20"], "Damage = weapon vs armour multiplier from data, as a pure function.", "Matrix tests.")
+C("C02", "Armour classes and damage matrix", "S", ["C01", "DS20"], "Damage = weapon vs armour multiplier from data as a pure function, modelled on C&C Tiberian Dawn armour classes (`none`, `wood`, `light`, `heavy`, `concrete`) and warheads (`SA` small arms, `HE` high explosive, `AP` armour piercing, `Fire`/flame, `Laser` Obelisk beam, `Chem`/Tiberium).", "Matrix tests.")
 C("C03", "Target acquisition and auto-targeting", "M", ["C02", "E04"], "Units pick targets by threat/priority within range; buildings too.", "Tests.")
 C("C04", "Projectiles: instant, ballistic, homing", "M", ["C03"], "Projectile types travel and hit per data; pooled.", "Tests.")
 C("C05", "Splash damage and friendly fire rules", "S", ["C04"], "Area damage with falloff; friendly fire per rules.", "Tests.")
@@ -269,17 +278,21 @@ C("C06", "Death, wrecks and debris", "S", ["C04", "GV05"], "Units die with effec
 C("C07", "Building damage states and destruction", "S", ["C04", "GV04"], "Buildings show damaged states, burn, explode and leave rubble.", "GIF.")
 C("C08", "Repair", "S", ["C07"], "Repair per Q46: button, engineer, repair bay.", "Tests.", ["Q46"])
 C("C09", "Anti-air rules", "S", ["C03", "U13"], "Air units only hit by AA-capable weapons.", "Tests.", ["Q12"])
-C("C10", "Superweapons", "M", ["C05", "B02"], "Charge timer, warning to all players, targeting UI, effect.", "Tests and GIF.", ["Q14"])
+C("C10", "Superweapons", "M", ["C05", "B02"], "Superweapons per faction: GDI Ion Cannon (from Advanced Communications Center), Nod Nuclear Strike (from Temple of Nod), Forgotten Tiberium Bloom / Catalyst Missile (from Bloom Spire) — charge timer, global EVA warning, targeting cursor, dramatic effect.", "Tests and GIF.", ["Q14"])
+C("C11", "GDI A-10 napalm air strike and support powers", "S", ["C04", "U13"], "Powered Communications Center charges periodic support powers such as the GDI A-10 twin-plane napalm strike along a target line.", "Tests and GIF.", ["Q12"])
 
 # ---------------------------------------------------------------- Economy
 E = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Economy", "src/ecs/economy", size, deps, goal=goal, gate=gate, decisions=decisions)
-E("EC01", "Resource fields: harvest, deplete, regrow", "S", ["M05"], "Fields hold amounts; harvesting reduces them; regrowth per Q08.", "Tests.", ["Q07", "Q08"])
+E("EC01", "Tiberium fields: harvest, deplete, Blossom Tree regrowth", "S", ["M05"], "Green and high-value Blue Tiberium fields hold crystal amounts; harvesting reduces overlay stages; Blossom Trees slowly seed and regrow adjacent tiles per Q08.", "Tests.", ["Q07", "Q08"])
 E("EC02", "Harvester behaviour loop", "M", ["EC01", "U03"], "Wire the existing HarvesterAISystem: find field, gather, return, unload, repeat; handle lost refinery/field.", "3-minute sim income within expected range.")
 E("EC03", "Refinery docking and unload queue", "S", ["EC02"], "Harvesters queue at the dock; unload animation time.", "Tests.")
 E("EC04", "Credits, storage and spending", "S", ["EC02"], "Credits balance; spending is deducted progressively as things build.", "Tests.")
 E("EC05", "Power system", "M", ["EC04"], "Power produced/consumed; low power slows production and disables some defences.", "Tests.", ["Q16"])
 E("EC06", "Sell buildings", "S", ["EC04"], "Sell refunds half, with sell animation.", "Test.")
 E("EC07", "Upkeep or population cap", "S", ["EC04"], "Per Q18.", "Tests.", ["Q18"])
+E("EC08", "Tiberium storage: Refineries and Tiberium Silos", "S", ["EC04"], "Tiberium Refineries and Silos set credit storage capacity; excess harvested Tiberium requires silos; destroying or capturing filled silos spills/transfers stored credits as in classic C&C.", "Tests.")
+E("EC09", "Tiberium infantry hazard and Forgotten Tiberium healing", "S", ["EC01"], "Unprotected infantry taking a path across Tiberium take crystal toxin damage (Chem Warriors and vehicles are immune; Forgotten mutant infantry heal while standing in Tiberium).", "Tests.", ["Q08"])
+E("EC10", "Forgotten wreck salvage and Chop Shop economy", "S", ["EC02", "C06"], "Forgotten Scrappers and Salvagers harvest battlefield vehicle wrecks for bonus credits, and the Chop Shop recycles captured/stolen enemy vehicles.", "Tests.")
 
 # ---------------------------------------------------------------- Base building
 B = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Base building", "src/ecs/building, src/ui", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -288,9 +301,10 @@ B("B02", "Placement rules and ghost", "M", ["M01", "DS12"], "Footprint ghost gre
 B("B03", "Construction progress and animation", "S", ["B02"], "Buildings build up in stages over build time.", "GIF.")
 B("B04", "Production queues", "M", ["EC04"], "Queue up to 5 per factory; extra factories speed up production.", "Tests.")
 B("B05", "Rally points", "S", ["B04"], "Produced units go to the factory's rally point.", "Test.")
-B("B06", "Walls and gates", "S", ["B02"], "Drag-place wall segments; gates open for own units.", "Tests.")
-B("B07", "Base defences", "S", ["C03", "EC05"], "Turrets target per weapon data; need power.", "Tests.")
-B("B08", "Radar unlocks minimap", "S", ["M07", "EC05"], "Minimap needs a powered radar building.", "Test.")
+B("B06", "Walls: Sandbags, Chain-link, Concrete and Junk walls", "S", ["B02"], "Place wall segments (Sandbags, Chain-link fence, Concrete wall, Forgotten Junk wall) that auto-connect to neighbours and block ground fire/movement per C&C rules; optional gates open for own units.", "Tests.")
+B("B07", "Base defences", "S", ["C03", "EC05"], "Base defences target per weapon data and power rules: GDI Guard Tower & Advanced Guard Tower (ground + AA missiles), Nod Gun Turret, power-hungry Obelisk of Light (charge-up humming capacitor + instant laser beam) & pop-up SAM Site, Forgotten Scrap Turret, Spore Tower & Flak Nest.", "Tests.")
+B("B08", "Communications Center unlocks radar minimap", "S", ["M07", "EC05"], "Minimap display requires an active, powered Communications Center (or Forgotten Signal Mast); losing power switches the radar offline.", "Test.")
+B("B09", "Nod Airstrip C-17 cargo-plane vehicle delivery", "S", ["B04", "U13"], "Nod vehicles ordered from the Airstrip are flown in and dropped off on the runway by a C-17 cargo plane instead of rolling out of a factory door.", "Test and GIF.")
 
 # ---------------------------------------------------------------- Fog
 FW = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Fog of war", "src/fog", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -432,6 +446,12 @@ J("DS-OK", "Design system sign-off", "Design system", "milestone", "-",
   gate="All DS rows approved.")
 
 # ---------------------------------------------------------------- Roster (graphics + stats rows per unit/building)
+# Preserves all existing GA-/GB-/GC-/SA-/SB-/SC- U01..U16 & B01..B14 ids so merged PRs on master stay Done,
+# while aligning every slot to original Command & Conquer (Tiberian Dawn) across 3 factions:
+#   Faction A (a-*) = GDI (Global Defense Initiative)
+#   Faction B (b-*) = Brotherhood of Nod
+#   Faction C (c-*) = The Forgotten (Tiberium mutants & Voltaic/crystal scavengers)
+#   Neutral   (n-*) = Wild Visceroid & Civilians
 UNITS = [
     ("builder", "Builder vehicle (deploys into HQ)", "vehicle"),
     ("harvester", "Harvester", "vehicle"),
@@ -451,12 +471,141 @@ UNITS = [
     ("heavy-tank", "Heavy assault tank", "vehicle"),
     ("bomber", "Bomber", "air"),
 ]
-BUILDINGS = [
-    ("hq", "Headquarters / construction yard"), ("power", "Power plant"), ("power-adv", "Advanced power plant"),
-    ("refinery", "Refinery"), ("barracks", "Barracks"), ("factory", "Vehicle factory"), ("radar", "Radar / command centre"),
-    ("repair", "Repair bay"), ("tech", "Tech centre"), ("turret", "Ground defence turret"), ("aa-site", "Anti-air defence"),
-    ("wall", "Wall segment and gate"), ("airfield", "Airfield"), ("superweapon", "Superweapon"),
+
+# Faction-specific C&C rosters (slots 1-16 keep existing U01-U16 / B01-B14 ids; extras add missing classic C&C units/buildings).
+FACTION_UNITS = {
+    "A": [
+        ("builder", "GDI Mobile Construction Vehicle (MCV)", "vehicle", []),
+        ("harvester", "GDI Tiberium Harvester", "vehicle", []),
+        ("rifle", "GDI Minigunner", "infantry", []),
+        ("rocket", "GDI Rocket Soldier", "infantry", []),
+        ("engineer", "GDI Engineer", "infantry", ["Q47"]),
+        ("scout", "GDI Hum-vee", "vehicle", []),
+        ("apc", "GDI Armoured Personnel Carrier (APC)", "vehicle", []),
+        ("light-tank", "GDI Light Escort Tank", "vehicle", []),
+        ("main-tank", "GDI Medium Tank", "vehicle", []),
+        ("artillery", "GDI Mobile Artillery", "vehicle", []),
+        ("aa", "GDI Mobile Rocket Launch System (MLRS)", "vehicle", []),
+        ("special-1", "GDI Heavy Siege Rail Tank", "vehicle", []),
+        ("special-2", "GDI Mobile Rig / Command Support Vehicle", "vehicle", []),
+        ("air", "GDI Orca VTOL Assault Craft", "air", ["Q12"]),
+        ("heavy-tank", "GDI Mammoth Tank", "vehicle", []),
+        ("bomber", "GDI Heavy Orca Tactical Bomber", "air", ["Q12"]),
+        ("grenadier", "GDI Grenadier", "infantry", []),
+        ("commando", "GDI Commando", "infantry", []),
+        ("chinook", "GDI Chinook Transport Helicopter", "air", ["Q12"]),
+        ("a10", "GDI A-10 Warthog (air strike support)", "air", ["Q12"]),
+    ],
+    "B": [
+        ("builder", "Nod Mobile Construction Vehicle (MCV)", "vehicle", []),
+        ("harvester", "Nod Tiberium Harvester", "vehicle", []),
+        ("rifle", "Nod Chem Warrior", "infantry", []),
+        ("rocket", "Nod Flamethrower Infantry", "infantry", []),
+        ("engineer", "Nod Engineer", "infantry", ["Q47"]),
+        ("scout", "Nod Buggy", "vehicle", []),
+        ("apc", "Nod Armoured Assault Transport", "vehicle", []),
+        ("light-tank", "Nod Light Tank", "vehicle", []),
+        ("main-tank", "Nod Raider Medium Tank", "vehicle", []),
+        ("artillery", "Nod Mobile Artillery", "vehicle", []),
+        ("aa", "Nod Recon Bike", "vehicle", []),
+        ("special-1", "Nod Stealth Tank (Ezekiel's Wheel)", "vehicle", []),
+        ("special-2", "Nod Flame Tank", "vehicle", ["Q15"]),
+        ("air", "Nod Apache Attack Helicopter", "air", ["Q12"]),
+        ("heavy-tank", "Nod Devil's Fist Heavy Tank", "vehicle", []),
+        ("bomber", "Nod Banshee / Stealth Flying-Wing Bomber", "air", ["Q12"]),
+        ("minigunner", "Nod Minigunner", "infantry", []),
+        ("rocket-soldier", "Nod Rocket Soldier", "infantry", []),
+        ("commando", "Nod Commando / Black Hand Saboteur", "infantry", []),
+        ("ssm-launcher", "Nod SSM Launcher (Honest John)", "vehicle", []),
+        ("chinook", "Nod Chinook Transport Helicopter", "air", ["Q12"]),
+        ("cargo-plane", "Nod C-17 Cargo Plane (Airstrip vehicle delivery)", "air", ["Q12"]),
+    ],
+    "C": [
+        ("builder", "Forgotten Salvage Crawler (MCV)", "vehicle", []),
+        ("harvester", "Forgotten Tiberium Scrapper (harvests Tiberium & strips wrecks)", "vehicle", []),
+        ("rifle", "Forgotten Mutant Scavenger (arc-shard carbine, heals in Tiberium)", "infantry", []),
+        ("rocket", "Forgotten Mutant Rocketeer / Arc-Lance Trooper", "infantry", []),
+        ("engineer", "Forgotten Salvager (captures, repairs & salvages wrecks)", "infantry", ["Q47"]),
+        ("scout", "Forgotten Tracked Recon Skiff", "vehicle", []),
+        ("apc", "Forgotten Battle Bus / Tracked Mutant Transport (firing ports)", "vehicle", []),
+        ("light-tank", "Forgotten Patchwork Light Tank (GDI/Nod salvage + crystal arc gun)", "vehicle", []),
+        ("main-tank", "Forgotten Tiberium Coil Tank", "vehicle", []),
+        ("artillery", "Forgotten Tiberium Spitter Artillery (lobs corrosive crystal shells)", "vehicle", []),
+        ("aa", "Forgotten Sky-Coil Flak Track", "vehicle", []),
+        ("special-1", "Forgotten Heavy Resonance Siege Rig", "vehicle", []),
+        ("special-2", "Forgotten Mobile Shield & Capacitor Relay", "vehicle", []),
+        ("air", "Forgotten Scrap Gyrocopter", "air", ["Q12"]),
+        ("heavy-tank", "Forgotten Wrecking Mammoth / Dreadnought (tracked twin-coil heavy tank)", "vehicle", []),
+        ("bomber", "Forgotten Rigid Airship / Dirigible Tiberium Bomber", "air", ["Q12"]),
+        ("shard-thrower", "Forgotten Shard Thrower (mutant grenadier)", "infantry", []),
+        ("hijacker", "Forgotten Mutant Hijacker (steals enemy vehicles)", "infantry", []),
+        ("umagon", "Forgotten Umagon (mutant sniper hero, immune to Tiberium)", "infantry", []),
+        ("tamed-visceroid", "Forgotten Tamed Visceroid (Tiberium creature)", "creature", []),
+    ],
+}
+
+FACTION_BUILDINGS = {
+    "A": [
+        ("hq", "GDI Construction Yard", []),
+        ("power", "GDI Power Plant", ["Q16"]),
+        ("power-adv", "GDI Advanced Power Plant", ["Q16"]),
+        ("refinery", "GDI Tiberium Refinery", []),
+        ("barracks", "GDI Barracks", []),
+        ("factory", "GDI Weapons Factory", []),
+        ("radar", "GDI Communications Center (radar & A-10 uplink)", []),
+        ("repair", "GDI Repair Facility", ["Q46"]),
+        ("tech", "GDI Tech Center / Research Lab", []),
+        ("turret", "GDI Guard Tower", []),
+        ("aa-site", "GDI Advanced Guard Tower (ground & anti-air missiles)", []),
+        ("wall", "GDI Sandbag Wall", []),
+        ("airfield", "GDI Helipad", ["Q12"]),
+        ("superweapon", "GDI Advanced Communications Center (Ion Cannon superweapon)", ["Q14"]),
+        ("silo", "GDI Tiberium Silo", []),
+        ("concrete-wall", "GDI Concrete Wall & Gate", []),
+    ],
+    "B": [
+        ("hq", "Nod Construction Yard", []),
+        ("power", "Nod Power Plant", ["Q16"]),
+        ("power-adv", "Nod Advanced Power Plant", ["Q16"]),
+        ("refinery", "Nod Tiberium Refinery", []),
+        ("barracks", "Hand of Nod (barracks)", []),
+        ("factory", "Nod Airstrip (vehicles delivered by C-17 cargo plane)", []),
+        ("radar", "Nod Communications Center (radar)", []),
+        ("repair", "Nod Repair Facility", ["Q46"]),
+        ("tech", "Nod Secret Shrine / Cybernetics Lab (tech centre)", []),
+        ("turret", "Nod Gun Turret", []),
+        ("aa-site", "Nod SAM Site (pop-up surface-to-air missile bunker)", ["Q12"]),
+        ("wall", "Nod Chain-Link Fence & Concrete Wall", []),
+        ("airfield", "Nod Helipad", ["Q12"]),
+        ("superweapon", "Temple of Nod (Nuclear Strike superweapon)", ["Q14"]),
+        ("silo", "Nod Tiberium Silo", []),
+        ("obelisk", "Nod Obelisk of Light (high-power laser defence tower)", []),
+    ],
+    "C": [
+        ("hq", "Forgotten Salvage Yard (construction yard)", []),
+        ("power", "Forgotten Generator Shack (Tiberium turbine power)", ["Q16"]),
+        ("power-adv", "Forgotten Tiberium Reactor (advanced power; leaks Tiberium on destruction)", ["Q16"]),
+        ("refinery", "Forgotten Tiberium Still (refinery)", []),
+        ("barracks", "Forgotten Mutant Hovel (barracks)", []),
+        ("factory", "Forgotten Scrap Works (vehicle factory)", []),
+        ("radar", "Forgotten Signal Mast (radar)", []),
+        ("repair", "Forgotten Chop Shop (repairs & recycles captured vehicles for credits)", ["Q46"]),
+        ("tech", "Forgotten Tiberium Garden (tech centre & Visceroid pens)", []),
+        ("turret", "Forgotten Scrap Gun Turret", []),
+        ("aa-site", "Forgotten Flak & Coil Nest (anti-air defence)", ["Q12"]),
+        ("wall", "Forgotten Junk Wall & Barricade", []),
+        ("airfield", "Forgotten Gyro Pad (helipad)", ["Q12"]),
+        ("superweapon", "Forgotten Bloom Spire (Tiberium Bloom superweapon)", ["Q14"]),
+        ("silo", "Forgotten Tiberium Vat (silo)", []),
+        ("spore-tower", "Forgotten Spore & Resonance Tower (heavy Tiberium-cloud / arc defence)", []),
+    ],
+}
+
+NEUTRAL_UNITS = [
+    ("visceroid", "Wild Visceroid (small and merged large Tiberium creature)", "creature", []),
+    ("civilian", "Civilians (villagers & technicians around neutral buildings)", "infantry", []),
 ]
+
 FACTIONS = [("A", "Faction A"), ("B", "Faction B"), ("C", "Faction C")]
 GFX_IDS, STAT_IDS = [], []
 # Faction C units first built with legs. Markus, 26 Dec 2026: no walking units, unless they are people. Rows NW01-NW14.
@@ -464,42 +613,59 @@ LEGGED = ["scout", "light-tank", "main-tank", "heavy-tank", "apc", "artillery", 
 
 for fk, fname in FACTIONS:
     fdeps = ["F12"] if fk == "C" else []
-    for i, (uid, uname, cls) in enumerate(UNITS, 1):
-        extra = ["Q12"] if cls == "air" else []
+    for i, (uid, uname, cls, uextra) in enumerate(FACTION_UNITS[fk], 1):
+        extra = list(uextra)
         gid, sid = f"G{fk}-U{i:02d}", f"S{fk}-U{i:02d}"
         GFX_IDS.append(gid); STAT_IDS.append(sid)
         J(gid, f"{fname} graphics: {uname}", f"Graphics: {fname} units", f"art/{fk.lower()}/units/{uid}", "M",
           ["DS-OK", "F09"] + fdeps, decisions=extra,
-          goal=f"Sprite art for {fname}'s {uname.lower()} ({cls}), graphics only, following DS13 and the {fname} identity sheet (DS02).",
-          do=["Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).",
+          goal=f"Sprite art for {fname}'s {uname} ({cls}), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the {fname} identity sheet (DS02).",
+          do=["Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).",
               "Team-colour mask layer; shadow; consistent scale vs other units.",
-              "Production cameo icon per DS10.", f"Register frames under sprite id `{fk.lower()}-{uid}` via the F09 pipeline."],
+              "Production cameo icon per DS10.", f"Register frames under sprite id `{fk.lower()}-{uid}` via the F09 pipeline (`npm run atlas`)."],
           gate=f"`?debug=roster` shows it beside the other {fname} units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.")
         J(sid, f"{fname} stats and config: {uname}", f"Stats: {fname} units", "public/assets/data/units.json", "S",
           ["DS20", "F08", "C02"] + fdeps, decisions=["Q49"] + extra,
-          goal=f"Data entry for {fname}'s {uname.lower()}: no art.",
+          goal=f"Data entry for {fname}'s {uname}: no art.",
           do=["Cost, build time, prerequisites, tier.", "HP, armour class, speed, turn rate, sight, movement class.",
-              "Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).",
+              "Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack, Tiberium healing...).",
               "Veterancy bonuses; voice set id; sprite id.", "One-line role and strong/weak-against text for the tooltip."]
              + (["It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips."]
                 if fk == "C" and uid in LEGGED else []),
           gate="Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.")
-    for i, (bid, bname) in enumerate(BUILDINGS, 1):
-        extra = {"airfield": ["Q12"], "superweapon": ["Q14"], "power-adv": ["Q16"], "power": ["Q16"], "repair": ["Q46"]}.get(bid, [])
+    for i, (bid, bname, bextra) in enumerate(FACTION_BUILDINGS[fk], 1):
+        extra = list(bextra)
         gid, sid = f"G{fk}-B{i:02d}", f"S{fk}-B{i:02d}"
         GFX_IDS.append(gid); STAT_IDS.append(sid)
         J(gid, f"{fname} graphics: {bname}", f"Graphics: {fname} buildings", f"art/{fk.lower()}/buildings/{bid}", "M",
           ["DS-OK", "F09"] + fdeps, decisions=extra,
-          goal=f"Building art for {fname}'s {bname.lower()}, graphics only, per DS14 and DS02.",
+          goal=f"Building art for {fname}'s {bname}, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.",
           do=["Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.",
-              "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Sprite id `{fk.lower()}-{bid}`."],
+              "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Register frames under sprite id `{fk.lower()}-{bid}` via `npm run atlas`."],
           gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
         J(sid, f"{fname} stats and config: {bname}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
           ["DS20", "F08", "B01"] + fdeps, decisions=["Q49"] + extra,
-          goal=f"Data entry for {fname}'s {bname.lower()}: no art.",
+          goal=f"Data entry for {fname}'s {bname}: no art.",
           do=["Cost, build time, prerequisites, tier, footprint.", "HP, armour, power use/output, sight.",
-              "Production lists (what it builds), weapons for defences, special effects (radar, repair, superweapon charge).", "Tooltip text."],
+              "Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).", "Tooltip text."],
           gate="Schema valid; tests check prerequisites and production lists.")
+
+for i, (uid, uname, cls, uextra) in enumerate(NEUTRAL_UNITS, 1):
+    gid, sid = f"GN-U{i:02d}", f"SN-U{i:02d}"
+    GFX_IDS.append(gid); STAT_IDS.append(sid)
+    J(gid, f"Neutral graphics: {uname}", "Graphics: Neutral units", f"art/n/units/{uid}", "M",
+      ["DS-OK", "F09"], decisions=list(uextra),
+      goal=f"Sprite art for Neutral {uname} ({cls}), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13.",
+      do=["Facings per Q52 / HD pipeline; animations per DS13 (idle, move, attack/merge or flee, death).",
+          "Shadow; consistent scale vs faction units.", f"Register frames under sprite id `n-{uid}` via the F09 pipeline (`npm run atlas`)."],
+      gate="`?debug=roster` shows it beside faction units at every facing; screenshot in PR.")
+    J(sid, f"Neutral stats and config: {uname}", "Stats: Neutral units", "public/assets/data/units.json", "S",
+      ["DS20", "F08", "C02"], decisions=list(uextra),
+      goal=f"Data entry for Neutral {uname}: no art.",
+      do=["HP, armour class, speed, sight, movement class.",
+          "Weapons/abilities (Tiberium mutation, small-to-large Visceroid merge, Forgotten taming, or unarmed civilian behaviour).",
+          "Sprite id; tooltip text."],
+      gate="Schema valid; unit test spawns it and checks its neutral behaviour.")
 
 # No walking machines (Markus, 26 Dec 2026): the 11 legged Faction C vehicles are rebuilt on tracks (Q54).
 NW_PARTS = "scripts/art/hd/voltaic-parts.mjs"
@@ -564,8 +730,8 @@ GSH = [
     ("GT02", "Terrain tiles: desert biome", "Second biome per Q21.", ["Q21"]),
     ("GT03", "Terrain tiles: winter biome", "Third biome if chosen in Q21.", ["Q21"]),
     ("GT04", "Props: trees, rocks, ruins, civilian structures", "Blocking and cosmetic props per biome.", []),
-    ("GT05", "Resource field and resource node art", "Growth stages and depletion per Q07/Q08.", ["Q07", "Q08"]),
-    ("GT06", "Neutral tech buildings", "Capturable neutral buildings.", ["Q48"]),
+    ("GT05", "Tiberium crystal fields (green & blue) and Blossom Trees", "Green and Blue Tiberium crystal growth stages (12 density frames) plus pulsing Blossom Trees that vent spores, per DS15 and Q07/Q08.", ["Q07", "Q08"]),
+    ("GT06", "Neutral buildings: Hospital, Bio-Research Lab, Oil Derrick & Civilian structures", "Classic C&C capturable tech buildings (Civilian Hospital, Bio-Research Lab, Oil Derrick, Church/houses/sandbagged outposts).", ["Q48"]),
     ("GV01", "Effects: muzzle flashes", "Per weapon class, per facing where needed.", []),
     ("GV02", "Effects: projectiles and trails", "Bullets, shells, rockets, missiles, energy if Q01 needs it.", []),
     ("GV03", "Effects: explosions small/medium/large", "Ground and air variants.", []),
@@ -710,6 +876,12 @@ RUN_CHOICES = [
         "chose": "Remove all originality restrictions and rebuild all 48 unit models with the Three.js WebGL HD PBR pipeline",
         "instead_of": ["Keep originality bans and flat 2D low-poly canvas units"],
         "why": "Explicit directive from Markus on 26 Dec 2026: he prefers the feel of the older GDI-style HD PBR units and asked to remove originality requirements that get in the way.",
+    },
+    {
+        "date": "2026-12-26", "job": "F17", "question": "How should the queue adopt original Command & Conquer units, buildings and names while keeping merged work?",
+        "chose": "Keep Faction A/B/C slot ids, all 144 merged rows and NW01-NW14 intact, map A=GDI, B=Brotherhood of Nod, C=The Forgotten, add Neutral Visceroid & Civilians plus missing classic C&C units, buildings and mechanics rows",
+        "instead_of": ["Rename every GA-/GB-/GC- row id and discard merged progress", "Keep generic role-only names"],
+        "why": "Explicit directive from Markus on 26 Dec 2026: build the real C&C (Tiberian Dawn) units, buildings and names across 3 factions on top of the existing merged progress.",
     },
 ]
 

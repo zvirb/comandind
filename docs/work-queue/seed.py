@@ -12,9 +12,10 @@ from queue_data import ANSWERS, CLOSED, HOLDS, NOT_NEEDED, PRIORITY, ROWS, RUN_C
 GROUP_RANK = ["Questions", "Foundation", "Design system", "Engine", "Map", "Unit behaviour", "Combat", "Economy",
               "Base building", "Game modes", "Interface", "Fog of war", "AI opponent", "Graphics: shared",
               "Graphics: Faction A units", "Graphics: Faction A buildings", "Graphics: Faction B units",
-              "Graphics: Faction B buildings", "Graphics: Faction C units", "Graphics: Faction C buildings", "Stats: Faction A units", "Stats: Faction A buildings",
+              "Graphics: Faction B buildings", "Graphics: Faction C units", "Graphics: Faction C buildings",
+              "Graphics: Neutral units", "Stats: Faction A units", "Stats: Faction A buildings",
               "Stats: Faction B units", "Stats: Faction B buildings", "Stats: Faction C units",
-              "Stats: Faction C buildings", "Stats milestone", "Audio", "Performance",
+              "Stats: Faction C buildings", "Stats: Neutral units", "Stats milestone", "Audio", "Performance",
               "Quality", "Ollama advisor", "Unit learning (ML)", "Multiplayer", "Release"]
 
 ids = {r["id"]: r for r in ROWS}
