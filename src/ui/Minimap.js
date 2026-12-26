@@ -1,0 +1,220 @@
+/**
+ * Interactive DS09 minimap widget (M07).
+ *
+ * Shows downsampled terrain (cached offscreen canvas), strip mines / diesel
+ * seeps, units coloured by team slot (DS03), and the live camera viewport box.
+ * Supports square, non-square, and very large maps up to 1024x1024 tiles.
+ * Left-click/drag moves the camera; right-click issues a move order for
+ * selected units through SelectionSystem / CommandSystem.
+ */
+
+import { TransformComponent, UnitComponent, BuildingComponent } from "../ecs/Component.js";
+import { hudLayout } from "../theme/layout.js";
+import {
+    computeCameraBox,
+    computeMinimapFit,
+    getUnitMinimapColor,
+    minimapPointToWorld,
+    rasterizeTerrainToRGBA,
+    worldToMinimapPoint
+} from "./minimapMath.js";
+
+export class Minimap {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null } = {}) {
+        this.grid = grid;
+        this.world = world;
+        this.camera = camera;
+        this.selectionSystem = selectionSystem;
+        this.parent = parent || (typeof document !== "undefined" ? document.body : null);
+        this.destroyed = false;
+        this.dragging = false;
+
+        this.canvas = document.createElement("canvas");
+        this.canvas.id = "game-minimap";
+        this.canvas.style.cssText = [
+            "position:fixed",
+            "z-index:25",
+            "background:#0B0D10",
+            "border:2px solid #C59B38",
+            "border-radius:2px",
+            "box-shadow:0 4px 12px rgba(8,10,14,0.65)",
+            "cursor:crosshair",
+            "user-select:none",
+            "touch-action:none"
+        ].join(";");
+        this.ctx = this.canvas.getContext("2d");
+
+        this.terrainCanvas = document.createElement("canvas");
+        this.terrainCtx = this.terrainCanvas.getContext("2d");
+        this.fit = { drawX: 0, drawY: 0, drawWidth: 0, drawHeight: 0, scale: 0 };
+        this.boxSize = 216;
+
+        this._onPointerDown = this._handlePointerDown.bind(this);
+        this._onPointerMove = this._handlePointerMove.bind(this);
+        this._onPointerUp = this._handlePointerUp.bind(this);
+        this._onContextMenu = this._handleContextMenu.bind(this);
+
+        this.canvas.addEventListener("pointerdown", this._onPointerDown);
+        window.addEventListener("pointermove", this._onPointerMove);
+        window.addEventListener("pointerup", this._onPointerUp);
+        this.canvas.addEventListener("contextmenu", this._onContextMenu);
+
+        if (this.parent) {
+            this.parent.appendChild(this.canvas);
+        }
+
+        this.resize();
+        this.rebuildTerrainCache();
+        this.update();
+    }
+
+    setGrid(grid) {
+        this.grid = grid;
+        this.rebuildTerrainCache();
+        this.update();
+    }
+
+    resize() {
+        if (this.destroyed || typeof window === "undefined") return;
+        const layout = hudLayout(window.innerWidth, window.innerHeight, 1);
+        const rect = layout.minimap;
+        this.boxSize = rect.width;
+        this.canvas.width = rect.width;
+        this.canvas.height = rect.height;
+        this.canvas.style.left = `${rect.x}px`;
+        this.canvas.style.top = `${rect.y}px`;
+        this.canvas.style.width = `${rect.width}px`;
+        this.canvas.style.height = `${rect.height}px`;
+        this.rebuildTerrainCache();
+    }
+
+    rebuildTerrainCache() {
+        if (!this.grid || !this.terrainCtx) return;
+        this.fit = computeMinimapFit(this.grid.width, this.grid.height, this.boxSize, this.boxSize);
+        if (this.fit.drawWidth <= 0 || this.fit.drawHeight <= 0) return;
+
+        this.terrainCanvas.width = this.fit.drawWidth;
+        this.terrainCanvas.height = this.fit.drawHeight;
+        const rgba = rasterizeTerrainToRGBA(this.grid, this.fit.drawWidth, this.fit.drawHeight);
+        const img = new ImageData(rgba, this.fit.drawWidth, this.fit.drawHeight);
+        this.terrainCtx.putImageData(img, 0, 0);
+    }
+
+    _localPoint(event) {
+        const rect = this.canvas.getBoundingClientRect();
+        return {
+            x: event.clientX - rect.left,
+            y: event.clientY - rect.top
+        };
+    }
+
+    _moveCameraToPoint(pt) {
+        if (!this.grid || !this.camera) return;
+        const worldPos = minimapPointToWorld(pt.x, pt.y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize);
+        this.camera.centerOn(worldPos.x, worldPos.y);
+        this.camera.setPosition(this.camera.targetX, this.camera.targetY);
+        if (this.camera.bounds) this.camera.applyBounds();
+        this.camera.updateStagePosition();
+    }
+
+    _handlePointerDown(event) {
+        const pt = this._localPoint(event);
+        if (event.button === 2) {
+            if (this.selectionSystem && this.grid) {
+                const worldPos = minimapPointToWorld(pt.x, pt.y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize);
+                this.selectionSystem.issueCommandToSelected("move", worldPos, Boolean(event.shiftKey));
+            }
+            return;
+        }
+        if (event.button === 0) {
+            this.dragging = true;
+            this._moveCameraToPoint(pt);
+        }
+    }
+
+    _handlePointerMove(event) {
+        if (!this.dragging) return;
+        this._moveCameraToPoint(this._localPoint(event));
+    }
+
+    _handlePointerUp() {
+        this.dragging = false;
+    }
+
+    _handleContextMenu(event) {
+        event.preventDefault();
+    }
+
+    update() {
+        if (this.destroyed || !this.ctx || !this.grid) return;
+        const ctx = this.ctx;
+        const size = this.boxSize;
+
+        // Letterbox background for non-square maps
+        ctx.fillStyle = "#0B0D10";
+        ctx.fillRect(0, 0, size, size);
+
+        // Cached terrain bitmap
+        if (this.fit.drawWidth > 0 && this.fit.drawHeight > 0) {
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(this.terrainCanvas, this.fit.drawX, this.fit.drawY);
+        }
+
+        // Units & buildings coloured by team slot (minimum 3px for 1024x1024 readability)
+        if (this.world?.entities) {
+            for (const entity of this.world.entities) {
+                if (!entity.active || entity.destroyed) continue;
+                const t = entity.getComponent(TransformComponent);
+                if (!t) continue;
+                const unit = entity.getComponent(UnitComponent);
+                const bldg = unit ? null : entity.getComponent(BuildingComponent);
+                if (!unit && !bldg) continue;
+                const faction = unit?.faction ?? bldg?.faction ?? "neutral";
+                const pt = worldToMinimapPoint(t.x, t.y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize);
+                ctx.fillStyle = getUnitMinimapColor(faction);
+                const dot = bldg ? 4 : 3;
+                ctx.fillRect(Math.round(pt.x - dot / 2), Math.round(pt.y - dot / 2), dot, dot);
+            }
+        }
+
+        // Crisp camera viewport box
+        if (this.camera) {
+            const box = computeCameraBox(
+                {
+                    x: this.camera.x,
+                    y: this.camera.y,
+                    width: this.camera.screenWidth / this.camera.scale,
+                    height: this.camera.screenHeight / this.camera.scale
+                },
+                this.fit,
+                this.grid.width,
+                this.grid.height,
+                this.grid.tileSize
+            );
+            ctx.strokeStyle = "#F2EFE6";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(
+                Math.round(box.x) + 0.5,
+                Math.round(box.y) + 0.5,
+                Math.max(4, Math.round(box.width) - 1),
+                Math.max(4, Math.round(box.height) - 1)
+            );
+        }
+    }
+
+    destroy() {
+        if (this.destroyed) return;
+        this.destroyed = true;
+        this.canvas.removeEventListener("pointerdown", this._onPointerDown);
+        window.removeEventListener("pointermove", this._onPointerMove);
+        window.removeEventListener("pointerup", this._onPointerUp);
+        this.canvas.removeEventListener("contextmenu", this._onContextMenu);
+        if (this.canvas.parentNode) {
+            this.canvas.parentNode.removeChild(this.canvas);
+        }
+        this.grid = null;
+        this.world = null;
+        this.camera = null;
+        this.selectionSystem = null;
+    }
+}
