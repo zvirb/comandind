@@ -1,6 +1,6 @@
 # House rules (paste above every job prompt)
 
-You are working on **Command & Independent Thought**, a classic base-building browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish, multiplayer, and a campaign on one growing map (Markus, 26 Dec 2026; rows CM01-CM05).
+You are working on **Command & Independent Thought**, a classic base-building browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish, multiplayer, and a campaign on one growing map (Markus, 26 Dec 2026; rows CM01-CM07).
 
 **Where work lands**
 - Work on the `job/...` branch that `queue_tool.py claim` made from latest `master`. One PR per claim into `master`.

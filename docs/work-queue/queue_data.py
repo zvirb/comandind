@@ -125,6 +125,12 @@ Q("Q58", "What carries over to the next campaign mission besides buildings?",
 Q("Q59", "How do players meet the eight resources in a match?", ["Unlock them with the tech tiers", "All eight from the start"], 0,
   "Start with food, concrete, steel and dirty energy. Diesel, copper, crystal and clean energy matter as players climb the four tiers (Q17).")
 
+Q("Q60", "How big should the first campaign be?", ["Three campaigns of 4 missions", "One campaign, one faction"], 0,
+  "Each faction tells its side of the 1950s war: 12 missions.")
+
+Q("Q61", "How large is one map area?", ["128 x 128 tiles", "Very large: 256 x 256 tiles", "512 x 512 tiles"], 1,
+  "A main tank takes about 6 minutes to cross it, and four areas are as big as one 512 x 512 map.")
+
 # ---------------------------------------------------------------- Foundation
 J("F01", "Fix the build and boot to an empty game scene", "Foundation", "index.html, src/index.js", "S",
   goal="`npm run build` passes and New Game opens a clean, empty game scene instead of the rotating test squares.",
@@ -258,7 +264,7 @@ J("M12", "Props and decorations", "Map", "src/rendering", "S", ["M02", "GT04"],
 J("M13", "Neutral tech buildings", "Map", "src/ecs", "M", ["M04", "U12"], decisions=["Q48"],
   goal="Capturable neutral buildings give bonuses (clean energy substation, diesel derrick, grain silo, trade depot with 2:1 rates, vision, healing).", gate="Capture test.")
 
-J("LM01", "Very large maps: sizes and limits", "Map", "public/assets/data/rules.json, src/mapgen", "M", ["M04"], decisions=["Q19"],
+J("LM01", "Very large maps: sizes and limits", "Map", "public/assets/data/rules.json, src/mapgen", "M", ["M04"], decisions=["Q19", "Q61"],
   goal="Maps are very large (Markus, 26 Dec 2026: \"Maps will be very large\"). One size per player count (Q19), from data.",
   do=["Put the sizes in rules.json: 256x256 tiles for 1 to 2 players, 384x384 for 3 to 4, 512x512 for 5 to 8. 256x256 is also the size of one campaign area (CM02). The engine must hold 1024x1024.",
       "Make the generator reach those sizes: build in blocks where wave function collapse is too slow, off the main thread, with real progress for the loading screen (UI07).",
@@ -408,12 +414,17 @@ CM("CM04", "Campaign screens and saved progress", "S", ["CM03", "UI06", "UI11"],
    "Main menu gets Campaign: pick a faction, see the missions and the growing map, continue, or replay an earlier mission from its saved start.",
    ["Progress is kept in the browser per faction. Losing restarts the mission from its start, with the base as it was then.", "Follow the screen flows in DS21."],
    "Tests for saving and continuing; screenshots of each screen.")
-CM("CM05", "First playable campaign: three missions, one faction", "M", ["CM04", "AI07"],
-   "Three missions that prove the whole idea in play: base built in mission 1, still standing in 2, partly wrecked at the start of 3.",
-   ["Take the story from docs/expansion-2050/storyboard-1950-first-war.md, with Faction A.",
-    "Mission 1 teaches crystals and food, mission 2 adds metal at a strip mine in the new area, mission 3 opens with part of the base destroyed.",
-    "Longer campaigns and the other factions get rows of their own after Markus has played this one."],
-   "All three can be won in one sitting, played through in a browser; 60 FPS on the mission 3 map with a full base; screenshots at the start of each mission.")
+for cid, fk, fname, side, cdeps in (("CM05", "A", "UN Containment Command", "quarantine and heavy armour", ["CM04", "AI07"]),
+                                    ("CM06", "B", "Non-Aligned Liberation Front", "raids and stealth", ["CM05"]),
+                                    ("CM07", "C", "Geneva Energetics Commission", "coils and crystal weapons", ["CM05", "NW14"])):
+    CM(cid, f"Faction {fk} campaign: 4 missions", "L", cdeps,
+       f"{fname}'s side of the 1950s war in 4 missions, one per act of the storyboard, on one map that grows to four areas.",
+       ["Read docs/expansion-2050/storyboard-1950-first-war.md. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.",
+        f"Let the missions suit how the faction plays: {side}.",
+        "Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).",
+        "The base stays between missions; at least one mission opens with part of it destroyed or badly damaged."]
+       + (["This is the first campaign: fix what it shows to be wrong in CM01 to CM04 here."] if fk == "A" else []),
+       "All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.", ["Q60"])
 
 # ---------------------------------------------------------------- AI opponent
 A = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "AI opponent", "src/ai", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -786,7 +797,9 @@ ANSWERS = {
     "Q51": "Faction-coloured: each faction skins the HUD",
     "Q52": "16",
     "Q54": "Tracks",  # decision card in the project thread "Replace all walking units", 26 Dec 2026
-    # Q55-Q59: decision cards in the project thread "Grill me on the game design", 26 Dec 2026
+    # Q55-Q61: decision cards in the project thread "Grill me on the game design", 26 Dec 2026
+    "Q61": "Very large: 256 x 256 tiles",
+    "Q60": "Three campaigns of 4 missions",
     "Q59": "Unlock them with the tech tiers",
     "Q55": "Real size: they need wide gaps",
     "Q56": "Grow a lot: HQ and factory 5x5, refinery 4x4",
@@ -861,10 +874,10 @@ RUN_CHOICES = [
         "why": "Explicit directive from Markus on 26 Dec 2026: he prefers the feel of the older GDI-style HD PBR units and asked to remove originality requirements that get in the way.",
     },
     {
-        "date": "2026-12-26", "job": "LM01", "question": "How large is a very large map, and what is one campaign area?",
-        "chose": "256x256 tiles for 1 to 2 players and for one campaign area, 384x384 for 3 to 4, 512x512 for 5 to 8",
-        "instead_of": ["128x128 for one area", "512x512 for one area"],
-        "why": "Markus gave no number. 256 tiles is about 12 screens across, and 16 areas still fit in 1024x1024.",
+        "date": "2026-12-26", "job": "LM01", "question": "How large are maps for more than two players?",
+        "chose": "384x384 tiles for 3 to 4 players, 512x512 for 5 to 8",
+        "instead_of": ["256x256 for everyone"],
+        "why": "Markus set 256x256 for one area (Q61). More players need more room, and Q19 asks for one size per player count.",
     },
     {
         "date": "2026-12-26", "job": "GA-B08", "question": "Does the repair bay grow with the HQ and factory?",

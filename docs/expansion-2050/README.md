@@ -72,7 +72,7 @@ Internal data IDs (`factionA`, `factionB`, `factionC`) remain identical across b
 | **V6 Modern comfort** | Grounded Hard-SF 2050 readability: crisp high-contrast composite silhouettes, clear Yellow/Amber/Red zone shading, grounded aircraft telegraphing during Ion Storms, and clean coastal/amphibious pathing. |
 | **V7 Its own world** | 100% original alternate history, mineral science (*Cherenkovite*), factions, storyboards, hazards, and unit silhouettes — zero borrowed names, tropes, or assets. |
 
-> **Scope note on campaign:** on 26 December 2026 Markus asked for a campaign on one growing map (work-queue rows CM01-CM05). The 1950s storyboard is its story source. A 2050 campaign still needs its own go-ahead from him.
+> **Scope note on campaign:** on 26 December 2026 Markus asked for a campaign on one growing map (work-queue rows CM01-CM07). The 1950s storyboard is its story source. A 2050 campaign still needs its own go-ahead from him.
 
 ---
 
