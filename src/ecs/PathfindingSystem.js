@@ -3,9 +3,12 @@ import { System } from "./System.js";
 import { MovementComponent, TransformComponent, UnitComponent, BuildingComponent, VelocityComponent } from "./Component.js";
 import { NavMap } from "../pathfinding/NavMap.js";
 import { RoutePlanner, STEPS_PER_TICK } from "../pathfinding/RoutePlanner.js";
+import { Crowd, onTile } from "../pathfinding/Crowd.js";
 
 /** Waypoints count as reached this close, so a wide vehicle keeps clear of the walls beside its route. */
 const WAYPOINT_DISTANCE = 1;
+/** This near a corner, in tiles, a unit cuts to the next leg as soon as that is clear, so a crowd need not queue for the corner. */
+const CORNER_TILES = 3;
 
 /**
  * Pathfinding System - gives every ordered unit a route and drives it there.
@@ -13,6 +16,7 @@ const WAYPOINT_DISTANCE = 1;
  * With a TileMap, routes go around terrain and buildings for the unit's
  * movement class and width, and units ordered together share one search (see
  * RoutePlanner). Without one (Christmas mode, sprite test) units go straight.
+ * Units on the way keep clear of each other (see Crowd).
  */
 export class PathfindingSystem extends System {
     constructor(world, tileMap = null) {
@@ -24,15 +28,22 @@ export class PathfindingSystem extends System {
         this.nav = tileMap ? new NavMap(tileMap) : null;
         this.planner = tileMap ? new RoutePlanner(this.nav) : null;
         this.stepsPerTick = STEPS_PER_TICK;
+        this.crowd = new Crowd(this.nav);
 
-        this.plans = new Map(); // entity id -> { targetX, targetY, group, path, index }
+        this.plans = new Map(); // entity id -> { targetX, targetY, group, rank, path, index }
         this.groupOrders = new Map(); // entity id -> { id, x, y }, until the next update
         this.nextGroupId = 1;
+        this.nextRank = 1; // orders are numbered: when two units block each other, the later one gives way
         this.footprints = new Map(); // building id -> tile rectangle
+
+        this.crowdRules = {
+            rankOf: (entity) => this.plans.get(entity.id)?.rank ?? 0,
+            onReroute: (entity, points) => this.reroute(entity, points)
+        };
 
         // Group movement
         this.groupMoveFormation = "box"; // box, line, wedge
-        this.groupSpacing = 40;
+        this.groupSpacing = 48; // a tile: room to stand side by side
 
         // Debug visualization
         this.debugMode = false;
@@ -49,10 +60,12 @@ export class PathfindingSystem extends System {
 
     /** The map grew: search the bigger map from now on. Routes in use stay, on the same ground. */
     shiftPosition(shift) {
+        this.crowd.shiftPosition(shift);
         if (!this.nav) return;
         const layers = [...this.nav.layers.keys()];
         this.nav = new NavMap(this.tileMap);
         this.planner = new RoutePlanner(this.nav);
+        this.crowd.setNav(this.nav);
         for (const key of layers) {
             const [movementClass, width] = key.split(":");
             this.nav.layer(movementClass, Number(width));
@@ -101,6 +114,7 @@ export class PathfindingSystem extends System {
     onEntityRemoved(entity) {
         this.plans.delete(entity.id);
         this.groupOrders.delete(entity.id);
+        this.crowd.remove(entity.id);
         const rect = this.footprints.get(entity.id);
         if (!rect) return;
         this.footprints.delete(entity.id);
@@ -128,6 +142,71 @@ export class PathfindingSystem extends System {
         }
     }
 
+    /** A unit found its own way round others (`points`), or was pushed off its route and needs a new one. */
+    reroute(entity, points) {
+        const plan = this.plans.get(entity.id);
+        if (!plan) return;
+        if (!points) {
+            plan.stale = true;
+            return;
+        }
+        const movement = entity.getComponent(MovementComponent);
+        plan.path = movement.path = points;
+        movement.pathIndex = 0;
+    }
+
+    /**
+     * A group parks from the back: whoever gets there first takes the place
+     * furthest on that is still open, and its owner takes theirs. Otherwise the
+     * first ones would park in front and shut the others out.
+     */
+    claimPlace(entity, movement) {
+        const plan = this.plans.get(entity.id);
+        if (!plan || !plan.group || plan.parking || !this.nav || movement.movementClass === "air") return;
+        const { tileSize } = this.tileMap;
+        const at = entity.getComponent(TransformComponent);
+        const end = plan.path[plan.path.length - 1];
+        const near = (Math.sqrt(plan.group.size) * movement.navWidth + 2) * tileSize;
+        if (Math.abs(end.x - at.x) > near || Math.abs(end.y - at.y) > near) return;
+        if (!this.canDrive(movement, at, end)) return;
+        plan.parking = true;
+
+        const far = (point) => (point.x - at.x) * (point.x - at.x) + (point.y - at.y) * (point.y - at.y);
+        let best = null;
+        let bestFar = far(end);
+        for (const [id, other] of this.plans) {
+            if (other === plan || other.parking || other.group?.id !== plan.group.id || other.path.length === 0) continue;
+            const theirs = other.path[other.path.length - 1];
+            if (far(theirs) <= bestFar || !this.canDrive(movement, at, theirs)) continue;
+            const owner = this.world.getEntityById(id);
+            const wheels = owner?.getComponent(MovementComponent);
+            if (!wheels || wheels.path !== other.path) continue;
+            if (wheels.movementClass !== movement.movementClass || wheels.navWidth !== movement.navWidth) continue;
+            const before = wheels.pathIndex < other.path.length - 1
+                ? other.path[other.path.length - 2] : owner.getComponent(TransformComponent);
+            if (!this.canDrive(movement, before, end)) continue;
+            best = { other, wheels, theirs };
+            bestFar = far(theirs);
+        }
+        if (!best) return;
+        const { other, wheels, theirs } = best;
+        other.path[other.path.length - 1] = end;
+        plan.path.splice(movement.pathIndex, plan.path.length, theirs);
+        [plan.targetX, other.targetX] = [other.targetX, plan.targetX];
+        [plan.targetY, other.targetY] = [other.targetY, plan.targetY];
+        for (const [mover, { targetX, targetY }] of [[movement, plan], [wheels, other]]) {
+            mover.targetX = targetX;
+            mover.targetY = targetY;
+        }
+    }
+
+    /** Is the straight way clear of terrain and buildings? */
+    canDrive({ movementClass, navWidth }, from, to) {
+        const { tileSize } = this.tileMap;
+        const at = (pixels) => onTile(pixels / tileSize - navWidth / 2);
+        return this.nav.layer(movementClass, navWidth).lineCost(at(from.x), at(from.y), at(to.x), at(to.y)) > 0;
+    }
+
     update(deltaTime) {
         if (this.planner) {
             this.collectOrders();
@@ -136,9 +215,13 @@ export class PathfindingSystem extends System {
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);
             if (!movement || !movement.isMoving || movement.path.length === 0) continue;
+            this.claimPlace(entity, movement);
             this.followPath(entity, deltaTime);
-            const plan = this.plans.get(entity.id);
-            if (plan) plan.index = movement.pathIndex;
+        }
+        this.crowd.update(this.entities, deltaTime, this.crowdRules);
+        for (const [id, plan] of this.plans) {
+            const movement = this.world.getEntityById(id)?.getComponent(MovementComponent);
+            if (movement) plan.index = movement.pathIndex;
         }
         if (this.debugMode) this.drawDebug();
     }
@@ -146,6 +229,7 @@ export class PathfindingSystem extends System {
     /** Find units with a new target and send their orders to the planner, one request per goal. */
     collectOrders() {
         const requests = new Map();
+        const ranks = new Map(); // one number for all units of a group order
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);
             if (!movement) continue;
@@ -165,8 +249,19 @@ export class PathfindingSystem extends System {
                 movement.pathIndex = old.index;
                 continue;
             }
+            let rank = ordered ? ranks.get(group?.id) : old.rank;
+            if (rank === undefined) {
+                rank = this.nextRank++;
+                if (group) ranks.set(group.id, rank);
+            }
             const plan = {
-                targetX: movement.targetX, targetY: movement.targetY, group, path: movement.path, index: 0, stale: false
+                targetX: movement.targetX,
+                targetY: movement.targetY,
+                group,
+                rank,
+                path: movement.path,
+                index: 0,
+                stale: false
             };
             this.plans.set(entity.id, plan);
             if (movement.movementClass !== "air") this.plan(entity, movement, plan, requests);
@@ -227,7 +322,7 @@ export class PathfindingSystem extends System {
                 dx = waypoint.x - transform.x;
                 dy = waypoint.y - transform.y;
                 distance = Math.sqrt(dx * dx + dy * dy);
-                if (distance > movement.arrivalDistance) break;
+                if (distance > movement.arrivalDistance && !this.canCutCorner(entity, movement, distance)) break;
                 movement.pathIndex++;
             }
             if (movement.pathIndex >= movement.path.length) {
@@ -255,13 +350,21 @@ export class PathfindingSystem extends System {
         }
     }
 
+    canCutCorner(entity, { path, pathIndex, movementClass, navWidth }, distance) {
+        if (!this.nav || movementClass === "air" || pathIndex >= path.length - 1) return false;
+        if (distance > CORNER_TILES * this.tileMap.tileSize) return false;
+        const next = path[pathIndex + 1];
+        if (path[pathIndex].around && !this.crowd.lineIsFree(entity.id, next)) return false;
+        return this.canDrive({ movementClass, navWidth }, entity.getComponent(TransformComponent), next);
+    }
+
     /**
      * Send a group to one place: the units share a route and spread out at the end.
      */
     calculateGroupMovement(entities, targetX, targetY) {
         const movers = entities.filter((entity) => entity.getComponent(MovementComponent));
         if (movers.length === 0) return;
-        const group = { id: this.nextGroupId++, x: targetX, y: targetY };
+        const group = { id: this.nextGroupId++, x: targetX, y: targetY, size: movers.length };
 
         // Each width parks in a block of its own, narrow vehicles in front
         const blocks = new Map();

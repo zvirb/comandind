@@ -349,6 +349,7 @@ export class MovementComponent extends Component {
         this.arrivalDistance = 5; // pixels
         this.movementClass = "tracked"; // infantry, wheeled, tracked, air or naval (TileMap)
         this.navWidth = 1; // tiles of free ground the unit needs from side to side
+        this.bodyRadius = 0; // pixels it keeps others away from its middle, 0 = from navWidth (see Crowd)
     }
     
     /**
