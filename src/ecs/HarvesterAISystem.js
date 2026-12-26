@@ -1,45 +1,45 @@
 import { System } from "./System.js";
-import { HarvesterComponent, ResourceNodeComponent, TransformComponent, MovementComponent, BuildingComponent } from "./Component.js";
-import { ResourceNodeComponent as ExtendedResourceNodeComponent } from "./ResourceComponents.js";
+import {
+    TransformComponent,
+    MovementComponent,
+    BuildingComponent,
+    UnitComponent
+} from "./Component.js";
+import { HarvesterComponent, ResourceNodeComponent } from "./ResourceComponents.js";
+import { addFactionResource, addCredits } from "../game/matchState.js";
 import { worldBounds } from "../map/TileMap.js";
 import { SpatialHashGrid } from "../utils/QuadTree.js";
+import { log } from "../utils/logger.js";
 
 /**
- * Harvester AI System - Manages autonomous resource gathering behavior
- * Features spatial resource lookup and optimized pathfinding integration
- * Targets: <5ms pathfinding, efficient resource allocation, classic RTS economy
+ * Harvester AI System - manages autonomous gathering loops (EC02).
+ *
+ * Cycle: seeking -> moving_to_resource -> harvesting -> returning -> unloading -> seeking.
+ * Each harvester only gathers resource types listed in its `resourceTypes` data
+ * and only unloads at same-faction buildings matching `dropoffTypes`, so crystal
+ * harvesters (EC02), grain trucks (HM03), and metal trucks (HM04) share this loop.
+ * Handles lost/depleted fields and destroyed refineries without stalling or dropping cargo.
  */
 export class HarvesterAISystem extends System {
-    constructor(world, economyManager = null, tileMap = null) {
+    constructor(world, economyManager = null, tileMap = null, options = {}) {
         super(world);
-        this.priority = 4; // Run after pathfinding but before rendering
+        this.priority = 4; // Run after pathfinding, before rendering
         this.requiredComponents = [HarvesterComponent, TransformComponent, MovementComponent];
-        
-        // Spatial optimization for resource nodes
+
         const { width, height } = worldBounds(tileMap);
-        this.resourceSpatialGrid = new SpatialHashGrid(width, height, 128); // 128px grid cells
-        this.refinerySpatialGrid = new SpatialHashGrid(width, height, 256); // Larger cells for refineries
-        
-        // Resource management
-        this.resourceNodes = new Map(); // entityId -> resource node data
-        this.refineries = new Map(); // entityId -> refinery data
+        this.resourceSpatialGrid = new SpatialHashGrid(width, height, 128);
+        this.refinerySpatialGrid = new SpatialHashGrid(width, height, 256);
+
+        this.resourceNodes = new Map(); // entityId -> nodeData
+        this.refineries = new Map(); // entityId -> refineryData
         this.economyManager = economyManager;
-        
-        // Performance optimization
-        this.updateInterval = 200; // Update AI every 200ms (5 times per second)
-        this.lastUpdate = 0;
-        this.maxHarvestersPerFrame = 5; // Limit AI processing per frame
+        this.matchState = options.matchState || null;
+
+        this.updateInterval = options.updateInterval ?? 200;
+        this.lastUpdate = -this.updateInterval;
+        this.maxHarvestersPerFrame = options.maxHarvestersPerFrame ?? 16;
         this.harvesterUpdateQueue = [];
-        
-        // AI behaviors and states
-        this.behaviors = {
-            "resource-seeker": this.seekResourceBehavior.bind(this),
-            "harvester": this.harvestBehavior.bind(this),
-            "returner": this.returnBehavior.bind(this),
-            "unloader": this.unloadBehavior.bind(this)
-        };
-        
-        // Performance tracking
+
         this.performanceStats = {
             harvestersProcessed: 0,
             pathfindingRequests: 0,
@@ -47,394 +47,415 @@ export class HarvesterAISystem extends System {
             averageProcessingTime: 0,
             economicEfficiency: 0
         };
-        
-        // Economic statistics
+
         this.economicStats = {
             totalCreditsHarvested: 0,
+            totalDelivered: 0,
+            deliveredByType: {},
             totalHarvestOperations: 0,
-            averageHarvestEfficiency: 0,
             activeHarvesters: 0,
             idleHarvesters: 0
         };
-        
-        console.log("✅ HarvesterAISystem initialized with spatial optimization");
     }
-    
+
     /**
-     * Called when entity is added to system
+     * Accept harvesters, resource nodes, and buildings so `world.refreshEntity`
+     * automatically registers and unregisters every participant.
      */
+    matchesEntity(entity) {
+        if (!entity || !entity.hasComponent(TransformComponent)) return false;
+        if (
+            entity.hasComponent(HarvesterComponent) &&
+            entity.hasComponent(MovementComponent)
+        ) {
+            return true;
+        }
+        if (entity.hasComponent(ResourceNodeComponent)) return true;
+        if (entity.hasComponent(BuildingComponent)) return true;
+        return false;
+    }
+
     onEntityAdded(entity) {
-        // Register resource nodes
-        if (entity.hasComponent(ResourceNodeComponent) || entity.hasComponent(ExtendedResourceNodeComponent)) {
+        if (entity.hasComponent(ResourceNodeComponent)) {
             this.registerResourceNode(entity);
         }
-        
-        // Register refineries
+
         if (entity.hasComponent(BuildingComponent)) {
-            const building = entity.getComponent(BuildingComponent);
-            if (building.buildingType === "refinery" || building.buildingType === "construction_yard") {
-                this.registerRefinery(entity);
-            }
+            this.registerRefinery(entity);
         }
-        
-        // Initialize harvester AI state
+
         if (entity.hasComponent(HarvesterComponent)) {
             const harvester = entity.getComponent(HarvesterComponent);
             if (harvester.state === "idle") {
                 harvester.state = "seeking";
             }
-            
-            // Assign to nearest refinery if none assigned
             if (!harvester.homeRefineryId) {
                 this.assignNearestRefinery(entity);
             }
         }
     }
-    
-    /**
-     * Called when entity is removed from system
-     */
+
     onEntityRemoved(entity) {
-        // Unregister resource nodes
         if (this.resourceNodes.has(entity.id)) {
             this.unregisterResourceNode(entity);
         }
-        
-        // Unregister refineries
+
         if (this.refineries.has(entity.id)) {
             this.unregisterRefinery(entity);
         }
-        
-        // Clean up harvester references
+
         if (entity.hasComponent(HarvesterComponent)) {
             const harvester = entity.getComponent(HarvesterComponent);
-            
-            // Release any reserved resource node
-            if (harvester.targetResourceNode) {
-                const resourceNode = harvester.targetResourceNode;
-                if (resourceNode.release) {
-                    resourceNode.release(entity.id);
-                }
+            if (harvester.targetResourceNode && harvester.targetResourceNode.release) {
+                harvester.targetResourceNode.release(entity.id);
             }
+            harvester.targetResourceNode = null;
+            harvester.isAtResource = false;
         }
     }
-    
-    /**
-     * Register resource node in spatial grid
-     */
+
     registerResourceNode(entity) {
+        if (this.resourceNodes.has(entity.id)) return;
         const transform = entity.getComponent(TransformComponent);
-        let resourceComponent = entity.getComponent(ResourceNodeComponent) || 
-                               entity.getComponent(ExtendedResourceNodeComponent);
-        
-        if (transform && resourceComponent) {
-            const nodeData = {
-                entity: entity,
-                transform: transform,
-                resource: resourceComponent,
-                x: transform.x,
-                y: transform.y,
-                bounds: {
-                    width: 64, // Resource node size
-                    height: 64
-                }
-            };
-            
-            this.resourceNodes.set(entity.id, nodeData);
-            this.resourceSpatialGrid.insert(nodeData);
-            
-            console.log(`Registered resource node at (${transform.x}, ${transform.y}) with ${resourceComponent.currentAmount} resources`);
-        }
+        const resourceComponent = entity.getComponent(ResourceNodeComponent);
+        if (!transform || !resourceComponent) return;
+
+        const nodeData = {
+            entity,
+            transform,
+            resource: resourceComponent,
+            x: transform.x,
+            y: transform.y,
+            bounds: { width: 64, height: 64 }
+        };
+        this.resourceNodes.set(entity.id, nodeData);
+        this.resourceSpatialGrid.insert(nodeData);
+        log.debug(`Registered resource node ${entity.id} (${resourceComponent.resourceType})`);
     }
-    
-    /**
-     * Unregister resource node from spatial grid
-     */
+
     unregisterResourceNode(entity) {
         const nodeData = this.resourceNodes.get(entity.id);
-        if (nodeData) {
-            this.resourceSpatialGrid.remove(nodeData);
-            this.resourceNodes.delete(entity.id);
+        if (!nodeData) return;
+        this.resourceSpatialGrid.remove(nodeData);
+        this.resourceNodes.delete(entity.id);
+
+        // Detach any harvester currently targeting the lost resource node
+        for (const other of this.entities) {
+            const h = other.getComponent(HarvesterComponent);
+            if (h && h.targetResourceNode === nodeData.resource) {
+                h.targetResourceNode = null;
+                h.isAtResource = false;
+                if (h.state === "moving_to_resource" || h.state === "harvesting") {
+                    h.state = h.isFull() ? "returning" : "seeking";
+                    const m = other.getComponent(MovementComponent);
+                    if (m) m.stop();
+                }
+            }
         }
     }
-    
-    /**
-     * Register refinery in spatial grid
-     */
+
     registerRefinery(entity) {
+        if (this.refineries.has(entity.id)) return;
         const transform = entity.getComponent(TransformComponent);
         const building = entity.getComponent(BuildingComponent);
-        
-        if (transform && building) {
-            const refineryData = {
-                entity: entity,
-                transform: transform,
-                building: building,
-                x: transform.x,
-                y: transform.y,
-                bounds: {
-                    width: 96, // Refinery size
-                    height: 96
-                }
-            };
-            
-            this.refineries.set(entity.id, refineryData);
-            this.refinerySpatialGrid.insert(refineryData);
-            
-            console.log(`Registered refinery at (${transform.x}, ${transform.y})`);
-        }
+        if (!transform || !building) return;
+
+        const refineryData = {
+            entity,
+            transform,
+            building,
+            x: transform.x,
+            y: transform.y,
+            bounds: { width: 96, height: 96 }
+        };
+        this.refineries.set(entity.id, refineryData);
+        this.refinerySpatialGrid.insert(refineryData);
+        log.debug(`Registered drop-off building ${entity.id} (${building.buildingType})`);
     }
-    
-    /**
-     * Unregister refinery from spatial grid
-     */
+
     unregisterRefinery(entity) {
         const refineryData = this.refineries.get(entity.id);
-        if (refineryData) {
-            this.refinerySpatialGrid.remove(refineryData);
-            this.refineries.delete(entity.id);
-        }
-    }
-    
-    /**
-     * Find nearest resource node using spatial optimization
-     */
-    findNearestResourceNode(entity, maxDistance = 500) {
-        const transform = entity.getComponent(TransformComponent);
-        
-        if (!transform) return null;
-        
-        // Use spatial grid for fast lookup
-        const nearbyNodes = this.resourceSpatialGrid.queryRadius(
-            transform.x, 
-            transform.y, 
-            maxDistance
-        );
-        
-        let nearestNode = null;
-        let nearestDistance = Infinity;
-        
-        for (const nodeData of nearbyNodes) {
-            const resourceComponent = nodeData.resource;
-            
-            // Check if node is available and has resources
-            if (resourceComponent.canHarvest() && !resourceComponent.occupied) {
-                const distance = Math.sqrt(
-                    Math.pow(nodeData.x - transform.x, 2) + 
-                    Math.pow(nodeData.y - transform.y, 2)
-                );
-                
-                if (distance < nearestDistance) {
-                    nearestDistance = distance;
-                    nearestNode = nodeData;
+        if (!refineryData) return;
+        this.refinerySpatialGrid.remove(refineryData);
+        this.refineries.delete(entity.id);
+
+        // Clear references on harvesters whose home refinery was lost
+        for (const other of this.entities) {
+            const h = other.getComponent(HarvesterComponent);
+            if (h && h.homeRefineryId === entity.id) {
+                h.homeRefineryId = null;
+                if (h.state === "unloading") {
+                    h.state = "returning";
                 }
             }
         }
-        
-        // Update performance stats
-        this.performanceStats.resourceSearches++;
-        
-        return nearestNode?.entity || null;
     }
-    
-    /**
-     * Find nearest refinery using spatial optimization
-     */
-    findNearestRefinery(entity) {
-        const transform = entity.getComponent(TransformComponent);
-        
-        if (!transform) return null;
-        
-        // Use spatial grid for fast lookup
-        const nearbyRefineries = this.refinerySpatialGrid.queryRadius(
-            transform.x,
-            transform.y,
-            1000 // Large search radius for refineries
-        );
 
-        let nearestRefinery = null;
+    _getFaction(entity) {
+        const unit = entity.getComponent(UnitComponent);
+        if (unit && unit.faction) return unit.faction;
+        const building = entity.getComponent(BuildingComponent);
+        if (building && building.faction) return building.faction;
+        return null;
+    }
+
+    _isValidRefineryFor(harvesterEntity, refineryEntity) {
+        if (!refineryEntity || !refineryEntity.active || refineryEntity.destroyed) return false;
+        if (!this.refineries.has(refineryEntity.id)) return false;
+
+        const harvester = harvesterEntity.getComponent(HarvesterComponent);
+        const building = refineryEntity.getComponent(BuildingComponent);
+        if (!harvester || !building || building.constructing) return false;
+        if (!harvester.acceptsDropoff(building.buildingType)) return false;
+
+        const hFaction = this._getFaction(harvesterEntity);
+        const bFaction = this._getFaction(refineryEntity);
+        if (hFaction && bFaction && hFaction !== bFaction) return false;
+        return true;
+    }
+
+    findNearestResourceNode(entity, maxDistance = null) {
+        const transform = entity.getComponent(TransformComponent);
+        const harvester = entity.getComponent(HarvesterComponent);
+        if (!transform || !harvester) return null;
+
+        const radius = maxDistance ?? harvester.searchRadius ?? 2000;
+        const nearbyNodes = this.resourceSpatialGrid.queryRadius(transform.x, transform.y, radius);
+
+        let nearestNode = null;
         let nearestDistance = Infinity;
 
-        for (const refineryData of nearbyRefineries) {
-            const distance = Math.sqrt(
-                Math.pow(refineryData.x - transform.x, 2) +
-                Math.pow(refineryData.y - transform.y, 2)
-            );
+        for (const nodeData of nearbyNodes) {
+            const nodeEntity = nodeData.entity;
+            const res = nodeData.resource;
+            if (!nodeEntity || !nodeEntity.active || nodeEntity.destroyed) continue;
+            if (!harvester.acceptsResource(res.resourceType)) continue;
+            if (!res.canHarvest() || (res.occupied && res.reservedBy !== entity.id)) continue;
 
-            if (distance < nearestDistance) {
-                nearestDistance = distance;
-                nearestRefinery = refineryData;
+            const dist = Math.hypot(nodeData.x - transform.x, nodeData.y - transform.y);
+            if (dist < nearestDistance || (dist === nearestDistance && (!nearestNode || nodeEntity.id < nearestNode.entity.id))) {
+                nearestDistance = dist;
+                nearestNode = nodeData;
             }
         }
 
-        return nearestRefinery?.entity || null;
+        this.performanceStats.resourceSearches++;
+        return nearestNode?.entity || null;
     }
 
-    /**
-     * Assign nearest refinery to harvester
-     */
+    findNearestRefinery(entity, maxDistance = 4000) {
+        const transform = entity.getComponent(TransformComponent);
+        if (!transform) return null;
+
+        const nearby = this.refinerySpatialGrid.queryRadius(transform.x, transform.y, maxDistance);
+        let nearest = null;
+        let nearestDistance = Infinity;
+
+        for (const refineryData of nearby) {
+            if (!this._isValidRefineryFor(entity, refineryData.entity)) continue;
+            const dist = Math.hypot(refineryData.x - transform.x, refineryData.y - transform.y);
+            if (dist < nearestDistance || (dist === nearestDistance && (!nearest || refineryData.entity.id < nearest.entity.id))) {
+                nearestDistance = dist;
+                nearest = refineryData;
+            }
+        }
+
+        return nearest?.entity || null;
+    }
+
     assignNearestRefinery(entity) {
         const harvester = entity.getComponent(HarvesterComponent);
-        const nearestRefinery = this.findNearestRefinery(entity);
-
-        if (harvester && nearestRefinery) {
-            harvester.homeRefineryId = nearestRefinery.id;
-            console.log(`Assigned harvester ${entity.id} to refinery ${nearestRefinery.id}`);
+        const nearest = this.findNearestRefinery(entity);
+        if (harvester && nearest) {
+            harvester.homeRefineryId = nearest.id;
         }
+        return nearest;
     }
 
-    /**
-     * Resource seeking behavior
-     */
     seekResourceBehavior(entity) {
         const harvester = entity.getComponent(HarvesterComponent);
         const movement = entity.getComponent(MovementComponent);
+        const now = this.world?.simTimeMs ?? 0;
 
-        // Skip if not ready to search
-        if (!harvester.canSearch()) {
+        if (!harvester.canSearch(now)) return;
+
+        const resourceEntity = this.findNearestResourceNode(entity);
+        if (resourceEntity) {
+            const res = resourceEntity.getComponent(ResourceNodeComponent);
+            if (res && res.reserve(entity.id)) {
+                harvester.targetResourceNode = res;
+                harvester.isAtResource = false;
+                harvester.state = "moving_to_resource";
+
+                const resTransform = resourceEntity.getComponent(TransformComponent);
+                movement.setTarget(resTransform.x, resTransform.y);
+            }
+        } else if (harvester.currentLoad > 0) {
+            // No remaining matching fields, but we are carrying cargo — bring it home!
+            harvester.state = "returning";
+        }
+
+        harvester.updateSearchTime(now);
+    }
+
+    movingToResourceBehavior(entity) {
+        const harvester = entity.getComponent(HarvesterComponent);
+        const transform = entity.getComponent(TransformComponent);
+        const movement = entity.getComponent(MovementComponent);
+
+        const resourceEntity = this.findEntityByResourceComponent(harvester.targetResourceNode);
+        if (!resourceEntity || !resourceEntity.active || !harvester.targetResourceNode?.canHarvest()) {
+            if (harvester.targetResourceNode && harvester.targetResourceNode.release) {
+                harvester.targetResourceNode.release(entity.id);
+            }
+            harvester.targetResourceNode = null;
+            harvester.isAtResource = false;
+            harvester.state = harvester.isFull() ? "returning" : "seeking";
+            movement.stop();
             return;
         }
 
-        // Find nearest available resource node
-        const resourceNode = this.findNearestResourceNode(entity);
-
-        if (resourceNode) {
-            const resourceComponent = resourceNode.getComponent(ResourceNodeComponent) ||
-                                    resourceNode.getComponent(ExtendedResourceNodeComponent);
-
-            // Reserve the resource node
-            if (resourceComponent.reserve(entity.id)) {
-                harvester.targetResourceNode = resourceComponent;
-                harvester.state = "moving_to_resource";
-
-                // Issue move command to resource node
-                const resourceTransform = resourceNode.getComponent(TransformComponent);
-                movement.setTarget(resourceTransform.x, resourceTransform.y);
-
-                console.log(`Harvester ${entity.id} moving to resource at (${resourceTransform.x}, ${resourceTransform.y})`);
-            }
+        const resTransform = resourceEntity.getComponent(TransformComponent);
+        const distance = Math.hypot(transform.x - resTransform.x, transform.y - resTransform.y);
+        if (distance <= harvester.targetResourceNode.harvestRadius) {
+            movement.stop();
+            harvester.startHarvesting(harvester.targetResourceNode);
+        } else if (!movement.isMoving) {
+            movement.setTarget(resTransform.x, resTransform.y);
         }
-
-        harvester.updateSearchTime();
     }
 
-    /**
-     * Harvesting behavior
-     */
     harvestBehavior(entity) {
         const harvester = entity.getComponent(HarvesterComponent);
         const transform = entity.getComponent(TransformComponent);
         const movement = entity.getComponent(MovementComponent);
 
-        // Check if we're at the resource location
-        if (harvester.targetResourceNode && !harvester.isAtResource) {
-            const resourceEntity = this.findEntityByResourceComponent(harvester.targetResourceNode);
-            if (resourceEntity) {
-                const resourceTransform = resourceEntity.getComponent(TransformComponent);
-                const distance = Math.sqrt(
-                    Math.pow(transform.x - resourceTransform.x, 2) +
-                    Math.pow(transform.y - resourceTransform.y, 2)
-                );
+        const resourceEntity = this.findEntityByResourceComponent(harvester.targetResourceNode);
+        if (!resourceEntity || !resourceEntity.active || !harvester.targetResourceNode?.canHarvest()) {
+            if (harvester.targetResourceNode && harvester.targetResourceNode.release) {
+                harvester.targetResourceNode.release(entity.id);
+            }
+            harvester.targetResourceNode = null;
+            harvester.isAtResource = false;
+            movement.stop();
+            harvester.state = harvester.isFull()
+                ? "returning"
+                : (harvester.currentLoad > 0 && !this.findNearestResourceNode(entity) ? "returning" : "seeking");
+            return;
+        }
 
-                // Check if close enough to start harvesting
-                if (distance <= harvester.targetResourceNode.harvestRadius) {
-                    movement.stop();
-                    harvester.startHarvesting(harvester.targetResourceNode);
-                }
+        if (!harvester.isAtResource) {
+            const resTransform = resourceEntity.getComponent(TransformComponent);
+            const distance = Math.hypot(transform.x - resTransform.x, transform.y - resTransform.y);
+            if (distance <= harvester.targetResourceNode.harvestRadius) {
+                movement.stop();
+                harvester.startHarvesting(harvester.targetResourceNode);
+            } else {
+                harvester.state = "moving_to_resource";
+                movement.setTarget(resTransform.x, resTransform.y);
+                return;
             }
         }
 
-        // Process harvesting
-        if (harvester.state === "harvesting" && harvester.canHarvest()) {
-            const creditsHarvested = harvester.completeHarvest();
-
-            if (creditsHarvested > 0) {
-                this.economicStats.totalCreditsHarvested += creditsHarvested;
+        const now = this.world?.simTimeMs ?? 0;
+        if (harvester.state === "harvesting" && harvester.canHarvest(now)) {
+            const gathered = harvester.completeHarvest();
+            if (gathered > 0) {
+                this.economicStats.totalCreditsHarvested += gathered;
                 this.economicStats.totalHarvestOperations++;
-
-                console.log(`Harvester ${entity.id} harvested ${creditsHarvested} credits (${harvester.currentLoad}/${harvester.maxCapacity})`);
-            }
-
-            // Check if harvester is full or resource is depleted
-            if (harvester.isFull() || !harvester.targetResourceNode.canHarvest()) {
-                harvester.state = "returning";
             }
         }
     }
 
-    /**
-     * Return to refinery behavior
-     */
     returnBehavior(entity) {
         const harvester = entity.getComponent(HarvesterComponent);
         const transform = entity.getComponent(TransformComponent);
         const movement = entity.getComponent(MovementComponent);
 
-        // Find home refinery or nearest refinery
-        let refinery = null;
-        if (harvester.homeRefineryId) {
-            refinery = this.world.getEntityById(harvester.homeRefineryId);
+        let refinery = harvester.homeRefineryId
+            ? this.world.getEntityById(harvester.homeRefineryId)
+            : null;
+        if (!this._isValidRefineryFor(entity, refinery)) {
+            harvester.homeRefineryId = null;
+            refinery = this.findNearestRefinery(entity);
+            if (refinery) harvester.homeRefineryId = refinery.id;
         }
 
         if (!refinery) {
-            refinery = this.findNearestRefinery(entity);
-            if (refinery) {
-                harvester.homeRefineryId = refinery.id;
-            }
+            // Hold cargo safely until a compatible refinery is built
+            harvester.state = "waiting_for_refinery";
+            movement.stop();
+            return;
         }
 
-        if (refinery) {
-            const refineryTransform = refinery.getComponent(TransformComponent);
-
-            // Move to refinery
-            if (!movement.isMoving ||
-                movement.targetX !== refineryTransform.x ||
-                movement.targetY !== refineryTransform.y) {
-                movement.setTarget(refineryTransform.x, refineryTransform.y);
-            }
-
-            // Check if at refinery
-            const distance = Math.sqrt(
-                Math.pow(transform.x - refineryTransform.x, 2) +
-                Math.pow(transform.y - refineryTransform.y, 2)
-            );
-
-            if (distance <= 64) { // Close enough to refinery
-                movement.stop();
+        const refTransform = refinery.getComponent(TransformComponent);
+        const distance = Math.hypot(transform.x - refTransform.x, transform.y - refTransform.y);
+        if (distance <= harvester.dropoffRadius) {
+            movement.stop();
+            if (harvester.isEmpty()) {
+                harvester.state = "seeking";
+            } else {
                 harvester.startUnloading();
             }
-        } else {
-            // No refinery found, go idle
-            harvester.state = "idle";
-            console.warn(`Harvester ${entity.id} could not find refinery to return to`);
+            return;
+        }
+
+        if (
+            !movement.isMoving ||
+            movement.targetX !== refTransform.x ||
+            movement.targetY !== refTransform.y
+        ) {
+            movement.setTarget(refTransform.x, refTransform.y);
         }
     }
 
-    /**
-     * Unloading behavior
-     */
     unloadBehavior(entity) {
         const harvester = entity.getComponent(HarvesterComponent);
+        const refinery = harvester.homeRefineryId
+            ? this.world.getEntityById(harvester.homeRefineryId)
+            : null;
 
-        // Check if unloading is complete
-        const now = this.world?.simTimeMs ?? 0;
-        if (now - harvester.unloadStartTime >= harvester.unloadTime) {
-            const creditsDelivered = harvester.completeUnloading();
-
-            if (creditsDelivered > 0 && this.economyManager) {
-                this.economyManager.addCredits(creditsDelivered);
-                console.log(`Harvester ${entity.id} delivered ${creditsDelivered} credits to refinery`);
-            }
-
-            // Return to seeking resources
-            harvester.state = "seeking";
+        // Refinery destroyed mid-unload: keep cargo and reroute
+        if (!this._isValidRefineryFor(entity, refinery)) {
+            harvester.homeRefineryId = null;
+            harvester.state = "returning";
+            return;
         }
+
+        const now = this.world?.simTimeMs ?? 0;
+        if (now - harvester.unloadStartTime < harvester.unloadTime) return;
+
+        const { resourceType, amount } = harvester.completeUnloadingWithType();
+        if (amount > 0) {
+            const typeKey = resourceType || harvester.resourceTypes[0] || "crystal";
+            this.economicStats.totalDelivered += amount;
+            this.economicStats.deliveredByType[typeKey] =
+                (this.economicStats.deliveredByType[typeKey] || 0) + amount;
+
+            const faction = this._getFaction(entity);
+            if (this.matchState && faction) {
+                if (typeKey in (this.matchState.resources?.[faction] || {})) {
+                    addFactionResource(this.matchState, faction, typeKey, amount);
+                }
+                if (harvester.creditsPerUnit > 0 && typeKey === "crystal") {
+                    addCredits(this.matchState, faction, amount * harvester.creditsPerUnit);
+                }
+            }
+            if (this.economyManager) {
+                if (typeof this.economyManager.addResource === "function" && typeKey !== "crystal") {
+                    this.economyManager.addResource(typeKey, amount);
+                }
+                if (typeof this.economyManager.addCredits === "function" && typeKey === "crystal") {
+                    this.economyManager.addCredits(amount * harvester.creditsPerUnit);
+                }
+            }
+        }
+
+        harvester.state = "seeking";
     }
 
-    /**
-     * Find entity by resource component (helper method)
-     */
     findEntityByResourceComponent(resourceComponent) {
+        if (!resourceComponent) return null;
         for (const nodeData of this.resourceNodes.values()) {
             if (nodeData.resource === resourceComponent) {
                 return nodeData.entity;
@@ -443,64 +464,49 @@ export class HarvesterAISystem extends System {
         return null;
     }
 
-    /**
-     * Update harvester AI with time-slicing optimization
-     */
     update(deltaTime) {
         const now = this.world?.simTimeMs ?? 0;
+        if (now - this.lastUpdate < this.updateInterval) return;
 
-        // Skip update if not enough time has passed
-        if (now - this.lastUpdate < this.updateInterval) {
-            return;
-        }
-
-        const startTime = this.world?.simTimeMs ?? 0;
-
-        // Build update queue if empty
+        const startTime = now;
         if (this.harvesterUpdateQueue.length === 0) {
-            this.harvesterUpdateQueue = Array.from(this.entities);
+            this.harvesterUpdateQueue = Array.from(this.entities)
+                .filter((e) => e.hasComponent(HarvesterComponent) && e.hasComponent(MovementComponent))
+                .sort((a, b) => a.id - b.id);
         }
 
-        // Process limited number of harvesters per frame
         let processedCount = 0;
         this.economicStats.activeHarvesters = 0;
         this.economicStats.idleHarvesters = 0;
 
         while (this.harvesterUpdateQueue.length > 0 && processedCount < this.maxHarvestersPerFrame) {
             const entity = this.harvesterUpdateQueue.shift();
-
-            if (!entity.active) continue;
+            if (!entity || !entity.active || entity.destroyed) continue;
 
             const harvester = entity.getComponent(HarvesterComponent);
             if (!harvester) continue;
 
-            // Update economic statistics
-            if (harvester.state === "idle") {
+            if (harvester.state === "idle" || harvester.state === "waiting_for_refinery") {
                 this.economicStats.idleHarvesters++;
             } else {
                 this.economicStats.activeHarvesters++;
             }
 
-            // Execute behavior based on state
             switch (harvester.state) {
             case "seeking":
                 this.seekResourceBehavior(entity, deltaTime);
                 break;
 
-            case "moving_to_resource": {
-                // Check if arrived at resource
-                const movement = entity.getComponent(MovementComponent);
-                if (!movement.isMoving) {
-                    harvester.state = "harvesting";
-                }
+            case "moving_to_resource":
+                this.movingToResourceBehavior(entity, deltaTime);
                 break;
-            }
 
             case "harvesting":
                 this.harvestBehavior(entity, deltaTime);
                 break;
 
             case "returning":
+            case "waiting_for_refinery":
                 this.returnBehavior(entity, deltaTime);
                 break;
 
@@ -510,21 +516,18 @@ export class HarvesterAISystem extends System {
 
             case "idle":
             default:
-                // Transition to seeking if idle
-                harvester.state = "seeking";
+                harvester.state = harvester.isFull() ? "returning" : "seeking";
                 break;
             }
 
             processedCount++;
         }
 
-        // Update performance statistics
         const processingTime = (this.world?.simTimeMs ?? 0) - startTime;
         this.performanceStats.harvestersProcessed = processedCount;
         this.performanceStats.averageProcessingTime =
             (this.performanceStats.averageProcessingTime * 0.9) + (processingTime * 0.1);
 
-        // Calculate economic efficiency
         if (this.economicStats.totalHarvestOperations > 0) {
             this.performanceStats.economicEfficiency =
                 this.economicStats.totalCreditsHarvested / this.economicStats.totalHarvestOperations;
@@ -533,9 +536,6 @@ export class HarvesterAISystem extends System {
         this.lastUpdate = now;
     }
 
-    /**
-     * Get performance statistics
-     */
     getPerformanceStats() {
         return {
             ...this.performanceStats,
@@ -549,22 +549,17 @@ export class HarvesterAISystem extends System {
         };
     }
 
-    /**
-     * Get economic statistics
-     */
     getEconomicStats() {
+        const total = this.economicStats.activeHarvesters + this.economicStats.idleHarvesters;
         return {
             ...this.economicStats,
-            averageCreditsPerHarvest: this.economicStats.totalHarvestOperations > 0 ?
-                this.economicStats.totalCreditsHarvested / this.economicStats.totalHarvestOperations : 0,
-            harvesterUtilization: this.economicStats.activeHarvesters /
-                (this.economicStats.activeHarvesters + this.economicStats.idleHarvesters)
+            averageCreditsPerHarvest: this.economicStats.totalHarvestOperations > 0
+                ? this.economicStats.totalCreditsHarvested / this.economicStats.totalHarvestOperations
+                : 0,
+            harvesterUtilization: total > 0 ? this.economicStats.activeHarvesters / total : 0
         };
     }
 
-    /**
-     * Reset performance counters
-     */
     resetStats() {
         this.performanceStats.resourceSearches = 0;
         this.performanceStats.pathfindingRequests = 0;
@@ -572,16 +567,11 @@ export class HarvesterAISystem extends System {
         this.refinerySpatialGrid.resetStats();
     }
 
-    /**
-     * Clean up system resources
-     */
     destroy() {
         this.resourceSpatialGrid.clear();
         this.refinerySpatialGrid.clear();
         this.resourceNodes.clear();
         this.refineries.clear();
         this.harvesterUpdateQueue = [];
-
-        console.log("🗑️ HarvesterAISystem destroyed");
     }
 }
