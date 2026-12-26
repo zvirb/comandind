@@ -283,19 +283,14 @@ export class QuadTree {
         const potentialEntities = [];
         this.retrieve(potentialEntities, bounds);
         
-        // Filter by actual distance
+        // Filter by squared distance (avoids sqrt per candidate)
+        const radiusSq = radius * radius;
         const result = [];
         for (const entity of potentialEntities) {
             const entityBounds = this.getEntityBounds(entity);
-            const entityCenterX = entityBounds.x + entityBounds.width / 2;
-            const entityCenterY = entityBounds.y + entityBounds.height / 2;
-            
-            const distance = Math.sqrt(
-                Math.pow(entityCenterX - centerX, 2) + 
-                Math.pow(entityCenterY - centerY, 2)
-            );
-            
-            if (distance <= radius) {
+            const dx = (entityBounds.x + entityBounds.width / 2) - centerX;
+            const dy = (entityBounds.y + entityBounds.height / 2) - centerY;
+            if (dx * dx + dy * dy <= radiusSq) {
                 result.push(entity);
             }
         }
@@ -448,8 +443,10 @@ export class QuadTree {
         this.clear();
         
         for (const entity of entities) {
+            if (!entity || entity.destroyed || entity.active === false) continue;
             this.insert(entity);
         }
+        return this;
     }
 }
 
@@ -479,31 +476,55 @@ export class SpatialHashGrid {
     }
     
     /**
+     * Clear and rebuild the spatial grid from an iterable of entities (one tick).
+     */
+    rebuild(entities) {
+        this.clear();
+        for (const entity of entities) {
+            if (!entity || entity.destroyed || entity.active === false) continue;
+            this.insert(entity);
+        }
+        return this;
+    }
+
+    /**
      * Insert entity into grid
      */
     insert(entity) {
         this.insertCount++;
+        if (!this.entityKeys) this.entityKeys = new Map();
         
         const bounds = this.getEntityBounds(entity);
-        const keys = this.getCellKeysForBounds(bounds);
+        const startX = Math.floor(bounds.x / this.cellSize);
+        const endX = Math.floor((bounds.x + bounds.width) / this.cellSize);
+        const startY = Math.floor(bounds.y / this.cellSize);
+        const endY = Math.floor((bounds.y + bounds.height) / this.cellSize);
         
-        entity._spatialKeys = keys;
-        
-        for (const key of keys) {
-            if (!this.grid.has(key)) {
-                this.grid.set(key, new Set());
+        const keys = [];
+        for (let y = startY; y <= endY; y++) {
+            for (let x = startX; x <= endX; x++) {
+                const key = (y << 16) ^ (x & 0xffff);
+                keys.push(key);
+                let cell = this.grid.get(key);
+                if (!cell) {
+                    cell = new Set();
+                    this.grid.set(key, cell);
+                }
+                cell.add(entity);
             }
-            this.grid.get(key).add(entity);
         }
+        this.entityKeys.set(entity, keys);
     }
     
     /**
      * Remove entity from grid
      */
     remove(entity) {
-        if (!entity._spatialKeys) return false;
+        if (!this.entityKeys) return false;
+        const keys = this.entityKeys.get(entity);
+        if (!keys) return false;
         
-        for (const key of entity._spatialKeys) {
+        for (const key of keys) {
             const cell = this.grid.get(key);
             if (cell) {
                 cell.delete(entity);
@@ -513,7 +534,7 @@ export class SpatialHashGrid {
             }
         }
         
-        delete entity._spatialKeys;
+        this.entityKeys.delete(entity);
         return true;
     }
     
@@ -573,44 +594,33 @@ export class SpatialHashGrid {
     }
     
     /**
-     * Query entities in radius
+     * Query entities in radius using squared-distance filtering.
      */
     queryRadius(centerX, centerY, radius) {
         this.queryCount++;
         
-        const bounds = {
-            x: centerX - radius,
-            y: centerY - radius,
-            width: radius * 2,
-            height: radius * 2
-        };
-        
-        const keys = this.getCellKeysForBounds(bounds);
-        const entities = new Set();
-        
-        for (const key of keys) {
-            const cell = this.grid.get(key);
-            if (cell) {
-                for (const entity of cell) {
-                    entities.add(entity);
-                }
-            }
-        }
-        
-        // Filter by actual distance
+        const startX = Math.floor((centerX - radius) / this.cellSize);
+        const endX = Math.floor((centerX + radius) / this.cellSize);
+        const startY = Math.floor((centerY - radius) / this.cellSize);
+        const endY = Math.floor((centerY + radius) / this.cellSize);
+        const radiusSq = radius * radius;
+        const seen = new Set();
         const result = [];
-        for (const entity of entities) {
-            const entityBounds = this.getEntityBounds(entity);
-            const entityCenterX = entityBounds.x + entityBounds.width / 2;
-            const entityCenterY = entityBounds.y + entityBounds.height / 2;
-            
-            const distance = Math.sqrt(
-                Math.pow(entityCenterX - centerX, 2) + 
-                Math.pow(entityCenterY - centerY, 2)
-            );
-            
-            if (distance <= radius) {
-                result.push(entity);
+        
+        for (let y = startY; y <= endY; y++) {
+            for (let x = startX; x <= endX; x++) {
+                const cell = this.grid.get((y << 16) ^ (x & 0xffff));
+                if (!cell) continue;
+                for (const entity of cell) {
+                    if (seen.has(entity)) continue;
+                    seen.add(entity);
+                    const eb = this.getEntityBounds(entity);
+                    const dx = (eb.x + eb.width / 2) - centerX;
+                    const dy = (eb.y + eb.height / 2) - centerY;
+                    if (dx * dx + dy * dy <= radiusSq) {
+                        result.push(entity);
+                    }
+                }
             }
         }
         
@@ -618,25 +628,36 @@ export class SpatialHashGrid {
     }
     
     /**
-     * Query entities in rectangle
+     * Query entities overlapping a rectangle (exact bounds check).
      */
     queryRect(x, y, width, height) {
         this.queryCount++;
         
-        const bounds = { x, y, width, height };
-        const keys = this.getCellKeysForBounds(bounds);
-        const entities = new Set();
+        const maxX = x + width;
+        const maxY = y + height;
+        const startX = Math.floor(x / this.cellSize);
+        const endX = Math.floor(maxX / this.cellSize);
+        const startY = Math.floor(y / this.cellSize);
+        const endY = Math.floor(maxY / this.cellSize);
+        const seen = new Set();
+        const result = [];
         
-        for (const key of keys) {
-            const cell = this.grid.get(key);
-            if (cell) {
+        for (let cy = startY; cy <= endY; cy++) {
+            for (let cx = startX; cx <= endX; cx++) {
+                const cell = this.grid.get((cy << 16) ^ (cx & 0xffff));
+                if (!cell) continue;
                 for (const entity of cell) {
-                    entities.add(entity);
+                    if (seen.has(entity)) continue;
+                    seen.add(entity);
+                    const eb = this.getEntityBounds(entity);
+                    if (!(x > eb.x + eb.width || maxX < eb.x || y > eb.y + eb.height || maxY < eb.y)) {
+                        result.push(entity);
+                    }
                 }
             }
         }
         
-        return Array.from(entities);
+        return result;
     }
     
     /**
@@ -658,6 +679,7 @@ export class SpatialHashGrid {
      */
     clear() {
         this.grid.clear();
+        if (this.entityKeys) this.entityKeys.clear();
     }
     
     /**
