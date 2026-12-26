@@ -13,11 +13,13 @@ import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
 import {
     BIOME_PALETTES,
     DEFAULT_CHUNK_TILES,
+    DEFAULT_MAX_CACHED_CHUNKS,
     blendColor,
     getChunkGridDimensions,
     getChunkTileRect,
     getVisibleChunkBounds,
     normalizeBiome,
+    selectChunksToEvict,
     tileHash
 } from "./terrainChunkMath.js";
 
@@ -26,6 +28,7 @@ export class ChunkedTerrainRenderer {
         this.renderer = renderer;
         this.grid = grid;
         this.chunkTiles = options.chunkTiles || DEFAULT_CHUNK_TILES;
+        this.maxCachedChunks = Math.max(1, options.maxCachedChunks ?? DEFAULT_MAX_CACHED_CHUNKS);
         this.margin = options.margin ?? 0;
         this.biome = normalizeBiome(options.biome ?? grid?.biome);
         this.container = new PIXI.Container();
@@ -34,13 +37,17 @@ export class ChunkedTerrainRenderer {
         this.dirtyChunks = new Set();
         this.scratch = new PIXI.Graphics();
         this.visibleSet = new Set();
+        this.frameSeq = 0;
         this.destroyed = false;
 
         this.stats = {
             totalChunks: 0,
             cachedChunks: 0,
+            peakCachedChunks: 0,
             visibleChunks: 0,
             rebuilds: 0,
+            evictions: 0,
+            maxCachedChunks: this.maxCachedChunks,
             lastCullMs: 0
         };
 
@@ -51,20 +58,38 @@ export class ChunkedTerrainRenderer {
         return (cy << 16) | (cx & 0xffff);
     }
 
+    /** Always read live dimensions from `this.grid` so grown maps stay accurate (LM03). */
+    _getGridDims() {
+        if (!this.grid) return { cols: 0, rows: 0, totalChunks: 0 };
+        return getChunkGridDimensions(this.grid.width, this.grid.height, this.chunkTiles);
+    }
+
     setMap(grid) {
         this.clearChunks();
         this.grid = grid;
         if (grid) {
             this.biome = normalizeBiome(grid.biome ?? this.biome);
-            const dims = getChunkGridDimensions(grid.width, grid.height, this.chunkTiles);
-            this.cols = dims.cols;
-            this.rows = dims.rows;
-            this.stats.totalChunks = dims.totalChunks;
+            this.stats.totalChunks = this._getGridDims().totalChunks;
         } else {
-            this.cols = 0;
-            this.rows = 0;
             this.stats.totalChunks = 0;
         }
+    }
+
+    /**
+     * Invalidate and clear all cached chunk textures (e.g. after a campaign
+     * map grows between missions — LM02 / LM03) so the next viewport update
+     * reads the new map size and redraws every visible chunk cleanly.
+     */
+    redrawAll(nextGrid = this.grid) {
+        this.clearChunks();
+        this.grid = nextGrid;
+        if (nextGrid) {
+            this.biome = normalizeBiome(nextGrid.biome ?? this.biome);
+            this.stats.totalChunks = this._getGridDims().totalChunks;
+        } else {
+            this.stats.totalChunks = 0;
+        }
+        return this.stats;
     }
 
     setBiome(biome) {
@@ -77,7 +102,8 @@ export class ChunkedTerrainRenderer {
     }
 
     invalidateChunk(cx, cy) {
-        if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return;
+        const dims = this._getGridDims();
+        if (cx < 0 || cy < 0 || cx >= dims.cols || cy >= dims.rows) return;
         this.dirtyChunks.add(this._chunkKey(cx, cy));
     }
 
@@ -203,11 +229,14 @@ export class ChunkedTerrainRenderer {
             sprite.x = rect.x0 * tileSize;
             sprite.y = rect.y0 * tileSize;
             this.container.addChild(sprite);
-            entry = { cx, cy, texture, sprite };
+            entry = { key, cx, cy, texture, sprite, lastUsed: this.frameSeq };
             this.chunks.set(key, entry);
         } else if (entry.texture.width !== pxW || entry.texture.height !== pxH) {
             entry.texture.resize(pxW, pxH);
+            entry.sprite.x = rect.x0 * tileSize;
+            entry.sprite.y = rect.y0 * tileSize;
         }
+        entry.lastUsed = this.frameSeq;
 
         this.renderer.render(g, { renderTexture: entry.texture, clear: true });
         this._drawStripMinesOverlay(g, rect, tileSize);
@@ -217,6 +246,9 @@ export class ChunkedTerrainRenderer {
         this.dirtyChunks.delete(key);
         this.stats.rebuilds++;
         this.stats.cachedChunks = this.chunks.size;
+        if (this.chunks.size > this.stats.peakCachedChunks) {
+            this.stats.peakCachedChunks = this.chunks.size;
+        }
         return entry;
     }
 
@@ -312,12 +344,17 @@ export class ChunkedTerrainRenderer {
     }
 
     /**
-     * Cull off-screen chunks and lazily build any visible missing/dirty chunk.
+     * Cull off-screen chunks, lazily build visible chunks, and evict distant
+     * non-visible chunks so GPU texture memory stays bounded on 1024x1024 maps.
      */
     updateViewport(viewport) {
         if (this.destroyed || !this.grid || !viewport) return this.stats;
 
         const t0 = typeof performance !== "undefined" ? performance.now() : 0;
+        this.frameSeq++;
+        const dims = this._getGridDims();
+        this.stats.totalChunks = dims.totalChunks;
+
         const bounds = getVisibleChunkBounds(
             viewport,
             this.grid.width,
@@ -330,11 +367,38 @@ export class ChunkedTerrainRenderer {
         const nextVisible = new Set();
         for (let cy = bounds.minCy; cy <= bounds.maxCy; cy++) {
             for (let cx = bounds.minCx; cx <= bounds.maxCx; cx++) {
+                nextVisible.add(this._chunkKey(cx, cy));
+            }
+        }
+
+        const chunkPx = this.chunkTiles * this.grid.tileSize;
+        const centerCx = (viewport.x + viewport.width / 2) / chunkPx;
+        const centerCy = (viewport.y + viewport.height / 2) / chunkPx;
+
+        for (let cy = bounds.minCy; cy <= bounds.maxCy; cy++) {
+            for (let cx = bounds.minCx; cx <= bounds.maxCx; cx++) {
                 const key = this._chunkKey(cx, cy);
-                nextVisible.add(key);
                 let entry = this.chunks.get(key);
-                if (!entry || this.dirtyChunks.has(key)) {
+                if (!entry) {
+                    // Evict farthest non-visible chunks BEFORE allocating a new GPU RenderTexture
+                    // so peak texture memory never spikes above `maxCachedChunks` (LM03).
+                    if (this.chunks.size >= this.maxCachedChunks) {
+                        const toEvict = selectChunksToEvict(
+                            Array.from(this.chunks.values()),
+                            nextVisible,
+                            centerCx,
+                            centerCy,
+                            this.maxCachedChunks - 1
+                        );
+                        for (const evictKey of toEvict) {
+                            this._evictChunk(evictKey);
+                        }
+                    }
                     entry = this._buildChunk(cx, cy);
+                } else if (this.dirtyChunks.has(key)) {
+                    entry = this._buildChunk(cx, cy);
+                } else {
+                    entry.lastUsed = this.frameSeq;
                 }
                 entry.sprite.visible = true;
             }
@@ -348,10 +412,27 @@ export class ChunkedTerrainRenderer {
         }
 
         this.visibleSet = nextVisible;
+
         this.stats.visibleChunks = nextVisible.size;
         this.stats.cachedChunks = this.chunks.size;
+        if (this.chunks.size > this.stats.peakCachedChunks) {
+            this.stats.peakCachedChunks = this.chunks.size;
+        }
         this.stats.lastCullMs = typeof performance !== "undefined" ? performance.now() - t0 : 0;
         return this.stats;
+    }
+
+    _evictChunk(key) {
+        const entry = this.chunks.get(key);
+        if (!entry) return;
+        if (entry.sprite.parent) {
+            entry.sprite.parent.removeChild(entry.sprite);
+        }
+        entry.sprite.destroy();
+        entry.texture.destroy(true);
+        this.chunks.delete(key);
+        this.dirtyChunks.delete(key);
+        this.stats.evictions++;
     }
 
     getStats() {

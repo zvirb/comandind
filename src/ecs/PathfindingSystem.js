@@ -47,6 +47,30 @@ export class PathfindingSystem extends System {
         }
     }
 
+    /** The map grew: search the bigger map from now on. Routes in use stay, on the same ground. */
+    shiftPosition(shift) {
+        if (!this.nav) return;
+        const layers = [...this.nav.layers.keys()];
+        this.nav = new NavMap(this.tileMap);
+        this.planner = new RoutePlanner(this.nav);
+        for (const key of layers) {
+            const [movementClass, width] = key.split(":");
+            this.nav.layer(movementClass, Number(width));
+        }
+        for (const [id, { x0, y0, x1, y1 }] of this.footprints) {
+            this.footprints.set(id, { x0: x0 + shift.dx, y0: y0 + shift.dy, x1: x1 + shift.dx, y1: y1 + shift.dy });
+        }
+        for (const [id, group] of this.groupOrders) this.groupOrders.set(id, shift.point(group));
+        for (const plan of this.plans.values()) {
+            plan.targetX += shift.x;
+            plan.targetY += shift.y;
+            plan.group = shift.point(plan.group);
+            // Still waiting for a route: the old planner is gone, so ask again
+            if (plan.path.length === 0) plan.stale = true;
+            plan.path = shift.path(plan.path);
+        }
+    }
+
     /** Buildings are tracked too: they block the ground they stand on. */
     matchesEntity(entity) {
         return super.matchesEntity(entity)

@@ -387,6 +387,11 @@ export class AIComponent extends Component {
         this.behaviorTree = behaviorTree;
     }
     
+    shiftPosition(shift) {
+        this.memory.homePosition = shift.point(this.memory.homePosition);
+        this.memory.patrolPoints = shift.path(this.memory.patrolPoints);
+    }
+
     /**
      * Set home position for guard/return behaviors
      */

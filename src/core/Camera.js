@@ -198,6 +198,16 @@ export class Camera {
         };
     }
     
+    // The map grew: keep looking at the same ground, and allow scrolling over the new area
+    shiftPosition(shift) {
+        this.x += shift.x;
+        this.y += shift.y;
+        this.targetX += shift.x;
+        this.targetY += shift.y;
+        this.setBounds(0, 0, shift.width * shift.tileSize, shift.height * shift.tileSize);
+        this.updateStagePosition();
+    }
+
     // Set camera bounds
     setBounds(x, y, width, height) {
         this.bounds = { x, y, width, height };

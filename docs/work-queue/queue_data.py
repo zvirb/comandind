@@ -1001,6 +1001,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-26", "job": "LM02", "question": "What happens when a cliff or water walls off the area being added?",
+        "chose": "The game opens the shortest pass three tiles wide: a bridge over water, cleared ground through cliffs and trees, ramps between heights",
+        "instead_of": ["Refuse the area", "Leave it to each mission"],
+        "why": "Maps are generated from a seed, so nobody checks every edge by hand. It never cuts through a building.",
+    },
+    {
         "date": "2026-12-26", "job": "U03", "question": "How is a vehicle's width measured when it turns?",
         "chose": "As a square: a builder of 4 x 2.5 tiles needs 3 free tiles in every direction",
         "instead_of": ["Its real outline, turning with it"],
@@ -1158,4 +1164,5 @@ CLOSED = {
     "DS26": "PR #53",
     # Built in project threads, whose pull requests come from claude/ branches
     "U03": "PR \"U03: Pathfinding by vehicle width, shared group routes and sector planning\"",
+    "LM02": "PR \"LM02: Grow a map on any side\"",
 }
