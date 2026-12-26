@@ -62,6 +62,8 @@ export function buildUnit(THREE, materials, spec) {
         applyPronePose(rig, frameIdx);
       } else if (anim === "death") {
         applyDiePose(rig, frameIdx, totalFrames);
+        const t = totalFrames > 1 ? frameIdx / (totalFrames - 1) : 1;
+        rig.hips.position.z += 0.70 * t;
       }
     }
   };
