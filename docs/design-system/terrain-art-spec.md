@@ -22,7 +22,7 @@ These are block-outs that show the rules, not final art.
 - Ground is quiet: at most 8% light and dark change inside one material, and no detail smaller than 2 px. Units must stand out.
 - Each plain tile has four versions, picked from the map position, so repeats don't show.
 
-`public/assets/data/rules.json` still says `tileSize: 24`. Map row `M02` changes it to 48, as `DS13` planned.
+`tileSize` in `public/assets/data/rules.json` is 48, the same as `DEFAULT_TILE_SIZE` in `src/map/TileMap.js`. Building footprints and weapon ranges are measured in these tiles.
 
 ## 2. Blending two materials
 

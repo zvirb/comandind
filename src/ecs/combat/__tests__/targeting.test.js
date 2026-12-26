@@ -18,7 +18,7 @@ import { COMMAND_TYPES, CommandSystem } from "../../../core/CommandSystem.js";
 import { GameDataLoader } from "../../../rendering/GameDataLoader.js";
 import { THREAT, areEnemies, threatOf } from "../targeting.js";
 
-const TILE = 24;
+const TILE = 48;
 const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) });
 
 let world, factory, commands;
