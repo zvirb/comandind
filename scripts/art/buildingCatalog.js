@@ -37,7 +37,8 @@ export const BUILDING_SPECS = Object.freeze({
     farm: Object.freeze({ name: "Farmstead", width: 3, height: 3, headroomTiles: 2.0 }),
     silo: Object.freeze({ name: "Tiberium silo", width: 2, height: 2, headroomTiles: 1.8 }),
     "concrete-wall": Object.freeze({ name: "Concrete wall", width: 1, height: 1, headroomTiles: 1.0 }),
-    obelisk: Object.freeze({ name: "Obelisk of Light", width: 2, height: 2, headroomTiles: 3.0 })
+    obelisk: Object.freeze({ name: "Obelisk of Light", width: 2, height: 2, headroomTiles: 3.0 }),
+    "spore-tower": Object.freeze({ name: "Spore & Resonance Tower", width: 2, height: 2, headroomTiles: 3.0 })
 });
 
 export const BUILDING_ROLES = Object.freeze(Object.keys(BUILDING_SPECS));
