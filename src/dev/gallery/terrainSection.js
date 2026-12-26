@@ -1,4 +1,5 @@
-import { TILE, cornerTile } from "../../theme/index.js";
+import { BIOME_COLORS, TILE, cornerTile } from "../../theme/index.js";
+import { buildTransitionShowcaseMap, resolveAutotileGrid } from "../../mapgen/AutoTiler.js";
 import { el } from "../../ui/kit/controls.js";
 import { drawUnit } from "./blockouts.js";
 import { drawCliff, drawCrystals, drawFog, drawGround, drawTree, drawWater } from "./terrainArt.js";
@@ -291,6 +292,123 @@ function buildGt01Showcase() {
     return wrap;
 }
 
+function drawBiomeEdgeOverlay(ctx, edge, dx, dy, size) {
+    const color = BIOME_COLORS[edge.overlayBiome]?.ground;
+    if (!color) return;
+    const tl = (edge.mask & 1) ? 1 : 0;
+    const tr = (edge.mask & 2) ? 1 : 0;
+    const br = (edge.mask & 4) ? 1 : 0;
+    const bl = (edge.mask & 8) ? 1 : 0;
+    const hex = color.replace("#", "");
+    const cr = parseInt(hex.slice(0, 2), 16);
+    const cg = parseInt(hex.slice(2, 4), 16);
+    const cb = parseInt(hex.slice(4, 6), 16);
+    const step = 2;
+    const cells = Math.ceil(size / step);
+    for (let cy = 0; cy < cells; cy++) {
+        const v = (cy + 0.5) / cells;
+        for (let cx = 0; cx < cells; cx++) {
+            const u = (cx + 0.5) / cells;
+            const b = tl * (1 - u) * (1 - v) + tr * u * (1 - v) + br * u * v + bl * (1 - u) * v;
+            const alpha = Math.max(0, Math.min(0.86, (b - 0.34) * 2.2));
+            if (alpha <= 0.02) continue;
+            ctx.fillStyle = `rgba(${cr},${cg},${cb},${alpha.toFixed(2)})`;
+            ctx.fillRect(dx + cx * step, dy + cy * step, step, step);
+        }
+    }
+}
+
+function buildM03Showcase() {
+    const wrap = el("div", {
+        id: "m03-autotile-map",
+        style: "scroll-margin-top:64px;display:flex;flex-direction:column;gap:12px;padding:14px;background:#15191f;border:1px solid #353e4a;border-radius:4px;"
+    });
+    const status = el("p", { style: "margin:0;color:#b7c2d0;font-size:12px;" }, "Loading M03 autotiling visual test map...");
+    wrap.append(
+        el("h3", { class: "font-heading", style: "margin:0;" }, "Autotiling & transitions visual test map (M03)"),
+        status
+    );
+
+    (async () => {
+        try {
+            const manifest = await (await fetch("/assets/atlases/manifest.json", { cache: "no-cache" })).json();
+            const sprite = manifest.sprites["terrain-temperate"];
+            if (!sprite) throw new Error("terrain-temperate not found in atlas manifest");
+            const usedPages = new Set();
+            for (const anim of Object.values(sprite.animations)) {
+                for (const fi of anim.frames[0]) usedPages.add(manifest.frames[fi][0]);
+            }
+            const pages = [];
+            for (const pi of usedPages) {
+                pages[pi] = await loadAtlasImage(`/assets/atlases/${manifest.pages[pi].image}`);
+            }
+
+            const showcase = buildTransitionShowcaseMap();
+            const resolved = resolveAutotileGrid(showcase);
+            const canvas = document.createElement("canvas");
+            canvas.width = showcase.width * TILE;
+            canvas.height = showcase.height * TILE;
+            canvas.style.maxWidth = "100%";
+            canvas.style.height = "auto";
+            canvas.style.border = "1px solid #2e3642";
+            const ctx = canvas.getContext("2d");
+
+            const cw = showcase.width + 1;
+            const biomeNames = ["temperate", "desert", "winter"];
+            for (let y = 0; y < showcase.height; y++) {
+                for (let x = 0; x < showcase.width; x++) {
+                    const desc = resolved.tiles[y * showcase.width + x];
+                    drawPackedTile(ctx, manifest, pages, sprite, desc.animation, desc.frame, x * TILE, y * TILE);
+                    if (desc.biomeEdge) {
+                        drawBiomeEdgeOverlay(ctx, desc.biomeEdge, x * TILE, y * TILE, TILE);
+                    } else if (showcase.biomeCornerGrid) {
+                        const bIdx = showcase.biomeCornerGrid[y * cw + x];
+                        if (bIdx > 0) {
+                            drawBiomeEdgeOverlay(ctx, { overlayBiome: biomeNames[bIdx], mask: 15 }, x * TILE, y * TILE, TILE);
+                        }
+                    }
+                }
+            }
+
+            // Crisp zone callout pills
+            const label = (txt, tx, ty) => {
+                ctx.font = "600 11px 'IBM Plex Mono',monospace";
+                const padX = 5;
+                const tw = ctx.measureText(txt).width + padX * 2;
+                ctx.fillStyle = "rgba(11,13,16,0.78)";
+                ctx.fillRect(tx * TILE + 4, ty * TILE + 4, tw, 17);
+                ctx.fillStyle = "#f2efe6";
+                ctx.fillText(txt, tx * TILE + 4 + padX, ty * TILE + 16);
+            };
+            label("water ↔ shore ↔ ground", 0.1, 0.05);
+            label("earth ↔ road", 8.2, 0.2);
+            label("cliffs + 4 ramps (12/12)", 10.1, 5.2);
+            label("masks 1..12", 1, 6.2);
+            label("temperate ↔ winter", 15.2, 0.1);
+            label("temperate ↔ desert", 15.2, 13.15);
+
+            const pillStyle = "font:600 11px 'IBM Plex Mono',monospace;background:#1e252f;border:1px solid #394454;border-radius:3px;padding:4px 8px;color:#dbe4ef;";
+            const badges = el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;" },
+                el("span", { style: pillStyle }, `water-shore: ${resolved.coverage.transitions["water-shore"].length} masks`),
+                el("span", { style: pillStyle }, `shore-ground: ${resolved.coverage.transitions["shore-ground"].length} masks`),
+                el("span", { style: pillStyle }, `ground-earth: ${resolved.coverage.transitions["ground-earth"].length} masks`),
+                el("span", { style: pillStyle }, `earth-road: ${resolved.coverage.transitions["earth-road"].length} masks`),
+                el("span", { style: pillStyle }, `cliffs & ramps: ${resolved.coverage.cliffs.length}/12`),
+                el("span", { style: pillStyle }, `biome edges: ${resolved.coverage.biomeEdges.join(", ")}`)
+            );
+
+            status.textContent = `20×14 showcase resolved via AutoTiler.resolveAutotileGrid() — ${resolved.counts.transitions} transitions, ${resolved.counts.cliffs} cliffs, ${resolved.counts.ramps} ramps, ${resolved.counts.biomeEdges} biome-edge tiles.`;
+            wrap.append(canvas, badges);
+            wrap.dataset.m03Ready = "true";
+        } catch (err) {
+            status.textContent = `M03 showcase failed to load: ${err.message}`;
+            wrap.dataset.m03Error = String(err);
+        }
+    })();
+
+    return wrap;
+}
+
 function terrain(body) {
     const heading = (text) => el("h3", { class: "font-heading" }, text);
     const field = (rich, label) => figure(art(4 * 84, 92, (ctx) => {
@@ -298,7 +416,8 @@ function terrain(body) {
         [1, 0.6, 0.3, 0.1].forEach((amount, i) => drawCrystals(ctx, 42 + i * 84, 58, rich, amount, 9));
     }), label);
     body.append(
-        el("p", {}, "Block-outs that show the rules. Live packed temperate tiles (GT01) are shown below."),
+        el("p", {}, "Block-outs that show the rules. Live packed temperate tiles (GT01) and the M03 autotiling test map are shown below."),
+        buildM03Showcase(),
         buildGt01Showcase(),
         heading("Three biomes (DS15 block-outs)"), row(...BIOMES.map((name) => figure(biome(name), name))),
         heading("The 16 corner tiles"), figure(cornerSet(), "Add up the corners that are earth: top left 1, top right 2, bottom right 4, bottom left 8."),

@@ -1,0 +1,176 @@
+/**
+ * Unit tests for M03: DS15 autotiling and terrain transitions.
+ * Covers corner masks, adjacent-order buffering, shores, cliffs/ramps,
+ * biome edges, O(1) tile resolution, and backward compatibility with AutoTiler.
+ */
+
+import { TERRAIN, TILE_FLAGS } from '../../map/TileMap.js';
+import { isTileId, TILES } from '../TileIds.js';
+import AutoTiler, {
+    CLIFF_FRAME_INDEX,
+    DS15_MATERIAL_ORDER,
+    buildTransitionShowcaseMap,
+    computeCornerMask,
+    enforceAdjacentOrder,
+    resolveAutotileGrid,
+    resolveAutotileTileAt
+} from '../AutoTiler.js';
+
+describe('M03 DS15 autotiling and terrain transitions', () => {
+    test('computeCornerMask matches DS15 §2 (TL=1, TR=2, BR=4, BL=8)', () => {
+        expect(computeCornerMask(0, 0, 0, 0)).toBe(0);
+        expect(computeCornerMask(1, 0, 0, 0)).toBe(1);
+        expect(computeCornerMask(0, 1, 0, 0)).toBe(2);
+        expect(computeCornerMask(0, 0, 1, 0)).toBe(4);
+        expect(computeCornerMask(0, 0, 0, 1)).toBe(8);
+        expect(computeCornerMask(1, 1, 1, 1)).toBe(15);
+        expect(computeCornerMask(1, 0, 1, 0)).toBe(5);
+    });
+
+    test('enforceAdjacentOrder inserts shore and earth buffers so hi - lo <= 1 everywhere', () => {
+        const w = 6;
+        const h = 6;
+        const cw = w + 1;
+        // Raw corners jumping straight from water (0) to road (4)
+        const raw = new Uint8Array(cw * (h + 1)).fill(4);
+        raw[3 * cw + 3] = 0;
+
+        enforceAdjacentOrder(raw, w, h);
+
+        for (let ty = 0; ty < h; ty++) {
+            for (let tx = 0; tx < w; tx++) {
+                const i0 = ty * cw + tx;
+                const vals = [raw[i0], raw[i0 + 1], raw[i0 + cw + 1], raw[i0 + cw]];
+                expect(Math.max(...vals) - Math.min(...vals)).toBeLessThanOrEqual(1);
+            }
+        }
+        // Water corner remains water (0)
+        expect(raw[3 * cw + 3]).toBe(0);
+        expect(DS15_MATERIAL_ORDER).toEqual(['water', 'shore', 'ground', 'earth', 'road']);
+    });
+
+    test('water pond surrounded by ground resolves water -> shore -> ground transitions cleanly', () => {
+        const map = Array.from({ length: 8 }, (_, y) =>
+            Array.from({ length: 8 }, (_, x) => (x >= 3 && x <= 4 && y >= 3 && y <= 4 ? TILES.WATER : TILES.SAND))
+        );
+        const res = resolveAutotileGrid(map);
+        expect(res.coverage.transitions['water-shore'].length).toBeGreaterThan(0);
+        expect(res.coverage.transitions['shore-ground'].length).toBeGreaterThan(0);
+        expect(res.tiles[0].animation).toBe('ground');
+        expect(res.tiles[3 * 8 + 3].animation).toBe('water');
+    });
+
+    test('closed cliff plateau with 4 ramps selects all 8 orientations and all 4 ramp pieces', () => {
+        const width = 10;
+        const height = 10;
+        const tiles = new Uint8Array(width * height).fill(TERRAIN.GROUND);
+        const flags = new Uint8Array(width * height);
+        const plateaus = new Uint8Array(width * height);
+        const rampDirections = new Map();
+
+        for (let y = 2; y <= 7; y++) {
+            for (let x = 2; x <= 7; x++) {
+                const idx = y * width + x;
+                if (x === 2 || x === 7 || y === 2 || y === 7) tiles[idx] = TERRAIN.CLIFF;
+                else plateaus[idx] = 1;
+            }
+        }
+        for (const [rx, ry, dir] of [[4, 2, 'north'], [4, 7, 'south'], [2, 4, 'west'], [7, 4, 'east']]) {
+            const idx = ry * width + rx;
+            tiles[idx] = TERRAIN.GROUND;
+            flags[idx] |= TILE_FLAGS.RAMP;
+            rampDirections.set(idx, dir);
+        }
+
+        const res = resolveAutotileGrid({ width, height, tiles, flags, plateaus, rampDirections });
+        expect(res.coverage.cliffs).toHaveLength(Object.keys(CLIFF_FRAME_INDEX).length);
+        for (const name of Object.keys(CLIFF_FRAME_INDEX)) {
+            expect(res.coverage.cliffs).toContain(name);
+        }
+        expect(res.counts.ramps).toBe(4);
+    });
+
+    test('biome edges produce exact corner masks and null away from boundaries', () => {
+        const width = 6;
+        const height = 4;
+        const cw = width + 1;
+        const tiles = new Uint8Array(width * height).fill(TERRAIN.GROUND);
+        const biomeCornerGrid = new Uint8Array(cw * (height + 1)).fill(0);
+        for (let cy = 0; cy <= height; cy++) {
+            biomeCornerGrid[cy * cw + 5] = 1;
+            biomeCornerGrid[cy * cw + 6] = 1;
+        }
+        biomeCornerGrid[0 * cw + 5] = 2;
+        biomeCornerGrid[0 * cw + 6] = 2;
+
+        const res = resolveAutotileGrid({ width, height, tiles, biomeCornerGrid });
+        expect(res.tiles[0].biomeEdge).toBeNull();
+        expect(res.tiles[2 * width + 4].biomeEdge).toEqual({
+            baseBiome: 'temperate',
+            overlayBiome: 'desert',
+            mask: computeCornerMask(0, 1, 1, 0)
+        });
+        expect(res.coverage.biomeEdges).toContain('temperate-desert');
+        expect(res.coverage.biomeEdges).toContain('desert-winter');
+    });
+
+    test('buildTransitionShowcaseMap covers all 4 pairs, 12/12 cliffs, biome edges, and masks 1..14', () => {
+        const showcase = buildTransitionShowcaseMap();
+        const res = resolveAutotileGrid(showcase);
+
+        expect(res.coverage.transitions['water-shore'].length).toBeGreaterThan(0);
+        expect(res.coverage.transitions['shore-ground'].length).toBeGreaterThan(0);
+        expect(res.coverage.transitions['ground-earth'].length).toBeGreaterThan(0);
+        expect(res.coverage.transitions['earth-road'].length).toBeGreaterThan(0);
+        expect(res.coverage.cliffs).toHaveLength(12);
+        expect(res.coverage.biomeEdges).toContain('temperate-desert');
+        expect(res.coverage.biomeEdges).toContain('temperate-winter');
+
+        const seenMasks = new Set();
+        for (const t of res.tiles) {
+            if (t.kind === 'transition') seenMasks.add(t.mask);
+        }
+        for (let m = 1; m <= 14; m++) {
+            expect(seenMasks.has(m)).toBe(true);
+        }
+    });
+
+    test('resolveAutotileTileAt matches resolveAutotileGrid and stays O(1) on 1024x1024', () => {
+        const showcase = buildTransitionShowcaseMap();
+        const full = resolveAutotileGrid(showcase);
+        for (let y = 0; y < showcase.height; y++) {
+            for (let x = 0; x < showcase.width; x++) {
+                expect(resolveAutotileTileAt(showcase, x, y)).toEqual(full.tiles[y * showcase.width + x]);
+            }
+        }
+
+        const huge = {
+            width: 1024,
+            height: 1024,
+            biome: 'temperate',
+            tiles: new Uint8Array(1024 * 1024).fill(TERRAIN.GROUND)
+        };
+        huge.tiles[500 * 1024 + 500] = TERRAIN.WATER;
+        const t0 = performance.now();
+        let sample = null;
+        for (let i = 0; i < 1000; i++) {
+            sample = resolveAutotileTileAt(huge, 500 + (i % 4), 500);
+        }
+        expect(sample).toBeTruthy();
+        expect(performance.now() - t0).toBeLessThan(100);
+    });
+
+    test('AutoTiler.autoTile keeps base tiles valid and attaches autotile output', () => {
+        const terrain = Array.from({ length: 8 }, (_, y) =>
+            Array.from({ length: 10 }, (_, x) => (x < 2 ? TILES.WATER : y % 2 ? TILES.SAND : TILES.DIRT))
+        );
+        const result = new AutoTiler(null, 42).autoTile(terrain);
+        for (const row of result.base) {
+            for (const tile of row) expect(isTileId(tile)).toBe(true);
+        }
+        expect(result.autotile).toBeDefined();
+        expect(result.autotile.width).toBe(10);
+        expect(result.autotile.height).toBe(8);
+        expect(result.autotile.counts.transitions).toBeGreaterThan(0);
+    });
+});
