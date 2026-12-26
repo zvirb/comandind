@@ -218,6 +218,9 @@ class LiveQueue(unittest.TestCase):
     def test_queue_never_jams(self):
         """Finish whatever is offered, over and over: every row must be reached."""
         rs, prs = qt.load_rows(), []
+        for r in rs.values():  # an open question for Markus holds its rows back on purpose, so suppose he has answered
+            if r["kind"] == "question":
+                r.setdefault("answer", r["options"][0])
         for n in range(len(rs)):
             q = queue(rs, prs, CLOSED={"DS-OK": "test"})
             free = q.takeable()
