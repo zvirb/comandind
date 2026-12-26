@@ -27,13 +27,14 @@ You are working on **Command & Independent Thought**, a classic base-building br
 
 **Decisions**
 - Markus's answers are in `decisions.md`. If it disagrees with the tracker, follow `decisions.md`. Skip jobs it lists as ruled out.
-- Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. A job that lists an unanswered decision is not free: pick another job, never guess.
+- Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. A job that waits on an open question row is not free: pick another. For any other undecided point, follow "When a job needs a decision" below.
 
-**Build and checks (every PR)**
+**Build and checks (Markus, 26 Dec 2026)**
+- When a pull request changes code, assets, dependencies or build settings, run every check below, including playing the game in a browser. When it changes only docs or queue data, run `python3 docs/work-queue/seed.py` and the queue tool's test, and list the others as "not run: no game code changed". CI must pass before any merge.
 - `npm ci`, then `npm run build` must pass.
 - `npx jest` must not get worse than on `master`. Add or update tests for the logic you touch (pure logic in plain functions so it can be unit tested without WebGL).
 - Run the game (`npm run dev`) and check the change in a browser. Headless Chromium with `--use-gl=swiftshader` works for this.
-- Screenshot gate: see the next section. It is part of every PR.
+- Screenshot gate: see the next section. It is part of every PR, whatever changed.
 - No new console errors on boot or during the feature.
 
 **Screenshot of the work (every PR; Markus, 19 Dec 2026)**
@@ -49,7 +50,7 @@ You are working on **Command & Independent Thought**, a classic base-building br
 - Once the PR is open with auto-merge on, don't wait for CI. Run `next` again and start the next job. Go back to every PR you opened before the run ends: merge what passed, fix what failed.
 - Stop only at a real usage limit, when `next` says `NOTHING`, or when the computer is too busy. Never park, split or hand back a row to save time or tokens.
 - After a failure, re-run only what failed until it passes. Don't re-run a check when none of the files it covers changed. CI runs the full set on every PR.
-- Every bug you fix gets a test that would have caught it. Never weaken, skip or delete a test to get a pass.
+- When a check can reproduce the bug you fix, add a test that fails without the fix. When only a person can see it, show before and after screenshots and say in one line why there is no test. Never weaken, skip or delete a test to get a pass.
 - Don't add rows for parts of your own job or for small findings: fix them in the PR you have open, or list them under what is left undone. A real fault that affects players gets a row. So does anything Markus asks for.
 - Handed back twice for the same reason: add the row to `HOLDS` in `queue_data.py` with that reason and the row it waits on, so nobody takes it again too early.
 

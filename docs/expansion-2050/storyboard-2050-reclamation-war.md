@@ -1,0 +1,182 @@
+# Storyboard II — 2050: The Reclamation War
+
+**Format:** Unified 4-Act War Chronicle (16 panels, 4 per act). Mixes global satellite contamination telemetry, live combat-drone HUD feeds, command-desk briefings across all three realigned 2050 blocs, and multi-domain land/sea/air/storm set-pieces.
+
+**Tone & aesthetic:** Grounded Hard-SF 2050 military — utilitarian NBC-sealed composite armour, active protection systems, autonomous combat drones, VTOL gunships, amphibious hover rigs, industrial reclamation machinery, and blue-water warships fighting across a planet whose **Cherenkovite** (*Blueglass*) xeno-ecology is blind, non-sentient, and violently territorial.
+
+---
+
+## Planetary theater & act progression (2050)
+
+```mermaid
+flowchart LR
+    B1["Act I — Breach & Proof<br/>50th Parallel breached;<br/>ERF Dead-Lattice soil recovery"]
+    B2["Act II — Scorched Border<br/>NCZM thermobaric push south;<br/>GOS orbital walker intervention"]
+    B3["Act III — Ion Storm & Sea Lanes<br/>Continental storms ground air;<br/>Maritime raid on GOS sea-platform"]
+    B4["Act IV — Primary Crater<br/>Land/Sea/Air convergence at<br/>Continental Catalyst Array"]
+
+    B1 -->|"Vaulted 1956 baseline<br/>needed for global scale"| B2
+    B2 -->|"Interior air grounded;<br/>war pivots to oceans"| B3
+    B3 -->|"1956 archive captured;<br/>array deploys to crater"| B4
+```
+
+### 2050 Global Strategic Zones
+- **Clean-Zone North (above 50°N):** Temperate & sub-polar grain belts defended by **Northern Clean-Zone Mandate (`NCZM`)** continental NBC walls, heavy composite armour, and thermobaric firebreaks.
+- **Equatorial & Subtropical Basins (Amber/Red Bands):** Billions surviving in walled coastal deltas, island chains, and cleared highland valleys led by the **Equatorial Reclamation Front (`ERF`)**.
+- **Alpine Arcologies, Offshore Platforms & Low-Earth Orbit:** **Geneva-Orbital Syndicate (`GOS`)** controls sealed high-altitude power relays, sea-based launch/uplink rigs, and orbital beam/mining assets.
+- **Blue-Water Ocean Lifelines:** The only remaining large-scale contamination-free bulk freight corridors linking continents.
+
+---
+
+## Act I — The 50th Parallel & The Dead-Lattice Proof
+
+*Focus: Two simultaneous events break a 40-year cold standoff — cold-adapted crystal growth and the first proven cure.*
+
+### Panel 1.1 — *The Breach at 50° North*
+- **Date & Location:** 09 February 2050, 06:14 UTC — Northern Wall Sector 12 (Central Eurasian Steppe)
+- **Framing Type:** Satellite Telemetry / World Map Zoom
+- **Visual Composition & Lighting:** Crisp orbital false-colour sweep pushing down across a frozen concrete-and-composite quarantine wall snaking along the 50th parallel. Pale frost turns abruptly iridescent yellow-blue right inside the snowdrifts *north* of the wall. Red telemetry boxes snap around three new cold-adapted Yellow Spore Blooms pulsing across arable farmland.
+- **Audio / SFX:** Quiet orbital transponder ping; cold sub-arctic wind; sharp double-tone alarm inside an NCZM sensor bunker.
+- **VO / Dialogue:**
+  > **NCZM TELEMETRY OFFICER (clean digital headset):** *"Confirming biological drift across Sector Twelve — nine kilometres north of the buffer trench. Ambient temperature minus eleven Celsius. The old frost barrier no longer holds. Escalate to Mandate High Command."*
+
+### Panel 1.2 — *Dead-Lattice Soil*
+- **Date & Location:** 14 February 2050 — ERF Coastal Reclamation Lab, Gulf of Guinea
+- **Framing Type:** Command Desk / Field Lab Close-Up
+- **Visual Composition & Lighting:** Bright humid laboratory shed beside a reinforced glass test chamber packed with glowing Amber Cherenkovite razor-veins. A compact industrial **sonic-catalyst dish** spins up and emits a visible concentric compression ripple. Over four seconds, the glowing spines fracture, dim from cyan to dull slate grey, and crumble into dark, damp mineral soil — where a single green sprout frame pops up on the adjacent spectrometer screen.
+- **Audio / SFX:** Rising sub-bass acoustic pulse; brittle dry crackle like cooling ceramic; quiet breathless pause; single soft chime of a completed chemical assay.
+- **VO / Dialogue:**
+  > **DR. ALVAREZ (ERF Reclamation Lead):** *"No fire. No orbital slag. Tuned acoustic catalysis snaps the mineral bond and neutralises the spore sheath. The soil underneath tests clean in seventy-two hours. We don't have to retreat anymore — we can reclaim home."*
+
+### Panel 1.3 — *The Missing 1956 Baseline*
+- **Date & Location:** 18 February 2050 — ERF Command Room (Maritime Freighter Bridge)
+- **Framing Type:** Command Desk / Data Screen Over-Shoulder
+- **Visual Composition & Lighting:** Darkened ship-borne war room lit by amber tactical monitors and rain streaking down angled bridge glass. Two projected waveforms fail to align: the current 2050 catalytic frequency on the left drifts out of phase with deep Red Hyper-Core density signatures on the right. A pinned dossier icon blinks: `GEC ARCHIVE 1956-B / VAULTED: GOS`.
+- **Audio / SFX:** Low shipboard diesel thrum; muted wipers on reinforced glass; crisp mouse/touchpad clicks as waveform overlays fail.
+- **VO / Dialogue:**
+  > **ERF COMMANDER:** *"Our coastal rigs can clear shallow Yellow blooms today. To kill a continental Hyper-Core without triggering a repeat of 1956, we need the original Geneva deep-core resonance baseline. And the Syndicate locked it offshore."*
+
+### Panel 1.4 — *Boardroom Above the Clouds*
+- **Date & Location:** 21 February 2050 — GOS Arcology Observatory & Low-Earth Station (Live Link)
+- **Framing Type:** Split Command Desk (Orbital + Alpine)
+- **Visual Composition & Lighting:** Spotless white-ceramic and burnished-copper boardroom floating above sunlit cloud decks, overlooking a shimmering curve of Earth scarred by cyan crystal belts. On a glass wall display, ERF reclamation video pauses next to plummeting corporate energy-futures lines. Opposite screen: orbital drop-pod readiness bays glowing soft blue along a station keel.
+- **Audio / SFX:** Whisper-quiet environmental HVAC; chime of an executive privacy lock; faint low hum of orbital reaction wheels.
+- **VO / Dialogue:**
+  > **GOS EXECUTIVE DIRECTOR:** *"Two billion people pay kilowatt tariffs to Geneva-Orbital because the basins cannot farm or burn fossil fuels. A working reclamation network writes off ninety percent of our infrastructure overnight. Deploy Rapid Intervention Group One. Shut down the proving grounds before the data spreads."*
+
+---
+
+## Act II — Operation Scorched Border & Orbital Intervention
+
+*Focus: Three incompatible solutions collide — burn the buffer, erase the cure, or defend the soil.*
+
+### Panel 2.1 — *Operation Scorched Border*
+- **Date & Location:** 03 March 2050 — 48th Parallel Buffer Zone
+- **Framing Type:** Battlefield Cutaway (Heavy Formation)
+- **Visual Composition & Lighting:** Wide overcast oblique shot across a bleak grey-and-ochre valley. Massive NBC-sealed **NCZM** composite main battle tanks and articulated **firebreak Reclamation Rigs** roll south in tight echelon, twin rail-artillery tubes elevating in unison behind them. Thermobaric warheads detonate in massive rolling ochre fireballs along the distant ridge, boiling glowing Amber razor-veins into smoking blackened glass.
+- **Audio / SFX:** Heavy turbine roar of 70-ton composite hulls; thunderous double railgun crack; roaring pressure wave swallowing distant radio chatter.
+- **VO / Dialogue:**
+  > **NCZM MARSHAL (hard encrypted radio):** *"We will not bet the last clean harvests in the hemisphere on an untested southern experiment. Sterilise fifty kilometres south of the parallel. Clear the firebreak — no exceptions, no holdbacks."*
+
+### Panel 2.2 — *Orbital Drop Over the Proving Ground*
+- **Date & Location:** 07 March 2050 — ERF Reclamation Test Site, West African Coast
+- **Framing Type:** Battlefield Cutaway (Aerial Descent)
+- **Visual Composition & Lighting:** Late afternoon haze over coastal salt flats and neat rows of ERF reclamation dishes. Six blinding white-hot deceleration trails drop steeply from a clear upper sky, braking with harsh blue thruster flares right inside the test perimeter. Composite clamshells blow away to reveal tall, digitigrade **GOS** ceramic-and-copper drop-walkers unfolding Cherenkovite beam lenses as alarm sirens strobe red across the rig pads.
+- **Audio / SFX:** Supersonic plasma crack ripping the air; explosive bolt separation; piercing base Klaxon; crisp focusing hum of thermal-arc beams.
+- **VO / Dialogue:**
+  > **GOS DROP-GROUP LEAD:** *"Pods nominal. Three composite walkers standing in the yard. Priority target is the acoustic array and lab server block. Clean strike — out before local corvettes lock the bay."*
+
+### Panel 2.3 — *Swarm Against Beam*
+- **Date & Location:** 07 March 2050 (+4 min) — Proving Ground Perimeter
+- **Framing Type:** Drone HUD Telemetry / Tactical Close-Up
+- **Visual Composition & Lighting:** View split slightly between a crisp ground-level battleframe and monochrome autonomous drone-feed corners. Sleek **ERF** amphibious hover-assault craft surge up from coastal surf, kicking white spray into Amber razor-vein dust while dozens of tiny loitering munitions bank autonomously around a GOS walker's rear capacitor pack. One microwave **EW Rig** pivots its flat planar dish, snapping a tight swarm of enemy interceptor drones dead out of the sky in brief orange static pops.
+- **Audio / SFX:** Deep skirt-fan rush of hovercraft; high-pitched electric buzz of miniature quad-drones; sharp microwave crackle; staccato active-protection pops.
+- **VO / Dialogue:**
+  > **ERF TACTICAL AI / DRONE OPERATOR:** *"Carrier Two lost link in sector B — EW umbrella detected. Re-routing surviving loitering munitions on autonomous terminal dive. Keep the prototype server barge afloat!"*
+
+### Panel 2.4 — *Three-Way Map Fracture*
+- **Date & Location:** 19 March 2050 — Global Strategic Projection
+- **Framing Type:** Theater World Map
+- **Visual Composition & Lighting:** Clean tactical overlay showing Earth's seas now alive with blinking maritime convoy vectors while landward interiors darken beneath pulsing magenta-and-cyan **Ion Storm Fronts**. NCZM pushes solid steel wedges south into Europe and Central Asia; ERF widens coastal and riverine hover pockets; GOS locks a tight ring of satellite beams around its North Atlantic and Mediterranean sea-platforms.
+- **Audio / SFX:** Soft electronic map ticks; rolling distant thunder echoing inside the atmospheric weather forecast audio track.
+- **VO / Dialogue:**
+  > **SITUATION REPORT:** *"Within three weeks, Operation Scorched Border severed overland corridors across Europe. Now the spring storm season is building over the Red Zones — and nobody owns the sky inside a piezoelectric storm."*
+
+---
+
+## Act III — Ion Storm & The Maritime Corridor
+
+*Focus: Hostile planetary weather strips away air supremacy, forcing blue-water naval warfare and a daring platform raid.*
+
+### Panel 3.1 — *Grounded Wings*
+- **Date & Location:** 04 April 2050 — Inland Airfield & Border Front
+- **Framing Type:** Battlefield Cutaway (Weather Escalation)
+- **Visual Composition & Lighting:** Brooding bruised-violet horizon torn vertically by jagged branching cyan lightning arcing upward from towering **Red Vitrified crystal spires** into dense anvil clouds. On a wet tarmac apron, twin-rotor **VTOL gunships** sit lashed under heavy storm tarps while static dances blue along rotor tips. Inside the horizon haze, NCZM and ERF armour silhouettes advance without air cover.
+- **Audio / SFX:** Deafening static roar; howling crosswind whipping tarps; sharp snapping thunder rolling without pause; muted radio squeal breaking up into white noise.
+- **VO / Dialogue:**
+  > **AIR CONTROL (breaking static):** *"All fixed-wing and VTOL sorties grounded until atmospheric charge drops below threshold. Repeat: standard rotors and unhardened drones lose link in the squall. You are on surface and naval assets only."*
+
+### Panel 3.2 — *Blue-Water Chokepoint*
+- **Date & Location:** 12 April 2050 — Strait of Gibraltar Maritime Corridor
+- **Framing Type:** Battlefield Cutaway (Naval Engagement)
+- **Visual Composition & Lighting:** Rolling slate-grey ocean under broken sunlit storm clouds. Heavy **NCZM** armoured littoral cruisers trade low-angle railgun shells and vertical-launch missile plumes against sleek **GOS** white-ceramic trimaran warships gleaming with dorsal beam emitters. Between them, fast **ERF** hydrofoil patrol craft and missile corvettes race through towering white water-plumes, launching skimming anti-ship salvos toward a fortified shipping lane.
+- **Audio / SFX:** Deep ocean swell slamming hulls; crisp supersonic missile boost roar; muffled underwater torpedo ping; booming distant sea-surface impact.
+- **VO / Dialogue:**
+  > **ERF FLEET CAPTAIN:** *"Keep the corvettes inside the radar shadow of the headland. Naval AA screen up — two anti-ship salvos incoming. If we lose this strait, the southern fleet runs out of fuel and clean water in ten days."*
+
+### Panel 3.3 — *Boarding the Sea-Platform*
+- **Date & Location:** 26 April 2050 — GOS Offshore Orbital-Uplink Rig *Helios-4*, Tyrrhenian Sea
+- **Framing Type:** Tactical Action Keyframe (Night)
+- **Visual Composition & Lighting:** Floodlit steel-and-ceramic offshore mega-platform anchored in choppy dark water beneath a sweeping radar mast and thick laser-uplink dome pointing straight toward a faintly glinting orbital station star overhead. Three **ERF** heavy amphibious landing transports slide against the lower sea-deck ramps, disgorging NBC-armoured engineers and hover-skimmers under glowing blue point-defence fire.
+- **Audio / SFX:** Rhythmic crashing surf against concrete caissons; rapid burst-cannon fire echoing across steel decks; brief alarm chime as an uplink door breaches.
+- **VO / Dialogue:**
+  > **ERF ENGINEER SQUAD:** *"Ramp down — deck secured! Reaching the sub-level core vault now. Hold the sea-wall for ninety seconds while we pull the 1956 resonance archives before they scuttle the rig!"*
+
+### Panel 3.4 — *The Vault Opens*
+- **Date & Location:** 26 April 2050 (+3 min) — Platform Data Vault & Orbit
+- **Framing Type:** Split Screen (Interior Vault / Low-Earth Orbit)
+- **Visual Composition & Lighting:** Left: rain-slick ERF engineer plugging a heavy ruggedized fibre cable into an untouched century-old **brass-and-bakelite 1956 GEC magnetic-tape vault** encased behind modern glass; progress bar races green across a wrist pad. Right: inside orbit, GOS directors watch the vault-tamper warning bloom crimson as massive kinetic/beam launch doors slide open along the station belly.
+- **Audio / SFX:** High-speed tape-reel spin blended with solid-state drive hum; crisp completion beep; cold orbital hydraulic slide.
+- **VO / Dialogue:**
+  > **ERF ENGINEER:** *"Archive verified — full 1956 deep-core harmonics downloaded. Transmit to the fleet!"*
+  > **GOS ORBITAL COMMAND:** *"We lost Helios-4. No more proxies. Align the primary orbital lance over the Mediterranean crater and wait for their array to surface."*
+
+---
+
+## Act IV — Convergence at the Primary Crater
+
+*Focus: All three armies, navies, air wings, and the hostile xeno-ecosystem collide where the century of crisis began.*
+
+### Panel 4.1 — *The Continental Catalyst Array*
+- **Date & Location:** 18 May 2050 — Mediterranean Primary Crater Coast
+- **Framing Type:** Wide Panoramic Establishing Shot
+- **Visual Composition & Lighting:** Dawn light cutting through thinning storm mist over the monumental jagged scar of the original 1947/1956 crater floor — now a choking **Red Vitrified Jungle** of forty-metre glowing monoliths, steam-belching **seismic spore-vents**, and faint outlines of crystal-carapace predators prowling the ravines. On the cleared coastal headland, ERF builds and links a colossal mobile **Continental Catalyst Array**, flanked by naval bombardment cruisers anchored offshore and hover columns forming a perimeter arc.
+- **Audio / SFX:** Deep resonant hum of massive acoustic arrays warming up; distant echoing volcanic hiss of spore-vents; steady ocean surf behind heavy turbine idle.
+- **VO / Dialogue:**
+  > **DR. ALVAREZ (ERF Array Control):** *"Calibration from the 1956 Geneva archives checks clean. Charge time to planetary cascade: eight minutes. Hold this headland — if the harmonic drops halfway, the crater rings out again."*
+
+### Panel 4.2 — *Three-Way Storm*
+- **Date & Location:** 18 May 2050 (+4 min) — Crater Approaches (Land, Air & Sea)
+- **Framing Type:** Battlefield Cutaway (Total Combined-Arms Climax)
+- **Visual Composition & Lighting:** Chaotic high-contrast oblique battleframe across the ridge. From the north: heavy **NCZM** composite breakthrough tanks and flame-dozer rigs punch straight through a razor-vein ridge while VTOL gunships peel out of clearing skies. From overhead: **GOS** orbital drop-pods slam down around the eastern plateau, deploying articulated quad-coil beam walkers and drone clouds. Below their boots, a seismic **spore-vent** erupts in caustic yellow-blue vapour, driving panicked crystal-carapace **vitrified fauna** wildly into both attacking flanks.
+- **Audio / SFX:** Deafening layered symphony of railguns, VTOL rotors, beam discharge, orbital sonic booms, screeching tectonic vent steam, and guttural chittering crystal-fauna impacts.
+- **VO / Dialogue:**
+  > **NCZM COMMANDER:** *"Battery One, drop thermobarics on the headland ridge — stop the broadcast!"*
+  > **GOS ORBITAL LINK:** *"Orbital lance lock in sixty seconds. Target the central acoustic mast."*
+  > **ERF COMMANDER:** *"EW rigs forward! Screen the array, rally every veteran hull on the seawall — two minutes left!"*
+
+### Panel 4.3 — *Lance vs. Pulse*
+- **Date & Location:** 18 May 2050 (+7 min 55 sec) — Primary Crater Rim
+- **Framing Type:** Dramatic Hero Keyframe
+- **Visual Composition & Lighting:** Razor-thin split second at maximum visual tension. A blinding needle-sharp **GOS Orbital Resonance Lance** pierces down from zenith toward the glowing orange-white rim of the ERF Catalyst Array — just as ERF's coastal cruisers, EW domes, and veteran drone carriers throw every interceptor and chaff/microwave burst skyward to bend the terminal phase away by metres. The array dish flares blinding amber-white; the shockwave meets the orbital beam mid-air in a towering dome of steam and shattered cyan shards.
+- **Audio / SFX:** Rising harmonic whine cutting straight to a crisp deafening pressure clap, followed by cascading silence as thousands of tons of brittle crystal crack in chain reaction.
+- **VO / Dialogue:**
+  > **NO DIALOGUE — Pure visual & audio peak (3 seconds).**
+
+### Panel 4.4 — *Grey Earth, Living Horizon*
+- **Date & Location:** 18 May 2050 (+12 min) — Mediterranean Crater Coast -> Open Skirmish Stinger
+- **Framing Type:** Panoramic Quiet Aftermath -> Global Map Zoom Out
+- **Visual Composition & Lighting:** The silent dust settles over smoking wrecks of all three blocs. Expanding outward from the intact scarred headland across the crater basin, a vast circular front of luminous Blueglass turns **dull inert slate-grey**, flaking down into damp dark earth — no longer glowing, no longer creeping. Yet pulling rapidly higher into orbit, dozens of smaller glowing Amber and Red basins still pulse violently across distant continents, flanked by fresh naval convoys and fortified walls.
+- **Audio / SFX:** Slow gentle wind over quiet surf; faint metallic cooling ticks; single distant gull cry — breaking silence over a century. Warm low brass + subtle synth cadence swells briefly to close.
+- **VO / Dialogue:**
+  > **EPILOGUE NARRATOR (calm, grounded):** *"At the Primary Crater, the broadcast worked. For the first time in ninety-four years, the Blueglass died faster than it grew. Yet across six continents, billions of tons still remain — and nobody agrees who owns the soil that comes back next. Choose your command."*

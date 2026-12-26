@@ -6,7 +6,7 @@
 
 | Question / Row | Decision | What it means for effects |
 |---|---|---|
-| Q01 Setting | 1950s dieselpunk | Real powder, oil smoke and sparks. Electric arcs belong to the Voltaic Institute. |
+| Q01 Setting | 1950s dieselpunk | Real powder, oil smoke and sparks. Electric arcs belong to the Geneva Energetics Commission. |
 | DS01 Clear battlefield | Units stay visible | Effects are short and leave the view clear fast. |
 | DS20 Weapons | 15 weapon types | Each has one look, so players can tell what is shooting. |
 | DS22 Accessibility | Photosensitivity, colour never alone | Flashes are small and short. Families differ in shape. |

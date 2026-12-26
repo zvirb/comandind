@@ -46,9 +46,9 @@ All margins, paddings, gaps and sidebar offsets snap to this scale:
 | `border-bevel-bottom` | `1px` dark edge shade | Bottom/right inset shadow completing the mechanical bevel |
 
 ### Faction bezel expression (`Q51`, `DS02`)
-- **Faction A (*Ironwork Coalition*):** `2px` solid steel plate border, corner rivet accents (`4px` dots in `hud-bezel-trim`), firm inset top/bottom bevel.
-- **Faction B (*Slipstream Syndicate*):** `1px` crisp brushed-chrome hairline (`hud-bezel-trim`) with a subtle `6px` chamfered corner cut (`clip-path`) on primary panels.
-- **Faction C (*Voltaic Institute*):** Double-rule copper busbar frame (`2px` outer slate + `1px` inner offset copper rule) on main consoles and lab cards.
+- **Faction A (*UN Containment Command*):** `2px` solid steel plate border, corner rivet accents (`4px` dots in `hud-bezel-trim`), firm inset top/bottom bevel.
+- **Faction B (*Non-Aligned Liberation Front*):** `1px` crisp brushed-chrome hairline (`hud-bezel-trim`) with a subtle `6px` chamfered corner cut (`clip-path`) on primary panels.
+- **Faction C (*Geneva Energetics Commission*):** Double-rule copper busbar frame (`2px` outer slate + `1px` inner offset copper rule) on main consoles and lab cards.
 
 ---
 

@@ -1,5 +1,5 @@
 /**
- * Faction A — Ironwork Coalition (`factionA`) 3D low-poly unit models.
+ * Faction A — UN Containment Command (`factionA`) 3D low-poly unit models.
  *
  * Identity (DS02, DS13): Heavy armour and fortification. Wide, squat,
  * chamfered cast-steel monoliths, broad dual/quad tracks, twin vertical

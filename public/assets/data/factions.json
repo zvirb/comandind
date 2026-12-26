@@ -1,15 +1,15 @@
 {
   "_note": "Placeholder faction ids; names and colours come from the faction identity sheets (DS02, DS03).",
   "factionA": {
-    "name": "Faction A",
+    "name": "UN Containment Command",
     "color": "#3b82f6"
   },
   "factionB": {
-    "name": "Faction B",
+    "name": "Non-Aligned Liberation Front",
     "color": "#ef4444"
   },
   "factionC": {
-    "name": "Faction C",
+    "name": "Geneva Energetics Commission",
     "color": "#eab308"
   },
   "neutral": {

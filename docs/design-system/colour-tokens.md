@@ -39,7 +39,7 @@ All UI surfaces sit on deep matte-enamel dark tones so bright signals and factio
 
 Each faction skins the right-hand sidebar (`Q11`), top resource bar and menu bezels using the exact same semantic token slots. Fonts never change per faction (`DS04`).
 
-| Semantic token | Faction A — *Ironwork Coalition* | Faction B — *Slipstream Syndicate* | Faction C — *Voltaic Institute* |
+| Semantic token | Faction A — *UN Containment Command* | Faction B — *Non-Aligned Liberation Front* | Faction C — *Geneva Energetics Commission* |
 |---|---|---|---|
 | **Theme feel** | Riveted olive-steel & brass dials | Anodised slate & brushed chrome | Lab slate, copper busbars & ozone tubes |
 | `hud-surface` | `#1F2420` | `#1A1F26` | `#1B2229` |

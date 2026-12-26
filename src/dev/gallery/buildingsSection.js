@@ -5,7 +5,7 @@ import { cameoArt } from "./cameoArt.js";
 import { art, figure, row } from "./helpers.js";
 
 const GROUND = "#5A6648";
-const FACTIONS = [["factionA", "Ironwork"], ["factionB", "Slipstream"], ["factionC", "Voltaic"]];
+const FACTIONS = [["factionA", "UNCC"], ["factionB", "NALF"], ["factionC", "GEC"]];
 
 function stage(role, w, h, faction, options = {}, ground = GROUND) {
     const width = w * TILE + 56;

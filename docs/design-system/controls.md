@@ -51,8 +51,8 @@ Text on an accent button is `color-void`, not `color-ink-inverse`:
 
 | Faction | `color-ink-inverse` | `color-void` |
 |---|---|---|
-| Slipstream (red) | 4.45:1, just under the 4.5:1 limit | 4.66:1 |
-| Ironwork and Voltaic | Pass | 8.6:1 and 9.1:1 |
+| NALF (red) | 4.45:1, just under the 4.5:1 limit | 4.66:1 |
+| UNCC and GEC | Pass | 8.6:1 and 9.1:1 |
 
 `hud-ink-muted` text is 3.6:1 to 4.5:1 on panels, so it is for outlines and marks, not for sentences. Use `hud-ink-secondary` for quieter text.
 
@@ -60,9 +60,9 @@ Text on an accent button is `color-void`, not `color-ink-inverse`:
 
 | Faction | Panel edge |
 |---|---|
-| Ironwork | Rivets in the corners |
-| Slipstream | Two corners cut off |
-| Voltaic | Thin copper line inside the edge |
+| UNCC | Rivets in the corners |
+| NALF | Two corners cut off |
+| GEC | Thin copper line inside the edge |
 
 ## 5. Use in code
 

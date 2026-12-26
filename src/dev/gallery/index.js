@@ -112,7 +112,7 @@ export async function openGallery(root = document.body) {
 
     const bar = el("header", { class: "gallery__bar" },
         el("h1", { class: "font-heading" }, "Component gallery"),
-        choice("faction", [["factionA", "Ironwork"], ["factionB", "Slipstream"], ["factionC", "Voltaic"]]),
+        choice("faction", [["factionA", "UNCC"], ["factionB", "NALF"], ["factionC", "GEC"]]),
         choice("scale", UI_SCALES.map((s) => [s, `${s * 100}%`])),
         choice("vision", Object.entries(VISION)),
         toggle({ label: "Reduced motion", on: view.reducedMotion, onChange: (on) => { view.reducedMotion = on; render(); } }));
