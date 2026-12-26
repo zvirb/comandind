@@ -4285,7 +4285,8 @@ _Queue position 348 · size M · area src/campaign_
 1. Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 4.2, 4.6 and 5.2) with scripted faction diplomacy/hostility rules, such as Geneva's tanks fighting under the UN flag (Panels 2.4 to 3.3) until the UN throws Geneva out (Panel 4.1).
 2. Add convoy waypoint-route objectives (spawn scheduled haulage convoys that win/fail objectives based on surviving trucks or raided `EC28` crates, Panel 2.2).
 3. Add linked-structure countdown objectives: a chain of Geneva's power towers, each with a cooling station, and Station One on the crater (Panels 4.6 to 5.2). The towers come up to full load one after another on a countdown. Losing cooling stations (`Saboteur`) or Station One (`Stratospheric Railway Gun`) releases all the stored power as heat and triggers the deterministic ending. In a mission the towers are map objects that make power, not the superweapon of C10.
-4. Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`).
+4. Add two things only missions 4 to 8 need: Geneva's sealed crystal furnace as a map object (Panels 2.4 and 3.3; its chimneys never smoke), and a paint variant of Geneva's tanks with a pale blue UN band around the turret (Panels 2.4 and 3.2), worn while they serve under the UN flag.
+5. Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`).
 
 **Gate:** Deterministic sim tests for 3-faction hostility, convoy ambush/escort triggers and tower countdown completion & disruption.
 
