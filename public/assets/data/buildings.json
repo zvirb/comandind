@@ -409,7 +409,6 @@
       "diesel": 3,
       "copper": 3,
       "crystal": 2,
-      "plastics": 2,
       "dirty-energy": 0,
       "clean-energy": 2
     },
@@ -442,8 +441,6 @@
       "diesel": 4,
       "copper": 8,
       "crystal": 8,
-      "plastics": 4,
-      "helium": 4,
       "dirty-energy": 0,
       "clean-energy": 6
     },

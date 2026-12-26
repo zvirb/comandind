@@ -392,7 +392,6 @@
       "costs": {
         "diesel": 4,
         "crystal": 4,
-        "plastics": 3,
         "clean-energy": 2
       },
       "buildTime": 40,
