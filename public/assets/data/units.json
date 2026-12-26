@@ -436,7 +436,6 @@
       "diesel": 3,
       "copper": 2,
       "crystal": 1,
-      "plastics": 1,
       "dirty-energy": 2,
       "clean-energy": 0
     },
@@ -524,7 +523,6 @@
       "diesel": 2,
       "copper": 3,
       "crystal": 3,
-      "plastics": 2,
       "dirty-energy": 0,
       "clean-energy": 2
     },
@@ -570,7 +568,6 @@
       "diesel": 2,
       "copper": 4,
       "crystal": 3,
-      "plastics": 2,
       "dirty-energy": 0,
       "clean-energy": 2
     },
@@ -616,7 +613,6 @@
       "diesel": 4,
       "copper": 3,
       "crystal": 2,
-      "plastics": 2,
       "dirty-energy": 0,
       "clean-energy": 2
     },
@@ -645,7 +641,6 @@
       "diesel": 4,
       "copper": 3,
       "crystal": 3,
-      "plastics": 2,
       "dirty-energy": 3,
       "clean-energy": 1
     },
@@ -690,8 +685,6 @@
       "diesel": 6,
       "copper": 4,
       "crystal": 3,
-      "plastics": 2,
-      "helium": 3,
       "dirty-energy": 2,
       "clean-energy": 2
     },
