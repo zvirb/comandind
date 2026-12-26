@@ -297,6 +297,14 @@ J("F17", "Take the last old faction names out of the code comments", "Foundation
       "Keep `public/assets/data/factions.json` and the slot ids `factionA`, `factionB`, `factionC` as they are.",
       "The other places with the old names (`concept-visualization/`, `docs/webstrike-*.md`, `docs/research/`) are deleted by F16."],
   gate="`grep -rnE \"\\bGDI\\b|\\bNod\\b|Forgotten\" scripts src public/assets/data` finds nothing; build and jest pass.")
+J("F20", "SDLC static analysis gate: TypeScript check, determinism lint rules and zero-warning CI", "Foundation",
+  ".github/workflows/ci.yml, tsconfig.json, .eslintrc.cjs, src", "M", ["F06", "E02"],
+  goal="Enforce compile-time type safety, zero ESLint warnings and custom lockstep-determinism lint rules on every pull request in CI.",
+  read=[".github/workflows/ci.yml", "tsconfig.json", ".eslintrc.cjs", "scripts/alienware-tests/README.md"],
+  do=["Fix or remove broken example syntax (`src/mapgen/enhanced-example.js`) so `npm run typecheck` (`tsc --noEmit`) performs full JSDoc/TS checking cleanly across `src/`.",
+      "Add ESLint rules for simulation directories (`src/ecs`, `src/game`, `src/core`, `src/pathfinding`, `src/ai`) forbidding `Math.random`, `Date.now`, `performance.now`, `requestAnimationFrame` and direct `window`/`document` access inside deterministic sim modules.",
+      "Add `npm run typecheck` and `--max-warnings=0` lint enforcement to `.github/workflows/ci.yml` and `scripts/alienware-tests/suites.json`."],
+  gate="`npm run lint`, `npm run typecheck` and CI pass with 0 errors and 0 warnings; unit test verifies determinism lint rule catches forbidden calls.")
 
 # ---------------------------------------------------------------- Engine
 J("F18", "Two art sets: 1950s units beside the 2050 ones", "Engine", "scripts/art, scripts/atlas, src/ecs/EntityFactory.js, src/dev/rosterViewer.js", "S", ["F09"],
@@ -335,6 +343,20 @@ J("E07", "Replay recording and playback", "Engine", "src/core", "M", ["E03"],
   goal="Record seed + command log; replay a match with speed controls.", gate="Replay ends with the same hash as the live match.")
 J("E08", "Game speed and pause", "Engine", "src/core", "S", ["E01"], decisions=["Q26"],
   goal="Speeds from setup, pause/resume in skirmish.", gate="Tests for tick rate per speed.")
+J("E09", "WebGL context-loss recovery and hot texture/chunk restoration during long matches", "Engine",
+  "src/rendering, src/scenes/GameScene.js", "S", ["E01", "M02", "F09"],
+  goal="Prevent GPU resets or browser sleep/wake cycles from killing a 2-hour match by restoring PixiJS atlases and chunked terrain render textures in place without losing ECS simulation state.",
+  read=["src/rendering/WebGLContextManager.js", "src/rendering/ChunkedTerrainRenderer.js", "src/rendering/TextureAtlasManager.js", "src/scenes/GameScene.js"],
+  do=["Wire `webglcontextlost` and `webglcontextrestored` handling into `Application` and `GameScene`: pause match rendering cleanly on context loss (auto-pausing single-player simulation), reload active `TextureAtlasManager` pages, invalidate and redraw `ChunkedTerrainRenderer` chunks and minimap textures on restore, and resume with identical `hashSimState`."],
+  gate="Simulated `WEBGL_lose_context` test during an active match restores terrain, sprites and HUD with zero lost entities, zero console errors and unchanged simulation state hash.")
+J("E10", "SDLC data durability: versioned save, map and replay schemas with forward migration", "Engine",
+  "src/core/SaveLoad.js, src/core/ReplaySystem.js, src/map/mapFormat.js", "M", ["E06", "E07", "M09"],
+  goal="Protect multi-hour skirmish saves (UI20), multi-day online matches (MP11), campaign carry-overs (CM01) and custom maps (M10) across game patches via versioned schemas and tested forward migrations.",
+  read=["src/core/SaveLoad.js", "src/core/ReplaySystem.js", "src/map/mapFormat.js"],
+  do=["Stamp every `.save.json`, `.replay.json` and `.map.json` envelope with `formatVersion`, `gameVersion`, `era` and payload checksum/stateHash.",
+      "Build a pure migration runner (`migrateSave`, `migrateReplay`, `migrateMap`) stepping older versions forward sequentially, plus graceful error codes and readable UI refusal messages for truncated, corrupted or unsupported future-version files.",
+      "Commit a golden compatibility fixture corpus under `tests/fixtures/migrations/` enforced in CI."],
+  gate="Tests verify v1->current forward migration, checksum mismatch detection, corrupt-JSON graceful rejection and golden fixture loading in CI.")
 
 # ---------------------------------------------------------------- Map
 J("M01", "Tile map model with passability layers", "Map", "src/map", "M", ["E01"],
@@ -373,6 +395,22 @@ J("M14", "Draw the real terrain tiles in matches", "Map", "src/rendering, src/sc
       "Blend materials over the whole map, so that neighbouring tiles always match. Roads stay whole across grass and beach, and water is never painted as land.",
       "Trees, crystals and bridges are drawn on top of the ground tiles."],
   gate="Tests; no console errors; before and after screenshots of a match.")
+J("M17", "Bolide impact craters and magnetic compass-anomaly zones", "Map",
+  "src/map, src/mapgen, src/rendering", "M", ["M05", "HM07", "GT09"], decisions=["Q07", "Q08"],
+  goal="Place 1947 bolide impact craters holding dense non-regrowing rich Cherenkovite cores and a local magnetic compass/instrument anomaly, as in Storyboard I panels 1.1, 2.3 and 4.2.",
+  read=["docs/expansion-2050/storyboard-1950-first-war.md", "src/mapgen/ResourcePlacer.js", "src/map/mapFeatures.js", "src/map/mapFormat.js"],
+  do=["Sculpt symmetric bolide impact basins with raised limestone/basalt crater rims (granting rim firing positions) around rich deep-blue Cherenkovite deposits (`M05`), clear of starter bases and strip mines.",
+      "Add a deterministic magnetic anomaly radius inside each bolide crater floor (`rules.json`) that scrambles unhardened radar/minimap unit blips and adds mild ballistic guidance scatter while leaving optical rangefinders (`GEC`) and direct line-of-sight unaffected.",
+      "Persist bolide craters in `mapFormat.js`, `SaveLoad.js`, `growMap.js` and `ChunkedTerrainRenderer.js`, and validate reachability and fairness in `MapValidator.js`."],
+  gate="10 seeds across 2, 4, 6 and 8 players pass MapValidator with equal crater-core value within 5%; deterministic tests for radar/guidance anomaly vs optical immunity; screenshot of a glowing crater basin.")
+J("M18", "Destructible and engineer-repairable road bridges, clearable forest/brush props and terrain craters", "Map",
+  "src/map, src/ecs, src/rendering", "M", ["M03", "M12", "U12", "C05"],
+  goal="Make map road/river vehicle bridges, trees and destructible props tactical terrain: artillery or saboteurs can blow road bridges to sever ground crossings and engineers can rebuild them. Rail bridges and tunnels are handled separately.",
+  read=["src/map/TileMap.js", "src/pathfinding/NavMap.js", "src/rendering/ChunkedTerrainRenderer.js"],
+  do=["Give road/river vehicle bridge spans (`LM02`, `NV02`) structural HP and a shore bridge-repair hut: heavy explosive damage (`C05` / `Saboteur` charge) collapses the span, destroying ground units on the collapsed tiles, switching `TileMap`/`NavMap` tiles back to water (opening boat passage if continuous water, blocking vehicles) and triggering repathing.",
+      "Ordering a `Field Engineer`, `Salvage Mechanic` or `Chemical Survey Engineer` (`U12`) into the bridge repair hut restores the span.",
+      "Allow heavy shells, napalm and dozer/breaching blades to clear destructible tree/brush props (`M12`)."],
+  gate="Tests for road bridge demolition, NavMap dynamic rerouting, vehicle loss on collapse, engineer bridge restoration and prop clearing across save/load; GIF.")
 
 J("LM01", "Very large maps: sizes and limits", "Map", "public/assets/data/rules.json, src/mapgen", "M", ["M04"], decisions=["Q19", "Q61"],
   goal="Maps are very large (Markus, 26 Dec 2026: \"Maps will be very large\"). One size per player count (Q19), from data.",
@@ -468,6 +506,37 @@ U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats
 U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
 U("U17", "Saboteur, vehicle theft and the three heroes", "M", ["U03", "C03"], "The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Alpine Marksman (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.", "Tests per ability.")
 U("U18", "Wild Visceroids: spawning, merging and roaming near Cherenkovite", "S", ["EC09"], "Unprotected infantry killed in Cherenkovite or by Chem Troopers can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Cherenkovite and attack every faction; nobody can tame or command them (Q66).", "Tests.")
+J("U25", "Building garrisoning, bunker clearing and APC firing slits", "Unit behaviour", "src/ecs", "M", ["U09", "C03", "M13"],
+  goal="Allow infantry to garrison civilian structures/bunkers and shoot from firing-port transports, while flame, chemical, breaching and squash-head weapons clear garrisons as described across units-1950.md and units-buildings-and-naval-2050.md.",
+  read=["docs/gameplay/units-1950.md", "docs/expansion-2050/units-buildings-and-naval-2050.md"],
+  do=["Allow own infantry to enter neutral civilian buildings (`M13`) and garrisonable bunkers up to capacity, firing their weapons from inside while the structure absorbs standard kinetic hits; auto-eject survivors with damage if the building collapses (`C07`).",
+      "Support `firingPorts: true` on designated transports (`UNCC Tracked Troop Carrier`, `2050 APC` / `GOS Domed Troop Carrier`) so embarked infantry fire while moving.",
+      "Give flamethrowers (`Crystal Burner`), chemical projectors/neutralisers (`Alpine Hazmat Trooper`, `Pressurized Chemical Projector`), `Breaching Tank`, `Squash-Head Tank` (`AB13`) and `thermobaric` warheads bonus anti-garrison damage/clearing."],
+  gate="Tests for garrison entry/fire/exit, building collapse ejection, APC firing ports and anti-garrison clearing weapons; GIF.")
+J("U22", "Run 1950s runway, loitering and hovering aircraft in matches, with air-to-air interception", "Unit behaviour",
+  "src/ecs/air, src/scenes/GameScene.js", "M", ["U13", "C09", "F19"], decisions=["Q12"],
+  goal="Wire AirUnitSystem into GameScene with data-driven flight modes ('runway', 'loiter', 'hover') and air-to-air fighter dogfight/escort rules for the 1950s air wings (replacing U13's unwired hardcoded catalog).",
+  read=["src/ecs/air/AirUnits.js", "src/scenes/GameScene.js", "docs/gameplay/units-1950.md"],
+  do=["Read aircraft specs and `flightMode` (`runway`, `loiter`, `hover`) from `units.json` instead of `AIRCRAFT_SPECS` constants, and register `AirUnitSystem` in `GameScene.js`, `SaveLoad.js` and `hashSimState`.",
+      "Implement `runway` takeoff, banking attack runs and runway landing/rearming (`Jet Fighters`, `Ground Attack Plane`, `Four-Engine Bomber`, `Turboprop Strike`), `loiter` orbit circles (`Spotter Plane`, `Armed Trainer`), and `hover` flight/mooring (`Tandem-Rotor Helicopter`, `Rigid Helium Airship Bomber`).",
+      "Add air-to-air interception & escort orders so `Straight-Wing Jet Fighter` and `Swept-Wing Jet` engage enemy bombers, spotters and incoming `Smugglers' Airstrip` / atomic bombers in flight."],
+  gate="GameScene integration test spawns and flies all three flight modes, intercepts an enemy bomber with fighters, rearms and survives save/load and replay; GIF.")
+J("U23", "Airborne troop transport and heavy-lift vehicle carryall", "Unit behaviour",
+  "src/ecs/air, src/ecs", "M", ["U22", "U09", "SZ05"], decisions=["Q12"],
+  goal="Enable helicopters to airlift infantry squads over walls and water (UNCC Tandem-Rotor Helicopter) and heavy-lift carryalls to underslung-lift vehicles across cliffs and sea (2050 Orca Carryall / Chinook).",
+  read=["docs/gameplay/units-1950.md", "docs/expansion-2050/units-buildings-and-naval-2050.md", "src/ecs/air/AirUnits.js"],
+  do=["Support `air-transport` loading/unloading of infantry squads: helicopter lands on clear passable ground to embark/disembark troops (refusing water, cliffs or blocked footprints) and loses passengers if shot down in flight.",
+      "Support `vehicle-carryall` underslung pickup and drop-off of 1 friendly vehicle (including `MCV`, `Harvester`, `Mobile Mine` or tank) across cliffs, rivers and islands, respecting vehicle `SZ05` landing footprint clearance."],
+  gate="Deterministic tests for infantry airlift over water/walls, vehicle carryall lift/drop clearance, mid-air shootdown loss and save/load; GIF.")
+J("U24", "Core RTS unit commands: Scatter (X), looping Patrol (P), entity Escort/Guard, Hold Fire and WASD hotkey conflict fix", "Unit behaviour",
+  "src/ecs, src/core/CommandSystem.js, src/scenes/gameInput.js", "M", ["U05", "U07", "U08", "C03"], decisions=["Q43"],
+  goal="Complete the standard RTS unit command card (Scatter, true looping Patrol, target-entity Escort/Guard, Hold Fire stance) and resolve the WASD vs Attack-move/Stop hotkey collision in gameInput.js.",
+  read=["src/core/CommandSystem.js", "src/scenes/gameInput.js", "docs/design-system/gameplay-feel.md", "docs/design-system/accessibility.md"],
+  do=["Add `COMMAND_TYPES.SCATTER` (`X`): selected units immediately disperse to distinct passable neighbouring tiles to dodge vehicle crush (`U11`), artillery and air runs.",
+      "Upgrade `PATROL` (`P`) into a multi-leg loop (`A <-> B` or shift-queued loop) that engages enemies within stance range and resumes the patrol leg, and upgrade `GUARD` (`targetId`) to escort a moving friendly vehicle/aircraft/harvester.",
+      "Add `return_fire` and `hold_fire` to `VALID_STANCES` so camouflaged ambush units (`U14`) hold fire until ordered.",
+      "Resolve `gameInput.js` unconditionally binding `A`/`S`/`D` to camera scroll so standard RTS command hotkeys (`A` Attack-move, `S` Stop, `X` Scatter, `H` Hold/Home) work cleanly alongside Arrow-key / middle-drag / configurable `DS22` hotkey presets (`Standard`, `Grid`, `WASD Camera`)."],
+  gate="Unit tests for Scatter dispersion, looping Patrol with combat resume, Escort following a moving truck, Hold Fire ambush preservation and conflict-free default hotkeys.")
 
 # Unit emotions. Markus, 26 Dec 2026, picked "Full emotions": "Units feel fear, anger, pride and loyalty, and act on them. Richer,
 # but more to build and harder to balance." Every row follows docs/gameplay/unit-emotions.md. Looks and sounds are GU-MOOD and AU08.
@@ -522,6 +591,33 @@ C("C08", "Repair", "S", ["C07"], "Repair per Q46: button, engineer, repair bay."
 C("C09", "Anti-air rules", "S", ["C03", "U13"], "Air units only hit by AA-capable weapons.", "Tests.", ["Q12"])
 C("C10", "Superweapons", "M", ["C05", "B02", "U13", "C09"], "A different 1950s superweapon per side, chosen by Markus on 27 Dec 2026, each charged at its own tier 4 building with a global warning, a targeting cursor and a dramatic effect. UNCC, Atomic Bomber Field: one bomber flies an atom bomb to the target across the map; shoot it down and the bomb is lost. NALF, Crystal Gas Rocket Site: a rocket spreads crystal gas that hurts soldiers and crews for a while and leaves buildings mostly standing. GEC, Catalytic Resonance Tower: triggers an unstable Cherenkovite chemical-crystal shockwave and volatile fallout cloud over the target zone.", "Tests, including a bomber shot down on its way; GIF of each.", ["Q14"])
 C("C11", "Napalm, and support powers", "S", ["C04", "U13"], "The UNCC Ground Attack Plane drops napalm along a target line, which burns for a while. Support powers run from the radar building: a UNCC napalm run by two planes, NALF vehicles dropped by cargo plane, and a GEC balloon survey that lifts the fog.", "Tests and GIF.", ["Q12"])
+J("C13", "Directional cover behind walls, sandbags and trenches", "Combat", "src/ecs/combat", "S", ["C02", "C05", "B06"],
+  goal="Infantry standing behind a wall, sandbag or barricade take reduced direct-fire damage across that barrier, fulfilling UNCC Containment Rifleman ('Better than other soldiers when he stands behind a wall') and DS20 cover rules.",
+  read=["docs/gameplay/units-1950.md", "docs/design-system/unit-roles-balance.md", "src/ecs/combat/damage.js"],
+  do=["Check whether the fire segment from attacker to an `infantry` target crosses an adjacent intact wall/sandbag/barricade tile (`B06`) on the attacker's side; apply directional cover damage mitigation (`rules.json`, enhanced by unit `wallCoverBonus` on `UNCC Containment Rifleman`).",
+      "Flanking fire from the unshielded side, indirect-fire mortars/howitzers, napalm/flamethrowers and chemical gas bypass directional wall cover."],
+  gate="Pure unit tests for frontal wall cover, Containment Rifleman bonus, flank bypass and mortar/flame bypass.")
+J("C14", "Infantry suppression and going prone under fire", "Combat", "src/ecs/combat, src/ecs", "S", ["C03", "C05"],
+  goal="Infantry under sustained or explosive fire drop prone ('hit the dirt') as specified in DS13 and NW02, trading movement speed for reduced small-arms and splash damage.",
+  read=["docs/design-system/unit-art-spec.md", "src/ecs/combat/damage.js"],
+  do=["Add deterministic suppression state to infantry when hit or caught near small-arms/HE splash: past threshold they enter `prone` for a few simulation seconds, switching sprite animation state to `prone`, reducing incoming `SA`/`HE` damage and lowering move speed to crawl pace.",
+      "Direct player `Scatter` (`U24`) or sustained calm clears `prone`; flamethrowers, chemical sprays and vehicle crushing (`U11`) ignore prone damage reduction."],
+  gate="Deterministic tests for entering prone under fire, crawl speed, damage reduction, flame/crush bypass and recovery.")
+J("C15", "Independent turret traverse, casemate hull-aiming, stationary accuracy and flank armour", "Combat",
+  "src/ecs/combat, src/rendering", "M", ["C03", "C04"], decisions=["Q52"],
+  goal="Separate turret rotation from hull heading, enforce casemate hull-turning arcs, reward stationary firing vs flank shots per DS19 §3 and units-1950.md (Line Tank, Ambush Gun, Casemate Destroyer, Recoilless Gun Jeep).",
+  read=["docs/design-system/gameplay-feel.md", "docs/gameplay/units-1950.md", "src/ecs/combat/targeting.js"],
+  do=["Track deterministic `turretRotation` alongside hull `rotation` on turreted vehicles and multi-turret ships (`DS19` traverse rates); casemate vehicles (`hasTurret: false`, narrow `fireArcDeg`) must rotate their hull toward the target before firing.",
+      "Support unit data modifiers for stationary fire bonus (`Line Tank`, `GEC` rangefinders) vs firing-on-the-move dispersion/cooldown.",
+      "Apply configurable side/rear directional armour multipliers on `heavy` armoured vehicles when hit outside their frontal glacis arc (rewarding `Recoilless Gun Jeep` and `Mirage Ambush Car` flanking runs)."],
+  gate="Deterministic tests for independent turret traverse, casemate hull rotation before firing, stationary vs moving cadence and front vs rear hit damage.")
+J("C16", "High-ground sight advantage, cliff occlusion and direct vs indirect ballistic fire", "Combat",
+  "src/ecs/combat, src/fog", "M", ["M01", "FW01", "C03", "C04"],
+  goal="Use TileMap elevation so crater/pit rims grant sight and range over low ground while cliffs block low-ground vision and flat direct-fire trajectories, distinguishing mortars/howitzers from direct cannons (Storyboard I panel 2.3, units-1950.md).",
+  read=["src/map/TileMap.js", "src/fog/VisibilityGrid.js", "src/ecs/combat/ProjectileSystem.js", "docs/gameplay/units-1950.md"],
+  do=["In `VisibilityGrid`, block low-ground sight rays at higher cliff edges (unless spotted by aircraft, `Tethered Rangefinder Balloon` or a high-ground friendly unit) and grant `+1` tile sight/range bonus to elevated ground units firing downhill.",
+      "Distinguish direct-fire weapons (`trajectory: 'direct'`, occluded by higher cliffs and solid concrete blast walls) from indirect arcing weapons (`trajectory: 'ballistic'` on `Mortar Gunner`, `Siege Howitzer`, `Rocket Truck`, `Chemical Mortar`, firing cleanly over hills and walls)."],
+  gate="Tests for low-to-high cliff sight occlusion, high-ground downhill bonus, direct-fire cliff/wall blocking and mortar/howitzer indirect fire over ridges.")
 
 # ---------------------------------------------------------------- Economy
 E = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Economy", "src/ecs/economy", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -665,12 +761,43 @@ J("B11", "Standing orders for bases", "Base building", "src/ecs/building, src/ui
       "It spends only that base's stock, down to a reserve the player can set. It places nothing on new ground, and sends no unit outside the base except to supply.",
       "Show each base's order on the map and in the panel, and warn when it can't be carried out and why. Any click by the player comes first. Orders are commands (E03) and are saved with the match."],
   gate="Tests per order, for the reserve, for never expanding or attacking, and for a player's order coming first; played in a real match with two bases; screenshot.")
+J("B13", "Per-building power toggle, safe vaults, stealthed caches, bomb-resistant caves and volatile reactor ruptures", "Base building",
+  "src/ecs/building, src/ecs/economy, src/core/CommandSystem.js", "M", ["EC05", "EC08", "C07", "EC21"], decisions=["Q16"],
+  goal="Implement the DS09 per-building power on/off tool and the faction-specific building traits promised in buildings-1950.md (Lead-Lined Vault, Buried Cache, Cave Arsenal, Catalytic Synthesis Reactor and Pressurized Reagent Silo).",
+  read=["docs/design-system/hud-layout.md", "docs/gameplay/buildings-1950.md", "src/ecs/economy/PowerSystem.js", "src/core/CommandSystem.js"],
+  do=["Add `TOGGLE_POWER` to `COMMAND_TYPES` and wire the `DS09` sidebar **Power on/off** tool button so players can switch individual power-consuming buildings offline during brownouts to prioritise radar or defences.",
+      "Implement data-driven building traits: `leakProofStorage` (`UNCC Lead-Lined Vault` loses zero spilled Cherenkovite when hit/destroyed), `concealedStorage` (`NALF Buried Cache` hidden until detected and unraidable), `bombResistance` (`NALF Cave Arsenal` takes heavily reduced air-bomb/artillery splash), and `volatileRupture` (`GEC Catalytic Synthesis Reactor` & `Pressurized Reagent Silo` detonate in a chemical blast and reactive Cherenkovite spill when destroyed)."],
+  gate="Tests for TOGGLE_POWER brownout recovery and each of the four building traits across deterministic replays.")
+J("B14", "Production ergonomics: Primary factory designation, build hold/resume, repeat queue and smart rally targets", "Base building",
+  "src/ecs/building, src/ui", "S", ["B04", "B05", "EC22"],
+  goal="Give multi-base players classic RTS control over which factory spawns units and pays from its local stockpile, pausing builds without losing sunk recipes, repeat-looping queues and contextual rally points.",
+  read=["src/ecs/building/ProductionQueue.js", "src/ecs/building/BaseBuildingSystem.js", "docs/gameplay/power-and-transport.md"],
+  do=["Add `SET_PRIMARY_BUILDING` command (double-click or button on an already-selected factory/barracks/airfield/naval yard) displaying a `PRIMARY` badge (`DS10`/`DS11`) and routing new unit builds + local `EC22` stock spending there.",
+      "Support right-click **Hold / Resume** on an active build tile (pausing recipe deduction without refund loss; second right-click cancels with pro-rata refund) and a **Repeat Queue** toggle on factories.",
+      "Upgrade `SET_RALLY` (`B05`) for contextual targets: rallying onto a crystal field/farm/mine sends new harvesters/trucks straight to work; rallying onto a transport/pier/tunnel auto-boards; rallying onto a friendly unit assigns `GUARD` escort."],
+  gate="Deterministic command tests for Primary factory selection & local stock payment, Hold/Resume/Cancel accounting, Repeat Queue and contextual rally actions.")
 J("EC23", "Seam, seep and field amounts for long matches", "Economy", "public/assets/data, src/map, src/mapgen", "M", ["HM07", "EC13", "EC18", "B10"], decisions=["Q08", "Q72", "Q73"],
   goal="Resources last for a match of two hours or more. On 26 Dec 2026 a generated steel patch held about 126 steel, which one mobile mine dug out in about 10 seconds (seed 5, 2 players).",
   do=["Set amounts, digging speed, truck loads and field regrowth together, in data, from what a base spends per minute.",
       "Aim: the patches near a start last about one tier (30 minutes) with one mine each, and the richer ones further out last longer, so that every tier gives a reason to expand.",
       "Amounts stay fair per start position (HM06)."],
   gate="A table in the PR with minutes until empty per patch for 5 seeds, measured with the real mining systems; the fairness tests still pass.")
+J("EC28", "Convoy raiding: recoverable haulage crates from destroyed harvesters and trucks", "Economy",
+  "src/ecs/economy", "S", ["EC18", "FU01", "C06"],
+  goal="Ambushed loaded harvesters, metal trucks, supply trucks, tankers and trains drop recoverable haulage crates on destruction, bringing Storyboard I panel 2.2 ('strip the escort, grab the haulage crates') and UNCC Armoured Harvester raid-resistance into matches.",
+  read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/gameplay/units-1950.md", "src/ecs/economy/MatchEconomy.js", "src/ecs/supply/SupplySystem.js"],
+  do=["When a vehicle carrying commodities or fuel is destroyed, spawn 1-3 timed physical haulage crates holding a configurable `crateDropShare` of its current load (`rules.json`; UNCC Armoured Harvester has high bin retention / low spill, unarmoured trucks and fast harvesters drop high salvage).",
+      "Any faction's hauler, scout or ground vehicle driving onto a crate collects it (haulers load it into cargo if compatible, combat/scout raiders credit it when returning to a friendly base stock radius `EC22`, fuel crates refuel the collector).",
+      "Persist active crates in `SaveLoad.js` and `hashSimState`, and draw distinct commodity vs fuel crate sprites."],
+  gate="Deterministic sim tests for crate drop shares, enemy raid pickup, expiry and save/load; GIF of a convoy ambush recovering haulage crates.")
+J("EC29", "Cherenkovite field encroachment, spore wind-drift and concrete wall cracking", "Economy",
+  "src/ecs/economy, src/map", "M", ["EC01", "B06", "AB10", "EC23"], decisions=["Q08", "Q72"],
+  goal="Over long matches, active Blossom Trees slowly seed Cherenkovite outward along wind vectors and crack unmaintained concrete wall footings unless burned back or repaired, as in Storyboard I panels 2.1, 2.4 and 3.2.",
+  read=["docs/expansion-2050/storyboard-1950-first-war.md", "src/ecs/economy/ResourceFieldSystem.js", "docs/gameplay/units-1950.md"],
+  do=["Add a slow deterministic encroachment tick to `ResourceFieldSystem`: regrowing Cherenkovite fields fed by a Blossom Tree attempt to seed adjacent unpaved land tiles along a match-seeded wind bias, respecting paved roads, water and intact walls.",
+      "When creeping crystal abuts a wall/barricade tile (`B06`) for sustained intervals, apply slow crystalline footing stress damage (`rules.json`) that visibly cracks and eventually breaches neglected walls unless repaired (`C08`) or cleared back by `UNCC Crystal Burner` flame or `GEC Alpine Hazmat Trooper` neutraliser (`AB10`).",
+      "Cap total map crystal coverage in `rules.json` so 2-hour matches (`Q72`) never choke passable lanes or tank FPS."],
+  gate="Deterministic sim tests for windward seeding, wall containment and gradual cracking, flame/neutraliser pushback and coverage cap; screenshot of encroaching Blueglass held by a wall.")
 
 # ---------------------------------------------------------------- Fog
 FW = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Fog of war", "src/fog", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -707,11 +834,41 @@ UI("UI14", "Tutorial skirmish", "M", ["GM02"], "Step-by-step scripted tutorial."
 UI("UI15", "Text ready for translation", "S", ["UI06"], "All UI strings from a strings file.", "Lint rule for raw strings.", ["Q44"])
 UI("UI16", "Touch controls", "M", ["U01"], "Tap select, drag box, two-finger pan/zoom.", "Tablet test.", ["Q36"])
 UI("UI17", "Credits and licences screen", "S", ["UI06"], "Credits for code, art, music, fonts.", "Screenshot.", ["Q39"])
+J("UI21", "RTS tactical navigation & selection UX: camera bookmarks, base/idle cycling, alert jump and subgroup Tab focus", "Interface",
+  "src/ui, src/core/Camera.js", "M", ["DS-OK", "U01", "U02", "UI03", "UI05", "EC22"],
+  goal="Essential RTS navigation and multi-unit micro controls for managing 2-hour multi-base matches on 256x256 to 1024x1024 maps.",
+  read=["docs/design-system/hud-layout.md", "docs/design-system/gameplay-feel.md", "src/ui/UIManager.js", "src/ecs/SelectionSystem.js"],
+  do=["Implement 4+ camera location bookmarks (`Ctrl+F5..F8` save, `F5..F8` jump), **Cycle Bases / Jump to HQ** (`Backspace` / `H`), and **Jump to Last Alert** (`Space`, `DS19` §4 `180 ms` eased glide or instant per setting).",
+      "Add an **Idle Economy / Builder Finder** button & hotkey (`.`) cycling idle builders, harvesters, metal trucks, supply trucks and undeployed mobile mines/oil rigs.",
+      "Add **Subgroup `Tab` / `Shift+Tab` Cycling** and portrait `Click` (isolate) / `Shift+Click` (remove) / `Ctrl+Click` (filter type) in the `UI03` selection panel so mixed armies can trigger specialist abilities without losing their group selection."],
+  gate="Tests for camera bookmarks, base/alert/idle cycling and selection subgroup Tab/Ctrl/Shift filtering; GIF.")
+J("UI22", "Replay Theatre browser, timeline scrubber, observer HUD and multi-tab post-match analytics", "Interface",
+  "src/ui, src/core/ReplaySystem.js", "M", ["DS-OK", "E07", "UI11", "FW02"],
+  goal="Give players a full Replay Browser & Observer Theatre UI for E07 replays plus rich multi-tab post-match graphs on the Results screen.",
+  read=["src/core/ReplaySystem.js", "docs/design-system/screen-flows.md"],
+  do=["Add **Replays** access from Main Menu and Results (`Save Replay` / `Watch Replay` / import `.replay.json`), periodic deterministic state checkpoints for fast timeline scrubbing, playback controls (`0.5x`-`8x`, pause, step), and an Observer perspective dropdown (`Player 1..8` fog or `All Vision`) with live 10-resource, power, army-value and emotion meters.",
+      "Expand `UI11` Results into multi-tab post-match analytics: *Summary Table*, *10-Resource & Smog Graphs*, *Army Value & Casualties*, and *Tech Tier, Upgrade & Panic Timeline*."],
+  gate="Tests for replay export/import, checkpoint scrubbing accuracy and Results graph data aggregation; screenshots of Observer Theatre and Results tabs.")
 
 # ---------------------------------------------------------------- Game modes
 J("GM01", "Skirmish rules: start credits, tech level, units", "Game modes", "src/game", "S", ["UI08"], goal="Setup options applied at match start.", gate="Tests.")
 J("GM02", "Win and lose conditions", "Game modes", "src/game", "S", ["C07"], decisions=["Q24"], goal="Detect defeat per chosen condition; surrender.", gate="Tests.")
 J("GM03", "Free-for-all and teams", "Game modes", "src/game", "S", ["GM02"], decisions=["Q22", "Q23"], goal="Team colours, shared vision for allies, team victory.", gate="Tests.")
+J("GM16", "In-game diplomacy, dynamic alliances, shared vision toggles and resource tribute", "Game modes",
+  "src/game, src/ui, src/core/CommandSystem.js", "M", ["GM03", "E03", "FW01", "EC04"], decisions=["Q22", "Q23"],
+  goal="Deliver Markus's Q23 decision ('Teams plus in-game alliances'): players in multi-party matches can form or break alliances in-game, share vision and send commodity tributes.",
+  read=["docs/work-queue/decisions.md", "docs/design-system/hud-layout.md", "src/core/CommandSystem.js"],
+  do=["Add deterministic `DIPLOMACY` (propose/accept/break alliance, toggle shared vision; disabled when lobby `Lock Teams` is on) and `TRIBUTE` (send amounts of any unlocked commodity from local/global stock to an ally) commands to `CommandSystem`.",
+      "Breaking an active alliance triggers a short announced ceasefire-expiry countdown (`5 s`) so units cannot instant-backstab on the same tick.",
+      "Build a compact **Diplomacy & Tribute** modal/drawer (`DS08` controls) accessible from the top bar showing all 2-8 players, stance, shared-vision toggle and quick tribute selectors."],
+  gate="Deterministic lockstep tests for alliance proposal/acceptance, shared vision update, ceasefire break countdown, commodity tribute accounting and Locked Teams enforcement; screenshot.")
+J("GM17", "Selectable match win modes: Commander Regicide, Total Annihilation and HQ/MCV Sudden Death", "Game modes",
+  "src/game, src/ui", "M", ["GM02", "UI08", "U17"], decisions=["Q24"],
+  goal="Add classic RTS elimination win modes (Commander Regicide, Total Annihilation, HQ & MCV Sudden Death) selectable in Skirmish Setup and Multiplayer Lobby alongside the existing win conditions.",
+  read=["src/ui/skirmishSetupModel.js", "docs/design-system/screen-flows.md"],
+  do=["Implement and expose 3 additional elimination win modes in `UI08` / `MP03` and `GM02` (plugging into shared match-win clocks once multi-win setup lands): (1) `Total Annihilation` (all buildings & units); (2) `HQ & MCV Sudden Death` (lose all headquarters & builders); and (3) `Commander Regicide` (each side starts with its faction Hero `U17` — losing your Hero eliminates you).",
+      "Display the active hero/elimination indicator cleanly in the top HUD bar (`DS09`)."],
+  gate="Deterministic win/elimination tests for all 3 modes in 1v1, FFA and Team matches; Skirmish Setup & HUD indicator screenshots.")
 
 # ---- Ways to win, and a more realistic war (Markus, 27 Dec 2026: "Everything but cut off", then "I like all the other ideas as
 # well, can we also have night and day and look at how turning lights off at night can make it hard for aircraft to hit their
@@ -943,7 +1100,23 @@ CM("CM04", "Campaign screens and saved progress", "S", ["CM03", "UI06", "UI11"],
    "Main menu gets Campaign: pick a faction, see the missions and the growing map, continue, or replay an earlier mission from its saved start.",
    ["Progress is kept in the browser per faction. Losing restarts the mission from its start, with the base as it was then.", "Follow the screen flows in DS21."],
    "Tests for saving and continuing; screenshots of each screen.")
-for cid, fk, fname, side, cdeps in (("CM05", "A", "UN Containment Command", "quarantine and heavy armour", ["CM04", "AI07"]),
+J("CM08", "War Chronicle briefing player and in-game Lore Codex", "Campaign",
+  "src/campaign, src/ui", "M", ["CM04", "GV10", "AU09"],
+  goal="In-game illustrated War Chronicle player for Act intros, mission briefings and epilogues, plus a persistent Lore & Intelligence Codex accessible from the Main Menu and Campaign screen.",
+  read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/design-system/screen-flows.md", "docs/design-system/accessibility.md"],
+  do=["Build a keyboard-accessible (`DS21`/`DS22`) Chronicle & Briefing Player rendering `GV10` panels, animated theater-map vectors, synchronized `AU09` voiceover/foley and crisp subtitles (with Next/Previous panel, Pause, Skip and `DS22` Reduced Motion static mode).",
+      "Trigger the matching Act panels before/after campaign missions (`CM04`) and unlock archive entries + faction/century timeline dossiers in a Main Menu **Chronicle & Codex** screen."],
+  gate="Unit and UI tests cover panel navigation, skip, subtitle sync, Reduced Motion and codex unlock persistence; screenshots at 1280x720 (100% and 125% scale).")
+J("CM09", "Three-faction campaign set-pieces: linked Catalytic Towers, relief manifolds and convoy missions", "Campaign",
+  "src/campaign, src/ecs", "M", ["CM03", "AI07", "AB12", "C10"], decisions=["Q60"],
+  goal="Extend CM03 mission scripting to support three-way faction battles, convoy escort/ambush routes and the Act IV linked Catalytic Resonance Tower & Pressure-Relief Manifold finale.",
+  read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/gameplay/buildings-1950.md"],
+  do=["Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 2.4, 3.4 and 4.2) with scripted faction diplomacy/hostility rules.",
+      "Add convoy waypoint-route objectives (spawn scheduled haulage convoys that win/fail objectives based on surviving trucks or raided `EC28` crates, Panel 2.2).",
+      "Add linked-structure countdown objectives: chains of `Catalytic Resonance Towers` wired to outer `Pressure-Relief Manifolds` and a primary containment core (90-second phase-lock timer, vulnerable to `Saboteur` manifold demolition or `Stratospheric Railway Gun` long-range salvos, triggering a deterministic harmonic shockwave event).",
+      "Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`)."],
+  gate="Deterministic sim tests for 3-faction hostility, convoy ambush/escort triggers and linked manifold/core countdown completion & disruption.")
+for cid, fk, fname, side, cdeps in (("CM05", "A", "UN Containment Command", "quarantine and heavy armour", ["CM04", "CM08", "CM09", "AI07"]),
                                     ("CM06", "B", "Non-Aligned Liberation Front", "raids and stealth", ["CM05"]),
                                     ("CM07", "C", "Geneva Energetics Commission", "precision guns and unstable chemistry", ["CM05", "NW14"])):
     CM(cid, f"Faction {fk} campaign: 4 missions", "L", cdeps,
@@ -987,6 +1160,13 @@ J("EM09", "Computer players reckon with fear", "AI opponent", "src/ai", "S", ["A
   goal="Computer players pull a shaken army back to recover and press an attack when the other side starts to run. They feel by the same rules as the player.",
   do=["`AttackWavePlanner` already retreats on bad odds or heavy losses. Give it the share of its own wave that panics, and of the enemies it can see, as one more reason. Don't write a second planner."],
   gate="Sim test: an army where a third of the units panic retreats and comes back; no extra knowledge of units it can't see.")
+J("AI13", "AI tactical mastery: air interception, garrisoning, cover, detector screening, crate recovery and alliance diplomacy", "AI opponent",
+  "src/ai", "M", ["AI07", "AI09", "U25", "U22", "C13", "EC28", "GM16"], decisions=["Q23", "Q25"],
+  goal="Update AI opponent behaviour trees so computer players actively use air wings, bunker garrisoning, wall cover, mobile detectors, convoy crate recovery and in-game alliances/tributes.",
+  read=["src/ai/systems/AISystem.js", "src/ai/tactics/AttackWavePlanner.js", "src/ai/army/ArmyComposer.js"],
+  do=["Add fighter interception/escort tasking (`U22`), infantry wall-cover & chokepoint garrison positioning (`C13`, `U25`), automatic detector recruitment/attach after taking stealth or mine damage (`U14`, `AB05`), and opportunistic `EC28` haulage-crate collection.",
+      "Add deterministic AI evaluation for `GM16` alliance proposals, ally distress beacons and spare-commodity tributes scaled by `AI07` difficulty."],
+  gate="Headless sim tests prove AI scrambles fighters vs bombers, brings detectors vs stealth/mines, garrisons bunkers and answers alliance/tribute events without fog cheating.")
 
 # ---------------------------------------------------------------- ML
 ML = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Unit learning (ML)", "src/ai (TensorFlow)", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -1022,6 +1202,21 @@ J("AU08", "Voice lines for feelings", "Audio", "src/audio", "S", ["AU04", "EM04"
   do=["Only the nearest unit in view speaks, with the 2.5 s pause of DS18 and at most one feeling line every 10 s.",
       "An angry or scared unit may answer an order in that tone. It still obeys unless it panics (Q64)."],
   gate="Demo; test that ten units panicking at once give one line.")
+J("AU09", "War Chronicle voiceovers and archival radio/newsreel foley", "Audio",
+  "src/audio, public/assets/audio", "M", ["AU01", "AU05", "DS18"], decisions=["Q38"],
+  goal="Offline TTS voiceover lines and procedural Web Audio foley cues for Storyboard I & II briefings and campaign transmissions, matching DS18 era radio filters.",
+  read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/design-system/audio-language.md"],
+  do=["Generate/synthesise voiceover clips for the storyboard narrators and faction speakers processed through distinct DS18 filters (1947 shortwave newsreel bandpass + crackle, UNCC warm tube radio, NALF clipped aviation radio, GEC lab intercom, 2050 digital telemetry headset).",
+      "Synthesise key storyboard foley cues via Web Audio (Geiger counter acceleration, teletype clatter, brass gavel/map stamp, synchronized 3-clock countdown, 1956 4-second silent stratospheric wind + crystalline chime beat, 2050 sub-bass Dead-Lattice acoustic pulse).",
+      "Route through the `Voices & Announcer` and `UI SFX` mixer buses (`AU01`) with clean subtitle sync metadata."],
+  gate="Audio tests verify bus routing, -1.0 dBFS peak ceiling and subtitle cue timestamps; playable demo in `?debug=ui`.")
+J("AU10", "Environmental soundscapes, biome ambience, Cherenkovite Geiger hum and vehicle movement loops", "Audio",
+  "src/audio", "S", ["AU01", "AU07", "DS18"],
+  goal="Provide spatialized ambient audio beds and throttled vehicle/building activity loops matching camera position and zoom, per DS18 and the Storyboard audio cues.",
+  read=["docs/design-system/audio-language.md", "src/audio/AudioEngine.js"],
+  do=["Add low-gain procedural/looped biome ambience (temperate wind, desert wadi wind, winter gale, coastal surf near water tiles) and proximity audio beds (soft Geiger/crystalline hum near Cherenkovite fields, strip-mine/refinery machinery thrum, high-smog industrial drone).",
+      "Add strictly polyphony-capped (`AU07`) class movement loops for selected/on-screen tracked armour, wheeled raiders, helicopters/aircraft and ships, fading smoothly with zoom and pause."],
+  gate="Tests verify polyphony cap, viewport culling, pause/mute behaviour and -1.0 dBFS ceiling.")
 
 # ---------------------------------------------------------------- Multiplayer
 MP = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Multiplayer", "game-server, src/net", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -1036,6 +1231,14 @@ MP("MP08", "Spectator mode", "S", ["MP04"], "Watch live with full vision.", "Tes
 MP("MP09", "Player identity", "S", ["MP03"], "Per Q35.", "Test.", ["Q35"])
 MP("MP10", "Server deployment", "M", ["MP04"], "Deploy per Q33 with health checks.", "Live test.", ["Q33"])
 MP("MP11", "Save an online match and resume it another day", "L", ["MP03", "MP06", "E06"], "Any player can ask to save and stop; when the others agree, all save the same tick. Every player's computer keeps the save, and the same lobby code picks the match up again with each player back on their own side. Before it goes on, the lobby compares the saves by state hash and names the player whose copy differs, who then gets the right one from the others. Players who can't come may be voted out as in MP06.", "Two headless clients save, restart, resume and end with the same hash as an uninterrupted match; test for a save that differs and for a missing player.", ["Q34", "Q35", "Q72", "Q78"])
+J("MP12", "SDLC multiplayer ops: server command authority, rate limiting, fault injection and 50-room load gate", "Multiplayer",
+  "game-server, tests/net", "M", ["MP04", "MP06", "MP11"], decisions=["Q32", "Q33"],
+  goal="Certify the self-hosted Colyseus lockstep server against malicious packets, player spoofing, tick-stall griefing, bad connections and 50-concurrent-room load.",
+  read=["game-server/index.js", "src/core/CommandSystem.js"],
+  do=["Enforce server-side session binding (`playerId` cannot be spoofed by another socket), strict `validateCommand` schema rejection, per-client command/chat/lobby-join rate limits, payload size caps and lockstep turn-timeout/vote escalation so one hung socket cannot freeze a room forever.",
+      "Add automated network-fault injection tests (`150 ms` latency, `40 ms` jitter, `2%` reconnect drops, `MP11` save-hash mismatch recovery) confirming zero undetected desyncs.",
+      "Build a headless load generator running 50 concurrent 2-8 player lockstep rooms, asserting stable server memory and `< 25 ms` p99 tick relay latency."],
+  gate="Abuse/spoof rejection tests, fault-injection lockstep tests and 50-room load benchmark all pass; benchmark numbers in PR.")
 
 # ---------------------------------------------------------------- Performance & QA
 J("P01", "Performance budget and benchmark scene", "Performance", "src/dev", "S", ["F11"], goal="Benchmark: 300 units fighting on a 512x512 map, and a 1024x1024 map as a late campaign has, records FPS, sim ms, memory.", gate="Numbers in PR; CI stores them.")
@@ -1049,6 +1252,14 @@ J("P02", "Rendering optimisation pass", "Performance", "src/rendering", "M", ["P
   gate="Benchmark result, with texture memory and download size before and after for a match of two sides on a map with and without a sea.")
 J("P03", "Simulation optimisation pass", "Performance", "src/ecs", "M", ["P01", "U03"], goal="Sim tick under 8 ms with 300 units.", gate="Benchmark result.")
 J("P04", "Low-end mode", "Performance", "src/rendering", "S", ["P02"], goal="Reduced effects and resolution option.", gate="Benchmark on throttled CPU.")
+J("P05", "SDLC performance & asset budget gate: bundle splitting, progressive atlas streaming and strict CI budgets", "Performance",
+  "scripts/bench, vite.config.prod.js, .github/workflows/ci.yml", "M", ["P01", "P02", "P03"],
+  goal="Guarantee AAA boot speed, VRAM discipline and zero silent performance regressions via route-level code splitting, progressive asset streaming and blocking `--strict` CI benchmark gates.",
+  read=["vite.config.prod.js", "scripts/bench/run-benchmark.mjs", "src/dev/performanceBudget.js", ".github/workflows/ci.yml"],
+  do=["Configure `vite.config.prod.js` manual/dynamic chunks so the Main Menu & Lobby boot payload stays under a strict KB budget (`< 2 s` interactive) while TensorFlow, Map Editor and match atlases load lazily on demand.",
+      "Enforce per-match progressive atlas loading (`P02`) with hard VRAM budget assertions (`<= 256 MB` per active faction).",
+      "Upgrade `.github/workflows/ci.yml` to run `npm run bench -- --strict` plus bundle-size & atlas-size budget checks that fail CI on regressions."],
+  gate="CI fails on synthetic budget breach and passes on master; PR reports initial JS gzipped KB, cold-menu TTI and VRAM budget table.")
 J("QA01", "End-to-end smoke test", "Quality", "tests/e2e", "S", ["GM02", "F06"], goal="Playwright: boot, start skirmish, issue orders, force win via cheat, back to menu.", gate="Runs in CI.")
 J("QA02", "Simulation regression suite", "Quality", "tests/sim", "S", ["AI08"], goal="Fixed-seed AI vs AI matches must match recorded hashes.", gate="Runs in CI.")
 J("EM08", "Emotion balance test", "Quality", "tests/balance", "M", ["EM03", "EM05", "EM06", "AI08"], read=[EMO, "src/ai/headless/HeadlessMatchRunner.js"],
@@ -1063,6 +1274,52 @@ J("QA06", "Match length test", "Quality", "tests/balance", "M", ["AI07", "AI08",
   gate="Median match 2 to 3 hours; tier 2, 3 and 4 at about 30, 60 and 90 minutes; first fight within 15 minutes; no match without an end at 4 hours. Table in the PR.")
 J("QA04", "Browser compatibility", "Quality", "tests", "S", ["QA01"], goal="Chrome, Firefox, Safari, Edge smoke runs.", gate="Results table.")
 J("QA05", "Playtest round", "Quality", "docs", "S", ["R01"], goal="Feedback form and a 5-person playtest; findings become new rows.", gate="Findings doc.")
+J("QA07", "SDLC reliability: deterministic command fuzzer and simulation invariant property suite", "Quality",
+  "tests/fuzz", "M", ["E03", "E06", "E07", "EC18"],
+  goal="Catch edge-case crashes, state desyncs and resource accounting bugs automatically by fuzzing the deterministic simulation with tens of thousands of seeded random and adversarial command sequences.",
+  read=["src/core/CommandSystem.js", "src/core/SaveLoad.js", "src/core/ReplaySystem.js"],
+  do=["Build a seeded property-based command fuzzer issuing 50,000+ mixed commands across multi-faction worlds (simultaneous capture + sell + lethal hit, rapid unpack/cancel, mine/seep depletion mid-load, fuel starvation, `growMap` shifts, disconnect/save/reload mid-tick).",
+      "Assert world invariants every N ticks: zero uncaught exceptions, zero `NaN`/`Infinity` entity coordinates or velocities, zero negative stockpiles or NaN smog/emotions, no orphaned dock/pad reservations, and exact `hashSimState` equality across uninterrupted run vs mid-run save/reload vs replay playback.",
+      "Add a fast seeded fuzz smoke pass to CI and a deep nightly/local mode (`npm run test:fuzz`)."],
+  gate="50,000-command fuzz run passes with 0 invariant violations and 100% save/load/replay hash equivalence; reproducible seed reporter tested.")
+J("QA08", "SDLC endurance: 4-hour 8-player and 4-area campaign soak, memory-leak and frame-pacing gate", "Quality",
+  "tests/soak, scripts/bench", "M", ["P03", "QA06", "CM02"], decisions=["Q72"],
+  goal="Certify that 2-to-4-hour 8-player matches (512x512) and 4-mission growing-map campaigns (1024x1024) suffer zero memory leaks, pool exhaustion or late-game tick-time collapse.",
+  read=["src/dev/benchmarkRunner.js", "src/ecs/ObjectPool.js", "src/scenes/GameScene.js"],
+  do=["Build an automated soak harness (`npm run test:soak`) running accelerated 4-game-hour 8-AI matches on `512x512` maps, 4 sequential `growMap` campaign transitions up to `1024x1024`, and 25 repeated `MainMenu -> GameScene -> Results` scene cycles.",
+      "Measure heap retention post-GC warmup, active ECS entity/projectile/decal pool high-water marks, DOM event listener count (`EventListenerManager`), GPU texture count and p50/p95/p99 tick ms.",
+      "Enforce `< 5%` post-warmup heap growth, zero leaked listeners/textures on scene exit, and p99 sim tick within budget."],
+  gate="Soak report in PR shows flat post-warmup memory curve across 4 game hours and 25 scene transitions with all thresholds green.")
+J("QA09", "SDLC visual regression & viewport matrix suite (1280x720 to ultrawide, 100%-125% UI scale, 3 skins)", "Quality",
+  "tests/e2e, .github/workflows", "M", ["QA01", "UI01", "UI02", "UI03", "UI10", "UI11"],
+  goal="Prevent UI clipping, overlapping HUD blocks, broken faction skins or missing sprite placeholders across supported desktop viewports and UI scales.",
+  read=["docs/design-system/hud-layout.md", "docs/design-system/screen-flows.md", "docs/design-system/accessibility.md"],
+  do=["Build a Playwright E2E visual & layout assertion suite covering every `DS21` screen (`Main Menu`, `Skirmish Setup`, `Lobby`, `Settings`, `Loading`, `Match HUD`, `Pause`, `Results`, `?debug=ui`, `?debug=roster`) across `1280x720`, `1920x1080` and `2560x1080`, at `100%`, `112.5%` and `125%` UI scale across all 3 faction skins (`UNCC`, `NALF`, `GEC`).",
+      "Assert zero bounding-box overlaps or viewport clipping, >= 70% playable battlefield area at `1280x720` (`DS09`), zero fallback error textures, and zero console/page/WebGL errors."],
+  gate="Playwright matrix suite runs green in headless Chromium and uploads diff artifacts on failure.")
+J("QA10", "SDLC accessibility & colour-blind certification gate (DS22 compliance)", "Quality",
+  "tests/a11y", "S", ["QA09", "UI09", "UI12", "AU07"],
+  goal="Automate verification of every DS22 accessibility guarantee: WCAG AA contrast, keyboard-only navigation, colour-blind modes, reduced motion and audio peak limiting.",
+  read=["docs/design-system/accessibility.md", "docs/design-system/colour-tokens.md", "docs/design-system/audio-language.md"],
+  do=["Run automated contrast & ARIA/focus checks across all DOM screens and all 3 faction skins (`>= 4.5:1` body text, `>= 3.0:1` controls/icons, visible `2px` focus rings).",
+      "Execute a 100% mouse-free keyboard-only E2E walkthrough (`Tab`, `Arrows`, `Enter`, `Esc`, hotkey rebind conflict swap/cancel).",
+      "Verify `Deuteranopia`, `Protanopia`, `Tritanopia` and `High-Contrast Symbols` modes render redundant team numbers/pip shapes and resource icons, `Reduced Motion` halts camera shake/flashes/pulses, and master audio limiter clamps peaks at `<= -1.0 dBFS`."],
+  gate="Automated a11y certification suite passes with 0 WCAG AA or DS22 violations; colour-blind simulation screenshots in PR.")
+J("QA11", "SDLC content certification: automated playthrough of Tutorial and all 12 campaign missions", "Quality",
+  "tests/campaign", "M", ["CM05", "CM06", "CM07", "UI14"], decisions=["Q45", "Q60"],
+  goal="Guarantee that the interactive Tutorial and every mission across all three 4-mission campaigns can be completed from start to finish without soft-locks, broken triggers or impassable map seams.",
+  read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/work-queue/decisions.md"],
+  do=["Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions (`CM05` UNCC, `CM06` NALF, `CM07` GEC), carrying real saved base state, ranked veterans and 25% capped stockpiles from Mission 1 through Mission 4 (`1024x1024`).",
+      "Verify every objective win/fail branch, `CM03` base-damage builder/refinery fail-safe, `3-tile` builder passability across every `growMap` seam, and `CM08` briefing/epilogue transitions."],
+  gate="Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.")
+J("QA12", "SDLC security, CSP hardening, untrusted file sanitisation and SBOM supply-chain gate", "Quality",
+  "tests/security, index.html, src", "M", ["F16", "E10", "MP03", "LL01"], decisions=["Q39"],
+  goal="Harden the browser client, untrusted file parsers and open-source dependency chain against XSS, prototype pollution, unsafe CSP directives and vulnerable or incompatible packages.",
+  read=["index.html", "package.json", "src/core/SaveLoad.js", "src/map/mapFormat.js"],
+  do=["Enforce a strict production Content-Security-Policy (no `unsafe-eval`, locked `script-src` and `object-src 'none'`, explicit `connect-src` for configured Colyseus & user Ollama origin).",
+      "Audit and harden every untrusted data boundary (imported `.map.json`, `.save.json`, `.replay.json`, guest player names, lobby chat, Ollama JSON build-order responses) using `textContent` / safe DOM builders and null-prototype/schema-stripped JSON parsing against DOM XSS and `__proto__`/`constructor` pollution.",
+      "Add CI dependency security & licence compliance checks (`MIT`/FOSS compatible per `Q39`) plus CycloneDX SBOM generation on release builds."],
+  gate="Security test suite passes XSS, prototype-pollution, oversized-payload and CSP violation tests; CI dependency & licence audit passes.")
 
 # ---------------------------------------------------------------- Release
 J("R01", "Production build and hosting", "Release", "deployment", "S", ["F06"], decisions=["Q40"], goal="Deploy on merge to master.", gate="Live URL.")
@@ -1070,6 +1327,51 @@ J("R02", "Versioning and changelog", "Release", "repo", "S", ["F06"], goal="Semv
 J("R03", "Licence and attribution", "Release", "repo", "S", ["F02"], decisions=["Q39"], goal="LICENSE file, third-party notices.", gate="Review.")
 J("R04", "Landing page", "Release", "site", "S", ["R01", "DS26"], goal="Landing page with screenshots, play button, controls.", gate="Live.")
 J("R05", "Crash and error reporting (opt-in)", "Release", "src", "S", ["R01"], goal="Opt-in error reports without personal data.", gate="Test report.")
+J("R06", "SDLC release pipeline: staging/canary preview deploys, build-stamp provenance and one-click rollback", "Release",
+  ".github/workflows, vite.config.prod.js, src/ui", "S", ["R01", "R02", "F20"], decisions=["Q40"],
+  goal="Separate staging verification from live player traffic with immutable build artifacts, visible build-version provenance and instant tag rollback on GitHub Pages.",
+  read=[".github/workflows/ci.yml", "vite.config.prod.js"],
+  do=["Stamp deterministic build provenance (`semver`, short git SHA, build UTC date) at build time into the Main Menu footer, `?debug=1` overlay, `R05` error reports and `E10` save/replay headers.",
+      "Configure GitHub Actions release promotion: PRs/staging deploy to an isolated preview artifact/channel, post-deploy Playwright smoke check (`QA01`) verifies the built artifact, tagged releases promote the exact verified artifact to production GitHub Pages (`Q40`), and a documented `rollback` workflow Dispatch restores any prior release tag in under 2 minutes."],
+  gate="Workflow dry-run produces stamped build artifact, runs post-build smoke check and verifies rollback script.")
+J("R07", "SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt", "Release",
+  "public, src, vite.config.prod.js", "M", ["R01", "P05", "UI20"], decisions=["Q36", "Q40"],
+  goal="Deliver instant repeat loads, full offline single-player capability after first visit, and non-disruptive background version updates that never interrupt an active 2-hour match.",
+  read=["vite.config.prod.js", "index.html", "src/scenes/GameScene.js"],
+  do=["Configure content-hashed immutable asset filenames and a clean Service Worker + web app manifest precaching core code/data and caching streamed faction/biome atlases on demand so Skirmish, Campaign, Tutorial and Map Editor work offline.",
+      "When a new release is deployed while a player is in `GameScene`, stage the update silently in the background and show a non-intrusive *Update ready — apply on Main Menu* banner only outside active combat, triggering an autosave (`UI20`) before reload if accepted."],
+  gate="Playwright test loads game once, switches browser context `offline: true`, reloads and plays a skirmish match with 0 network errors; mid-match update deferral test passes.")
+J("R08", "SDLC multiplayer deployment: hardened Colyseus container, TLS reverse-proxy config, /healthz & graceful match drain", "Release",
+  "game-server, .github/workflows", "M", ["MP10", "MP12", "R02"], decisions=["Q33"],
+  goal="Ship a production-hardened self-hosted deployment package and operator runbook for the Node/Colyseus multiplayer server with zero-data-loss restarts.",
+  read=["game-server/package.json", "game-server/index.js"],
+  do=["Provide a minimal non-root production `game-server/Dockerfile`, `docker-compose.prod.yml` with TLS/WSS reverse-proxy config, strict CORS origin allowlist, `/healthz` liveness/readiness endpoint and `/metrics` observability endpoint (active rooms, connected clients, tick-relay histogram, desync count).",
+      "Handle `SIGTERM`/`SIGINT` graceful drain: stop new room creation, broadcast a server-maintenance warning to active matches, trigger coordinated `MP11` client match saves so players can resume after restart, and exit cleanly.",
+      "Document deployment, capacity sizing, TLS renewal and incident recovery in `docs/multiplayer-ops.md`."],
+  gate="Container healthcheck, `/metrics` output and graceful SIGTERM active-room save-and-drain integration test all pass.")
+J("R09", "SDLC documentation & community launch kit: generated faction encyclopedia, player manual and press kit", "Release",
+  "docs, site, scripts", "S", ["R03", "R04", "ST-ALL", "CM08"], decisions=["Q39"],
+  goal="Publish an always-accurate player manual, data-generated 1950s/2050 unit & building encyclopedia, open-source contributor guide and press screenshot kit alongside the landing page.",
+  read=["docs/VISION.md", "docs/gameplay/units-1950.md", "docs/gameplay/buildings-1950.md", "scripts/docs-site/pages.js"],
+  do=["Build a static generator script producing the Player Manual (controls, 10-resource logistics, strip-mine/oil-rig/power-line/railway handbook) and Faction Encyclopedia directly from `units.json`, `buildings.json` and `rules.json` so stats never drift from balance patches.",
+      "Add `CONTRIBUTING.md`, architecture overview (`ECS`, lockstep determinism, HD PBR sprite pipeline) and custom map/replay sharing instructions (`Q39`).",
+      "Add a press-kit media manifest with reproducible `game-check` high-DPI screenshots across all 3 factions and biomes."],
+  gate="Docs generator runs cleanly in build, CI test verifies encyclopedia numbers match `public/assets/data/*.json`, and links check passes with 0 broken links.")
+J("R10", "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist", "Release",
+  "scripts/release, docs", "M",
+  ["R05", "R06", "R07", "R08", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "P04", "P05"],
+  goal="Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, cross-browser, playtest and multiplayer ops gate into one repeatable v1.0.0 release sign-off.",
+  read=["docs/VISION.md", "docs/work-queue/review-rules.md"],
+  do=["Create `scripts/release/verify-gold-master.mjs` (`npm run release:verify`) executing and aggregating pass/fail evidence across: lint/typecheck (`F20`), unit/sim/fuzz suites (`QA02`, `QA07`), strict performance & bundle/VRAM budgets (`P05`), 45%-55% faction balance & 2-hour pacing (`QA03`, `QA06`), 4-hour soak (`QA08`), viewport/skin visual matrix (`QA09`), `DS22` accessibility (`QA10`), Tutorial + 12-mission campaign (`QA11`), security/CSP/SBOM (`QA12`), offline Service Worker (`R07`) and multiplayer server load/drain (`MP12`, `R08`).",
+      "Require zero open P0/P1 issues, verify `VISION.md` goals `V1`-`V8` in a clean-room production build across Chrome, Firefox, Safari and Edge (`QA04`), and output a signed `release-manifest.json` ready for Markus's `v1.0.0` tag approval."],
+  gate="`npm run release:verify` exits 0 on the release candidate commit and produces a complete green certification report.")
+J("R11", "SDLC LiveOps: opt-in anonymised balance telemetry, hotfix branch workflow and save-compatibility regression loop", "Release",
+  "src, scripts/release, docs", "S", ["R10", "E10"], decisions=["Q39"],
+  goal="Sustain post-launch AAA quality across v1.0.x patches and the v2.0 2050 Expansion rollout with opt-in zero-PII balance telemetry, automated save/replay compatibility checks and a fast hotfix workflow.",
+  read=["src/core/SaveLoad.js", "docs/VISION.md"],
+  do=["Extend `R05` opt-in reporting (default **Off**, zero personal identifiers or IP logging) to optionally submit anonymised post-match balance aggregates (faction matchup, win condition, duration, tier reach timestamps, crash/desync code) and provide an offline aggregation script turning reports into balance-drift tables (`QA03`/`QA06`).",
+      "Define and script the `hotfix/*` patch release workflow: reproduces bug with regression test, runs `E10` golden save/replay compatibility corpus so live players' multi-hour saves never break, verifies `R06` staging smoke test, and publishes patch changelog (`R02`)."],
+  gate="Tests verify telemetry is 100% silent unless opted in, strips any unexpected fields, aggregates matchup stats accurately, and hotfix verification checks E10 save compatibility.")
 
 # ---------------------------------------------------------------- Design system
 DS = lambda id, title, size, deps, goal, do=(), decisions=(): J(id, title, "Design system", "docs/design-system, src/theme", size, deps, goal=goal, do=do, decisions=decisions,
@@ -1646,6 +1948,21 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
+GFX_IDS += ["GV10", "GV11"]
+J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays", "Graphics: shared",
+  "art/story, scripts/art", "M", ["DS-OK", "F09", "GT09"],
+  goal="Illustrated panel art and animated vector theater-map layers for all 16 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.",
+  read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/design-system/mood-board.md", "docs/design-system/colour-tokens.md"],
+  do=["Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for Acts I-IV (1947 Benghazi bolide newsreel, Basel bell-jar lab, UN quarantine map, Cairo walkout & Alpine dam blueprint, Cyrenaica concrete belt, Dusk wadi harvester raid, Sinai crater-rim oscillating tanks, Suez stalemate growth-ring map, teletype energy intercept, overgrown Levant blast wall, Valais Catalytic Resonance Towers, triple `04:00` command desks, catalytic inversion, zero-hour sabotage & railway-gun strike, stratospheric anvil plume, 1956-2049 global spore time-lapse).",
+      "Keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`."],
+  gate="All 16 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.")
+J("GV11", "Battlefield persistence decals: track marks, shell craters, scorch marks and Blueglass spore motes", "Graphics: shared",
+  "src/rendering, art/shared", "M", ["DS-OK", "F09", "M14", "GV03"],
+  goal="Add pooled ground decals (track/tyre treads, shell craters, scorch marks) and subtle cyan Blueglass crater spore shimmer that keep big battles feeling lived-in without hurting readability. Biome weather VFX are handled separately.",
+  read=["docs/design-system/effects.md", "docs/design-system/accessibility.md", "src/rendering/ChunkedTerrainRenderer.js"],
+  do=["Render ring-buffered/pooled ground decals below units (`DS12` layer order): fading track/wheel treads on sand, snow and mud, plus explosion scorch marks and shell craters that fade cleanly over several minutes.",
+      "Add subtle cyan spore-shimmer motes over Blueglass craters, automatically disabled or simplified in `P04` Low-End Mode and `DS22` Reduced Motion."],
+  gate="Zero allocation leaks over a 10-minute battle; 60 FPS maintained; screenshots across Temperate, Desert and Winter.")
 
 J("ST-ALL", "Roster complete: all stats rows merged", "Stats milestone", "milestone", "-", STAT_IDS,
   goal="All unit and building stats rows done; triggers the balance report (QA03).", gate="All S* rows merged.")
@@ -1693,16 +2010,50 @@ EX("EX05", "2050 edition graphics & stats: NCZM Orca 2050 Air Wing (Orca Mk.IV G
    gate="`?debug=roster` shows all 3 Orca airframes and the pad at every facing, 0 clipped cells; live hover/re-arm/storm-landing test and screenshots in PR.", decisions=["Q12"])
 EX("EX06", "2050 edition graphics & stats: NCZM evolved C&C land & naval roster",
    "scripts/art/hd, art/2050/a, public/assets/data", "L", ["EX03", "EX05"],
-   goal="The drawings that exist for this faction (`a-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the NCZM (`factionA`) evolved classic C&C units and buildings: MCV, Harvester, Exo-Minigunner, Smart-Rocket Trooper, Engineer, Sonic/EMP Grenadier, Ghost Commando, Hum-vee Mk.IV, Amphibious APC, Light Tank, Medium Tank (X-66 Predator), **Mammoth Tank Mk.IV (X-666)**, MLRS, Juggernaut Rail Tank, Mobile Rig, A-10II Strike Jet, **NCZM Missile Gunboat Mk.III** fleet, Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink, Shipyard and Vulcan-Rail Bastion.",
+   goal="The drawings that exist for this faction (`a-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the NCZM (`factionA`) evolved classic C&C units and buildings per `units-buildings-and-naval-2050.md`: MCV, Harvester, Exo-Garrison Rifleman, Smart-ATGM & MANPADS Trooper, NBC Engineer, Airburst Grenadier, Heavy Recon Commando, Hum-vee Mk.IV, Amphibious Tracked APC, Light Escort Tank, **Predator Mk.IV MBT** & **Mammoth Tank Mk.IV** (roof APS & anti-FPV cages), **Rail-Assisted Siege Tank** (Peace-Merger legacy), **Thermobaric Purge & CIWS Bastion** (swapped from ERF), **Tracked Breaching & Wingman UGV**, **35mm Skyranger Hard-Kill C-UAS**, Autonomous MRSI Rail-Howitzer, A-10II Strike Jet, **NCZM Missile Gunboat Mk.III** fleet, Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink / *Thermobaric Quarantine Barrage*, Shipyard and Vulcan-Rail Bastion.",
    gate="`?debug=roster` shows the full 2050 NCZM roster at every facing; schema valid; PR screenshots.")
 EX("EX07", "2050 edition graphics & stats: ERF evolved C&C land, air & naval roster",
    "scripts/art/hd, art/2050/b, public/assets/data", "L", ["EX03", "EX04"],
-   goal="The drawings that exist for this faction (`b-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the ERF (`factionB`) evolved classic C&C units and buildings: MCV, Harvester, Militia Rifleman, Rocket Raider, Engineer, Flamethrower & Chem-Warrior, Cyborg Commando, Raider Buggy, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Flame Tank (Devil's Tongue)**, Mobile Artillery, **SSM Launcher Mk.II**, **Apache / Venom Stealth VTOL**, Banshee Bomber, Chinook, C-17 Drop-Jet, Hydrofoil naval fleet, Barracks, Airstrip, SAM Site, Silo, **Obelisk of Light Mk.III**, **Missile Bunker** and Shipyard.",
+   goal="The drawings that exist for this faction (`b-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the ERF (`factionB`) evolved classic C&C units and buildings per `units-buildings-and-naval-2050.md`: MCV, Skimmer Harvester, **Delta Reclamation Rifleman** (T1) & **Dead-Lattice Catalyst Purger** (T2-3), Bazooka Raider, Saboteur Engineer, **Vehicle Hijacker & Salvage Commando**, Raider Buggy & **Wheeled ATGM UGV**, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Sonic-Catalyst Disruption Tank** (`b-special-2`), Mobile Artillery, **SSM Launcher Mk.II**, **Fiber-Optic FPV Swarm Van**, **Goliath Heavy Bombardment Quadcopter** & Whisper VTOL, Banshee Bomber, Chinook / Heavy Cargo Octocopter, C-17 Drop-Jet, **USV Sea-Drone Wolfpack** fleet, Barracks, Airstrip, **Bio-Acoustic Reclamation Lab** (`b-tech`), SAM Site, Silo, **Obelisk of Light Mk.III**, **Missile Bunker** and Shipyard.",
    gate="`?debug=roster` shows the full 2050 ERF roster at every facing; schema valid; PR screenshots.")
 EX("EX08", "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster",
    "scripts/art/hd, art/2050/c, public/assets/data", "L", ["EX03", "EX04", "NW01"],
-   goal="The drawings that exist for this faction (`c-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, Arc Sniper, Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.",
-   gate="`?debug=roster` shows the full 2050 GOS roster with zero walker legs; schema valid; PR screenshots.", decisions=["Q54"])
+   goal="The drawings that exist for this faction (`c-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54) per `units-buildings-and-naval-2050.md`: Autonomous Foundry Crawler, Magnetic Siphon Harvester, Corporate Security Guard, Anti-Armour Contractor, Engineer, Bio-Crystal Seeder / Hazmat Contractor, **Neural-Link Remote Override Specialist**, Unmanned LIDAR Recon Skiff, Domed Troop Carrier, **ETC-Rail Combat UGV**, **Compact LINAC Particle-Beam UGV**, **Dual-Rail Dreadnought UGV**, **Planar HPM Microwave C-UAS UGV** & Relay UGV, Resonance Mortar UGV, **Autonomous Relay & Strike Quadcopter**, **Stratospheric Solar/Helium Aerostat Cruiser**, **Trimaran Drone-Boat** & Orbital-Relay Sea Fortress fleet, **LINAC Particle-Beam Bastion**, Orbital Resonance Lance and Shipyard.",
+   gate="`?debug=roster` shows the full 2050 GOS roster with zero legs on vehicles; schema valid; PR screenshots.", decisions=["Q54"])
+EX("EX09", "2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability",
+   "src/ecs", "M", ["EX01", "EX02", "EX04", "EM04"],
+   goal="Implement 2050 unmanned UGV, quadcopter, FPV and USV rules from Storyboard II panels 2.2-3.1 and factions-and-xeno-ecology-2050.md section 4.",
+   do=["Add `crewed: false` and `linkType: 'rf' | 'fiber-optic' | 'autonomous'` to 2050 unit schema: unmanned units never accumulate fear, panic or morale penalties (`EM04`).",
+       "Apply `2.0x` damage multiplier plus brief flight-controller/capacitor reboot stun from `hpm-cuas` High-Power Microwave weapons against `drone` and unmanned hulls (including fiber-optic FPVs).",
+       "During active piezoelectric Ion Storms (`EX02`) or enemy RF-jamming umbrellas (`EX04`), unhardened `rf`-linked drones outside friendly `ew-rig` or `radar` relay radius lose target lock and enter holding hover, whereas `ERF` `fiber-optic` spool FPVs retain full guidance."],
+   gate="Deterministic sim tests verify unmanned panic immunity, 2x HPM damage/stun, Ion Storm RF link loss inside vs outside relay aura, and fiber-optic jam immunity.", decisions=["Q64"])
+EX("EX10", "2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI bursts and UGV remote override",
+   "src/ecs/combat", "M", ["EX01", "C04", "EX04"],
+   goal="Implement 2050 weapon and countermeasure mechanics from Storyboard II panels 2.1-2.3, 3.2 and units-buildings-and-naval-2050.md.",
+   do=["Add deterministic roof Active Protection System (`aps`) charges on heavy 2050 armour/APCs that intercept incoming `atgm` / `fpv-loitering` projectiles on cooldown (with anti-FPV cage splash reduction), overwhelmed by coordinated salvo saturation.",
+       "Add 35mm programmable airburst C-UAS flak splash against `drone` swarms and `MRSI` (Multiple Round Simultaneous Impact) 4-round rapid burst + shoot-and-scoot cooldown for 2050 rail-howitzers (`U23`).",
+       "Add `GOS` Neural-Link Remote Override ability (`U22` specialist) that hijacks/redirects an enemy unmanned UGV (`crewed: false`) after a channelled link timer while having no effect on crewed `NCZM` tanks."],
+   gate="Unit tests cover APS intercept & saturation, airburst C-UAS splash, MRSI 4-round timing and Remote Override vs unmanned and crewed targets.")
+EX("EX11", "2050 superweapons and GOS orbital drop-pod deployment",
+   "src/ecs/combat, src/ecs/air", "M", ["EX02", "EX04", "C10"],
+   goal="Implement the three asymmetric 2050 superweapons and GOS orbital drop-pod UGV insertion from Storyboard II panels 1.4, 2.2, 4.2 and 4.3.",
+   do=["`NCZM` *Thermobaric Quarantine Barrage*: cluster rail-munitions that strip fortifications, sterilise Yellow/Amber crystal tiles into barren scorched firebreaks (90 s regrowth lock, partial salvage) and leave a brief heat/smoke hazard.",
+       "`ERF` *Catalytic Dead-Lattice Pulse*: continent-calibrated sonic wave collapsing Cherenkovite tiles in radius into clean fertile earth (granting reclamation bounty), capping spore-vents and disrupting `GOS` crystal-powered structures/capacitors.",
+       "`GOS` *Orbital Resonance Lance*: 4-second sweeping orbital beam melting heavy armour/concrete and chain-detonating live Red Hyper-Cores, partially deflected/attenuated if firing into overlapping `ERF` EW/chaff domes (Panel 4.3 *Lance vs. Pulse*).",
+       "Add `GOS` Orbital Drop-Pod support call delivering pod-tracked UGVs from orbit with visible reentry telegraph and landing blast."],
+   gate="Deterministic sim tests for all three 2050 superweapons, EW lance deflection, Hyper-Core chain blast and orbital drop-pod insertion; GIF of each.", decisions=["Q14"])
+EX("EX12", "2050 vitrified crystal fauna and capturable offshore orbital-uplink platforms",
+   "src/ecs, src/mapgen", "M", ["EX02", "EX03", "M13"],
+   goal="Implement territorial non-sentient vitrified crystal fauna around Red Hyper-Cores and capturable offshore orbital-uplink sea-platforms (Helios-4) from Storyboard II Acts III-IV.",
+   do=["Spawn non-sentient crystal-carapace `vitrified-fauna` nests strictly within 6 tiles of live Red Hyper-Cores (`Hostile` ecology toggle): aggro only on nearby harvesting/combat vibration, stampede outward into nearby flanks when an adjacent seismic spore-vent erupts (Panel 4.2), never capture buildings or march on bases, and grant veterancy XP when cleared.",
+       "Add capturable offshore mega-platforms (`orbital-uplink-rig` like *Helios-4*, Panel 3.3) in deep-water maps that amphibious landing transports (`N02`) and engineers can board and capture for orbital sensor vision, clean power and archive/tech bonuses."],
+   gate="Deterministic sim tests for fauna nest leash, vent-eruption stampede and offshore platform amphibious boarding & capture.", decisions=["Q48", "Q66"])
+EX("EX13", "2050 Reclamation War Chronicle panels and skirmish scenario presets",
+   "src/campaign, src/ui, art/story", "M", ["EX06", "EX07", "EX08", "EX09", "EX11", "EX12", "CM08"],
+   goal="Add the 16-panel Storyboard II (2050: The Reclamation War) visual pack to the CM08 War Chronicle & Codex viewer plus 4 playable 2050 Skirmish Scenario presets matching Acts I-IV.",
+   do=["Generate the 16 Storyboard II keyframe & orbital/drone-HUD telemetry plates and wire them with `AU09` cues into the `CM08` Chronicle & Codex viewer under the `2050 Reclamation War` tab.",
+       "Add 4 selectable 2050 Skirmish Scenario presets (`50th Parallel Frost Breach`, `Scorched Border & Proving Ground`, `Gibraltar & Helios-4 Sea-Platform`, `Primary Crater Convergence`) configuring map biome, sea mode, Xeno-Ecosystem intensity and starting forces without altering `VISION.md`'s campaign scope note."],
+   gate="All 16 2050 panels play in Chronicle viewer; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.")
 
 # ---------------------------------------------------------------- Markus's answers
 # Q01-Q52 copied from the tracker on 15 Dec 2026; Q53 answered in a Claude session the same day. "walkers" was taken out of Q53 on
@@ -2385,6 +2736,36 @@ RUN_CHOICES = [
         "chose": "Every 4 minutes a squad of three, at most two squads alive per town, while the town is fed, lit and guarded",
         "instead_of": ["One payment when the town joins", "No limit"],
         "why": "It stays a deal: guards tied down in the town are the price, and one town can't feed a whole army.",
+    },
+    {
+        "date": "2026-12-27", "job": "CM08", "question": "How are the two 16-panel storyboards delivered in the game?",
+        "chose": "An interactive in-game War Chronicle briefing player with animated theater maps, offline TTS/foley (AU09) and a persistent Lore Codex (CM08, GV10, EX13)",
+        "instead_of": ["External MP4 video files", "Docs-only markdown"],
+        "why": "Keeps bundle size compact, crisp at all UI scales and deterministic with Reduced Motion support.",
+    },
+    {
+        "date": "2026-12-27", "job": "EC28", "question": "How do Storyboard I Panel 2.2 convoy raids and Panel 3.2 overgrown concrete walls work in gameplay?",
+        "chose": "Loaded destroyed haulers/harvesters drop recoverable haulage crates (EC28, with UNCC Armoured Harvester retaining most cargo) and Blossom Tree crystal creep gradually cracks unmaintained walls unless repaired or burned back (EC29)",
+        "instead_of": ["Decorative-only story text"],
+        "why": "Turns narrative beats into tangible RTS mechanics that reward escorting convoys and maintaining containment lines.",
+    },
+    {
+        "date": "2026-12-27", "job": "U22", "question": "How should 1950s runway, loitering and hovering aircraft plus fighter interception enter matches given U13 is already Done?",
+        "chose": "Leave Done row U13 untouched and add U22 (wiring AirUnitSystem into GameScene with data-driven runway/loiter/hover modes and fighter interception) and U23 (helicopter infantry airlift & Carryall vehicle lift)",
+        "instead_of": ["Reopening or rewriting Done row U13"],
+        "why": "Per game-queue-change rules, Done rows are never edited; follow-up rows wire the completed system into live matches.",
+    },
+    {
+        "date": "2026-12-27", "job": "EX13", "question": "How should Storyboard II (2050: The Reclamation War) be playable before a separate 2050 campaign is approved?",
+        "chose": "Ship all 16 Storyboard II panels in the War Chronicle Codex plus 4 playable 2050 Skirmish Scenario presets matching Acts I-IV (EX13), and sync open rows EX06-EX08 with the Peace-Merger units-buildings-and-naval-2050.md spec",
+        "instead_of": ["Queueing an unapproved 2050 growing-map campaign", "Leaving EX06-EX08 out of sync with the 2050 roster doc"],
+        "why": "Respects the scope note in docs/expansion-2050/README.md requiring Markus's go-ahead for a full 2050 campaign while keeping Storyboard II playable.",
+    },
+    {
+        "date": "2026-12-27", "job": "R10", "question": "How is the AAA Game SDLC structured in the queue?",
+        "chose": "Twelve concrete automated engineering, reliability, endurance, visual/a11y, campaign, security, netcode-load, staging/offline/ops and Gold Master/LiveOps gates (F20, E10, P05, QA07-QA12, MP12, R06-R11) integrated into CI and npm run release:verify",
+        "instead_of": ["Manual prose release checklists alone"],
+        "why": "Makes every deployment gate repeatable, measurable and verifiable in CI before tagging v1.0.0.",
     },
 ]
 
