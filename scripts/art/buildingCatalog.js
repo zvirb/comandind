@@ -34,7 +34,8 @@ export const BUILDING_SPECS = Object.freeze({
     wall: Object.freeze({ name: "Wall segment", width: 1, height: 1, headroomTiles: 1.0 }),
     airfield: Object.freeze({ name: "Airfield", width: 3, height: 2, headroomTiles: 2.0 }),
     superweapon: Object.freeze({ name: "Superweapon", width: 3, height: 3, headroomTiles: 3.0 }),
-    farm: Object.freeze({ name: "Farmstead", width: 3, height: 3, headroomTiles: 2.0 })
+    farm: Object.freeze({ name: "Farmstead", width: 3, height: 3, headroomTiles: 2.0 }),
+    silo: Object.freeze({ name: "Tiberium silo", width: 2, height: 2, headroomTiles: 1.8 })
 });
 
 export const BUILDING_ROLES = Object.freeze(Object.keys(BUILDING_SPECS));

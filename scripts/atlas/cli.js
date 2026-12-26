@@ -4,13 +4,14 @@ import path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
 import { buildAtlases } from "./buildAtlases.js";
 import { formatBytes } from "./pack.js";
+import { BUILDING_ROLES } from "../art/buildingCatalog.js";
 import { FACTION_IDS, NEUTRAL_FACTION, normalizeDefinitions, spriteIdFor } from "../../src/data/gameData.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-const spriteIds = (name) => {
+const spriteIds = (name, extraRoles = []) => {
     const raw = JSON.parse(fs.readFileSync(path.join(root, `public/assets/data/${name}.json`), "utf8"));
-    const ids = [...normalizeDefinitions(raw).keys()];
+    const ids = [...new Set([...normalizeDefinitions(raw).keys(), ...extraRoles])];
     return new Set([...FACTION_IDS, NEUTRAL_FACTION].flatMap((faction) => ids.map((id) => spriteIdFor(faction, id))));
 };
 
@@ -19,7 +20,7 @@ try {
         artDir: path.join(root, "art"),
         outDir: path.join(root, "public/assets/atlases"),
         importModule: (file) => import(pathToFileURL(file).href),
-        knownIds: { units: spriteIds("units"), buildings: spriteIds("buildings") }
+        knownIds: { units: spriteIds("units"), buildings: spriteIds("buildings", BUILDING_ROLES) }
     });
     for (const { id, group, frames, placeholder } of report.sprites) {
         console.log(`  ${group}/${id}: ${frames} frames${placeholder ? " (placeholder art)" : ""}`);
