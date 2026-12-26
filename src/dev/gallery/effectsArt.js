@@ -118,3 +118,97 @@ export function drawShot(ctx, weapon, x1, x2, y, t, seed = 1) {
         if (impact === "spark") { if (hitMs < 160) { ctx.strokeStyle = c.mid; ctx.lineWidth = 1.5; for (let i = 0; i < 5; i++) { const a = -2.4 + i * 0.45; ctx.beginPath(); ctx.moveTo(x2, y); ctx.lineTo(x2 + Math.cos(a) * 9, y + Math.sin(a) * 9); ctx.stroke(); } } } else if (impact === "burst") { const k = between(hitMs, 0, 500); for (let i = 0; i < 6; i++) blob(ctx, x2 + Math.cos(i) * 9 * k, y + Math.sin(i * 1.3) * 7 * k, 3 + 5 * k, c.mid, 0.8 * (1 - k)); if (hitMs < 70) blob(ctx, x2, y, 8, c.core); } else drawExplosion(ctx, x2, y, impact, hitMs, seed);
     }
 }
+
+/** Looping damage smoke plume leaning right, capped at 0.6 opacity (GV04 / DS16 §5). */
+export function drawDamageSmoke(ctx, ox, oy, t, heavy = false) {
+    const { smoke } = EFFECT_COLORS;
+    const count = heavy ? 5 : 4;
+    for (let i = 0; i < count; i++) {
+        const life = (t + i / count) % 1;
+        const sway = Math.sin(life * Math.PI * 2 + i * 1.4) * (heavy ? 2.8 : 2.0);
+        const px = ox + life * (heavy ? 18 : 14) + sway;
+        const py = oy - life * (heavy ? 46 : 40);
+        const r = (heavy ? 6.0 : 4.0) + life * (heavy ? 8.0 : 5.6);
+        const a = Math.min(0.6, (1 - life) * (heavy ? 0.56 : 0.44));
+        blob(ctx, px, py + 1.5, r, smoke.edge, a * 0.88);
+        blob(ctx, px - 0.8, py, r * 0.82, smoke.mid, a);
+        blob(ctx, px - 1.4, py - 0.8, r * 0.48, smoke.core, a * 0.82);
+    }
+}
+
+/** Looping three-tone flame at 12 fps (GV04 / DS16 §4). */
+export function drawFireLoop(ctx, cx, baseY, t, scale = 1) {
+    const { explosive } = EFFECT_COLORS;
+    const phase = t * Math.PI * 2;
+    const tongue = (ox, w, h, lean, color, alpha = 1) => {
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(cx + ox - w, baseY);
+        ctx.quadraticCurveTo(cx + ox - w * 1.15, baseY - h * 0.45, cx + ox + lean, baseY - h);
+        ctx.quadraticCurveTo(cx + ox + w * 1.15, baseY - h * 0.45, cx + ox + w, baseY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+    };
+
+    blob(ctx, cx, baseY - 2, 11 * scale, explosive.mid, 0.24);
+    tongue(-6.5 * scale, 5.5 * scale, (20 + Math.sin(phase + 1.2) * 4.5) * scale, -3 + Math.cos(phase) * 2, explosive.edge, 0.94);
+    tongue(6.5 * scale, 5.5 * scale, (19 + Math.cos(phase + 0.8) * 4.5) * scale, 3 + Math.sin(phase) * 2, explosive.edge, 0.94);
+
+    const lean = Math.sin(phase) * 3.2;
+    const h = (33 + Math.sin(phase * 2) * 3.8) * scale;
+    tongue(0, 10 * scale, h, lean, explosive.edge, 0.96);
+    tongue(0, 7.2 * scale, h * 0.78, lean * 0.72, explosive.mid, 0.98);
+    tongue(0, 4.0 * scale, h * 0.48, lean * 0.45, explosive.core, 1);
+}
+
+/**
+ * Render a schematic building footprint under one of DS14's four damage states:
+ * `intact` (>60%), `damaged` (60%-26%), `critical` (<=25%), or `destroyed` (rubble).
+ */
+export function drawBuildingDamageState(ctx, cx, cy, state, t) {
+    // Concrete plate
+    ctx.fillStyle = "#5c5a55";
+    ctx.fillRect(cx - 32, cy - 18, 64, 36);
+    ctx.strokeStyle = "#2b2a28";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx - 32, cy - 18, 64, 36);
+
+    if (state === "destroyed") {
+        blob(ctx, cx, cy + 2, 26, "#1a1918", 0.55);
+        for (const [dx, dy, bw, bh, c] of [[-16, 0, 12, 8, "#4b4a48"], [6, 2, 14, 7, "#3e3d3b"], [-4, -6, 15, 9, "#565450"], [12, -5, 9, 7, "#454341"]]) {
+            ctx.fillStyle = "#141418";
+            ctx.fillRect(cx + dx - 1, cy + dy - 1, bw + 2, bh + 2);
+            ctx.fillStyle = c;
+            ctx.fillRect(cx + dx, cy + dy, bw, bh);
+        }
+        drawDamageSmoke(ctx, cx - 2, cy - 4, t, false);
+        return;
+    }
+
+    // Simplified industrial building block
+    ctx.fillStyle = state === "critical" ? "#54514b" : state === "damaged" ? "#6e6b64" : "#858178";
+    ctx.fillRect(cx - 24, cy - 30, 48, 34);
+    ctx.fillStyle = state === "critical" ? "#3c3935" : "#4a4843";
+    ctx.fillRect(cx - 24, cy + 4, 48, 8);
+    ctx.strokeStyle = "#141418";
+    ctx.strokeRect(cx - 24, cy - 30, 48, 34);
+    // Warm lit window / dead flicker on critical
+    ctx.fillStyle = state === "critical" && Math.floor(t * 4) % 2 === 0 ? "#242426" : "#d9a043";
+    ctx.fillRect(cx - 10, cy - 10, 20, 8);
+
+    if (state === "damaged") {
+        blob(ctx, cx - 9, cy - 20, 7, "#1f1e1c", 0.65);
+        ctx.fillStyle = "#1a1918";
+        ctx.fillRect(cx + 8, cy - 16, 6, 5);
+        drawDamageSmoke(ctx, cx - 9, cy - 22, t, false);
+    } else if (state === "critical") {
+        blob(ctx, cx - 10, cy - 18, 10, "#181615", 0.78);
+        blob(ctx, cx + 11, cy - 14, 8, "#181615", 0.74);
+        drawDamageSmoke(ctx, cx - 10, cy - 22, t, true);
+        drawDamageSmoke(ctx, cx + 10, cy - 18, (t + 0.5) % 1, false);
+        drawFireLoop(ctx, cx - 10, cy - 16, t, 0.58);
+        drawFireLoop(ctx, cx + 11, cy - 12, (t + 0.4) % 1, 0.46);
+    }
+}
