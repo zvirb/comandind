@@ -100,7 +100,7 @@ export class WebGLContextManager {
         log.debug("🔧 Initializing WebGL Context Manager...");
         
         // Set up context event listeners after application is ready
-        if (this.app && this.app.view) {
+        if (this.app && this.app.canvas) {
             this.setupContextListeners();
             this.analyzeWebGLCapabilities();
         } else {
@@ -112,7 +112,7 @@ export class WebGLContextManager {
      * Set up WebGL context event listeners
      */
     setupContextListeners() {
-        this.canvas = this.app.view;
+        this.canvas = this.app.canvas;
         this.gl = this.app.renderer.gl;
         
         if (!this.canvas || !this.gl) {
@@ -470,38 +470,16 @@ export class WebGLContextManager {
             renderer.background.color = this.app.options?.backgroundColor || 0x1a1a1a;
         }
         
-        // Re-enable texture garbage collection
-        if (renderer.textureGC) {
-            renderer.textureGC.maxIdle = 60 * 60;
-            renderer.textureGC.checkPeriod = 60 * 10;
-        }
-        
-        // Reconfigure batch renderer
-        if (PIXI.BatchRenderer) {
-            PIXI.BatchRenderer.defaultBatchSize = 4096;
-        }
-        
         log.debug("✅ WebGL state reinitialized");
     }
     
     /**
-     * Clear all texture caches
+     * Forget the textures held here. PixiJS uploads its own again after a lost context.
      */
     clearTextureCaches() {
         this.textureCache.clear();
         this.texturePool.clear();
         this.pendingTextures.clear();
-        
-        // Clear PIXI texture cache
-        if (PIXI.utils && PIXI.utils.TextureCache) {
-            Object.keys(PIXI.utils.TextureCache).forEach(key => {
-                const texture = PIXI.utils.TextureCache[key];
-                if (texture && texture.destroy) {
-                    texture.destroy(true);
-                }
-                delete PIXI.utils.TextureCache[key];
-            });
-        }
         
         log.debug("🗑️ Texture caches cleared");
     }
@@ -598,14 +576,10 @@ export class WebGLContextManager {
             // Estimate texture memory usage
             let estimatedMemory = 0;
             
-            if (PIXI.utils && PIXI.utils.TextureCache) {
-                Object.values(PIXI.utils.TextureCache).forEach(texture => {
-                    if (texture && texture.baseTexture) {
-                        const bt = texture.baseTexture;
-                        // Estimate: width * height * 4 bytes (RGBA)
-                        estimatedMemory += (bt.width || 0) * (bt.height || 0) * 4;
-                    }
-                });
+            for (const source of this.app.renderer.texture.managedTextures ?? []) {
+                if (!source) continue; // already freed
+                // Estimate: width * height * 4 bytes (RGBA)
+                estimatedMemory += source.pixelWidth * source.pixelHeight * 4;
             }
             
             this.contextStats.textureMemoryUsed = estimatedMemory;
@@ -631,13 +605,8 @@ export class WebGLContextManager {
     handleMemoryPressure(level) {
         log.debug(`🧹 Handling ${level} memory pressure`);
         
-        // Trigger texture garbage collection
-        if (this.app && this.app.renderer && this.app.renderer.textureGC) {
-            this.app.renderer.textureGC.run();
-        }
-        
-        // Clear unused textures from cache
-        this.clearUnusedTextures();
+        // Free textures that have not been drawn for a while
+        this.app?.renderer?.gc?.run();
         
         if (level === "critical") {
             // More aggressive cleanup
@@ -651,28 +620,6 @@ export class WebGLContextManager {
                 window.dispatchEvent(memoryEvent);
             }
         }
-    }
-    
-    /**
-     * Clear unused textures
-     */
-    clearUnusedTextures() {
-        let cleared = 0;
-        
-        if (PIXI.utils && PIXI.utils.TextureCache) {
-            Object.keys(PIXI.utils.TextureCache).forEach(key => {
-                const texture = PIXI.utils.TextureCache[key];
-                
-                // Check if texture has minimal references
-                if (texture && texture._eventsCount === 0) {
-                    texture.destroy(true);
-                    delete PIXI.utils.TextureCache[key];
-                    cleared++;
-                }
-            });
-        }
-        
-        log.debug(`🗑️ Cleared ${cleared} unused textures`);
     }
     
     /**
@@ -1122,24 +1069,16 @@ export class WebGLContextManager {
         try {
             // Create new PIXI app with Canvas renderer
             const canvasOptions = {
-                width: this.app.renderer.width,
-                height: this.app.renderer.height,
-                backgroundColor: this.app.renderer.backgroundColor || 0x1a1a1a,
-                forceCanvas: true,
+                width: this.app.screen.width,
+                height: this.app.screen.height,
+                backgroundColor: this.app.renderer.background?.color ?? 0x1a1a1a,
+                preference: "canvas",
                 resolution: Math.min(this.app.renderer.resolution || 1, 2), // Limit resolution for performance
                 antialias: false // Disable for better Canvas performance
             };
             
-            const canvasApp = new PIXI.Application(canvasOptions);
-            
-            // Wait for Canvas app to initialize
-            await new Promise(resolve => {
-                if (canvasApp.renderer) {
-                    resolve();
-                } else {
-                    setTimeout(resolve, 100);
-                }
-            });
+            const canvasApp = new PIXI.Application();
+            await canvasApp.init(canvasOptions);
             
             // Transfer the stage content to new Canvas renderer
             const oldStage = this.app.stage;
@@ -1152,8 +1091,8 @@ export class WebGLContextManager {
             }
             
             // Replace the renderer in the DOM
-            const oldCanvas = this.app.view;
-            const newCanvas = canvasApp.view;
+            const oldCanvas = this.app.canvas;
+            const newCanvas = canvasApp.canvas;
             
             if (oldCanvas.parentNode) {
                 oldCanvas.parentNode.replaceChild(newCanvas, oldCanvas);

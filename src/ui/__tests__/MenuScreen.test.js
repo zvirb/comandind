@@ -7,11 +7,11 @@ jest.mock("pixi.js", () => {
     class Graphics extends actual.Container {
         constructor() {
             super();
-            for (const name of ["clear", "beginFill", "lineStyle", "drawRect", "drawRoundedRect", "endFill"]) this[name] = jest.fn();
+            for (const name of ["clear", "rect", "roundRect", "fill", "stroke"]) this[name] = jest.fn(() => this);
         }
     }
     class Text extends actual.Container {
-        constructor(text) {
+        constructor({ text }) {
             super();
             this.text = text;
             this.anchor = { set: jest.fn() };
@@ -35,7 +35,7 @@ test.each([1, 1.5, 2])("is centred at pixel density %s", (resolution) => {
     expect(title.x).toBe(640);
     expect(subtitle.x).toBe(640);
     expect(button.x).toBe(490);
-    expect(background.drawRect).toHaveBeenCalledWith(0, 0, 1280, 720);
+    expect(background.rect).toHaveBeenCalledWith(0, 0, 1280, 720);
 });
 
 test("resize re-centres and keeps the text, buttons and visibility", () => {

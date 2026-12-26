@@ -51,12 +51,7 @@ export default defineConfig({
             if (id.includes('@tensorflow/tfjs')) return 'vendor-ml';
             return 'vendor';
           }
-          
-          if (id.includes('/src/core/')) return 'game-core';
-          if (id.includes('/src/ecs/')) return 'game-ecs';
-          if (id.includes('/src/rendering/')) return 'game-rendering';
-          if (id.includes('/src/pathfinding/')) return 'game-pathfinding';
-          if (id.includes('/src/utils/')) return 'game-utils';
+          // Game code is not split by folder: those chunks import each other in a circle
         },
         chunkFileNames: 'assets/js/[name]-[hash].js',
         entryFileNames: 'assets/js/[name]-[hash].js',

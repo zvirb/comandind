@@ -180,7 +180,7 @@ describe("page output", () => {
     });
 
     test("canvas text carries a halo over terrain", () => {
-        expect(pixiTextStyle("font-micro")).toMatchObject({ fontSize: 11, strokeThickness: 2 });
+        expect(pixiTextStyle("font-micro")).toMatchObject({ fontSize: 11, stroke: { width: 2 } });
         expect(pixiTextStyle("font-micro", { halo: false })).not.toHaveProperty("stroke");
     });
 });

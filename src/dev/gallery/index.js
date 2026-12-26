@@ -3,7 +3,7 @@
  * component in every state, drawn by the same code the game uses. One section
  * alone: `?debug=ui&section=hud`. The docs site draws single sections with mountSection().
  */
-import "@pixi/unsafe-eval"; // the page forbids eval, as in src/index.js
+import "pixi.js/unsafe-eval"; // the page forbids eval, as in src/index.js
 import "../../ui/kit/kit.css";
 import "./gallery.css";
 import { FACTION_SKINS, UI_SCALES, applyTheme, installTheme, prefersReducedMotion } from "../../theme/index.js";

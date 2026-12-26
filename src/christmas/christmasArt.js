@@ -21,7 +21,7 @@ function texture(width, height, draw, resolution = RESOLUTION) {
     ctx.scale(resolution, resolution);
     ctx.lineCap = ctx.lineJoin = "round";
     draw(ctx, width, height);
-    return PIXI.Texture.from(canvas, { resolution });
+    return PIXI.Texture.from({ resource: canvas, resolution }, true);
 }
 
 function ellipse(ctx, x, y, rx, ry, color, angle = 0) {

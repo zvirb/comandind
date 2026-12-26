@@ -214,7 +214,7 @@ export class RenderingSystem extends System {
     
     onEntityAdded(entity) {
         const spriteComp = entity.getComponent(SpriteComponent);
-        // The `texture` property now holds a pre-created PIXI.DisplayObject (Sprite or AnimatedSprite)
+        // The `texture` property now holds a pre-created PIXI.Container (Sprite or AnimatedSprite)
         if (spriteComp.texture && !spriteComp.sprite) {
             // The sprite is already created by the factory, just assign and add to stage
             spriteComp.sprite = spriteComp.texture;
@@ -249,8 +249,7 @@ export class RenderingSystem extends System {
                 if (spriteComp.sprite.destroy) {
                     spriteComp.sprite.destroy({
                         children: true,
-                        texture: false, // Don't destroy shared textures
-                        baseTexture: false
+                        texture: false // Don't destroy shared textures
                     });
                 }
             } catch (error) {
