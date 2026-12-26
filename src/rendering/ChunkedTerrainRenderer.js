@@ -440,9 +440,10 @@ export class ChunkedTerrainRenderer {
      */
     _drawMapFeaturesOverlay(g, rect, tileSize) {
         const seeps = this.grid.dieselSeeps || [];
+        const marineSeeps = this.grid.marineOilSeeps || [];
         const herds = this.grid.wildHerds || [];
         const trees = this.grid.blossomTrees || [];
-        if (seeps.length === 0 && herds.length === 0 && trees.length === 0) return false;
+        if (seeps.length === 0 && marineSeeps.length === 0 && herds.length === 0 && trees.length === 0) return false;
 
         g.clear();
         let drew = false;
@@ -475,6 +476,64 @@ export class ChunkedTerrainRenderer {
             g.beginFill(0xd97706, 0.65);
             g.drawCircle(cx - 4, cy - 4, tileSize * 0.18);
             g.endFill();
+        }
+
+        // Offshore Marine Oil Seeps (~4x4): dark crude slick, iridescent sheen & bubbling plumes (HM08)
+        for (const seep of marineSeeps) {
+            const w = seep.width || 4;
+            const h = seep.height || 4;
+            if (!inRect(seep.x - 1, seep.y - 1, w + 2, h + 2)) continue;
+            drew = true;
+            const cx = (seep.x + w * 0.5) * tileSize - originX;
+            const cy = (seep.y + h * 0.5) * tileSize - originY;
+            const rx = w * tileSize * 0.52;
+            const ry = h * tileSize * 0.48;
+
+            // Layered iridescent rainbow petrol sheen
+            g.lineStyle(0);
+            g.beginFill(0x7c3aed, 0.36);
+            g.drawEllipse(cx + 3, cy + 2, rx * 1.12, ry * 1.1);
+            g.endFill();
+            g.beginFill(0x06b6d4, 0.42);
+            g.drawEllipse(cx - 4, cy - 2, rx * 0.98, ry * 0.94);
+            g.endFill();
+            g.beginFill(0x10b981, 0.42);
+            g.drawEllipse(cx + 5, cy - 3, rx * 0.78, ry * 0.72);
+            g.endFill();
+            g.beginFill(0xf59e0b, 0.38);
+            g.drawEllipse(cx - 3, cy + 4, rx * 0.6, ry * 0.56);
+            g.endFill();
+
+            // Dark crude oil slick core
+            g.lineStyle(2, 0x38bdf8, 0.55);
+            g.beginFill(0x0e1621, 0.84);
+            g.drawEllipse(cx, cy, rx * 0.46, ry * 0.42);
+            g.endFill();
+
+            // Bubbling helium/gas vent plumes inside the slick
+            const vents = [
+                [-0.24, -0.18, 0.17],
+                [0.26, -0.1, 0.14],
+                [-0.08, 0.24, 0.16],
+                [0.2, 0.22, 0.11]
+            ];
+            for (const [ox, oy, br] of vents) {
+                const vx = cx + ox * w * tileSize * 0.5;
+                const vy = cy + oy * h * tileSize * 0.5;
+                const rad = Math.max(4, br * tileSize);
+                g.lineStyle(1.5, 0x7dd3fc, 0.9);
+                g.beginFill(0x0ea5e9, 0.28);
+                g.drawCircle(vx, vy, rad * 1.65);
+                g.endFill();
+                g.lineStyle(1, 0xe0f2fe, 0.95);
+                g.beginFill(0x7dd3fc, 0.7);
+                g.drawCircle(vx, vy, rad * 0.8);
+                g.endFill();
+                g.lineStyle(0);
+                g.beginFill(0xffffff, 0.9);
+                g.drawCircle(vx - rad * 0.28, vy - rad * 0.28, Math.max(1.5, rad * 0.28));
+                g.endFill();
+            }
         }
 
         for (const herd of herds) {
