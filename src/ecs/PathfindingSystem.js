@@ -352,7 +352,7 @@ export class PathfindingSystem extends System {
         this.debugMode = !this.debugMode;
         if (this.debugMode) {
             this.debugGraphics = new PIXI.Graphics();
-            this.debugGraphics.name = "pathfinding-debug";
+            this.debugGraphics.label = "pathfinding-debug";
             pixiStage.addChild(this.debugGraphics);
             return;
         }
@@ -373,14 +373,11 @@ export class PathfindingSystem extends System {
             const band = this.tileMap ? movement.navWidth * this.tileMap.tileSize : 0;
             for (const [width, color, alpha] of [[band, 0x00ffff, 0.06], [2, 0x00ffff, 0.8]]) {
                 if (width === 0) continue;
-                g.lineStyle(width, color, alpha);
                 g.moveTo(x, y);
                 for (const point of rest) g.lineTo(point.x, point.y);
+                g.stroke({ width, color, alpha });
             }
-            g.lineStyle(0);
-            g.beginFill(0xffff00, 0.9);
-            for (const point of rest) g.drawCircle(point.x, point.y, 4);
-            g.endFill();
+            for (const point of rest) g.circle(point.x, point.y, 4).fill({ color: 0xffff00, alpha: 0.9 });
         }
     }
 

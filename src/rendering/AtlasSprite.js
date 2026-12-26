@@ -14,14 +14,17 @@ export class AtlasSprite extends PIXI.AnimatedSprite {
     constructor(sprite, textures, { animation = "idle", teamColor = 0xffffff } = {}) {
         const name = resolveAnimation(sprite, animation);
         super(sprite.animations[name].frames[0].map((index) => textures.get(index)));
+        this.roundPixels = true;
         this.spriteDef = sprite;
         this.frameTextures = textures;
         this.animation = name;
         this.facing = 0;
         this.teamLayer = null;
+        this.onFrameChange = () => this.updateTeamLayer();
         this.anchor.set(sprite.anchor[0], sprite.anchor[1]);
         if (sprite.animations[name].team) {
-            this.teamLayer = this.addChild(new PIXI.Sprite());
+            this.allowChildren = true;
+            this.teamLayer = this.addChild(new PIXI.Sprite({ roundPixels: true }));
             this.teamLayer.anchor.copyFrom(this.anchor);
             this.teamLayer.tint = teamColor;
         }
@@ -54,15 +57,14 @@ export class AtlasSprite extends PIXI.AnimatedSprite {
         this.textures = list.map((index) => this.frameTextures.get(index));
     }
 
-    updateTexture() {
-        super.updateTexture();
-        if (!this.teamLayer) return; // also while the parent constructor runs
+    updateTeamLayer() {
+        if (!this.teamLayer) return;
         const list = this.spriteDef.animations[this.animation].team[this.facing];
         this.teamLayer.texture = this.frameTextures.get(list[this.currentFrame]);
     }
 
-    _onAnchorUpdate() {
-        super._onAnchorUpdate();
+    onViewUpdate() {
+        super.onViewUpdate();
         if (this.teamLayer) this.teamLayer.anchor.copyFrom(this.anchor);
     }
 }

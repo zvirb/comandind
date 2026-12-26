@@ -44,7 +44,7 @@ export class EntityFactory {
             );
             if (animated) return animated;
         }
-        return new PIXI.Sprite(this.gameData.getPlaceholderTexture(kind, id, faction));
+        return new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture(kind, id, faction), roundPixels: true });
     }
 
     /** Atlas art sets its own anchor in sprite.json; placeholders are centred. */
@@ -172,7 +172,7 @@ export class EntityFactory {
     createResource(x = 0, y = 0, resourceType = "crystal") {
         const type = RESOURCE_IDS.includes(resourceType) ? resourceType : "crystal";
         const info = this.gameData.getResourceInfo ? this.gameData.getResourceInfo(type) : {};
-        const sprite = new PIXI.Sprite(this.gameData.getPlaceholderTexture("resource", type));
+        const sprite = new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture("resource", type), roundPixels: true });
         const entity = this.world.createEntity();
 
         entity.addComponent(new TransformComponent(x, y));
@@ -186,7 +186,7 @@ export class EntityFactory {
      * Create a huntable wild game herd providing immediate food.
      */
     createWildGame(x = 0, y = 0, species = "deer", amount = 40) {
-        const sprite = new PIXI.Sprite(this.gameData.getPlaceholderTexture("resource", "food"));
+        const sprite = new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture("resource", "food"), roundPixels: true });
         const entity = this.world.createEntity();
 
         entity.addComponent(new TransformComponent(x, y));
@@ -234,7 +234,7 @@ export class EntityFactory {
         ctx.fillStyle = "#ffff00";
         ctx.fillRect(0, 0, 4, 4);
         
-        return PIXI.Texture.from(canvas);
+        return PIXI.Texture.from(canvas, true);
     }
     
     /**

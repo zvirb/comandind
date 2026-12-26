@@ -228,8 +228,7 @@ export class SpriteComponent extends Component {
                 if (this.sprite.destroy) {
                     this.sprite.destroy({
                         children: true,
-                        texture: false, // Don't destroy shared textures
-                        baseTexture: false
+                        texture: false // Don't destroy shared textures
                     });
                 }
             } catch (error) {

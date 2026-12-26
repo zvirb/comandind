@@ -12,27 +12,35 @@ import { animate, art, figure } from "./helpers.js";
  * once. `units(ctx)` paints the sprites that sit between `under` and the rest.
  */
 function pixiStage(width, height, ground, draw, live, stops, units = () => {}) {
-    const app = new PIXI.Application({ width, height, backgroundAlpha: 0, antialias: true, resolution: 2, autoDensity: true, autoStart: false });
-    const under = app.stage.addChild(new PIXI.Graphics());
-    const sprites = app.stage.addChild(PIXI.Sprite.from(art(width, height, units)));
-    sprites.scale.set(0.5); // art() draws at 2x
-    const g = app.stage.addChild(new PIXI.Graphics());
-    const labels = app.stage.addChild(new PIXI.Container());
-    const frame = (now) => {
-        under.clear();
-        g.clear();
-        labels.removeChildren().forEach((child) => child.destroy());
-        draw(g, labels, now, under);
-        app.renderer.render(app.stage);
-    };
-    frame(300);
-    stops.push(live ? animate(frame) : () => {}, () => app.destroy(true));
-    app.view.style.cssText += "position:absolute;left:0;top:0";
-    return el("div", { style: `position:relative;width:${width}px;height:${height}px` }, art(width, height, ground), app.view);
+    const box = el("div", { style: `position:relative;width:${width}px;height:${height}px` }, art(width, height, ground));
+    const app = new PIXI.Application();
+    let stopped = false;
+    stops.push(() => { stopped = true; });
+    app.init({ width, height, backgroundAlpha: 0, antialias: true, resolution: 2, autoDensity: true, autoStart: false, preference: "webgl" }).then(() => {
+        const destroy = () => app.destroy({ removeView: true }, { children: true });
+        if (stopped) return destroy(); // the reader has already moved on
+        const under = app.stage.addChild(new PIXI.Graphics());
+        const sprites = app.stage.addChild(PIXI.Sprite.from(art(width, height, units), true));
+        sprites.scale.set(0.5); // art() draws at 2x
+        const g = app.stage.addChild(new PIXI.Graphics());
+        const labels = app.stage.addChild(new PIXI.Container());
+        const frame = (now) => {
+            under.clear();
+            g.clear();
+            labels.removeChildren().forEach((child) => child.destroy());
+            draw(g, labels, now, under);
+            app.render();
+        };
+        frame(300);
+        stops.push(live ? animate(frame) : () => {}, destroy);
+        app.canvas.style.cssText += "position:absolute;left:0;top:0";
+        box.append(app.canvas);
+    });
+    return box;
 }
 
 function text(labels, value, x, y, style = pixiTextStyle("font-micro"), anchor = 0.5) {
-    const node = labels.addChild(new PIXI.Text(value, style));
+    const node = labels.addChild(new PIXI.Text({ text: value, style }));
     node.anchor.set(anchor, 0.5);
     node.position.set(Math.round(x), Math.round(y));
 }

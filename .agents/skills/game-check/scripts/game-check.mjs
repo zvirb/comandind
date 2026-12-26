@@ -164,15 +164,10 @@ async function waitForScene(page, name, timeout) {
     if (value !== "ready") throw new Error(`The game failed to start: ${value}`);
 }
 
-/** A real mouse click on a canvas button. MenuScreen names each one "menu-button:<label>". */
+/** A real mouse click on a menu button, found by the words on it. */
 async function clickButton(page, label) {
-    const point = await page.evaluate((name) => {
-        const find = (node) => (node.name === name ? node : (node.children ?? []).map(find).find(Boolean));
-        const box = find(window.game.application.stage)?.getBounds();
-        return box && { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    }, `menu-button:${label}`);
-    if (!point) throw new Error(`The "${label}" button was not found`);
-    await page.mouse.click(point.x, point.y);
+    await page.getByRole("button", { name: label, exact: true }).click()
+        .catch((error) => { throw new Error(`The "${label}" button could not be clicked: ${error.message.split("\n")[0]}`); });
 }
 
 async function runCheats(page, commands) {
@@ -200,11 +195,11 @@ async function openPage(page, target, o) {
         if (target.page !== "menu") {
             // The setup screen keeps a seed that is already chosen; without one it picks at random.
             await page.evaluate((seed) => { window.game.sceneManager.current.services.mapSeed = seed; }, Number(o.seed));
-            await clickButton(page, "New Game");
+            await clickButton(page, "Skirmish");
             await waitForScene(page, "setup", o.ms);
         }
         if (target.page === "game") {
-            await clickButton(page, "Start");
+            await clickButton(page, "Start match");
             await waitForScene(page, "game", o.ms);
             await runCheats(page, o.cheat);
         }

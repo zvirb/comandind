@@ -34,7 +34,7 @@ export class ChunkedTerrainRenderer {
         this.tileAtlas = options.tileAtlas || null;
         this.biome = normalizeBiome(options.biome ?? grid?.biome);
         this.container = new PIXI.Container();
-        this.container.name = "chunked-terrain";
+        this.container.label = "chunked-terrain";
         this.chunks = new Map();
         this.dirtyChunks = new Set();
         this.scratch = new PIXI.Graphics();
@@ -54,6 +54,12 @@ export class ChunkedTerrainRenderer {
         };
 
         this.setMap(grid);
+        renderer?.runners?.contextChange.add(this);
+    }
+
+    /** The graphics card dropped its memory and PixiJS has a new context: draw the chunks again. */
+    contextChange() {
+        for (const key of this.chunks.keys()) this.dirtyChunks.add(key);
     }
 
     _chunkKey(cx, cy) {
@@ -163,80 +169,52 @@ export class ChunkedTerrainRenderer {
                 const h = tileHash(tx, ty);
                 const fill = blendColor(entry.base, entry.alt, h);
 
-                g.beginFill(fill, 1);
-                g.drawRect(px, py, tileSize, tileSize);
-                g.endFill();
+                g.rect(px, py, tileSize, tileSize).fill(fill);
 
                 if (t === TERRAIN.WATER) {
                     // Subtle horizontal water ripple highlights
                     if (h > 0.35) {
-                        g.beginFill(entry.accent, 0.25);
-                        g.drawRect(px + Math.floor(h * 12), py + Math.floor(tileSize * (0.25 + (h % 0.5))), Math.floor(tileSize * 0.45), 2);
-                        g.endFill();
+                        g.rect(px + Math.floor(h * 12), py + Math.floor(tileSize * (0.25 + (h % 0.5))), Math.floor(tileSize * 0.45), 2).fill({ color: entry.accent, alpha: 0.25 });
                     }
                 } else if (t === TERRAIN.SHORE) {
-                    g.beginFill(entry.accent, 0.35);
-                    g.drawRect(px + 2, py + 2, tileSize - 4, 4);
-                    g.endFill();
+                    g.rect(px + 2, py + 2, tileSize - 4, 4).fill({ color: entry.accent, alpha: 0.35 });
                 } else if (t === TERRAIN.ROAD) {
-                    g.beginFill(entry.accent, 0.4);
-                    g.drawRect(px + Math.floor(tileSize * 0.46), py + 6, Math.max(2, Math.floor(tileSize * 0.08)), tileSize - 12);
-                    g.endFill();
+                    g.rect(px + Math.floor(tileSize * 0.46), py + 6, Math.max(2, Math.floor(tileSize * 0.08)), tileSize - 12).fill({ color: entry.accent, alpha: 0.4 });
                 } else if (t === TERRAIN.CLIFF) {
                     // Raised bevel top + dark bottom shadow
-                    g.beginFill(entry.accent, 0.55);
-                    g.drawRect(px, py, tileSize, Math.floor(tileSize * 0.26));
-                    g.endFill();
-                    g.beginFill(0x141418, 0.35);
-                    g.drawRect(px, py + Math.floor(tileSize * 0.78), tileSize, Math.ceil(tileSize * 0.22));
-                    g.endFill();
+                    g.rect(px, py, tileSize, Math.floor(tileSize * 0.26)).fill({ color: entry.accent, alpha: 0.55 });
+                    g.rect(px, py + Math.floor(tileSize * 0.78), tileSize, Math.ceil(tileSize * 0.22)).fill({ color: 0x141418, alpha: 0.35 });
                 } else if (t === TERRAIN.TREES) {
                     const cx0 = px + tileSize * (0.35 + (h % 0.3));
                     const cy0 = py + tileSize * (0.38 + ((h * 7) % 0.24));
-                    g.beginFill(0x141418, 0.28);
-                    g.drawCircle(cx0 + 3, cy0 + 4, tileSize * 0.28);
-                    g.endFill();
-                    g.beginFill(entry.alt, 1);
-                    g.drawCircle(cx0, cy0, tileSize * 0.28);
-                    g.endFill();
-                    g.beginFill(entry.accent, 0.85);
-                    g.drawCircle(cx0 - 3, cy0 - 3, tileSize * 0.16);
-                    g.endFill();
+                    g.circle(cx0 + 3, cy0 + 4, tileSize * 0.28).fill({ color: 0x141418, alpha: 0.28 });
+                    g.circle(cx0, cy0, tileSize * 0.28).fill(entry.alt);
+                    g.circle(cx0 - 3, cy0 - 3, tileSize * 0.16).fill({ color: entry.accent, alpha: 0.85 });
                 } else if (t === TERRAIN.CRYSTAL) {
                     const isRich = richMask && richMask[idx] === 1;
                     const crystalColor = isRich ? entry.richAccent : entry.accent;
                     const cx0 = px + tileSize * 0.5;
                     const cy0 = py + tileSize * 0.5;
                     // Soft crystal glow halo
-                    g.beginFill(crystalColor, 0.2);
-                    g.drawCircle(cx0, cy0, tileSize * 0.38);
-                    g.endFill();
+                    g.circle(cx0, cy0, tileSize * 0.38).fill({ color: crystalColor, alpha: 0.2 });
                     // Faceted shard silhouette
-                    g.beginFill(crystalColor, 0.95);
-                    g.drawPolygon([
+                    g.poly([
                         cx0, cy0 - tileSize * 0.3,
                         cx0 + tileSize * 0.18, cy0 + tileSize * 0.08,
                         cx0, cy0 + tileSize * 0.24,
                         cx0 - tileSize * 0.18, cy0 + tileSize * 0.08
-                    ]);
-                    g.endFill();
-                    g.beginFill(0xffffff, 0.55);
-                    g.drawPolygon([
+                    ]).fill({ color: crystalColor, alpha: 0.95 });
+                    g.poly([
                         cx0 - 2, cy0 - tileSize * 0.26,
                         cx0 + tileSize * 0.08, cy0 - tileSize * 0.04,
                         cx0 - 2, cy0 + tileSize * 0.08
-                    ]);
-                    g.endFill();
+                    ]).fill({ color: 0xffffff, alpha: 0.55 });
                 } else if (t === TERRAIN.BRIDGE) {
-                    g.beginFill(entry.accent, 0.65);
-                    g.drawRect(px, py + 2, tileSize, 4);
-                    g.drawRect(px, py + tileSize - 6, tileSize, 4);
-                    g.endFill();
+                    g.rect(px, py + 2, tileSize, 4).fill({ color: entry.accent, alpha: 0.65 });
+                    g.rect(px, py + tileSize - 6, tileSize, 4).fill({ color: entry.accent, alpha: 0.65 });
                 } else if (h > 0.72) {
                     // Subtle surface fleck for natural classic-RTS ground texture
-                    g.beginFill(entry.accent, 0.18);
-                    g.drawRect(px + Math.floor(h * (tileSize - 8)), py + Math.floor(((h * 13) % 1) * (tileSize - 8)), 6, 3);
-                    g.endFill();
+                    g.rect(px + Math.floor(h * (tileSize - 8)), py + Math.floor(((h * 13) % 1) * (tileSize - 8)), 6, 3).fill({ color: entry.accent, alpha: 0.18 });
                 }
             }
         }
@@ -244,7 +222,7 @@ export class ChunkedTerrainRenderer {
         let entry = this.chunks.get(key);
         if (!entry) {
             const texture = PIXI.RenderTexture.create({ width: pxW, height: pxH, resolution: 1 });
-            const sprite = new PIXI.Sprite(texture);
+            const sprite = new PIXI.Sprite({ texture, roundPixels: true }); // no seams between chunks
             sprite.x = rect.x0 * tileSize;
             sprite.y = rect.y0 * tileSize;
             this.container.addChild(sprite);
@@ -257,20 +235,20 @@ export class ChunkedTerrainRenderer {
         }
         entry.lastUsed = this.frameSeq;
 
-        this.renderer.render(g, { renderTexture: entry.texture, clear: true });
+        this.renderer.render({ container: g, target: entry.texture, clear: true });
         if (atlasSprites.length > 0) {
             const batch = new PIXI.Container();
             for (const sp of atlasSprites) batch.addChild(sp);
-            this.renderer.render(batch, { renderTexture: entry.texture, clear: false });
+            this.renderer.render({ container: batch, target: entry.texture, clear: false });
             for (const sp of atlasSprites) sp.destroy();
             batch.destroy();
         }
         this._drawStripMinesOverlay(g, rect, tileSize);
         if (this.grid.stripMines && this.grid.stripMines.length > 0) {
-            this.renderer.render(g, { renderTexture: entry.texture, clear: false });
+            this.renderer.render({ container: g, target: entry.texture, clear: false });
         }
         if (this._drawMapFeaturesOverlay(g, rect, tileSize)) {
-            this.renderer.render(g, { renderTexture: entry.texture, clear: false });
+            this.renderer.render({ container: g, target: entry.texture, clear: false });
         }
         this.dirtyChunks.delete(key);
         this.stats.rebuilds++;
@@ -317,30 +295,26 @@ export class ChunkedTerrainRenderer {
                     depthByKey.set(`${pt.x},${pt.y}`, pt.depth || 1);
                 }
                 // Level rim halo around each organic pit tile
-                g.lineStyle(0);
-                g.beginFill(0x8a7d65, 0.3);
                 for (const pt of site.pitTiles) {
-                    g.drawRect(pt.x * tileSize - originX - 4, pt.y * tileSize - originY - 4, tileSize + 8, tileSize + 8);
+                    g.rect(pt.x * tileSize - originX - 4, pt.y * tileSize - originY - 4, tileSize + 8, tileSize + 8);
                 }
-                g.endFill();
+                g.fill({ color: 0x8a7d65, alpha: 0.3 });
 
                 // Bench terrace (depth 1) & deep floor (depth 2) fills
                 for (const pt of site.pitTiles) {
                     const tx = pt.x * tileSize - originX;
                     const ty = pt.y * tileSize - originY;
                     const isDeep = (pt.depth || 1) >= 2;
-                    g.beginFill(isDeep ? 0x3a3632 : 0x524c44, isDeep ? 0.95 : 0.92);
-                    g.drawRect(tx, ty, tileSize, tileSize);
-                    g.endFill();
+                    g.rect(tx, ty, tileSize, tileSize).fill({ color: isDeep ? 0x3a3632 : 0x524c44, alpha: isDeep ? 0.95 : 0.92 });
                 }
 
                 // Crisp stepped cliff bevel edges along contour transitions
                 const drawEdge = (tx, ty, dir, color, width) => {
-                    g.lineStyle(width, color, 0.92);
                     if (dir === "n") g.moveTo(tx, ty).lineTo(tx + tileSize, ty);
                     else if (dir === "s") g.moveTo(tx, ty + tileSize).lineTo(tx + tileSize, ty + tileSize);
                     else if (dir === "w") g.moveTo(tx, ty).lineTo(tx, ty + tileSize);
                     else if (dir === "e") g.moveTo(tx + tileSize, ty).lineTo(tx + tileSize, ty + tileSize);
+                    g.stroke({ width, color, alpha: 0.92 });
                 };
                 for (const pt of site.pitTiles) {
                     const tx = pt.x * tileSize - originX;
@@ -357,44 +331,29 @@ export class ChunkedTerrainRenderer {
                     if (w < d) drawEdge(tx, ty, "w", edgeColor, edgeW);
                     if (e < d) drawEdge(tx, ty, "e", edgeColor, edgeW);
                 }
-                g.lineStyle(0);
             } else {
                 // Legacy rectangular fallback
-                g.lineStyle(2, 0x3b352c, 0.85);
-                g.beginFill(0x8a7d65, 0.35);
-                g.drawRect(sx, sy, sw, sh);
-                g.endFill();
+                g.rect(sx, sy, sw, sh).fill({ color: 0x8a7d65, alpha: 0.35 }).stroke({ width: 2, color: 0x3b352c, alpha: 0.85 });
 
                 const px = site.pitBounds.x * tileSize - originX;
                 const py = site.pitBounds.y * tileSize - originY;
                 const pw = site.pitBounds.width * tileSize;
                 const ph = site.pitBounds.height * tileSize;
-                g.lineStyle(2, 0x262320, 0.9);
-                g.beginFill(0x524c44, 0.92);
-                g.drawRect(px, py, pw, ph);
-                g.endFill();
+                g.rect(px, py, pw, ph).fill({ color: 0x524c44, alpha: 0.92 }).stroke({ width: 2, color: 0x262320, alpha: 0.9 });
 
                 const cx = site.coreBounds.x * tileSize - originX;
                 const cy = site.coreBounds.y * tileSize - originY;
                 const cw = site.coreBounds.width * tileSize;
                 const ch = site.coreBounds.height * tileSize;
-                g.lineStyle(2, 0x1a1816, 0.92);
-                g.beginFill(0x3a3632, 0.94);
-                g.drawRect(cx, cy, cw, ch);
-                g.endFill();
+                g.rect(cx, cy, cw, ch).fill({ color: 0x3a3632, alpha: 0.94 }).stroke({ width: 2, color: 0x1a1816, alpha: 0.92 });
             }
 
             // Wide haul ramp connecting rim to pit floor
-            g.lineStyle(0);
             for (const rt of site.rampTiles) {
                 const rx = rt.x * tileSize - originX;
                 const ry = rt.y * tileSize - originY;
-                g.beginFill(0x7c7468, 0.95);
-                g.drawRect(rx, ry, tileSize, tileSize);
-                g.endFill();
-                g.beginFill(0xe89d24, 0.65);
-                g.drawRect(rx + 6, ry + tileSize * 0.45, tileSize - 12, 4);
-                g.endFill();
+                g.rect(rx, ry, tileSize, tileSize).fill({ color: 0x7c7468, alpha: 0.95 });
+                g.rect(rx + 6, ry + tileSize * 0.45, tileSize - 12, 4).fill({ color: 0xe89d24, alpha: 0.65 });
             }
 
             // Seam tile bands along bench and floor (high-contrast metallic/stone veins; bare rock if depleted)
@@ -403,34 +362,21 @@ export class ChunkedTerrainRenderer {
                     const tx = seam.x * tileSize - originX;
                     const ty = seam.y * tileSize - originY;
                     if (seam.depleted || seam.surface === "rock") {
-                        g.lineStyle(1, 0x1f1d1b, 0.9);
-                        g.beginFill(0x4a4642, 0.95);
-                        g.drawRect(tx + 3, ty + 3, tileSize - 6, tileSize - 6);
-                        g.endFill();
-                        g.lineStyle(0);
+                        g.rect(tx + 3, ty + 3, tileSize - 6, tileSize - 6).fill({ color: 0x4a4642, alpha: 0.95 }).stroke({ width: 1, color: 0x1f1d1b, alpha: 0.9 });
                         continue;
                     }
-                    g.lineStyle(2, 0x141418, 0.85);
-                    g.beginFill(oreColor, 0.96);
-                    g.drawRoundedRect(tx + 3, ty + 3, tileSize - 6, tileSize - 6, 4);
-                    g.endFill();
-                    g.lineStyle(0);
+                    g.roundRect(tx + 3, ty + 3, tileSize - 6, tileSize - 6, 4).fill({ color: oreColor, alpha: 0.96 }).stroke({ width: 2, color: 0x141418, alpha: 0.85 });
                     // Diagonal specular ore vein stripe so seams pop clearly against dark pit floor
-                    g.beginFill(highlightColor, 0.85);
-                    g.drawPolygon([
+                    g.poly([
                         tx + 7, ty + tileSize * 0.68,
                         tx + tileSize * 0.64, ty + 7,
                         tx + tileSize - 7, ty + 11,
                         tx + tileSize * 0.36, ty + tileSize - 7
-                    ]);
-                    g.endFill();
+                    ]).fill({ color: highlightColor, alpha: 0.85 });
                     // Inner rivet/core glint for instant readability
-                    g.beginFill(0xffffff, 0.45);
-                    g.drawRect(tx + tileSize * 0.3, ty + tileSize * 0.28, tileSize * 0.4, 3);
-                    g.endFill();
+                    g.rect(tx + tileSize * 0.3, ty + tileSize * 0.28, tileSize * 0.4, 3).fill({ color: 0xffffff, alpha: 0.45 });
                 }
             }
-            g.lineStyle(0);
         }
     }
 
@@ -459,23 +405,14 @@ export class ChunkedTerrainRenderer {
             if (!inRect(area.x, area.y, area.width, area.height)) continue;
             drew = true;
             // Subtle level clearing around the single seep tile
-            g.lineStyle(1, 0xd97706, 0.45);
-            g.beginFill(0x8a7d65, 0.2);
-            g.drawRect(area.x * tileSize - originX, area.y * tileSize - originY, area.width * tileSize, area.height * tileSize);
-            g.endFill();
+            g.rect(area.x * tileSize - originX, area.y * tileSize - originY, area.width * tileSize, area.height * tileSize).fill({ color: 0x8a7d65, alpha: 0.2 }).stroke({ width: 1, color: 0xd97706, alpha: 0.45 });
 
             const sx = seep.seepTile ? seep.seepTile.x : seep.x;
             const sy = seep.seepTile ? seep.seepTile.y : seep.y;
             const cx = (sx + 0.5) * tileSize - originX;
             const cy = (sy + 0.5) * tileSize - originY;
-            g.lineStyle(2, 0xd97706, 0.95);
-            g.beginFill(0x1c1917, 0.96);
-            g.drawCircle(cx, cy, tileSize * 0.44);
-            g.endFill();
-            g.lineStyle(0);
-            g.beginFill(0xd97706, 0.65);
-            g.drawCircle(cx - 4, cy - 4, tileSize * 0.18);
-            g.endFill();
+            g.circle(cx, cy, tileSize * 0.44).fill({ color: 0x1c1917, alpha: 0.96 }).stroke({ width: 2, color: 0xd97706, alpha: 0.95 });
+            g.circle(cx - 4, cy - 4, tileSize * 0.18).fill({ color: 0xd97706, alpha: 0.65 });
         }
 
         // Offshore Marine Oil Seeps (~4x4): dark crude slick, iridescent sheen & bubbling plumes (HM08)
@@ -490,25 +427,13 @@ export class ChunkedTerrainRenderer {
             const ry = h * tileSize * 0.48;
 
             // Layered iridescent rainbow petrol sheen
-            g.lineStyle(0);
-            g.beginFill(0x7c3aed, 0.36);
-            g.drawEllipse(cx + 3, cy + 2, rx * 1.12, ry * 1.1);
-            g.endFill();
-            g.beginFill(0x06b6d4, 0.42);
-            g.drawEllipse(cx - 4, cy - 2, rx * 0.98, ry * 0.94);
-            g.endFill();
-            g.beginFill(0x10b981, 0.42);
-            g.drawEllipse(cx + 5, cy - 3, rx * 0.78, ry * 0.72);
-            g.endFill();
-            g.beginFill(0xf59e0b, 0.38);
-            g.drawEllipse(cx - 3, cy + 4, rx * 0.6, ry * 0.56);
-            g.endFill();
+            g.ellipse(cx + 3, cy + 2, rx * 1.12, ry * 1.1).fill({ color: 0x7c3aed, alpha: 0.36 });
+            g.ellipse(cx - 4, cy - 2, rx * 0.98, ry * 0.94).fill({ color: 0x06b6d4, alpha: 0.42 });
+            g.ellipse(cx + 5, cy - 3, rx * 0.78, ry * 0.72).fill({ color: 0x10b981, alpha: 0.42 });
+            g.ellipse(cx - 3, cy + 4, rx * 0.6, ry * 0.56).fill({ color: 0xf59e0b, alpha: 0.38 });
 
             // Dark crude oil slick core
-            g.lineStyle(2, 0x38bdf8, 0.55);
-            g.beginFill(0x0e1621, 0.84);
-            g.drawEllipse(cx, cy, rx * 0.46, ry * 0.42);
-            g.endFill();
+            g.ellipse(cx, cy, rx * 0.46, ry * 0.42).fill({ color: 0x0e1621, alpha: 0.84 }).stroke({ width: 2, color: 0x38bdf8, alpha: 0.55 });
 
             // Bubbling helium/gas vent plumes inside the slick
             const vents = [
@@ -521,18 +446,9 @@ export class ChunkedTerrainRenderer {
                 const vx = cx + ox * w * tileSize * 0.5;
                 const vy = cy + oy * h * tileSize * 0.5;
                 const rad = Math.max(4, br * tileSize);
-                g.lineStyle(1.5, 0x7dd3fc, 0.9);
-                g.beginFill(0x0ea5e9, 0.28);
-                g.drawCircle(vx, vy, rad * 1.65);
-                g.endFill();
-                g.lineStyle(1, 0xe0f2fe, 0.95);
-                g.beginFill(0x7dd3fc, 0.7);
-                g.drawCircle(vx, vy, rad * 0.8);
-                g.endFill();
-                g.lineStyle(0);
-                g.beginFill(0xffffff, 0.9);
-                g.drawCircle(vx - rad * 0.28, vy - rad * 0.28, Math.max(1.5, rad * 0.28));
-                g.endFill();
+                g.circle(vx, vy, rad * 1.65).fill({ color: 0x0ea5e9, alpha: 0.28 }).stroke({ width: 1.5, color: 0x7dd3fc, alpha: 0.9 });
+                g.circle(vx, vy, rad * 0.8).fill({ color: 0x7dd3fc, alpha: 0.7 }).stroke({ width: 1, color: 0xe0f2fe, alpha: 0.95 });
+                g.circle(vx - rad * 0.28, vy - rad * 0.28, Math.max(1.5, rad * 0.28)).fill({ color: 0xffffff, alpha: 0.9 });
             }
         }
 
@@ -545,15 +461,9 @@ export class ChunkedTerrainRenderer {
             for (const [ox, oy] of offsets.slice(0, herd.animalCount)) {
                 const ax = baseX + ox * tileSize;
                 const ay = baseY + oy * tileSize;
-                g.beginFill(0x141418, 0.3);
-                g.drawCircle(ax + 2, ay + 3, tileSize * 0.16);
-                g.endFill();
-                g.beginFill(0xb88b5a, 0.95);
-                g.drawCircle(ax, ay, tileSize * 0.16);
-                g.endFill();
-                g.beginFill(0xead2b5, 0.9);
-                g.drawCircle(ax + 4, ay - 2, tileSize * 0.08);
-                g.endFill();
+                g.circle(ax + 2, ay + 3, tileSize * 0.16).fill({ color: 0x141418, alpha: 0.3 });
+                g.circle(ax, ay, tileSize * 0.16).fill({ color: 0xb88b5a, alpha: 0.95 });
+                g.circle(ax + 4, ay - 2, tileSize * 0.08).fill({ color: 0xead2b5, alpha: 0.9 });
             }
         }
 
@@ -562,19 +472,11 @@ export class ChunkedTerrainRenderer {
             drew = true;
             const tx = (tree.x + 0.5) * tileSize - originX;
             const ty = (tree.y + 0.5) * tileSize - originY;
-            g.beginFill(0x2ee6b8, 0.28);
-            g.drawCircle(tx, ty, tileSize * 0.48);
-            g.endFill();
-            g.beginFill(0x3a2a1c, 1);
-            g.drawRect(tx - 4, ty - 2, 8, 12);
-            g.endFill();
-            g.beginFill(0x1f8a63, 0.98);
-            g.drawCircle(tx, ty - 6, tileSize * 0.3);
-            g.endFill();
-            g.beginFill(0x7fffe0, 0.92);
-            g.drawCircle(tx - 4, ty - 10, tileSize * 0.13);
-            g.drawCircle(tx + 6, ty - 4, tileSize * 0.09);
-            g.endFill();
+            g.circle(tx, ty, tileSize * 0.48).fill({ color: 0x2ee6b8, alpha: 0.28 });
+            g.rect(tx - 4, ty - 2, 8, 12).fill(0x3a2a1c);
+            g.circle(tx, ty - 6, tileSize * 0.3).fill({ color: 0x1f8a63, alpha: 0.98 });
+            g.circle(tx - 4, ty - 10, tileSize * 0.13).fill({ color: 0x7fffe0, alpha: 0.92 });
+            g.circle(tx + 6, ty - 4, tileSize * 0.09).fill({ color: 0x7fffe0, alpha: 0.92 });
         }
 
         return drew;
@@ -694,6 +596,7 @@ export class ChunkedTerrainRenderer {
     destroy() {
         if (this.destroyed) return;
         this.destroyed = true;
+        this.renderer?.runners?.contextChange.remove(this);
         this.clearChunks();
         this.scratch.destroy();
         this.scratch = null;

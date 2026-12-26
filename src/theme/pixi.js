@@ -21,6 +21,6 @@ export function pixiTextStyle(name, { fill = SIGNAL_COLORS["signal-select"], hal
         fontWeight: String(t.weight),
         letterSpacing: t.size * t.tracking,
         fill,
-        ...(halo ? { stroke: SHARED_COLORS["color-void"], strokeThickness: 2, lineJoin: "round" } : {})
+        ...(halo ? { stroke: { color: SHARED_COLORS["color-void"], width: 2, join: "round" } } : {})
     };
 }

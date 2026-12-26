@@ -28,29 +28,29 @@ export class MenuScreen {
         const { width, height } = this.app.renderer.screen;
 
         const background = new PIXI.Graphics();
-        background.beginFill(0x000000, 0.8);
-        background.drawRect(0, 0, width, height);
-        background.endFill();
+        background.rect(0, 0, width, height).fill({ color: 0x000000, alpha: 0.8 });
         this.container.addChild(background);
 
-        const title = new PIXI.Text(this.title, {
-            fontFamily: "\"Arial Black\", Gadget, sans-serif",
-            fontSize: 48,
-            fill: 0xffd700,
-            stroke: 0x000000,
-            strokeThickness: 4,
-            align: "center"
+        const title = new PIXI.Text({
+            text: this.title,
+            roundPixels: true,
+            style: {
+                fontFamily: "\"Arial Black\", Gadget, sans-serif",
+                fontSize: 48,
+                fill: 0xffd700,
+                stroke: { color: 0x000000, width: 4 },
+                align: "center"
+            }
         });
         title.anchor.set(0.5);
         title.x = width / 2;
         title.y = 150;
         this.container.addChild(title);
 
-        this.subtitleText = new PIXI.Text(this.subtitle, {
-            fontFamily: "Arial",
-            fontSize: 20,
-            fill: 0xcccccc,
-            align: "center"
+        this.subtitleText = new PIXI.Text({
+            text: this.subtitle,
+            roundPixels: true,
+            style: { fontFamily: "Arial", fontSize: 20, fill: 0xcccccc, align: "center" }
         });
         this.subtitleText.anchor.set(0.5);
         this.subtitleText.x = width / 2;
@@ -66,25 +66,26 @@ export class MenuScreen {
             const button = new PIXI.Graphics();
             const draw = (hover) => {
                 button.clear();
-                button.beginFill(hover ? 0x555555 : 0x333333, 1);
-                button.lineStyle(2, hover ? 0xaaaaaa : 0x888888, 1);
-                button.drawRoundedRect(0, 0, BUTTON_WIDTH, buttonHeight, 10);
-                button.endFill();
+                button.roundRect(0, 0, BUTTON_WIDTH, buttonHeight, 10).fill(hover ? 0x555555 : 0x333333).stroke({ width: 2, color: hover ? 0xaaaaaa : 0x888888 });
             };
             draw(false);
 
-            const label = new PIXI.Text(item.label, {
-                fontFamily: "Arial",
-                fontSize: veryCompact ? 24 : compact ? 26 : 32,
-                fill: 0xffffff,
-                align: "center"
+            const label = new PIXI.Text({
+                text: item.label,
+                roundPixels: true,
+                style: {
+                    fontFamily: "Arial",
+                    fontSize: veryCompact ? 24 : compact ? 26 : 32,
+                    fill: 0xffffff,
+                    align: "center"
+                }
             });
             label.anchor.set(0.5);
             label.x = BUTTON_WIDTH / 2;
             label.y = buttonHeight / 2;
 
             const buttonContainer = new PIXI.Container();
-            buttonContainer.name = `menu-button:${item.label}`;
+            buttonContainer.label = `menu-button:${item.label}`;
             buttonContainer.addChild(button);
             buttonContainer.addChild(label);
             buttonContainer.x = (width - BUTTON_WIDTH) / 2;
@@ -106,7 +107,7 @@ export class MenuScreen {
     /** Lay the menu out again for the current window size. */
     resize() {
         for (const child of this.container.removeChildren()) {
-            child.destroy({ children: true, texture: true, baseTexture: true });
+            child.destroy({ children: true, texture: true, textureSource: true });
         }
         this.create();
     }
@@ -127,7 +128,7 @@ export class MenuScreen {
     destroy() {
         if (!this.container) return;
         // Removes the pointer listeners with the display objects
-        this.container.destroy({ children: true, texture: true, baseTexture: true });
+        this.container.destroy({ children: true, texture: true, textureSource: true });
         this.container = null;
         this.subtitleText = null;
     }

@@ -1,7 +1,7 @@
 /**
  * SelectionRenderer - Optimized selection visual system
  * 
- * High-performance selection visual renderer that integrates with SpriteBatcher
+ * High-performance selection visual renderer
  * for efficient sprite pooling and batched rendering. Maintains 60+ FPS with
  * complex selections by using sprite reuse and minimal draw calls.
  * 
@@ -45,7 +45,7 @@ export class SelectionRenderer {
         
         // Container for all selection visuals
         this.selectionContainer = new PIXI.Container();
-        this.selectionContainer.name = "selection-visuals";
+        this.selectionContainer.label = "selection-visuals";
         this.selectionContainer.sortableChildren = true;
         
         // Add to UI layer to render on top
@@ -121,8 +121,7 @@ export class SelectionRenderer {
      */
     createSelectionBoxSprite() {
         const graphics = new PIXI.Graphics();
-        graphics.lineStyle(2, this.config.selectionBoxColor, this.config.selectionBoxAlpha);
-        graphics.drawRect(-20, -20, 40, 40);
+        graphics.rect(-20, -20, 40, 40).stroke({ width: 2, color: this.config.selectionBoxColor, alpha: this.config.selectionBoxAlpha });
         graphics.zIndex = 10;
         
         // Convert to sprite for better batching performance
@@ -143,15 +142,11 @@ export class SelectionRenderer {
         
         // Background bar
         const bgGraphics = new PIXI.Graphics();
-        bgGraphics.beginFill(0x000000, 0.7);
-        bgGraphics.drawRect(-this.config.healthBarWidth/2, -2, this.config.healthBarWidth, this.config.healthBarHeight);
-        bgGraphics.endFill();
+        bgGraphics.rect(-this.config.healthBarWidth/2, -2, this.config.healthBarWidth, this.config.healthBarHeight).fill({ color: 0x000000, alpha: 0.7 });
         
         // Health fill bar
         const fillGraphics = new PIXI.Graphics();
-        fillGraphics.beginFill(0x00ff00, 1);
-        fillGraphics.drawRect(-this.config.healthBarWidth/2, -2, this.config.healthBarWidth, this.config.healthBarHeight);
-        fillGraphics.endFill();
+        fillGraphics.rect(-this.config.healthBarWidth/2, -2, this.config.healthBarWidth, this.config.healthBarHeight).fill(0x00ff00);
         
         // Convert to textures for better performance
         const bgTexture = this.renderer.generateTexture(bgGraphics);
@@ -181,8 +176,7 @@ export class SelectionRenderer {
      */
     createEffectSprite() {
         const graphics = new PIXI.Graphics();
-        graphics.lineStyle(3, 0x00ff00, 1);
-        graphics.drawCircle(0, 0, 15);
+        graphics.circle(0, 0, 15).stroke({ width: 3, color: 0x00ff00 });
         graphics.zIndex = 15;
         
         const texture = this.renderer.generateTexture(graphics);
@@ -576,7 +570,7 @@ export class SelectionRenderer {
         
         for (const sprite of allSprites) {
             if (sprite && sprite.destroy) {
-                sprite.destroy({ texture: true, baseTexture: true });
+                sprite.destroy({ texture: true, textureSource: true });
             }
         }
         

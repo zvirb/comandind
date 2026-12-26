@@ -86,15 +86,13 @@ export class ChristmasMode {
     drawField() {
         // The same dirt runs on past the field for windows of another shape
         const outback = new PIXI.Graphics();
-        outback.beginFill(GROUND_COLOR);
-        outback.drawRect(-FIELD.width, -FIELD.height * 2, FIELD.width * 3, FIELD.height * 5);
-        outback.endFill();
+        outback.rect(-FIELD.width, -FIELD.height * 2, FIELD.width * 3, FIELD.height * 5).fill(GROUND_COLOR);
         this.layers.ground.addChild(outback, new PIXI.Sprite(this.art.ground));
 
         this.bulbs = BULBS.map(({ x, y, color }) => {
             const bulb = new PIXI.Graphics();
-            bulb.beginFill(color, 0.3).drawCircle(0, 0, 9).endFill();
-            bulb.beginFill(color).drawCircle(0, 0, 4.5).endFill();
+            bulb.circle(0, 0, 9).fill({ color, alpha: 0.3 });
+            bulb.circle(0, 0, 4.5).fill(color);
             bulb.position.set(x, y);
             this.layers.ground.addChild(bulb);
             return bulb;
@@ -238,9 +236,12 @@ export class ChristmasMode {
     }
 
     floatText(message, x, y) {
-        const text = new PIXI.Text(message, {
-            fontFamily: "Trebuchet MS, Verdana, sans-serif", fontSize: 26, fontWeight: "bold",
-            fill: 0xffe27a, stroke: 0x4a1c0a, strokeThickness: 5
+        const text = new PIXI.Text({
+            text: message,
+            style: {
+                fontFamily: "Trebuchet MS, Verdana, sans-serif", fontSize: 26, fontWeight: "bold",
+                fill: 0xffe27a, stroke: { color: 0x4a1c0a, width: 5 }
+            }
         });
         text.anchor.set(0.5);
         text.position.set(x, y);
@@ -272,13 +273,14 @@ export class ChristmasMode {
         this.team.scale.x = sleigh.dir;
         this.sleighSprite.y = bob;
 
-        this.reins.clear().lineStyle(2.5, 0x5a1a12);
+        this.reins.clear();
         for (const roo of this.roos) {
             const hop = Math.abs(Math.sin(this.clock * 5 + roo.phase));
             roo.sprite.texture = roo.frames[Math.round(hop * (ROO_FRAMES - 1))];
             roo.sprite.y = roo.y - 26 * hop;
             this.reins.moveTo(56, bob + 6).lineTo(roo.x + 8, roo.sprite.y - 2);
         }
+        this.reins.stroke({ width: 2.5, color: 0x5a1a12 });
     }
 
     renderCrates() {
