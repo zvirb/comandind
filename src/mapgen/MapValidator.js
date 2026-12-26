@@ -78,21 +78,29 @@ class MapValidator {
         // Resource validation
         if (resources && resources.length > 0) {
             this.validateResources(terrain, resources, startingPositions);
+        } else {
+            this.results.resources.valid = true;
         }
         
         // Accessibility validation  
         if (this.options.validateAccessibility) {
             this.validateAccessibility(terrain, startingPositions);
+        } else {
+            this.results.accessibility.valid = true;
         }
         
         // Balance validation
         if (this.options.validateBalance && startingPositions.length > 1) {
             this.validateBalance(terrain, resources, startingPositions);
+        } else {
+            this.results.balance.valid = true;
         }
         
         // Performance validation
         if (this.options.validatePerformance) {
             this.validatePerformance(terrain, resources);
+        } else {
+            this.results.performance.valid = true;
         }
         
         // Calculate overall validation score
@@ -495,9 +503,9 @@ class MapValidator {
         }
         
         const overallScore = validCategories > 0 ? totalScore : 0;
-        const allValid = Object.values(this.results)
-            .filter(r => typeof r === 'object' && 'valid' in r)
-            .every(r => r.valid);
+        const allValid = Object.entries(this.results)
+            .filter(([key, r]) => key !== 'overall' && r && typeof r === 'object' && 'valid' in r)
+            .every(([, r]) => r.valid);
         
         this.results.overall = {
             valid: allValid,
