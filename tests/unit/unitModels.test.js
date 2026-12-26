@@ -60,7 +60,7 @@ describe("unitCatalog & getSheetLayout (DS13 / Q49 / Q52)", () => {
 
 describe("sliceSheet synchronous HD sprite slicer", () => {
     test("draws non-empty base and team frames from pre-rendered sheets", () => {
-        const cfg = spriteJsonForUnit("main-tank", { faction: "factionA" });
+        const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "art/units/a-main-tank/sprite.json"), "utf8"));
         const draw = createSheetDrawer(path.join(ROOT, "art/units/a-main-tank"), cfg);
         const [w, h] = cfg.size;
 

@@ -138,10 +138,15 @@ export function buildUnit(THREE, materials, spec) {
   }
 
   // --- Armored Forward Engine Hood & Cab (-Z North) ---
-  // Heavy front bumper
+  // Heavy front bumper + twin tow hooks
   const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.30, 0.36), darkSteel);
   frontBumper.position.set(0, 0.72, -1.94);
   hull.add(frontBumper);
+  for (const side of [-1, 1]) {
+    const towHook = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.18), metal);
+    towHook.position.set(side * 0.56, 0.72, -2.14);
+    hull.add(towHook);
+  }
 
   // Armored engine nose block
   const hoodLower = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.56, 0.88), armorPrimary);
@@ -181,10 +186,29 @@ export function buildUnit(THREE, materials, spec) {
   cabBody.position.set(0, 1.62, -0.78);
   hull.add(cabBody);
 
-  // Cab roof armor plate
+  // Cab roof armor plate, inspection vent hatch & twin side mirrors
   const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.14, 0.90), armorHighlight);
   cabRoof.position.set(0, 2.06, -0.76);
   hull.add(cabRoof);
+
+  const roofHatch = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.44), armorMid);
+  roofHatch.position.set(0.0, 2.15, -0.68);
+  hull.add(roofHatch);
+
+  for (const [bx, bz] of [[-0.22, -0.16], [0.22, -0.16], [-0.22, 0.16], [0.22, 0.16]]) {
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.05, 6), metal);
+    bolt.position.set(bx, 2.19, -0.68 + bz);
+    hull.add(bolt);
+  }
+
+  for (const side of [-1, 1]) {
+    const mirrorArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.04), darkSteel);
+    mirrorArm.position.set(side * 1.22, 1.80, -1.16);
+    hull.add(mirrorArm);
+    const mirrorPod = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.10), metal);
+    mirrorPod.position.set(side * 1.32, 1.76, -1.16);
+    hull.add(mirrorPod);
+  }
 
   // Sun-visor armor brow above windshield
   const visorBrow = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.12, 0.28), armorHighlight);
@@ -229,6 +253,16 @@ export function buildUnit(THREE, materials, spec) {
   const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.75, 6), darkSteel);
   antenna.position.set(-0.92, 2.42, -0.44);
   hull.add(antenna);
+
+  // Hydraulic manifold box behind cab
+  const hydroBox = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.42, 0.22), darkSteel);
+  hydroBox.position.set(0, 1.48, -0.26);
+  hull.add(hydroBox);
+  for (const hx of [-0.42, -0.14, 0.14, 0.42]) {
+    const port = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.10, 6), metal);
+    port.position.set(hx, 1.72, -0.26);
+    hull.add(port);
+  }
 
   // Dual vertical exhaust stacks behind cab
   for (const side of [-1, 1]) {
@@ -393,12 +427,16 @@ export function buildUnit(THREE, materials, spec) {
     topRim.position.set(side * 1.34, 1.72, 1.30);
     hopperGroup.add(topRim);
 
-    // 4 heavy vertical structural ribs on outer hopper wall
+    // 4 heavy vertical structural ribs + bolted lower gusset brackets on outer hopper wall
     for (let r = 0; r < 4; r++) {
       const rib = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.78, 0.16), armorMid);
       rib.position.set(side * 1.36, 1.32, 0.15 + r * 0.76);
       rib.rotation.z = side * -0.22;
       hopperGroup.add(rib);
+
+      const gusset = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.20, 0.24), darkSteel);
+      gusset.position.set(side * 1.29, 0.98, 0.15 + r * 0.76);
+      hopperGroup.add(gusset);
     }
   }
 
