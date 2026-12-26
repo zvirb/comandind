@@ -1,6 +1,6 @@
 """Tests for the queue tools. Run: python3 -m unittest discover -s docs/work-queue
 Claims are tested against a throwaway git repository, never against GitHub."""
-import datetime as dt, json, pathlib, shutil, subprocess, sys, tempfile, threading, types, unittest
+import datetime as dt, json, pathlib, re, shutil, subprocess, sys, tempfile, threading, types, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -215,9 +215,19 @@ class LiveQueue(unittest.TestCase):
                 if ok:
                     self.assertIn("Chose: 15 Hz", (pathlib.Path(d) / "decisions.md").read_text(encoding="utf-8"))
 
+    def test_no_old_factions_and_no_mutants(self):
+        """Markus, 26 Dec 2026: "No mutants" and "No gdi nod and forgotten". F02 and F17 name them only to remove them."""
+        old = re.compile(r"\bGDI\b|\bNod\b|Brotherhood|\bForgotten\b|\bmutants?\b|\bUmagon\b", re.I)
+        for r in qt.load_rows().values():
+            if r["kind"] == "job" and r["id"] not in ("F02", "F17"):
+                self.assertIsNone(old.search(r["title"] + r["prompt"]), f"{r['id']} uses an old faction name or a mutant")
+
     def test_queue_never_jams(self):
         """Finish whatever is offered, over and over: every row must be reached."""
         rs, prs = qt.load_rows(), []
+        for r in rs.values():  # an open question for Markus holds its rows back on purpose, so suppose he has answered
+            if r["kind"] == "question":
+                r.setdefault("answer", r["options"][0])
         for n in range(len(rs)):
             q = queue(rs, prs, CLOSED={"DS-OK": "test"})
             free = q.takeable()
