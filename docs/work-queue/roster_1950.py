@@ -10,28 +10,28 @@ Row ids come from the position in the list (GA-V01, GA-W01 ...): add at the end,
 
 PHILOSOPHY = {
     "A": {
-        "belief": "The crystal is a disease. Wall it in, hold the wall, then move the wall forward.",
-        "who": "The heavy industry of the northern states, under one blue flag. Many soldiers, much steel, all paid for by taxpayers.",
-        "how": "Engineers go first, artillery does the killing, tanks and aircraft hold what was won. Nothing is quick and nothing is thrown away: wrecked tanks are towed home.",
-        "without": "No hidden units, no fast raiders, no crystal weapons. It fears the crystal and only burns it for power.",
-        "real": "British, American and Commonwealth forces in Korea and Suez: Centurion, Conqueror, Duster, Skyraider, Nissen huts, blue helmets (first worn in 1956).",
+        "belief": "Everyone is equal, and everyone must be protected from the crystal, whether they asked for it or not.",
+        "who": "The member states of the UN under one blue flag, with American money behind them. Politicians, doctors and engineers first, then many soldiers and much steel.",
+        "how": "Its doctors found that the crystal makes people sick, so it moves everyone out and walls it in. Engineers go first, artillery does the killing, tanks and aircraft hold what was won. Nobody is left behind: the wounded are treated and wrecked tanks are towed home.",
+        "without": "No hidden units, no fast raiders, no crystal weapons. It fears the crystal, yet stirs a little into its fuel and its power stations, because that burns longer. Nobody there knows why.",
+        "real": "American, British and Commonwealth forces in Korea and Suez: Centurion, Conqueror, Duster, Skyraider, Nissen huts, blue helmets (first worn in 1956), and the field hospitals and health teams of the early UN.",
         "look": "Wide, cast and riveted, on broad tracks. Olive drab, raw concrete, pale blue helmets and stencilled white numbers.",
     },
     "B": {
-        "belief": "The land and what falls on it belong to the people who live there. Be everywhere, hold nothing.",
-        "who": "Militias of the newly independent south, with bought and captured war surplus and their own desert workshops.",
-        "how": "Hit, take the cargo, be gone. Every machine is cheap, light or stolen, and what the enemy sees may be made of canvas.",
-        "without": "No heavy tank, no heavy bomber, no concrete walls, no radar. A fair fight in the open is a lost one.",
+        "belief": "This is our land, and the people who live on it choose for themselves. Be everywhere, hold nothing.",
+        "who": "Families the UN moved out, farmers, dock workers and militias of the newly independent south, of many faiths side by side. One paper calls them terrorists, another heroes. They fight with bought and captured war surplus and their own desert workshops.",
+        "how": "Each prays in their own way, then all drive out together: hit, take the cargo, be gone. Every machine is cheap, light or stolen, and what the enemy sees may be made of canvas.",
+        "without": "No heavy tank, no heavy bomber, no concrete walls, no radar. A fair fight in the open is a lost one. It burns raw crystal in its boilers and tanks because fuel lasts longer that way, and does not believe that the crystal itself is the danger.",
         "real": "Egypt after its 1955 arms deal (T-34, self-propelled guns, MiG-15, Il-28), the Algerian and Indochina wars, jeeps with recoilless rifles, the dummy tanks of the Second World War.",
         "look": "Two kinds of machine side by side (Markus, 27 December 2026). Tanks and guns are war surplus: olive, patched hulls, spare tracks, crates. Cars and raiders come from its own workshops: long, low, dark slate with chrome strips and fins. Canvas and camouflage nets over both.",
     },
     "C": {
-        "belief": "Only exact science should handle Blueglass. Brute steel wastes everything; precision chemistry and calculated velocity win cleanly — mostly.",
-        "who": "European chemical-energetics institutes, Basel propellant works and Swiss Alpine ordnance engineers, guarded by professional treaty troops.",
-        "how": "Precision rather than brute power: brisk, fuel-efficient oscillating-turret autoloaders and stereoscopic rangefinders out-range heavy armour, while unstable Cherenkovite chemical compounds carry a chaotic risk of unanticipated cook-off explosions and breech misfires.",
-        "without": "No slow slab-armoured juggernauts, no conscript waves, no covert vehicle thieves. Fragile high-pressure propellant storage punishes sloppy positioning.",
-        "real": "Swiss Panzer 58 prototypes, G-13 Hetzer / Nahkampfkanone II, French AMX-13 oscillating autoloader, Oerlikon 20 mm and 35 mm radar-directed flak, Raketenrohr 50, Pilatus P-3, Basel chemical works and 1950s helium patrol airships.",
-        "look": "Crisp narrow 1950s European tracked and wheeled hulls in alpine slate-ivory and olive-grey steel, stereoscopic rangefinder ears, long thin muzzle-braked barrels, brass autoloader drums and pressurized chemical cylinders (glowing cyan vial accents only on Tier 3–4 unstable Cherenkovite munitions).",
+        "belief": "Science first, profit first. In public it asks the world for caution; in private it uses all the crystal it can get.",
+        "who": "Chemists, physicists and engineers of Geneva, Zurich and Basel who are turning into businessmen, guarded by professional treaty troops. They sell to both armies, and to peace whenever that pays better. In 2050 they are a group of corporations.",
+        "how": "Ahead of everyone, because only Geneva worked the crystal out. In its hands it conducts without loss at room temperature, so machines are small and need little power: gun computers, small batteries, clean synthetic fuel and more electricity than anyone. Few, quick and exact vehicles hit first from far away. The newest compounds are still unstable and sometimes blow up.",
+        "without": "No slow slab-armoured juggernauts, no conscript waves, no vehicle thieves, and no lightning, coil or beam weapons. Badly placed propellant stores are its weak spot.",
+        "real": "Swiss Panzer 58 prototypes, G-13 tank destroyers, French AMX-13, Oerlikon flak and Contraves fire control, Pilatus P-3, Basel chemical works, and the first computers and guided weapons: ERMETH in Zurich, the airborne transistor computer TRADIC of 1954 and the wire-guided SS.10 of 1955.",
+        "look": "Clean, narrow 1950s European hulls in alpine slate-ivory and olive-grey steel: rangefinder ears wired to a small enamelled computer box with dials and paper tape, long thin barrels, brass autoloader drums, and thinner cables and smaller engines than they should be. Cyan crystal shows only in small wafers and vials, from tier 3.",
     },
 }
 
@@ -126,6 +126,10 @@ UNITS_1950 = {
           "The UN's hero, one at a time: soldiers and crews nearby stay calm and hold their ground.",
           "Officer in a long greatcoat and pale blue helmet, with field glasses, a map case and a radio man's handset on a curly cord.",
           "Field commander of story panel 2.1; Markus's choice of 27 December"),
+        U("un-doctor", "UN Doctor", "infantry", 2, "engineer", None,
+          "Heals soldiers and townspeople and treats crystal sickness. Unarmed.",
+          "Rolled-up sleeves under a white coat, pale blue helmet and armband, a canvas medical bag and a stethoscope. No red cross: that emblem is protected by law.",
+          "Story panel 1.3; field doctors in Korea and the health teams of the early UN"),
     ],
     "B": [
         U("builder", "Camouflaged Workshop Truck", "vehicle", 1, "builder", "builder",
@@ -223,7 +227,7 @@ UNITS_1950 = {
           "Alpine articulated heavy diesel tractor in slate-ivory and olive-grey steel with a folding lattice jib crane, precision survey theodolite cab and modular concrete laboratory forms.",
           "Swiss army heavy artillery tractors and mobile workshop trailers"),
         U("harvester", "Sealed-Drum Harvester", "vehicle", 2, "harvester", "harvester",
-          "Gathers Cherenkovite in sealed pressurized drums so volatile fines stay contained.",
+          "Gathers Cherenkovite in sealed drums, so that nothing is lost and its crew stays healthy.",
           "Narrow high-clearance tracked chemical tender with front rotary mineral jaws and twin pressurized stainless-and-brass rotary drums whose sight-glasses glow pale blue when full.",
           "Basel rotary kiln feeders and sealed chemical haulers"),
         U("alpine-guard", "Alpine Security Guard", "infantry", 1, "rifle", "rifle",
@@ -251,20 +255,20 @@ UNITS_1950 = {
           "Brisk four-wheel armoured scout car in slate-ivory steel with wide stereoscopic rangefinder ears on a compact cupola and chemical sniffer tubes.",
           "Mowag 4x4 armoured reconnaissance cars of the early 1950s"),
         U("alpine-halftrack", "Alpine Half-Track Carrier", "vehicle", 2, "apc", "apc",
-          "High-efficiency diesel half-track carrying guards swiftly over mountain rock and gravel.",
-          "Sloped olive-ivory troop cabin over front steer wheels and narrow rear tracks, roof machine-gun ring and heated gear lockers.",
-          "Saurer and Mowag 1950s mountain troop carriers"),
+          "Carries guards quickly over rock and gravel. On its crystal battery it runs without a sound for a while.",
+          "Sloped olive-ivory troop cabin over front steer wheels and narrow rear tracks, roof machine-gun ring, a suitcase-sized battery in a brass-latched case on the running board and a very short exhaust.",
+          "Saurer and Mowag 1950s mountain troop carriers; the silent van of story panel 1.5"),
         U("oscillating-light-tank", "Oscillating Light Tank", "vehicle", 2, "light-tank", "light-tank",
           "Quick autoloading scout-killer with high-velocity 75 mm rounds; mild propellant blast on destruction.",
           "Compact narrow-tracked tank with a two-part oscillating turret, twin six-round brass autoloader drums, stereoscopic rangefinder ears and a long muzzle-braked 75 mm barrel.",
           "French AMX-13, entered service 1952"),
         U("precision-tank", "Precision Rangefinder Tank", "vehicle", 2, "main-tank", "main-tank",
-          "Geneva's signature battle tank (story panel 2.3): out-ranges heavier armour on efficient diesel with rapid reload, mild volatile blast if destroyed.",
-          "Crisp cast-and-welded alpine slate-ivory hull, optical coincidence rangefinder blisters on both turret cheeks, long high-velocity 90 mm hypergolic cannon and pressurized rear propellant bustle.",
+          "Geneva's signature battle tank (story panel 2.3): a small gun computer finds the range before the gunner does, so it hits first and from further away. Mild blast if destroyed.",
+          "Crisp cast-and-welded alpine slate-ivory hull, optical rangefinder blisters on both turret cheeks, wired to a small enamelled computer box behind the turret, long high-velocity 90 mm hypergolic cannon and pressurized rear propellant bustle.",
           "Swiss Panzer 58 prototype lineage, 1953–1955"),
         U("oerlikon-flak-track", "Oerlikon Twin-Flak Track", "vehicle", 2, "aa", "aa",
-          "Fast tracked flak mount aimed by optical and radar predictors; shreds aircraft and light raiders.",
-          "Raised narrow-tracked chassis carrying twin high-velocity 35 mm belt-fed autocannons and a compact fire-control predictor box.",
+          "Fast tracked flak mount aimed by radar and a small computer; shreds aircraft and light raiders.",
+          "Raised narrow-tracked chassis carrying twin high-velocity 35 mm belt-fed autocannons and a compact fire-control computer box with dials.",
           "Swiss Oerlikon twin automatic AA mounts"),
         U("hazmat-trooper", "Alpine Hazmat Trooper", "infantry", 2, "rifle", None,
           "Sealed chemical-suit specialist immune to Cherenkovite dust; sprays pressurized neutraliser that clears infantry and bunkers.",
@@ -298,14 +302,18 @@ UNITS_1950 = {
           "Its plastic-explosive shells flatten on the target and break it from behind: good against armour, best against bunkers and buildings.",
           "The hull of the Precision Rangefinder Tank with a bigger rounded turret, one short, fat gun and long thin-walled shells racked behind the turret.",
           "High-explosive squash head shells, a British wartime 'wallbuster' that armies kept after 1945"),
-        U("liquid-cannon", "Liquid-Propellant Cannon", "vehicle", 3, "artillery", None,
-          "Pumps in its fuel for seconds, then fires one shot that no tank survives. Helpless in between, and now and then the breech bursts.",
-          "Open tracked frame carrying one very long, thin barrel, two steel propellant bottles, brass metering pumps and a small blast shield for the crew.",
-          "Experimental hydrazine guns of the 1950s, which never entered service because they kept bursting"),
+        U("missile-carrier", "Wire-Guided Missile Carrier", "vehicle", 3, "light-tank", None,
+          "Steers one slow missile at a time along a thin wire and hardly ever misses a tank. It must stand still until the missile lands.",
+          "Low, open tracked carrier with four short finned missiles on a tilting rail frame, a periscope sight, a gunner's stick and two spools of fine wire.",
+          "SS.10 wire-guided missile, in French service from 1955; Oerlikon and Contraves worked on the Cobra from 1954"),
         U("foam-tender", "Foam Tender", "vehicle", 3, "light-tank", None,
           "Lays thick foam: puts out fires, stops friends from cooking off, and slows vehicles that drive through it. Has no gun.",
           "Squat tracked diesel tanker with a ribbed foam tank, a hose reel on each side and a swivelling foam nozzle on the cab roof.",
           "Foam tenders of 1950s airfields and chemical works"),
+        U("computing-truck", "Computing Truck", "vehicle", 3, "apc", None,
+          "Its computer aims for its neighbours: Geneva's guns nearby shoot further and more exactly. Unarmed, and worth hunting.",
+          "Six-wheeled box-bodied truck in slate-ivory with an open side hatch showing a cabinet-sized computer: rows of small lamps, dials and paper tape, a folding aerial and one thin cable.",
+          "The airborne transistor computer TRADIC of 1954 and army signals trucks; story panels 1.5 and 2.3"),
     ],
 }
 
@@ -324,7 +332,7 @@ BUILDINGS_1950 = {
           "Brick boiler house, two stubby chimneys, a coal heap and a conveyor.",
           "Town power stations"),
         B("crystal-power-station", "Cherenkovite Power Station", 2, 3, 3, 2.8, "power-adv",
-          "Burns the crystal it was sent to contain. Much power, blue smoke.",
+          "Burns the crystal it was sent to contain, stirred into its coal. Much power, blue smoke, and nobody there knows why it works.",
           "Concrete turbine hall with one wide cooling tower; the steam above it glows faintly blue.",
           "Story panel 3.1; Calder Hall, 1956"),
         B("ore-works", "Cherenkovite Works", 1, 4, 4, 2.8, "refinery",
@@ -407,6 +415,10 @@ BUILDINGS_1950 = {
           "Shells buildings up to half a map away, one huge shell at a time. Needs something of its own side to see the target. Can't hit anything close by.",
           "A colossal gun on a railway carriage inside a concrete revetment, with a curved track, a shell crane and a row of amber lamps.",
           "Story panels 3.4 and 4.2; railway guns. Markus, 27 December: keep it beside the atom bomb"),
+        B("field-hospital", "Field Hospital", 2, 3, 2, 1.4, None,
+          "Heals soldiers beside it, treats crystal sickness and trains UN Doctors. Takes in anyone.",
+          "Two long canvas ward tents joined to a corrugated steel hut, stretchers under an awning, a water trailer, and a pale blue flag with a white border. No red cross: that emblem is protected by law.",
+          "Story panel 1.3; mobile army hospitals in Korea"),
     ],
     "B": [
         B("command-trailer", "Mobile Command Trailers", 1, 5, 5, 1.8, "hq",
@@ -418,7 +430,7 @@ BUILDINGS_1950 = {
           "A diesel generator in a square sandbag pit under a net, one thin exhaust pipe and two oil drums.",
           "Field generators"),
         B("blueglass-boiler", "Blueglass Boiler", 2, 2, 2, 1.4, "power-adv",
-          "More power from raw crystal. Home-made, and it shows.",
+          "A shovel of raw crystal makes the fire burn far longer. Nobody asks why. Home-made, and it shows.",
           "An old locomotive boiler on brick feet with a belt-driven dynamo, blue light behind the fire door and a tin roof.",
           "Story panel 3.1; stationary steam engines"),
         B("crushing-yard", "Crushing Yard", 1, 4, 4, 1.8, "refinery",
@@ -497,6 +509,10 @@ BUILDINGS_1950 = {
           "Loads ships quickly.",
           "Plank deck on crooked timber piles, old tyres as fenders and a swing derrick.",
           "Fishing harbours"),
+        B("council-tent", "Council Tent", 2, 2, 2, 1.0, None,
+          "Where the many faiths of the Front meet as equals. Fighters near it find their courage again sooner.",
+          "A wide open-sided tent with patterned rugs in a ring, low lamps, a big kettle and many different pairs of shoes at the edge. No symbol of any one faith.",
+          "Story panels 1.4 and 2.2; meeting tents of the desert"),
     ],
     "C": [
         B("assay-institute", "Central Assay Institute", 1, 5, 5, 3.0, "hq",
@@ -507,10 +523,10 @@ BUILDINGS_1950 = {
           "Conventional dirty power at Tier 1: steady steam turbines burning fuel oil.",
           "Slate-ivory concrete boiler hall with twin slim steel flues, brass pressure manifolds and an exterior diesel day-tank.",
           "1950s Swiss thermal reserve turbine stations"),
-        B("catalytic-reactor", "Catalytic Synthesis Reactor", 2, 2, 3, 2.6, "power-adv",
-          "High-output clean power from refined Cherenkovite. Ruptures in a volatile chemical blast if destroyed.",
-          "Pressurized borosilicate-and-steel autoclave vessel held inside a concrete cradle with cooling towers and reagent manifolds.",
-          "1950s Basel high-pressure autoclaves and research reactors"),
+        B("crystal-ring-station", "Crystal Ring Power Station", 2, 2, 3, 2.6, "power-adv",
+          "More clean power from less crystal than anyone else can manage. The current circles in a crystal ring without loss until it is needed. If the station is destroyed, all of it turns to heat at once and it bursts.",
+          "Clean slate-ivory turbine hall around a waist-high steel ring with small cyan windows, a slim cooling stack, white enamel switchgear and cables far thinner than they should be. No sparks, no coils.",
+          "Story panel 3.3 on a small scale; Swiss power stations and research reactors of the 1950s"),
         B("assay-smelter", "Mineral Assay & Smelting Works", 1, 4, 4, 2.6, "refinery",
           "Refinery: harvesters, metal trucks and oil tankers unload here.",
           "Precision stainless fractionation columns, sealed unloading hopper, covered ore tipping dock and glazed control room.",
@@ -528,13 +544,13 @@ BUILDINGS_1950 = {
           "Open concrete turntable apron with hydraulic jacks, optical collimator masts and pressurized propellant transfer hoses.",
           "Thun tank proving and calibration aprons"),
         B("fire-control-station", "Optical & Radar Fire-Control Station", 2, 2, 2, 2.4, "radar",
-          "Gives the minimap and extends precision tank and mortar target acquisition.",
+          "Gives the minimap. Its computer lets precision tanks and mortars aim further.",
           "Concrete instrument bunker topped by a spinning Oerlikon fire-control dish and twin stereoscopic roof directors.",
           "Contraves and Oerlikon fire-control radar stations, 1952"),
-        B("energetics-hall", "Energetics Synthesis Hall", 3, 2, 2, 2.2, "tech",
-          "Unlocks unstable Cherenkovite chemical compounds, casemate destroyers and mortars.",
-          "Reinforced chemical-energetics lab with blast-vented test cells, distillation towers and cyan reagent sight-tubes.",
-          "Basel high-energy propellant laboratories"),
+        B("crystal-laboratory", "Crystal Electronics Laboratory", 3, 2, 2, 2.2, "tech",
+          "Unlocks the Computing Truck, guided missiles and the unstable crystal compounds of tier 3.",
+          "White, brightly lit laboratory with a long window: a computer in cabinets with lamps and paper tape, microscopes over crystal wafers, and one blast-vented chemical test cell at the back.",
+          "Story panel 1.5; ERMETH at ETH Zurich, 1956, and Basel propellant laboratories"),
         B("autocannon-pillbox", "Autocannon Pillbox", 1, 1, 1, 1.0, "turret",
           "Rapid twin 20 mm autocannon casemate. Keeps firing even without base power.",
           "Low chamfered Alpine granite-and-concrete casemate mounting twin 20 mm Oerlikon barrels.",
@@ -572,7 +588,7 @@ BUILDINGS_1950 = {
           "Three long glasshouses with heating pipes, a small boiler house and a concrete water cistern.",
           "Alpine agricultural research stations"),
         B("chemistry-works", "Basel Petrochemical & Propellant Works", 3, 3, 3, 2.6, "petrochem",
-          "Cracks diesel into plastics and researches Synthetic Catalytic Fuel (2x Geneva range & clean-energy fallback).",
+          "Makes plastics from oil and clean synthetic fuel from crystal: research it and Geneva's vehicles drive twice as far (Synthetic Catalytic Fuel).",
           "Clean slate-ivory block with glass-clad fractionation columns, enamel reagent tanks and colour-coded pipes.",
           "Basel petrochemical and propellant plants"),
         B("marine-slipway", "Marine Test Slipway", 1, 6, 4, 2.2, "naval-yard",
@@ -669,7 +685,7 @@ SHARED_1950 = {
 # What each side answers a threat or a task with, for the table in units-1950.md. "" means: on purpose, nothing.
 ANSWERS_1950 = [
     ("Aircraft", "Twin Flak Tank, Straight-Wing Jet Fighter, 40 mm Flak Pit", "Quad Gun Truck, Swept-Wing Jet, Quad Gun Pit", "Oerlikon Twin-Flak Track, Oerlikon Radar Flak Post"),
-    ("Tanks", "Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery", "Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun", "Precision Rangefinder Tank, Casemate Tank Destroyer, Liquid-Propellant Cannon, Recoilless AT Guard"),
+    ("Tanks", "Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery", "Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun", "Precision Rangefinder Tank, Casemate Tank Destroyer, Wire-Guided Missile Carrier, Recoilless AT Guard"),
     ("Soldiers", "Containment Rifleman, Crystal Burner, Pillbox", "Militia Fighter, Mortar Gunner, Wedge Raider Car", "Alpine Security Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Alpine Marksman"),
     ("Buildings", "Siege Howitzer, Breaching Tank, Four-Engine Bomber", "Rocket Truck, Saboteur, Armed Trainer", "Rocket-Assisted Chemical Mortar, Squash-Head Tank, Pressurized Chemical Projector, Rigid Helium Airship Bomber"),
     ("Finding hidden things", "Searchlight Tower, Field Engineer (mines)", "Radio Listening Post", "Rangefinder Recon Car, Chemical Survey Engineer"),
@@ -678,7 +694,7 @@ ANSWERS_1950 = [
     ("Moving soldiers", "Tracked Troop Carrier, Tandem-Rotor Helicopter", "Troop Truck, Tunnel Entrance", "Alpine Half-Track Carrier"),
     ("Repairs in the field", "Recovery Tank, Field Engineer", "Salvage Mechanic", "Chemical Survey Engineer"),
     ("Its hero", "Wall Commander", "Raid Leader", "Alpine Marksman"),
-    ("Its own trick", "Wall Layer: the cordon moves with the army", "Decoys, smoke, mines and glare-slat camouflage", "Precision rangefinders, efficient diesel and unstable volatile chemical blasts"),
+    ("Its own trick", "Wall Layer: the cordon moves with the army", "Decoys, smoke, mines and glare-slat camouflage", "Small computers, batteries and clean fuel years ahead of everyone, and compounds that sometimes blow up"),
 ]
 NAMES = {"A": "UN Containment Command (UNCC)", "B": "Non-Aligned Liberation Front (NALF)", "C": "Geneva Energetics Commission (GEC)"}
 QUOTE = ('Markus, 27 December 2026: "please don\'t try to make the units and buildings match the existing ones, it is more important that they '
@@ -701,10 +717,10 @@ def units_page():
     o += _table(["Yes", "No, that is 2050"], [
         ("Rivets, cast steel, canvas, wood, brass, enamel", "Composite armour, smooth facets"),
         ("Diesel, propellers, early jets", "VTOL, ducted fans, drones, flying wings, hover skirts"),
-        ("Guns, flak, mortars, unguided rockets, napalm", "Guided missiles, lasers, rail guns, ion cannon"),
-        ("Glass tubes, dials, chemical propellants, rangefinders", "Coil, lightning and magnet weapons, screens, sealed electronics"),
+        ("Guns, flak, mortars, unguided rockets, napalm; for Geneva also a missile steered by hand along a wire (1955)", "Lasers, rail guns, ion cannon, missiles that find their own target"),
+        ("Glass tubes, dials, chemical propellants, rangefinders; for Geneva also cabinet-sized computers, crystal wafers and small batteries", "Coil, lightning and magnet weapons, screens, robots, pocket electronics"),
         ("One atom bomb under a propeller bomber", "Ballistic missiles with warheads")])
-    o += ["Two things are the story's own exaggeration within 1950s physics: what Cherenkovite does in Geneva's hands, and the glare slats of the Front's Mirage Ambush Car. Geneva is precision guns and unstable chemistry in every tier. It has no coil, lightning, magnet or beam machines: Markus, 27 December 2026, *No coil, that is unrealistic*. Offshore barges are wheeled or pontoon amphibians, without hover skirts.", "",
+    o += ["Two things are the story's own exaggeration within 1950s physics: what Cherenkovite does in Geneva's hands, and the glare slats of the Front's Mirage Ambush Car. For the UN and the Front it only makes fuel last longer, and neither knows why. Geneva understands it: clean fuel, batteries, and a conductor without loss at room temperature, which makes its computers and instruments small and puts them about ten years ahead (Markus, 27 December 2026). It has no coil, lightning, magnet or beam machines: Markus, 27 December 2026, *No coil, that is unrealistic*. Offshore barges are wheeled or pontoon amphibians, without hover skirts.", "",
           "## What each side answers with", ""] + _table(["", "UNCC", "NALF", "GEC"], ANSWERS_1950)
     for f in "ABC":
         p = PHILOSOPHY[f]
@@ -721,7 +737,8 @@ def units_page():
     o += ["## Sources", "",
           "Checked: [Egypt's arms deal of 1955](https://en.wikipedia.org/wiki/Egyptian%E2%80%93Czechoslovak_arms_deal) (T-34, MiG-15, Il-28), "
           "[tanks of the Royal Engineers](https://en.wikipedia.org/wiki/Armoured_Vehicle_Royal_Engineers), [Tucker Sno-Cat](https://en.wikipedia.org/wiki/Tucker_Sno-Cat), "
-          "[blue helmets, 1956](https://ask.un.org/faq/209615). The other real models come from general knowledge; look for pictures of them before drawing."]
+          "[blue helmets, 1956](https://ask.un.org/faq/209615), [SS.10 guided missile, 1955](https://en.wikipedia.org/wiki/SS.10), "
+          "[Cobra missile](https://en.wikipedia.org/wiki/Cobra_(missile)), [TRADIC computer, 1954](https://en.wikipedia.org/wiki/TRADIC), [ERMETH computer, 1956](https://en.wikipedia.org/wiki/ERMETH). The other real models come from general knowledge; look for pictures of them before drawing."]
     return "\n".join(o) + "\n"
 
 
@@ -737,7 +754,7 @@ def buildings_page():
         o += [f"## {NAMES[f]}", "", {
             "A": "Permanent and heavy: concrete, brick and steel, built to stay. The only side with real walls.",
             "B": "Nothing that can't be left behind: canvas, nets, sheet metal and holes in the ground. Small, cheap, spread out, and some of it fake.",
-            "C": "Precision laboratories and Alpine ordnance works: slate-ivory concrete, optical rangefinders, stainless fractionation columns and pressurized reagent vaults. No crystal power at Tier 1.",
+            "C": "Bright laboratories and Alpine works that look ten years newer than anyone else's: slate-ivory concrete, long windows, computers, thin cables and pressurized reagent vaults. No crystal power at Tier 1.",
         }[f], ""]
         o += _table(["Row", "Building", "Size", "Tier", "What it does", "Look", "Real model"],
                     [(f"W{i:02d}", f"**{b['name']}**", f"{b['w']}x{b['h']}", b["tier"], b["job"], b["look"], b["basis"]) for i, b in enumerate(BUILDINGS_1950[f], 1) if b])
