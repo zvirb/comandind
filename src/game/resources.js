@@ -28,6 +28,8 @@ const RESOURCE_LABELS = Object.freeze({
     diesel: "Diesel",
     copper: "Copper",
     crystal: "Crystal",
+    plastics: "Plastics",
+    helium: "Helium",
     "dirty-energy": "Dirty Energy",
     "clean-energy": "Clean Energy"
 });
@@ -129,7 +131,7 @@ function toNonNegativeInt(value) {
 }
 
 /**
- * Create a resource pool containing all 8 resources initialized to
+ * Create a resource pool containing all 10 resources initialized to
  * non-negative integers (default 0).
  */
 export function createResourcePool(initial = {}) {
@@ -141,7 +143,7 @@ export function createResourcePool(initial = {}) {
 }
 
 /**
- * Normalize a cost specification to all 8 resource keys.
+ * Normalize a cost specification to all 10 resource keys.
  * Accepts a partial cost object or a legacy numeric cost (mapped to `crystal`).
  */
 export function normalizeCost(cost) {
@@ -171,7 +173,7 @@ export function canAfford(pool, cost) {
 }
 
 /**
- * Return shortfalls for all 8 resources (`Math.max(0, need - available)`),
+ * Return shortfalls for all 10 resources (`Math.max(0, need - available)`),
  * taking clean-for-dirty energy substitution into account.
  */
 export function getMissingResources(pool, cost) {

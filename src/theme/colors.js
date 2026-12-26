@@ -98,6 +98,21 @@ export const WORLD_COLORS = Object.freeze({
     "fog-dim": "rgba(14, 18, 24, 0.52)"
 });
 
+/** DS27 resource, energy and smog tokens (colour-blind-safe against dark HUD surfaces). */
+export const RESOURCE_COLORS = Object.freeze({
+    food: "#EAB308",
+    concrete: "#94A3B8",
+    steel: "#6E9BB8",
+    diesel: "#D97706",
+    copper: "#D97B4F",
+    crystal: "#2EE6B8",
+    plastics: "#C084FC",
+    helium: "#67E8F9",
+    "dirty-energy": "#E67322",
+    "clean-energy": "#22C55E",
+    smog: "#38BDF8"
+});
+
 /** Terrain anchors per biome (DS03 section 5, DS15). */
 export const BIOME_COLORS = Object.freeze({
     temperate: Object.freeze({ ground: "#5A6648", earth: "#6A5E4B", road: "#5C6268", cliff: "#55524A", water: "#33505A" }),

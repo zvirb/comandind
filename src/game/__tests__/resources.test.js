@@ -35,17 +35,20 @@ import {
     WildGameComponent
 } from "../../ecs/ResourceComponents.js";
 
-describe("8-resource dieselpunk + New Energies core", () => {
-    test("exports commodities, mineables, energy types and full resource list", () => {
-        expect(COMMODITY_IDS).toEqual(["food", "concrete", "steel", "diesel", "copper", "crystal"]);
-        expect(MINEABLE_RESOURCE_IDS).toEqual(["concrete", "steel", "diesel", "copper"]);
+describe("10-resource dieselpunk + New Energies core (EC15)", () => {
+    test("exports commodities, mineables, energy types and full 10-resource list", () => {
+        expect(COMMODITY_IDS).toEqual([
+            "food", "concrete", "steel", "diesel", "copper", "crystal", "plastics", "helium"
+        ]);
+        expect(MINEABLE_RESOURCE_IDS).toEqual(["concrete", "steel", "diesel", "copper", "helium"]);
         expect(ENERGY_IDS).toEqual(["dirty-energy", "clean-energy"]);
         expect(RESOURCE_IDS).toEqual([
-            "food", "concrete", "steel", "diesel", "copper", "crystal", "dirty-energy", "clean-energy"
+            "food", "concrete", "steel", "diesel", "copper", "crystal", "plastics", "helium",
+            "dirty-energy", "clean-energy"
         ]);
     });
 
-    test("createResourcePool initializes all 8 resources with non-negative integers", () => {
+    test("createResourcePool initializes all 10 resources with non-negative integers", () => {
         const pool = createResourcePool({ food: 5.9, concrete: -2, steel: 3 });
         expect(pool).toEqual({
             food: 5,
@@ -54,6 +57,8 @@ describe("8-resource dieselpunk + New Energies core", () => {
             diesel: 0,
             copper: 0,
             crystal: 0,
+            plastics: 0,
+            helium: 0,
             "dirty-energy": 0,
             "clean-energy": 0
         });
@@ -137,19 +142,22 @@ describe("8-resource dieselpunk + New Energies core", () => {
     });
 
     test("formatCost formats non-zero entries in canonical order", () => {
-        expect(formatCost({ food: 2, steel: 4, "clean-energy": 1 })).toBe("2 Food, 4 Steel, 1 Clean Energy");
+        expect(formatCost({ food: 2, steel: 4, plastics: 3, helium: 1, "clean-energy": 1 }))
+            .toBe("2 Food, 4 Steel, 3 Plastics, 1 Helium, 1 Clean Energy");
         expect(formatCost({})).toBe("Free");
     });
 });
 
 describe("on-site mines near resource deposits", () => {
-    test("metals, concrete and diesel require a mine; crystal and food do not", () => {
+    test("metals, concrete, diesel and helium require a mine/rig; crystal, food and plastics do not", () => {
         expect(requiresMineForResource("steel")).toBe(true);
         expect(requiresMineForResource("copper")).toBe(true);
         expect(requiresMineForResource("concrete")).toBe(true);
         expect(requiresMineForResource("diesel")).toBe(true);
+        expect(requiresMineForResource("helium")).toBe(true);
         expect(requiresMineForResource("crystal")).toBe(false);
         expect(requiresMineForResource("food")).toBe(false);
+        expect(requiresMineForResource("plastics")).toBe(false);
     });
 
     test("canPlaceMineAt and hasOperationalMineNear enforce proximity", () => {
