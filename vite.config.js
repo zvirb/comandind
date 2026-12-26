@@ -50,7 +50,7 @@ const findAvailablePort = async (startPort, maxAttempts = 20) => {
 // can re-validate and swap the data in place (see watchGameData in src/index.js)
 // instead of Vite reloading the whole page.
 const gameDataHotReload = () => {
-  const dataDir = path.resolve(__dirname, 'public/assets/data') + path.sep;
+  const dataDir = path.resolve(import.meta.dirname, 'public/assets/data') + path.sep;
   return {
     name: 'game-data-hot-reload',
     apply: 'serve',
@@ -86,14 +86,6 @@ export default defineConfig(async ({ command, mode }) => {
   root: '.',
   base: '/',
   
-  // Enable ES2022 to support top-level await
-  esbuild: {
-    target: 'es2022',
-    supported: {
-      'top-level-await': true
-    }
-  },
-  
   server: {
     port: 3000,
     host: '0.0.0.0', // Allow external connections
@@ -128,14 +120,14 @@ export default defineConfig(async ({ command, mode }) => {
   
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@core': path.resolve(__dirname, './src/core'),
-      '@rendering': path.resolve(__dirname, './src/rendering'),
-      '@gameplay': path.resolve(__dirname, './src/gameplay'),
-      '@assets': path.resolve(__dirname, './public/assets'),
-      '@utils': path.resolve(__dirname, './src/utils'),
-      '@ecs': path.resolve(__dirname, './src/ecs'),
-      '@pathfinding': path.resolve(__dirname, './src/pathfinding')
+      '@': path.resolve(import.meta.dirname, './src'),
+      '@core': path.resolve(import.meta.dirname, './src/core'),
+      '@rendering': path.resolve(import.meta.dirname, './src/rendering'),
+      '@gameplay': path.resolve(import.meta.dirname, './src/gameplay'),
+      '@assets': path.resolve(import.meta.dirname, './public/assets'),
+      '@utils': path.resolve(import.meta.dirname, './src/utils'),
+      '@ecs': path.resolve(import.meta.dirname, './src/ecs'),
+      '@pathfinding': path.resolve(import.meta.dirname, './src/pathfinding')
     },
     // Ensure proper module resolution
     extensions: ['.js', '.mjs', '.ts', '.json']
@@ -145,7 +137,7 @@ export default defineConfig(async ({ command, mode }) => {
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: true,
-    minify: 'terser',
+    minify: 'oxc',
     
     // Enhanced build target configuration
     target: ['es2022', 'chrome89', 'firefox89', 'safari15'],
@@ -157,43 +149,24 @@ export default defineConfig(async ({ command, mode }) => {
     // Optimize chunk size thresholds
     chunkSizeWarningLimit: 1000,
     
-    terserOptions: {
-      compress: {
-        drop_console: false, // Keep console in development builds
-        drop_debugger: true,
-        pure_funcs: ['console.debug'],
-      },
-      mangle: {
-        keep_classnames: true, // Preserve class names for debugging
-        keep_fnames: true
-      }
-    },
-    
-    rollupOptions: {
+    rolldownOptions: {
       // Only build from index.html
       input: {
-        main: path.resolve(__dirname, 'index.html')
+        main: path.resolve(import.meta.dirname, 'index.html')
       },
       output: {
+        // Keep class names: the ECS finds components by constructor.name
+        keepNames: true,
         // Optimized manual chunking strategy - only chunk actually used dependencies
         manualChunks: (id) => {
           // Only chunk vendor libraries that are actually imported
           if (id.includes('node_modules')) {
             if (id.includes('pixi.js')) return 'vendor-pixi';
             if (id.includes('@tensorflow/tfjs') && !id.includes('external')) return 'vendor-ml';
-            if (id.includes('howler') && !id.includes('external')) return 'vendor-audio';
-            if (id.includes('pathfinding') && !id.includes('external')) return 'vendor-pathfinding';
-            if (id.includes('colyseus') && !id.includes('external')) return 'vendor-multiplayer';
             // Group other smaller vendor libraries
             return 'vendor';
           }
-          
-          // Group game modules by functionality
-          if (id.includes('/src/core/')) return 'game-core';
-          if (id.includes('/src/ecs/')) return 'game-ecs';
-          if (id.includes('/src/rendering/')) return 'game-rendering';
-          if (id.includes('/src/pathfinding/')) return 'game-pathfinding';
-          if (id.includes('/src/utils/')) return 'game-utils';
+          // Game code is not split by folder: those chunks import each other in a circle
         },
         // Optimize chunk file naming
         chunkFileNames: 'assets/[name]-[hash].js',
@@ -206,13 +179,6 @@ export default defineConfig(async ({ command, mode }) => {
         const nodeBuiltins = ['fs', 'path', 'events', 'http', 'https', 'net', 'tls', 
                             'crypto', 'stream', 'util', 'dns', 'os', 'child_process'];
         if (nodeBuiltins.some(builtin => id === builtin || id.startsWith(builtin + '/'))) {
-          return true;
-        }
-        
-        // Server-only dependencies
-        const serverOnly = ['colyseus', 'ollama', '@colyseus/core', '@pm2/io', 
-                          'express', 'socket.io', 'ws', 'node:*'];
-        if (serverOnly.some(dep => id === dep || id.startsWith(dep + '/'))) {
           return true;
         }
         
@@ -231,22 +197,8 @@ export default defineConfig(async ({ command, mode }) => {
     // Pre-bundle these dependencies for faster dev server startup
     include: [
       'pixi.js',
-      'howler',
-      'pathfinding',
       '@tensorflow/tfjs'
-    ],
-    // Exclude problematic dependencies
-    exclude: [
-      'colyseus',
-      'ollama',
-      '@colyseus/core',
-      '@pm2/io'
-    ],
-    // Force ESM for compatibility
-    needsInterop: [],
-    esbuildOptions: {
-      target: 'es2022'
-    }
+    ]
   },
   
   // Enhanced environment variable handling
@@ -261,7 +213,7 @@ export default defineConfig(async ({ command, mode }) => {
   },
   
   // Plugin configuration
-  plugins: [gameDataHotReload(), docsSite(__dirname)],
+  plugins: [gameDataHotReload(), docsSite(import.meta.dirname)],
   
   // CSS configuration
   css: {
@@ -280,7 +232,7 @@ export default defineConfig(async ({ command, mode }) => {
   worker: {
     format: 'es',
     plugins: () => [],
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         format: 'es',
         entryFileNames: 'assets/worker-[name]-[hash].js'

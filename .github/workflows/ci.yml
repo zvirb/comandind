@@ -30,3 +30,11 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npx jest --ci
+      - name: Run performance benchmark
+        run: npm run bench -- --out benchmark-results.json
+      - name: Store benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-benchmark
+          path: benchmark-results.json
+          retention-days: 30

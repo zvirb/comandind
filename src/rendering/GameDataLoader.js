@@ -235,5 +235,5 @@ function drawPlaceholder({ shape, width, height, color, label }) {
     ctx.fillStyle = "#ffffff";
     ctx.fillText(label, layout.labelX, layout.labelY);
 
-    return PIXI.Texture.from(canvas, { resolution: PLACEHOLDER_RESOLUTION });
+    return PIXI.Texture.from({ resource: canvas, resolution: PLACEHOLDER_RESOLUTION }, true);
 }

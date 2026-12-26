@@ -15,12 +15,11 @@ jest.mock("pixi.js", () => {
     }
     class MockGraphics extends MockContainer {
         clear() { return this; }
-        lineStyle() { return this; }
-        beginFill() { return this; }
-        endFill() { return this; }
-        drawRect() { return this; }
-        drawEllipse() { return this; }
-        drawCircle() { return this; }
+        rect() { return this; }
+        circle() { return this; }
+        ellipse() { return this; }
+        fill() { return this; }
+        stroke() { return this; }
         moveTo() { return this; }
         lineTo() { return this; }
     }

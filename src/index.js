@@ -1,5 +1,5 @@
 // Enable CSP support for unsafe-eval restrictions - loaded early
-import '@pixi/unsafe-eval';
+import 'pixi.js/unsafe-eval';
 import './ui/kit/kit.css';
 import { installTheme } from './theme/index.js';
 import { Application } from './core/Application.js';

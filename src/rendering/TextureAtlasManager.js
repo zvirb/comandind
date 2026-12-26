@@ -75,12 +75,12 @@ export class TextureAtlasManager {
     }
 
     createFrameTexture([page, x, y, width, height, offsetX, offsetY], [fullWidth, fullHeight], pages) {
-        return new PIXI.Texture(
-            pages.get(page).baseTexture,
-            new PIXI.Rectangle(x, y, width, height),
-            new PIXI.Rectangle(0, 0, fullWidth, fullHeight),
-            new PIXI.Rectangle(offsetX, offsetY, width, height)
-        );
+        return new PIXI.Texture({
+            source: pages.get(page).source,
+            frame: new PIXI.Rectangle(x, y, width, height),
+            orig: new PIXI.Rectangle(0, 0, fullWidth, fullHeight),
+            trim: new PIXI.Rectangle(offsetX, offsetY, width, height)
+        });
     }
 
     /** Manifest entry for a sprite that is loaded and ready to draw, or null. */

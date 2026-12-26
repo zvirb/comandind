@@ -43,18 +43,17 @@ export function drawSelectionRing(g, x, y, sizeClass, mode = "selected") {
     const dashed = mode === "enemy" || mode === "ally";
     const color = token({ enemy: "signal-attack", ally: "signal-ally" }[mode] || "signal-select");
     const alpha = mode === "hover" ? 0.55 : 1;
-    const ring = () => (dashed || sizeClass === "air" || sizeClass === "bomber"
-        ? dashedEllipse(g, x, y, rx, ry, 12) : g.drawEllipse(x, y, rx, ry));
-    g.lineStyle(stroke + 2, HALO, 0.72 * alpha);
-    ring();
-    g.lineStyle(stroke, color, alpha);
-    ring();
+    for (const line of [{ width: stroke + 2, color: HALO, alpha: 0.72 * alpha }, { width: stroke, color, alpha }]) {
+        if (dashed || sizeClass === "air" || sizeClass === "bomber") dashedEllipse(g, x, y, rx, ry, 12);
+        else g.ellipse(x, y, rx, ry);
+        g.stroke(line);
+    }
     if (sizeClass === "heavy") {
         for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
             g.moveTo(x + dx * rx, y + dy * ry).lineTo(x + dx * (rx + 5), y + dy * (ry + 5));
         }
+        g.stroke({ width: stroke, color, alpha });
     }
-    g.lineStyle(0);
 }
 
 /** Corner brackets round a building footprint; x, y is its top left corner. */
@@ -64,21 +63,19 @@ export function drawBuildingBrackets(g, x, y, tilesWide, tilesHigh, mode = "sele
     const arm = 10;
     const color = token(mode === "enemy" ? "signal-attack" : "signal-select");
     for (const [width, c, a] of [[4.5, HALO, 0.72], [2.5, color, mode === "hover" ? 0.55 : 1]]) {
-        g.lineStyle(width, c, a);
         for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]]) {
             g.moveTo(cx + sx * arm, cy).lineTo(cx, cy).lineTo(cx, cy + sy * arm);
         }
+        g.stroke({ width, color: c, alpha: a });
     }
-    g.lineStyle(0);
 }
 
 /** Bar centred on x with its top at y. */
 export function drawBar(g, x, y, width, height, fraction, name = healthToken(fraction)) {
     const left = Math.round(x - width / 2);
     const f = Math.min(1, Math.max(0, fraction));
-    g.lineStyle(0);
-    g.beginFill(token("status-hp-track")).drawRect(left - 1, y - 1, width + 2, height + 2).endFill();
-    if (f > 0) g.beginFill(token(name)).drawRect(left, y, Math.max(1, Math.round(width * f)), height).endFill();
+    g.rect(left - 1, y - 1, width + 2, height + 2).fill(token("status-hp-track"));
+    if (f > 0) g.rect(left, y, Math.max(1, Math.round(width * f)), height).fill(token(name));
 }
 
 export function drawHealthBar(g, x, y, sizeClass, fraction) {
@@ -88,7 +85,7 @@ export function drawHealthBar(g, x, y, sizeClass, fraction) {
 
 /** Dark plate for the group number; put a font-micro text on its centre. */
 export function drawGroupPlate(g, x, y) {
-    g.lineStyle(1, 0x525c50).beginFill(0x151916).drawRect(x - 6.5, y - 6.5, 13, 13).endFill().lineStyle(0);
+    g.rect(x - 6.5, y - 6.5, 13, 13).fill(0x151916).stroke({ width: 1, color: 0x525c50 });
 }
 
 function star(x, y, r) {
@@ -103,16 +100,16 @@ function star(x, y, r) {
 export function drawRankPips(g, x, y, rank) {
     const gold = token("signal-vet-pip");
     const chevrons = rank >= 5 ? 0 : rank === 4 ? 1 : rank;
-    if (rank >= 5) g.lineStyle(0).beginFill(gold, 0.25).drawCircle(x - 5, y, 9).endFill();
-    if (rank >= 4) g.lineStyle(1, HALO).beginFill(gold).drawPolygon(star(x - 5, y, rank >= 5 ? 6.5 : 5)).endFill();
+    if (rank >= 5) g.circle(x - 5, y, 9).fill({ color: gold, alpha: 0.25 });
+    if (rank >= 4) g.poly(star(x - 5, y, rank >= 5 ? 6.5 : 5)).fill(gold).stroke({ width: 1, color: HALO });
+    if (!chevrons) return;
     for (const [width, color] of [[4, HALO], [2, gold]]) {
-        g.lineStyle(width, color);
         for (let i = 0; i < chevrons; i++) {
             const cy = rank === 4 ? y + 8 : y + 3 - i * 4;
             g.moveTo(x - 9, cy).lineTo(x - 5, cy - 3).lineTo(x - 1, cy);
         }
+        g.stroke({ width, color });
     }
-    g.lineStyle(0);
 }
 
 /** How far a one-shot marker is: 0 at the click, 1 when it is gone. Reduced motion holds it still. */
@@ -125,48 +122,46 @@ export function markerProgress(kind, ageMs, reducedMotion = false) {
 export function drawMoveMarker(g, x, y, size = 0.5, alpha = 1) {
     const r = 20 - 12 * size;
     for (const [width, color, a] of [[4, HALO, 0.6], [2, token("signal-move"), 1]]) {
-        g.lineStyle(width, color, a * alpha).drawEllipse(x, y, r, r * RING_FLATTEN);
+        g.ellipse(x, y, r, r * RING_FLATTEN);
         for (const side of [-1, 1]) {
             g.moveTo(x + side * (r + 7), y - 4).lineTo(x + side * (r + 2), y).lineTo(x + side * (r + 7), y + 4);
         }
+        g.stroke({ width, color, alpha: a * alpha });
     }
-    g.lineStyle(0).beginFill(token("signal-move"), alpha).drawEllipse(x, y, 3, 2).endFill();
+    g.ellipse(x, y, 3, 2).fill({ color: token("signal-move"), alpha });
 }
 
 /** Attack: a broken ring with four ticks pointing in, so it differs from move without colour. */
 export function drawAttackMarker(g, x, y, rx = 28, size = 0.5, alpha = 1) {
     const r = rx + 8 * (1 - size);
     for (const [width, color, a] of [[5, HALO, 0.6], [2.5, token("signal-attack"), 1]]) {
-        g.lineStyle(width, color, a * alpha);
         dashedEllipse(g, x, y, r, r * RING_FLATTEN, 4, 0.2);
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
             g.moveTo(x + dx * (r + 8), y + dy * (r * RING_FLATTEN + 8)).lineTo(x + dx * (r - 2), y + dy * (r * RING_FLATTEN - 2));
         }
+        g.stroke({ width, color, alpha: a * alpha });
     }
-    g.lineStyle(0);
 }
 
 /** Order line through waypoints [[x, y], ...]. kind: "move", "attack" or "rally". */
 export function drawOrderPath(g, points, { kind = "move", offset = 0 } = {}) {
     const color = kind === "attack" ? token("signal-attack") : kind === "rally" ? token("signal-move") : token("signal-waypoint");
     for (const [width, c, a] of [[4, HALO, 0.55], [2, color, 1]]) {
-        g.lineStyle(width, c, a);
         for (let i = 1; i < points.length; i++) {
             const [on, off] = kind === "rally" ? [3, 5] : [8, 6];
             for (const [x1, y1, x2, y2] of dashes(...points[i - 1], ...points[i], on, off, offset)) g.moveTo(x1, y1).lineTo(x2, y2);
         }
+        g.stroke({ width, color: c, alpha: a });
     }
-    g.lineStyle(1.5, HALO).beginFill(color);
-    points.slice(1, -1).forEach(([x, y]) => g.drawPolygon([x, y - 5, x + 6, y, x, y + 5, x - 6, y]));
-    g.endFill().lineStyle(0);
+    points.slice(1, -1).forEach(([x, y]) => g.poly([x, y - 5, x + 6, y, x, y + 5, x - 6, y]).fill(color).stroke({ width: 1.5, color: HALO }));
 }
 
 /** Flag planted at a rally point. */
 export function drawRallyFlag(g, x, y) {
     for (const [width, color] of [[4, HALO], [2, token("signal-move")]]) {
-        g.lineStyle(width, color).drawEllipse(x, y, 7, 7 * RING_FLATTEN).moveTo(x, y).lineTo(x, y - 24);
+        g.ellipse(x, y, 7, 7 * RING_FLATTEN).moveTo(x, y).lineTo(x, y - 24).stroke({ width, color });
     }
-    g.lineStyle(1.5, HALO).beginFill(token("signal-move")).drawPolygon([x, y - 25, x + 14, y - 20, x, y - 14]).endFill().lineStyle(0);
+    g.poly([x, y - 25, x + 14, y - 20, x, y - 14]).fill(token("signal-move")).stroke({ width: 1.5, color: HALO });
 }
 
 /**
@@ -178,15 +173,14 @@ export function drawPlacementGrid(g, x, y, cells) {
         const { color, alpha } = PIXI_COLORS[free ? "signal-place-ok" : "signal-place-bad"];
         const left = x + c * TILE;
         const top = y + r * TILE;
-        g.lineStyle(1, color, 0.95).beginFill(color, alpha).drawRect(left + 1, top + 1, TILE - 2, TILE - 2).endFill();
+        g.rect(left + 1, top + 1, TILE - 2, TILE - 2).fill({ color, alpha }).stroke({ width: 1, color, alpha: 0.95 });
         if (!free) {
-            g.lineStyle(2, HALO, 0.6);
             for (let d = 12; d < TILE * 2; d += 14) {
                 g.moveTo(left + Math.max(2, d - TILE + 2), top + Math.min(TILE - 2, d)).lineTo(left + Math.min(TILE - 2, d), top + Math.max(2, d - TILE + 2));
             }
+            g.stroke({ width: 2, color: HALO, alpha: 0.6 });
         }
     }));
-    g.lineStyle(0);
 }
 
 /** Range on the ground in tiles. kind: "weapon", "minimum" (dead zone), "sight" or "build". */
@@ -194,14 +188,13 @@ export function drawRangeCircle(g, x, y, tiles, kind = "weapon") {
     const r = tiles * TILE;
     const color = { weapon: token("signal-attack"), minimum: token("signal-attack"), sight: token("signal-waypoint"), build: token("signal-move") }[kind];
     if (kind === "weapon" || kind === "build") {
-        g.lineStyle(0).beginFill(color, 0.07).drawCircle(x, y, r).endFill();
-        g.lineStyle(3.5, HALO, 0.5).drawCircle(x, y, r).lineStyle(1.5, color, 0.9).drawCircle(x, y, r);
+        g.circle(x, y, r).fill({ color, alpha: 0.07 }).stroke({ width: 3.5, color: HALO, alpha: 0.5 });
+        g.circle(x, y, r).stroke({ width: 1.5, color, alpha: 0.9 });
     } else {
         const count = Math.max(12, Math.round(r / (kind === "sight" ? 4 : 2)));
-        g.lineStyle(3.5, HALO, 0.5);
         dashedEllipse(g, x, y, r, r, count);
-        g.lineStyle(1.5, color, 0.9);
+        g.stroke({ width: 3.5, color: HALO, alpha: 0.5 });
         dashedEllipse(g, x, y, r, r, count);
+        g.stroke({ width: 1.5, color, alpha: 0.9 });
     }
-    g.lineStyle(0);
 }

@@ -1,6 +1,7 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
 import { SelectableComponent, TransformComponent, HealthComponent, CommandComponent, MovementComponent } from "./Component.js";
+import { areEnemies } from "./combat/targeting.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { STATUS_COLORS, toPixi } from "../theme/colors.js";
 import {
@@ -65,7 +66,7 @@ export class SelectionSystem extends System {
 
         // Visual elements container
         this.selectionGraphics = new PIXI.Container();
-        this.selectionGraphics.name = "selection";
+        this.selectionGraphics.label = "selection";
         if (stage && typeof stage.addChild === "function") {
             stage.addChild(this.selectionGraphics);
         }
@@ -225,6 +226,13 @@ export class SelectionSystem extends System {
     handleRightMouseDown(event) {
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
         
+        const target = this.getEntityAtPosition(worldPos.x, worldPos.y);
+        if (target && [...this.selectedEntities].some((entity) => areEnemies(entity, target))) {
+            this.issueCommandToSelected("attack", { targetId: target.id }, event.shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "attack");
+            return;
+        }
+
         // Issue move command to selected units
         if (this.selectedEntities.size > 0) {
             this.issueCommandToSelected("move", { x: worldPos.x, y: worldPos.y }, event.shiftKey);
@@ -436,19 +444,17 @@ export class SelectionSystem extends System {
             const hh = spec.height / 2;
             const a = spec.arm;
             const drawBrackets = (lineW, col, alpha) => {
-                selectionBox.lineStyle(lineW, col, alpha);
                 selectionBox.moveTo(-hw, -hh + a).lineTo(-hw, -hh).lineTo(-hw + a, -hh);
                 selectionBox.moveTo(hw - a, -hh).lineTo(hw, -hh).lineTo(hw, -hh + a);
                 selectionBox.moveTo(-hw, hh - a).lineTo(-hw, hh).lineTo(-hw + a, hh);
                 selectionBox.moveTo(hw - a, hh).lineTo(hw, hh).lineTo(hw, hh - a);
+                selectionBox.stroke({ width: lineW, color: col, alpha });
             };
             drawBrackets(spec.strokeWidth + 1.5, 0x0b0d10, 0.72);
             drawBrackets(spec.strokeWidth, ringColor, 1);
         } else {
-            selectionBox.lineStyle(spec.strokeWidth + 1.5, 0x0b0d10, 0.72);
-            selectionBox.drawEllipse(0, 0, spec.rx, spec.ry);
-            selectionBox.lineStyle(spec.strokeWidth, ringColor, 1);
-            selectionBox.drawEllipse(0, 0, spec.rx, spec.ry);
+            selectionBox.ellipse(0, 0, spec.rx, spec.ry).stroke({ width: spec.strokeWidth + 1.5, color: 0x0b0d10, alpha: 0.72 });
+            selectionBox.ellipse(0, 0, spec.rx, spec.ry).stroke({ width: spec.strokeWidth, color: ringColor });
         }
         selectionBox.position.set(transform.x, transform.y);
         selectable.selectionBox = selectionBox;
@@ -463,17 +469,12 @@ export class SelectionSystem extends System {
             const { color: trackColor } = toPixi(STATUS_COLORS["status-hp-track"]);
 
             const bgBar = new PIXI.Graphics();
-            bgBar.lineStyle(1, trackColor, 1);
-            bgBar.beginFill(trackColor, 0.9);
-            bgBar.drawRect(-bw / 2, by, bw, bh);
-            bgBar.endFill();
+            bgBar.rect(-bw / 2, by, bw, bh).fill({ color: trackColor, alpha: 0.9 }).stroke({ width: 1, color: trackColor });
 
             const fillBar = new PIXI.Graphics();
             const pct = Math.max(0, Math.min(1, health.getHealthPercentage()));
             const { color: fillColor } = toPixi(getHealthBarColor(pct));
-            fillBar.beginFill(fillColor, 1);
-            fillBar.drawRect(-bw / 2, by, bw * pct, bh);
-            fillBar.endFill();
+            fillBar.rect(-bw / 2, by, bw * pct, bh).fill(fillColor);
 
             healthBar.addChild(bgBar);
             healthBar.addChild(fillBar);
@@ -539,10 +540,7 @@ export class SelectionSystem extends System {
         const height = Math.abs(worldEnd.y - worldStart.y);
         
         this.selectionBoxGraphic.clear();
-        this.selectionBoxGraphic.lineStyle(1.5, 0xf8fafc, 0.9);
-        this.selectionBoxGraphic.beginFill(0xf8fafc, 0.12);
-        this.selectionBoxGraphic.drawRect(minX, minY, width, height);
-        this.selectionBoxGraphic.endFill();
+        this.selectionBoxGraphic.rect(minX, minY, width, height).fill({ color: 0xf8fafc, alpha: 0.12 }).stroke({ width: 1.5, color: 0xf8fafc, alpha: 0.9 });
         this.selectionBoxGraphic.visible = true;
     }
     
@@ -598,8 +596,7 @@ export class SelectionSystem extends System {
      */
     showCommandMarker(x, y, type) {
         const marker = new PIXI.Graphics();
-        marker.lineStyle(2, type === "move" ? 0x00ff00 : 0xff0000, 1);
-        marker.drawCircle(0, 0, 10);
+        marker.circle(0, 0, 10).stroke({ width: 2, color: type === "move" ? 0x00ff00 : 0xff0000 });
         marker.position.set(x, y);
         marker.alpha = 1;
         
@@ -704,9 +701,7 @@ export class SelectionSystem extends System {
                             const pct = Math.max(0, Math.min(1, health.getHealthPercentage()));
                             const { color: fillColor } = toPixi(getHealthBarColor(pct));
                             fillBar.clear();
-                            fillBar.beginFill(fillColor, 1);
-                            fillBar.drawRect(-spec.hp.width / 2, spec.hp.offsetY, spec.hp.width * pct, spec.hp.height);
-                            fillBar.endFill();
+                            fillBar.rect(-spec.hp.width / 2, spec.hp.offsetY, spec.hp.width * pct, spec.hp.height).fill(fillColor);
                         }
                     }
                 }

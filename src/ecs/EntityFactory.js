@@ -44,12 +44,18 @@ export class EntityFactory {
             );
             if (animated) return animated;
         }
-        return new PIXI.Sprite(this.gameData.getPlaceholderTexture(kind, id, faction));
+        return new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture(kind, id, faction), roundPixels: true });
     }
 
     /** Atlas art sets its own anchor in sprite.json; placeholders are centred. */
     anchorFor(sprite) {
         return sprite instanceof AtlasSprite ? { x: sprite.anchor.x, y: sprite.anchor.y } : { x: 0.5, y: 0.5 };
+    }
+
+    /** Combat component for a unit or building definition. Data ranges are in tiles, the component's in pixels. */
+    createCombat({ damage, range, attackSpeed, weaponInfo }) {
+        const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : 24;
+        return new CombatComponent(damage, range * tile, attackSpeed || 1, weaponInfo, (weaponInfo?.minRange ?? 0) * tile);
     }
 
     /**
@@ -81,12 +87,7 @@ export class EntityFactory {
         entity.addComponent(new CommandComponent());
 
         if (unitInfo.damage && unitInfo.damage > 0) {
-            entity.addComponent(new CombatComponent(
-                unitInfo.damage,
-                unitInfo.range || 100,
-                unitInfo.attackSpeed || 1.0,
-                unitInfo.weaponInfo
-            ));
+            entity.addComponent(this.createCombat(unitInfo));
         }
 
         const ai = new AIComponent("guard");
@@ -134,16 +135,11 @@ export class EntityFactory {
         }
 
         if (buildingInfo.damage && buildingInfo.damage > 0) {
-            entity.addComponent(new CombatComponent(
-                buildingInfo.damage,
-                buildingInfo.range || 150,
-                buildingInfo.attackSpeed || 0.5,
-                buildingInfo.weaponInfo
-            ));
+            entity.addComponent(this.createCombat(buildingInfo));
             const ai = new AIComponent("guard");
             ai.spawnX = x;
             ai.spawnY = y;
-            ai.alertRadius = buildingInfo.range || 150;
+            ai.alertRadius = entity.getComponent(CombatComponent).range;
             entity.addComponent(ai);
         }
 
@@ -172,7 +168,7 @@ export class EntityFactory {
     createResource(x = 0, y = 0, resourceType = "crystal") {
         const type = RESOURCE_IDS.includes(resourceType) ? resourceType : "crystal";
         const info = this.gameData.getResourceInfo ? this.gameData.getResourceInfo(type) : {};
-        const sprite = new PIXI.Sprite(this.gameData.getPlaceholderTexture("resource", type));
+        const sprite = new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture("resource", type), roundPixels: true });
         const entity = this.world.createEntity();
 
         entity.addComponent(new TransformComponent(x, y));
@@ -186,7 +182,7 @@ export class EntityFactory {
      * Create a huntable wild game herd providing immediate food.
      */
     createWildGame(x = 0, y = 0, species = "deer", amount = 40) {
-        const sprite = new PIXI.Sprite(this.gameData.getPlaceholderTexture("resource", "food"));
+        const sprite = new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture("resource", "food"), roundPixels: true });
         const entity = this.world.createEntity();
 
         entity.addComponent(new TransformComponent(x, y));
@@ -234,7 +230,7 @@ export class EntityFactory {
         ctx.fillStyle = "#ffff00";
         ctx.fillRect(0, 0, 4, 4);
         
-        return PIXI.Texture.from(canvas);
+        return PIXI.Texture.from(canvas, true);
     }
     
     /**

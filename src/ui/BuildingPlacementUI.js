@@ -55,19 +55,19 @@ export class BuildingPlacementUI {
         
         // Containers for UI elements
         this.placementContainer = new PIXI.Container();
-        this.placementContainer.name = "building-placement";
+        this.placementContainer.label = "building-placement";
         this.placementContainer.sortableChildren = true;
         
         this.gridContainer = new PIXI.Container();
-        this.gridContainer.name = "placement-grid";
+        this.gridContainer.label = "placement-grid";
         this.gridContainer.zIndex = 5;
         
         this.ghostContainer = new PIXI.Container();
-        this.ghostContainer.name = "placement-ghost";
+        this.ghostContainer.label = "placement-ghost";
         this.ghostContainer.zIndex = 10;
         
         this.overlayContainer = new PIXI.Container();
-        this.overlayContainer.name = "placement-overlay";
+        this.overlayContainer.label = "placement-overlay";
         this.overlayContainer.zIndex = 15;
         
         // Add containers in order
@@ -314,10 +314,7 @@ export class BuildingPlacementUI {
         const height = this.buildingData.height * this.config.gridSize;
         
         // Draw building outline
-        graphics.lineStyle(2, 0xffffff, 0.8);
-        graphics.beginFill(0x0066cc, 0.3);
-        graphics.drawRect(0, 0, width, height);
-        graphics.endFill();
+        graphics.rect(0, 0, width, height).fill({ color: 0x0066cc, alpha: 0.3 }).stroke({ width: 2, color: 0xffffff, alpha: 0.8 });
         
         // Add building icon/text
         const style = new PIXI.TextStyle({
@@ -327,7 +324,7 @@ export class BuildingPlacementUI {
             align: "center"
         });
         
-        const text = new PIXI.Text(this.buildingData.name, style);
+        const text = new PIXI.Text({ text: this.buildingData.name, style });
         text.anchor.set(0.5);
         text.position.set(width / 2, height / 2);
         
@@ -371,18 +368,19 @@ export class BuildingPlacementUI {
         const startY = Math.floor(bounds.top / this.config.gridSize) * this.config.gridSize;
         const endY = Math.ceil(bounds.bottom / this.config.gridSize) * this.config.gridSize;
         
-        this.gridGraphics.lineStyle(1, this.config.gridColor, this.config.gridAlpha);
         
         // Draw vertical lines
         for (let x = startX; x <= endX; x += this.config.gridSize) {
             this.gridGraphics.moveTo(x, startY);
             this.gridGraphics.lineTo(x, endY);
+            this.gridGraphics.stroke({ width: 1, color: this.config.gridColor, alpha: this.config.gridAlpha });
         }
         
         // Draw horizontal lines
         for (let y = startY; y <= endY; y += this.config.gridSize) {
             this.gridGraphics.moveTo(startX, y);
             this.gridGraphics.lineTo(endX, y);
+            this.gridGraphics.stroke({ width: 1, color: this.config.gridColor, alpha: this.config.gridAlpha });
         }
     }
     
@@ -636,13 +634,10 @@ export class BuildingPlacementUI {
         const color = this.isValidPlacement ? this.config.validColor : this.config.invalidColor;
         
         // Draw validation border
-        this.validationOverlay.lineStyle(3, color, 0.8);
-        this.validationOverlay.drawRect(0, 0, width, height);
+        this.validationOverlay.rect(0, 0, width, height).stroke({ width: 3, color, alpha: 0.8 });
         
         // Draw validation fill
-        this.validationOverlay.beginFill(color, 0.1);
-        this.validationOverlay.drawRect(0, 0, width, height);
-        this.validationOverlay.endFill();
+        this.validationOverlay.rect(0, 0, width, height).fill({ color, alpha: 0.1 }).stroke({ width: 3, color, alpha: 0.8 });
     }
     
     /**
@@ -703,11 +698,10 @@ export class BuildingPlacementUI {
         
         // Create effect sprite
         const effect = new PIXI.Graphics();
-        effect.lineStyle(4, 0x00ff00, 1);
-        effect.drawRect(0, 0, 
+        effect.rect(0, 0, 
             this.buildingData.width * this.config.gridSize,
             this.buildingData.height * this.config.gridSize
-        );
+        ).stroke({ width: 4, color: 0x00ff00 });
         effect.position.set(position.x, position.y);
         effect.zIndex = 20;
         
@@ -747,7 +741,7 @@ export class BuildingPlacementUI {
             fontWeight: "bold"
         });
         
-        const errorText = new PIXI.Text(message, style);
+        const errorText = new PIXI.Text({ text: message, style });
         errorText.anchor.set(0.5);
         errorText.position.set(this.mousePosition.x, this.mousePosition.y - 50);
         errorText.zIndex = 25;

@@ -1,4 +1,3 @@
-import * as PIXI from "pixi.js";
 
 /**
  * GPU Memory Monitor - Advanced WebGL memory tracking and optimization
@@ -96,28 +95,18 @@ export class GPUMemoryMonitor {
         
         if (!this.gl) return;
         
-        // Estimate texture memory from PIXI texture cache
+        // Estimate texture memory from the textures PixiJS has uploaded
         let textureMemory = 0;
         let activeTextures = 0;
         
-        // Iterate through PIXI texture cache safely
-        const textureCache = PIXI.utils?.TextureCache || PIXI.TextureCache || {};
-        for (const texture of Object.values(textureCache)) {
-            if (texture && texture.baseTexture && texture.baseTexture.valid) {
-                const baseTexture = texture.baseTexture;
-                const bytes = baseTexture.width * baseTexture.height * 4; // RGBA
-                textureMemory += bytes;
-                activeTextures++;
-            }
+        for (const source of this.renderer?.texture?.managedTextures ?? []) {
+            if (!source) continue; // already freed
+            textureMemory += source.pixelWidth * source.pixelHeight * 4; // RGBA
+            activeTextures++;
         }
         
         this.memoryStats.textureMemory = textureMemory;
         this.memoryStats.activeTextures = activeTextures;
-        
-        // Get WebGL stats if available
-        if (this.renderer && this.renderer.textureGC) {
-            this.memoryStats.totalDrawCalls = this.renderer.textureGC.count || 0;
-        }
         
         // Calculate memory pressure
         const memoryPressure = this.calculateMemoryPressure();
@@ -211,8 +200,8 @@ export class GPUMemoryMonitor {
         console.log("🧹 Forcing GPU resource cleanup...");
         
         // Force PIXI garbage collection
-        if (this.renderer.textureGC) {
-            this.renderer.textureGC.run();
+        if (this.renderer.gc) {
+            this.renderer.gc.run();
         }
         
         // Clear WebGL state
