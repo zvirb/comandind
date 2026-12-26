@@ -183,7 +183,7 @@ window.renderHdBuilding = async (cfg) => {
     });
 
     const shadowPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(cfg.widthTiles + 10, cfg.heightTiles * Math.SQRT2 + 10),
+        new THREE.PlaneGeometry(Math.max(cfg.widthTiles, cfg.heightTiles) + 10, Math.max(cfg.widthTiles, cfg.heightTiles) * Math.SQRT2 + 10),
         shadowOnlyMat
     );
     shadowPlane.rotation.x = -Math.PI / 2;
@@ -210,6 +210,7 @@ window.renderHdBuilding = async (cfg) => {
     const ssW = fw * ss;
     const ssH = fh * ss;
     const cols = cfg.columns.length;
+    const rows = cfg.rows || 1;
 
     glCanvas.width = ssW;
     glCanvas.height = ssH;
@@ -219,7 +220,7 @@ window.renderHdBuilding = async (cfg) => {
     const makeSheetCanvas = () => {
         const c = document.createElement("canvas");
         c.width = cols * ssW;
-        c.height = ssH;
+        c.height = rows * ssH;
         return c;
     };
     const colorSheet = makeSheetCanvas();
@@ -229,25 +230,27 @@ window.renderHdBuilding = async (cfg) => {
     const sCtx = shadowSheet.getContext("2d");
     const tCtx = teamSheet.getContext("2d");
 
-    for (let c = 0; c < cols; c++) {
-        const slot = cfg.columns[c];
-        built.applyPose(slot.animation, slot.frame, slot.totalFrames);
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            const slot = cfg.columns[c];
+            built.applyPose(slot.animation, slot.frame, slot.totalFrames, r);
 
-        setPassMode("color");
-        renderer.clear();
-        renderer.render(scene, camera);
-        cCtx.drawImage(glCanvas, c * ssW, 0);
-
-        setPassMode("shadow");
-        renderer.clear();
-        renderer.render(scene, camera);
-        sCtx.drawImage(glCanvas, c * ssW, 0);
-
-        if (slot.animation !== "destroyed") {
-            setPassMode("team");
+            setPassMode("color");
             renderer.clear();
             renderer.render(scene, camera);
-            tCtx.drawImage(glCanvas, c * ssW, 0);
+            cCtx.drawImage(glCanvas, c * ssW, r * ssH);
+
+            setPassMode("shadow");
+            renderer.clear();
+            renderer.render(scene, camera);
+            sCtx.drawImage(glCanvas, c * ssW, r * ssH);
+
+            if (slot.animation !== "destroyed") {
+                setPassMode("team");
+                renderer.clear();
+                renderer.render(scene, camera);
+                tCtx.drawImage(glCanvas, c * ssW, r * ssH);
+            }
         }
     }
 
@@ -271,7 +274,7 @@ window.renderHdBuilding = async (cfg) => {
     cameoCam.lookAt(0, shiftUp * 0.65, 0);
     cameoCam.updateProjectionMatrix();
 
-    built.applyPose("idle", 0, 1);
+    built.applyPose("idle", 0, 1, 0);
 
     setPassMode("color");
     renderer.clear();
@@ -382,7 +385,7 @@ async function main() {
             const spriteJson = spriteJsonForBuilding(t.role);
             const layout = getBuildingSheetLayout(spriteJson);
             const [cw, ch] = CAMEO_SPEC.size;
-            const sheetPixelsBytes = layout.cols * spriteJson.size[0] * spriteJson.size[1] * 4 * 4;
+            const sheetPixelsBytes = layout.rows * layout.cols * spriteJson.size[0] * spriteJson.size[1] * 4 * 4;
             const supersample = sheetPixelsBytes > 40_000_000 ? 1 : 2;
 
             const result = await page.evaluate((cfg) => window.renderHdBuilding(cfg), {
@@ -398,7 +401,8 @@ async function main() {
                 supersample,
                 cameoWidth: cw,
                 cameoHeight: ch,
-                columns: layout.columns
+                columns: layout.columns,
+                rows: layout.rows
             });
 
             const bTmp = path.join(tmpDir, t.id);

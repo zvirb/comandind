@@ -39,7 +39,8 @@ export const BUILDING_SPECS = Object.freeze({
     "concrete-wall": Object.freeze({ name: "Concrete wall", width: 1, height: 1, headroomTiles: 1.0 }),
     obelisk: Object.freeze({ name: "Obelisk of Light", width: 2, height: 2, headroomTiles: 3.0 }),
     "spore-tower": Object.freeze({ name: "Spore & Resonance Tower", width: 2, height: 2, headroomTiles: 3.0 }),
-    petrochem: Object.freeze({ name: "Petrochemical plant", width: 3, height: 3, headroomTiles: 2.6 })
+    petrochem: Object.freeze({ name: "Petrochemical plant", width: 3, height: 3, headroomTiles: 2.6 }),
+    "naval-yard": Object.freeze({ name: "Naval yard", width: 6, height: 4, headroomTiles: 2.2, facings: 4 })
 });
 
 export const BUILDING_ROLES = Object.freeze(Object.keys(BUILDING_SPECS));
@@ -48,11 +49,14 @@ export const BUILDING_ROLES = Object.freeze(Object.keys(BUILDING_SPECS));
 export function spriteJsonForBuilding(role, { headroomTiles } = {}) {
     const spec = BUILDING_SPECS[role];
     if (!spec) throw new Error(`Unknown building role: ${role}`);
-    const frame = buildingFrame(spec.width, spec.height, headroomTiles ?? spec.headroomTiles);
+    const facings = spec.facings ?? 1;
+    const frameW = facings > 1 ? Math.max(spec.width, spec.height) : spec.width;
+    const frameH = facings > 1 ? Math.max(spec.width, spec.height) : spec.height;
+    const frame = buildingFrame(frameW, frameH, headroomTiles ?? spec.headroomTiles);
     return {
         size: frame.size,
         anchor: frame.anchor,
-        facings: 1,
+        facings,
         team: true,
         animations: Object.fromEntries(
             Object.entries(BUILDING_ANIMS).map(([name, cfg]) => [name, { ...cfg }])
