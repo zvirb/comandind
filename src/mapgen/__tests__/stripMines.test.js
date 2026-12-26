@@ -83,11 +83,26 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
             const width = Math.max(MOBILE_MINE_WIDTH, METAL_TRUCK_WIDTH);
             const navLayer = new NavMap(tileMap).layer("tracked", width);
 
+            const seenShapeIds = new Set();
             for (const site of map.stripMines) {
-                expect(site.width).toBe(STRIP_MINE_SIZE);
-                expect(site.height).toBe(STRIP_MINE_SIZE);
+                expect(site.width).toBeGreaterThanOrEqual(STRIP_MINE_SIZE);
+                expect(site.height).toBeGreaterThanOrEqual(STRIP_MINE_SIZE);
+                expect(site.width).toBeGreaterThanOrEqual(12);
+                expect(site.height).toBeGreaterThanOrEqual(12);
                 expect(site.rampWidth).toBeGreaterThanOrEqual(RAMP_WIDTH_TILES);
+                expect(Array.isArray(site.ramps)).toBe(true);
+                expect(site.ramps.length).toBeGreaterThanOrEqual(1);
+                expect(site.ramps.length).toBeLessThanOrEqual(3);
+                expect(Array.isArray(site.pitTiles)).toBe(true);
+                expect(site.pitTiles.length).toBeGreaterThan(0);
+                // Non-rectangular organic silhouette (fill ratio strictly below full inner box)
+                const innerArea = (site.width - 2) * (site.height - 2);
+                expect(site.pitTiles.length).toBeLessThan(innerArea);
+                seenShapeIds.add(site.shapeId);
                 expect("minePad" in site).toBe(false);
+                expect(Array.isArray(site.seamPockets)).toBe(true);
+                expect(site.seamPockets.length).toBeGreaterThanOrEqual(2);
+                expect(site.seamPockets.length).toBeLessThanOrEqual(4);
                 expect(Array.isArray(site.seamTiles)).toBe(true);
                 expect(site.seamTiles.length).toBeGreaterThan(0);
 
@@ -107,6 +122,8 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
                     expect(navLayer.componentOf(tileMap.index(seam.x, seam.y))).toBeGreaterThanOrEqual(0);
                 }
             }
+            // Varied organic shapes across roles (not identical squares)
+            expect(seenShapeIds.size).toBeGreaterThanOrEqual(2);
 
             // Every player start can reach all starter strip mines AND their seam tiles
             for (const pos of map.startingPositions) {

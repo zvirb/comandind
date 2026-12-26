@@ -1,17 +1,22 @@
 /**
- * Strip mine sites and concrete quarries on maps (HM01, HM06).
+ * Organic, variable-shape strip mine excavations and concrete quarries
+ * (HM01, HM06, HM07 / Q55, Q62, Q70).
  *
- * A strip mine site is a 10x10 stepped excavation pit built into the terrain
- * with bands of steel, copper, or concrete seam tiles along its back bench and
- * floor. A mobile mine (2x) unpacks directly onto an undepleted seam tile so
- * metal trucks can drive down the wide haul ramp and pass each other on the
- * pit floor (Q55, Q62). Ordinary buildings remain refused inside the pit.
- * Exhausted seam tiles stay as bare rock.
+ * Replaces fixed 10x10 square pits with organic terraced basins (>= 12x12 up to
+ * ~26x20 for outer central quarries), 1 to 3 wide haul ramps (>= 4 tiles wide
+ * so two 2x metal trucks pass cleanly), and 2 to 4 distinct ore/stone seam
+ * pockets along the stepped benches and pit floor so multiple mobile mines
+ * can unpack inside the same pit. Exhausted seam tiles remain bare rock.
  *
  * Pure deterministic module: no DOM, PIXI, wall-clock timers, or Math.random.
  */
 
-export const STRIP_MINE_SIZE = 10;
+import { createSeededRng } from "../core/seededRandom.js";
+
+export const MIN_STRIP_MINE_SIZE = 12;
+export const STRIP_MINE_SIZE = MIN_STRIP_MINE_SIZE;
+export const MAX_STRIP_MINE_WIDTH = 28;
+export const MAX_STRIP_MINE_HEIGHT = 24;
 export const RAMP_WIDTH_TILES = 4;
 export const MOBILE_MINE_WIDTH = 2;
 export const METAL_TRUCK_WIDTH = 2;
@@ -25,6 +30,18 @@ export const STRIP_MINE_DEFAULTS = Object.freeze({
 });
 
 const CARDINAL_DIRS = Object.freeze(["north", "south", "east", "west"]);
+const OPPOSITE_DIR = Object.freeze({
+    north: "south",
+    south: "north",
+    east: "west",
+    west: "east"
+});
+const PERP_DIRS = Object.freeze({
+    north: ["east", "west"],
+    south: ["east", "west"],
+    east: ["north", "south"],
+    west: ["north", "south"]
+});
 
 function clampInt(val, min, max) {
     return Math.max(min, Math.min(max, Math.trunc(val)));
@@ -51,74 +68,322 @@ function pickRampDirection(fromX, fromY, toX, toY) {
     return dy >= 0 ? "south" : "north";
 }
 
-function computeRampTiles(x, y, size, direction, rampWidth = RAMP_WIDTH_TILES) {
-    const w = Math.min(rampWidth, Math.max(2, size - 4));
-    const mid = x + Math.floor((size - w) / 2);
-    const midY = y + Math.floor((size - w) / 2);
-    const tiles = [];
-    if (direction === "south") {
-        for (let r = y + size - 3; r <= y + size - 1; r++) {
-            for (let c = mid; c < mid + w; c++) tiles.push({ x: c, y: r });
-        }
-    } else if (direction === "north") {
-        for (let r = y; r <= y + 2; r++) {
-            for (let c = mid; c < mid + w; c++) tiles.push({ x: c, y: r });
-        }
-    } else if (direction === "east") {
-        for (let c = x + size - 3; c <= x + size - 1; c++) {
-            for (let r = midY; r < midY + w; r++) tiles.push({ x: c, y: r });
-        }
-    } else {
-        for (let c = x; c <= x + 2; c++) {
-            for (let r = midY; r < midY + w; r++) tiles.push({ x: c, y: r });
-        }
+function keyOf(x, y) {
+    return `${x},${y}`;
+}
+
+/** Deterministic integer hash for `(seed, label)` without Math.random. */
+function hashRoleSeed(seed, label) {
+    let h = (Math.trunc(Number(seed) || 1) ^ 0x9e3779b1) >>> 0;
+    const str = String(label || "");
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
     }
-    return tiles;
+    return h >>> 0;
 }
 
 /**
- * Compute seam bands along the back bench (outer terrace) and back pit floor
- * opposite the ramp, splitting `maxAmount` evenly with exact integer sum.
+ * Choose variable dimensions, shape id, ramp count, and seam pocket count
+ * deterministically from `(seed, roleKey)` so twin players get symmetric
+ * mirror excavations while roles differ organically.
  */
-function computeSeamTiles(x, y, size, direction, resourceType, maxAmount) {
-    const coords = [];
-    const spanStart = 2;
-    const spanEnd = Math.max(spanStart, size - 3);
-    if (direction === "south") {
-        for (let c = spanStart; c <= spanEnd; c++) coords.push({ x: x + c, y: y + 1, band: "bench" });
-        for (let c = spanStart; c <= spanEnd; c++) coords.push({ x: x + c, y: y + 2, band: "floor" });
-    } else if (direction === "north") {
-        for (let c = spanStart; c <= spanEnd; c++) coords.push({ x: x + c, y: y + size - 2, band: "bench" });
-        for (let c = spanStart; c <= spanEnd; c++) coords.push({ x: x + c, y: y + size - 3, band: "floor" });
-    } else if (direction === "east") {
-        for (let r = spanStart; r <= spanEnd; r++) coords.push({ x: x + 1, y: y + r, band: "bench" });
-        for (let r = spanStart; r <= spanEnd; r++) coords.push({ x: x + 2, y: y + r, band: "floor" });
-    } else {
-        for (let r = spanStart; r <= spanEnd; r++) coords.push({ x: x + size - 2, y: y + r, band: "bench" });
-        for (let r = spanStart; r <= spanEnd; r++) coords.push({ x: x + size - 3, y: y + r, band: "floor" });
+function pickShapeSpec(roleKey, seed, compact = false) {
+    if (compact) {
+        const variants = {
+            steel: { shapeId: "compact-lobed-steel", width: 12, height: 12, rampCount: 1, pocketCount: 2, lobeMode: "wings" },
+            concrete: { shapeId: "compact-lobed-concrete", width: 12, height: 12, rampCount: 1, pocketCount: 2, lobeMode: "wings" },
+            "copper-exp": { shapeId: "compact-basin-copper", width: 12, height: 12, rampCount: 2, pocketCount: 2, lobeMode: "cross" },
+            "copper-outer": { shapeId: "compact-canyon-copper", width: 12, height: 12, rampCount: 2, pocketCount: 2, lobeMode: "canyon" }
+        };
+        return variants[roleKey] || variants.steel;
     }
 
-    const base = Math.floor(maxAmount / coords.length);
-    let rem = maxAmount - base * coords.length;
-    return coords.map((pos) => {
-        const tileAmount = base + (rem > 0 ? 1 : 0);
-        if (rem > 0) rem--;
+    if (roleKey === "steel" || roleKey === "concrete") {
+        const starterRng = createSeededRng(hashRoleSeed(seed, "starter"));
+        const width = starterRng.nextInt(14, 17);
+        const height = starterRng.nextInt(13, 16);
+        const lobeMode = starterRng.pick(["wings", "canyon", "cross"]);
         return {
-            x: pos.x,
-            y: pos.y,
-            resourceType,
-            band: pos.band,
-            amount: tileAmount,
-            maxAmount: tileAmount,
-            depleted: tileAmount <= 0,
-            surface: tileAmount <= 0 ? "rock" : resourceType
+            shapeId: `${roleKey}-${lobeMode}-${width}x${height}`,
+            width,
+            height,
+            rampCount: starterRng.next() < 0.55 ? 2 : 1,
+            pocketCount: starterRng.next() < 0.5 ? 3 : 2,
+            lobeMode
         };
-    });
+    }
+    const rng = createSeededRng(hashRoleSeed(seed, roleKey));
+    if (roleKey === "copper-outer") {
+        const width = rng.nextInt(20, 27);
+        const height = rng.nextInt(18, 22);
+        return {
+            shapeId: `copper-canyon-${width}x${height}`,
+            width,
+            height,
+            rampCount: rng.next() < 0.6 ? 3 : 2,
+            pocketCount: rng.next() < 0.6 ? 4 : 3,
+            lobeMode: "canyon"
+        };
+    }
+    // copper-exp (larger multi-seam expansion basin)
+    const width = rng.nextInt(18, 23);
+    const height = rng.nextInt(16, 20);
+    return {
+        shapeId: `copper-basin-${width}x${height}`,
+        width,
+        height,
+        rampCount: rng.next() < 0.5 ? 3 : 2,
+        pocketCount: rng.next() < 0.55 ? 4 : 3,
+        lobeMode: rng.pick(["cross", "canyon", "wings"])
+    };
 }
 
 /**
- * Create a canonical 10x10 stepped strip mine or concrete quarry site with
- * ore/stone seam tiles along its benches and floor (HM06).
+ * Build an organic, vertically symmetric multi-lobe pit mask strictly inside
+ * `[1..w-2] x [1..h-2]`, returning `{ pitTiles: [{x,y,depth}], coreBounds }`.
+ * Corners are carved away so the excavation is clearly non-rectangular.
+ */
+function buildOrganicPitMask(tx, ty, width, height, lobeMode = "wings") {
+    const inside = new Uint8Array(width * height);
+    const cx = (width - 1) / 2;
+    const cy = (height - 1) / 2;
+
+    const stampEllipse = (ex, ey, rx, ry) => {
+        const invRx2 = 1 / Math.max(1, rx * rx);
+        const invRy2 = 1 / Math.max(1, ry * ry);
+        for (let ly = 1; ly < height - 1; ly++) {
+            for (let lx = 1; lx < width - 1; lx++) {
+                const dx = lx - ex;
+                const dy = ly - ey;
+                if (dx * dx * invRx2 + dy * dy * invRy2 <= 1.0) {
+                    inside[ly * width + lx] = 1;
+                }
+            }
+        }
+    };
+
+    // Main central basin (leaves corners open for organic silhouette)
+    stampEllipse(cx, cy, width * 0.42, height * 0.41);
+
+    // Secondary organic lobes (kept vertically symmetric around local mid-Y)
+    if (lobeMode === "wings") {
+        stampEllipse(cx - width * 0.24, cy, width * 0.22, height * 0.26);
+        stampEllipse(cx + width * 0.24, cy, width * 0.22, height * 0.26);
+    } else if (lobeMode === "canyon") {
+        stampEllipse(cx - width * 0.22, cy - height * 0.14, width * 0.22, height * 0.2);
+        stampEllipse(cx - width * 0.22, cy + height * 0.14, width * 0.22, height * 0.2);
+        stampEllipse(cx + width * 0.2, cy, width * 0.24, height * 0.24);
+    } else if (lobeMode === "diagonal") {
+        stampEllipse(cx - width * 0.18, cy - height * 0.17, width * 0.23, height * 0.2);
+        stampEllipse(cx - width * 0.18, cy + height * 0.17, width * 0.23, height * 0.2);
+        stampEllipse(cx + width * 0.18, cy - height * 0.17, width * 0.2, height * 0.19);
+        stampEllipse(cx + width * 0.18, cy + height * 0.17, width * 0.2, height * 0.19);
+    } else {
+        // cross / multi-alcove basin
+        stampEllipse(cx, cy - height * 0.22, width * 0.26, height * 0.22);
+        stampEllipse(cx, cy + height * 0.22, width * 0.26, height * 0.22);
+        stampEllipse(cx - width * 0.22, cy, width * 0.2, height * 0.24);
+        stampEllipse(cx + width * 0.22, cy, width * 0.2, height * 0.24);
+    }
+
+    // Explicitly remove outer bounding corners for crisp non-rectangular quarry read
+    inside[1 * width + 1] = 0;
+    inside[1 * width + (width - 2)] = 0;
+    inside[(height - 2) * width + 1] = 0;
+    inside[(height - 2) * width + (width - 2)] = 0;
+
+    // Guarantee a solid inner pit floor so mobile mines & 2x trucks always fit cleanly
+    const coreW = Math.max(4, Math.floor(width * 0.42));
+    const coreH = Math.max(4, Math.floor(height * 0.42));
+    const coreLx = Math.floor((width - coreW) / 2);
+    const coreLy = Math.floor((height - coreH) / 2);
+    for (let ly = coreLy; ly < coreLy + coreH; ly++) {
+        for (let lx = coreLx; lx < coreLx + coreW; lx++) {
+            inside[ly * width + lx] = 1;
+        }
+    }
+
+    // Prune isolated 1-tile spikes so vehicle navigation stays smooth
+    for (let ly = 1; ly < height - 1; ly++) {
+        for (let lx = 1; lx < width - 1; lx++) {
+            if (!inside[ly * width + lx]) continue;
+            const n = inside[(ly - 1) * width + lx] + inside[(ly + 1) * width + lx]
+                + inside[ly * width + (lx - 1)] + inside[ly * width + (lx + 1)];
+            if (n < 2) inside[ly * width + lx] = 0;
+        }
+    }
+
+    // Classify outer bench (depth = 1) vs inner deep floor (depth = 2)
+    const pitTiles = [];
+    for (let ly = 1; ly < height - 1; ly++) {
+        for (let lx = 1; lx < width - 1; lx++) {
+            if (!inside[ly * width + lx]) continue;
+            const surrounded = inside[(ly - 1) * width + lx] && inside[(ly + 1) * width + lx]
+                && inside[ly * width + (lx - 1)] && inside[ly * width + (lx + 1)];
+            pitTiles.push({
+                x: tx + lx,
+                y: ty + ly,
+                depth: surrounded ? 2 : 1
+            });
+        }
+    }
+
+    return {
+        pitTiles,
+        coreBounds: {
+            x: tx + coreLx,
+            y: ty + coreLy,
+            width: coreW,
+            height: coreH
+        }
+    };
+}
+
+/**
+ * Carve 1 to 3 wide haul ramps (>= 4 tiles wide) from the pit bounding edge
+ * straight into the deep pit floor so two 2x metal trucks pass side-by-side.
+ */
+function buildWideRamps(tx, ty, width, height, primaryDir, rampCount, coreBounds, rampWidth = RAMP_WIDTH_TILES, mirrorSecondary = false) {
+    const w = Math.max(RAMP_WIDTH_TILES, Math.min(rampWidth, Math.min(width, height) - 4));
+    const dirs = [primaryDir];
+    if (rampCount >= 2) {
+        const perp = PERP_DIRS[primaryDir];
+        dirs.push(mirrorSecondary ? perp[1] : perp[0]);
+    }
+    if (rampCount >= 3) dirs.push(OPPOSITE_DIR[primaryDir]);
+
+    const seen = new Set();
+    const allTiles = [];
+    const ramps = [];
+
+    const coreMinX = coreBounds.x - tx;
+    const coreMaxX = coreBounds.x + coreBounds.width - 1 - tx;
+    const coreMinY = coreBounds.y - ty;
+    const coreMaxY = coreBounds.y + coreBounds.height - 1 - ty;
+
+    for (const dir of dirs) {
+        const tiles = [];
+        const midX = Math.floor((width - w) / 2);
+        const midY = Math.floor((height - w) / 2);
+
+        if (dir === "south") {
+            for (let ly = height - 1; ly >= coreMaxY; ly--) {
+                for (let lx = midX; lx < midX + w; lx++) {
+                    tiles.push({ x: tx + lx, y: ty + ly });
+                }
+            }
+        } else if (dir === "north") {
+            for (let ly = 0; ly <= coreMinY; ly++) {
+                for (let lx = midX; lx < midX + w; lx++) {
+                    tiles.push({ x: tx + lx, y: ty + ly });
+                }
+            }
+        } else if (dir === "east") {
+            for (let lx = width - 1; lx >= coreMaxX; lx--) {
+                for (let ly = midY; ly < midY + w; ly++) {
+                    tiles.push({ x: tx + lx, y: ty + ly });
+                }
+            }
+        } else {
+            for (let lx = 0; lx <= coreMinX; lx++) {
+                for (let ly = midY; ly < midY + w; ly++) {
+                    tiles.push({ x: tx + lx, y: ty + ly });
+                }
+            }
+        }
+
+        ramps.push({ direction: dir, width: w, tiles });
+        for (const tile of tiles) {
+            const k = keyOf(tile.x, tile.y);
+            if (!seen.has(k)) {
+                seen.add(k);
+                allTiles.push(tile);
+            }
+        }
+    }
+
+    return { ramps, rampTiles: allTiles, rampWidth: w };
+}
+
+/**
+ * Partition pit bench & floor tiles (excluding ramps) into 2 to 4 distinct
+ * multi-tile seam pockets so multiple mobile mines can unpack in one pit.
+ */
+function buildSeamPockets(siteId, pitTiles, rampTiles, centerX, centerY, resourceType, maxAmount, desiredPockets = 2) {
+    const rampSet = new Set(rampTiles.map((t) => keyOf(t.x, t.y)));
+    const candidates = pitTiles.filter((t) => !rampSet.has(keyOf(t.x, t.y)));
+    if (candidates.length === 0) return { seamPockets: [], seamTiles: [] };
+
+    const targetPockets = clampInt(desiredPockets, 2, 4);
+    const sectorCount = targetPockets;
+    const buckets = Array.from({ length: sectorCount }, () => []);
+
+    for (const tile of candidates) {
+        const angle = Math.atan2(tile.y - centerY, tile.x - centerX) + Math.PI;
+        const sector = Math.min(sectorCount - 1, Math.floor((angle / (Math.PI * 2)) * sectorCount));
+        buckets[sector].push(tile);
+    }
+
+    // Prefer bench tiles (depth=1) then adjacent floor tiles, keeping clusters contiguous
+    const chosenGroups = [];
+    for (let s = 0; s < buckets.length; s++) {
+        const list = buckets[s];
+        if (list.length === 0) continue;
+        list.sort((a, b) => {
+            if (a.depth !== b.depth) return a.depth - b.depth;
+            if (a.y !== b.y) return a.y - b.y;
+            return a.x - b.x;
+        });
+        const take = Math.min(list.length, list.length >= 4 ? 4 : list.length);
+        chosenGroups.push(list.slice(0, take));
+    }
+
+    // Fallback: guarantee at least 2 distinct pockets by splitting evenly if a sector was emptied by ramps
+    if (chosenGroups.length < 2 && candidates.length >= 4) {
+        const half = Math.floor(candidates.length / 2);
+        chosenGroups.length = 0;
+        chosenGroups.push(candidates.slice(0, Math.min(4, half)));
+        chosenGroups.push(candidates.slice(half, Math.min(candidates.length, half + 4)));
+    }
+
+    const totalTiles = chosenGroups.reduce((sum, g) => sum + g.length, 0);
+    const base = Math.floor(maxAmount / Math.max(1, totalTiles));
+    let rem = maxAmount - base * totalTiles;
+
+    const seamPockets = [];
+    const seamTiles = [];
+
+    chosenGroups.forEach((group, index) => {
+        const pocketId = `${siteId}-pocket-${index}`;
+        const band = group.some((t) => t.depth === 1) ? "bench" : "floor";
+        const tiles = group.map((pos) => {
+            const tileAmount = base + (rem > 0 ? 1 : 0);
+            if (rem > 0) rem--;
+            const seam = {
+                x: pos.x,
+                y: pos.y,
+                resourceType,
+                band: pos.depth === 1 ? "bench" : "floor",
+                pocketId,
+                amount: tileAmount,
+                maxAmount: tileAmount,
+                depleted: tileAmount <= 0,
+                surface: tileAmount <= 0 ? "rock" : resourceType
+            };
+            seamTiles.push(seam);
+            return seam;
+        });
+        seamPockets.push({ id: pocketId, index, resourceType, band, tiles });
+    });
+
+    return { seamPockets, seamTiles };
+}
+
+/**
+ * Create a canonical organic, variable-shape strip mine or quarry site (HM07).
+ * Guarantees bounding size >= 12x12, wide haul ramps (>= 4 tiles), and 2 to 4
+ * distinct seam pockets with exact integer amount splits.
  */
 export function createStripMineSite({
     id,
@@ -130,7 +395,14 @@ export function createStripMineSite({
     rampDirection = "south",
     ownerPlayerId = null,
     expansion = false,
-    size = STRIP_MINE_SIZE
+    size = STRIP_MINE_SIZE,
+    width,
+    height,
+    shapeId = null,
+    lobeMode = "wings",
+    rampCount = 1,
+    pocketCount = 2,
+    mirrorSecondary = false
 }) {
     const type = STRIP_MINE_RESOURCES.includes(resourceType) ? resourceType : "steel";
     const def = STRIP_MINE_DEFAULTS[type];
@@ -141,26 +413,41 @@ export function createStripMineSite({
     const value = rich ? Math.round(def.value * 1.6) : def.value;
     const tx = Math.trunc(x);
     const ty = Math.trunc(y);
-    const centerX = tx + Math.floor(size / 2);
-    const centerY = ty + Math.floor(size / 2);
-    const rampWidth = Math.min(RAMP_WIDTH_TILES, Math.max(2, size - 4));
+
+    const w = Math.max(MIN_STRIP_MINE_SIZE, Math.trunc(width ?? size));
+    const h = Math.max(MIN_STRIP_MINE_SIZE, Math.trunc(height ?? size));
+    const centerX = tx + Math.floor(w / 2);
+    const centerY = ty + Math.floor(h / 2);
+    const siteId = id || `mine-${type}-${tx}-${ty}`;
+
+    const { pitTiles, coreBounds } = buildOrganicPitMask(tx, ty, w, h, lobeMode);
+    const { ramps, rampTiles, rampWidth } = buildWideRamps(
+        tx, ty, w, h, dir, rampCount, coreBounds, RAMP_WIDTH_TILES, mirrorSecondary
+    );
+    const { seamPockets, seamTiles } = buildSeamPockets(
+        siteId, pitTiles, rampTiles, centerX, centerY, type, maxAmount, pocketCount
+    );
 
     return {
-        id: id || `mine-${type}-${tx}-${ty}`,
+        id: siteId,
         resourceType: type,
         kind: type === "concrete" ? "quarry" : "strip-mine",
+        shapeId: shapeId || `${type}-${lobeMode}-${w}x${h}`,
         x: tx,
         y: ty,
-        width: size,
-        height: size,
+        width: w,
+        height: h,
         centerX,
         centerY,
         rampDirection: dir,
         rampWidth,
-        rampTiles: computeRampTiles(tx, ty, size, dir, rampWidth),
-        pitBounds: { x: tx + 1, y: ty + 1, width: size - 2, height: size - 2 },
-        coreBounds: { x: tx + 2, y: ty + 2, width: size - 4, height: size - 4 },
-        seamTiles: computeSeamTiles(tx, ty, size, dir, type, maxAmount),
+        ramps,
+        rampTiles,
+        pitTiles,
+        pitBounds: { x: tx + 1, y: ty + 1, width: w - 2, height: h - 2 },
+        coreBounds,
+        seamPockets,
+        seamTiles,
         amount: maxAmount,
         maxAmount,
         value,
@@ -174,33 +461,52 @@ export function createStripMineSite({
 
 /** The same site after the map grew (see MapShift). */
 export function shiftStripMineSite(site, shift) {
+    const shiftedSeamTiles = Array.isArray(site.seamTiles)
+        ? site.seamTiles.map((tile) => shift.tile(tile))
+        : [];
+    const shiftedPockets = Array.isArray(site.seamPockets)
+        ? site.seamPockets.map((pocket) => ({
+            ...pocket,
+            tiles: Array.isArray(pocket.tiles) ? pocket.tiles.map((tile) => shift.tile(tile)) : []
+        }))
+        : [];
+    const shiftedRamps = Array.isArray(site.ramps)
+        ? site.ramps.map((ramp) => ({
+            ...ramp,
+            tiles: Array.isArray(ramp.tiles) ? ramp.tiles.map((tile) => shift.tile(tile)) : []
+        }))
+        : [];
     return {
         ...shift.tile(site),
         centerX: site.centerX + shift.dx,
         centerY: site.centerY + shift.dy,
+        pitTiles: Array.isArray(site.pitTiles) ? site.pitTiles.map((tile) => shift.tile(tile)) : [],
+        ramps: shiftedRamps,
         rampTiles: site.rampTiles.map((tile) => shift.tile(tile)),
         pitBounds: shift.tile(site.pitBounds),
         coreBounds: shift.tile(site.coreBounds),
-        seamTiles: Array.isArray(site.seamTiles)
-            ? site.seamTiles.map((tile) => shift.tile(tile))
-            : []
+        seamPockets: shiftedPockets,
+        seamTiles: shiftedSeamTiles
     };
 }
 
-/** True iff world tile `(tx, ty)` lies inside the pit footprint (unbuildable for ordinary buildings). */
+/** True iff world tile `(tx, ty)` lies inside the unbuildable organic pit (excluding ramps). */
 export function isPitFloorTile(site, tx, ty) {
-    const p = site.pitBounds;
-    if (tx < p.x || ty < p.y || tx >= p.x + p.width || ty >= p.y + p.height) {
-        return false;
-    }
-    for (const rt of site.rampTiles) {
+    if (!isPitUnbuildableTile(site, tx, ty)) return false;
+    for (const rt of site.rampTiles || []) {
         if (rt.x === tx && rt.y === ty) return false;
     }
     return true;
 }
 
-/** True iff world tile `(tx, ty)` is anywhere inside the unbuildable pit bounds. */
+/** True iff world tile `(tx, ty)` is anywhere inside the unbuildable organic pit footprint. */
 export function isPitUnbuildableTile(site, tx, ty) {
+    if (Array.isArray(site.pitTiles) && site.pitTiles.length > 0) {
+        for (const pt of site.pitTiles) {
+            if (pt.x === tx && pt.y === ty) return true;
+        }
+        return false;
+    }
     const p = site.pitBounds;
     return tx >= p.x && ty >= p.y && tx < p.x + p.width && ty < p.y + p.height;
 }
@@ -222,8 +528,6 @@ export function getSeamAtTile(siteOrSites, tx, ty) {
 /**
  * EC13 query: check whether world tile `(tx, ty)` is a free (undepleted and
  * unoccupied) seam tile for a mobile mine to unpack on.
- * Returns `{ free: true, resourceType, site, seam, amount, maxAmount }` or
- * `{ free: false, resourceType: null, site: null, seam: null, reason }`.
  */
 export function queryFreeSeamTile(siteOrSites, tx, ty, isOccupied = null) {
     const hit = getSeamAtTile(siteOrSites, tx, ty);
@@ -267,6 +571,17 @@ export function harvestSeamTile(site, tx, ty, requestedAmount) {
         seam.depleted = true;
         seam.surface = "rock";
     }
+    // Keep pocket tile view in sync if distinct objects exist
+    if (Array.isArray(site.seamPockets)) {
+        for (const pocket of site.seamPockets) {
+            const pTile = pocket.tiles?.find((t) => t.x === tx && t.y === ty);
+            if (pTile && pTile !== seam) {
+                pTile.amount = seam.amount;
+                pTile.depleted = seam.depleted;
+                pTile.surface = seam.surface;
+            }
+        }
+    }
     site.amount = site.seamTiles.reduce((sum, s) => sum + s.amount, 0);
     site.depleted = site.amount <= 0;
     return {
@@ -278,10 +593,8 @@ export function harvestSeamTile(site, tx, ty, requestedAmount) {
 }
 
 /**
- * Stamp a strip mine site's stepped pit, drivable floor, and wide haul ramp
- * onto an M04 string-grid `terrain[y][x]` using valid walkable TileIds so
- * vehicles can drive down the ramp and across the pit floor while TileMap
- * marks `pitBounds` as `UNBUILDABLE` (HM06).
+ * Stamp an organic strip mine excavation, stepped bench terrace, drivable pit
+ * floor, and wide haul ramps onto an M04 string-grid `terrain[y][x]`.
  */
 export function applyStripMineToTerrain(terrain, site) {
     const height = terrain.length;
@@ -292,30 +605,36 @@ export function applyStripMineToTerrain(terrain, site) {
         }
     };
 
-    // 1. Level buildable outer rim around the pit
-    for (let ty = site.y - 1; ty <= site.y + site.height; ty++) {
-        for (let tx = site.x - 1; tx <= site.x + site.width; tx++) {
-            setTile(tx, ty, "sand-1");
+    if (Array.isArray(site.pitTiles) && site.pitTiles.length > 0) {
+        // 1. Level buildable outer rim around every organic pit tile
+        for (const pt of site.pitTiles) {
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    setTile(pt.x + dx, pt.y + dy, "sand-1");
+                }
+            }
+        }
+        // 2. Outer stepped terrace benches (depth 1) & deep floor (depth 2)
+        for (const pt of site.pitTiles) {
+            setTile(pt.x, pt.y, pt.depth === 2 ? "dirt-2" : "dirt-6");
+        }
+    } else {
+        // Legacy rectangular fallback
+        const p = site.pitBounds;
+        for (let ty = p.y; ty < p.y + p.height; ty++) {
+            for (let tx = p.x; tx < p.x + p.width; tx++) {
+                setTile(tx, ty, "dirt-6");
+            }
+        }
+        const c = site.coreBounds;
+        for (let ty = c.y; ty < c.y + c.height; ty++) {
+            for (let tx = c.x; tx < c.x + c.width; tx++) {
+                setTile(tx, ty, "dirt-2");
+            }
         }
     }
 
-    // 2. Outer stepped pit bench terrace (drivable, flagged unbuildable in TileMap)
-    const p = site.pitBounds;
-    for (let ty = p.y; ty < p.y + p.height; ty++) {
-        for (let tx = p.x; tx < p.x + p.width; tx++) {
-            setTile(tx, ty, "dirt-6");
-        }
-    }
-
-    // 3. Inner excavated pit floor (drivable so mobile mine + passing trucks fit)
-    const c = site.coreBounds;
-    for (let ty = c.y; ty < c.y + c.height; ty++) {
-        for (let tx = c.x; tx < c.x + c.width; tx++) {
-            setTile(tx, ty, "dirt-2");
-        }
-    }
-
-    // 4. Carve the wide haul ramp connecting rim to floor
+    // 3. Carve wide haul ramps connecting rim directly to deep pit floor
     for (const rt of site.rampTiles) {
         setTile(rt.x, rt.y, "dirt-2");
     }
@@ -331,21 +650,19 @@ function rectsOverlap(a, b, pad = 1) {
 }
 
 /**
- * Place fair strip mine sites on a generated map (HM01, HM06 / Q59, Q62):
- * - Near every player start: 1 `steel` strip mine + 1 `concrete` quarry
- * - Mid-map ring: equidistant `copper` expansion strip mines
- * - On maps wider than 256 tiles: additional symmetric outer copper ring so
- *   total sites grow with map size while keeping 2p at 6 sites on both 48x36
- *   and 256x256 maps.
+ * Place fair organic strip mine sites on a generated map (HM01, HM06, HM07).
+ * Uses role-keyed deterministic templates so twin players mirror cleanly.
  */
 export function placeStripMineSites(terrain, startingPositions = [], options = {}) {
     const height = options.height ?? terrain.length;
     const width = options.width ?? (terrain[0]?.length || 0);
-    const size = options.size ?? STRIP_MINE_SIZE;
+    const seed = options.seed ?? 1;
     const resources = options.resources || [];
     const margin = 1;
     const centerX = Math.floor(width / 2);
     const centerY = Math.floor(height / 2);
+    const minDim = Math.min(width, height);
+    const compact = minDim < 120;
     const sites = [];
 
     const overlapsResource = (rect) => {
@@ -375,26 +692,30 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
         return false;
     };
 
-    const maxX = Math.max(margin, width - size - margin);
-    const maxY = Math.max(margin, height - size - margin);
-    const minDim = Math.min(width, height);
-    const distFromStart = Math.max(8, Math.min(13, Math.floor(minDim * 0.24)));
+    const distFromStart = compact
+        ? Math.max(8, Math.floor(minDim * 0.28))
+        : Math.max(12, Math.min(18, Math.floor(minDim * 0.24)));
 
-    const tryPlace = (idealCenterX, idealCenterY, resourceType, meta) => {
-        const baseX = symBoxStart(idealCenterX, size, centerX);
-        const baseY = symBoxStart(idealCenterY, size, centerY);
+    const tryPlace = (idealCenterX, idealCenterY, resourceType, roleKey, meta) => {
+        const spec = pickShapeSpec(roleKey, seed, compact);
+        const siteW = Math.min(spec.width, Math.max(MIN_STRIP_MINE_SIZE, width - margin * 2));
+        const siteH = Math.min(spec.height, Math.max(MIN_STRIP_MINE_SIZE, height - margin * 2));
+        const maxX = Math.max(margin, width - siteW - margin);
+        const maxY = Math.max(margin, height - siteH - margin);
+        const baseX = symBoxStart(idealCenterX, siteW, centerX);
+        const baseY = symBoxStart(idealCenterY, siteH, centerY);
         let bestX = clampInt(baseX, margin, maxX);
         let bestY = clampInt(baseY, margin, maxY);
         let found = false;
 
-        for (let r = 0; r <= 18 && !found; r++) {
+        for (let r = 0; r <= 24 && !found; r++) {
             for (let oy = -r; oy <= r && !found; oy++) {
                 for (let ox = -r; ox <= r && !found; ox++) {
                     if (Math.abs(ox) !== r && Math.abs(oy) !== r) continue;
                     const cx = clampInt(baseX + ox, margin, maxX);
                     const cy = clampInt(baseY + oy, margin, maxY);
-                    const cand = { x: cx, y: cy, width: size, height: size };
-                    if (sites.some((s) => rectsOverlap(s, cand, 1))) continue;
+                    const cand = { x: cx, y: cy, width: siteW, height: siteH };
+                    if (sites.some((s) => rectsOverlap(s, cand, compact ? 0 : 1))) continue;
                     if (overlapsResource(cand)) continue;
                     if (overlapsStart(cand)) continue;
                     bestX = cx;
@@ -405,8 +726,8 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
         }
 
         const dir = pickRampDirection(
-            bestX + Math.floor(size / 2),
-            bestY + Math.floor(size / 2),
+            bestX + (siteW - 1) / 2,
+            bestY + (siteH - 1) / 2,
             meta.rampTargetX ?? centerX,
             meta.rampTargetY ?? centerY
         );
@@ -419,7 +740,13 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
             rampDirection: dir,
             ownerPlayerId: meta.ownerPlayerId ?? null,
             expansion: meta.expansion ?? false,
-            size
+            width: siteW,
+            height: siteH,
+            shapeId: spec.shapeId,
+            lobeMode: spec.lobeMode,
+            rampCount: spec.rampCount,
+            pocketCount: spec.pocketCount,
+            mirrorSecondary: (dir === "east" || dir === "west") && (bestY + (siteH - 1) / 2 > centerY)
         });
         sites.push(site);
         if (terrain && terrain.length > 0) {
@@ -437,7 +764,7 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
 
         const steelCx = pos.x + symRound(Math.cos(perpAngleA) * distFromStart);
         const steelCy = pos.y + symRound(Math.sin(perpAngleA) * distFromStart);
-        tryPlace(steelCx, steelCy, "steel", {
+        tryPlace(steelCx, steelCy, "steel", "steel", {
             id: `steel-p${playerId}`,
             ownerPlayerId: playerId,
             rampTargetX: pos.x,
@@ -446,7 +773,7 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
 
         const concreteCx = pos.x + symRound(Math.cos(perpAngleB) * distFromStart);
         const concreteCy = pos.y + symRound(Math.sin(perpAngleB) * distFromStart);
-        tryPlace(concreteCx, concreteCy, "concrete", {
+        tryPlace(concreteCx, concreteCy, "concrete", "concrete", {
             id: `concrete-p${playerId}`,
             ownerPlayerId: playerId,
             rampTargetX: pos.x,
@@ -454,7 +781,7 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
         });
     }
 
-    // 2. Further-out copper expansion strip mines equidistant around center
+    // 2. Further-out copper expansion basins equidistant around center
     if (startingPositions.length >= 2) {
         const expCount = startingPositions.length === 8 ? 4 : startingPositions.length;
         const expRadius = Math.floor(minDim * 0.28);
@@ -463,7 +790,7 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
             const angle = (i * 2 * Math.PI) / expCount + phaseOffset;
             const ex = centerX + symRound(Math.cos(angle) * expRadius);
             const ey = centerY + symRound(Math.sin(angle) * expRadius);
-            tryPlace(ex, ey, "copper", {
+            tryPlace(ex, ey, "copper", "copper-exp", {
                 id: `copper-exp-${i}`,
                 expansion: true,
                 rampTargetX: centerX,
@@ -471,15 +798,15 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
             });
         }
 
-        // Extra symmetric outer copper ring only on maps larger than 256x256
+        // Extra symmetric outer copper canyon quarries on maps larger than 256x256
         if (minDim > 256) {
-            const outerCount = minDim >= 512 ? 4 : 4;
+            const outerCount = 4;
             const outerRadius = Math.floor(minDim * 0.36);
             for (let i = 0; i < outerCount; i++) {
                 const angle = (i * 2 * Math.PI) / outerCount + Math.PI / 4;
                 const ex = centerX + symRound(Math.cos(angle) * outerRadius);
                 const ey = centerY + symRound(Math.sin(angle) * outerRadius);
-                tryPlace(ex, ey, "copper", {
+                tryPlace(ex, ey, "copper", "copper-outer", {
                     id: `copper-outer-${i}`,
                     expansion: true,
                     rampTargetX: centerX,
@@ -494,7 +821,6 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
 
 /**
  * BFS reachability check from a player start tile to a site's ramp and seam tiles.
- * Treats water, rocks, and trees as impassable for the metal truck.
  */
 export function isStripMineReachable(terrain, startPos, site) {
     if (!terrain || terrain.length === 0 || !site || !site.rampTiles.length) return false;
@@ -537,8 +863,7 @@ export function isStripMineReachable(terrain, startPos, site) {
 }
 
 /**
- * Evaluate strip mine fairness across all player starting positions.
- * Each player's assigned steel + concrete value must be equal within `tolerancePct` (5%).
+ * Evaluate strip mine fairness across all player starting positions (<= 5%).
  */
 export function computeStripMineFairness(sites = [], startingPositions = [], tolerancePct = 5) {
     const perPlayer = startingPositions.map((pos) => {
@@ -575,7 +900,7 @@ export function computeStripMineFairness(sites = [], startingPositions = [], tol
 
 /**
  * Filter strip mine sites to those whose footprint overlaps at least one
- * explored tile (`exploredMask[y * mapWidth + x] > 0`). Used by the minimap (HM01).
+ * explored tile (`exploredMask[y * mapWidth + x] > 0`).
  */
 export function getVisibleStripMineSites(sites = [], exploredMask, mapWidth) {
     if (!exploredMask || !mapWidth) return [];
