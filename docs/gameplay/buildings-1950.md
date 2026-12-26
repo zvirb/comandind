@@ -16,7 +16,7 @@ Markus chose a different one per side on 27 December 2026.
 |---|---|---|
 | UN Containment Command (UNCC) | **Atomic Bomber Field** | Superweapon: readies one bomber with an atom bomb. It flies to the target in plain sight and can be shot down. |
 | Non-Aligned Liberation Front (NALF) | **Crystal Gas Rocket Site** | Superweapon: a rocket that spreads crystal gas over the target. Everyone sees it being raised. |
-| Geneva Energetics Commission (GEC) | **Catalytic Resonance Tower** | Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. |
+| Geneva Energetics Commission (GEC) | **Resonance Storm Spire** | Superweapon: calls an arc storm down on the target. Needs all the power a base has. |
 
 ## UN Containment Command (UNCC)
 
@@ -79,7 +79,7 @@ Nothing that can't be left behind: canvas, nets, sheet metal and holes in the gr
 
 ## Geneva Energetics Commission (GEC)
 
-Precision laboratories and Alpine ordnance works: slate-ivory concrete, optical rangefinders, stainless fractionation columns and pressurized reagent vaults. No crystal power at Tier 1.
+Precision laboratories and Alpine ordnance works: slate-ivory concrete, optical rangefinders, stainless fractionation columns and pressurized reagent vaults. No crystal power at tier 1, and bare copper only at tiers 3 and 4.
 
 | Row | Building | Size | Tier | What it does | Look | Real model |
 |---|---|---|---|---|---|---|
@@ -91,7 +91,7 @@ Precision laboratories and Alpine ordnance works: slate-ivory concrete, optical 
 | W06 | **Precision Ordnance Hall** | 5x5 | 1 | Builds vehicles with tight tolerances. | Hall under a thin curved concrete shell with an overhead precision gantry, optical bore-sighting tunnel and south tank doors. | Swiss Federal Construction Works, Thun |
 | W07 | **Ordnance Calibration Bay** | 5x5 | 2 | Repairs vehicles and calibrates rangefinders; conducts chemical assay salvage on wrecks. | Open concrete turntable apron with hydraulic jacks, optical collimator masts and pressurized propellant transfer hoses. | Thun tank proving and calibration aprons |
 | W08 | **Optical & Radar Fire-Control Station** | 2x2 | 2 | Gives the minimap and extends precision tank and mortar target acquisition. | Concrete instrument bunker topped by a spinning Oerlikon fire-control dish and twin stereoscopic roof directors. | Contraves and Oerlikon fire-control radar stations, 1952 |
-| W09 | **Energetics Synthesis Hall** | 2x2 | 3 | Unlocks unstable Cherenkovite chemical compounds, casemate destroyers and mortars. | Reinforced chemical-energetics lab with blast-vented test cells, distillation towers and cyan reagent sight-tubes. | Basel high-energy propellant laboratories |
+| W09 | **Energetics Synthesis Hall** | 2x2 | 3 | Unlocks the laboratory machines and the unstable Cherenkovite compounds. | Reinforced laboratory with blast-vented test cells and cyan reagent sight-tubes around a low round hall, where a red-brown magnet ring shows through the roof lights. | Basel propellant laboratories; CERN's first accelerator, built from 1954 |
 | W10 | **Autocannon Pillbox** | 1x1 | 1 | Rapid twin 20 mm autocannon casemate. Keeps firing even without base power. | Low chamfered Alpine granite-and-concrete casemate mounting twin 20 mm Oerlikon barrels. | Swiss Gotthard fortress twin-20 mm pillboxes |
 | W11 | **Oerlikon Radar Flak Post** | 1x1 | 2 | Accurate radar-predicted twin 35 mm anti-air defence. | Concrete gun ring mounting twin slim 35 mm barrels beside a compact predictor housing. | Contraves Super-Fledermaus and Oerlikon AA batteries |
 | W12 | **Reinforced Perimeter Wall & Gate** | 1x1 | 1 | Precast alpine barrier blocking soldiers and light vehicles without power. | Precast grey-ivory concrete dragon-tooth and steel-beam barrier post joining its neighbours, with a gate piece. | Swiss border anti-tank barriers |
@@ -99,7 +99,7 @@ Precision laboratories and Alpine ordnance works: slate-ivory concrete, optical 
 | W14 | **Alpine Airfield & Mooring Mast** | 3x2 | 3 | Builds, fuels and arms turboprop strike planes and helium airships. | Compact mountain tarmac strip with an arched hangar and folding helium mooring mast. | Swiss Alpine military airfields |
 | W15 | **Pressurized Reagent Silo** | 2x2 | 2 | Stores refined Cherenkovite slurry under pressure. Explodes violently if cracked. | Four spherical steel-and-brass Hortonspheres on braced legs inside a curbed concrete basin. | 1950s spherical chemical pressure tanks |
 | W16 | **Heavy Hypergolic Casemate** | 2x2 | 3 | Long-range 105 mm liquid-propellant fortress turret that breaks approaching heavy armour. | Armoured steel cupola with stereoscopic rangefinder ears and a long muzzle-braked 105 mm barrel. | Swiss fortress 10.5 cm Turmkanone emplacements |
-| W17 | **Catalytic Resonance Tower** | 3x3 | 4 | Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. | The tower of story panels 3.3 and 4.1: soaring steel-and-concrete catalytic stack above pressurized reagent vaults and stainless Hortonspheres. | Markus's choice of 27 December; story panels 3.3 and 4.1 |
+| W17 | **Resonance Storm Spire** | 3x3 | 4 | Superweapon: calls an arc storm down on the target. Needs all the power a base has. | The spire of story panels 3.3 and 4.1: a tapering steel and concrete tower with graduated copper rings, above a vault with busbars and steel pressure spheres. | Markus's choice of 27 December; story panels 3.3 and 4.1; high-voltage test towers |
 | W18 | **Terraced Greenhouses** | 3x3 | 1 | Food under glass, in any climate. | Three long glasshouses with heating pipes, a small boiler house and a concrete water cistern. | Alpine agricultural research stations |
 | W19 | **Basel Petrochemical & Propellant Works** | 3x3 | 3 | Cracks diesel into plastics and researches Synthetic Catalytic Fuel (2x Geneva range & clean-energy fallback). | Clean slate-ivory block with glass-clad fractionation columns, enamel reagent tanks and colour-coded pipes. | Basel petrochemical and propellant plants |
 | W20 | **Marine Test Slipway** | 6x4 | 1 | Builds and repairs ships. | Covered concrete boat hall with precision overhead crane and steel slipway rails. | Lake Geneva and Rhine shipyards |

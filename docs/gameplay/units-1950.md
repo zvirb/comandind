@@ -17,26 +17,26 @@ The base game plays in the First Cherenkovite War, 1947 to 1956 ([story](../expa
 | Rivets, cast steel, canvas, wood, brass, enamel | Composite armour, smooth facets |
 | Diesel, propellers, early jets | VTOL, ducted fans, drones, flying wings, hover skirts |
 | Guns, flak, mortars, unguided rockets, napalm | Guided missiles, lasers, rail guns, ion cannon |
-| Glass tubes, dials, chemical propellants, rangefinders | Screens, sealed electronics, open Tesla coils |
+| Glass tubes, dials, chemical propellants, rangefinders; open copper coils on Geneva's machines of tiers 3 and 4 | Screens, sealed electronics |
 | One atom bomb under a propeller bomber | Ballistic missiles with warheads |
 
-Two things are the story's own exaggeration within 1950s physics: Cherenkovite catalytic munitions and unstable chemical propellants (Geneva), and high-glare disruptive desert camouflage baffles (NALF). Offshore barges are wheeled or pontoon amphibians — no hover skirts, no lightning tanks.
+Two things are the story's own exaggeration within 1950s physics: what Cherenkovite does in Geneva's hands, and the glare slats of the Front's Mirage Ambush Car. Geneva is a mix, chosen by Markus on 27 December 2026: precise tanks and unstable chemistry in tiers 1 and 2, and laboratory machines (arcs, magnets, a crystal beam, the arc storm) only in tiers 3 and 4. Offshore barges are wheeled or pontoon amphibians, without hover skirts.
 
 ## What each side answers with
 
 |  | UNCC | NALF | GEC |
 |---|---|---|---|
 | Aircraft | Twin Flak Tank, Straight-Wing Jet Fighter, 40 mm Flak Pit | Quad Gun Truck, Swept-Wing Jet, Quad Gun Pit | Oerlikon Twin-Flak Track, Oerlikon Radar Flak Post |
-| Tanks | Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery | Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun | Precision Rangefinder Tank, Casemate Tank Destroyer, Recoilless AT Guard, Heavy Hypergolic Casemate |
-| Soldiers | Containment Rifleman, Crystal Burner, Pillbox | Militia Fighter, Mortar Gunner, Wedge Raider Car | Alpine Security Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Autocannon Pillbox |
-| Buildings | Siege Howitzer, Breaching Tank, Four-Engine Bomber | Rocket Truck, Saboteur, Armed Trainer | Rocket-Assisted Chemical Mortar, Pressurized Chemical Projector, Rigid Helium Airship Bomber |
+| Tanks | Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery | Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun | Precision Rangefinder Tank, Casemate Tank Destroyer, Coil Tank, Marx Cannon, Recoilless AT Guard |
+| Soldiers | Containment Rifleman, Crystal Burner, Pillbox | Militia Fighter, Mortar Gunner, Wedge Raider Car | Alpine Security Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Arc Sniper |
+| Buildings | Siege Howitzer, Breaching Tank, Four-Engine Bomber | Rocket Truck, Saboteur, Armed Trainer | Rocket-Assisted Chemical Mortar, Crystal Beam Rig, Rigid Helium Airship Bomber |
 | Finding hidden things | Searchlight Tower, Field Engineer (mines) | Radio Listening Post | Rangefinder Recon Car, Chemical Survey Engineer |
 | Seeing far | Spotter Plane, Radar Station | Sidecar Motorcycle, Radio Listening Post | Optical & Radar Fire-Control Station, Tethered Rangefinder Balloon, Rangefinder Recon Car |
 | Taking buildings | Field Engineer | Salvage Mechanic | Chemical Survey Engineer |
 | Moving soldiers | Tracked Troop Carrier, Tandem-Rotor Helicopter | Troop Truck, Tunnel Entrance | Alpine Half-Track Carrier |
 | Repairs in the field | Recovery Tank, Field Engineer | Salvage Mechanic | Chemical Survey Engineer |
-| Its hero | Wall Commander | Raid Leader | Chemical-Propellant Rifleman |
-| Its own trick | Wall Layer: the cordon moves with the army | Decoys, smoke, mines and glare-slat camouflage | Precision rangefinders, efficient diesel and unstable volatile chemical blasts |
+| Its hero | Wall Commander | Raid Leader | Arc Sniper |
+| Its own trick | Wall Layer: the cordon moves with the army | Decoys, smoke, mines and glare-slat camouflage | Precision first, with fuel that may blow up. Laboratory machines from tier 3 |
 
 ## UN Containment Command (UNCC)
 
@@ -112,10 +112,10 @@ Two things are the story's own exaggeration within 1950s physics: Cherenkovite c
 *Only exact science should handle Blueglass. Brute steel wastes everything; precision chemistry and calculated velocity win cleanly — mostly.*
 
 - **Who:** European chemical-energetics institutes, Basel propellant works and Swiss Alpine ordnance engineers, guarded by professional treaty troops.
-- **How it fights:** Precision rather than brute power: brisk, fuel-efficient oscillating-turret autoloaders and stereoscopic rangefinders out-range heavy armour, while unstable Cherenkovite chemical compounds carry a chaotic risk of unanticipated cook-off explosions and breech misfires.
+- **How it fights:** Precision rather than brute power: brisk, fuel-efficient oscillating-turret autoloaders and stereoscopic rangefinders out-range heavy armour, while unstable Cherenkovite chemical compounds carry a chaotic risk of unanticipated cook-off explosions and breech misfires. From tier 3 its laboratories roll out: arcs, magnets and a crystal beam on tracks, few, strong and hungry for power (Markus, 27 December 2026: "A mix of both").
 - **What it goes without:** No slow slab-armoured juggernauts, no conscript waves, no covert vehicle thieves. Fragile high-pressure propellant storage punishes sloppy positioning.
-- **Real models:** Swiss Panzer 58 prototypes, G-13 Hetzer / Nahkampfkanone II, French AMX-13 oscillating autoloader, Oerlikon 20 mm and 35 mm radar-directed flak, Raketenrohr 50, Pilatus P-3, Basel chemical works and 1950s helium patrol airships.
-- **Look:** Crisp narrow 1950s European tracked and wheeled hulls in alpine slate-ivory and olive-grey steel, stereoscopic rangefinder ears, long thin muzzle-braked barrels, brass autoloader drums and pressurized chemical cylinders (glowing cyan vial accents only on Tier 3–4 unstable Cherenkovite munitions).
+- **Real models:** Swiss Panzer 58 prototypes, G-13 Hetzer / Nahkampfkanone II, French AMX-13 oscillating autoloader, Oerlikon 20 mm and 35 mm radar-directed flak, Raketenrohr 50, Pilatus P-3, Basel chemical works and 1950s helium patrol airships. Tiers 3 and 4: Tesla coils, Marx and Van de Graaff generators, scrapyard magnets, solar furnaces, CERN (founded 1954).
+- **Look:** Crisp narrow 1950s European tracked and wheeled hulls in alpine slate-ivory and olive-grey steel, stereoscopic rangefinder ears, long thin muzzle-braked barrels, brass autoloader drums and pressurized chemical cylinders (glowing cyan vial accents only on Tier 3–4 unstable Cherenkovite munitions). The laboratory machines of tiers 3 and 4 stand on the same hulls and tracks, with bare copper, porcelain rings and glass on top.
 
 | Row | Unit | Tier | What it does | Look | Real model |
 |---|---|---|---|---|---|
@@ -125,7 +125,7 @@ Two things are the story's own exaggeration within 1950s physics: Cherenkovite c
 | V04 | **Recoilless AT Guard** | 1 | Light anti-tank specialist with shaped-charge rounds and crisp optical sights. | Slim steel 83 mm shoulder rocket tube with optical sight and two shaped-charge canisters strapped to an alpine pack frame. | Swiss 8.3 cm Raketenrohr 50 |
 | V05 | **Chemical Survey Engineer** | 1 | Repairs, captures buildings, and spots buried mines and hidden raiders with assay probes. | Olive-ivory protective coat, rubberized apron, gas-sampling case and a catalytic scintillator wand. | Alpine geological and chemical assay teams |
 | V06 | **Volatile Charge Sapper** | 2 | Throws unstable liquid-propellant glass flasks with heavy blast damage; bursts violently if killed. | Cushioned brass racks of pressurized amber-and-cyan flasks launched from a compact spigot carbine. | Spigot grenade launchers and hypergolic demolition charges |
-| V07 | **Chemical-Propellant Rifleman** | 4 | Geneva's hero (Q67), one at a time: out-ranges every soldier with high-velocity liquid-propellant rounds. | Lone Alpine sharpshooter in a slate overcoat with a two-metre liquid-propellant anti-materiel rifle, stereoscopic scope and brass metering flask. | 1950s Swiss 20 mm precision anti-materiel rifles; Markus's choice of 26 December (Q67) |
+| V07 | **Arc Sniper** | 4 | Geneva's hero, one at a time: takes out soldiers from very far away. | Lone marksman in a slate insulated greatcoat, with a two-metre rifle ringed in porcelain, a rangefinder scope and a cable to a case on the ground. | Markus's choice of 26 December (Q67) |
 | V08 | **Rangefinder Recon Car** | 1 | Fast unarmed scout that spots hidden units and feeds pinpoint range data to tanks and mortars. | Brisk four-wheel armoured scout car in slate-ivory steel with wide stereoscopic rangefinder ears on a compact cupola and chemical sniffer tubes. | Mowag 4x4 armoured reconnaissance cars of the early 1950s |
 | V09 | **Alpine Half-Track Carrier** | 2 | High-efficiency diesel half-track carrying guards swiftly over mountain rock and gravel. | Sloped olive-ivory troop cabin over front steer wheels and narrow rear tracks, roof machine-gun ring and heated gear lockers. | Saurer and Mowag 1950s mountain troop carriers |
 | V10 | **Oscillating Light Tank** | 2 | Quick autoloading scout-killer with high-velocity 75 mm rounds; mild propellant blast on destruction. | Compact narrow-tracked tank with a two-part oscillating turret, twin six-round brass autoloader drums, stereoscopic rangefinder ears and a long muzzle-braked 75 mm barrel. | French AMX-13, entered service 1952 |
@@ -133,11 +133,14 @@ Two things are the story's own exaggeration within 1950s physics: Cherenkovite c
 | V12 | **Oerlikon Twin-Flak Track** | 2 | Fast tracked flak mount aimed by optical and radar predictors; shreds aircraft and light raiders. | Raised narrow-tracked chassis carrying twin high-velocity 35 mm belt-fed autocannons and a compact fire-control predictor box. | Swiss Oerlikon twin automatic AA mounts |
 | V13 | **Alpine Hazmat Trooper** | 2 | Sealed chemical-suit specialist immune to Cherenkovite dust; sprays pressurized neutraliser that clears infantry and bunkers. | Rubberized hooded hazard suit with twin breathing bottles and a brass lance spraying pressurized chemical mist. | 1950s Basel industrial chemical-hazard response crews |
 | V14 | **Casemate Tank Destroyer** | 3 | Low ambush hull punching straight through thick steel with Cherenkovite-catalysed rounds; risks breech misfire and violent cook-off below 35% HP. | Low turretless sloped hull mounting an over-long 105 mm liquid-propellant anti-tank gun, roof periscope rangefinder and pressurized reagent tubes along the engine deck. | Swiss G-13 Hetzer and Nahkampfkanone II tank destroyers |
-| V15 | **Pressurized Chemical Projector** | 3 | Sprays burning exothermic Cherenkovite compound over armour and bunkers; violently explosive when hit critically. | Nimble tracked chassis carrying twin insulated brass-and-cyan reagent tanks and a turreted high-pressure chemical nozzle. | 1950s mechanized flame and chemical-agent projector tanks |
+| V15 | **Crystal Beam Rig** | 3 | A steady beam that cuts through armour and bunkers. Overheats, and blows up when it is hit hard. | Fragile narrow-tracked carrier with a large crystal lens in a swinging frame, a mirror behind it and cooling pipes around. | Searchlights and solar furnaces (Mont-Louis, 1949) |
 | V16 | **Rocket-Assisted Chemical Mortar** | 3 | Lobs rocket-boosted Cherenkovite shells from afar, leaving unstable reactive residue; prone to catastrophic cook-off. | Tracked breech-loading siege mortar with hydraulic bracing spades, optical elevation sector and ready racks of cyan-banded rocket shells. | Heavy rocket-assisted breech mortars of the 1950s |
-| V17 | **Twin-Drum Experimental Tank** | 4 | High-speed dual-autoloader prototype with massive burst precision and a dangerous volatile detonation radius. | Heavy alpine hull with an oversized oscillating turret fed by dual glowing pressurized Cherenkovite propellant drums and twin rapid-fire 90 mm barrels. | 1950s dual-autoloader heavy oscillating-turret studies |
+| V17 | **Storm Generator** | 4 | Builds up a charge while it stands, then strikes everything steel around it. | A great polished metal sphere on a porcelain column, on a heavy slate-ivory hull with broad tracks and a small cabin at its foot. | Van de Graaff generators |
 | V18 | **Turboprop Observation & Strike Plane** | 3 | Crisp mountain turboprop spotting artillery targets and firing high-velocity chemical rocket pods. | Clean Swiss straight-wing single-turboprop aircraft in slate-ivory and olive livery with optical camera blisters and underwing rocket pods. | Pilatus P-3 light-strike lineage, first flown 1953 |
 | V19 | **Rigid Helium Airship Bomber** | 4 | High-altitude streamlined airship dropping precision volatile Cherenkovite demolition bombs; burns helium and plastics to build. | Ribbed silver-ivory rigid hull filled with non-flammable wellhead helium, four diesel-propeller pods and a long underslung bomb gondola. | 1950s ZPG-2 long-endurance patrol dirigibles |
+| V20 | **Coil Tank** | 3 | Its arcs jump from one steel vehicle to the next. Weak against soldiers and wood, and slow to recharge away from power. | The hull of the Precision Rangefinder Tank with a tall ivory dome in place of the turret, two bare copper coils on porcelain feet and a ring on top. | Tesla coils; story panel 3.3 |
+| V21 | **Marx Cannon** | 3 | Charges for seconds, then one bolt that no tank survives. Helpless in between. | Open tracked frame carrying a leaning tower of stacked capacitors and spark gaps, with a long bare rod at the end. | Marx generators for lightning tests |
+| V22 | **Magnet Tractor** | 3 | Holds a steel vehicle in place or drags a wreck home. Does nothing to people. | Squat tracked diesel tractor with a crane arm and one huge round electromagnet hanging in front. | Scrapyard electromagnets |
 
 ## Working vehicles and ships
 
