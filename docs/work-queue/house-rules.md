@@ -1,6 +1,6 @@
 # House rules (paste above every job prompt)
 
-You are working on **Command & Independent Thought**, a classic base-building browser RTS modelled on the original Command & Conquer (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`), featuring three factions: **GDI** (`factionA`), **Brotherhood of Nod** (`factionB`), and **The Forgotten** (`factionC`, Tiberium mutants & Voltaic/crystal scavengers). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.
+You are working on **Command & Independent Thought**, a classic base-building browser RTS modelled on the original Command & Conquer (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`), featuring three factions: **GDI** (`factionA`), **Brotherhood of Nod** (`factionB`), and **The Forgotten** (`factionC`, Tiberium mutants & Voltaic/crystal scavengers). Repo: `zvirb/comandind` (public). Skirmish, multiplayer, and a campaign on one growing map (Markus, 26 Dec 2026; rows CM01-CM07).
 
 **Where work lands**
 - Work on the `job/...` branch that `queue_tool.py claim` made from latest `master`. One PR per claim into `master`.
@@ -13,14 +13,14 @@ You are working on **Command & Independent Thought**, a classic base-building br
 - Classic Command & Conquer (Tiberian Dawn) units, buildings, mechanics, silhouettes, palettes, and real C&C names (GDI, Brotherhood of Nod, The Forgotten, Tiberium, Mammoth Tank, Obelisk of Light, Orca, Hand of Nod, Temple of Nod, Visceroid, etc.) are welcomed and used directly in the roster — Markus removed the originality restrictions on 26 Dec 2026 and asked for the units and buildings to follow the original C&C across 3 factions. Keep internal faction slot ids (`factionA`, `factionB`, `factionC`) and sprite prefix conventions (`a-`, `b-`, `c-`, `n-`) compatible with existing code and HD PBR atlases.
 - Unit and building sprites use the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`), pre-rendered into compact PNG sprite sheets and packed by `npm run atlas`. Never commit EA's original binary files (`.mix`, `.shp`, `.pal`, `.aud`) or assets ripped from other games' installations.
 - No walking machines (Markus, 26 Dec 2026): "I don't want any walking units", "Unless they are people". Infantry and creatures walk; vehicles never have legs. Where a design page still says walker, follow this rule. Rows NW01-NW14 replace the ones already built.
-- Design system rows (DS01-DS26) need Markus's approval: leave the PR open for him. His merge is the approval.
+- Design system rows (DS01-DS27) need Markus's approval: leave the PR open for him. His merge is the approval.
 - Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).
 
 **More than one agent works here (Claude Code and Antigravity)**
 - `python3 docs/work-queue/queue_tool.py next` names the row to take, or several small rows that change the same file: do those in one PR. It reads merged PRs, open PRs and claim branches from GitHub. Don't work out what is free from `jobs.md`, `tasks.json`, the tracker or a `qdb` copy: none of them know what has been merged.
 - Claim with `queue_tool.py claim <ids> --run "<run name>"` before doing any work. `REFUSED` means someone else has it: run `next` again. Never make a claim branch by hand.
 - Read the job with `queue_tool.py show <id>`, not by opening `jobs.md`.
-- Any agent and any model may take any row that `next` offers.
+- Claude sessions take only game engine and gameplay mechanics rows: use `queue_tool.py next --mechanics`. Unit, building, stats and other art rows are for the other agents (Markus, 26 Dec 2026: "Please limit Claude sessions to gameplay mechanics and game engine and away from units, buildings and that sort of thing"). Other agents may take any row that `next` offers.
 - Push your work at least once an hour. A claim with no PR and no push for 6 hours counts as dead, and the row is offered again.
 - Can't go on, and nothing is on the branch yet: `queue_tool.py release <id>`. Otherwise open a draft PR that says what is left.
 - Never commit to `master`, and never push to another agent's branch. If `master` moves, merge it into your branch; never rebase or force-push.

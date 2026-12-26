@@ -7,10 +7,10 @@ import heapq, json, pathlib, sys
 
 here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from queue_data import ANSWERS, CLOSED, HOLDS, NOT_NEEDED, PRIORITY, ROWS, RUN_CHOICES  # noqa: E402
+from queue_data import ANSWERS, CLOSED, HOLDS, MECHANICS, NOT_NEEDED, PRIORITY, ROWS, RUN_CHOICES  # noqa: E402
 
 GROUP_RANK = ["Questions", "Foundation", "Design system", "Engine", "Map", "Unit behaviour", "Combat", "Economy",
-              "Base building", "Game modes", "Interface", "Fog of war", "AI opponent", "Graphics: shared",
+              "Base building", "Game modes", "Campaign", "Interface", "Fog of war", "AI opponent", "Graphics: shared",
               "Graphics: Faction A units", "Graphics: Faction A buildings", "Graphics: Faction B units",
               "Graphics: Faction B buildings", "Graphics: Faction C units", "Graphics: Faction C buildings",
               "Graphics: Neutral units", "Stats: Faction A units", "Stats: Faction A buildings",
@@ -51,6 +51,8 @@ for i, h in HOLDS.items():
     assert h.get("until") is None or h["until"] in ids, f"HOLDS {i} waits on unknown {h['until']}"
 for c in RUN_CHOICES:
     assert c.get("job") in ids and all(c.get(k) for k in ("date", "question", "chose", "instead_of", "why")), f"RUN_CHOICES entry is incomplete: {c}"
+for g in MECHANICS:
+    assert g in GROUP_RANK, f"MECHANICS names unknown group {g}"
 for g in sum(PRIORITY, []):
     assert g == "*" or g in GROUP_RANK, f"PRIORITY names unknown group {g}"
 
