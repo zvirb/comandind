@@ -27,6 +27,9 @@ export class System {
         this.destroyed = false;
     }
     
+    /** The map grew: a system that stores positions of its own moves them here (see MapShift). */
+    shiftPosition() {}
+
     /**
      * Check if entity matches system requirements
      */

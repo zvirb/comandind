@@ -566,6 +566,12 @@ export class FarmComponent extends Component {
         this.state = createFarmState(tileX, tileY, footprintWidth, footprintHeight);
     }
 
+    shiftPosition(shift) {
+        this.state.tileX += shift.dx;
+        this.state.tileY += shift.dy;
+        this.state.fields = this.state.fields.map((field) => shift.tile(field));
+    }
+
     get tier() {
         return this.state.tier;
     }
