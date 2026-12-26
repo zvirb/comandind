@@ -7,7 +7,7 @@
  */
 
 import { PIXI_COLORS } from "../theme/pixi.js";
-import { drawPlacementGrid, drawRangeCircle } from "./kit/worldOverlays.js";
+import { drawPlacementGrid, drawRangeCircle, outlineArcs } from "./kit/worldOverlays.js";
 import {
     DEFAULT_BUILD_RADIUS_TILES,
     evaluateBuildingPlacement
@@ -98,12 +98,15 @@ export class PlacementGhost {
 
         if (this.rangeGraphics) {
             this.rangeGraphics.clear?.();
-            for (const b of friendlyBuildings) {
-                const cx = (b.tx + b.width / 2) * tileSize;
-                const cy = (b.ty + b.height / 2) * tileSize;
-                const radius = Number.isFinite(b.buildRadiusTiles) ? b.buildRadiusTiles : this.buildRadiusTiles;
-                drawRangeCircle(this.rangeGraphics, cx, cy, radius, "build");
+            // One outline around the whole area to build in, not a circle per building
+            for (const { x, y, r, from, to } of outlineArcs(friendlyBuildings.map((building) => ({
+                x: (building.tx + building.width / 2) * tileSize,
+                y: (building.ty + building.height / 2) * tileSize,
+                r: (Number.isFinite(building.buildRadiusTiles) ? building.buildRadiusTiles : this.buildRadiusTiles) * tileSize
+            })))) {
+                this.rangeGraphics.moveTo(x + Math.cos(from) * r, y + Math.sin(from) * r).arc(x, y, r, from, to);
             }
+            this.rangeGraphics.stroke({ width: 2, color: PIXI_COLORS["signal-move"].color, alpha: 0.9 });
             if (this.weaponRangeTiles > 0) {
                 drawRangeCircle(
                     this.rangeGraphics,

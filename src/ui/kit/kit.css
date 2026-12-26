@@ -138,3 +138,28 @@ html:not([data-motion="reduced"]) .ui-cameo.is-ready { animation: ui-ready var(-
 .ui-alert--warn { --alert: var(--status-power-warn); }
 .ui-alert--good { --alert: var(--status-hp-high); }
 .ui-alert time { margin-left: auto; font: 600 0.75rem/1 var(--font-mono); color: #cbd5e1; }
+
+/* Building a base in a match: build list, line tool and the split power bar */
+.base-panel { position: fixed; left: 8px; top: 96px; width: 15rem; z-index: 890; user-select: none; }
+.base-panel .ui-panel { position: relative; padding: var(--space-3); display: grid; gap: var(--space-2); }
+.base-panel .ui-panel > h2 { font-size: 0.875rem; margin: 0; }
+.base-panel.is-folded .ui-panel > :not(h2, .power-bar) { display: none; }
+.base-panel__list { display: grid; gap: 2px; max-height: calc(100vh - 25rem); min-height: 6rem; overflow-y: auto; }
+.base-panel__line { display: grid; gap: var(--space-2); font-size: 0.75rem; }
+.base-panel__line[hidden], .base-panel__list[hidden] { display: none; }
+.base-panel__line .is-refused { color: var(--status-power-warn); }
+.base-panel__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.base-item { display: grid; gap: 2px; padding: 0.3rem 0.5rem; text-align: left; cursor: pointer; border: 1px solid var(--hud-ink-muted);
+    background: linear-gradient(90deg, var(--hud-tab-active-bg) var(--progress, 0%), var(--hud-surface-elevated) var(--progress, 0%)); }
+.base-item:hover:not(:disabled) { border-color: var(--hud-accent); }
+.base-item:disabled { opacity: 0.5; cursor: default; }
+.base-item.is-ready { border-color: var(--status-hp-high); box-shadow: inset 3px 0 0 var(--status-hp-high); }
+.base-item__name { font-weight: 600; font-size: 0.8125rem; }
+.base-item__note { font-size: 0.6875rem; color: var(--hud-ink-secondary); }
+.power-bar { display: grid; grid-template-columns: auto 1fr 1fr; gap: var(--space-2); align-items: center; }
+.power-bar__half { display: grid; grid-template-columns: 1fr auto; gap: 2px 4px; font-size: 0.6875rem; }
+.power-bar__track { grid-column: 1 / -1; height: 0.5rem; background: var(--status-hp-track); border: 1px solid var(--hud-ink-muted); }
+.power-bar__fill { display: block; height: 100%; width: 0; background: var(--status-power-ok); }
+[data-state="warn"] .power-bar__fill { background: var(--status-power-warn); }
+[data-state="low"] .power-bar__fill { background: var(--status-power-low); }
+[data-state="low"] strong { color: var(--status-power-low); }

@@ -495,6 +495,8 @@ E("EC18", "Run mining, hauling, harvesting and unpacking in a real match", "M", 
 E("EC20", "Mobile mine stays once unpacked: take packing up out", "S", ["EC13", "HM04"], "Markus decided on 26 Dec 2026 that choosing a seam is final: a mine that runs out is spent, and the player builds a new one for the next seam (Q63). EC13 was built with packing up and moving. Take `packUpMobileMine` out of `src/ecs/economy/MobileMineSystem.js` and its exports, together with its state, events and tests, and the case in `src/ecs/economy/MetalTruckSystem.js` for a mine that packed up. A `deploy` order with `deployed: false` on a mine does nothing and gives a reason. A spent mine stays standing with whatever is left in its store, so that a truck can still fetch it, and it doesn't dig again. Only the packing up goes: the mine itself stays, and the builder still packs up (U10).", "Tests: an unpacked mine refuses to pack up or drive off; when its seam runs out it is spent, and trucks empty its store and then look for another mine; a saved match with an unpacked mine loads; `grep -rn packUpMobileMine src` finds nothing.", ["Q63"])
 E("EC19", "One mobile mine per patch of seam", "S", ["EC20", "HM07"], "A pit has a few separate patches of metal, and each patch takes one mine (Markus picked \"Several, one per patch of seam\" on 26 Dec 2026: \"A pit has a few separate patches of metal. More mines dig it out faster, and rivals can share or fight over one pit.\"). Today `isSeamTileOccupied` in `src/ecs/economy/MobileMineSystem.js` only refuses the very same tile, so several mines fit on one patch. Refuse a patch (`pocketId`) that holds any unpacked mine, own or rival, and let the unpacked mine dig every tile of its patch, one after another, so that no ore is left out of reach. The patch is free again when its mine is destroyed.", "Tests: a second mine is refused on another tile of the same patch and accepted on the next patch of the same pit; the same with a rival's mine; one mine empties its whole patch; a destroyed mine frees the patch; the total dug equals the patch's amount.")
 
+E("EC21", "Power by distance: substations, high voltage lines and the split power bar", "L", ["EC05", "EC18", "B01", "B02", "B04"], "Markus, 27 Dec 2026: \"power can only reach a certain distance from power plants\". A power plant or substation feeds the buildings that its range touches; a building without power stands dark and does nothing. Substations are joined by high voltage lines: the game suggests the path, the player drags it anywhere or sets every pylon by hand, and it crosses water and cliffs. Every pylon can be shot. The range shows as a yellow area (key O, and by itself while a power plant or a line is placed), and the power bar has a local and a global half. The match also gets its first build list and placement. Rules: docs/gameplay/power-and-transport.md.", "Tests for ranges, lines, cutting and mending, saves; played in the real game.")
+
 # ---------------------------------------------------------------- Ships and docks (Markus, 27 Dec 2026: "We need ships as well and a pier and a naval yard")
 # Unit ids: gunboat, landing-craft, frigate, cruiser. Building ids: naval-yard, pier. Their art and stats are per-faction rows below.
 SHIPS_DOC = "docs/gameplay/ships-and-docks.md"
@@ -988,6 +990,16 @@ for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
     FACTION_UNITS[_fk] += [(_id, _ship, "ship", ["Q13"]) for _id, _ship in zip(SHIP_ART, SHIP_NAMES[_fk])]
     FACTION_BUILDINGS[_fk] += [("naval-yard", f"{_name} Naval Yard (makes and repairs ships)", ["Q13"]),
                                ("pier", f"{_name} Pier (loads and unloads)", ["Q13"])]
+# Power lines (Markus, 27 Dec 2026). The rules are in docs/gameplay/power-and-transport.md; the game shows blue squares until this art lands.
+POWER_ART = {
+    "substation": ["2x2 tiles, low and open: transformers with porcelain insulators behind a fence, and a gantry where the wires arrive, at least 14 px above the ground.",
+                   "Two looks: live with lit lamps as `idle`, and without power as `unpowered`, all lamps off."],
+    "pylon": ["1x1 tile, tall and thin: a lattice mast with a cross arm. The game draws the wires itself, from 8 px left and right of the middle, 14 px up, so end the arm there.",
+              "It is a target that enemies shoot, so it must read as a pylon at the smallest zoom. No build-up stages needed."],
+}
+for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
+    FACTION_BUILDINGS[_fk] += [("substation", f"{_name} Substation (carries power on)", []),
+                               ("pylon", f"{_name} Pylon (holds high voltage wires)", [])]
 # Size against the unit's first 48-unit render (Markus, 26 Dec 2026). The new vehicles are measured against the first harvester.
 UNIT_SCALE = {"builder": 3, "harvester": 1.5, "food-harvester": 1, "mine-truck": 2, "mobile-mine": 2,
               "oil-rig": 2, "offshore-oil-rig": 2, "tanker-barge": 2}
@@ -1061,7 +1073,7 @@ for fk, fname in FACTIONS:
           do=["Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.",
               "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Register frames under sprite id `{fk.lower()}-{bid}` via `npm run atlas`."]
              + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), with a door, dock or pad that visibly fits the biggest vehicle using it."] if bid in BIG_FOOTPRINTS else [])
-             + DOCK_ART.get(bid, []),
+             + DOCK_ART.get(bid, []) + POWER_ART.get(bid, []),
           gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
         J(sid, f"{fname} stats and config: {bname}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
           ["DS20", "F08", "B01", "DS27"] + fdeps + (["NV01"] if bid in DOCK_ART else []), decisions=["Q49", "Q59"] + extra,
@@ -1069,7 +1081,8 @@ for fk, fname in FACTIONS:
           do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.", "HP, armour, clean or dirty power use/output, emissions, sight.",
               "Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, C-17 airstrip delivery, Obelisk charge, superweapon charge).", "Tooltip text."]
              + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both."] if bid in BIG_FOOTPRINTS else [])
-             + (["It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Tier 2."] if bid in DOCK_ART else []),
+             + (["It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Tier 2."] if bid in DOCK_ART else [])
+             + (["First numbers are in buildings.json (EC21). Keep `powerRange`, `buildMenu` and the footprint; the price of a line is `lines` in rules.json."] if bid in POWER_ART else []),
           gate="Schema valid; tests check prerequisites and production lists.")
 
 for i, (uid, uname, cls, uextra) in enumerate(NEUTRAL_UNITS, 1):
@@ -1646,6 +1659,36 @@ RUN_CHOICES = [
         "instead_of": ["Refuse until the player has moved them", "Unpack on top of them"],
         "why": "The truck and the mine start right beside the builder, so refusing would spoil the first move of every match.",
     },
+    {
+        "date": "2026-12-26", "job": "EC21", "question": "How far does power reach?",
+        "chose": "8 tiles from a power plant or substation and 12 from an advanced power plant, measured to the edge of a building",
+        "instead_of": ["5 tiles", "15 tiles"],
+        "why": "The first plant covers a starting base with its 5x5 headquarters and factory, and a second base needs its own power or a line.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC21", "question": "How far does one power line go?",
+        "chose": "60 tiles from substation to substation, a pylon about every 6 tiles, and gaps of up to 14 tiles over water, cliffs and woods",
+        "instead_of": ["Any length", "Only over open ground"],
+        "why": "It reaches a second crystal field, and rivers can be crossed, but lakes need a way round.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC21", "question": "What happens when a pylon is shot?",
+        "chose": "The line stops carrying at once. Laying the same line again costs only the missing pylons",
+        "instead_of": ["Pylons can't be hit", "The whole line falls"],
+        "why": "Raiding a line is worth it, and mending it is cheap and quick.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC21", "question": "When does the substation come in?",
+        "chose": "Tier 2, for 3 concrete, 3 steel and 2 copper",
+        "instead_of": ["Tier 1"],
+        "why": "Copper only comes into play in tier 2 (Q59), and the first base doesn't need one.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC21", "question": "Does a dark refinery still take cargo?",
+        "chose": "Yes for now, and the headquarters needs no power at all",
+        "instead_of": ["Trucks wait until the power is back"],
+        "why": "A player who loses the last power plant could otherwise never earn the steel for a new one.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -1697,4 +1740,5 @@ CLOSED = {
     "EC19": "PR \"EC18, EC20, EC19: Mining, hauling and harvesting run in a match\"",
     "U06": "Built in the project thread \"Stop units overlapping\", from a claude/ branch",
     "SZ05": "Built in the project thread \"Give big vehicles their real size\", from a claude/ branch",
+    "EC21": "Built in the project thread \"Add power range and transport networks\", from a claude/ branch",
 }

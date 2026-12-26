@@ -131,6 +131,13 @@ test("a line crosses cliffs and water, but not a gap that is too wide", () => {
     const plan = game.base.planLine("factionA", game.link);
     expect(plan.ok).toBe(true);
     expect(plan.tiles.every(([tx]) => tx < 28 || tx > 34)).toBe(true);
+    // A lake that is too wide is passed on the nearer side
+    for (let y = 2; y < 17; y++) for (let x = 22; x <= 42; x++) game.tileMap.setTerrain(x, y, TERRAIN.WATER);
+    for (let y = 17; y < 40; y++) for (let x = 28; x <= 34; x++) game.tileMap.setTerrain(x, y, TERRAIN.GRASS ?? 0);
+    const round = game.base.planLine("factionA", game.link);
+    expect(round.ok).toBe(true);
+    expect(round.via[0][1]).toBeGreaterThan(14);
+    expect(game.base.planLine("factionA", { ...game.link, via: round.via }).tiles).toEqual(round.tiles);
     flood(24, 40);
     expect(game.base.planLine("factionA", game.link).reason).toBe(LINE_REASONS.BLOCKED);
 });

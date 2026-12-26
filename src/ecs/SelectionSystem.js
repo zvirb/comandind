@@ -111,9 +111,11 @@ export class SelectionSystem extends System {
     setupInputHandlers() {
         if (this.isDestroyed || !this.inputHandler) return;
         
+        this.toolActive = false; // set while the mouse places a building or a line instead
+
         // Create bound handlers for proper cleanup
         const mousedownHandler = (event) => {
-            if (this.isDestroyed) return;
+            if (this.isDestroyed || this.toolActive) return;
             if (event.button === 0) { // Left click
                 this.handleLeftMouseDown(event);
             } else if (event.button === 2) { // Right click
@@ -122,7 +124,7 @@ export class SelectionSystem extends System {
         };
         
         const mousemoveHandler = (event) => {
-            if (this.isDestroyed) return;
+            if (this.isDestroyed || this.toolActive) return;
             this.handleMouseMove(event);
         };
         

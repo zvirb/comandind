@@ -13,7 +13,7 @@ import { COMMAND_TYPES } from "../../core/CommandSystem.js";
 import { FACTION_IDS } from "../../data/gameData.js";
 import { canFactionAfford, getFactionResources, spendFactionResources } from "../../game/matchState.js";
 import { getMissingResources } from "../../game/resources.js";
-import { LINE_REASONS, LinePostComponent, linesOf, planLine } from "../economy/NetworkLines.js";
+import { LINE_REASONS, LinePostComponent, linesOf, suggestLine } from "../economy/NetworkLines.js";
 import { getResourceDisplayName } from "../economy/StockpileSpending.js";
 import { PLACEMENT_REASONS, evaluateBuildingPlacement, extractFriendlyBuildingFootprints } from "./placementRules.js";
 import { ProductionQueue, countActiveFactories } from "./ProductionQueue.js";
@@ -103,7 +103,7 @@ export class BaseBuildingSystem extends System {
         const rule = this.rules.lines?.[kind];
         if (!rule) return { ok: false, reason: LINE_REASONS.WRONG_END, points: [] };
         const [a, b] = [fromId, toId].map((id) => this.world.getEntityById(id));
-        return planLine({ world: this.world, tileMap: this.tileMap, kind, rule, a, b, faction, via, manual });
+        return suggestLine({ world: this.world, tileMap: this.tileMap, kind, rule, a, b, faction, via, manual });
     }
 
     refuse(faction, reason) {

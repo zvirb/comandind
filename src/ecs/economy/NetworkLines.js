@@ -102,6 +102,34 @@ function between(p, q, every) {
     });
 }
 
+/** How far the suggested path may bend away from the straight line, in tiles, and in which steps. */
+const MAX_DETOUR_TILES = 24;
+const DETOUR_STEP_TILES = 3;
+
+/**
+ * planLine, and when the straight line meets a gap that is too wide, the
+ * smallest bend to either side that gets round it. `via` is then the bend.
+ */
+export function suggestLine(options) {
+    const plan = planLine(options);
+    if (plan.ok || plan.reason !== LINE_REASONS.BLOCKED || options.manual || options.via?.length > 0) return plan;
+    const { tileSize } = options.tileMap;
+    const [p, q] = [options.a, options.b].map((end) => end.getComponent(TransformComponent));
+    const length = Math.hypot(q.x - p.x, q.y - p.y);
+    const [nx, ny] = [-(q.y - p.y) / length, (q.x - p.x) / length];
+    for (let offset = DETOUR_STEP_TILES; offset <= MAX_DETOUR_TILES; offset += DETOUR_STEP_TILES) {
+        for (const side of [offset, -offset]) {
+            const via = [[
+                Math.floor((p.x + q.x) / 2 / tileSize + nx * side),
+                Math.floor((p.y + q.y) / 2 / tileSize + ny * side)
+            ]];
+            const bent = planLine({ ...options, via });
+            if (bent.ok) return { ...bent, via };
+        }
+    }
+    return plan;
+}
+
 /**
  * Plan the posts of a line between two buildings.
  *
