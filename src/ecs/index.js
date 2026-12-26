@@ -122,7 +122,6 @@ export {
 } from "./deploy/index.js";
 export {
     ProjectileSystem,
-    DEFAULT_TILE_SIZE,
     DEFAULT_POOL_MAX_SIZE,
     BALLISTIC_HIT_RADIUS,
     HOMING_HIT_RADIUS,

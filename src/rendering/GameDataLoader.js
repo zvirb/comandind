@@ -14,6 +14,7 @@ import {
 } from "../data/gameData.js";
 import { DataValidationError, resolveWeapons, validateGameData } from "../data/dataValidation.js";
 import { resolveWarheads } from "../ecs/combat/damage.js";
+import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 
 /**
  * Loads unit, building, weapon, warhead, armour, faction and rules data from
@@ -151,7 +152,7 @@ export class GameDataLoader {
     }
 
     getTileSize() {
-        return this.rules.tileSize || 24;
+        return this.rules.tileSize || DEFAULT_TILE_SIZE;
     }
 
     /**
