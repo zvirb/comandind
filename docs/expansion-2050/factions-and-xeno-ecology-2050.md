@@ -14,9 +14,9 @@
 
 ---
 
-## 2. 2050 Faction A — GDI 2050 / Northern Clean-Zone Mandate (`NCZM`, id: `factionA`)
+## 2. 2050 Faction A — Northern Clean-Zone Mandate (`NCZM`, id: `factionA`)
 
-*Fortified high-latitude survival — direct 2050 evolution of **Global Defense Initiative (GDI)**: **Mammoth Tank Mk.IV**, **Orca Mk.IV Gunship**, **Orca Strike Bomber**, **Orca Carryall**, **Guard Towers**, **Ion Cannon**, and **GDI Missile Gunboat Mk.III**.*
+*Fortified high-latitude survival — direct 2050 evolution of the **UN Containment Command (`UNCC`)**: **Mammoth Tank Mk.IV**, **Orca Mk.IV Gunship**, **Orca Strike Bomber**, **Orca Carryall**, **Guard Towers**, **Ion Cannon**, and **Missile Gunboat Mk.III**.*
 
 ### Lore & doctrine
 Following the collapse of **UN Containment Command (`UNCC`)** in the 1980s, surviving northern industrial and agricultural states unified above the 50th parallel behind permanent fortified buffer zones. Authoritarian, pragmatic, and ruthless about biosecurity, **NCZM** trusts thick sealed steel-ceramic armour, overwhelming rail/thermobaric artillery, and scorched-earth firebreaks over risky reclamation experiments.
@@ -37,9 +37,9 @@ Following the collapse of **UN Containment Command (`UNCC`)** in the 1980s, surv
 
 ---
 
-## 3. 2050 Faction B — Brotherhood of Nod 2050 / Equatorial Reclamation Front (`ERF`, id: `factionB`)
+## 3. 2050 Faction B — Equatorial Reclamation Front (`ERF`, id: `factionB`)
 
-*Mobile littoral & basin reclamation — direct 2050 evolution of **Brotherhood of Nod**: **Stealth Tank Mk.IV**, **Flame Tank**, **Raider Buggy**, **Recon Bike Mk.III**, **Apache / Venom VTOL**, **Hand of Nod**, **Nod Airstrip**, **Obelisk of Light Mk.III**, and **Temple of Nod**.*
+*Mobile littoral & basin reclamation — direct 2050 evolution of the **Non-Aligned Liberation Front (`NALF`)**: **Stealth Tank Mk.IV**, **Flame Tank**, **Raider Buggy**, **Recon Bike Mk.III**, **Apache / Venom VTOL**, **Airstrip**, **Obelisk of Light Mk.III**, and **Missile Bunker**.*
 
 ### Lore & doctrine
 Evolved from the **Non-Aligned Liberation Front (`NALF`)**, **ERF** unites billions living inside walled river deltas, subtropical highlands, and island chains across the crystal belt. Rather than walling off Earth, **ERF** adapts to traverse Amber corridors, fight through piezoelectric storms, and deploy the **Dead-Lattice Process** — turning lethal Cherenkovite fields back into fertile soil.
@@ -60,12 +60,12 @@ Evolved from the **Non-Aligned Liberation Front (`NALF`)**, **ERF** unites billi
 
 ---
 
-## 4. 2050 Faction C — The Forgotten 2050 / Geneva-Orbital Syndicate (`GOS`, id: `factionC`)
+## 4. 2050 Faction C — Geneva-Orbital Syndicate (`GOS`, id: `factionC`)
 
-*High-altitude aerospace & directed-energy technocracy — carries forward **The Forgotten** crystal/mutant heritage: raised tracked crystal-beam rigs (`Q54`, no walking machines), **Mutant Hijackers**, **Umagon**-lineage scouts, **Tamed Visceroids**, microwave EW, and orbital uplinks.*
+*High-altitude aerospace & directed-energy technocracy — carries forward the crystal research of the **Geneva Energetics Commission (`GEC`)**: raised tracked crystal-beam rigs (`Q54`, no walking machines), **Hijackers**, microwave EW, and orbital uplinks.*
 
 ### Lore & doctrine
-Created when the **Geneva Energetics Commission (`GEC`)** and **The Forgotten** crystal-scavenger enclaves merged with aerospace, mining, and grid conglomerates during the late-20th-century collapse, **GOS** rules from sealed Alpine arcologies, fortified offshore sea-platforms, and low-Earth power-collection stations. To protect its energy monopoly, **GOS** weaponises the very crystal ecology others flee — cultivating hyper-dense fields and powering fragile, razor-sharp directed-energy war machines on high-clearance raised track pods (`Q54`).
+Created when the **Geneva Energetics Commission (`GEC`)** merged with aerospace, mining, and grid conglomerates during the late-20th-century collapse, **GOS** rules from sealed Alpine arcologies, fortified offshore sea-platforms, and low-Earth power-collection stations. To protect its energy monopoly, **GOS** weaponises the very crystal ecology others flee — cultivating hyper-dense fields and powering fragile, razor-sharp directed-energy war machines on high-clearance raised track pods (`Q54`).
 
 ### Playstyle & asymmetric mechanics
 - **Core fantasy:** Surgical technological dominance from orbit, sea, and high-clearance tracked rigs. Devastating Cherenkovite beam DPS, superior microwave C-UAS/EW screening, and seamless Ion Storm capacitor synergy — provided the player defends a fragile, power-hungry network.
@@ -87,7 +87,7 @@ Created when the **Geneva Energetics Commission (`GEC`)** and **The Forgotten** 
 
 | Attribute | `NCZM` (`factionA`) | `ERF` (`factionB`) | `GOS` (`factionC`) |
 |---|---|---|---|
-| **Predecessor (1950s)** | **GDI** / UN Containment Command (`UNCC`) | **Brotherhood of Nod** / Non-Aligned Liberation Front (`NALF`) | **The Forgotten** / Geneva Energetics Commission (`GEC`) |
+| **Predecessor (1950s)** | UN Containment Command (`UNCC`) | Non-Aligned Liberation Front (`NALF`) | Geneva Energetics Commission (`GEC`) |
 | **Strategic goal** | Protect clean north via scorched walls | Catalyse & reclaim living soil | Preserve orbital/crystal energy monopoly |
 | **Silhouette geometry** | Wide, angular NBC composite slabs | Sleek wedges, hover skirts, drone pods | Narrow raised track pods (`Q54`), beam rings, trimarans |
 | **Locomotion focus** | Heavy tracked + **Orca** tilt-duct VTOLs | Hover-amphibious + high-speed hydrofoils | Raised tracked crystal rigs + VTOL/orbital drop |
@@ -125,7 +125,7 @@ The 2050 planet is **not** a passive backdrop. **Cherenkovite** (*Blueglass*) fu
 3. **Vitrified Fauna & Wild Visceroids (Territorial Neutral Hazards — Amber/Red Hyper-Cores):**
    - Non-sentient terrestrial wildlife and **Wild Visceroids** (small & merged large protoplasmic Tiberium creatures spawned when unprotected infantry die in toxic crystal fields or from Chem Warriors) nesting strictly inside `6` tiles of live Red Hyper-Cores.
    - **Never captures buildings, never forms coordinated armies, never marches on player bases.** Aggros strictly on vibration/harvesting inside its nest radius, attacking closest harvesters, light vehicles, or noisy artillery.
-   - Easily cleared by sustained rifle/autocannon fire or reclaimed out of habitat by destroying the adjacent Hyper-Core/spore-vent. Two small wild Visceroids merge into a large Visceroid; Forgotten/GOS units can tame them (`U26`). Grants minor veterancy XP (`Q27`) when cleared.
+   - Easily cleared by sustained rifle/autocannon fire or reclaimed out of habitat by destroying the adjacent Hyper-Core/spore-vent. Two small wild Visceroids merge into a large Visceroid; GOS units can tame them (`U26`) (Visceroids stay only if Markus keeps them: Q66). Grants minor veterancy XP (`Q27`) when cleared.
 
 ### 6.3 Piezoelectric Ion Storms (Atmospheric Event)
 

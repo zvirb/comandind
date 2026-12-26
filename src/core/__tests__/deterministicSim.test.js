@@ -25,7 +25,8 @@ import {
     MovementComponent,
     HealthComponent,
     CombatComponent,
-    AIComponent
+    AIComponent,
+    UnitComponent
 } from "../../ecs/Component.js";
 import { MovementSystem, UnitMovementSystem, CombatSystem, AISystem } from "../../ecs/System.js";
 
@@ -51,6 +52,7 @@ function runDeterministicScenario({ seed, commands, frameScheduleMs }) {
         e.addComponent(move);
         e.addComponent(new HealthComponent(100));
         e.addComponent(new CombatComponent(10, 90, 1.0));
+        e.addComponent(new UnitComponent("main-tank", i < 3 ? "factionA" : "factionB"));
         e.addComponent(new AIComponent(i % 2 === 0 ? "guard" : "idle"));
         world.refreshEntity(e);
         units.push(e);
