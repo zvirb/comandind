@@ -136,7 +136,32 @@ Q("Q62", "Which resources should always lie in strip mines?",
   "Metals and stone are dug from seams. Diesel bubbles up from a seep, and crystals and wheat stay in open fields.", blocks=["HM06"])
 
 Q("Q63", "Can an unpacked mine pack up and move to another seam?", ["Yes, it packs up like the builder", "No, it stays once unpacked"], 0,
-  "He chose that a seam is final: when it runs out the mine is spent, and the player builds a new one for the next seam.", blocks=["EC13"])
+  "Markus updated this on 26 Dec 2026: unpacked mobile mines and oil rigs run off-grid and can pack back up to relocate, carrying whatever is in their onboard store.", blocks=["EC13"])
+
+Q("Q68", "How should player-built Oil Rigs work on land and water?",
+  ["Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)",
+   "Placed as buildings directly on seeps",
+   "Neutral capturable Oil Derricks only"], 0,
+  "Keeps solid strip-mine seams (mobile-mine) distinct from liquid oil extraction (oil-rig on land, offshore-oil-rig and tanker-barge on water), with burning oil-slick hazards when destroyed.",
+  blocks=["EC16", "HM08"])
+
+Q("Q69", "How should Plastics and Helium fit into the economy and Oil Rig tech tree?",
+  ["Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium",
+   "Track plastics and helium only as sub-ledger tech upgrades"], 0,
+  "Expands the economy to 10 resources (8 commodities + 2 energies + smog) unlocked cleanly with the tech tiers (Q59).",
+  blocks=["EC15", "EC17"])
+
+Q("Q70", "How should strip mine pits be shaped and sized?",
+  ["Organic, variable-shape terraced terrain excavations (minimum 12x12 tiles) holding the seams",
+   "Fixed 10x10 square pits"], 0,
+  "Minimum 12x12 up to ~20x28 canyons/basins with 1-3 wide (>=4-tile) haul ramps so two 2x trucks pass cleanly and multiple or rival mines share one pit environment.",
+  blocks=["HM07"])
+
+Q("Q71", "How does Tier 1 mining avoid a steel/concrete soft-lock before the first Vehicle Factory?",
+  ["Start with 1 free Mobile Mine and 1 Metal Truck alongside the MCV, plus 40 concrete and 35 steel",
+   "Only raise starting stockpile resources"], 0,
+  "At 30 concrete / 25 steel, Power -> Refinery -> Factory leaves only 6 steel, which cannot afford both a mobile mine and a metal truck.",
+  blocks=["EC15"])
 
 # ---------------------------------------------------------------- Foundation
 J("F01", "Fix the build and boot to an empty game scene", "Foundation", "index.html, src/index.js", "S",
@@ -322,6 +347,22 @@ J("HM05", "Diesel seeps, wild herds and Blossom Trees on maps", "Map", "src/map,
       "Blossom Tree: one at each green crystal field, in the form EC01's BlossomTreeComponent expects. Blue fields get none.",
       "Place them fairly per start position, clear of strip mines, crystal fields, bases and each other. Return them with the generated map and check them in MapValidator."],
   gate="10 seeds across 2, 4, 6 and 8 players: every start can reach a seep and a herd by ground; diesel and food value per start is equal within 5%; every green field has a Blossom Tree; nothing overlaps; screenshot.")
+J("HM07", "Organic, variable-shape strip mine excavations (>= 12x12) with multi-seam benches", "Map", "src/map, src/mapgen, src/rendering", "M", ["HM06"], decisions=["Q55", "Q62", "Q70"],
+  goal="Replace the fixed 10x10 square pits from HM06 with organic, variable-sized and variable-shaped terraced terrain excavations (minimum 12x12 tiles up to ~20x28 quarry basins/canyons) forming the environment that holds steel, copper and concrete seam pockets.",
+  read=["src/map/stripMines.js", "src/map/growMap.js", "src/map/mapFormat.js", "src/mapgen/MapValidator.js", "src/rendering/ChunkedTerrainRenderer.js"],
+  do=["Generate non-rectangular, organic stepped terraces with varied widths, lobes and depths (minimum bounding box 12x12, up to ~20x28 for larger central quarries).",
+      "Carve 1 to 3 wide haul ramps (>= 4 tiles wide) so two 2x metal trucks pass cleanly without jamming, and place 2 to 4 distinct seam pockets along the benches and pit floor so multiple (including rival) mobile mines can unpack in the same pit.",
+      "Keep ordinary buildings refused inside the excavation while allowing vehicles to drive down ramps and across the floor. Exhausted seam tiles remain bare rock.",
+      "Preserve organic pit silhouettes and seam pockets in mapFormat.js, save/load, growMap.js (LM02), minimap rendering and ChunkedTerrainRenderer.js."],
+  gate="10 seeds across 2, 4, 6 and 8 players: every pit has bounding size >= 12x12, varied organic shapes (not identical squares), 2+ passing lanes on ramps, reachable seams for 2x vehicles, <= 5% value fairness per start, and survives growMap; screenshot.")
+J("HM08", "Offshore water bodies and Marine Oil Seeps on maps", "Map", "src/map, src/mapgen, src/rendering", "M", ["HM05", "M03"], decisions=["Q59", "Q68"],
+  goal="Ensure generated skirmish and campaign maps include navigable coastal bays, seas or deep lakes containing rich Marine Oil Seeps reachable by amphibious hover rigs and tanker barges from shore.",
+  read=["src/map/mapFeatures.js", "src/map/mapFormat.js", "src/map/growMap.js", "src/mapgen/MapValidator.js", "src/rendering/ChunkedTerrainRenderer.js"],
+  do=["Place navigable water bodies (coastal bays, seas or deep lakes) on generated maps across all biomes without blocking wide ground routes between bases and starter strip mines.",
+      "Place Marine Oil Seeps (~4x4 tiles, `resourceType: \"diesel\"`, `isMarine: true`, `amount: 360`, `heliumMultiplier: 2`) inside water bodies with fair access per start position (within 5% value).",
+      "Persist Marine Oil Seeps in mapFormat.js, save/load and growMap.js, render iridescent oil slicks with bubbling plumes in ChunkedTerrainRenderer.js, and show discovered seeps on the minimap.",
+      "Update MapValidator to verify amphibious reachability from every start shore to its marine seep and check overlap freedom."],
+  gate="10 seeds across 2, 4, 6 and 8 players: every start has fair amphibious access to a marine oil seep; land routes stay >= 3 tiles wide; screenshot.")
 
 # ---------------------------------------------------------------- Units (behaviour)
 U = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Unit behaviour", "src/ecs", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -377,11 +418,14 @@ E("EC09", "Tiberium infantry hazard and Forgotten Tiberium healing", "S", ["EC01
 E("EC10", "Forgotten wreck salvage and Chop Shop economy", "S", ["EC02", "C06"], "Forgotten Scrappers and Salvagers harvest battlefield vehicle wrecks for bonus steel and copper, and the Chop Shop recycles captured/stolen enemy vehicles into part of their recipe.", "Tests.")
 
 E("EC11", "Pollution and smog", "M", ["EC05", "DS27"], "Match-wide smog from 0 to 100, raised by dirty energy and lowered by clean energy, with the four tiers in src/game/resources.js: Clean Skies, Industrial Haze, Acid Smog, Blackout Crisis. Higher tiers cut farm yield, crystal regrowth, building health and dirty plant output.", "Deterministic sim tests for all four tiers.")
-E("EC12", "Trading between resources", "S", ["EC04"], "Exchange command for the six commodities: 4:1 at first, 3:1 with a working refinery, 2:1 with a captured trade depot (M13). The trade, hunt and energy buttons on the resource bar change match state directly: send them through the command system (E03) instead.", "Tests for each rate, for refused trades and for replay of a trade.")
-E("EC13", "Mobile mine: unpack on a seam and dig", "M", ["EC01", "U10", "HM05", "HM06"], "The mine is a vehicle, a type of harvester, not a building that is placed (Markus, 26 Dec 2026: \"you unpack a mine (a type of harvestor) on the seam tile and then mining harvestors can go to and from that location\"). Unit id `mobile-mine`, made in the vehicle factory from tier 1. It drives down the ramp, unpacks on a free seam tile (HM06) or a diesel seep (HM05), and digs into its own store until that is full or the seam is used up. Unpacking is final (Q63): it can not pack up again, and when its seam is used up and its store is empty the mine is spent, so the player makes a new one for the next seam. It works far from the base and needs no power. Several can work one strip mine, each on its own seam tiles. Unpacked it is the `mine` entry of buildings.json: take it off the build menu, and replace the rule that links every deposit within 3 tiles (`miningRadius`, `isDepositWithinMineRange`, MineComponent.linkNearbyNodes) with the seam it stands on. Reuse the unpack order of the builder (U10), without the way back.", "Tests: refused off a seam and on a taken seam; unpacks, digs, fills and stops; can not pack up or move; a used-up seam leaves a spent mine once the last load is gone; digging ends when it is destroyed; saved and loaded while unpacked; GIF.")
+E("EC12", "Trading between resources", "S", ["EC04", "EC15"], "Exchange command for all eight commodities (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`, `plastics`, `helium`): 4:1 at first, 3:1 with a working refinery, 2:1 with a captured trade depot (M13). The trade, hunt and energy buttons on the resource bar change match state directly: send them through the command system (E03) instead.", "Tests for each rate, for refused trades and for replay of a trade.")
+E("EC13", "Mobile mine: unpack on a seam, dig, and pack up to relocate", "M", ["EC01", "U10", "HM05", "HM06", "HM07"], "The mine is a vehicle, a type of harvester, not a building that is placed (Markus, 26 Dec 2026). Unit id `mobile-mine`, 2x size, made in the vehicle factory from tier 1. It drives down a ramp into a strip mine (HM07), unpacks on a free solid seam tile (`steel`, `concrete`, or `copper` — never oil/diesel seeps, which use `oil-rig` in EC16), and digs into its own store until full or the seam is used up. It runs off-grid (0 base power) and can pack back up into a vehicle like the builder (U10, Q63), carrying whatever ore is in its store to relocate to another seam. Several mobile mines (including rivals) can work separate seam pockets in one pit. Unpacked it replaces the old `mine` building entry: remove `mine` from the build menu and replace the 3-tile linking rule (`miningRadius`, `isDepositWithinMineRange`, MineComponent.linkNearbyNodes) with the seam pocket it occupies.", "Tests: refused off a solid seam, on a taken seam, and on an oil seep; unpacks, digs, fills and stops; packs up carrying its store and unpacks at a second seam; digging ends when destroyed; saved and loaded while unpacked; GIF.", ["Q63"])
 E("EC14", "Farms, wheat, livestock and hunting", "M", ["EC01", "B02", "HM05"], "A Farm grows wheat fields around it (tier 1), then pasture with sheep, pigs and poultry (tier 2), then cattle (tier 3). Fields and animals hold food for the food harvester (HM03) to collect. Armed units can also hunt wild herds: the `Hunt +Food` button on the resource bar gives food without end today, so replace it with a real hunt that uses up animals on the map.", "Tests for each tier, for smog cutting the yield once EC11 is in, and for a herd that runs out.")
 E("HM03", "Food harvester: wheat and animals", "M", ["EC02", "EC03", "EC14"], "A second harvester for food (Markus, 26 Dec 2026: \"two harvesters, one for crystal mining (1.5x) and one for wheat/animals 1x\"). Unit id `food-harvester`. It reaps ripe wheat fields and collects livestock and wild herds, then unloads food at the refinery. Wheat grows back; a herd grows back slowly while some animals are left. Animals are part of the map, not units a player commands, so the no-walking-machines rule does not touch them. Farms and wild herds (EC14) are where the food stands.", "Tests: goes only to food, never to crystals; switches between wheat and animals when one runs out; wheat regrows; 3-minute sim income within expected range; GIF.")
-E("HM04", "Metal truck: from the Mine to the refinery", "M", ["EC03", "EC13"], "Metals are dug by a mobile mine that is unpacked on a seam (EC13) and carried to the refinery by the metal truck (Markus, 26 Dec 2026: \"mining for metals 2x and travels from mining building to harvestor building (refinery)\"). Unit id `mine-truck`. The truck drives down into the strip mine, loads from the mine's store, drives to the nearest refinery, unloads and returns. Several trucks share a mine. If the mine is lost or spent, or the refinery is lost, the truck looks for another or waits at base. The truck never digs, and other harvesters never load at a mine.", "Tests: full round trip; two trucks on one mine; mine destroyed, mine spent and refinery destroyed; metal in the stockpile equals metal dug less what is in transit; GIF.")
+E("HM04", "Metal truck: from Mobile Mines and onshore Oil Rigs to the refinery", "M", ["EC03", "EC13"], "Unit id `mine-truck` (2x size). Loads solid commodities (`steel`, `concrete`, `copper`) from unpacked `mobile-mine` units inside strip mines (EC13) AND loads onshore `diesel` (plus co-extracted `helium` once EC17 is active) from unpacked onshore `oil-rig` units (EC16), drives to the nearest friendly refinery, unloads and returns. Several trucks can share one mine or rig. If the mine/rig is destroyed, packs up, or the refinery is lost, the truck looks for another or waits at base. The truck never digs or drills, and other harvesters never load at a mine or rig.", "Tests: full round trips from both a mobile mine and an onshore oil rig; two trucks sharing one rig; mine/rig destroyed, packed up, and refinery destroyed; stockpile equals extracted minus in-transit; GIF.")
+E("EC15", "Ten-resource schema (plastics & helium) and Tier 1 mining bootstrap", "M", ["EC04", "DS27", "B01"], "Expand the economy from 8 to 10 resources (+ smog) by adding Tier 3 commodities `plastics` (colour `#C084FC`, refined from diesel at the Petrochemical Plant) and `helium` (colour `#67E8F9`, co-extracted at oil rigs with the Helium Separator) across `src/data/gameData.js`, `src/game/resources.js`, JSON schemas, `public/assets/data/rules.json`, and `src/theme` (`DS27` colours & 24x24 icons). Fix the Tier 1 bootstrap soft-lock: raise `startingResources` in `rules.json` to `concrete: 40, steel: 35` (`25 food`, `12 dirty-energy`, `0` for Tier 2+ resources), spawn 1 free `mobile-mine` + 1 free `mine-truck` alongside each player's starting builder/MCV at match start (wired into `GM01`), and audit `units.json`/`buildings.json` so no Tier 1 item costs Tier 2+ resources.", "Schema and resource tests pass for all 10 resources; match start gives 1 mobile-mine + 1 mine-truck + 40 concrete + 35 steel; test confirms zero Tier 1 items cost Tier 2+ resources.", ["Q59", "Q69", "Q71"])
+E("EC16", "Onshore Mobile Drilling Rig, Offshore Hover-Barge Rig, Hover-Tanker Barge and oil-fire hazard", "L", ["EC13", "HM04", "HM08", "EC15", "C05"], "Implement player-built oil extraction vehicles (Q68): (1) Onshore `oil-rig` (2x land vehicle, Tier 2 at Vehicle Factory) drives to a land diesel seep (HM05), unpacks off-grid (0 base power) into a pumping derrick, fills its store for `mine-truck` pickup, and can pack back up to relocate carrying its store; (2) Offshore `offshore-oil-rig` (2x amphibious hover-barge, Tier 3, unlocked by Deep-Drill & Offshore Platform tech) rolls across land onto water and unpacks over a marine oil seep (HM08); (3) `tanker-barge` (2x amphibious hover-tanker, Tier 3) hauls offshore `diesel` (and `helium`) across water and land directly to the nearest friendly refinery without needing a warship Shipyard. Destroying an active unpacked `oil-rig`, `offshore-oil-rig`, or loaded `tanker-barge` triggers a multi-second burning oil-fire / slick AoE hazard (C05) around the wellhead; once the fire dies out, the underlying seep stays intact to re-tap. Neutral capturable Oil Derricks (M13) remain separate bonus trickle structures.", "Tests: onshore rig unpack/pump/pack/relocate; offshore rig & tanker amphibious land-water-refinery loop; burning oil-fire spawns and expires leaving seep intact; save/load while unpacked; GIF.", ["Q68"])
+E("EC17", "Petrochemical Plant and the 6 Oil Rig technologies (plastics & helium production)", "L", ["EC15", "EC16", "EC05", "B01"], "Wire the 3x3 Tier 3 `petrochem` base building (requires `refinery` + at least one unpacked `oil-rig` or `offshore-oil-rig`, draws base power and emits smog) that cracks stockpiled `diesel` into `plastics` and hosts all 6 Oil Rig & Petrochemical technologies: (1) Deep-Drill & Offshore Platform (unlocks `offshore-oil-rig` + `tanker-barge`, plus a second deep-core reserve on depleted land seeps); (2) Wellhead Helium Separator (unpacked onshore & offshore oil rigs co-extract `helium` alongside `diesel`, with 2x helium yield on marine & deep-core wells); (3) Polymer Cracking (continuous/batch `diesel -> plastics` synthesis at `petrochem`); (4) High-Octane Refining (+15% speed & acceleration for friendly diesel-powered ground vehicles); (5) Napalm & Chem-Fuel Munitions (damage/burn upgrade and unlock hook for flame, napalm & volatile chemical weapons); (6) Scrubbed Cracking & Pipeline (+50% dirty-energy per diesel burned with -50% smog, halves `petrochem` smog emissions, and adds direct pipeline trickle from nearby onshore rigs within range).", "Deterministic sim tests cover all 6 technologies, `diesel -> plastics` cracking, wellhead `helium` co-extraction (2x offshore/deep), power slowdown at `petrochem`, smog halving, and pipeline trickle.", ["Q69"])
 
 # ---------------------------------------------------------------- Base building
 B = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Base building", "src/ecs/building, src/ui", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -404,7 +448,7 @@ FW("FW04", "Fog on minimap and hidden enemy units", "S", ["FW02", "M07"], "Minim
 
 # ---------------------------------------------------------------- UI implementation
 UI = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Interface", "src/ui", size, deps + ["DS-OK"], goal=goal, gate=gate, decisions=decisions)
-UI("UI01", "Resource and power bar", "S", ["EC04", "EC11", "EC12", "DS27"], "Six commodities, clean and dirty energy, smog, upkeep and the trade drawer per DS09 and DS27. Replaces the first version of the bar in GameScene.", "Screenshot.")
+UI("UI01", "Resource and power bar", "S", ["EC04", "EC11", "EC12", "EC15", "DS27"], "Eight commodities (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`, `plastics`, `helium`), clean and dirty energy, smog, upkeep and the trade drawer per DS09 and DS27 (revealing unlocked tier resources cleanly per Q59). Replaces the first version of the bar in GameScene.", "Screenshot.")
 UI("UI02", "Sidebar / command card with build tabs", "M", ["B04"], "Build and unit tabs, cameos with progress, queue counts, disabled states per DS10.", "GIF.", ["Q11"])
 UI("UI03", "Selection panel", "S", ["U01"], "Selected unit portraits, health, rank; multi-select grid.", "Screenshot.")
 UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, recipe cost with missing resources marked, build time, role, strong/weak against.", "Screenshot.")
@@ -473,7 +517,7 @@ for cid, fk, fname, side, cdeps in (("CM05", "A", "UN Containment Command", "qua
 A = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "AI opponent", "src/ai", size, deps, goal=goal, gate=gate, decisions=decisions)
 A("AI01", "AI framework: behaviour trees and blackboard", "M", ["E03"], "Opponent issues the same commands as a player via behaviour trees (src/ai/behaviorTree exists).", "Tests.")
 A("AI02", "Build orders per faction", "S", ["AI01", "B04"], "Data-driven openings per faction.", "AI reaches tier 2 in a target time.")
-A("AI03", "Economy management", "S", ["AI02", "EC02", "HM03", "HM04", "EC11", "EC12"], "Keeps both kinds of harvester and the metal trucks busy, sends mobile mines to seams in strip mines and makes new ones when a seam runs out, builds and upgrades Farms, trades what it has too much of, expands to new fields, balances power and moves to clean energy before smog hurts it.", "Sim test.")
+A("AI03", "Economy management", "S", ["AI02", "EC02", "HM03", "HM04", "EC11", "EC12", "EC16", "EC17"], "Keeps both kinds of harvester and the metal trucks busy, sends mobile mines to solid seams in strip mines and relocates them when a seam runs out, deploys onshore and offshore oil rigs with hover-tanker barges, builds the Petrochemical Plant and researches oil rig technologies for plastics and helium, builds and upgrades Farms, trades what it has too much of, expands to new fields, balances power and moves to clean energy before smog hurts it.", "Sim test.")
 A("AI04", "Army composition and counters", "M", ["AI02"], "Builds counters to what it has seen.", "Sim test.")
 A("AI05", "Attack waves and target choice", "M", ["AI04"], "Gathers, attacks weak points, retreats when losing.", "Sim test.")
 A("AI06", "Base defence response", "S", ["AI05"], "Pulls units home when the base is attacked.", "Sim test.")
@@ -495,7 +539,7 @@ ML("ML08", "Evaluation against scripted micro", "S", ["ML05"], "ML side wins mor
 # ---------------------------------------------------------------- LLM advisor
 LL = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Ollama advisor", "src/ai/Ollama*", size, deps, goal=goal, gate=gate, decisions=decisions)
 LL("LL01", "Ollama client and settings", "S", ["UI09"], "URL and model settings; health check; never blocks the game.", "Mocked tests.", ["Q31"])
-LL("LL02", "Game state summariser", "S", ["LL01", "EC04"], "Compact text summary of the player's situation: stockpiles, seams without a mine, energy and smog, forces.", "Snapshot tests.")
+LL("LL02", "Game state summariser", "S", ["LL01", "EC04"], "Compact text summary of the player's situation: all 10 stockpiles (incl. plastics and helium), solid seams without a mine, onshore/marine oil seeps without a rig, Petrochemical Plant tech status, energy and smog, forces.", "Snapshot tests.")
 LL("LL03", "Advisor panel", "S", ["LL02"], "1-3 suggestions every 30 s or on request.", "Screenshot.", ["Q30"])
 LL("LL04", "One-click 'do it' build orders", "M", ["LL03", "E03"], "Suggestions map to real commands the player can confirm.", "Tests.", ["Q30"])
 LL("LL05", "Offline fallback", "S", ["LL03"], "Advisor offline state; game unaffected.", "Test with Ollama off.")
@@ -751,16 +795,34 @@ for _fk, _name in (("A", "GDI"), ("B", "Nod"), ("C", "Forgotten")):
                            ("mobile-mine", f"{_name} Mobile Mine (unpacks on a metal seam)", "vehicle", [])]
     # None keeps B17 free: it was a Mine building until Markus made the mine a vehicle, and the farm keeps its id.
     FACTION_BUILDINGS[_fk] += [None, ("farm", f"{_name} Farm (wheat, then livestock)", [])]
-# Size against the unit's first 48-unit render (Markus, 26 Dec 2026). The three new vehicles are measured against the first harvester.
-UNIT_SCALE = {"builder": 3, "harvester": 1.5, "food-harvester": 1, "mine-truck": 2, "mobile-mine": 2}
+# Added for Oil Rigs, Offshore Barges & Petrochemical Tech (Markus, 26 Dec 2026: Q68, Q69).
+# Appended after existing entries so no prior unit or building id shifts (farm stays B18, petrochem is B19).
+for _fk in ("A", "B", "C"):
+    FACTION_UNITS[_fk] += [
+        ("oil-rig", "Mobile Drilling Rig (unpacks on an onshore oil seep)", "vehicle", ["Q68"]),
+        ("offshore-oil-rig", "Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep)", "vehicle", ["Q68"]),
+        ("tanker-barge", "Hover-Tanker Barge (amphibious; offshore oil rig to refinery)", "vehicle", ["Q68"]),
+    ]
+    FACTION_BUILDINGS[_fk] += [
+        ("petrochem", "Petrochemical Plant (plastics cracking & oil rig technologies)", ["Q69"]),
+    ]
+# Size against the unit's first 48-unit render (Markus, 26 Dec 2026). The new vehicles are measured against the first harvester.
+UNIT_SCALE = {"builder": 3, "harvester": 1.5, "food-harvester": 1, "mine-truck": 2, "mobile-mine": 2,
+              "oil-rig": 2, "offshore-oil-rig": 2, "tanker-barge": 2}
 NEW_UNIT_ART = {
     "food-harvester": ["Same size as the first harvester (1x), so clearly smaller than the crystal harvester beside it.",
                        "A wide reaper bar in front for wheat and a slatted pen on the back for animals. Animations: `harvest`, plus an empty and a full look."],
     "mine-truck": ["Twice the size of the first harvester (2x): a heavy ore hauler with a deep open tipper and no digging gear, since the mobile mine digs.",
                    "Animations: `load`, `unload` (the tipper lifts), plus an empty and a full look with ore, not crystals."],
     "mobile-mine": ["Twice the size of the first harvester (2x): a tracked or wheeled digging rig with its bucket wheel or drill folded for the road. It is a harvester, not a building, so no walls or foundations.",
-                    "Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (one way, it never packs up again, Q63), `dig`, an empty and a full store, and a spent look.",
+                    "Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (played backwards to pack up and relocate, Q63), `dig`, plus an empty and a full store.",
                     "A metal truck must be able to pull up beside it to load."],
+    "oil-rig": ["Twice the size of the first harvester (2x): a dieselpunk mobile drilling rig with a folding steel lattice derrick and walking-beam pumpjack.",
+                "Two forms: folded for driving, and unpacked over a land diesel seep with stabiliser legs and pumping beam active. Animations: `deploy` (reversible to pack up and relocate), `pump`, plus an empty/full tank indicator and optional wellhead helium separator module."],
+    "offshore-oil-rig": ["Twice the size of the first harvester (2x): an amphibious hover-pontoon drilling barge that glides across land and water.",
+                         "Two forms: cruising on hover skirts, and unpacked on jack-up spud legs over a marine oil seep with twin flare/derrick rig and helideck pad. Animations: `deploy` (reversible), `pump`, plus optional helium separator dome."],
+    "tanker-barge": ["Twice the size of the first harvester (2x): an amphibious hover-tanker carrying twin riveted crude-oil pressure tanks and spherical pressurized helium pods on its rear deck.",
+                     "Animations: `move` (hover skirt ripple on water/dust on land), `load`, `unload`, plus empty and full gauge/pod visuals."],
 }
 # Footprints Markus set on 26 Dec 2026 (Q56); the repair bay follows, so that a builder fits
 BIG_FOOTPRINTS = {"hq": "5x5", "factory": "5x5", "refinery": "4x4", "repair": "5x5"}
@@ -925,7 +987,8 @@ GSH = [
     ("GT05", "Tiberium crystal fields (green & blue) and Blossom Trees", "Green and Blue Tiberium crystal growth stages (12 density frames) plus pulsing Blossom Trees that vent spores, per DS15 and Q07/Q08, and the diesel seep. Strip mines are HM02.", ["Q07", "Q08"]),
     ("GT06", "Neutral buildings: Hospital, Bio-Research Lab, Oil Derrick & Civilian structures", "Classic C&C capturable tech buildings (Civilian Hospital, Bio-Research Lab, Oil Derrick, Church/houses/sandbagged outposts).", ["Q48"]),
     ("GT07", "Wheat, pasture, livestock and wild herds", "Wheat growing and cut, pasture, farm animals per tier and wild herds per biome, per DS27.", ["Q21"]),
-    ("HM02", "Strip mine pit art", "Stepped open pit with benches, a ramp, a level rim and a haul road, per biome (Q21), with steel, copper and concrete seams that stand out along the benches, and a worked-out look for a seam that is used up. Size and shape come from HM06.", ["Q21"]),
+    ("HM02", "Strip mine pit art", "Organic, variable-shape stepped open pits (min 12x12 up to ~20x28 canyons/basins) with benches, 1-3 wide haul ramps and haul roads, per biome (Q21), with steel, copper and concrete seams that stand out along the benches, and a worked-out bare-rock look for exhausted seams. Shape rules come from HM07.", ["Q21", "Q70"]),
+    ("GT08", "Marine oil seeps and burning oil-slick hazard art", "Iridescent subsea marine oil slicks with bubbling gas plumes for offshore water bodies (HM08), plus multi-second burning oil-fire and burning water-slick loop animations when an active oil rig or loaded tanker barge is destroyed (EC16).", ["Q68"]),
     ("GV01", "Effects: muzzle flashes", "Per weapon class, per facing where needed.", []),
     ("GV02", "Effects: projectiles and trails", "Bullets, shells, rockets, missiles, energy if Q01 needs it.", []),
     ("GV03", "Effects: explosions small/medium/large", "Ground and air variants.", []),
@@ -938,7 +1001,7 @@ GSH = [
 ]
 for gid, title, goal, dec in GSH:
     GFX_IDS.append(gid)
-    J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM06"] if gid == "HM02" else []), decisions=dec,
+    J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
 
@@ -1060,7 +1123,11 @@ ANSWERS = {
     # Q55-Q61: decision cards in the project thread "Grill me on the game design", 26 Dec 2026
     "Q61": "Very large: 256 x 256 tiles",
     "Q62": "Steel, copper and concrete",
-    "Q63": "No, it stays once unpacked",
+    "Q63": "Yes, it packs up like the builder",
+    "Q68": "Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)",
+    "Q69": "Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium",
+    "Q70": "Organic, variable-shape terraced terrain excavations (minimum 12x12 tiles) holding the seams",
+    "Q71": "Start with 1 free Mobile Mine and 1 Metal Truck alongside the MCV, plus 40 concrete and 35 steel",
     "Q60": "Three campaigns of 4 missions",
     "Q59": "Unlock them with the tech tiers",
     "Q55": "Real size: they need wide gaps",
@@ -1183,15 +1250,15 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-26", "job": "HM04", "question": "What does the metal truck carry?",
-        "chose": "Everything a mobile mine digs: steel, copper, concrete and diesel",
-        "instead_of": ["Only steel and copper, with other vehicles for the rest"],
-        "why": "One hauler for all mines keeps the roster at the vehicles Markus named.",
+        "chose": "Solid ore from mobile mines (steel, copper, concrete) plus onshore diesel and helium from unpacked oil rigs; offshore oil and helium use the amphibious Hover-Tanker Barge",
+        "instead_of": ["Only steel and copper, with separate trucks for every resource", "Mobile mines digging diesel seeps"],
+        "why": "Markus kept one land hauler for solid seams and onshore oil rigs while adding a dedicated Oil Rig and amphibious Tanker Barge for offshore marine seeps (Q68).",
     },
     {
-        "date": "2026-12-26", "job": "EC13", "question": "What can the mobile mine do that Markus did not say?",
-        "chose": "It is 2x, needs no power, digs diesel seeps too, and several can work one strip mine",
-        "instead_of": ["1.5x, like the crystal harvester", "One mine per strip mine"],
-        "why": "Markus called the mine a type of harvester that you unpack, so it works like the builder. These are open questions to him: his answer replaces them.",
+        "date": "2026-12-26", "job": "EC13", "question": "What can the mobile mine do?",
+        "chose": "It is 2x, runs off-grid (0 base power), digs solid strip-mine seams only (steel, copper, concrete), several can share one organic pit, and it packs back up to relocate keeping its store (Q63)",
+        "instead_of": ["Stays permanently once unpacked", "Digs diesel seeps too"],
+        "why": "Markus confirmed pack-up relocation (Q63 updated) and separated liquid oil extraction onto dedicated onshore/offshore Oil Rigs (Q68) on 26 Dec 2026.",
     },
     {
         "date": "2026-12-26", "job": "SZ02", "question": "Which units are rendered again at higher resolution?",
