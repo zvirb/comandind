@@ -4,6 +4,7 @@
  */
 
 export const FRAME_EXTENSIONS = [".png", ".svg"];
+export const MAX_ATLAS_PAGE_SIZE = 2048;
 
 /** Source frame path without extension, relative to the sprite folder. */
 export function framePath(animation, facing, frame) {

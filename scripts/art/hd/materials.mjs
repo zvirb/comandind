@@ -94,8 +94,9 @@ function clampByte(v) {
   return Math.max(0, Math.min(255, Math.round(v)));
 }
 
-function createPlateTextures(THREE, hexColor, { seed = 101, seamCount = 4, rivetDensity = 1, wear = 1 } = {}) {
-  const size = 256;
+function createPlateTextures(THREE, hexColor, { seed = 101, seamCount = 4, rivetDensity = 1, wear = 1, textureSize = 512 } = {}) {
+  const size = textureSize;
+  const scale = size / 256;
   const rng = seededRandom(seed);
   const base = hexToRgb(hexColor);
 
@@ -115,13 +116,13 @@ function createPlateTextures(THREE, hexColor, { seed = 101, seamCount = 4, rivet
   bctx.fillStyle = "rgb(128,128,128)";
   bctx.fillRect(0, 0, size, size);
 
-  // Subtle brushed grit / weathering blotches
-  for (let i = 0; i < 900 * wear; i++) {
+  // Fine brushed grit / weathering blotches (SZ01 higher-res detail)
+  for (let i = 0; i < 1600 * wear; i++) {
     const x = rng() * size;
     const y = rng() * size;
-    const w = 2 + rng() * 10;
-    const h = 2 + rng() * 10;
-    const delta = (rng() - 0.5) * 26 * wear;
+    const w = (1.5 + rng() * 9) * scale;
+    const h = (1.5 + rng() * 9) * scale;
+    const delta = (rng() - 0.5) * 28 * wear;
     actx.fillStyle = `rgba(${clampByte(base.r + delta)},${clampByte(base.g + delta)},${clampByte(base.b + delta)},0.22)`;
     actx.fillRect(x, y, w, h);
 
@@ -130,46 +131,92 @@ function createPlateTextures(THREE, hexColor, { seed = 101, seamCount = 4, rivet
     bctx.fillRect(x, y, w, h);
   }
 
-  // Armor panel seams
+  // Armor panel seams with crisp beveled edge highlights
   const step = size / Math.max(2, seamCount);
+  const seamW = Math.max(2, Math.round(1.5 * scale));
   for (let i = 1; i < seamCount; i++) {
     const p = Math.round(i * step);
-    actx.fillStyle = "rgba(18, 20, 24, 0.34)";
-    actx.fillRect(0, p, size, 2);
-    actx.fillRect(p, 0, 2, size);
+    actx.fillStyle = "rgba(18, 20, 24, 0.38)";
+    actx.fillRect(0, p, size, seamW);
+    actx.fillRect(p, 0, seamW, size);
 
-    actx.fillStyle = "rgba(255, 255, 255, 0.14)";
-    actx.fillRect(0, p + 2, size, 1);
-    actx.fillRect(p + 2, 0, 1, size);
+    actx.fillStyle = "rgba(255, 255, 255, 0.16)";
+    actx.fillRect(0, p + seamW, size, Math.max(1, Math.round(0.8 * scale)));
+    actx.fillRect(p + seamW, 0, Math.max(1, Math.round(0.8 * scale)), size);
 
-    bctx.fillStyle = "rgb(72, 72, 72)";
-    bctx.fillRect(0, p, size, 2);
-    bctx.fillRect(p, 0, 2, size);
+    bctx.fillStyle = "rgb(64, 64, 64)";
+    bctx.fillRect(0, p, size, seamW);
+    bctx.fillRect(p, 0, seamW, size);
   }
 
-  // Rivets near panel corners
+  // Inspection hatches, corner bolts, and micro-grille louvers on larger cells
   if (rivetDensity > 0) {
     const rivetsPerCell = Math.round(4 * rivetDensity);
     for (let gx = 0; gx < seamCount; gx++) {
       for (let gy = 0; gy < seamCount; gy++) {
         const x0 = gx * step;
         const y0 = gy * step;
+        const inset = Math.round(8 * scale);
         const pts = [
-          [x0 + 8, y0 + 8],
-          [x0 + step - 10, y0 + 8],
-          [x0 + 8, y0 + step - 10],
-          [x0 + step - 10, y0 + step - 10]
+          [x0 + inset, y0 + inset],
+          [x0 + step - inset - 2, y0 + inset],
+          [x0 + inset, y0 + step - inset - 2],
+          [x0 + step - inset - 2, y0 + step - inset - 2]
         ].slice(0, rivetsPerCell);
         for (const [rx, ry] of pts) {
-          actx.fillStyle = "rgba(255,255,255,0.22)";
-          actx.fillRect(rx, ry, 2, 2);
-          actx.fillStyle = "rgba(16,18,22,0.45)";
-          actx.fillRect(rx + 1, ry + 1, 2, 2);
-          bctx.fillStyle = "rgb(205,205,205)";
-          bctx.fillRect(rx, ry, 2, 2);
+          const rs = Math.max(2, Math.round(2 * scale));
+          actx.fillStyle = "rgba(255,255,255,0.28)";
+          actx.fillRect(rx, ry, rs, rs);
+          actx.fillStyle = "rgba(16,18,22,0.52)";
+          actx.fillRect(rx + 1, ry + 1, rs, rs);
+          bctx.fillStyle = "rgb(218,218,218)";
+          bctx.fillRect(rx, ry, rs, rs);
+        }
+
+        // Occasional recessed maintenance hatch or cooling louver per panel (deterministic)
+        const roll = rng();
+        if (roll < 0.22 && step >= 64) {
+          const hx = Math.round(x0 + step * 0.28);
+          const hy = Math.round(y0 + step * 0.30);
+          const hw = Math.round(step * 0.44);
+          const hh = Math.round(step * 0.40);
+          actx.strokeStyle = "rgba(18,20,24,0.34)";
+          actx.lineWidth = Math.max(1, Math.round(scale));
+          actx.strokeRect(hx, hy, hw, hh);
+          actx.fillStyle = "rgba(255,255,255,0.08)";
+          actx.fillRect(hx + 2, hy + 2, hw - 4, hh - 4);
+          bctx.strokeStyle = "rgb(82,82,82)";
+          bctx.lineWidth = Math.max(1, Math.round(scale));
+          bctx.strokeRect(hx, hy, hw, hh);
+        } else if (roll < 0.34 && step >= 64) {
+          const lx = Math.round(x0 + step * 0.24);
+          const ly = Math.round(y0 + step * 0.32);
+          const lw = Math.round(step * 0.52);
+          const slotH = Math.max(2, Math.round(2 * scale));
+          for (let s = 0; s < 4; s++) {
+            const sy = ly + s * Math.round(step * 0.11);
+            actx.fillStyle = "rgba(16,18,22,0.42)";
+            actx.fillRect(lx, sy, lw, slotH);
+            bctx.fillStyle = "rgb(56,56,56)";
+            bctx.fillRect(lx, sy, lw, slotH);
+          }
         }
       }
     }
+  }
+
+  // Subtle edge wear / diagonal micro-scratches visible at 200% zoom
+  for (let i = 0; i < 60 * wear; i++) {
+    const sx = rng() * size;
+    const sy = rng() * size;
+    const len = (6 + rng() * 18) * scale;
+    const ang = rng() * Math.PI * 2;
+    actx.strokeStyle = "rgba(255,255,255,0.10)";
+    actx.lineWidth = Math.max(1, 0.7 * scale);
+    actx.beginPath();
+    actx.moveTo(sx, sy);
+    actx.lineTo(sx + Math.cos(ang) * len, sy + Math.sin(ang) * len);
+    actx.stroke();
   }
 
   const map = new THREE.CanvasTexture(albedoCanvas);
