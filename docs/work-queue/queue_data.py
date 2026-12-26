@@ -1444,6 +1444,8 @@ RUN_CHOICES = [
         "chose": "In a straight line from full damage at the centre to the weapon's `edgeDamage` at the edge. Crystals, herds and other resources are spared, and ground explosions spare aircraft",
         "instead_of": ["Halving with distance", "Explosions destroy crystals"],
         "why": "weapons.json already gives each weapon a radius and a share at the edge, and fighting near a field should not cost anyone their income.",
+    },
+    {
         "date": "2026-12-26", "job": "M14", "question": "What does a road look like where it crosses a beach or runs beside water?",
         "chose": "The road stays whole and the ground beside it steps up to meet it. Within three tiles of water it narrows to earth, because water always keeps its place",
         "instead_of": ["Let the beach cover the road, as the blending did before", "Draw new road-on-sand tiles"],
