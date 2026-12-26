@@ -189,7 +189,7 @@ export class HarvesterComponent extends Component {
         this.dropoffRadius = options.dropoffRadius ?? 64;
 
         // AI State
-        this.state = "idle"; // idle, seeking, moving_to_resource, harvesting, returning, waiting_for_refinery, unloading
+        this.state = "idle"; // idle, seeking, moving_to_resource, harvesting, returning, waiting_for_refinery, queued_for_dock, unloading
         this.targetResourceNode = null;
         this.homeRefineryId = null;
         this.harvestStartTime = 0;
@@ -199,11 +199,14 @@ export class HarvesterComponent extends Component {
         this.searchCooldown = options.searchCooldown ?? 1000;
         this.lastSearchTime = -this.searchCooldown; // ready to search immediately
 
-        // Movement state
+        // Movement & dock queue state
         this.moveToResourceTime = 0;
         this.isAtResource = false;
         this.unloadStartTime = 0;
         this.unloadTime = options.unloadTime ?? 3000; // ms to unload
+        this.unloadProgress = 0;
+        this.unloadPhase = null;
+        this.dockQueueSlot = -1;
     }
 
     /** True iff this harvester is allowed to gather `resourceType`. */

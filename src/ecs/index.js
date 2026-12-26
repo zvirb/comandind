@@ -44,7 +44,17 @@ export {
     CRYSTAL_VARIANTS,
     computeResourceStage,
     BlossomTreeComponent,
-    ResourceFieldSystem
+    ResourceFieldSystem,
+    MAX_DOCK_VEHICLE_LENGTH_TILES,
+    DOCK_BAY_LENGTH_TILES,
+    DOCK_BAY_WIDTH_TILES,
+    QUEUE_SLOT_SPACING_TILES,
+    DEFAULT_UNLOAD_ANIMATION_MS,
+    UNLOAD_PHASES,
+    DEFAULT_REFINERY_RESOURCES,
+    computeUnloadPhase,
+    computeDockGeometry,
+    RefineryDockQueue
 } from "./economy/index.js";
 export {
     AIR_STATES,

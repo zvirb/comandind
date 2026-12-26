@@ -6,6 +6,10 @@ import {
     UnitComponent
 } from "./Component.js";
 import { HarvesterComponent, ResourceNodeComponent } from "./ResourceComponents.js";
+import {
+    DEFAULT_UNLOAD_ANIMATION_MS,
+    RefineryDockQueue
+} from "./economy/RefineryDockQueue.js";
 import { addFactionResource, addCredits } from "../game/matchState.js";
 import { worldBounds } from "../map/TileMap.js";
 import { SpatialHashGrid } from "../utils/QuadTree.js";
@@ -32,8 +36,11 @@ export class HarvesterAISystem extends System {
 
         this.resourceNodes = new Map(); // entityId -> nodeData
         this.refineries = new Map(); // entityId -> refineryData
+        this.dockQueues = new Map(); // refineryEntityId -> RefineryDockQueue
         this.economyManager = economyManager;
         this.matchState = options.matchState || null;
+        this.tileSize = options.tileSize ?? tileMap?.tileSize ?? 48;
+        this.defaultUnloadDurationMs = options.defaultUnloadDurationMs ?? DEFAULT_UNLOAD_ANIMATION_MS;
 
         this.updateInterval = options.updateInterval ?? 200;
         this.lastUpdate = -this.updateInterval;
@@ -106,6 +113,13 @@ export class HarvesterAISystem extends System {
 
         if (entity.hasComponent(HarvesterComponent)) {
             const harvester = entity.getComponent(HarvesterComponent);
+            const now = this.world?.simTimeMs ?? 0;
+            for (const queue of this.dockQueues.values()) {
+                queue.release(entity.id, now);
+            }
+            harvester.dockQueueSlot = -1;
+            harvester.unloadProgress = 0;
+            harvester.unloadPhase = null;
             if (harvester.targetResourceNode && harvester.targetResourceNode.release) {
                 harvester.targetResourceNode.release(entity.id);
             }
@@ -170,6 +184,14 @@ export class HarvesterAISystem extends System {
         };
         this.refineries.set(entity.id, refineryData);
         this.refinerySpatialGrid.insert(refineryData);
+        this.dockQueues.set(entity.id, new RefineryDockQueue(entity.id, {
+            x: transform.x,
+            y: transform.y,
+            tileSize: this.tileSize,
+            approachDir: building.dockApproachDir ?? "south",
+            acceptedResources: building.acceptedResources,
+            unloadDurationMs: this.defaultUnloadDurationMs
+        }));
         log.debug(`Registered drop-off building ${entity.id} (${building.buildingType})`);
     }
 
@@ -178,17 +200,29 @@ export class HarvesterAISystem extends System {
         if (!refineryData) return;
         this.refinerySpatialGrid.remove(refineryData);
         this.refineries.delete(entity.id);
+        const queue = this.dockQueues.get(entity.id);
+        if (queue) {
+            queue.clear();
+            this.dockQueues.delete(entity.id);
+        }
 
         // Clear references on harvesters whose home refinery was lost
         for (const other of this.entities) {
             const h = other.getComponent(HarvesterComponent);
             if (h && h.homeRefineryId === entity.id) {
                 h.homeRefineryId = null;
-                if (h.state === "unloading") {
+                if (h.state === "unloading" || h.state === "queued_for_dock") {
                     h.state = "returning";
+                    h.unloadProgress = 0;
+                    h.unloadPhase = null;
+                    h.dockQueueSlot = -1;
                 }
             }
         }
+    }
+
+    getDockQueue(refineryId) {
+        return this.dockQueues.get(refineryId) ?? null;
     }
 
     _getFaction(entity) {
@@ -393,9 +427,51 @@ export class HarvesterAISystem extends System {
         if (distance <= harvester.dropoffRadius) {
             movement.stop();
             if (harvester.isEmpty()) {
+                harvester.unloadProgress = 0;
+                harvester.unloadPhase = null;
+                harvester.dockQueueSlot = -1;
                 harvester.state = "seeking";
-            } else {
+                return;
+            }
+            const queue = this.dockQueues.get(refinery.id);
+            const now = this.world?.simTimeMs ?? 0;
+            const resourceType = harvester.carriedResourceType || harvester.resourceTypes[0] || "crystal";
+            if (!queue) {
                 harvester.startUnloading();
+                harvester.unloadStartTime = now;
+                harvester.unloadProgress = 0;
+                harvester.unloadPhase = "docking";
+                harvester.dockQueueSlot = -1;
+                return;
+            }
+            const request = queue.requestDock(entity.id, resourceType, now, {
+                durationMs: harvester.unloadTime
+            });
+            if (request.status === "docked") {
+                harvester.startUnloading();
+                harvester.unloadStartTime = queue.active.startTime;
+                harvester.unloadProgress = request.progress;
+                harvester.unloadPhase = request.phase;
+                harvester.dockQueueSlot = -1;
+            } else if (request.status === "queued") {
+                harvester.state = "queued_for_dock";
+                harvester.dockQueueSlot = request.slot;
+                harvester.unloadProgress = 0;
+                harvester.unloadPhase = null;
+                if (request.position) {
+                    const slotDist = Math.hypot(
+                        transform.x - request.position.x,
+                        transform.y - request.position.y
+                    );
+                    if (slotDist > 4) {
+                        movement.setTarget(request.position.x, request.position.y);
+                    }
+                }
+            } else {
+                harvester.state = "waiting_for_refinery";
+                harvester.dockQueueSlot = -1;
+                harvester.unloadProgress = 0;
+                harvester.unloadPhase = null;
             }
             return;
         }
@@ -409,21 +485,142 @@ export class HarvesterAISystem extends System {
         }
     }
 
+    queuedForDockBehavior(entity) {
+        const harvester = entity.getComponent(HarvesterComponent);
+        const transform = entity.getComponent(TransformComponent);
+        const movement = entity.getComponent(MovementComponent);
+        const refinery = harvester.homeRefineryId
+            ? this.world.getEntityById(harvester.homeRefineryId)
+            : null;
+        const queue = refinery ? this.dockQueues.get(refinery.id) : null;
+        const now = this.world?.simTimeMs ?? 0;
+
+        if (!this._isValidRefineryFor(entity, refinery) || !queue) {
+            if (queue) queue.release(entity.id, now);
+            harvester.homeRefineryId = null;
+            harvester.dockQueueSlot = -1;
+            harvester.unloadProgress = 0;
+            harvester.unloadPhase = null;
+            harvester.state = "returning";
+            movement.stop();
+            return;
+        }
+
+        if (harvester.isEmpty()) {
+            queue.release(entity.id, now);
+            harvester.dockQueueSlot = -1;
+            harvester.unloadProgress = 0;
+            harvester.unloadPhase = null;
+            harvester.state = "seeking";
+            movement.stop();
+            return;
+        }
+
+        const position = queue.getQueuePosition(entity.id);
+        if (position === -1) {
+            movement.stop();
+            harvester.state = "unloading";
+            harvester.unloadStartTime = queue.active?.startTime ?? now;
+            harvester.unloadProgress = queue.active?.progress ?? 0;
+            harvester.unloadPhase = queue.active?.phase ?? "docking";
+            harvester.dockQueueSlot = -1;
+            return;
+        }
+
+        if (position === null) {
+            const resourceType = harvester.carriedResourceType || harvester.resourceTypes[0] || "crystal";
+            const request = queue.requestDock(entity.id, resourceType, now, {
+                durationMs: harvester.unloadTime
+            });
+            if (request.status === "docked") {
+                movement.stop();
+                harvester.state = "unloading";
+                harvester.unloadStartTime = queue.active?.startTime ?? now;
+                harvester.unloadProgress = request.progress;
+                harvester.unloadPhase = request.phase;
+                harvester.dockQueueSlot = -1;
+                return;
+            }
+            if (request.status === "queued") {
+                harvester.dockQueueSlot = request.slot;
+            } else {
+                harvester.dockQueueSlot = -1;
+                harvester.state = "waiting_for_refinery";
+                movement.stop();
+                return;
+            }
+        } else {
+            harvester.dockQueueSlot = position;
+        }
+
+        const slotPoint = queue.geometry.getQueueSlotPoint(harvester.dockQueueSlot);
+        const dist = Math.hypot(transform.x - slotPoint.x, transform.y - slotPoint.y);
+        if (dist > 4) {
+            if (
+                !movement.isMoving ||
+                movement.targetX !== slotPoint.x ||
+                movement.targetY !== slotPoint.y
+            ) {
+                movement.setTarget(slotPoint.x, slotPoint.y);
+            }
+        } else {
+            movement.stop();
+        }
+    }
+
     unloadBehavior(entity) {
         const harvester = entity.getComponent(HarvesterComponent);
         const refinery = harvester.homeRefineryId
             ? this.world.getEntityById(harvester.homeRefineryId)
             : null;
+        const queue = refinery ? this.dockQueues.get(refinery.id) : null;
+        const now = this.world?.simTimeMs ?? 0;
 
         // Refinery destroyed mid-unload: keep cargo and reroute
         if (!this._isValidRefineryFor(entity, refinery)) {
+            if (queue) queue.release(entity.id, now);
             harvester.homeRefineryId = null;
+            harvester.dockQueueSlot = -1;
+            harvester.unloadProgress = 0;
+            harvester.unloadPhase = null;
             harvester.state = "returning";
             return;
         }
 
-        const now = this.world?.simTimeMs ?? 0;
-        if (now - harvester.unloadStartTime < harvester.unloadTime) return;
+        if (queue) {
+            if (!queue.active || queue.active.entityId !== entity.id) {
+                const resourceType = harvester.carriedResourceType || harvester.resourceTypes[0] || "crystal";
+                const req = queue.requestDock(entity.id, resourceType, now, {
+                    durationMs: harvester.unloadTime
+                });
+                if (req.status === "queued") {
+                    harvester.state = "queued_for_dock";
+                    harvester.dockQueueSlot = req.slot;
+                    harvester.unloadProgress = 0;
+                    harvester.unloadPhase = null;
+                    return;
+                }
+                if (req.status === "rejected") {
+                    harvester.state = "waiting_for_refinery";
+                    harvester.dockQueueSlot = -1;
+                    harvester.unloadProgress = 0;
+                    harvester.unloadPhase = null;
+                    return;
+                }
+            }
+            const status = queue.updateUnload(now);
+            if (!status) return;
+            harvester.unloadProgress = status.progress;
+            harvester.unloadPhase = status.phase;
+            if (!status.completed) return;
+        } else {
+            const elapsed = Math.max(0, now - harvester.unloadStartTime);
+            const progress = harvester.unloadTime > 0
+                ? Math.min(1, elapsed / harvester.unloadTime)
+                : 1;
+            harvester.unloadProgress = progress;
+            if (elapsed < harvester.unloadTime) return;
+        }
 
         const { resourceType, amount } = harvester.completeUnloadingWithType();
         if (amount > 0) {
@@ -451,6 +648,12 @@ export class HarvesterAISystem extends System {
             }
         }
 
+        if (queue) {
+            queue.release(entity.id, now);
+        }
+        harvester.unloadProgress = 0;
+        harvester.unloadPhase = null;
+        harvester.dockQueueSlot = -1;
         harvester.state = "seeking";
     }
 
@@ -508,6 +711,10 @@ export class HarvesterAISystem extends System {
             case "returning":
             case "waiting_for_refinery":
                 this.returnBehavior(entity, deltaTime);
+                break;
+
+            case "queued_for_dock":
+                this.queuedForDockBehavior(entity, deltaTime);
                 break;
 
             case "unloading":
@@ -570,6 +777,10 @@ export class HarvesterAISystem extends System {
     destroy() {
         this.resourceSpatialGrid.clear();
         this.refinerySpatialGrid.clear();
+        for (const queue of this.dockQueues.values()) {
+            queue.clear();
+        }
+        this.dockQueues.clear();
         this.resourceNodes.clear();
         this.refineries.clear();
         this.harvesterUpdateQueue = [];
