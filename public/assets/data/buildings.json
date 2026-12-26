@@ -2,8 +2,8 @@
   "_note": "Placeholder values only. Real stats arrive with the S* stats rows (docs/work-queue).",
   "hq": {
     "name": "Headquarters",
-    "width": 3,
-    "height": 3,
+    "width": 5,
+    "height": 5,
     "tier": 1,
     "prerequisites": [],
     "cost": 2500,
@@ -101,8 +101,8 @@
   },
   "refinery": {
     "name": "Refinery",
-    "width": 3,
-    "height": 3,
+    "width": 4,
+    "height": 4,
     "tier": 1,
     "prerequisites": [
       "power"
@@ -167,8 +167,8 @@
   },
   "factory": {
     "name": "Vehicle factory",
-    "width": 3,
-    "height": 3,
+    "width": 5,
+    "height": 5,
     "tier": 1,
     "prerequisites": [
       "refinery"
