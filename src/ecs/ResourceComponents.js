@@ -169,31 +169,54 @@ export class ResourceNodeComponent extends Component {
  * Harvester Component - Resource gathering units
  */
 export class HarvesterComponent extends Component {
-    constructor(capacity = 700, harvestSpeed = 3000) {
+    constructor(capacity = 700, harvestSpeed = 3000, options = {}) {
         super();
-        this.maxCapacity = capacity; // credits per full load (placeholder)
+        this.maxCapacity = capacity; // cargo units per full load
         this.currentLoad = 0;
         this.carriedResourceType = null;
         this.lastDeliveredType = null;
-        this.harvestSpeed = harvestSpeed; // 3 seconds per harvest
-        this.lastHarvestTime = 0;
-        
+        this.harvestSpeed = harvestSpeed; // ms per harvest action
+        this.lastHarvestTime = -harvestSpeed; // ready to harvest on arrival
+
+        // Data-driven resource and drop-off filtering (EC02, reused by HM03 & HM04)
+        this.resourceTypes = Array.isArray(options.resourceTypes)
+            ? [...options.resourceTypes]
+            : (options.resourceType ? [options.resourceType] : ["crystal"]);
+        this.dropoffTypes = Array.isArray(options.dropoffTypes)
+            ? [...options.dropoffTypes]
+            : ["refinery", "construction_yard"];
+        this.creditsPerUnit = options.creditsPerUnit ?? 1;
+        this.dropoffRadius = options.dropoffRadius ?? 64;
+
         // AI State
-        this.state = "idle"; // idle, seeking, harvesting, returning, unloading
+        this.state = "idle"; // idle, seeking, moving_to_resource, harvesting, returning, waiting_for_refinery, queued_for_dock, unloading
         this.targetResourceNode = null;
         this.homeRefineryId = null;
         this.harvestStartTime = 0;
-        
+
         // Performance optimization
-        this.searchRadius = 200; // Radius to search for resources
-        this.lastSearchTime = 0;
-        this.searchCooldown = 2000; // 2 seconds between searches
-        
-        // Movement state
+        this.searchRadius = options.searchRadius ?? 2000;
+        this.searchCooldown = options.searchCooldown ?? 1000;
+        this.lastSearchTime = -this.searchCooldown; // ready to search immediately
+
+        // Movement & dock queue state
         this.moveToResourceTime = 0;
         this.isAtResource = false;
         this.unloadStartTime = 0;
-        this.unloadTime = 3000; // 3 seconds to unload
+        this.unloadTime = options.unloadTime ?? 3000; // ms to unload
+        this.unloadProgress = 0;
+        this.unloadPhase = null;
+        this.dockQueueSlot = -1;
+    }
+
+    /** True iff this harvester is allowed to gather `resourceType`. */
+    acceptsResource(resourceType) {
+        return this.resourceTypes.includes(resourceType);
+    }
+
+    /** True iff this harvester can unload at `buildingType`. */
+    acceptsDropoff(buildingType) {
+        return this.dropoffTypes.includes(buildingType);
     }
     
     /**

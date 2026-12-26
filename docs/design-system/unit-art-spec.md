@@ -22,16 +22,22 @@
 
 Logical/render tile size is **`48 × 48 px`** at `1.0×` default zoom. *(Note: the early placeholder `rules.json` value `tileSize: 24` upgrades to `48` alongside `DS15` and `M02` so 1950s mechanical detail and silhouettes stay razor sharp.)*
 
-| Size class | Role IDs | Frame canvas (`[w, h]`) | Anchor (`[x, y]`) | Visible hull / figure size | Notes |
-|---|---|---|---|---|---|
-| **Infantry** | `rifle`, `rocket`, `engineer` | `[32, 32]` | `[0.50, 0.72]` | `18–22 px` tall | Anchor sits between boots |
-| **Light vehicle** | `scout`, `apc`, `light-tank`, `aa` | `[56, 56]` | `[0.50, 0.58]` | `34–42 px` longest span | Fits cleanly inside `1` tile |
-| **Medium vehicle** | `main-tank`, `artillery`, `harvester`, `special-2` | `[64, 64]` | `[0.50, 0.58]` | `44–52 px` longest span | Strong frontline presence (~`1.0×` tile) |
-| **Heavy / Walker / Builder** | `builder`, `heavy-tank`, `special-1` | `[80, 80]` | `[0.50, 0.62]` | `56–68 px` span / height | Dominant silhouette (~`1.3–1.4×` tiles) |
-| **Attack aircraft** | `air` | `[72, 72]` | `[0.50, 0.50]` | `48–56 px` wingspan | Ground shadow rendered separately at altitude offset |
-| **Bomber** | `bomber` | `[96, 96]` | `[0.50, 0.50]` | `68–80 px` wingspan | Largest airborne unit |
+| Size class | Role IDs | Size factor (`SZ01`) | Density | Game frame (`[w, h]`) | Atlas frame (`[w, h]`) | Anchor (`[x, y]`) |
+|---|---|---|---|---|---|---|
+| **Infantry** | `rifle`, `rocket`, `engineer` | `1.0×` | `2` | `[48, 48]` | `[96, 96]` | `[0.50, 0.72]` |
+| **Light vehicle** | `scout`, `apc`, `light-tank`, `aa` | `1.0×` | `2` | `[72, 72]` | `[144, 144]` | `[0.50, 0.58]` |
+| **Medium vehicle** | `main-tank`, `artillery`, `special-2` | `1.0×` | `2` | `[84, 84]` | `[168, 168]` | `[0.50, 0.58]` |
+| **Food harvester** | `food-harvester` | `1.0×` (vs harvester) | `2` | `[84, 84]` | `[168, 168]` | `[0.50, 0.58]` |
+| **Crystal harvester** | `harvester` | `1.5×` | `1` | `[126, 126]` | `[126, 126]` | `[0.50, 0.58]` |
+| **Metal truck / Mobile mine** | `metal-truck`, `mobile-mine` | `2.0×` (vs harvester) | `1` | `[168, 168]` | `[168, 168]` | `[0.50, 0.60]` |
+| **Heavy / Special 1** | `heavy-tank`, `special-1` | `1.0×` | `2` | `[100, 100]` | `[200, 200]` | `[0.50, 0.60]` |
+| **Builder vehicle** | `builder` | `3.0×` | `1` | `[300, 300]` | `[300, 300]` | `[0.50, 0.60]` |
+| **Attack aircraft** | `air` | `1.0×` | `2` | `[88, 88]` | `[176, 176]` | `[0.50, 0.50]` |
+| **Bomber** | `bomber` | `1.0×` | `1` | `[108, 108]` | `[108, 108]` | `[0.50, 0.50]` |
 
-> **Scale invariant:** Place a `rifle` trooper (`~20 px`) beside a `main-tank` (`~48 px`) and a `heavy-tank` (`~64 px`) in `?debug=roster` — threat level must read instantly from footprint and outline alone.
+> **Pixel density & memory budget (`SZ01`):** Combat units render at **`density: 2`** (2 image pixels per game pixel, displayed at `displayScale: 0.5`) so silhouettes stay razor-sharp at `200%` zoom and on HiDPI displays. Oversized utility/bomber roles (`builder` `300×300`, `harvester` `126×126`, `metal-truck` `168×168`, `mobile-mine` `168×168`, `bomber` `108×108`) use **`density: 1`** so each faction remains strictly under the **`256 MB`** unit-texture ceiling (color + team masks included, after empty-edge trimming). Outlines remain **`1 game pixel`** (`#141418`).
+
+> **Scale invariant:** Place a `rifle` trooper (`~20 px`) beside a `main-tank` (`~48 px`), a `harvester` (`1.5×`), and a `builder` (`3×`) in `?debug=roster` — threat and utility role read instantly from footprint and outline alone.
 
 ---
 

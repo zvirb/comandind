@@ -1,4 +1,5 @@
 import { Entity } from "./Entity.js";
+import { ComponentPoolRegistry, ObjectPool } from "./ObjectPool.js";
 import { log } from "../utils/logger.js";
 
 /**
@@ -15,6 +16,11 @@ export class World {
         this.tick = 0;
         this.simTimeMs = 0;
         this.creationTime = 0;
+        this.entityPool = new ObjectPool(() => new Entity(), {
+            reset: (entity) => entity.reset(Entity.nextId++),
+            maxSize: 1024
+        });
+        this.componentPools = new ComponentPoolRegistry();
         this.memoryLeakDetection = {
             enabled: true,
             lastCheck: 0,
@@ -28,7 +34,7 @@ export class World {
      * Create a new entity
      */
     createEntity() {
-        const entity = new Entity();
+        const entity = this.entityPool.acquire();
         entity.world = this;
         entity.creationTime = this.simTimeMs;
         entity.lastAccessTime = this.simTimeMs;
@@ -86,8 +92,11 @@ export class World {
                     // Remove from world
                     this.entities.delete(entity);
                     
-                    // Cleanup entity
+                    // Cleanup entity and recycle into pool (E05)
                     entity.destroy();
+                    if (typeof entity.reset === "function") {
+                        this.entityPool.release(entity);
+                    }
                 } catch (error) {
                     log.error(`Error cleaning up entity ${entity.id}:`, error);
                     // Force remove even if cleanup failed
@@ -285,6 +294,8 @@ export class World {
 
         // clear() first: it is a no-op once the world is marked destroyed
         this.clear();
+        this.entityPool.clear();
+        this.componentPools.clear();
         this.destroyed = true;
     }
     
@@ -351,6 +362,14 @@ export class World {
             entityCount: this.entities.size,
             systemCount: this.systems.length,
             pendingRemoval: this.entitiesToRemove.size
+        };
+    }
+
+    /** Snapshot entity and component object-pool utilization stats (E05). */
+    getPoolStats() {
+        return {
+            entityPool: this.entityPool.getStats(),
+            componentPools: this.componentPools.getStats()
         };
     }
     

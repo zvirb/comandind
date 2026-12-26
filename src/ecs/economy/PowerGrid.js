@@ -1,0 +1,194 @@
+/**
+ * Faction power grid with dirty/clean energy split and low-power penalties
+ * (EC05, Q16).
+ *
+ * - Produced power splits into dirty (boiler plants, generators) and clean
+ *   (advanced power plants, captured substations).
+ * - Clean surplus feeds dirty demand cleanly (substitution matches EC01/EC04).
+ * - Buildings requiring clean energy (`requiresCleanEnergy: true`, or
+ *   `energyType === "clean"` consumers, or `costs["clean-energy"] > 0` with
+ *   `powerRequired > 0`) report a clear player-facing message when clean power
+ *   is short, even if dirty power has surplus.
+ * - Low power slows production (`max(0.25, totalProduced / totalConsumed)`) and
+ *   disables powered defences (Q16).
+ *
+ * Pure deterministic module: no DOM, PIXI, wall-clock timers, or Math.random.
+ */
+
+import { BuildingComponent } from "../Component.js";
+
+export const POWER_STATES = Object.freeze({
+    NORMAL: "normal",
+    LOW: "low",
+    CRITICAL: "critical"
+});
+
+export const LOW_POWER_MIN_PRODUCTION_MULTIPLIER = 0.25;
+export const CLEAN_POWER_REQUIRED_MESSAGE =
+    "Requires Clean Energy (build an Advanced Power Plant or capture a Substation)";
+
+function lookupBuildingDef(buildingDefs, buildingType) {
+    if (!buildingDefs || !buildingType) return null;
+    if (buildingDefs instanceof Map) return buildingDefs.get(buildingType) || null;
+    return buildingDefs[buildingType] || null;
+}
+
+/** True iff a building definition requires clean energy to stay online. */
+export function buildingRequiresCleanEnergy(def) {
+    if (!def) return false;
+    if (def.requiresCleanEnergy === true) return true;
+    const req = Number(def.powerRequired) || 0;
+    if (req <= 0) return false;
+    if (def.energyType === "clean") return true;
+    return Number(def.costs?.["clean-energy"] || 0) > 0;
+}
+
+/** True iff a building definition is a powered defence disabled on low power (Q16). */
+export function isPoweredDefence(def) {
+    if (!def || def.disableOnLowPower === false) return false;
+    const req = Number(def.powerRequired) || 0;
+    if (req <= 0) return false;
+    return Boolean(def.weapon || def.category === "defence");
+}
+
+/**
+ * Production speed multiplier under current power supply (Q16).
+ * Returns `1.0` when supply meets or exceeds demand; otherwise scales linearly
+ * down to `LOW_POWER_MIN_PRODUCTION_MULTIPLIER` (`0.25`).
+ */
+export function computePowerProductionMultiplier(totalProduced, totalConsumed) {
+    const produced = Math.max(0, Number(totalProduced) || 0);
+    const consumed = Math.max(0, Number(totalConsumed) || 0);
+    if (consumed <= 0 || produced >= consumed) return 1;
+    return Math.max(LOW_POWER_MIN_PRODUCTION_MULTIPLIER, produced / consumed);
+}
+
+/**
+ * Aggregate dirty and clean power produced/consumed across all active,
+ * finished buildings owned by `faction`.
+ */
+export function computeFactionPowerGrid(worldOrEntities, faction, buildingDefs = null) {
+    const entities = worldOrEntities?.entities ?? worldOrEntities ?? [];
+    let dirtyProduced = 0;
+    let cleanProduced = 0;
+    let dirtyConsumed = 0;
+    let cleanConsumed = 0;
+
+    for (const entity of entities) {
+        if (!entity || !entity.active || entity.destroyed) continue;
+        const b = entity.getComponent(BuildingComponent);
+        if (!b || b.faction !== faction || b.constructing || b.active === false) continue;
+
+        const def = lookupBuildingDef(buildingDefs, b.buildingType);
+        const produced = Math.max(0, Number(def?.power ?? b.powerOutput) || 0);
+        const consumed = Math.max(0, Number(def?.powerRequired ?? b.powerRequired) || 0);
+        const isCleanProducer = def?.energyType === "clean" || b.energyType === "clean";
+
+        if (produced > 0) {
+            if (isCleanProducer) cleanProduced += produced;
+            else dirtyProduced += produced;
+        }
+        if (consumed > 0) {
+            if (buildingRequiresCleanEnergy(def)) cleanConsumed += consumed;
+            else dirtyConsumed += consumed;
+        }
+    }
+
+    const totalProduced = dirtyProduced + cleanProduced;
+    const totalConsumed = dirtyConsumed + cleanConsumed;
+    const cleanShortfall = Math.max(0, cleanConsumed - cleanProduced);
+    const cleanSurplus = Math.max(0, cleanProduced - cleanConsumed);
+    const totalAvailableForDirty = dirtyProduced + cleanSurplus;
+    const dirtyShortfall = Math.max(0, dirtyConsumed - totalAvailableForDirty);
+    const netPower = totalProduced - totalConsumed;
+    const ratio = totalConsumed <= 0 ? 1 : Math.min(1, totalProduced / totalConsumed);
+    const lowPower = totalProduced < totalConsumed || cleanShortfall > 0;
+
+    let state = POWER_STATES.NORMAL;
+    if (totalProduced <= 0 && totalConsumed > 0) {
+        state = POWER_STATES.CRITICAL;
+    } else if (lowPower) {
+        state = POWER_STATES.LOW;
+    }
+
+    const productionSpeedMultiplier = lowPower
+        ? (cleanShortfall > 0 && totalProduced >= totalConsumed
+            ? Math.max(LOW_POWER_MIN_PRODUCTION_MULTIPLIER, cleanProduced / Math.max(1, cleanConsumed))
+            : computePowerProductionMultiplier(totalProduced, totalConsumed))
+        : 1;
+
+    return {
+        faction,
+        dirtyProduced,
+        cleanProduced,
+        totalProduced,
+        dirtyConsumed,
+        cleanConsumed,
+        totalConsumed,
+        cleanShortfall,
+        cleanSurplus,
+        dirtyShortfall,
+        netPower,
+        ratio,
+        lowPower,
+        state,
+        productionSpeedMultiplier
+    };
+}
+
+/**
+ * Determine whether a building is online under `powerGrid`, explaining clearly
+ * when clean energy is missing or low power disables a defence.
+ */
+export function isBuildingOnline(buildingDefOrEntity, powerGrid, buildingDefs = null) {
+    if (!powerGrid) {
+        return { online: true, reason: "ok", message: "" };
+    }
+    const def = buildingDefOrEntity?.getComponent
+        ? lookupBuildingDef(buildingDefs, buildingDefOrEntity.getComponent(BuildingComponent)?.buildingType)
+        : buildingDefOrEntity;
+
+    if (buildingRequiresCleanEnergy(def) && powerGrid.cleanShortfall > 0) {
+        return {
+            online: false,
+            reason: "clean-energy-required",
+            message: CLEAN_POWER_REQUIRED_MESSAGE
+        };
+    }
+
+    if (isPoweredDefence(def) && powerGrid.lowPower) {
+        return {
+            online: false,
+            reason: "low-power",
+            message: "Offline: Low Power"
+        };
+    }
+
+    return { online: true, reason: "ok", message: "" };
+}
+
+/**
+ * Return all offline buildings for `faction` with their player-facing reasons.
+ */
+export function getDisabledBuildings(worldOrEntities, faction, buildingDefs = null, powerGrid = null) {
+    const entities = worldOrEntities?.entities ?? worldOrEntities ?? [];
+    const grid = powerGrid || computeFactionPowerGrid(entities, faction, buildingDefs);
+    const disabled = [];
+
+    for (const entity of entities) {
+        if (!entity || !entity.active || entity.destroyed) continue;
+        const b = entity.getComponent(BuildingComponent);
+        if (!b || b.faction !== faction || b.constructing || b.active === false) continue;
+
+        const status = isBuildingOnline(entity, grid, buildingDefs);
+        if (!status.online) {
+            disabled.push({
+                entityId: entity.id,
+                buildingType: b.buildingType,
+                reason: status.reason,
+                message: status.message
+            });
+        }
+    }
+    return disabled;
+}

@@ -569,12 +569,20 @@ export class TileMap {
         }
         if (Array.isArray(stripMines)) {
             for (const site of stripMines) {
-                if (!site || !site.pitBounds) continue;
-                const p = site.pitBounds;
-                for (let ty = p.y; ty < p.y + p.height; ty++) {
-                    for (let tx = p.x; tx < p.x + p.width; tx++) {
-                        if (map.inBounds(tx, ty)) {
-                            map.flags[map.index(tx, ty)] |= TILE_FLAGS.UNBUILDABLE;
+                if (!site) continue;
+                if (Array.isArray(site.pitTiles) && site.pitTiles.length > 0) {
+                    for (const pt of site.pitTiles) {
+                        if (map.inBounds(pt.x, pt.y)) {
+                            map.flags[map.index(pt.x, pt.y)] |= TILE_FLAGS.UNBUILDABLE;
+                        }
+                    }
+                } else if (site.pitBounds) {
+                    const p = site.pitBounds;
+                    for (let ty = p.y; ty < p.y + p.height; ty++) {
+                        for (let tx = p.x; tx < p.x + p.width; tx++) {
+                            if (map.inBounds(tx, ty)) {
+                                map.flags[map.index(tx, ty)] |= TILE_FLAGS.UNBUILDABLE;
+                            }
                         }
                     }
                 }

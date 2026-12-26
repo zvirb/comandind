@@ -143,6 +143,22 @@ export class Entity {
     }
     
     /**
+     * Reset a destroyed entity for safe reuse from an ObjectPool (E05).
+     */
+    reset(newId = Entity.nextId++) {
+        this.id = newId;
+        this.world = null;
+        this.components.clear();
+        this.active = true;
+        this.destroyed = false;
+        this.creationTime = 0;
+        this.lastAccessTime = 0;
+        delete this.deployed;
+        Entity.livingEntities.add(this);
+        return this;
+    }
+
+    /**
      * Destroy entity and cleanup
      */
     destroy() {

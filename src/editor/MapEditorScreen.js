@@ -1,0 +1,907 @@
+/**
+ * In-browser DS08/DS21 Map Editor screen (M10 / Q20).
+ *
+ * Paint terrain, place crystal fields, diesel & marine oil seeps, player
+ * starting positions, and props; preview live DS15 autotiling (M03); save &
+ * load M09 JSON map files; and launch straight into a playable match.
+ */
+
+import { installTheme } from "../theme/index.js";
+import { TEAM_COLORS } from "../theme/colors.js";
+import { TERRAIN } from "../map/TileMap.js";
+import { BIOME_PALETTES, normalizeBiome } from "../rendering/terrainChunkMath.js";
+import { button, el } from "../ui/kit/controls.js";
+import {
+    BRUSH_SIZES,
+    EDITOR_BIOMES,
+    EDITOR_TOOLS,
+    MAP_PRESET_SIZES,
+    MapEditorModel
+} from "./MapEditorModel.js";
+
+const STYLE_ID = "map-editor-styles";
+export const EDITOR_STORAGE_KEY = "cit.editor.lastMap";
+
+const EDITOR_CSS = `
+.maped-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    background: #101419;
+    color: var(--hud-ink-primary, #f2efe6);
+    font-family: var(--font-sans, "IBM Plex Sans", system-ui, sans-serif);
+    overflow: hidden;
+}
+.maped-overlay[hidden] { display: none; }
+.maped-topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--hud-surface, #1f2420);
+    border-bottom: 1px solid var(--hud-border, #525c50);
+    flex-shrink: 0;
+    overflow-x: auto;
+}
+.maped-title {
+    font: 700 15px/1 var(--font-display, "Barlow Condensed", sans-serif);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--hud-accent, #e89d24);
+    white-space: nowrap;
+    margin-right: 4px;
+}
+.maped-input, .maped-select {
+    height: 30px;
+    padding: 0 8px;
+    background: var(--hud-surface-sunken, #151916);
+    color: var(--hud-ink-primary, #f2efe6);
+    border: 1px solid var(--hud-border, #525c50);
+    border-radius: 3px;
+    font: 500 12px/1 var(--font-sans, system-ui, sans-serif);
+}
+.maped-input { width: 150px; }
+.maped-spacer { flex: 1 1 auto; }
+.maped-topbar button {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+}
+.maped-body {
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+    overflow: hidden;
+}
+.maped-sidebar {
+    width: 232px;
+    flex-shrink: 0;
+    background: var(--hud-surface, #1f2420);
+    border-right: 1px solid var(--hud-border, #525c50);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+}
+.maped-group-label {
+    font: 600 10px/1.2 var(--font-mono, monospace);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--hud-ink-secondary, #b7b8aa);
+    margin-bottom: 4px;
+}
+.maped-tool-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+}
+.maped-tool-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 7px;
+    background: var(--hud-surface-sunken, #151916);
+    color: var(--hud-ink-primary, #f2efe6);
+    border: 1px solid var(--hud-border, #525c50);
+    border-radius: 3px;
+    font-size: 11px;
+    cursor: pointer;
+    text-align: left;
+}
+.maped-tool-btn.active {
+    border-color: var(--hud-accent, #e89d24);
+    background: var(--hud-tab-active-bg, #394238);
+    box-shadow: inset 0 0 0 1px var(--hud-accent, #e89d24);
+}
+.maped-swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 2px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    flex-shrink: 0;
+}
+.maped-row {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+.maped-chip {
+    flex: 1 1 0;
+    min-width: 34px;
+    padding: 4px 6px;
+    background: var(--hud-surface-sunken, #151916);
+    color: var(--hud-ink-primary, #f2efe6);
+    border: 1px solid var(--hud-border, #525c50);
+    border-radius: 3px;
+    font: 600 11px/1 var(--font-mono, monospace);
+    cursor: pointer;
+}
+.maped-chip.active {
+    border-color: var(--hud-accent, #e89d24);
+    background: var(--hud-tab-active-bg, #394238);
+    color: var(--hud-accent, #e89d24);
+}
+.maped-canvas-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    background: #0d1014;
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+}
+#editor-canvas {
+    border: 1px solid #3c4652;
+    background: #14181d;
+    cursor: crosshair;
+    touch-action: none;
+    image-rendering: pixelated;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+}
+.maped-statusbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 12px;
+    background: var(--hud-surface-sunken, #151916);
+    border-top: 1px solid var(--hud-border, #525c50);
+    font: 500 11px/1.2 var(--font-mono, monospace);
+    color: var(--hud-ink-secondary, #b7b8aa);
+    flex-shrink: 0;
+}
+.maped-badge-ok { color: #2ecc71; }
+.maped-badge-err { color: #f87171; }
+`;
+
+function injectStyles(doc) {
+    if (doc.getElementById(STYLE_ID)) return;
+    const style = doc.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = EDITOR_CSS;
+    doc.head.appendChild(style);
+}
+
+function hexCss(num) {
+    return `#${(num & 0xffffff).toString(16).padStart(6, "0")}`;
+}
+
+function safeCtx(canvas) {
+    try {
+        return canvas.getContext("2d");
+    } catch {
+        return null;
+    }
+}
+
+export class MapEditorScreen {
+    constructor({
+        model = null,
+        onPlay = null,
+        onBack = null,
+        doc = typeof document !== "undefined" ? document : null
+    } = {}) {
+        this.doc = doc;
+        this.model = model instanceof MapEditorModel ? model : new MapEditorModel();
+        this.onPlay = onPlay;
+        this.onBack = onBack;
+
+        this.activeTool = "ground";
+        this.brushSize = 1;
+        this.playerSlot = 1;
+        this.autotileEnabled = true;
+        this.tilePx = 18;
+        this.hoverTile = null;
+        this.painting = false;
+        this.erasing = false;
+        this.statusMessage = "Select a tool and paint on the map.";
+        this.statusError = false;
+
+        this.atlasManifest = null;
+        this.atlasPages = [];
+        this.destroyed = false;
+
+        this.root = null;
+        this.canvas = null;
+        this.toolButtons = new Map();
+        this.brushButtons = new Map();
+        this.slotButtons = new Map();
+
+        this._onKeyDown = (event) => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                this.onBack?.();
+            } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+                event.preventDefault();
+                if (event.shiftKey) this.handleRedo();
+                else this.handleUndo();
+            }
+        };
+
+        this.build();
+        this.loadAtlasAsync();
+    }
+
+    build() {
+        if (!this.doc) return;
+        installTheme();
+        injectStyles(this.doc);
+
+        this.nameInput = el("input", {
+            id: "editor-map-name",
+            class: "maped-input",
+            type: "text",
+            value: this.model.name,
+            "aria-label": "Map name"
+        });
+        this.nameInput.addEventListener("input", () => {
+            this.model.setName(this.nameInput.value);
+            this.updateStatus();
+        });
+
+        this.biomeSelect = el("select", { id: "editor-biome-select", class: "maped-select", "aria-label": "Biome" },
+            ...EDITOR_BIOMES.map((b) => el("option", { value: b }, b[0].toUpperCase() + b.slice(1)))
+        );
+        this.biomeSelect.value = this.model.biome;
+        this.biomeSelect.addEventListener("change", () => {
+            this.model.setBiome(this.biomeSelect.value);
+            this.setStatus(`Biome set to ${this.model.biome}.`);
+            this.draw();
+        });
+
+        this.sizeSelect = el("select", { id: "editor-size-select", class: "maped-select", "aria-label": "Map size" },
+            ...MAP_PRESET_SIZES.map((p) => el("option", { value: `${p.width}x${p.height}` }, p.label))
+        );
+        this.sizeSelect.value = `${this.model.width}x${this.model.height}`;
+        this.sizeSelect.addEventListener("change", () => {
+            const [w, h] = this.sizeSelect.value.split("x").map(Number);
+            this.model.resize(w, h);
+            this.fitZoom();
+            this.setStatus(`Resized map to ${w}×${h}.`);
+            this.draw();
+        });
+
+        this.fileInput = el("input", {
+            type: "file",
+            accept: ".json,application/json",
+            style: "display:none"
+        });
+        this.fileInput.addEventListener("change", async () => {
+            const file = this.fileInput.files?.[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                this.loadFromJson(text, file.name);
+            } catch (err) {
+                this.setStatus(`Load failed: ${err.message}`, true);
+            }
+            this.fileInput.value = "";
+        });
+
+        const saveBtn = button({ label: "Save JSON", onClick: () => this.handleSave() });
+        saveBtn.id = "editor-save-btn";
+        const loadBtn = button({ label: "Load JSON", onClick: () => this.fileInput.click() });
+        loadBtn.id = "editor-load-btn";
+        const loadSavedBtn = button({ label: "Load Saved", onClick: () => this.handleLoadSaved() });
+        loadSavedBtn.id = "editor-load-saved-btn";
+        const playBtn = button({ label: "Play Map", kind: "primary", onClick: () => this.handlePlay() });
+        playBtn.id = "editor-play-btn";
+        const backBtn = button({ label: "Back", onClick: () => this.onBack?.() });
+        backBtn.id = "editor-back-btn";
+
+        const topbar = el("div", { class: "maped-topbar" },
+            el("span", { class: "maped-title" }, "Map Editor"),
+            this.nameInput,
+            this.biomeSelect,
+            this.sizeSelect,
+            button({ label: "Undo", onClick: () => this.handleUndo() }),
+            button({ label: "Redo", onClick: () => this.handleRedo() }),
+            button({ label: "Clear", onClick: () => { this.model.clear(); this.setStatus("Map cleared."); this.draw(); } }),
+            el("span", { class: "maped-spacer" }),
+            saveBtn,
+            loadBtn,
+            loadSavedBtn,
+            playBtn,
+            backBtn,
+            this.fileInput
+        );
+
+        const mkToolBtn = (toolId) => {
+            const spec = EDITOR_TOOLS[toolId];
+            const btn = el("button", {
+                type: "button",
+                class: "maped-tool-btn",
+                "data-tool": toolId
+            },
+            el("span", { class: "maped-swatch", style: `background:${spec.swatch}` }),
+            el("span", {}, spec.label)
+            );
+            btn.addEventListener("click", () => this.selectTool(toolId));
+            this.toolButtons.set(toolId, btn);
+            return btn;
+        };
+
+        const brushRow = el("div", { class: "maped-row" },
+            ...BRUSH_SIZES.map((sz) => {
+                const btn = el("button", { type: "button", class: "maped-chip", "data-brush": String(sz) }, `${sz}×`);
+                btn.addEventListener("click", () => this.selectBrush(sz));
+                this.brushButtons.set(sz, btn);
+                return btn;
+            })
+        );
+
+        const slotRow = el("div", { class: "maped-row" },
+            ...[1, 2, 3, 4].map((slot) => {
+                const btn = el("button", {
+                    type: "button",
+                    class: "maped-chip",
+                    "data-slot": String(slot),
+                    style: `border-bottom:3px solid ${TEAM_COLORS[slot - 1].base}`
+                }, `P${slot}`);
+                btn.addEventListener("click", () => {
+                    this.playerSlot = slot;
+                    this.selectTool("start");
+                    this.syncPaletteState();
+                });
+                this.slotButtons.set(slot, btn);
+                return btn;
+            })
+        );
+
+        this.autotileBtn = el("button", { type: "button", class: "maped-chip active" }, "Autotile: ON");
+        this.autotileBtn.addEventListener("click", () => {
+            this.autotileEnabled = !this.autotileEnabled;
+            this.autotileBtn.textContent = `Autotile: ${this.autotileEnabled ? "ON" : "OFF"}`;
+            this.autotileBtn.classList.toggle("active", this.autotileEnabled);
+            this.draw();
+        });
+
+        const zoomRow = el("div", { class: "maped-row" },
+            el("button", { type: "button", class: "maped-chip" }, "−"),
+            el("button", { type: "button", class: "maped-chip" }, "Fit"),
+            el("button", { type: "button", class: "maped-chip" }, "+")
+        );
+        zoomRow.children[0].addEventListener("click", () => { this.tilePx = Math.max(8, this.tilePx - 4); this.draw(); });
+        zoomRow.children[1].addEventListener("click", () => { this.fitZoom(); this.draw(); });
+        zoomRow.children[2].addEventListener("click", () => { this.tilePx = Math.min(48, this.tilePx + 4); this.draw(); });
+
+        const sidebar = el("aside", { class: "maped-sidebar" },
+            el("div", {},
+                el("div", { class: "maped-group-label" }, "Terrain"),
+                el("div", { class: "maped-tool-grid" },
+                    mkToolBtn("ground"), mkToolBtn("earth"),
+                    mkToolBtn("road"), mkToolBtn("water"),
+                    mkToolBtn("shore"), mkToolBtn("cliff"),
+                    mkToolBtn("trees"), mkToolBtn("bridge")
+                )
+            ),
+            el("div", {},
+                el("div", { class: "maped-group-label" }, "Resources & Seeps"),
+                el("div", { class: "maped-tool-grid" },
+                    mkToolBtn("crystal-green"), mkToolBtn("crystal-blue"),
+                    mkToolBtn("diesel-seep"), mkToolBtn("marine-seep")
+                )
+            ),
+            el("div", {},
+                el("div", { class: "maped-group-label" }, "Starts & Props"),
+                slotRow,
+                el("div", { class: "maped-tool-grid", style: "margin-top:4px" },
+                    mkToolBtn("start"), mkToolBtn("erase"),
+                    mkToolBtn("prop-rock"), mkToolBtn("prop-tree"),
+                    mkToolBtn("prop-ruin"), mkToolBtn("prop-crate")
+                )
+            ),
+            el("div", {},
+                el("div", { class: "maped-group-label" }, "Brush Size"),
+                brushRow
+            ),
+            el("div", {},
+                el("div", { class: "maped-group-label" }, "View"),
+                el("div", { class: "maped-row", style: "margin-bottom:4px" }, this.autotileBtn),
+                zoomRow
+            )
+        );
+
+        this.canvas = el("canvas", { id: "editor-canvas", "aria-label": "Map editor canvas" });
+        this.bindCanvasEvents();
+
+        this.canvasWrap = el("div", { class: "maped-canvas-wrap" }, this.canvas);
+        this.statusMsgEl = el("span", { id: "editor-status-msg" }, this.statusMessage);
+        this.validEl = el("span", { id: "editor-valid-badge" }, "");
+        this.coordEl = el("span", { id: "editor-coords" }, "Tile —");
+
+        const statusbar = el("div", { id: "editor-status", class: "maped-statusbar" },
+            this.statusMsgEl,
+            el("div", { style: "display:flex;gap:16px;align-items:center;" }, this.validEl, this.coordEl)
+        );
+
+        this.root = el("div", {
+            id: "map-editor-screen",
+            class: "ui maped-overlay",
+            role: "application",
+            "aria-label": "Map editor",
+            hidden: true
+        }, topbar, el("div", { class: "maped-body" }, sidebar, this.canvasWrap), statusbar);
+
+        this.doc.body.appendChild(this.root);
+        this.syncPaletteState();
+        this.fitZoom();
+        this.draw();
+    }
+
+    bindCanvasEvents() {
+        const tileFromEvent = (event) => {
+            const rect = this.canvas.getBoundingClientRect();
+            const px = event.clientX - rect.left;
+            const py = event.clientY - rect.top;
+            return {
+                tx: Math.floor((px / Math.max(1, rect.width)) * this.model.width),
+                ty: Math.floor((py / Math.max(1, rect.height)) * this.model.height)
+            };
+        };
+
+        this.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+        this.canvas.addEventListener("pointerdown", (event) => {
+            const { tx, ty } = tileFromEvent(event);
+            this.painting = true;
+            this.erasing = event.button === 2;
+            this.model.beginStroke();
+            this.paint(tx, ty);
+            this.canvas.setPointerCapture?.(event.pointerId);
+        });
+        this.canvas.addEventListener("pointermove", (event) => {
+            const { tx, ty } = tileFromEvent(event);
+            this.hoverTile = this.model.inBounds(tx, ty) ? { tx, ty } : null;
+            this.coordEl.textContent = this.hoverTile
+                ? `Tile (${tx}, ${ty}) • ${this.model.width}×${this.model.height} ${this.model.biome}`
+                : `${this.model.width}×${this.model.height} ${this.model.biome}`;
+            if (this.painting) this.paint(tx, ty);
+            else this.draw();
+        });
+        const stop = () => {
+            this.painting = false;
+            this.erasing = false;
+        };
+        this.canvas.addEventListener("pointerup", stop);
+        this.canvas.addEventListener("pointercancel", stop);
+        this.canvas.addEventListener("pointerleave", () => {
+            this.hoverTile = null;
+            this.draw();
+        });
+    }
+
+    paint(tx, ty) {
+        const tool = this.erasing ? "erase" : this.activeTool;
+        if (this.model.paintAt(tx, ty, { tool, brushSize: this.brushSize, playerSlot: this.playerSlot })) {
+            this.updateStatus();
+            this.draw();
+        }
+    }
+
+    selectTool(toolId) {
+        if (!EDITOR_TOOLS[toolId]) return;
+        this.activeTool = toolId;
+        this.syncPaletteState();
+    }
+
+    selectBrush(size) {
+        if (!BRUSH_SIZES.includes(size)) return;
+        this.brushSize = size;
+        this.syncPaletteState();
+        this.draw();
+    }
+
+    syncPaletteState() {
+        for (const [id, btn] of this.toolButtons.entries()) {
+            btn.classList.toggle("active", id === this.activeTool);
+        }
+        for (const [sz, btn] of this.brushButtons.entries()) {
+            btn.classList.toggle("active", sz === this.brushSize);
+        }
+        for (const [slot, btn] of this.slotButtons.entries()) {
+            btn.classList.toggle("active", slot === this.playerSlot);
+        }
+    }
+
+    setStatus(msg, isError = false) {
+        this.statusMessage = msg;
+        this.statusError = isError;
+        this.updateStatus();
+    }
+
+    updateStatus() {
+        if (!this.statusMsgEl) return;
+        this.statusMsgEl.textContent = this.statusMessage;
+        this.statusMsgEl.className = this.statusError ? "maped-badge-err" : "";
+
+        const check = this.model.validate();
+        if (check.valid) {
+            this.validEl.textContent = `Ready to play (${this.model.startingPositions.length} starts)`;
+            this.validEl.className = "maped-badge-ok";
+        } else {
+            this.validEl.textContent = check.errors[0];
+            this.validEl.className = "maped-badge-err";
+        }
+        this.coordEl.textContent = this.hoverTile
+            ? `Tile (${this.hoverTile.tx}, ${this.hoverTile.ty}) • ${this.model.width}×${this.model.height} ${this.model.biome}`
+            : `${this.model.width}×${this.model.height} ${this.model.biome}`;
+    }
+
+    handleUndo() {
+        if (this.model.undo()) {
+            this.syncInputsFromModel();
+            this.setStatus("Undid last change.");
+            this.draw();
+        }
+    }
+
+    handleRedo() {
+        if (this.model.redo()) {
+            this.syncInputsFromModel();
+            this.setStatus("Redid change.");
+            this.draw();
+        }
+    }
+
+    handleSave() {
+        const json = this.model.toMapFileJson();
+        try {
+            window.localStorage?.setItem(EDITOR_STORAGE_KEY, json);
+        } catch {
+            // Storage may be disabled in strict sandboxes
+        }
+        try {
+            const blob = new Blob([json], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = this.doc.createElement("a");
+            a.href = url;
+            const slug = this.model.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "custom-map";
+            a.download = `${slug}.map.json`;
+            this.doc.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        } catch {
+            // Headless environments without Blob download support still save to localStorage
+        }
+        const kb = (json.length / 1024).toFixed(1);
+        this.setStatus(`Saved "${this.model.name}" (${kb} KB).`);
+    }
+
+    handleLoadSaved() {
+        let json = null;
+        try {
+            json = window.localStorage?.getItem(EDITOR_STORAGE_KEY) || null;
+        } catch {
+            json = null;
+        }
+        if (!json) {
+            this.setStatus("No saved map found in browser storage.", true);
+            return;
+        }
+        try {
+            this.loadFromJson(json, "saved map");
+        } catch (err) {
+            this.setStatus(`Load failed: ${err.message}`, true);
+        }
+    }
+
+    loadFromJson(json, sourceName = "map file") {
+        const loaded = MapEditorModel.fromMapFileJson(json);
+        this.model.beginStroke();
+        this.model.name = loaded.name;
+        this.model.tileMap = loaded.tileMap;
+        this.model.resources = loaded.resources;
+        this.model.startingPositions = loaded.startingPositions;
+        this.model.props = loaded.props;
+        this.model.dieselSeeps = loaded.dieselSeeps;
+        this.model.marineOilSeeps = loaded.marineOilSeeps;
+        this.syncInputsFromModel();
+        this.fitZoom();
+        this.setStatus(`Loaded "${this.model.name}" from ${sourceName}.`);
+        this.draw();
+    }
+
+    syncInputsFromModel() {
+        if (this.nameInput) this.nameInput.value = this.model.name;
+        if (this.biomeSelect) this.biomeSelect.value = this.model.biome;
+        if (this.sizeSelect) {
+            const key = `${this.model.width}x${this.model.height}`;
+            if ([...this.sizeSelect.options].some((o) => o.value === key)) {
+                this.sizeSelect.value = key;
+            }
+        }
+    }
+
+    handlePlay() {
+        const check = this.model.validate();
+        if (!check.valid) {
+            this.setStatus(check.errors[0], true);
+            return;
+        }
+        this.onPlay?.(this.model.toPlayableMapData());
+    }
+
+    async loadAtlasAsync() {
+        if (typeof fetch !== "function" || typeof Image === "undefined") return;
+        try {
+            const res = await fetch("/assets/atlases/manifest.json", { cache: "no-cache" });
+            if (!res.ok) return;
+            const manifest = await res.json();
+            const sprite = manifest.sprites?.["terrain-temperate"];
+            if (!sprite) return;
+            const pageSet = new Set();
+            for (const anim of Object.values(sprite.animations)) {
+                for (const fi of anim.frames[0]) pageSet.add(manifest.frames[fi][0]);
+            }
+            const pages = [];
+            for (const pi of pageSet) {
+                pages[pi] = await new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = reject;
+                    img.src = `/assets/atlases/${manifest.pages[pi].image}`;
+                });
+            }
+            if (this.destroyed) return;
+            this.atlasManifest = manifest;
+            this.atlasPages = pages;
+            this.draw();
+        } catch {
+            // Procedural biome palette fallback stays active
+        }
+    }
+
+    fitZoom() {
+        const viewW = Math.max(480, (window.innerWidth || 1280) - 268);
+        const viewH = Math.max(360, (window.innerHeight || 720) - 116);
+        const best = Math.floor(Math.min(viewW / this.model.width, viewH / this.model.height));
+        this.tilePx = Math.max(8, Math.min(32, best));
+    }
+
+    draw() {
+        if (!this.canvas) return;
+        const s = this.tilePx;
+        const w = this.model.width;
+        const h = this.model.height;
+        this.canvas.width = w * s;
+        this.canvas.height = h * s;
+
+        const ctx = safeCtx(this.canvas);
+        if (!ctx) return;
+
+        const palette = BIOME_PALETTES[normalizeBiome(this.model.biome)] || BIOME_PALETTES.temperate;
+        const atlasSprite = this.model.biome === "temperate" ? this.atlasManifest?.sprites?.["terrain-temperate"] : null;
+        const autotiled = this.autotileEnabled ? this.model.getAutotileGrid() : null;
+
+        // 1. Base & autotiled terrain layer
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const idx = y * w + x;
+                const t = this.model.tileMap.terrain[idx];
+                const px = x * s;
+                const py = y * s;
+
+                let drewAtlas = false;
+                if (atlasSprite && autotiled && t !== TERRAIN.TREES && t !== TERRAIN.CRYSTAL) {
+                    const desc = autotiled.tiles[idx];
+                    const anim = atlasSprite.animations[desc.animation];
+                    if (anim) {
+                        const frames = anim.frames[0];
+                        const fi = frames[Math.min(desc.frame, frames.length - 1)];
+                        const [page, sx, sy, sw, sh] = this.atlasManifest.frames[fi];
+                        const img = this.atlasPages[page];
+                        if (img) {
+                            ctx.drawImage(img, sx, sy, sw, sh, px, py, s, s);
+                            drewAtlas = true;
+                        }
+                    }
+                }
+                if (!drewAtlas) {
+                    const entry = palette[t] || palette[TERRAIN.GROUND];
+                    ctx.fillStyle = hexCss(entry.base);
+                    ctx.fillRect(px, py, s, s);
+                    if (t === TERRAIN.TREES) {
+                        ctx.fillStyle = hexCss(entry.accent);
+                        ctx.beginPath();
+                        ctx.arc(px + s * 0.5, py + s * 0.5, s * 0.34, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (t === TERRAIN.CLIFF) {
+                        ctx.fillStyle = "rgba(11,13,16,0.45)";
+                        ctx.fillRect(px, py + s * 0.45, s, s * 0.55);
+                    } else if (t === TERRAIN.BRIDGE) {
+                        ctx.fillStyle = hexCss(entry.accent);
+                        ctx.fillRect(px, py + 2, s, Math.max(2, s * 0.14));
+                        ctx.fillRect(px, py + s - Math.max(4, s * 0.2), s, Math.max(2, s * 0.14));
+                    }
+                }
+            }
+        }
+
+        // 2. Subtle grid lines
+        if (s >= 10) {
+            ctx.strokeStyle = "rgba(255,255,255,0.06)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let x = 0; x <= w; x++) {
+                ctx.moveTo(x * s + 0.5, 0);
+                ctx.lineTo(x * s + 0.5, h * s);
+            }
+            for (let y = 0; y <= h; y++) {
+                ctx.moveTo(0, y * s + 0.5);
+                ctx.lineTo(w * s, y * s + 0.5);
+            }
+            ctx.stroke();
+        }
+
+        // 3. Crystal fields
+        for (const node of this.model.resources.values()) {
+            const cx = (node.x + 0.5) * s;
+            const cy = (node.y + 0.5) * s;
+            ctx.fillStyle = node.rich ? "#FFAE2B" : "#2EE6B8";
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - s * 0.36);
+            ctx.lineTo(cx + s * 0.28, cy + s * 0.08);
+            ctx.lineTo(cx, cy + s * 0.32);
+            ctx.lineTo(cx - s * 0.28, cy + s * 0.08);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // 4. Land diesel seeps
+        for (const seep of this.model.dieselSeeps) {
+            const cx = (seep.x + 0.5) * s;
+            const cy = (seep.y + 0.5) * s;
+            ctx.fillStyle = "#1c1917";
+            ctx.strokeStyle = "#d97706";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, s * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // 5. Marine Oil Seeps
+        for (const seep of this.model.marineOilSeeps) {
+            const cx = (seep.x + seep.width * 0.5) * s;
+            const cy = (seep.y + seep.height * 0.5) * s;
+            ctx.fillStyle = "rgba(124, 58, 237, 0.45)";
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, seep.width * s * 0.5, seep.height * s * 0.45, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "rgba(6, 182, 212, 0.55)";
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, seep.width * s * 0.36, seep.height * s * 0.32, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#0e1621";
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, seep.width * s * 0.22, seep.height * s * 0.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#7dd3fc";
+            ctx.beginPath();
+            ctx.arc(cx - s * 0.3, cy - s * 0.2, Math.max(2, s * 0.14), 0, Math.PI * 2);
+            ctx.arc(cx + s * 0.3, cy + s * 0.25, Math.max(1.5, s * 0.11), 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 6. Props
+        for (const prop of this.model.props) {
+            const px = prop.x * s;
+            const py = prop.y * s;
+            if (prop.kind === "rock") {
+                ctx.fillStyle = "#6b7280";
+                ctx.beginPath();
+                ctx.arc(px + s * 0.5, py + s * 0.55, s * 0.34, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (prop.kind === "tree") {
+                ctx.fillStyle = "#2d6a4f";
+                ctx.beginPath();
+                ctx.arc(px + s * 0.5, py + s * 0.45, s * 0.38, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (prop.kind === "ruin") {
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 2;
+                ctx.strokeRect(px + s * 0.18, py + s * 0.18, s * 0.64, s * 0.64);
+            } else if (prop.kind === "crate") {
+                ctx.fillStyle = "#c59b38";
+                ctx.fillRect(px + s * 0.22, py + s * 0.22, s * 0.56, s * 0.56);
+                ctx.strokeStyle = "#101318";
+                ctx.lineWidth = 1;
+                ctx.strokeRect(px + s * 0.22, py + s * 0.22, s * 0.56, s * 0.56);
+            }
+        }
+
+        // 7. Player starting positions
+        for (const start of this.model.startingPositions) {
+            const team = TEAM_COLORS[(start.player - 1) % TEAM_COLORS.length];
+            const cx = (start.x + 0.5) * s;
+            const cy = (start.y + 0.5) * s;
+            ctx.fillStyle = team.base;
+            ctx.strokeStyle = "#f8fafc";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, Math.max(8, s * 0.68), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = `700 ${Math.max(10, Math.round(s * 0.6))}px "IBM Plex Mono",monospace`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(`P${start.player}`, cx, cy + 0.5);
+        }
+
+        // 8. Hover brush preview
+        if (this.hoverTile) {
+            const sz = EDITOR_TOOLS[this.activeTool]?.category === "terrain"
+                || this.activeTool === "crystal-green"
+                || this.activeTool === "crystal-blue"
+                || this.activeTool === "erase"
+                ? this.brushSize
+                : 1;
+            const start = -Math.floor((sz - 1) / 2);
+            ctx.strokeStyle = "#f8fafc";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(
+                (this.hoverTile.tx + start) * s + 1,
+                (this.hoverTile.ty + start) * s + 1,
+                sz * s - 2,
+                sz * s - 2
+            );
+        }
+    }
+
+    show() {
+        if (!this.root) return;
+        this.root.hidden = false;
+        this.updateStatus();
+        this.fitZoom();
+        this.draw();
+        window.addEventListener("keydown", this._onKeyDown);
+    }
+
+    hide() {
+        if (this.root) this.root.hidden = true;
+        window.removeEventListener("keydown", this._onKeyDown);
+    }
+
+    resize() {
+        this.fitZoom();
+        this.draw();
+    }
+
+    destroy() {
+        this.destroyed = true;
+        window.removeEventListener("keydown", this._onKeyDown);
+        if (this.root && this.root.parentNode) {
+            this.root.parentNode.removeChild(this.root);
+        }
+        this.root = null;
+        this.canvas = null;
+    }
+}
