@@ -12,6 +12,7 @@ import armourSchema from "./schemas/armour.schema.json";
 import factionSchema from "./schemas/faction.schema.json";
 import rulesSchema from "./schemas/rules.schema.json";
 import { validateSchema, show } from "./schemaValidator.js";
+import { lockedCostErrors } from "../ecs/building/techTree.js";
 import { fireRate, weaponFieldErrors } from "../ecs/combat/weapons.js";
 
 /** Ids: lower-case words joined by `-` (`main-tank`), or camelCase faction ids (`factionA`). */
@@ -80,6 +81,11 @@ export function validateGameData(raw = {}) {
                 errors.push({ file, path: id, message: "is not a valid id (use lower-case words joined by '-', e.g. main-tank)" });
             }
             for (const error of validateSchema(definition, schema, { path: id, refs })) errors.push({ file, ...error });
+            if (name === "units" || name === "buildings") {
+                for (const { path, message } of lockedCostErrors(definition, raw.rules?.resources)) {
+                    errors.push({ file, path: `${id}.${path}`, message });
+                }
+            }
             if (name === "weapons") {
                 for (const { path, message } of weaponFieldErrors(definition)) errors.push({ file, path: `${id}.${path}`, message });
             }
