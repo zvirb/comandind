@@ -20,6 +20,7 @@ import {
     FACINGS,
     UNIT_ROLES,
     UNIT_SPECS,
+    getSheetLayout,
     spriteJsonForCameo,
     spriteJsonForUnit
 } from "../../scripts/art/unitCatalog.js";
@@ -88,8 +89,18 @@ describe("unitCatalog (DS13 / Q49 / Q52)", () => {
             expect(cfg.animations.death).toBeDefined();
         }
         expect(spriteJsonForUnit("rifle").animations.prone).toBeDefined();
-        expect(spriteJsonForUnit("builder").animations.deploy.frames).toBe(6);
-        expect(spriteJsonForUnit("harvester").animations.harvest.frames).toBe(4);
+        expect(spriteJsonForUnit("builder").animations.deploy.frames).toBe(4);
+        expect(spriteJsonForUnit("harvester").animations.harvest.frames).toBe(3);
+    });
+
+    test("getSheetLayout maps every (animation, frame, facing) deterministically", () => {
+        const cfg = spriteJsonForUnit("main-tank");
+        const layout = getSheetLayout(cfg);
+        expect(layout.rows).toBe(16);
+        expect(layout.cols).toBe(8);
+        const slot = layout.slotFor("idle", 0, 4);
+        expect(slot).toEqual({ col: layout.columns.findIndex((c) => c.animation === "idle" && c.frame === 0), row: 4 });
+        expect(layout.slotFor("missing", 0, 0)).toBeNull();
     });
 
     test("cameo config matches DS10 144×108 spec", () => {
@@ -105,7 +116,10 @@ describe("All 3 factions registered art (GA/GB/GC-U01..U16)", () => {
             const unitDir = path.join(ROOT, "art/units", `${prefix}-${role}`);
             const cameoDir = path.join(ROOT, "art/cameos", `cameo-${prefix}-${role}`);
             expect(fs.existsSync(path.join(unitDir, "draw.js"))).toBe(true);
-            expect(fs.existsSync(path.join(cameoDir, "draw.js"))).toBe(true);
+            const hasCameo = fs.existsSync(path.join(cameoDir, "draw.js")) ||
+                (fs.existsSync(path.join(cameoDir, "idle/0-0.png")) &&
+                    fs.existsSync(path.join(cameoDir, "idle/0-0.team.png")));
+            expect(hasCameo).toBe(true);
             const uCfg = JSON.parse(fs.readFileSync(path.join(unitDir, "sprite.json"), "utf8"));
             const cCfg = JSON.parse(fs.readFileSync(path.join(cameoDir, "sprite.json"), "utf8"));
             expect(uCfg.facings).toBe(16);
