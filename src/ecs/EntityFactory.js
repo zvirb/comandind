@@ -82,7 +82,8 @@ export class EntityFactory {
             entity.addComponent(new CombatComponent(
                 unitInfo.damage,
                 unitInfo.range || 100,
-                unitInfo.attackSpeed || 1.0
+                unitInfo.attackSpeed || 1.0,
+                unitInfo.weaponInfo
             ));
         }
 
@@ -133,7 +134,8 @@ export class EntityFactory {
             entity.addComponent(new CombatComponent(
                 buildingInfo.damage,
                 buildingInfo.range || 150,
-                buildingInfo.attackSpeed || 0.5
+                buildingInfo.attackSpeed || 0.5,
+                buildingInfo.weaponInfo
             ));
             const ai = new AIComponent("guard");
             ai.spawnX = x;
