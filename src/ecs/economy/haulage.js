@@ -1,0 +1,83 @@
+/**
+ * What harvesters and metal trucks have in common: where they drop off, how
+ * close is close enough, and when the player is driving them.
+ */
+
+import { BuildingComponent, CommandComponent, TransformComponent } from "../Component.js";
+import { RefineryDockQueue } from "./RefineryDockQueue.js";
+
+/** Buildings that take cargo, best first. The headquarters serves until a refinery stands. */
+export const DEFAULT_DROPOFF_TYPES = Object.freeze(["refinery", "hq"]);
+/** How near the edge of the building a vehicle has to be, in pixels. */
+export const DEFAULT_DROPOFF_RADIUS = 96;
+/** How long a vehicle that could not get all the way waits before it asks for a route again. */
+const RETRY_ROUTE_MS = 2000;
+
+/** Distance from a vehicle to the nearest edge of a building; 0 inside it. */
+export function distanceToEdge({ x, y }, building) {
+    const at = building.getComponent(TransformComponent);
+    const { footprintWidth = 0, footprintHeight = 0 } = building.getComponent(BuildingComponent) || {};
+    const dx = Math.max(0, Math.abs(x - at.x) - footprintWidth / 2);
+    const dy = Math.max(0, Math.abs(y - at.y) - footprintHeight / 2);
+    return Math.hypot(dx, dy);
+}
+
+/** A dock that lies in front of the building, however large that is. */
+export function createDockQueue(entity, { tileSize, unloadDurationMs }) {
+    const { x, y } = entity.getComponent(TransformComponent);
+    const building = entity.getComponent(BuildingComponent);
+    const approachDir = building.dockApproachDir ?? "south";
+    const depth = approachDir === "east" || approachDir === "west" ? building.footprintWidth : building.footprintHeight;
+    return new RefineryDockQueue(entity.id, {
+        x,
+        y,
+        tileSize,
+        approachDir,
+        dockOffsetTiles: (depth || 0) / 2 / tileSize,
+        acceptedResources: building.acceptedResources,
+        unloadDurationMs
+    });
+}
+
+/**
+ * The best of `candidates` ({ id, type, x, y }) to unload at: the type the
+ * vehicle prefers, then the nearest, then the oldest.
+ */
+export function chooseDropoff(candidates, { x, y }, dropoffTypes) {
+    let best = null;
+    for (const candidate of candidates) {
+        const rank = dropoffTypes.indexOf(candidate.type);
+        if (rank < 0) continue;
+        const distance = Math.hypot(candidate.x - x, candidate.y - y);
+        const better = !best || rank < best.rank
+            || (rank === best.rank && (distance < best.distance
+                || (distance === best.distance && candidate.id < best.candidate.id)));
+        if (better) best = { candidate, rank, distance };
+    }
+    return best?.candidate ?? null;
+}
+
+/**
+ * Drive to a place, asking for a route only once per place. A vehicle that
+ * stops short, because the place itself is blocked, asks again now and then.
+ */
+export function driveTo(vehicle, movement, x, y, now) {
+    const { driveOrder } = vehicle;
+    const same = driveOrder && driveOrder.x === x && driveOrder.y === y;
+    if (same && movement.isMoving && movement.targetX === x && movement.targetY === y) return;
+    if (same && !movement.isMoving && now - driveOrder.at < RETRY_ROUTE_MS) return;
+    vehicle.driveOrder = { x, y, at: now };
+    movement.setTarget(x, y);
+}
+
+/**
+ * True while the player's own order counts: the vehicle first goes where it was
+ * sent and then picks its work up again.
+ */
+export function isUnderOrders(entity, movement) {
+    const orders = entity.getComponent(CommandComponent);
+    if (!orders?.currentCommand) return false;
+    if (movement.isMoving) return true;
+    orders.clearCommands();
+    return false;
+}

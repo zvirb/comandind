@@ -272,7 +272,7 @@ export class ChunkedTerrainRenderer {
             g.circle(cx0 + 3, cy0 + 4, tileSize * 0.28).fill({ color: 0x141418, alpha: 0.28 });
             g.circle(cx0, cy0, tileSize * 0.28).fill(entry.alt);
             g.circle(cx0 - 3, cy0 - 3, tileSize * 0.16).fill({ color: entry.accent, alpha: 0.85 });
-        } else if (t === TERRAIN.CRYSTAL) {
+        } else if (t === TERRAIN.CRYSTAL && !this.grid.depletedCrystals?.has(idx)) {
             const isRich = this.grid.richMask?.[idx] === 1;
             const crystalColor = isRich ? entry.richAccent : entry.accent;
             const cx0 = px + tileSize * 0.5;

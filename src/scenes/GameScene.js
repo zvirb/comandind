@@ -8,19 +8,12 @@ import {
     ProjectileSystem,
     BuildingDamageSystem,
     AISystem,
-    SelectionSystem,
-    TransformComponent,
-    VelocityComponent,
-    HealthComponent,
-    UnitComponent,
-    MovementComponent,
-    SelectableComponent,
-    CommandComponent,
-    MobileMineComponent,
-    MetalTruckComponent
+    SelectionSystem
 } from "../ecs/index.js";
+import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { CommandSystem } from "../core/CommandSystem.js";
+import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
@@ -32,11 +25,10 @@ import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
 import { SCENES } from "../core/SceneManager.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
-import { keyScroll, edgeScrollVelocity, END_MATCH_KEY } from "./gameInput.js";
+import { keyScroll, edgeScrollVelocity, END_MATCH_KEY, isUnpackKey } from "./gameInput.js";
 import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf } from "../data/gameData.js";
 import {
     createMatchState,
-    STARTING_UNIT_FALLBACK_SPECS,
     getStartingUnitSpecs,
     getFactionResources,
     getMatchSmogTier,
@@ -51,6 +43,9 @@ import {
 import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { log } from "../utils/logger.js";
+
+/** How long a message to the player stays on the screen. */
+const NOTICE_MS = 4000;
 
 /**
  * The match itself. enter() builds the ECS world, its systems and the game
@@ -77,6 +72,7 @@ export class GameScene {
         this.tileMap = null; // the ground units drive on
         this.terrainRenderer = null;
         this.minimap = null;
+        this.economy = null; // mines, trucks, harvesters and crystals, in matches with a map
         this.christmas = null; // only while params.christmas is set
         this.playerFaction = FACTION_IDS[0];
         this.winCondition = "destroy-buildings";
@@ -87,13 +83,18 @@ export class GameScene {
         this.smogHudBadge = null;
         this.pauseButton = null;
         this.pauseBanner = null;
+        this.notice = null;
+        this.noticeTimer = null;
         this.inputBindings = [];
         this.startedAt = 0;
         this.ending = false;
     }
 
+    /** `params.savedMatch` is what saveMatch() returned; the match then goes on from there. */
     enter(params = {}) {
         const { application, camera, inputHandler, gameData, textureAtlasManager } = this.services;
+        const saved = params.savedMatch ? JSON.parse(params.savedMatch) : null;
+        if (saved) params = { ...params, ...saved.meta.params, seed: saved.seed };
         this.params = params;
         this.startedAt = Date.now();
         this.ending = false;
@@ -120,10 +121,18 @@ export class GameScene {
         this.entityFactory = new EntityFactory(this.world, gameData, textureAtlasManager);
 
         // Render generated terrain in cached chunks on the terrain layer (M02)
-        if (this.mapData && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
-            const renderTileSize = Math.max(gameData.getTileSize(), DEFAULT_TILE_SIZE);
-            const tileGrid = mapDataToTileGrid(this.mapData, renderTileSize);
-            this.tileMap = TileMap.fromTileGrid(tileGrid);
+        if ((this.mapData || saved?.tileMap) && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
+            let tileGrid;
+            if (saved) {
+                this.tileMap = TileMap.fromJSON(saved.tileMap);
+                tileGrid = this.tileGridWith({ ...saved, ...saved.meta.features });
+            } else {
+                const renderTileSize = Math.max(gameData.getTileSize(), DEFAULT_TILE_SIZE);
+                tileGrid = mapDataToTileGrid(this.mapData, renderTileSize);
+                // Digging changes the seams, and the map data is used again for the next match
+                tileGrid.stripMines = JSON.parse(JSON.stringify(tileGrid.stripMines || []));
+                this.tileMap = TileMap.fromTileGrid(tileGrid);
+            }
             this.terrainRenderer = new ChunkedTerrainRenderer(application.renderer, tileGrid, {
                 biome: this.mapBiome,
                 tileAtlas: new TerrainTileAtlas(textureAtlasManager)
@@ -132,9 +141,10 @@ export class GameScene {
             const worldW = tileGrid.width * tileGrid.tileSize;
             const worldH = tileGrid.height * tileGrid.tileSize;
             camera.bounds = { x: 0, y: 0, width: worldW, height: worldH };
-            const start = this.mapData.startingPositions?.[0];
-            if (start) {
-                camera.centerOn(start.x * tileGrid.tileSize, start.y * tileGrid.tileSize);
+            const start = this.mapData?.startingPositions?.[0];
+            const view = saved ? saved.meta.view : start && { x: start.x * tileGrid.tileSize, y: start.y * tileGrid.tileSize };
+            if (view) {
+                camera.centerOn(view.x, view.y);
                 camera.setPosition(camera.targetX, camera.targetY);
                 if (camera.bounds) camera.applyBounds();
                 camera.updateStagePosition();
@@ -175,6 +185,19 @@ export class GameScene {
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
         this.world.addSystem(new AISystem(this.world));
+        if (this.terrainRenderer) {
+            this.economy = new MatchEconomy({
+                world: this.world,
+                match: this.match,
+                tileMap: this.tileMap,
+                terrain: this.terrainRenderer,
+                entityFactory: this.entityFactory,
+                onRefused: (faction, message) => {
+                    if (faction === this.playerFaction) this.showNotice(message);
+                }
+            });
+            if (!saved) this.economy.populate(this.mapData.resources);
+        }
         // Sprites go into the Application's layers for correct z-order
         this.world.addSystem(new RenderingSystem(this.world, application));
 
@@ -189,7 +212,9 @@ export class GameScene {
 
         if (isSpriteTest()) spawnSpriteTest(this.entityFactory);
 
-        if (params.fromEditor && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
+        if (saved) {
+            this.restoreMatch(params.savedMatch);
+        } else if (params.fromEditor && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
             const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
             const squads = [
                 { faction: FACTION_IDS[0], units: ["builder", "main-tank", "main-tank", "scout"] },
@@ -220,6 +245,46 @@ export class GameScene {
         this.setPerformanceMonitorVisible(this.services.debug);
     }
 
+    /** The whole match as JSON, to go on with later through `enter({ savedMatch })`. */
+    saveMatch() {
+        const { camera } = this.services;
+        const grid = this.terrainRenderer?.grid;
+        const { playerFaction, winCondition, superweaponsEnabled, matchPlayers } = this;
+        return serializeMatch({
+            world: this.world,
+            match: this.match,
+            commandSystem: this.commandSystem,
+            seed: this.mapSeed,
+            tileMap: this.tileMap,
+            stripMines: grid?.stripMines,
+            dieselSeeps: grid?.dieselSeeps,
+            marineOilSeeps: grid?.marineOilSeeps,
+            meta: {
+                params: { playerFaction, winCondition, superweapons: superweaponsEnabled, players: matchPlayers },
+                features: { wildHerds: grid?.wildHerds || [], blossomTrees: grid?.blossomTrees || [] },
+                view: {
+                    x: camera.x + camera.screenWidth / camera.scale / 2,
+                    y: camera.y + camera.screenHeight / camera.scale / 2
+                }
+            }
+        });
+    }
+
+    /** Put the units, buildings, stockpiles and waiting orders of a saved match into the new world. */
+    restoreMatch(json) {
+        const { match } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem });
+        Object.assign(this.match, match); // the systems already hold this object
+        for (const entity of [...this.world.entities]) this.entityFactory.addSprite(entity);
+        this.economy?.restore();
+    }
+
+    /** What the renderer draws for the match's tile map, with the mines, seeps, herds and trees on it. */
+    tileGridWith({ stripMines, dieselSeeps, marineOilSeeps, wildHerds, blossomTrees }) {
+        const grid = mapDataToTileGrid(this.tileMap);
+        // A copy, because Blossom Trees add crystals to the picture
+        return { ...grid, tiles: grid.tiles.slice(), stripMines, dieselSeeps, marineOilSeeps, wildHerds, blossomTrees };
+    }
+
     /**
      * Spawn each player's starting units at match start (Q71 / EC15 / GM01):
      * 1 builder/MCV + 1 free `mobile-mine` + 1 free `mine-truck`.
@@ -236,27 +301,9 @@ export class GameScene {
             const faction = playerEntries[i]?.faction || FACTION_IDS[i % FACTION_IDS.length];
             const specs = getStartingUnitSpecs({ startPosition: starts[i], faction, tileSize });
             for (const spec of specs) {
-                let entity = this.entityFactory.createUnit(spec.unitId, spec.x, spec.y, spec.faction);
-                if (!entity && STARTING_UNIT_FALLBACK_SPECS[spec.unitId]) {
-                    const fallback = STARTING_UNIT_FALLBACK_SPECS[spec.unitId];
-                    entity = this.world.createEntity();
-                    entity.addComponent(new TransformComponent(spec.x, spec.y));
-                    entity.addComponent(new VelocityComponent(0, 0, fallback.speed));
-                    entity.addComponent(new HealthComponent(fallback.health, fallback.armour));
-                    entity.addComponent(new UnitComponent(spec.unitId, spec.faction, 0));
-                    const move = new MovementComponent();
-                    move.movementClass = fallback.movementClass;
-                    move.navWidth = fallback.navWidth;
-                    entity.addComponent(move);
-                    entity.addComponent(new SelectableComponent(10));
-                    entity.addComponent(new CommandComponent());
-                    if (spec.unitId === "mobile-mine") {
-                        entity.addComponent(new MobileMineComponent());
-                    } else if (spec.unitId === "mine-truck") {
-                        entity.addComponent(new MetalTruckComponent());
-                    }
-                    this.world.refreshEntity(entity);
-                }
+                const entity = faction === this.playerFaction
+                    ? this.entityFactory.createPlayerUnit(spec.unitId, spec.x, spec.y, faction)
+                    : this.entityFactory.createUnit(spec.unitId, spec.x, spec.y, faction);
                 if (entity) spawned.push(entity);
             }
         }
@@ -268,19 +315,20 @@ export class GameScene {
      * TileMap or a number of tiles; everything stays on the ground it was on.
      */
     growMap(side, area, stripMines = [], dieselSeeps = [], marineOilSeeps = []) {
-        const oldMines = this.terrainRenderer.grid.stripMines || [];
-        const oldSeeps = this.terrainRenderer.grid.dieselSeeps || [];
-        const oldMarineSeeps = this.terrainRenderer.grid.marineOilSeeps || [];
+        const old = this.terrainRenderer.grid;
         const shift = growMap(this.tileMap, side, area);
         this.world.shiftPosition(shift);
         this.commandSystem.shiftPosition(shift);
         this.services.camera.shiftPosition(shift);
-        this.terrainRenderer.setMap({
-            ...mapDataToTileGrid(this.tileMap),
-            stripMines: [...oldMines.map((site) => shiftStripMineSite(site, shift)), ...stripMines],
-            dieselSeeps: [...oldSeeps.map((seep) => shiftDieselSeep(seep, shift)), ...dieselSeeps],
-            marineOilSeeps: [...oldMarineSeeps.map((seep) => shiftMarineOilSeep(seep, shift)), ...marineOilSeeps]
-        });
+        const moved = (list, move) => (list || []).map((item) => move(item, shift));
+        this.terrainRenderer.setMap(this.tileGridWith({
+            stripMines: [...moved(old.stripMines, shiftStripMineSite), ...stripMines],
+            dieselSeeps: [...moved(old.dieselSeeps, shiftDieselSeep), ...dieselSeeps],
+            marineOilSeeps: [...moved(old.marineOilSeeps, shiftMarineOilSeep), ...marineOilSeeps],
+            wildHerds: moved(old.wildHerds, (herd) => shift.tile(herd)),
+            blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree))
+        }));
+        if (this.economy) this.economy.grow(shift);
         return shift;
     }
 
@@ -325,6 +373,8 @@ export class GameScene {
             if (this.services.debug && (event.key === "p" || event.key === "P")) {
                 // Toggle pathfinding debug visualisation (?debug=1 only)
                 this.pathfindingSystem.toggleDebugMode(this.services.application.stage);
+            } else if (isUnpackKey(event)) {
+                this.orderUnpack();
             } else if (event.key === END_MATCH_KEY) {
                 this.endMatch("ended");
             }
@@ -351,6 +401,50 @@ export class GameScene {
             camera.targetX += event.deltaX;
             camera.targetY += event.deltaY;
         });
+    }
+
+    /** Tell the selected builder, headquarters or mobile mine to unpack (or, for the headquarters, to pack up). */
+    orderUnpack() {
+        if (![...this.selectionSystem.selectedEntities].some(canTakeDeployOrder)) {
+            this.showNotice("Select a builder or a mobile mine to unpack.");
+            return;
+        }
+        this.selectionSystem.issueCommandToSelected("deploy");
+    }
+
+    /** A short message to the player that goes away by itself. */
+    showNotice(message) {
+        if (typeof document === "undefined" || !document.body) return;
+        this.removeNotice();
+        const notice = document.createElement("div");
+        notice.id = "match-notice";
+        notice.setAttribute("role", "status");
+        notice.textContent = message;
+        notice.style.cssText = [
+            "position:fixed",
+            "bottom:48px",
+            "left:50%",
+            "transform:translateX(-50%)",
+            "padding:8px 16px",
+            "background:rgba(15,23,42,0.92)",
+            "border:1px solid #f59e0b",
+            "border-radius:6px",
+            "color:#fef3c7",
+            "font-family:monospace",
+            "font-size:14px",
+            "z-index:901",
+            "pointer-events:none"
+        ].join(";");
+        document.body.appendChild(notice);
+        this.notice = notice;
+        this.noticeTimer = setTimeout(() => this.removeNotice(), NOTICE_MS);
+    }
+
+    removeNotice() {
+        clearTimeout(this.noticeTimer);
+        if (this.notice) this.notice.remove();
+        this.notice = null;
+        this.noticeTimer = null;
     }
 
     /** Place player-controlled units in a block at the centre of the view. */
@@ -590,6 +684,15 @@ export class GameScene {
         bar.appendChild(huntBtn);
         bar.appendChild(dirtyBtn);
         bar.appendChild(cleanBtn);
+        if (this.economy) {
+            const unpackBtn = document.createElement("button");
+            unpackBtn.id = "unpack-btn";
+            unpackBtn.type = "button";
+            unpackBtn.textContent = "Unpack (U)";
+            unpackBtn.style.cssText = btnStyle;
+            unpackBtn.addEventListener("click", () => this.orderUnpack());
+            bar.appendChild(unpackBtn);
+        }
         bar.appendChild(pauseBtn);
 
         if (this.params?.fromEditor) {
@@ -646,7 +749,7 @@ export class GameScene {
         const pool = getFactionResources(this.match, this.playerFaction);
         for (const id of RESOURCE_IDS) {
             const el = this.resourceHudValues[id];
-            if (el) el.textContent = String(pool[id] ?? 0);
+            if (el) el.textContent = String(Math.floor(pool[id] ?? 0));
         }
         if (this.smogHudBadge) {
             const tier = getMatchSmogTier(this.match);
@@ -728,6 +831,7 @@ export class GameScene {
         // Destroys every system (SelectionSystem removes its input handlers
         // and graphics, RenderingSystem removes sprites) and every entity
         if (this.world) this.world.destroy();
+        this.economy = null;
 
         if (this.minimap) {
             this.minimap.destroy();
@@ -750,6 +854,7 @@ export class GameScene {
         this.selectionSystem = null;
 
         this.removeResourceHud();
+        this.removeNotice();
 
         // The menus are drawn on the same stage, so a moved camera would shift them
         camera.reset();

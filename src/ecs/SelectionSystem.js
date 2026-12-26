@@ -2,6 +2,7 @@ import * as PIXI from "pixi.js";
 import { System } from "./System.js";
 import { SelectableComponent, TransformComponent, HealthComponent, CommandComponent, MovementComponent } from "./Component.js";
 import { areEnemies } from "./combat/targeting.js";
+import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { STATUS_COLORS, toPixi } from "../theme/colors.js";
 import {
@@ -558,6 +559,12 @@ export class SelectionSystem extends System {
             }
             if (command === "attack" && target) {
                 this.commandSystem.enqueue(COMMAND_TYPES.ATTACK, { entityIds, ...target, queued }, { tick });
+                return;
+            }
+            if (command === "deploy") {
+                // Only what can unpack: the rest of the group keeps its orders
+                const deployable = Array.from(this.selectedEntities).filter(canTakeDeployOrder).map((entity) => entity.id);
+                if (deployable.length > 0) this.commandSystem.enqueue(COMMAND_TYPES.DEPLOY, { entityIds: deployable }, { tick });
                 return;
             }
             if (command === "stop") {

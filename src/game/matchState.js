@@ -27,24 +27,6 @@ export const MAX_SPEED = 8;
 /** Q71 / EC15: free Tier 1 bootstrap units spawned alongside each player's start. */
 export const STARTING_UNIT_LOADOUT = Object.freeze(["builder", "mobile-mine", "mine-truck"]);
 
-/** Safe placeholder stats for bootstrap units before EC13/S* definitions land in units.json. */
-export const STARTING_UNIT_FALLBACK_SPECS = Object.freeze({
-    "mobile-mine": Object.freeze({
-        health: 650,
-        speed: 14,
-        armour: "heavy",
-        movementClass: "tracked",
-        navWidth: 2
-    }),
-    "mine-truck": Object.freeze({
-        health: 450,
-        speed: 22,
-        armour: "light",
-        movementClass: "wheeled",
-        navWidth: 2
-    })
-});
-
 /**
  * Deterministic spawn specs for a player's starting units (Q71 / GM01):
  * 1 `builder`, 1 free `mobile-mine`, and 1 free `mine-truck`, spaced cleanly

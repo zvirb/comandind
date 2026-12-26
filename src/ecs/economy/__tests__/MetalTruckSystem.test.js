@@ -4,7 +4,7 @@
  *   onshore oil-rig (diesel + optional co-extracted helium).
  * - Never loads from offshore-oil-rig; other harvesters never load at a mine/rig.
  * - Two trucks share one rig cleanly and serialize through EC03 RefineryDockQueue.
- * - Mine/rig destroyed, mine/rig packed up, and refinery destroyed preserve cargo.
+ * - Mine/rig destroyed, mine used up, and refinery destroyed preserve cargo.
  * - Strict conservation: stockpile === extracted - in-transit - storedAtRig.
  */
 
@@ -202,7 +202,7 @@ describe("MetalTruckSystem (HM04 gate)", () => {
         expect(getFactionResources(match, "factionA").copper).toBe(200);
     });
 
-    test("handles destroyed rig, packed-up rig, and destroyed refinery without dropping cargo", () => {
+    test("handles a used-up mine, a destroyed mine and a destroyed refinery without dropping cargo", () => {
         const match = createMatchState();
         const { world } = setupWorld({ matchState: match });
 
@@ -210,18 +210,18 @@ describe("MetalTruckSystem (HM04 gate)", () => {
         const mine = spawnExtractor(world, 260, 100, {
             unitType: "mobile-mine",
             resourceType: "concrete",
-            storedAmount: 150
+            storedAmount: 50
         });
         const truck = spawnMetalTruck(world, 250, 100, { maxCapacity: 100, loadRate: 50, loadIntervalMs: 100, unloadTime: 400 });
         const tc = truck.getComponent(MetalTruckComponent);
         const dt = 1 / DEFAULT_SIM_TICK_HZ;
 
-        // Load first batch (50 concrete) then pack up the mine mid-load
+        // Load first batch (50 concrete) from a mine that has nothing left to dig
+        mine.getComponent(MobileMineComponent).state = "seam_depleted";
         for (let i = 0; i < 5 && tc.currentLoad < 50; i++) world.update(dt);
         expect(tc.currentLoad).toBeGreaterThanOrEqual(50);
         const carried = tc.currentLoad;
-        mine.getComponent(MobileMineComponent).unpacked = false;
-        world.update(dt);
+        for (let i = 0; i < 3; i++) world.update(dt);
         expect(tc.state).toBe("returning");
         expect(tc.currentLoad).toBe(carried);
 
@@ -240,12 +240,17 @@ describe("MetalTruckSystem (HM04 gate)", () => {
         }
         expect(getFactionResources(match, "factionA").concrete).toBe(carried);
 
-        // Destroy rig completely while an empty truck targets it — truck waits safely
-        mine.getComponent(MobileMineComponent).unpacked = true;
-        world.update(dt);
-        world.removeEntity(mine);
+        // The spent mine is no place to go: the truck waits until there is another
+        for (let i = 0; i < 2 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
+        expect(tc.state).toBe("waiting_for_extractor");
+        const next = spawnExtractor(world, 300, 100, { unitType: "mobile-mine", resourceType: "concrete", storedAmount: 0 });
+        for (let i = 0; i < 2 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
+        expect(tc.targetExtractorId).toBe(next.id);
+
+        // Its mine destroyed, the truck waits again
+        world.removeEntity(next);
         world.cleanupEntities();
-        for (let i = 0; i < 10; i++) world.update(dt);
+        for (let i = 0; i < 2 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
         expect(tc.state).toBe("waiting_for_extractor");
     });
 });
