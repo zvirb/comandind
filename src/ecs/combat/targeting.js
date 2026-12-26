@@ -35,11 +35,14 @@ function canReach(combat, entity) {
     return flying ? combat.canAttackAir : combat.canAttackGround;
 }
 
-/** Health one shot takes off a target; 0 when the weapon cannot hurt it. */
-export function hitOn(combat, target) {
+/**
+ * Health one shot takes off a target; 0 when the weapon cannot hurt it.
+ * `share` is the part of the weapon's damage that arrives (area damage).
+ */
+export function hitOn(combat, target, share = 1) {
     const health = target.getComponent(HealthComponent);
     if (!health || health.isDead || !canReach(combat, target)) return 0;
-    return combat.weapon ? damageAgainst(combat.weapon, health.armorType) : combat.damage;
+    return combat.weapon ? damageAgainst(combat.weapon, health.armorType, share) : combat.damage * share;
 }
 
 /** Half the width and height of the ground something covers; units count as a point. */

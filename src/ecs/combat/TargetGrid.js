@@ -1,4 +1,4 @@
-import { HealthComponent, TransformComponent } from "../Component.js";
+import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { distanceToEdge, halfSize, sideOf } from "./targeting.js";
 
 const CELL = 256; // pixels; a little over five tiles
@@ -7,22 +7,25 @@ const cellOf = (value) => Math.floor(value / CELL);
 const keyOf = (cx, cy) => cy * 65536 + cx;
 
 /**
- * Everything that belongs to a faction and can be damaged, sorted by faction and
- * then into squares of the map, so looking for a target reads only the enemies
- * in the squares in range instead of every entity.
+ * Every unit and building that can be damaged, sorted by faction and then into
+ * squares of the map, so looking for a target reads only the enemies in the
+ * squares in range instead of every entity. Neutral ones (faction null) are
+ * nobody's enemy, but an explosion finds them.
  *
  * Built once per step: nothing moves while the system that uses it runs.
  */
 export class TargetGrid {
     constructor(entities) {
-        this.sides = new Map(); // faction -> squares of the map -> targets
+        this.sides = new Map(); // faction or null -> squares of the map -> targets
         this.size = 0;
         this.largestHalf = 0; // a building's edge can be in range when its centre is not
         for (const entity of entities) {
             if (!entity.active || !entity.hasComponent(HealthComponent)) continue;
             const transform = entity.getComponent(TransformComponent);
             const side = sideOf(entity);
-            if (!transform || side === null) continue;
+            if (!transform) continue;
+            // Crystals and other resources have health too, but are not targets
+            if (side === null && !entity.hasComponent(UnitComponent) && !entity.hasComponent(BuildingComponent)) continue;
             const { x, y } = transform;
             const target = { entity, x, y, order: this.size++, ...halfSize(entity) };
             this.largestHalf = Math.max(this.largestHalf, target.halfW, target.halfH);
@@ -58,24 +61,47 @@ export class TargetGrid {
             }
         };
 
+        for (const [other, cells] of this.sides) {
+            if (side === null || other === null || other === side) continue;
+            this.lookAround(cells, x, y, range, look);
+        }
+        return best ? best.entity : null;
+    }
+
+    /**
+     * Everything of any side, neutral included, whose edge is within `range`
+     * of a point, oldest first.
+     *
+     * @returns {{entity: Entity, x: number, y: number, halfW: number, halfH: number}[]}
+     */
+    within(x, y, range) {
+        const found = [];
+        for (const cells of this.sides.values()) {
+            this.lookAround(cells, x, y, range, (cell) => {
+                for (const target of cell) {
+                    if (target.entity.active && distanceToEdge(x, y, target) <= range) found.push(target);
+                }
+            });
+        }
+        return found.sort((a, b) => a.order - b.order);
+    }
+
+    /** Call `look` with each square of `cells` that can hold something in range. */
+    lookAround(cells, x, y, range, look) {
         const reach = range + this.largestHalf;
         const x0 = cellOf(x - reach);
         const x1 = cellOf(x + reach);
         const y0 = cellOf(y - reach);
         const y1 = cellOf(y + reach);
-        for (const [other, cells] of this.sides) {
-            if (side === null || other === side) continue;
-            if ((x1 - x0 + 1) * (y1 - y0 + 1) > cells.size) {
-                for (const cell of cells.values()) look(cell);
-                continue;
-            }
-            for (let cy = y0; cy <= y1; cy++) {
-                for (let cx = x0; cx <= x1; cx++) {
-                    const cell = cells.get(keyOf(cx, cy));
-                    if (cell) look(cell);
-                }
+        if ((x1 - x0 + 1) * (y1 - y0 + 1) > cells.size) {
+            for (const cell of cells.values()) look(cell);
+            return;
+        }
+        for (let cy = y0; cy <= y1; cy++) {
+            for (let cx = x0; cx <= x1; cx++) {
+                const cell = cells.get(keyOf(cx, cy));
+                if (cell) look(cell);
             }
         }
-        return best ? best.entity : null;
     }
 }
