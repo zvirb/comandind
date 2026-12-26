@@ -122,12 +122,12 @@ export const ROSTER_1950 = {
             "casemate-destroyer": { "name": "Casemate Tank Destroyer", "like": "special-1", "covers": "special-1" },
             "chemical-projector": { "name": "Pressurized Chemical Projector", "like": "special-2", "covers": "special-2" },
             "chemical-mortar": { "name": "Rocket-Assisted Chemical Mortar", "like": "artillery", "covers": "artillery" },
-            "storm-generator": { "name": "Storm Generator", "like": "heavy-tank", "covers": "heavy-tank" },
+            "twin-drum-tank": { "name": "Twin-Drum Experimental Tank", "like": "heavy-tank", "covers": "heavy-tank" },
             "turboprop-strike": { "name": "Turboprop Observation & Strike Plane", "like": "air", "covers": "air" },
             "helium-airship": { "name": "Rigid Helium Airship Bomber", "like": "bomber", "covers": "bomber" },
-            "coil-tank": { "name": "Coil Tank", "like": "main-tank", "covers": null },
-            "marx-cannon": { "name": "Marx Cannon", "like": "artillery", "covers": null },
-            "magnet-tractor": { "name": "Magnet Tractor", "like": "light-tank", "covers": null }
+            "squash-head-tank": { "name": "Squash-Head Tank", "like": "main-tank", "covers": null },
+            "liquid-cannon": { "name": "Liquid-Propellant Cannon", "like": "artillery", "covers": null },
+            "foam-tender": { "name": "Foam Tender", "like": "light-tank", "covers": null }
         },
         "buildings": {
             "assay-institute": { "name": "Central Assay Institute", "width": 5, "height": 5, "headroomTiles": 3.0, "facings": 1, "covers": "hq" },

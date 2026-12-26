@@ -127,7 +127,7 @@ flowchart LR
 ### Panel 3.3 — *The Alpine Catalytic Tower Network*
 - **Date & Location:** 14 November 1954 — Valais Pass, Swiss Alps
 - **Framing Type:** Engineering Cutaway / Construction Montage
-- **Visual Composition & Lighting:** High aerial oblique shot across snow-dusted granite peaks lit by sodium floodlights. A chain of soaring tapered steel-and-concrete GEC Catalytic Resonance Towers rises above pressurized reagent vaults and stainless Hortonspheres, linked by insulated high-pressure chemical pipelines and heavy steel busbars leading down toward the hazy Mediterranean horizon. On the access road below, the first Coil Tanks out of the laboratories stand guard: precision-tank hulls with ivory domes and bare copper coils where the guns used to be.
+- **Visual Composition & Lighting:** High aerial oblique shot across snow-dusted granite peaks lit by sodium floodlights. A chain of soaring tapered steel-and-concrete GEC Catalytic Resonance Towers rises above pressurized reagent vaults and stainless Hortonspheres, linked by insulated high-pressure chemical pipelines and heavy steel busbars leading down toward the hazy Mediterranean horizon.
 - **Audio / SFX:** Deep compressor drone harmonising with steel-cable winches; pressurised valve hiss rising in pitch; faint echoing avalanche rumble.
 - **VO / Dialogue:**
   > **GEC DIRECTOR (council address):** *"Our competitors see a weapon. We see a catalyst. One synchronised reagent-pressure pulse across the Alpine–Mediterranean link will collapse every active lattice node into inert silicate. All we need is uninterrupted pressure and thermal control for ninety seconds."*

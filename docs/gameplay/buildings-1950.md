@@ -79,7 +79,7 @@ Nothing that can't be left behind: canvas, nets, sheet metal and holes in the gr
 
 ## Geneva Energetics Commission (GEC)
 
-Precision laboratories and Alpine ordnance works: slate-ivory concrete, optical rangefinders, stainless fractionation columns and pressurized reagent vaults. No crystal power at tier 1, and bare copper only at tiers 3 and 4.
+Precision laboratories and Alpine ordnance works: slate-ivory concrete, optical rangefinders, stainless fractionation columns and pressurized reagent vaults. No crystal power at Tier 1.
 
 | Row | Building | Size | Tier | What it does | Look | Real model |
 |---|---|---|---|---|---|---|
@@ -91,7 +91,7 @@ Precision laboratories and Alpine ordnance works: slate-ivory concrete, optical 
 | W06 | **Precision Ordnance Hall** | 5x5 | 1 | Builds vehicles with tight tolerances. | Hall under a thin curved concrete shell with an overhead precision gantry, optical bore-sighting tunnel and south tank doors. | Swiss Federal Construction Works, Thun |
 | W07 | **Ordnance Calibration Bay** | 5x5 | 2 | Repairs vehicles and calibrates rangefinders; conducts chemical assay salvage on wrecks. | Open concrete turntable apron with hydraulic jacks, optical collimator masts and pressurized propellant transfer hoses. | Thun tank proving and calibration aprons |
 | W08 | **Optical & Radar Fire-Control Station** | 2x2 | 2 | Gives the minimap and extends precision tank and mortar target acquisition. | Concrete instrument bunker topped by a spinning Oerlikon fire-control dish and twin stereoscopic roof directors. | Contraves and Oerlikon fire-control radar stations, 1952 |
-| W09 | **Energetics Synthesis Hall** | 2x2 | 3 | Unlocks the laboratory machines and the unstable Cherenkovite compounds. | Reinforced laboratory with blast-vented test cells and cyan reagent sight-tubes around a low round hall, where a red-brown magnet ring shows through the roof lights. | Basel propellant laboratories; CERN's first accelerator, built from 1954 |
+| W09 | **Energetics Synthesis Hall** | 2x2 | 3 | Unlocks unstable Cherenkovite chemical compounds, casemate destroyers and mortars. | Reinforced chemical-energetics lab with blast-vented test cells, distillation towers and cyan reagent sight-tubes. | Basel high-energy propellant laboratories |
 | W10 | **Autocannon Pillbox** | 1x1 | 1 | Rapid twin 20 mm autocannon casemate. Keeps firing even without base power. | Low chamfered Alpine granite-and-concrete casemate mounting twin 20 mm Oerlikon barrels. | Swiss Gotthard fortress twin-20 mm pillboxes |
 | W11 | **Oerlikon Radar Flak Post** | 1x1 | 2 | Accurate radar-predicted twin 35 mm anti-air defence. | Concrete gun ring mounting twin slim 35 mm barrels beside a compact predictor housing. | Contraves Super-Fledermaus and Oerlikon AA batteries |
 | W12 | **Reinforced Perimeter Wall & Gate** | 1x1 | 1 | Precast alpine barrier blocking soldiers and light vehicles without power. | Precast grey-ivory concrete dragon-tooth and steel-beam barrier post joining its neighbours, with a gate piece. | Swiss border anti-tank barriers |
