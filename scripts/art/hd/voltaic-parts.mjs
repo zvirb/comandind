@@ -21,6 +21,198 @@ export function makeVoltaicMaterials(THREE, materials, pal, seed = 300) {
 }
 
 /**
+ * Add a reusable Voltaic raised-pod track base replacing walker legs (NW01 / Q54).
+ * Two narrow rounded-end track pods with dark iron link cleats, exposed copper
+ * road wheels, and ivory upper fenders joined by a solid dark iron chassis up
+ * to the hull underside so nothing floats. Never team-coloured (DS13).
+ */
+export function addTrackBase(THREE, parent, vm, {
+  halfWidth = 1.24,
+  halfLength = 1.72,
+  height = 0.78,
+  podWidth = 0.44,
+  wheelCount = 4
+} = {}) {
+  const group = new THREE.Group();
+  parent.add(group);
+
+  const podRadius = Math.max(0.24, Math.min(0.42, height * 0.46));
+  const straightHalf = Math.max(0.4, halfLength - podRadius);
+  const trackCenterY = podRadius;
+
+  // Solid dark iron central chassis tying both pods firmly into the hull underside
+  const chassisH = Math.max(0.32, height - podRadius * 0.35 + 0.14);
+  const chassisW = Math.max(0.6, (halfWidth - podWidth * 0.35) * 2);
+  const chassis = new THREE.Mesh(
+    new THREE.BoxGeometry(chassisW, chassisH, straightHalf * 1.92),
+    vm.iron
+  );
+  chassis.position.set(0, podRadius * 0.55 + chassisH * 0.5, 0);
+  group.add(chassis);
+
+  // Cross-axle beams linking the chassis solidly to both track pods
+  for (const az of [-straightHalf * 0.62, 0, straightHalf * 0.62]) {
+    const axle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.11, halfWidth * 2.04, 8),
+      vm.steel
+    );
+    axle.rotation.z = Math.PI / 2;
+    axle.position.set(0, trackCenterY, az);
+    group.add(axle);
+  }
+
+  const pods = [];
+  const wheels = [];
+  const linkGroups = [];
+  const beltLen = straightHalf * 2;
+  const cleatCount = 7;
+
+  for (const side of [-1, 1]) {
+    const pod = new THREE.Group();
+    pod.position.set(side * halfWidth, 0, 0);
+    group.add(pod);
+
+    // Narrow dark iron tread belt core
+    const core = new THREE.Mesh(
+      new THREE.BoxGeometry(podWidth, podRadius * 2, beltLen),
+      vm.iron
+    );
+    core.position.set(0, trackCenterY, 0);
+    pod.add(core);
+
+    // Rounded front and rear sprocket ends
+    for (const endZ of [-straightHalf, straightHalf]) {
+      const endDrum = new THREE.Mesh(
+        new THREE.CylinderGeometry(podRadius, podRadius, podWidth, 12),
+        vm.iron
+      );
+      endDrum.rotation.z = Math.PI / 2;
+      endDrum.position.set(0, trackCenterY, endZ);
+      pod.add(endDrum);
+
+      // Exposed burnished copper drive/idler hubs
+      const hub = new THREE.Mesh(
+        new THREE.CylinderGeometry(podRadius * 0.58, podRadius * 0.58, podWidth + 0.08, 10),
+        vm.copper
+      );
+      hub.rotation.z = Math.PI / 2;
+      hub.position.set(0, trackCenterY, endZ);
+      pod.add(hub);
+    }
+
+    // Exposed copper road wheels along the side of the raised pod
+    const count = Math.max(2, wheelCount);
+    for (let i = 0; i < count; i++) {
+      const t = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
+      const wz = t * straightHalf * 0.72;
+      const wheel = new THREE.Mesh(
+        new THREE.CylinderGeometry(podRadius * 0.62, podRadius * 0.62, podWidth + 0.09, 10),
+        vm.copper
+      );
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(0, trackCenterY * 0.88, wz);
+      pod.add(wheel);
+
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(podRadius * 0.28, podRadius * 0.28, podWidth + 0.13, 8),
+        vm.iron
+      );
+      cap.rotation.z = Math.PI / 2;
+      cap.position.set(0, trackCenterY * 0.88, wz);
+      pod.add(cap);
+
+      wheels.push(wheel);
+    }
+
+    // Animated dark-iron track link cleats stepping along the top and bottom runs
+    const cleats = [];
+    const stepZ = beltLen / cleatCount;
+    for (let i = 0; i < cleatCount; i++) {
+      const z0 = -straightHalf + (i + 0.5) * stepZ;
+      const topCleat = new THREE.Mesh(
+        new THREE.BoxGeometry(podWidth + 0.05, 0.06, 0.12),
+        vm.steel
+      );
+      topCleat.position.set(0, trackCenterY + podRadius + 0.02, z0);
+      pod.add(topCleat);
+
+      const botCleat = new THREE.Mesh(
+        new THREE.BoxGeometry(podWidth + 0.05, 0.05, 0.12),
+        vm.iron
+      );
+      botCleat.position.set(0, 0.025, z0);
+      pod.add(botCleat);
+
+      cleats.push({ top: topCleat, bottom: botCleat, baseZ: z0, minZ: -straightHalf, maxZ: straightHalf, span: beltLen });
+    }
+    linkGroups.push(...cleats);
+
+    // Narrow enamel-ivory fender arching cleanly above the raised pod (not a slab skirt!)
+    const fenderY = trackCenterY + podRadius + 0.12;
+    const fenderTop = new THREE.Mesh(
+      new THREE.BoxGeometry(podWidth + 0.12, 0.10, beltLen * 0.96),
+      vm.ivory
+    );
+    fenderTop.position.set(0, fenderY, 0);
+    pod.add(fenderTop);
+
+    // Tapered front/rear ivory mudguard lips
+    for (const endDir of [-1, 1]) {
+      const lip = new THREE.Mesh(
+        new THREE.BoxGeometry(podWidth + 0.10, 0.09, podRadius * 1.08),
+        vm.ivoryHi
+      );
+      lip.position.set(0, fenderY - 0.10, endDir * (straightHalf + podRadius * 0.30));
+      lip.rotation.x = endDir * 0.55;
+      pod.add(lip);
+    }
+
+    // Small structural struts tying the fender into the chassis (keeps pod feeling raised & distinct)
+    for (const sz of [-straightHalf * 0.48, straightHalf * 0.48]) {
+      const strut = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.22, 0.18),
+        vm.iron
+      );
+      strut.position.set(-side * podWidth * 0.32, fenderY - 0.10, sz);
+      pod.add(strut);
+    }
+
+    pods.push(pod);
+  }
+
+  return { group, pods, wheels, links: linkGroups, height, podRadius };
+}
+
+/** Step track link cleats and road wheels during `move` frames; hold still on `idle`. */
+export function animateTrackBase(base, anim, frameIdx) {
+  if (!base || !Array.isArray(base.links)) return;
+  const isMoving = anim === "move";
+  const phase = isMoving ? ((frameIdx % 4) / 4) : 0;
+
+  for (const cleat of base.links) {
+    const step = cleat.span / 7;
+    if (!isMoving) {
+      cleat.top.position.z = cleat.baseZ;
+      cleat.bottom.position.z = cleat.baseZ;
+    } else {
+      let tz = cleat.baseZ + phase * step;
+      if (tz > cleat.maxZ) tz -= cleat.span;
+      let bz = cleat.baseZ - phase * step;
+      if (bz < cleat.minZ) bz += cleat.span;
+      cleat.top.position.z = tz;
+      cleat.bottom.position.z = bz;
+    }
+  }
+
+  if (Array.isArray(base.wheels)) {
+    const angle = isMoving ? -phase * Math.PI * 0.5 : 0;
+    for (const w of base.wheels) {
+      w.rotation.x = angle;
+    }
+  }
+}
+
+/**
  * Add articulated cast-iron walker legs arranged around `root`.
  * Returns an array of `{ pivot, side, baseAngle, z }` for walk-cycle animation.
  */
