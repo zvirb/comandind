@@ -117,8 +117,15 @@ export class GameDataLoader {
         return this.buildings.get(buildingId) || null;
     }
 
-    getResourceInfo() {
-        return this.rules[RESOURCE_ID] || { id: RESOURCE_ID };
+    getResourceInfo(resourceId) {
+        if (resourceId && this.rules.resources?.[resourceId]) {
+            return this.rules.resources[resourceId];
+        }
+        return this.rules[RESOURCE_ID] || { id: resourceId || RESOURCE_ID };
+    }
+
+    getAvailableResources() {
+        return Object.values(this.rules.resources || {});
     }
 
     getAvailableUnits() {
@@ -157,7 +164,7 @@ export class GameDataLoader {
         let def;
         let color;
         if (kind === "resource") {
-            def = { ...this.getResourceInfo(), id };
+            def = { ...this.getResourceInfo(id), id };
             color = parseColor(def.color);
         } else {
             def = (kind === "building" ? this.getBuildingInfo(id) : this.getUnitInfo(id)) || { id };

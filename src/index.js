@@ -71,6 +71,9 @@ class CommandAndIndependentThought {
             );
             
             this.updateLoadingProgress(70, "Setting up input handlers...");
+            // A canvas only receives key events if it can hold the focus
+            this.application.view.tabIndex = 0;
+            this.application.view.style.outline = "none";
             this.inputHandler = new InputHandler(this.application.view);
             
             this.updateLoadingProgress(80, "Starting performance monitor...");

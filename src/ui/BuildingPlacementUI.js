@@ -18,6 +18,7 @@
 
 import * as PIXI from "pixi.js";
 import { normalizeDefinitions } from "../data/gameData.js";
+import { canPlaceMineAt, DEFAULT_MINE_RADIUS_TILES } from "../game/resources.js";
 
 export class BuildingPlacementUI {
     constructor(app, camera, world, canvasElement = null, options = {}) {
@@ -132,6 +133,9 @@ export class BuildingPlacementUI {
                     width: data.width || 1,
                     height: data.height || 1,
                     cost: data.cost || 100,
+                    costs: data.costs || null,
+                    requiresResourceProximity: Boolean(data.requiresResourceProximity),
+                    miningRadius: data.miningRadius || DEFAULT_MINE_RADIUS_TILES,
                     power: data.power || 0,
                     powerRequired: data.powerRequired || 0,
                     terrain: data.terrain || ["clear"],
@@ -475,7 +479,8 @@ export class BuildingPlacementUI {
         }
         
         // 4. Check resource requirements
-        if (valid && this.resourceValidator && !this.resourceValidator.canAfford(this.buildingData.cost)) {
+        const buildingCost = this.buildingData.costs || this.buildingData.cost;
+        if (valid && this.resourceValidator && !this.resourceValidator.canAfford(buildingCost)) {
             valid = false;
             reasons.push("Insufficient resources");
         }
@@ -494,6 +499,34 @@ export class BuildingPlacementUI {
             if (!this.hasPrerequisites(this.buildingData.prerequisites)) {
                 valid = false;
                 reasons.push("Missing prerequisites");
+            }
+        }
+
+        // 7. Check on-site mine proximity to a resource deposit
+        if (valid && this.buildingData.requiresResourceProximity && this.world?.entities) {
+            const deposits = [];
+            for (const entity of this.world.entities) {
+                const node = entity.getComponent && entity.getComponent("ResourceNodeComponent");
+                const transform = entity.getComponent && entity.getComponent("TransformComponent");
+                if (node && transform) {
+                    deposits.push({
+                        x: transform.x,
+                        y: transform.y,
+                        resourceType: node.resourceType,
+                        depleted: node.depleted
+                    });
+                }
+            }
+            if (deposits.length > 0 && !canPlaceMineAt(
+                this.worldPosition,
+                deposits,
+                {
+                    tileSize: this.config?.gridSize || 24,
+                    maxRadiusTiles: this.buildingData.miningRadius || DEFAULT_MINE_RADIUS_TILES
+                }
+            )) {
+                valid = false;
+                reasons.push("Must be built near a resource deposit");
             }
         }
         
@@ -676,7 +709,7 @@ export class BuildingPlacementUI {
         
         // Deduct resources if validator is available
         if (this.resourceValidator) {
-            this.resourceValidator.deductCost(this.buildingData.cost);
+            this.resourceValidator.deductCost(this.buildingData.costs || this.buildingData.cost);
         }
         
         // End placement mode
