@@ -355,6 +355,8 @@ window.renderHdUnit = async function(cfg) {
         // Default layer visibility
         if (layers.hull) layers.hull.visible = true;
         if (layers.turret) layers.turret.visible = true;
+        if (layers.rotor) layers.rotor.visible = true;
+        if (layers.cloak) layers.cloak.visible = false;
         if (layers.sheet) layers.sheet.visible = true;
         if (layers.deploy) layers.deploy.visible = false;
         if (layers.cargo) layers.cargo.visible = true;
@@ -413,9 +415,11 @@ window.renderHdUnit = async function(cfg) {
         if (anim === "idle") {
             if (layers.hull) unit.applyFrame("hull", cfg.isAir ? frameIdx % 2 : 0, 0);
             if (layers.turret) unit.applyFrame("turret", 0, 0);
+            if (layers.rotor) unit.applyFrame("rotor", frameIdx % 2, 0);
         } else if (anim === "move") {
             if (layers.hull) unit.applyFrame("hull", cfg.isAir ? 1 + (frameIdx % 2) : frameIdx % 2, 0);
             if (layers.turret) unit.applyFrame("turret", 0, 0);
+            if (layers.rotor) unit.applyFrame("rotor", frameIdx % 2, 0);
         } else if (anim === "fire") {
             if (layers.hull) {
                 if (cfg.role === "artillery" && !layers.turret) {
@@ -425,6 +429,7 @@ window.renderHdUnit = async function(cfg) {
                 }
             }
             if (layers.turret) unit.applyFrame("turret", frameIdx === 0 ? 1 : 0, 0);
+            if (layers.rotor) unit.applyFrame("rotor", frameIdx % 2, 0);
             if (layers.fx) {
                 layers.fx.visible = true;
                 unit.applyFrame("fx", frameIdx === 0 ? 1 : 0, 0);
