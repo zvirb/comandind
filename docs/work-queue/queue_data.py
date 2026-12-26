@@ -174,7 +174,7 @@ Q("Q65", "How should you see what a unit feels?",
 Q("Q66", "Does \"no mutants\" also rule out Visceroids, the blobs that Tiberium turns people into?",
   ["Yes, take them out", "Keep them as wild creatures nobody controls", "Keep them, and let Geneva tame them"], 0,
   "In the original game they are people changed by Tiberium, so they are mutants too.",
-  blocks=["U18", "GN-U01", "SN-U01", "GC-U20", "SC-U20"], asked_by="F17")
+  blocks=["U18", "GN-U01", "SN-U01"], asked_by="F17")
 Q("Q67", "Who replaces the mutant sniper as Geneva's hero?",
   ["A human sniper with a long-range arc rifle", "A scientist who shuts down enemy vehicles and buildings", "No hero for Geneva"], 0,
   "It keeps the same job on the battlefield without a mutant, so the balance plan stays as it is.",
@@ -405,8 +405,8 @@ U("U13", "Helicopters, VTOLs and air support", "L", ["U03"], "Helicopters and VT
 U("U14", "Stealth and detection", "M", ["FW01"], "Cloaked units (NALF Stealth Tank, stealth raiders) shimmer when firing/damaged and stay hidden unless adjacent to infantry or inside a detector's radius (Guard Tower, Advanced Guard Tower, Obelisk, Comm Center).", "Tests.")
 U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
 U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
-U("U17", "Commando C4 demolition, Hijacker vehicle theft and sniper heroes", "M", ["U03", "C03"], "UNCC and NALF Commandos, and the GEC hero once Q67 is answered, snipe infantry at range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.", "Tests per ability.")
-U("U18", "Visceroids: spawning, merging and GEC taming (only if Q66 keeps them)", "S", ["EC09"], "Unprotected infantry killed in Tiberium or by Chem Warriors can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; GEC units can tame/command Visceroids.", "Tests.")
+U("U17", "Commando C4 demolition, Hijacker vehicle theft and sniper heroes", "M", ["U03", "C03"], "UNCC and NALF Commandos and the GEC Arc Sniper (Q67) snipe infantry, the Arc Sniper from the longest range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.", "Tests per ability.")
+U("U18", "Wild Visceroids: spawning, merging and roaming near Tiberium", "S", ["EC09"], "Unprotected infantry killed in Tiberium or by Chem Warriors can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Tiberium and attack every faction; nobody can tame or command them (Q66).", "Tests.")
 
 # Unit emotions. Markus, 26 Dec 2026, picked "Full emotions": "Units feel fear, anger, pride and loyalty, and act on them. Richer,
 # but more to build and harder to balance." Every row follows docs/gameplay/unit-emotions.md. Looks and sounds are GU-MOOD and AU08.
@@ -485,7 +485,7 @@ E("EC15", "Ten-resource schema (plastics & helium) and Tier 1 mining bootstrap",
 E("EC16", "Onshore Mobile Drilling Rig, Offshore Hover-Barge Rig, Hover-Tanker Barge and oil-fire hazard", "L", ["EC13", "HM04", "HM08", "EC15", "C05"], "Implement player-built oil extraction vehicles (Q68): (1) Onshore `oil-rig` (2x land vehicle, Tier 2 at Vehicle Factory) drives to a land diesel seep (HM05), unpacks off-grid (0 base power) into a pumping derrick, fills its store for `mine-truck` pickup, and stays there for good (Q63); (2) Offshore `offshore-oil-rig` (2x amphibious hover-barge, Tier 3, unlocked by Deep-Drill & Offshore Platform tech) rolls across land onto water and unpacks over a marine oil seep (HM08), also for good: to tap another seep the player builds another rig; (3) `tanker-barge` (2x amphibious hover-tanker, Tier 3) hauls offshore `diesel` (and `helium`) across water and land directly to the nearest friendly refinery without needing a warship Shipyard. Destroying an active unpacked `oil-rig`, `offshore-oil-rig`, or loaded `tanker-barge` triggers a multi-second burning oil-fire / slick AoE hazard (C05) around the wellhead; once the fire dies out, the underlying seep stays intact to re-tap. Neutral capturable Oil Derricks (M13) remain separate bonus trickle structures.", "Tests: onshore rig unpacks, pumps and refuses to pack up; offshore rig & tanker amphibious land-water-refinery loop; burning oil-fire spawns and expires leaving seep intact; save/load while unpacked; GIF.", ["Q68"])
 E("EC17", "Petrochemical Plant and the 6 Oil Rig technologies (plastics & helium production)", "L", ["EC15", "EC16", "EC05", "B01"], "Wire the 3x3 Tier 3 `petrochem` base building (requires `refinery` + at least one unpacked `oil-rig` or `offshore-oil-rig`, draws base power and emits smog) that cracks stockpiled `diesel` into `plastics` and hosts all 6 Oil Rig & Petrochemical technologies: (1) Deep-Drill & Offshore Platform (unlocks `offshore-oil-rig` + `tanker-barge`, plus a second deep-core reserve on depleted land seeps); (2) Wellhead Helium Separator (unpacked onshore & offshore oil rigs co-extract `helium` alongside `diesel`, with 2x helium yield on marine & deep-core wells); (3) Polymer Cracking (continuous/batch `diesel -> plastics` synthesis at `petrochem`); (4) High-Octane Refining (+15% speed & acceleration for friendly diesel-powered ground vehicles); (5) Napalm & Chem-Fuel Munitions (damage/burn upgrade and unlock hook for flame, napalm & volatile chemical weapons); (6) Scrubbed Cracking & Pipeline (+50% dirty-energy per diesel burned with -50% smog, halves `petrochem` smog emissions, and adds direct pipeline trickle from nearby onshore rigs within range).", "Deterministic sim tests cover all 6 technologies, `diesel -> plastics` cracking, wellhead `helium` co-extraction (2x offshore/deep), power slowdown at `petrochem`, smog halving, and pipeline trickle.", ["Q69"])
 E("EC18", "Run mining, hauling, harvesting and unpacking in a real match", "M", ["EC02", "EC03", "EC04", "EC13", "HM04", "EC15", "U10"], "The economy systems are built and tested, but the match never runs them: `src/scenes/GameScene.js` adds no `MobileMineSystem`, `MetalTruckSystem`, `ResourceFieldSystem`, `HarvesterAISystem` or `McvDeploySystem`, so nothing digs, hauls, harvests or unpacks when you play. Add them to the match world in a fixed order, with the match's own strip mines, seeps, resource fields and tile map, and point unloading at the same stockpile that the resource bar shows. After the map grows (`growMap` in GameScene) they must use the moved sites, not the old ones. Give the player one order for the selected builder or mobile mine to unpack, sent as a command so that replays and saves keep it, and say why when it is refused. `mobile-mine` and `mine-truck` have no entry in `public/assets/data/units.json`: a match logs that both unit types are not found, the factory can't build more of them, and the free pair at match start comes from `STARTING_UNIT_FALLBACK_SPECS` without a `SpriteComponent`, so it can't be seen. Add both entries with placeholder values like the builder's (the stats rows set the real ones), let `EntityFactory.createUnit` give them their mine and truck components wherever they are made, remove the fallback, and draw a plain placeholder in the right size (2x) until their own art lands.", "Test on the real GameScene, not on a system alone: a match starts without a missing unit warning; a mobile mine and a metal truck made in the factory work like the free pair; a mobile mine unpacks on a seam, a metal truck carries the ore to a refinery and the player's stockpile rises; the same still works after `growMap` and after save and load. Leaving and entering the match 10 times leaves no system behind. GIF from a running match with the mine and truck visible.")
-E("EC20", "Mobile mine stays once unpacked: take packing up out", "S", ["EC13", "HM04"], "Markus decided on 26 Dec 2026 that choosing a seam is final: a mine that runs out is spent, and the player builds a new one for the next seam (Q63). EC13 was built with packing up and moving. Take `packUpMobileMine` out of `src/ecs/economy/MobileMineSystem.js` and its exports, together with its state, events and tests, and the case in `src/ecs/economy/MetalTruckSystem.js` for a mine that packed up. A `deploy` order with `deployed: false` on a mine does nothing and gives a reason. A spent mine stays standing with whatever is left in its store, so that a truck can still fetch it, and it doesn't dig again. The builder is not touched: it still packs up (U10).", "Tests: an unpacked mine refuses to pack up or drive off; when its seam runs out it is spent, and trucks empty its store and then look for another mine; a saved match with an unpacked mine loads; `grep -rn packUpMobileMine src` finds nothing.", ["Q63"])
+E("EC20", "Mobile mine stays once unpacked: take packing up out", "S", ["EC13", "HM04"], "Markus decided on 26 Dec 2026 that choosing a seam is final: a mine that runs out is spent, and the player builds a new one for the next seam (Q63). EC13 was built with packing up and moving. Take `packUpMobileMine` out of `src/ecs/economy/MobileMineSystem.js` and its exports, together with its state, events and tests, and the case in `src/ecs/economy/MetalTruckSystem.js` for a mine that packed up. A `deploy` order with `deployed: false` on a mine does nothing and gives a reason. A spent mine stays standing with whatever is left in its store, so that a truck can still fetch it, and it doesn't dig again. Only the packing up goes: the mine itself stays, and the builder still packs up (U10).", "Tests: an unpacked mine refuses to pack up or drive off; when its seam runs out it is spent, and trucks empty its store and then look for another mine; a saved match with an unpacked mine loads; `grep -rn packUpMobileMine src` finds nothing.", ["Q63"])
 E("EC19", "One mobile mine per patch of seam", "S", ["EC20", "HM07"], "A pit has a few separate patches of metal, and each patch takes one mine (Markus picked \"Several, one per patch of seam\" on 26 Dec 2026: \"A pit has a few separate patches of metal. More mines dig it out faster, and rivals can share or fight over one pit.\"). Today `isSeamTileOccupied` in `src/ecs/economy/MobileMineSystem.js` only refuses the very same tile, so several mines fit on one patch. Refuse a patch (`pocketId`) that holds any unpacked mine, own or rival, and let the unpacked mine dig every tile of its patch, one after another, so that no ore is left out of reach. The patch is free again when its mine is destroyed.", "Tests: a second mine is refused on another tile of the same patch and accepted on the next patch of the same pit; the same with a rival's mine; one mine empties its whole patch; a destroyed mine frees the patch; the total dug equals the patch's amount.")
 
 # ---------------------------------------------------------------- Base building
@@ -717,7 +717,7 @@ J("DS-OK", "Design system sign-off", "Design system", "milestone", "-",
 #   Faction A (a-*) = UN Containment Command (UNCC)
 #   Faction B (b-*) = Non-Aligned Liberation Front (NALF)
 #   Faction C (c-*) = Geneva Energetics Commission (GEC), named after its design sheet and the 16 units already built
-#   Neutral   (n-*) = Civilians, and wild Visceroids if Q66 keeps them
+#   Neutral   (n-*) = Wild Visceroids, which nobody controls (Q66), and civilians
 # Markus, 26 Dec 2026: "No mutants" and "No gdi nod and forgotten". test_queue_tool.py checks it.
 UNITS = [
     ("builder", "Builder vehicle (deploys into HQ)", "vehicle"),
@@ -806,8 +806,8 @@ FACTION_UNITS = {
         ("bomber", "GEC Rigid Airship Bomber", "air", ["Q12"]),
         ("shard-thrower", "GEC Shard Thrower (soldier who throws crystal charges)", "infantry", []),
         ("hijacker", "GEC Hijacker (soldier who steals enemy vehicles)", "infantry", []),
-        ("hero", "GEC hero unit (what it is: Q67)", "infantry", []),
-        ("tamed-visceroid", "GEC Tamed Visceroid (only if Q66 keeps Visceroids)", "creature", []),
+        ("hero", "GEC Arc Sniper (human hero with a long-range arc rifle, Q67)", "infantry", []),
+        None,  # U20 was a tamed Visceroid; Markus keeps them wild only (Q66). The gap keeps the ids after it.
     ],
 }
 
@@ -919,7 +919,10 @@ LEGGED = ["scout", "light-tank", "main-tank", "heavy-tank", "apc", "artillery", 
 
 for fk, fname in FACTIONS:
     fdeps = ["F12"] if fk == "C" else []
-    for i, (uid, uname, cls, uextra) in enumerate(FACTION_UNITS[fk], 1):
+    for i, entry in enumerate(FACTION_UNITS[fk], 1):
+        if entry is None:
+            continue
+        uid, uname, cls, uextra = entry
         extra = list(uextra)
         gid, sid = f"G{fk}-U{i:02d}", f"S{fk}-U{i:02d}"
         GFX_IDS.append(gid); STAT_IDS.append(sid)
@@ -978,7 +981,7 @@ for i, (uid, uname, cls, uextra) in enumerate(NEUTRAL_UNITS, 1):
       ["DS20", "F08", "C02"], decisions=list(uextra),
       goal=f"Data entry for Neutral {uname}: no art.",
       do=["HP, armour class, speed, sight, movement class.",
-          "Weapons/abilities (for Visceroids, if Q66 keeps them: small-to-large merge and GEC taming; for civilians: unarmed behaviour).",
+          "Weapons/abilities (for Visceroids: roam near Tiberium, attack every faction, small-to-large merge, no taming (Q66); for civilians: unarmed behaviour).",
           "Sprite id; tooltip text."],
       gate="Schema valid; unit test spawns it and checks its neutral behaviour.")
 
@@ -1109,10 +1112,10 @@ EX("EX01", "2050 edition: era selector ('classic' vs '2050') and data schema",
    gate="Schema and loader tests pass for both eras; screenshot of Skirmish Setup era toggle.", decisions=["Q13"])
 EX("EX02", "2050 edition: tiered Tiberium/Cherenkovite ecology, Ion Storms and 2050 Visceroids",
    "src/ecs, src/mapgen", "L", ["EX01", "EC09", "U18"],
-   goal="Implement 2050 Yellow/Amber/Red tiered crystal biomes, razor-vein thickets, seismic spore-vents, piezoelectric Ion Storms (grounding aircraft, boosting GOS power), and wild/tamed 2050 Visceroids (Visceroids only if Q66 keeps them).",
+   goal="Implement 2050 Yellow/Amber/Red tiered crystal biomes, razor-vein thickets, seismic spore-vents, piezoelectric Ion Storms (grounding aircraft, boosting GOS power), and wild 2050 Visceroids that nobody controls (Q66).",
    do=["Add contamination tier layer, creep tick and razor-vein/spore-vent hazards.",
        "Implement Ion Storm telegraph/active/dissipation cycle that forces VTOLs/Orcas to land and boosts GOS capacitor output.",
-       "Wire wild Visceroid spawning/merging and GOS taming (`U26`), only if Q66 keeps them."],
+       "Wire wild Visceroid spawning and merging (`U26`); no faction tames them (Q66)."],
    gate="Deterministic sim tests for creep, vents, Ion Storms and Visceroid merging.")
 EX("EX03", "2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)",
    "src/ecs, src/map", "L", ["EX01", "M01", "U03"],
@@ -1145,7 +1148,7 @@ EX("EX07", "2050 edition graphics & stats: ERF evolved C&C land, air & naval ros
    gate="`?debug=roster` shows the full 2050 ERF roster at every facing; schema valid; PR screenshots.")
 EX("EX08", "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster",
    "scripts/art/hd, art/2050/c, public/assets/data", "L", ["EX03", "EX04", "NW01"],
-   goal="2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, the hero from Q67, Tamed Apex Visceroid (only if Q66 keeps it), Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.",
+   goal="2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, Arc Sniper, Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.",
    gate="`?debug=roster` shows the full 2050 GOS roster with zero walker legs; schema valid; PR screenshots.", decisions=["Q54"])
 
 # ---------------------------------------------------------------- Markus's answers
@@ -1153,6 +1156,9 @@ EX("EX08", "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & 
 # 26 Dec 2026, when Markus ruled out walking machines. Only Markus changes an answer. The text
 # must match one of the question's options; seed.py checks that.
 ANSWERS = {
+    # Q66, Q67: decision cards in the project thread "Remove GDI, Nod and mutants", 26 Dec 2026
+    "Q66": "Keep them as wild creatures nobody controls",
+    "Q67": "A human sniper with a long-range arc rifle",
     "Q01": "Alternate-history dieselpunk (1950s tech gone wild)",
     "Q02": "Fully asymmetric rosters and mechanics",
     "Q03": "Three",
@@ -1382,7 +1388,7 @@ RUN_CHOICES = [
         "date": "2026-12-26", "job": "F17", "question": "What are the units called once GDI, Nod, The Forgotten and mutants are out?",
         "chose": "UNCC, NALF and GEC in front of the names; NCZM, ERF and GOS in 2050. GEC units follow the design sheet Markus approved (DS02) and the 16 models already built. The Shard Thrower and Hijacker become ordinary soldiers, and nobody heals in Tiberium",
         "instead_of": ["Only swap the faction name and keep the scrap-and-scavenger units", "Drop every unit that was a mutant"],
-        "why": "Markus, 26 Dec 2026: \"No mutants\" and \"No gdi nod and forgotten\". Throwing charges and stealing vehicles need no mutant; the sniper hero (Q67) and Visceroids (Q66) are his to decide. Tiberium, Orca, Mammoth Tank and other C&C names were not part of it and stay.",
+        "why": "Markus, 26 Dec 2026: \"No mutants\" and \"No gdi nod and forgotten\". Throwing charges and stealing vehicles need no mutant; the sniper hero (Q67) and Visceroids (Q66) were his to decide. Tiberium, Orca, Mammoth Tank and other C&C names were not part of it and stay.",
     },
     {
         "date": "2026-12-26", "job": "EX05", "question": "How should original Command & Conquer units (especially the Orca) appear in the 2050 edition?",

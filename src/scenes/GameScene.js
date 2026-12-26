@@ -5,6 +5,7 @@ import {
     RenderingSystem,
     UnitMovementSystem,
     CombatSystem,
+    ProjectileSystem,
     AISystem,
     SelectionSystem,
     TransformComponent,
@@ -163,6 +164,10 @@ export class GameScene {
         );
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world));
+        this.projectileSystem = new ProjectileSystem(this.world, {
+            tileSize: this.gameData.getTileSize ? this.gameData.getTileSize() : 24
+        });
+        this.world.addSystem(this.projectileSystem);
         this.world.addSystem(new AISystem(this.world));
         // Sprites go into the Application's layers for correct z-order
         this.world.addSystem(new RenderingSystem(this.world, application));
