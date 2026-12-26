@@ -536,6 +536,9 @@ export function buildUnit(THREE, materials, spec) {
     }
   }
 
+  // Keep death/prone frames clear of the 2px density-2 bottom contour margin
+  rig.root.position.y = 0.22;
+
   return {
     root: rig.root,
     layers: { sheet: rig.root },

@@ -43,8 +43,8 @@ You are working on **Command & Independent Thought**, a classic base-building br
 - Every PR shows a screenshot of the finished work, unless the job changed nothing a person can see.
 - Visual work means anything visible changed: game scene, map, units, sprites, effects, UI, HUD, menus, pages, styling or design-system previews.
 - Take at least one PNG of the finished change with `game-check --out` (1280x720, device scale factor 2), framed so the changed part is clearly on screen. When the job changes something that already existed, add a before shot from `master`. Look at every PNG before using it: a blank, black or loading screen is not a screenshot.
-- Push the PNGs to the `pr-screenshots` branch as `<JOB-ID>/<name>.png` (create it as an orphan branch holding only those folders if it does not exist). Only add files there; never force-push. If your push is refused, fetch, rebase your one commit onto `origin/pr-screenshots` and push again.
-- In the PR body, under a **Screenshot** heading, embed each one as `![what it shows](https://github.com/zvirb/comandind/blob/pr-screenshots/<JOB-ID>/<name>.png?raw=true)` with one line on what to look at.
+- Put the pictures on the `pr-screenshots` branch with the `publish-shots` command in the same skill. Don't clone, commit to or push that branch by hand. Only add files there; never force-push.
+- In the PR body, under a **Screenshot** heading, paste the Markdown it prints, with one line per picture on what to look at.
 - No visual change (logic, data, tests, tooling or docs only): the Screenshot section says `None: no visual change (<one-line reason>)`.
 - Visual work where the screenshot could not be taken: say why in the Screenshot section and in the run's notification. This never blocks the merge: passing PRs always auto-merge (Markus, 19 Dec 2026).
 

@@ -5,10 +5,10 @@ export function buildUnit(THREE, materials, spec) {
   const pal = spec.palette || materials.PALETTES.nod;
   const { markTeam } = materials;
 
-  const armorPrimary = materials.createArmorMaterial(pal.armorPrimary, { seed: 211, seamCount: 3, rivetDensity: 0.7 });
-  const armorHighlight = materials.createArmorMaterial(pal.armorHighlight, { seed: 212, seamCount: 3, rivetDensity: 0.5 });
-  const armorDark = materials.createArmorMaterial(pal.armorShadow, { seed: 213, seamCount: 2, rivetDensity: 0.4 });
-  const crimson = materials.createArmorMaterial(pal.crimsonPrimary, { seed: 214, seamCount: 2, rivetDensity: 0.3 });
+  const armorPrimary = materials.createArmorMaterial(pal.armorPrimary, { seed: 211, seamCount: 4, rivetDensity: 1.1 });
+  const armorHighlight = materials.createArmorMaterial(pal.armorHighlight, { seed: 212, seamCount: 4, rivetDensity: 0.9 });
+  const armorDark = materials.createArmorMaterial(pal.armorShadow, { seed: 213, seamCount: 3, rivetDensity: 0.6 });
+  const crimson = materials.createArmorMaterial(pal.crimsonPrimary, { seed: 214, seamCount: 3, rivetDensity: 0.6 });
   const metal = materials.createMetalMaterial(pal.metal, { seed: 215 });
   const darkSteel = materials.createMetalMaterial(pal.darkSteel, { seed: 216, roughness: 0.52 });
   const glass = materials.createGlassMaterial(pal.accent);
@@ -41,6 +41,25 @@ export function buildUnit(THREE, materials, spec) {
   markTeam(cabStripe);
   hull.add(cabStripe);
 
+  // Cab roof inspection hatch, front grille slats & rear exhaust stacks
+  const roofHatch = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.07, 0.38), armorHighlight);
+  roofHatch.position.set(0, 1.61, -1.12);
+  hull.add(roofHatch);
+
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.28, 0.08), darkSteel);
+  grille.position.set(0, 0.88, -1.98);
+  hull.add(grille);
+  for (let g = -2; g <= 2; g++) {
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.10), metal);
+    slat.position.set(g * 0.22, 0.88, -1.99);
+    hull.add(slat);
+  }
+  for (const side of [-1, 1]) {
+    const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.82, 8), metal);
+    exhaust.position.set(side * 0.96, 1.38, -0.38);
+    hull.add(exhaust);
+  }
+
   // Rear crystal hopper bed
   const hopperFloor = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.28, 2.35), armorDark);
   hopperFloor.position.set(0, 0.82, 0.96);
@@ -55,6 +74,12 @@ export function buildUnit(THREE, materials, spec) {
     trim.position.set(side * 1.04, 1.52, 0.96);
     markTeam(trim);
     hull.add(trim);
+
+    for (let rz = 0.05; rz <= 1.85; rz += 0.60) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.72, 0.14), darkSteel);
+      rib.position.set(side * 1.15, 1.14, rz);
+      hull.add(rib);
+    }
   }
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.78, 0.24), armorPrimary);
   backWall.position.set(0, 1.18, 2.12);
@@ -93,6 +118,14 @@ export function buildUnit(THREE, materials, spec) {
       hub.rotation.z = Math.PI / 2;
       hub.position.set(side * 1.18, 0.46, wz);
       hull.add(hub);
+
+      for (let b = 0; b < 5; b++) {
+        const ba = (b / 5) * Math.PI * 2;
+        const lug = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.49, 6), armorHighlight);
+        lug.rotation.z = Math.PI / 2;
+        lug.position.set(side * 1.18, 0.46 + Math.cos(ba) * 0.13, wz + Math.sin(ba) * 0.13);
+        hull.add(lug);
+      }
     }
   }
 
@@ -102,6 +135,13 @@ export function buildUnit(THREE, materials, spec) {
   const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.95, 10), darkSteel);
   drum.rotation.z = Math.PI / 2;
   scoop.add(drum);
+  for (let b = 0; b < 6; b++) {
+    const ba = (b / 6) * Math.PI * 2;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.08, 0.06), metal);
+    blade.position.set(0, Math.cos(ba) * 0.30, Math.sin(ba) * 0.30);
+    blade.rotation.x = -ba;
+    scoop.add(blade);
+  }
   for (const side of [-1, 1]) {
     const tusk = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.65), crimson);
     tusk.position.set(side * 0.96, 0.0, -0.25);
