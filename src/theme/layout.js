@@ -27,6 +27,8 @@ export const BUILD_TABS = Object.freeze([
 ]);
 
 const CAMEO_COLUMNS = 3;
+/** Rows of build tiles that fit without scrolling in any window: room for the 13 vehicles. */
+const CAMEO_ROWS = 5;
 const rect = (x, y, width, height) => ({ x, y, width, height });
 
 /**
@@ -55,7 +57,7 @@ export function hudLayout(width, height, scale = 1) {
     const grid = rect(tools.x, gridTop, inner, height - pad - gridTop);
 
     const cameoWidth = Math.floor((inner - (CAMEO_COLUMNS - 1) * gap) / CAMEO_COLUMNS);
-    const cameoHeight = Math.round(cameoWidth * 0.75);
+    const cameoHeight = Math.min(Math.round(cameoWidth * 0.75), Math.floor((grid.height + gap) / CAMEO_ROWS) - gap);
     const cameo = {
         width: cameoWidth, height: cameoHeight, gap, columns: CAMEO_COLUMNS,
         rows: Math.floor((grid.height + gap) / (cameoHeight + gap))

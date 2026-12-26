@@ -17,6 +17,7 @@ import {
     BuildingComponent,
     CombatComponent,
     CommandComponent,
+    Component,
     HealthComponent,
     MovementComponent,
     SelectableComponent,
@@ -26,6 +27,8 @@ import {
 } from "../ecs/Component.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { BlossomTreeComponent } from "../ecs/economy/ResourceFieldSystem.js";
+import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { TileMap } from "../map/TileMap.js";
@@ -45,6 +48,9 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     CommandComponent,
     MobileMineComponent,
     MetalTruckComponent,
+    HarvesterComponent,
+    ResourceNodeComponent,
+    BlossomTreeComponent,
     RubbleComponent
 });
 
@@ -70,6 +76,10 @@ function clonePlain(value) {
         // Entity cross-reference (e.g. CombatComponent.target)
         if (Number.isInteger(value.id) && value.components instanceof Map) {
             return { __entityRef: value.id };
+        }
+        // Reference to another entity's component (e.g. HarvesterComponent.targetResourceNode)
+        if (value instanceof Component) {
+            return value.entity ? { __componentRef: [value.entity.id, value.constructor.name] } : null;
         }
         const out = {};
         for (const key of Object.keys(value).sort()) {
@@ -101,6 +111,10 @@ function resolveRefs(value, entityById) {
     if (typeof value === "object") {
         if (Object.keys(value).length === 1 && Number.isInteger(value.__entityRef)) {
             return entityById.get(value.__entityRef) || null;
+        }
+        if (Array.isArray(value.__componentRef)) {
+            const [entityId, name] = value.__componentRef;
+            return entityById.get(entityId)?.components.get(name) || null;
         }
         const out = {};
         for (const [k, v] of Object.entries(value)) {

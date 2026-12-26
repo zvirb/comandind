@@ -5,6 +5,7 @@ export {
     BlossomTreeComponent,
     ResourceFieldSystem
 } from "./ResourceFieldSystem.js";
+export { MatchEconomy, REFUSAL_MESSAGES, canTakeDeployOrder } from "./MatchEconomy.js";
 export { HarvesterAISystem } from "../HarvesterAISystem.js";
 export {
     RESOURCE_DISPLAY_NAMES,
@@ -47,10 +48,11 @@ export {
     MOBILE_MINE_REASONS,
     MobileMineComponent,
     isMobileMineEntity,
-    isSeamTileOccupied,
+    isSeamPocketOccupied,
+    nextSeamTile,
+    findUnpackTile,
     canUnpackMobileMine,
     unpackMobileMine,
-    packUpMobileMine,
     MobileMineSystem
 } from "./MobileMineSystem.js";
 export {

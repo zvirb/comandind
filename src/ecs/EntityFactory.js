@@ -17,14 +17,24 @@ import { FACTION_IDS, RESOURCE_IDS, movementClassOf, spriteIdFor } from "../data
 import {
     ResourceNodeComponent,
     FarmComponent,
+    HarvesterComponent,
     WildGameComponent
 } from "./ResourceComponents.js";
+import { MobileMineComponent } from "./economy/MobileMineSystem.js";
+import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
 import { log } from "../utils/logger.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 
 /** How far a guarding unit notices enemies, and how far it strays from its post, in tiles. */
 const GUARD_ALERT_TILES = 8;
 const GUARD_LEASH_TILES = 12;
+
+/** What makes an economy vehicle do its work, wherever it is made. */
+const ECONOMY_COMPONENTS = {
+    "harvester": HarvesterComponent,
+    "mobile-mine": MobileMineComponent,
+    "mine-truck": MetalTruckComponent
+};
 
 /**
  * Entity Factory - Creates common entity types with appropriate components.
@@ -63,6 +73,17 @@ export class EntityFactory {
         return new CombatComponent(damage, range * tile, attackSpeed || 1, weaponInfo, (weaponInfo?.minRange ?? 0) * tile);
     }
 
+    /** Give a unit or building that has no picture, such as one from a saved match, its sprite. */
+    addSprite(entity) {
+        const unit = entity.getComponent(UnitComponent);
+        const owner = unit || entity.getComponent(BuildingComponent);
+        if (!owner || entity.hasComponent(SpriteComponent)) return entity;
+        const sprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, owner.faction);
+        // Buildings render beneath units but above terrain
+        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), unit ? "units" : "buildings"));
+        return this.world.refreshEntity(entity);
+    }
+
     /**
      * Create a unit entity from its role id (e.g. `main-tank`).
      */
@@ -91,17 +112,20 @@ export class EntityFactory {
         entity.addComponent(new SelectableComponent(10)); // Units have higher selection priority
         entity.addComponent(new CommandComponent());
 
+        const Economy = ECONOMY_COMPONENTS[unitId];
+        if (Economy) entity.addComponent(new Economy());
+
+        // Only a unit that can shoot guards a post: the leash would pull a truck back from its work
         if (unitInfo.damage && unitInfo.damage > 0) {
             entity.addComponent(this.createCombat(unitInfo));
+            const ai = new AIComponent("guard");
+            ai.spawnX = x;
+            ai.spawnY = y;
+            const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
+            ai.alertRadius = GUARD_ALERT_TILES * tile;
+            ai.leashRadius = GUARD_LEASH_TILES * tile;
+            entity.addComponent(ai);
         }
-
-        const ai = new AIComponent("guard");
-        ai.spawnX = x;
-        ai.spawnY = y;
-        const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
-        ai.alertRadius = GUARD_ALERT_TILES * tile;
-        ai.leashRadius = GUARD_LEASH_TILES * tile;
-        entity.addComponent(ai);
 
         return this.world.refreshEntity(entity);
     }
