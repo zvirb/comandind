@@ -12,7 +12,7 @@ import { GameDataLoader } from './rendering/GameDataLoader.js';
 import { TextureAtlasManager } from './rendering/TextureAtlasManager.js';
 import { UIUpdateManager } from './core/UIUpdateManager.js';
 import { SceneManager, SCENES, DEFAULT_TRANSITIONS } from './core/SceneManager.js';
-import { MainMenuScene, SkirmishSetupScene, LoadingScene, ResultsScene } from './scenes/menuScenes.js';
+import { MainMenuScene, MapEditorScene, SkirmishSetupScene, LoadingScene, ResultsScene } from './scenes/menuScenes.js';
 import { GameScene } from './scenes/GameScene.js';
 import { isChristmasLink } from "./christmas/ChristmasMode.js";
 import { log, isDebugMode } from "./utils/logger.js";
@@ -115,8 +115,11 @@ class CommandAndIndependentThought {
                     this.isInitialized = true;
                     this.gameLoop.start();
                     this.uiUpdateManager.start();
-                    this.sceneManager.change(SCENES.MENU).catch((error) => {
-                        log.error('❌ Failed to open main menu:', error);
+                    const initialScene = new URLSearchParams(window.location.search).get("editor") === "1"
+                        ? SCENES.EDITOR
+                        : SCENES.MENU;
+                    this.sceneManager.change(initialScene).catch((error) => {
+                        log.error('❌ Failed to open initial scene:', error);
                     });
                 } else {
                     log.error('❌ Cannot start game - critical systems not initialized');
@@ -178,6 +181,7 @@ class CommandAndIndependentThought {
         manager
             .register(SCENES.MENU, (m) => new MainMenuScene(m, services))
             .register(SCENES.SETUP, (m) => new SkirmishSetupScene(m, services))
+            .register(SCENES.EDITOR, (m) => new MapEditorScene(m, services))
             .register(SCENES.LOADING, (m) => new LoadingScene(m, services))
             .register(SCENES.GAME, (m) => new GameScene(m, services))
             .register(SCENES.RESULTS, (m) => new ResultsScene(m, services));

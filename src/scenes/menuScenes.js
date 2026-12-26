@@ -2,6 +2,7 @@ import { MainMenu } from "../ui/MainMenu.js";
 import { MenuScreen } from "../ui/MenuScreen.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { SkirmishSetupScreen } from "../ui/SkirmishSetupScreen.js";
+import { MapEditorModel, MapEditorScreen } from "../editor/index.js";
 import { buildMatchLaunchParams, createDefaultSkirmishSetup } from "../ui/skirmishSetupModel.js";
 import { SCENES } from "../core/SceneManager.js";
 import { DEFAULT_SPEED_ID, SPEED_PRESETS } from "../core/gameSpeed.js";
@@ -62,6 +63,7 @@ export class MainMenuScene extends ScreenScene {
         const app = this.services.application;
         this.settingsOverlay = null;
         return new MainMenu(app, app.layers.ui, () => this.go(SCENES.SETUP), {
+            onMapEditor: () => this.go(SCENES.EDITOR),
             onSettings: () => {
                 if (this.settingsOverlay) return;
                 this.settingsOverlay = new SettingsScreen({
@@ -85,6 +87,32 @@ export class MainMenuScene extends ScreenScene {
             this.settingsOverlay = null;
         }
         super.exit();
+    }
+}
+
+export class MapEditorScene extends ScreenScene {
+    createScreen() {
+        if (!(this.services.editorModel instanceof MapEditorModel)) {
+            this.services.editorModel = new MapEditorModel({
+                name: "Custom Skirmish",
+                width: 48,
+                height: 36,
+                biome: this.services.mapBiome || "temperate"
+            });
+        }
+        return new MapEditorScreen({
+            model: this.services.editorModel,
+            onPlay: (mapData) => {
+                this.services.mapBiome = mapData.biome;
+                this.go(SCENES.LOADING, {
+                    mapData,
+                    biome: mapData.biome,
+                    playerCount: Math.max(2, mapData.startingPositions.length),
+                    fromEditor: true
+                });
+            },
+            onBack: () => this.go(SCENES.MENU)
+        });
     }
 }
 
@@ -174,7 +202,7 @@ export class LoadingScene extends ScreenScene {
         if (!this.screen) return;
 
         const nextParams = { ...this.params };
-        if (!nextParams.christmas) {
+        if (!nextParams.christmas && !nextParams.mapData) {
             if (nextParams.mapId && nextParams.mapId !== RANDOM_MAP_ID) {
                 try {
                     nextParams.mapData = loadHandmadeMapData(nextParams.mapId);
