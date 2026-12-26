@@ -1542,9 +1542,9 @@
    "area": "decision",
    "size": "-",
    "dependsOn": [],
-   "prompt": "## Q67 | Who replaces the mutant sniper as Geneva's hero?\n\nA. A human sniper with a long-range arc rifle  (recommended)\nB. A scientist who shuts down enemy vehicles and buildings\nC. No hero for Geneva\n\nWhy the recommendation: It keeps the same job on the battlefield without a mutant, matching Geneva's 1950s precision-chemistry doctrine.",
+   "prompt": "## Q67 | Who replaces the mutant sniper as Geneva's hero?\n\nA. A human sniper with a long-range rifle  (recommended)\nB. A scientist who shuts down enemy vehicles and buildings\nC. No hero for Geneva\n\nWhy the recommendation: It keeps the same job on the battlefield without a mutant, matching Geneva's 1950s precision-chemistry doctrine.",
    "options": [
-    "A human sniper with a long-range arc rifle",
+    "A human sniper with a long-range rifle",
     "A scientist who shuts down enemy vehicles and buildings",
     "No hero for Geneva"
    ],
@@ -1555,7 +1555,7 @@
     "SC-V07"
    ],
    "askedBy": "F17",
-   "answer": "A human sniper with a long-range arc rifle"
+   "answer": "A human sniper with a long-range rifle"
   },
   {
    "id": "F01",
@@ -2965,7 +2965,7 @@
     "U03",
     "C03"
    ],
-   "prompt": "## U17 | Saboteur, vehicle theft and the three heroes\n\n**Goal:** The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Arc Sniper (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.\n\n**Gate:** Tests per ability.\n\n**Starts after:** U03, C03",
+   "prompt": "## U17 | Saboteur, vehicle theft and the three heroes\n\n**Goal:** The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Alpine Marksman (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.\n\n**Gate:** Tests per ability.\n\n**Starts after:** U03, C03",
    "decisions": []
   },
   {
@@ -3038,12 +3038,42 @@
     "C04",
     "C05"
    ],
-   "prompt": "## AB09 | Unstable chemical compounds: cook-off, breech misfire and volatile blast\n\n**Goal:** Expand the deterministic VolatileComponent rules across GEC's per-faction 1950s unit defs once F19 splits them: Tier 1 zero volatility, Tier 2 mild destruction blast only, Tier 3–4 critical cook-off below 35% HP, rare breech misfire splash and violent chemical blast damaging friend and foe alike. The laboratory machines of tiers 3 and 4 carry the same unstable compounds, so these rules cover them too.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`\n\n**Gate:** Tests per tier and deterministic replay.\n\n**Starts after:** C04, C05",
+   "prompt": "## AB09 | Unstable chemical compounds: cook-off, breech misfire and volatile blast\n\n**Goal:** Expand the deterministic VolatileComponent rules across GEC's per-faction 1950s unit defs once F19 splits them: Tier 1 zero volatility, Tier 2 mild destruction blast only, Tier 3–4 critical cook-off below 35% HP, rare breech misfire splash and violent chemical blast damaging friend and foe alike. The Liquid-Propellant Cannon (AB13) has the highest misfire chance.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`\n\n**Gate:** Tests per tier and deterministic replay.\n\n**Starts after:** C04, C05",
+   "decisions": []
+  },
+  {
+   "id": "AB13",
+   "order": 171,
+   "kind": "job",
+   "title": "Squash-head shells and the liquid-propellant cannon",
+   "group": "Unit behaviour",
+   "area": "src/ecs",
+   "size": "S",
+   "dependsOn": [
+    "C04",
+    "AB09"
+   ],
+   "prompt": "## AB13 | Squash-head shells and the liquid-propellant cannon\n\n**Goal:** Two GEC guns of tier 3 (docs/gameplay/units-1950.md). The Squash-Head Tank's shells do good damage to armour and more to bunkers, walls and buildings, and little to soldiers beside the target. The Liquid-Propellant Cannon pumps in its fuel for seconds before each shot, a drawn wind-up that both sides can see, then hits one vehicle harder than any other gun. It can't move while it fills, and its breech bursts more often than any other (AB09).\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`\n\n**Gate:** Tests per gun and deterministic replay; GIF.\n\n**Starts after:** C04, AB09",
+   "decisions": []
+  },
+  {
+   "id": "AB14",
+   "order": 172,
+   "kind": "job",
+   "title": "Foam Tender: fires, cook-offs and slowed vehicles",
+   "group": "Unit behaviour",
+   "area": "src/ecs",
+   "size": "S",
+   "dependsOn": [
+    "C04",
+    "AB09"
+   ],
+   "prompt": "## AB14 | Foam Tender: fires, cook-offs and slowed vehicles\n\n**Goal:** The GEC Foam Tender (tier 3) sprays foam on the ground and on vehicles. Foam puts out burning oil and burning vehicles, stops a badly damaged friend from cooking off (AB09) while it lasts, and slows every vehicle that drives through it, friend or foe. It fades after a while and does nothing to soldiers. The tender has no gun.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`\n\n**Gate:** Tests; GIF.\n\n**Starts after:** C04, AB09",
    "decisions": []
   },
   {
    "id": "C09",
-   "order": 171,
+   "order": 173,
    "kind": "job",
    "title": "Anti-air rules",
    "group": "Combat",
@@ -3061,7 +3091,7 @@
   },
   {
    "id": "C11",
-   "order": 172,
+   "order": 174,
    "kind": "job",
    "title": "Napalm, and support powers",
    "group": "Combat",
@@ -3079,7 +3109,7 @@
   },
   {
    "id": "NV07",
-   "order": 173,
+   "order": 175,
    "kind": "job",
    "title": "Ship combat: sea, shore and air",
    "group": "Combat",
@@ -3099,7 +3129,7 @@
   },
   {
    "id": "EC01",
-   "order": 174,
+   "order": 176,
    "kind": "job",
    "title": "Resource fields: harvest, deplete, Blossom Tree regrowth",
    "group": "Economy",
@@ -3118,7 +3148,7 @@
   },
   {
    "id": "HM05",
-   "order": 175,
+   "order": 177,
    "kind": "job",
    "title": "Diesel seeps, wild herds and Blossom Trees on maps",
    "group": "Map",
@@ -3140,7 +3170,7 @@
   },
   {
    "id": "HM06",
-   "order": 176,
+   "order": 178,
    "kind": "job",
    "title": "Seams in strip mines",
    "group": "Map",
@@ -3160,7 +3190,7 @@
   },
   {
    "id": "HM07",
-   "order": 177,
+   "order": 179,
    "kind": "job",
    "title": "Organic, variable-shape strip mine excavations (>= 12x12) with multi-seam benches",
    "group": "Map",
@@ -3181,7 +3211,7 @@
   },
   {
    "id": "EC02",
-   "order": 178,
+   "order": 180,
    "kind": "job",
    "title": "Harvester behaviour loop",
    "group": "Economy",
@@ -3196,7 +3226,7 @@
   },
   {
    "id": "AB10",
-   "order": 179,
+   "order": 181,
    "kind": "job",
    "title": "Rocket-Assisted Chemical Mortar residue and Crystal Burner",
    "group": "Unit behaviour",
@@ -3211,7 +3241,7 @@
   },
   {
    "id": "EC03",
-   "order": 180,
+   "order": 182,
    "kind": "job",
    "title": "Refinery docking and unload queue",
    "group": "Economy",
@@ -3225,7 +3255,7 @@
   },
   {
    "id": "EM04",
-   "order": 181,
+   "order": 183,
    "kind": "job",
    "title": "Panic: run for cover, then obey again",
    "group": "Unit behaviour",
@@ -3247,7 +3277,7 @@
   },
   {
    "id": "EM06",
-   "order": 182,
+   "order": 184,
    "kind": "job",
    "title": "Units without orders act on their feelings",
    "group": "Unit behaviour",
@@ -3263,7 +3293,7 @@
   },
   {
    "id": "EC04",
-   "order": 183,
+   "order": 185,
    "kind": "job",
    "title": "Stockpiles, recipe costs and spending",
    "group": "Economy",
@@ -3277,7 +3307,7 @@
   },
   {
    "id": "EC05",
-   "order": 184,
+   "order": 186,
    "kind": "job",
    "title": "Power system",
    "group": "Economy",
@@ -3294,7 +3324,7 @@
   },
   {
    "id": "EC06",
-   "order": 185,
+   "order": 187,
    "kind": "job",
    "title": "Sell buildings",
    "group": "Economy",
@@ -3308,7 +3338,7 @@
   },
   {
    "id": "EC07",
-   "order": 186,
+   "order": 188,
    "kind": "job",
    "title": "Upkeep or population cap",
    "group": "Economy",
@@ -3325,7 +3355,7 @@
   },
   {
    "id": "EC08",
-   "order": 187,
+   "order": 189,
    "kind": "job",
    "title": "Cherenkovite storage: Refineries and Cherenkovite Silos",
    "group": "Economy",
@@ -3339,7 +3369,7 @@
   },
   {
    "id": "EC09",
-   "order": 188,
+   "order": 190,
    "kind": "job",
    "title": "Cherenkovite infantry hazard",
    "group": "Economy",
@@ -3356,7 +3386,7 @@
   },
   {
    "id": "U18",
-   "order": 189,
+   "order": 191,
    "kind": "job",
    "title": "Wild Visceroids: spawning, merging and roaming near Cherenkovite",
    "group": "Unit behaviour",
@@ -3373,7 +3403,7 @@
   },
   {
    "id": "AB11",
-   "order": 190,
+   "order": 192,
    "kind": "job",
    "title": "Volatile Charge Sapper and Alpine Hazmat Trooper",
    "group": "Unit behaviour",
@@ -3383,12 +3413,12 @@
     "C04",
     "EC09"
    ],
-   "prompt": "## AB11 | Volatile Charge Sapper and Alpine Hazmat Trooper\n\n**Goal:** The GEC Volatile Charge Sapper launches unstable hypergolic glass flasks that splash heavily and burst if he is killed. The Alpine Hazmat Trooper resists Cherenkovite dust, takes no damage from arcs in his rubber suit (AB13), and sprays pressurized neutraliser.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`\n\n**Gate:** Tests; GIF.\n\n**Starts after:** C04, EC09",
+   "prompt": "## AB11 | Volatile Charge Sapper and Alpine Hazmat Trooper\n\n**Goal:** The GEC Volatile Charge Sapper launches unstable hypergolic glass flasks that splash heavily and burst if he is killed. The Alpine Hazmat Trooper resists Cherenkovite dust and sprays pressurized neutraliser.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`\n\n**Gate:** Tests; GIF.\n\n**Starts after:** C04, EC09",
    "decisions": []
   },
   {
    "id": "EC11",
-   "order": 191,
+   "order": 193,
    "kind": "job",
    "title": "Pollution and smog",
    "group": "Economy",
@@ -3403,7 +3433,7 @@
   },
   {
    "id": "EC13",
-   "order": 192,
+   "order": 194,
    "kind": "job",
    "title": "Mobile mine: unpack on a seam and dig",
    "group": "Economy",
@@ -3424,7 +3454,7 @@
   },
   {
    "id": "HM04",
-   "order": 193,
+   "order": 195,
    "kind": "job",
    "title": "Metal truck: from Mobile Mines and onshore Oil Rigs to the refinery",
    "group": "Economy",
@@ -3439,7 +3469,7 @@
   },
   {
    "id": "EC20",
-   "order": 194,
+   "order": 196,
    "kind": "job",
    "title": "Mobile mine stays once unpacked: take packing up out",
    "group": "Economy",
@@ -3457,7 +3487,7 @@
   },
   {
    "id": "EC19",
-   "order": 195,
+   "order": 197,
    "kind": "job",
    "title": "One mobile mine per patch of seam",
    "group": "Economy",
@@ -3472,7 +3502,7 @@
   },
   {
    "id": "B01",
-   "order": 196,
+   "order": 198,
    "kind": "job",
    "title": "Tech tree and prerequisites from data",
    "group": "Base building",
@@ -3491,7 +3521,7 @@
   },
   {
    "id": "EC15",
-   "order": 197,
+   "order": 199,
    "kind": "job",
    "title": "Ten-resource schema (plastics & helium) and Tier 1 mining bootstrap",
    "group": "Economy",
@@ -3514,7 +3544,7 @@
   },
   {
    "id": "EC12",
-   "order": 198,
+   "order": 200,
    "kind": "job",
    "title": "Trading between resources",
    "group": "Economy",
@@ -3529,7 +3559,7 @@
   },
   {
    "id": "EC18",
-   "order": 199,
+   "order": 201,
    "kind": "job",
    "title": "Run mining, hauling, harvesting and unpacking in a real match",
    "group": "Economy",
@@ -3549,7 +3579,7 @@
   },
   {
    "id": "FU01",
-   "order": 200,
+   "order": 202,
    "kind": "job",
    "title": "Vehicle fuel and resupply",
    "group": "Unit behaviour",
@@ -3565,7 +3595,7 @@
   },
   {
    "id": "B02",
-   "order": 201,
+   "order": 203,
    "kind": "job",
    "title": "Placement rules and ghost",
    "group": "Base building",
@@ -3580,7 +3610,7 @@
   },
   {
    "id": "AB06",
-   "order": 202,
+   "order": 204,
    "kind": "job",
    "title": "Tunnels for soldiers",
    "group": "Unit behaviour",
@@ -3595,7 +3625,7 @@
   },
   {
    "id": "C10",
-   "order": 203,
+   "order": 205,
    "kind": "job",
    "title": "Superweapons",
    "group": "Combat",
@@ -3617,7 +3647,7 @@
   },
   {
    "id": "EC14",
-   "order": 204,
+   "order": 206,
    "kind": "job",
    "title": "Farms, wheat, livestock and hunting",
    "group": "Economy",
@@ -3633,7 +3663,7 @@
   },
   {
    "id": "HM03",
-   "order": 205,
+   "order": 207,
    "kind": "job",
    "title": "Food harvester: wheat and animals",
    "group": "Economy",
@@ -3649,7 +3679,7 @@
   },
   {
    "id": "NV03",
-   "order": 206,
+   "order": 208,
    "kind": "job",
    "title": "Build on the coast: naval yard and pier placement",
    "group": "Base building",
@@ -3667,7 +3697,7 @@
   },
   {
    "id": "B03",
-   "order": 207,
+   "order": 209,
    "kind": "job",
    "title": "Construction progress and animation",
    "group": "Base building",
@@ -3681,7 +3711,7 @@
   },
   {
    "id": "B04",
-   "order": 208,
+   "order": 210,
    "kind": "job",
    "title": "Production queues",
    "group": "Base building",
@@ -3695,7 +3725,7 @@
   },
   {
    "id": "EC21",
-   "order": 209,
+   "order": 211,
    "kind": "job",
    "title": "Power by distance: substations, high voltage lines and the split power bar",
    "group": "Economy",
@@ -3712,23 +3742,8 @@
    "decisions": []
   },
   {
-   "id": "AB13",
-   "order": 210,
-   "kind": "job",
-   "title": "Arc weapons: charge, chain and burst",
-   "group": "Unit behaviour",
-   "area": "src/ecs",
-   "size": "M",
-   "dependsOn": [
-    "C04",
-    "EC21"
-   ],
-   "prompt": "## AB13 | Arc weapons: charge, chain and burst\n\n**Goal:** Geneva's laboratory machines of tiers 3 and 4 (docs/gameplay/units-1950.md). Coil Tank arcs jump from the target to steel vehicles close to it, friends too, and lose strength with every jump. The Marx Cannon charges for seconds and fires one bolt. The Storm Generator builds up a charge while it stands and strikes all steel around it. They drive on diesel, but recharge fast inside power range and slowly outside it. Arcs do little to soldiers and wood, and nothing to Alpine Hazmat Troopers.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`\n\n**Gate:** Tests per machine, inside and outside power range; GIF.\n\n**Starts after:** C04, EC21",
-   "decisions": []
-  },
-  {
    "id": "EC22",
-   "order": 211,
+   "order": 212,
    "kind": "job",
    "title": "Base stocks, pipelines, undersea lines, railways and transport upgrades",
    "group": "Economy",
@@ -3742,7 +3757,7 @@
   },
   {
    "id": "B05",
-   "order": 212,
+   "order": 213,
    "kind": "job",
    "title": "Rally points",
    "group": "Base building",
@@ -3756,7 +3771,7 @@
   },
   {
    "id": "NV04",
-   "order": 213,
+   "order": 214,
    "kind": "job",
    "title": "Naval yard makes and repairs ships",
    "group": "Base building",
@@ -3776,7 +3791,7 @@
   },
   {
    "id": "B06",
-   "order": 214,
+   "order": 215,
    "kind": "job",
    "title": "Walls, wire and barricades",
    "group": "Base building",
@@ -3791,7 +3806,7 @@
   },
   {
    "id": "AB01",
-   "order": 215,
+   "order": 216,
    "kind": "job",
    "title": "Wall Layer: concrete walls laid while driving",
    "group": "Unit behaviour",
@@ -3806,7 +3821,7 @@
   },
   {
    "id": "B07",
-   "order": 216,
+   "order": 217,
    "kind": "job",
    "title": "Base defences",
    "group": "Base building",
@@ -3821,7 +3836,7 @@
   },
   {
    "id": "B08",
-   "order": 217,
+   "order": 218,
    "kind": "job",
    "title": "Radar, listening post and fire-control station unlock the minimap",
    "group": "Base building",
@@ -3836,7 +3851,7 @@
   },
   {
    "id": "B09",
-   "order": 218,
+   "order": 219,
    "kind": "job",
    "title": "Smugglers' Airstrip: vehicles delivered by cargo plane",
    "group": "Base building",
@@ -3851,7 +3866,7 @@
   },
   {
    "id": "B10",
-   "order": 219,
+   "order": 220,
    "kind": "job",
    "title": "Research the next tier with resources",
    "group": "Base building",
@@ -3876,7 +3891,7 @@
   },
   {
    "id": "EC23",
-   "order": 220,
+   "order": 221,
    "kind": "job",
    "title": "Seam, seep and field amounts for long matches",
    "group": "Economy",
@@ -3900,7 +3915,7 @@
   },
   {
    "id": "CM01",
-   "order": 221,
+   "order": 222,
    "kind": "job",
    "title": "Carry the base over to the next mission",
    "group": "Campaign",
@@ -3920,7 +3935,7 @@
   },
   {
    "id": "CM02",
-   "order": 222,
+   "order": 223,
    "kind": "job",
    "title": "Grow the map for each mission",
    "group": "Campaign",
@@ -3940,7 +3955,7 @@
   },
   {
    "id": "UI01",
-   "order": 223,
+   "order": 224,
    "kind": "job",
    "title": "Resource and power bar",
    "group": "Interface",
@@ -3959,7 +3974,7 @@
   },
   {
    "id": "UI02",
-   "order": 224,
+   "order": 225,
    "kind": "job",
    "title": "Sidebar / command card with build tabs",
    "group": "Interface",
@@ -3977,7 +3992,7 @@
   },
   {
    "id": "UI03",
-   "order": 225,
+   "order": 226,
    "kind": "job",
    "title": "Selection panel",
    "group": "Interface",
@@ -3992,7 +4007,7 @@
   },
   {
    "id": "UI04",
-   "order": 226,
+   "order": 227,
    "kind": "job",
    "title": "Tooltips with stats",
    "group": "Interface",
@@ -4007,7 +4022,7 @@
   },
   {
    "id": "UI06",
-   "order": 227,
+   "order": 228,
    "kind": "job",
    "title": "Main menu",
    "group": "Interface",
@@ -4022,7 +4037,7 @@
   },
   {
    "id": "UI07",
-   "order": 228,
+   "order": 229,
    "kind": "job",
    "title": "Loading screen with real progress",
    "group": "Interface",
@@ -4037,7 +4052,7 @@
   },
   {
    "id": "UI08",
-   "order": 229,
+   "order": 230,
    "kind": "job",
    "title": "Skirmish setup screen",
    "group": "Interface",
@@ -4052,7 +4067,7 @@
   },
   {
    "id": "M11",
-   "order": 230,
+   "order": 231,
    "kind": "job",
    "title": "Map pool and map picker",
    "group": "Map",
@@ -4067,7 +4082,7 @@
   },
   {
    "id": "GM01",
-   "order": 231,
+   "order": 232,
    "kind": "job",
    "title": "Skirmish rules: start credits, tech level, units",
    "group": "Game modes",
@@ -4081,7 +4096,7 @@
   },
   {
    "id": "UI09",
-   "order": 232,
+   "order": 233,
    "kind": "job",
    "title": "Settings: graphics, audio, controls",
    "group": "Interface",
@@ -4096,7 +4111,7 @@
   },
   {
    "id": "UI10",
-   "order": 233,
+   "order": 234,
    "kind": "job",
    "title": "Pause menu",
    "group": "Interface",
@@ -4111,7 +4126,7 @@
   },
   {
    "id": "UI20",
-   "order": 234,
+   "order": 235,
    "kind": "job",
    "title": "Save, load and autosave in a skirmish",
    "group": "Interface",
@@ -4130,7 +4145,7 @@
   },
   {
    "id": "UI12",
-   "order": 235,
+   "order": 236,
    "kind": "job",
    "title": "Hotkeys and hotkey reference",
    "group": "Interface",
@@ -4145,7 +4160,7 @@
   },
   {
    "id": "UI15",
-   "order": 236,
+   "order": 237,
    "kind": "job",
    "title": "Text ready for translation",
    "group": "Interface",
@@ -4164,7 +4179,7 @@
   },
   {
    "id": "UI16",
-   "order": 237,
+   "order": 238,
    "kind": "job",
    "title": "Touch controls",
    "group": "Interface",
@@ -4183,7 +4198,7 @@
   },
   {
    "id": "UI17",
-   "order": 238,
+   "order": 239,
    "kind": "job",
    "title": "Credits and licences screen",
    "group": "Interface",
@@ -4201,7 +4216,7 @@
   },
   {
    "id": "FW01",
-   "order": 239,
+   "order": 240,
    "kind": "job",
    "title": "Visibility grid with reference counting",
    "group": "Fog of war",
@@ -4216,7 +4231,7 @@
   },
   {
    "id": "U14",
-   "order": 240,
+   "order": 241,
    "kind": "job",
    "title": "Hidden units and detection",
    "group": "Unit behaviour",
@@ -4230,7 +4245,7 @@
   },
   {
    "id": "AB02",
-   "order": 241,
+   "order": 242,
    "kind": "job",
    "title": "Spotting for artillery",
    "group": "Unit behaviour",
@@ -4245,7 +4260,7 @@
   },
   {
    "id": "AB03",
-   "order": 242,
+   "order": 243,
    "kind": "job",
    "title": "Decoys: canvas tanks and factories",
    "group": "Unit behaviour",
@@ -4261,7 +4276,7 @@
   },
   {
    "id": "AB04",
-   "order": 243,
+   "order": 244,
    "kind": "job",
    "title": "Smoke screens",
    "group": "Unit behaviour",
@@ -4276,7 +4291,7 @@
   },
   {
    "id": "AB05",
-   "order": 244,
+   "order": 245,
    "kind": "job",
    "title": "Mines: lay, find and clear",
    "group": "Unit behaviour",
@@ -4291,7 +4306,7 @@
   },
   {
    "id": "AB08",
-   "order": 245,
+   "order": 246,
    "kind": "job",
    "title": "Geneva precision rangefinders and autoloader fire-control",
    "group": "Unit behaviour",
@@ -4306,7 +4321,7 @@
   },
   {
    "id": "FW02",
-   "order": 246,
+   "order": 247,
    "kind": "job",
    "title": "Shroud and fog rendering",
    "group": "Fog of war",
@@ -4324,7 +4339,7 @@
   },
   {
    "id": "FW03",
-   "order": 247,
+   "order": 248,
    "kind": "job",
    "title": "Last-seen enemy buildings",
    "group": "Fog of war",
@@ -4338,7 +4353,7 @@
   },
   {
    "id": "FW04",
-   "order": 248,
+   "order": 249,
    "kind": "job",
    "title": "Fog on minimap and hidden enemy units",
    "group": "Fog of war",
@@ -4353,7 +4368,7 @@
   },
   {
    "id": "AI01",
-   "order": 249,
+   "order": 250,
    "kind": "job",
    "title": "AI framework: behaviour trees and blackboard",
    "group": "AI opponent",
@@ -4367,7 +4382,7 @@
   },
   {
    "id": "AI02",
-   "order": 250,
+   "order": 251,
    "kind": "job",
    "title": "Build orders per faction",
    "group": "AI opponent",
@@ -4382,7 +4397,7 @@
   },
   {
    "id": "AI04",
-   "order": 251,
+   "order": 252,
    "kind": "job",
    "title": "Army composition and counters",
    "group": "AI opponent",
@@ -4396,7 +4411,7 @@
   },
   {
    "id": "AI05",
-   "order": 252,
+   "order": 253,
    "kind": "job",
    "title": "Attack waves and target choice",
    "group": "AI opponent",
@@ -4410,7 +4425,7 @@
   },
   {
    "id": "AI06",
-   "order": 253,
+   "order": 254,
    "kind": "job",
    "title": "Base defence response",
    "group": "AI opponent",
@@ -4424,7 +4439,7 @@
   },
   {
    "id": "AI07",
-   "order": 254,
+   "order": 255,
    "kind": "job",
    "title": "Difficulty levels",
    "group": "AI opponent",
@@ -4441,7 +4456,7 @@
   },
   {
    "id": "AI08",
-   "order": 255,
+   "order": 256,
    "kind": "job",
    "title": "Headless AI vs AI harness",
    "group": "AI opponent",
@@ -4455,7 +4470,7 @@
   },
   {
    "id": "AI09",
-   "order": 256,
+   "order": 257,
    "kind": "job",
    "title": "Scripted micro: focus fire, retreat, kiting",
    "group": "AI opponent",
@@ -4469,7 +4484,7 @@
   },
   {
    "id": "SZ01",
-   "order": 257,
+   "order": 258,
    "kind": "job",
    "title": "New vehicle sizes and sharper, more detailed renders: the pipeline",
    "group": "Graphics: shared",
@@ -4484,7 +4499,7 @@
   },
   {
    "id": "SZ05",
-   "order": 258,
+   "order": 259,
    "kind": "job",
    "title": "Big vehicles take their real room",
    "group": "Unit behaviour",
@@ -4505,7 +4520,7 @@
   },
   {
    "id": "NV05",
-   "order": 259,
+   "order": 260,
    "kind": "job",
    "title": "Landing craft: load, land on a beach and unload",
    "group": "Unit behaviour",
@@ -4524,7 +4539,7 @@
   },
   {
    "id": "GT01",
-   "order": 260,
+   "order": 261,
    "kind": "job",
    "title": "Terrain tiles: temperate biome",
    "group": "Graphics: shared",
@@ -4542,7 +4557,7 @@
   },
   {
    "id": "M03",
-   "order": 261,
+   "order": 262,
    "kind": "job",
    "title": "Autotiling and terrain transitions",
    "group": "Map",
@@ -4557,7 +4572,7 @@
   },
   {
    "id": "M10",
-   "order": 262,
+   "order": 263,
    "kind": "job",
    "title": "Map editor",
    "group": "Map",
@@ -4575,7 +4590,7 @@
   },
   {
    "id": "M14",
-   "order": 263,
+   "order": 264,
    "kind": "job",
    "title": "Draw the real terrain tiles in matches",
    "group": "Map",
@@ -4590,7 +4605,7 @@
   },
   {
    "id": "HM08",
-   "order": 264,
+   "order": 265,
    "kind": "job",
    "title": "Offshore water bodies and Marine Oil Seeps on maps",
    "group": "Map",
@@ -4610,7 +4625,7 @@
   },
   {
    "id": "NV08",
-   "order": 265,
+   "order": 266,
    "kind": "job",
    "title": "Maps with a sea that ships can use",
    "group": "Map",
@@ -4628,7 +4643,7 @@
   },
   {
    "id": "EC16",
-   "order": 266,
+   "order": 267,
    "kind": "job",
    "title": "Onshore Mobile Drilling Rig, Offshore Amphibious Rig, Amphibious Tanker and oil-fire hazard",
    "group": "Economy",
@@ -4649,7 +4664,7 @@
   },
   {
    "id": "EC17",
-   "order": 267,
+   "order": 268,
    "kind": "job",
    "title": "Petrochemical Plant and the 6 Oil Rig technologies (plastics & helium production)",
    "group": "Economy",
@@ -4669,7 +4684,7 @@
   },
   {
    "id": "NV06",
-   "order": 268,
+   "order": 269,
    "kind": "job",
    "title": "Pier: fast loading and a drop-off for tanker barges",
    "group": "Base building",
@@ -4690,7 +4705,7 @@
   },
   {
    "id": "AI03",
-   "order": 269,
+   "order": 270,
    "kind": "job",
    "title": "Economy management",
    "group": "AI opponent",
@@ -4711,7 +4726,7 @@
   },
   {
    "id": "GT02",
-   "order": 270,
+   "order": 271,
    "kind": "job",
    "title": "Terrain tiles: desert biome",
    "group": "Graphics: shared",
@@ -4729,7 +4744,7 @@
   },
   {
    "id": "GT03",
-   "order": 271,
+   "order": 272,
    "kind": "job",
    "title": "Terrain tiles: winter biome",
    "group": "Graphics: shared",
@@ -4747,7 +4762,7 @@
   },
   {
    "id": "GT04",
-   "order": 272,
+   "order": 273,
    "kind": "job",
    "title": "Props: trees, rocks, ruins, civilian structures",
    "group": "Graphics: shared",
@@ -4762,7 +4777,7 @@
   },
   {
    "id": "M12",
-   "order": 273,
+   "order": 274,
    "kind": "job",
    "title": "Props and decorations",
    "group": "Map",
@@ -4777,7 +4792,7 @@
   },
   {
    "id": "GT05",
-   "order": 274,
+   "order": 275,
    "kind": "job",
    "title": "Cherenkovite crystal fields (green & blue) and Blossom Trees",
    "group": "Graphics: shared",
@@ -4797,7 +4812,7 @@
   },
   {
    "id": "GT09",
-   "order": 275,
+   "order": 276,
    "kind": "job",
    "title": "Cherenkovite in the story's colours",
    "group": "Graphics: shared",
@@ -4817,7 +4832,7 @@
   },
   {
    "id": "GT06",
-   "order": 276,
+   "order": 277,
    "kind": "job",
    "title": "Neutral buildings: Hospital, Bio-Research Lab, Oil Derrick & Civilian structures",
    "group": "Graphics: shared",
@@ -4835,7 +4850,7 @@
   },
   {
    "id": "GT07",
-   "order": 277,
+   "order": 278,
    "kind": "job",
    "title": "Wheat, pasture, livestock and wild herds",
    "group": "Graphics: shared",
@@ -4853,7 +4868,7 @@
   },
   {
    "id": "HM02",
-   "order": 278,
+   "order": 279,
    "kind": "job",
    "title": "Strip mine pit art",
    "group": "Graphics: shared",
@@ -4874,7 +4889,7 @@
   },
   {
    "id": "GT08",
-   "order": 279,
+   "order": 280,
    "kind": "job",
    "title": "Marine oil seeps and burning oil-slick hazard art",
    "group": "Graphics: shared",
@@ -4893,7 +4908,7 @@
   },
   {
    "id": "GV01",
-   "order": 280,
+   "order": 281,
    "kind": "job",
    "title": "Effects: muzzle flashes",
    "group": "Graphics: shared",
@@ -4908,7 +4923,7 @@
   },
   {
    "id": "GV02",
-   "order": 281,
+   "order": 282,
    "kind": "job",
    "title": "Effects: projectiles and trails",
    "group": "Graphics: shared",
@@ -4923,7 +4938,7 @@
   },
   {
    "id": "GV03",
-   "order": 282,
+   "order": 283,
    "kind": "job",
    "title": "Effects: explosions small/medium/large",
    "group": "Graphics: shared",
@@ -4938,7 +4953,7 @@
   },
   {
    "id": "GV04",
-   "order": 283,
+   "order": 284,
    "kind": "job",
    "title": "Effects: smoke, fire and building damage",
    "group": "Graphics: shared",
@@ -4953,7 +4968,7 @@
   },
   {
    "id": "C07",
-   "order": 284,
+   "order": 285,
    "kind": "job",
    "title": "Building damage states and destruction",
    "group": "Combat",
@@ -4968,7 +4983,7 @@
   },
   {
    "id": "U12",
-   "order": 285,
+   "order": 286,
    "kind": "job",
    "title": "Engineers: capture and repair",
    "group": "Unit behaviour",
@@ -4988,7 +5003,7 @@
   },
   {
    "id": "M13",
-   "order": 286,
+   "order": 287,
    "kind": "job",
    "title": "Neutral tech buildings",
    "group": "Map",
@@ -5006,7 +5021,7 @@
   },
   {
    "id": "AB12",
-   "order": 287,
+   "order": 288,
    "kind": "job",
    "title": "Stratospheric Railway Gun",
    "group": "Unit behaviour",
@@ -5022,7 +5037,7 @@
   },
   {
    "id": "C08",
-   "order": 288,
+   "order": 289,
    "kind": "job",
    "title": "Repair",
    "group": "Combat",
@@ -5039,7 +5054,7 @@
   },
   {
    "id": "EM05",
-   "order": 289,
+   "order": 290,
    "kind": "job",
    "title": "Loyalty: what makes units steadier or shakier",
    "group": "Unit behaviour",
@@ -5057,7 +5072,7 @@
   },
   {
    "id": "AB07",
-   "order": 290,
+   "order": 291,
    "kind": "job",
    "title": "Field repair vehicle",
    "group": "Unit behaviour",
@@ -5071,7 +5086,7 @@
   },
   {
    "id": "B11",
-   "order": 291,
+   "order": 292,
    "kind": "job",
    "title": "Standing orders for bases",
    "group": "Base building",
@@ -5092,7 +5107,7 @@
   },
   {
    "id": "GM02",
-   "order": 292,
+   "order": 293,
    "kind": "job",
    "title": "Win and lose conditions",
    "group": "Game modes",
@@ -5109,7 +5124,7 @@
   },
   {
    "id": "GM03",
-   "order": 293,
+   "order": 294,
    "kind": "job",
    "title": "Free-for-all and teams",
    "group": "Game modes",
@@ -5128,7 +5143,7 @@
   },
   {
    "id": "CM03",
-   "order": 294,
+   "order": 295,
    "kind": "job",
    "title": "Mission files: goals, events and damage to the old base",
    "group": "Campaign",
@@ -5143,7 +5158,7 @@
   },
   {
    "id": "UI11",
-   "order": 295,
+   "order": 296,
    "kind": "job",
    "title": "Victory/defeat and match stats",
    "group": "Interface",
@@ -5158,7 +5173,7 @@
   },
   {
    "id": "CM04",
-   "order": 296,
+   "order": 297,
    "kind": "job",
    "title": "Campaign screens and saved progress",
    "group": "Campaign",
@@ -5174,7 +5189,7 @@
   },
   {
    "id": "CM05",
-   "order": 297,
+   "order": 298,
    "kind": "job",
    "title": "Faction A campaign: 4 missions",
    "group": "Campaign",
@@ -5192,7 +5207,7 @@
   },
   {
    "id": "CM06",
-   "order": 298,
+   "order": 299,
    "kind": "job",
    "title": "Faction B campaign: 4 missions",
    "group": "Campaign",
@@ -5209,7 +5224,7 @@
   },
   {
    "id": "UI14",
-   "order": 299,
+   "order": 300,
    "kind": "job",
    "title": "Tutorial skirmish",
    "group": "Interface",
@@ -5227,7 +5242,7 @@
   },
   {
    "id": "EM09",
-   "order": 300,
+   "order": 301,
    "kind": "job",
    "title": "Computer players reckon with fear",
    "group": "AI opponent",
@@ -5242,7 +5257,7 @@
   },
   {
    "id": "GV06",
-   "order": 301,
+   "order": 302,
    "kind": "job",
    "title": "Effects: wakes, splashes and sinking ships",
    "group": "Graphics: shared",
@@ -5260,7 +5275,7 @@
   },
   {
    "id": "GV07",
-   "order": 302,
+   "order": 303,
    "kind": "job",
    "title": "Supply plane and fuel crate",
    "group": "Graphics: shared",
@@ -5275,7 +5290,7 @@
   },
   {
    "id": "GV05",
-   "order": 303,
+   "order": 304,
    "kind": "job",
    "title": "Effects: wrecks and debris",
    "group": "Graphics: shared",
@@ -5290,7 +5305,7 @@
   },
   {
    "id": "C06",
-   "order": 304,
+   "order": 305,
    "kind": "job",
    "title": "Death, wrecks and debris",
    "group": "Combat",
@@ -5301,21 +5316,6 @@
     "GV05"
    ],
    "prompt": "## C06 | Death, wrecks and debris\n\n**Goal:** Units die with effect, vehicles leave timed wrecks.\n\n**Gate:** GIF.\n\n**Starts after:** C04, GV05",
-   "decisions": []
-  },
-  {
-   "id": "AB14",
-   "order": 305,
-   "kind": "job",
-   "title": "Magnet Tractor: hold and drag",
-   "group": "Unit behaviour",
-   "area": "src/ecs",
-   "size": "S",
-   "dependsOn": [
-    "U03",
-    "C06"
-   ],
-   "prompt": "## AB14 | Magnet Tractor: hold and drag\n\n**Goal:** The GEC Magnet Tractor (tier 3) holds one steel vehicle: it can't drive away, but can still shoot. It can also drag a wreck (EC10). It does nothing to soldiers and wooden boats.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`\n\n**Gate:** Tests; GIF.\n\n**Starts after:** U03, C06",
    "decisions": []
   },
   {
@@ -5330,7 +5330,7 @@
     "C06",
     "EC02"
    ],
-   "prompt": "## EC10 | Wrecks: salvage, towing and recycling\n\n**Goal:** Wrecks are worth something, to each side in its own way. The NALF Salvage Mechanic strips them on the spot for steel and copper, and the Breaker's Yard recycles captured vehicles into part of their recipe. The UNCC Recovery Tank tows its own wrecks to a Field Workshop, where they are rebuilt for part of the price. The GEC Chemical Survey Engineer samples wrecks for assay recovery at the Ordnance Calibration Bay, speeding up research, and the Magnet Tractor (tier 3) drags whole wrecks there.\n\n**Gate:** Tests.\n\n**Starts after:** EC02, C06",
+   "prompt": "## EC10 | Wrecks: salvage, towing and recycling\n\n**Goal:** Wrecks are worth something, to each side in its own way. The NALF Salvage Mechanic strips them on the spot for steel and copper, and the Breaker's Yard recycles captured vehicles into part of their recipe. The UNCC Recovery Tank tows its own wrecks to a Field Workshop, where they are rebuilt for part of the price. The GEC Chemical Survey Engineer samples wrecks for assay recovery at the Ordnance Calibration Bay, speeding up research.\n\n**Gate:** Tests.\n\n**Starts after:** EC02, C06",
    "decisions": []
   },
   {
@@ -9066,9 +9066,9 @@
    "id": "GC-V07",
    "order": 533,
    "kind": "job",
-   "title": "Faction C 1950s graphics: GEC Arc Sniper",
+   "title": "Faction C 1950s graphics: GEC Alpine Marksman",
    "group": "Graphics: Faction C units",
-   "area": "art/units/c-1950-arc-sniper",
+   "area": "art/units/c-1950-alpine-marksman",
    "size": "M",
    "dependsOn": [
     "Q67",
@@ -9077,7 +9077,7 @@
     "F18",
     "DS-OK"
    ],
-   "prompt": "## GC-V07 | Faction C 1950s graphics: GEC Arc Sniper\n\n**Goal:** The GEC Arc Sniper of the 1950s base game (infantry, tier 4), graphics only. Geneva's hero, one at a time: takes out soldiers from very far away. Look: Lone marksman in a slate insulated greatcoat, with a two-metre rifle ringed in porcelain, a rangefinder scope and a cable to a case on the ground. Real model: Markus's choice of 26 December (Q67).\n\n**Decisions this job follows:** Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-arc-sniper`, with `node scripts/art/hd/render-hd-units.mjs c-1950-arc-sniper`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rifle` (`src/data/roster1950.js` says which); a cameo per DS10.\n2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n\n**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; it enters matches with its stats row; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
+   "prompt": "## GC-V07 | Faction C 1950s graphics: GEC Alpine Marksman\n\n**Goal:** The GEC Alpine Marksman of the 1950s base game (infantry, tier 4), graphics only. Geneva's hero, one at a time: takes out soldiers from very far away. Look: Lone mountain soldier in a slate greatcoat and white hood, with a long wooden-stocked precision rifle on two folding legs, a telescopic sight and a muzzle brake. Real model: Swiss ZfK 55 sniper rifle, 1955; Markus's choices of 26 and 27 December (Q67).\n\n**Decisions this job follows:** Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-alpine-marksman`, with `node scripts/art/hd/render-hd-units.mjs c-1950-alpine-marksman`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rifle` (`src/data/roster1950.js` says which); a cameo per DS10.\n2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n\n**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; it enters matches with its stats row; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
    "decisions": [
     "Q67"
    ]
@@ -9239,9 +9239,9 @@
    "id": "GC-V17",
    "order": 543,
    "kind": "job",
-   "title": "Faction C 1950s graphics: GEC Storm Generator",
+   "title": "Faction C 1950s graphics: GEC Twin-Drum Experimental Tank",
    "group": "Graphics: Faction C units",
-   "area": "art/units/c-1950-storm-generator",
+   "area": "art/units/c-1950-twin-drum-tank",
    "size": "M",
    "dependsOn": [
     "F09",
@@ -9249,7 +9249,7 @@
     "F18",
     "DS-OK"
    ],
-   "prompt": "## GC-V17 | Faction C 1950s graphics: GEC Storm Generator\n\n**Goal:** The GEC Storm Generator of the 1950s base game (vehicle, tier 4), graphics only. Builds up a charge while it stands, then strikes everything steel around it. Look: A great polished metal sphere on a porcelain column, on a heavy slate-ivory hull with broad tracks and a small cabin at its foot. Real model: Van de Graaff generators.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-storm-generator`, with `node scripts/art/hd/render-hd-units.mjs c-1950-storm-generator`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `heavy-tank` (`src/data/roster1950.js` says which); a cameo per DS10.\n2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n4. Narrow raised tracks, no legs (Q54).\n\n**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; a match shows it in place of the shared `heavy-tank`; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
+   "prompt": "## GC-V17 | Faction C 1950s graphics: GEC Twin-Drum Experimental Tank\n\n**Goal:** The GEC Twin-Drum Experimental Tank of the 1950s base game (vehicle, tier 4), graphics only. High-speed dual-autoloader prototype with massive burst precision and a dangerous volatile detonation radius. Look: Heavy alpine hull with an oversized oscillating turret fed by dual glowing pressurized Cherenkovite propellant drums and twin rapid-fire 90 mm barrels. Real model: 1950s dual-autoloader heavy oscillating-turret studies.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-twin-drum-tank`, with `node scripts/art/hd/render-hd-units.mjs c-1950-twin-drum-tank`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `heavy-tank` (`src/data/roster1950.js` says which); a cameo per DS10.\n2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n4. Narrow raised tracks, no legs (Q54).\n\n**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; a match shows it in place of the shared `heavy-tank`; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
    "decisions": []
   },
   {
@@ -9290,9 +9290,9 @@
    "id": "GC-V20",
    "order": 546,
    "kind": "job",
-   "title": "Faction C 1950s graphics: GEC Coil Tank",
+   "title": "Faction C 1950s graphics: GEC Squash-Head Tank",
    "group": "Graphics: Faction C units",
-   "area": "art/units/c-1950-coil-tank",
+   "area": "art/units/c-1950-squash-head-tank",
    "size": "M",
    "dependsOn": [
     "F09",
@@ -9300,16 +9300,16 @@
     "F18",
     "DS-OK"
    ],
-   "prompt": "## GC-V20 | Faction C 1950s graphics: GEC Coil Tank\n\n**Goal:** The GEC Coil Tank of the 1950s base game (vehicle, tier 3), graphics only. Its arcs jump from one steel vehicle to the next. Weak against soldiers and wood, and slow to recharge away from power. Look: The hull of the Precision Rangefinder Tank with a tall ivory dome in place of the turret, two bare copper coils on porcelain feet and a ring on top. Real model: Tesla coils; story panel 3.3.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-coil-tank`, with `node scripts/art/hd/render-hd-units.mjs c-1950-coil-tank`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `main-tank` (`src/data/roster1950.js` says which); a cameo per DS10.\n2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n4. Narrow raised tracks, no legs (Q54).\n\n**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; it enters matches with its stats row; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
+   "prompt": "## GC-V20 | Faction C 1950s graphics: GEC Squash-Head Tank\n\n**Goal:** The GEC Squash-Head Tank of the 1950s base game (vehicle, tier 3), graphics only. Its plastic-explosive shells flatten on the target and break it from behind: good against armour, best against bunkers and buildings. Look: The hull of the Precision Rangefinder Tank with a bigger rounded turret, one short, fat gun and long thin-walled shells racked behind the turret. Real model: High-explosive squash head shells, a British wartime 'wallbuster' that armies kept after 1945.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-squash-head-tank`, with `node scripts/art/hd/render-hd-units.mjs c-1950-squash-head-tank`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `main-tank` (`src/data/roster1950.js` says which); a cameo per DS10.\n2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n4. Narrow raised tracks, no legs (Q54).\n\n**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; it enters matches with its stats row; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
    "decisions": []
   },
   {
    "id": "GC-V21",
    "order": 547,
    "kind": "job",
-   "title": "Faction C 1950s graphics: GEC Marx Cannon",
+   "title": "Faction C 1950s graphics: GEC Liquid-Propellant Cannon",
    "group": "Graphics: Faction C units",
-   "area": "art/units/c-1950-marx-cannon",
+   "area": "art/units/c-1950-liquid-cannon",
    "size": "M",
    "dependsOn": [
     "F09",
@@ -9317,16 +9317,16 @@
     "F18",
     "DS-OK"
    ],
-   "prompt": "## GC-V21 | Faction C 1950s graphics: GEC Marx Cannon\n\n**Goal:** The GEC Marx Cannon of the 1950s base game (vehicle, tier 3), graphics only. Charges for seconds, then one bolt that no tank survives. Helpless in between. Look: Open tracked frame carrying a leaning tower of stacked capacitors and spark gaps, with a long bare rod at the end. Real model: Marx generators for lightning tests.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-marx-cannon`, with `node scripts/art/hd/render-hd-units.mjs c-1950-marx-cannon`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `artillery` (`src/data/roster1950.js` says which); a cameo per DS10.\n2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n4. Narrow raised tracks, no legs (Q54).\n\n**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; it enters matches with its stats row; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
+   "prompt": "## GC-V21 | Faction C 1950s graphics: GEC Liquid-Propellant Cannon\n\n**Goal:** The GEC Liquid-Propellant Cannon of the 1950s base game (vehicle, tier 3), graphics only. Pumps in its fuel for seconds, then fires one shot that no tank survives. Helpless in between, and now and then the breech bursts. Look: Open tracked frame carrying one very long, thin barrel, two steel propellant bottles, brass metering pumps and a small blast shield for the crew. Real model: Experimental hydrazine guns of the 1950s, which never entered service because they kept bursting.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-liquid-cannon`, with `node scripts/art/hd/render-hd-units.mjs c-1950-liquid-cannon`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `artillery` (`src/data/roster1950.js` says which); a cameo per DS10.\n2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n4. Narrow raised tracks, no legs (Q54).\n\n**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; it enters matches with its stats row; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
    "decisions": []
   },
   {
    "id": "GC-V22",
    "order": 548,
    "kind": "job",
-   "title": "Faction C 1950s graphics: GEC Magnet Tractor",
+   "title": "Faction C 1950s graphics: GEC Foam Tender",
    "group": "Graphics: Faction C units",
-   "area": "art/units/c-1950-magnet-tractor",
+   "area": "art/units/c-1950-foam-tender",
    "size": "M",
    "dependsOn": [
     "F09",
@@ -9334,7 +9334,7 @@
     "F18",
     "DS-OK"
    ],
-   "prompt": "## GC-V22 | Faction C 1950s graphics: GEC Magnet Tractor\n\n**Goal:** The GEC Magnet Tractor of the 1950s base game (vehicle, tier 3), graphics only. Holds a steel vehicle in place or drags a wreck home. Does nothing to people. Look: Squat tracked diesel tractor with a crane arm and one huge round electromagnet hanging in front. Real model: Scrapyard electromagnets.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-magnet-tractor`, with `node scripts/art/hd/render-hd-units.mjs c-1950-magnet-tractor`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `light-tank` (`src/data/roster1950.js` says which); a cameo per DS10.\n2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n4. Narrow raised tracks, no legs (Q54).\n\n**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; it enters matches with its stats row; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
+   "prompt": "## GC-V22 | Faction C 1950s graphics: GEC Foam Tender\n\n**Goal:** The GEC Foam Tender of the 1950s base game (vehicle, tier 3), graphics only. Lays thick foam: puts out fires, stops friends from cooking off, and slows vehicles that drive through it. Has no gun. Look: Squat tracked diesel tanker with a ribbed foam tank, a hose reel on each side and a swivelling foam nozzle on the cab roof. Real model: Foam tenders of 1950s airfields and chemical works.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-foam-tender`, with `node scripts/art/hd/render-hd-units.mjs c-1950-foam-tender`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `light-tank` (`src/data/roster1950.js` says which); a cameo per DS10.\n2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n4. Narrow raised tracks, no legs (Q54).\n\n**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; it enters matches with its stats row; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
    "decisions": []
   },
   {
@@ -9732,7 +9732,7 @@
     "CM05",
     "NW14"
    ],
-   "prompt": "## CM07 | Faction C campaign: 4 missions\n\n**Goal:** Geneva Energetics Commission's side of the 1950s war in 4 missions, one per act of the storyboard, on one map that grows to four areas.\n\n**Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Read docs/expansion-2050/storyboard-1950-first-war.md. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.\n2. Let the missions suit how the faction plays: coils and crystal weapons.\n3. Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).\n4. The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.\n\n**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.\n\n**Starts after:** CM05, NW14",
+   "prompt": "## CM07 | Faction C campaign: 4 missions\n\n**Goal:** Geneva Energetics Commission's side of the 1950s war in 4 missions, one per act of the storyboard, on one map that grows to four areas.\n\n**Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Read docs/expansion-2050/storyboard-1950-first-war.md. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.\n2. Let the missions suit how the faction plays: precision guns and unstable chemistry.\n3. Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).\n4. The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.\n\n**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.\n\n**Starts after:** CM05, NW14",
    "decisions": [
     "Q60"
    ]
@@ -10320,7 +10320,7 @@
     "F18",
     "DS-OK"
    ],
-   "prompt": "## GC-W09 | Faction C 1950s graphics: GEC Energetics Synthesis Hall\n\n**Goal:** The GEC Energetics Synthesis Hall of the 1950s base game (2x2 tiles, tier 3), graphics only. Unlocks the laboratory machines and the unstable Cherenkovite compounds. Look: Reinforced laboratory with blast-vented test cells and cyan reagent sight-tubes around a low round hall, where a red-brown magnet ring shows through the roof lights. Real model: Basel propellant laboratories; CERN's first accelerator, built from 1954.\n\n**Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-energetics-hall`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-energetics-hall`. Footprint and headroom come from `src/data/roster1950.js`.\n2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.\n3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.\n5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.\n6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
+   "prompt": "## GC-W09 | Faction C 1950s graphics: GEC Energetics Synthesis Hall\n\n**Goal:** The GEC Energetics Synthesis Hall of the 1950s base game (2x2 tiles, tier 3), graphics only. Unlocks unstable Cherenkovite chemical compounds, casemate destroyers and mortars. Look: Reinforced chemical-energetics lab with blast-vented test cells, distillation towers and cyan reagent sight-tubes. Real model: Basel high-energy propellant laboratories.\n\n**Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-energetics-hall`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-energetics-hall`. Footprint and headroom come from `src/data/roster1950.js`.\n2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.\n3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.\n5. Any crystal in it (silo, refinery, lab, spill) is Cherenkovite and glows blue, as in the fields since GT09, never green.\n6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
    "decisions": []
   },
   {
@@ -13791,7 +13791,7 @@
    "id": "SC-V07",
    "order": 756,
    "kind": "job",
-   "title": "Faction C stats and config: GEC Arc Sniper",
+   "title": "Faction C stats and config: GEC Alpine Marksman",
    "group": "Stats: Faction C units",
    "area": "public/assets/data/units.json",
    "size": "S",
@@ -13806,7 +13806,7 @@
     "DS20",
     "DS27"
    ],
-   "prompt": "## SC-V07 | Faction C stats and config: GEC Arc Sniper\n\n**Goal:** Data entry for the GEC Arc Sniper (`arc-sniper`, infantry, tier 4): no art. Geneva's hero, one at a time: takes out soldiers from very far away.\n\n**Decisions this job follows:** Q49, Q59, Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class, fuel use.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.\n\n**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** F19, DS20, F08, C02, DS27, F12",
+   "prompt": "## SC-V07 | Faction C stats and config: GEC Alpine Marksman\n\n**Goal:** Data entry for the GEC Alpine Marksman (`alpine-marksman`, infantry, tier 4): no art. Geneva's hero, one at a time: takes out soldiers from very far away.\n\n**Decisions this job follows:** Q49, Q59, Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class, fuel use.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.\n\n**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** F19, DS20, F08, C02, DS27, F12",
    "decisions": [
     "Q49",
     "Q59",
@@ -14033,7 +14033,7 @@
    "id": "SC-V17",
    "order": 766,
    "kind": "job",
-   "title": "Faction C stats and config: GEC Storm Generator",
+   "title": "Faction C stats and config: GEC Twin-Drum Experimental Tank",
    "group": "Stats: Faction C units",
    "area": "public/assets/data/units.json",
    "size": "S",
@@ -14047,7 +14047,7 @@
     "DS20",
     "DS27"
    ],
-   "prompt": "## SC-V17 | Faction C stats and config: GEC Storm Generator\n\n**Goal:** Data entry for the GEC Storm Generator (`storm-generator`, vehicle, tier 4): no art. Builds up a charge while it stands, then strikes everything steel around it.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class, fuel use.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.\n\n**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** F19, DS20, F08, C02, DS27, F12",
+   "prompt": "## SC-V17 | Faction C stats and config: GEC Twin-Drum Experimental Tank\n\n**Goal:** Data entry for the GEC Twin-Drum Experimental Tank (`twin-drum-tank`, vehicle, tier 4): no art. High-speed dual-autoloader prototype with massive burst precision and a dangerous volatile detonation radius.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class, fuel use.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.\n\n**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** F19, DS20, F08, C02, DS27, F12",
    "decisions": [
     "Q49",
     "Q59"
@@ -14105,7 +14105,7 @@
    "id": "SC-V20",
    "order": 769,
    "kind": "job",
-   "title": "Faction C stats and config: GEC Coil Tank",
+   "title": "Faction C stats and config: GEC Squash-Head Tank",
    "group": "Stats: Faction C units",
    "area": "public/assets/data/units.json",
    "size": "S",
@@ -14119,7 +14119,7 @@
     "DS20",
     "DS27"
    ],
-   "prompt": "## SC-V20 | Faction C stats and config: GEC Coil Tank\n\n**Goal:** Data entry for the GEC Coil Tank (`coil-tank`, vehicle, tier 3): no art. Its arcs jump from one steel vehicle to the next. Weak against soldiers and wood, and slow to recharge away from power.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class, fuel use.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.\n\n**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** F19, DS20, F08, C02, DS27, F12",
+   "prompt": "## SC-V20 | Faction C stats and config: GEC Squash-Head Tank\n\n**Goal:** Data entry for the GEC Squash-Head Tank (`squash-head-tank`, vehicle, tier 3): no art. Its plastic-explosive shells flatten on the target and break it from behind: good against armour, best against bunkers and buildings.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class, fuel use.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.\n\n**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** F19, DS20, F08, C02, DS27, F12",
    "decisions": [
     "Q49",
     "Q59"
@@ -14129,7 +14129,7 @@
    "id": "SC-V21",
    "order": 770,
    "kind": "job",
-   "title": "Faction C stats and config: GEC Marx Cannon",
+   "title": "Faction C stats and config: GEC Liquid-Propellant Cannon",
    "group": "Stats: Faction C units",
    "area": "public/assets/data/units.json",
    "size": "S",
@@ -14143,7 +14143,7 @@
     "DS20",
     "DS27"
    ],
-   "prompt": "## SC-V21 | Faction C stats and config: GEC Marx Cannon\n\n**Goal:** Data entry for the GEC Marx Cannon (`marx-cannon`, vehicle, tier 3): no art. Charges for seconds, then one bolt that no tank survives. Helpless in between.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class, fuel use.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.\n\n**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** F19, DS20, F08, C02, DS27, F12",
+   "prompt": "## SC-V21 | Faction C stats and config: GEC Liquid-Propellant Cannon\n\n**Goal:** Data entry for the GEC Liquid-Propellant Cannon (`liquid-cannon`, vehicle, tier 3): no art. Pumps in its fuel for seconds, then fires one shot that no tank survives. Helpless in between, and now and then the breech bursts.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class, fuel use.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.\n\n**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** F19, DS20, F08, C02, DS27, F12",
    "decisions": [
     "Q49",
     "Q59"
@@ -14153,7 +14153,7 @@
    "id": "SC-V22",
    "order": 771,
    "kind": "job",
-   "title": "Faction C stats and config: GEC Magnet Tractor",
+   "title": "Faction C stats and config: GEC Foam Tender",
    "group": "Stats: Faction C units",
    "area": "public/assets/data/units.json",
    "size": "S",
@@ -14167,7 +14167,7 @@
     "DS20",
     "DS27"
    ],
-   "prompt": "## SC-V22 | Faction C stats and config: GEC Magnet Tractor\n\n**Goal:** Data entry for the GEC Magnet Tractor (`magnet-tractor`, vehicle, tier 3): no art. Holds a steel vehicle in place or drags a wreck home. Does nothing to people.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class, fuel use.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.\n\n**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** F19, DS20, F08, C02, DS27, F12",
+   "prompt": "## SC-V22 | Faction C stats and config: GEC Foam Tender\n\n**Goal:** Data entry for the GEC Foam Tender (`foam-tender`, vehicle, tier 3): no art. Lays thick foam: puts out fires, stops friends from cooking off, and slows vehicles that drive through it. Has no gun.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class, fuel use.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.\n\n**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** F19, DS20, F08, C02, DS27, F12",
    "decisions": [
     "Q49",
     "Q59"
@@ -14560,7 +14560,7 @@
     "DS20",
     "DS27"
    ],
-   "prompt": "## SC-W09 | Faction C stats and config: GEC Energetics Synthesis Hall\n\n**Goal:** Data entry for the GEC Energetics Synthesis Hall (`energetics-hall`, 2x2 tiles, tier 3): no art. Unlocks the laboratory machines and the unstable Cherenkovite compounds.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/buildings-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.\n2. HP, armour, clean or dirty power use/output, emissions, sight.\n3. What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Tooltip text.\n\n**Gate:** Schema valid; tests check prerequisites, production lists and that only its own faction can build it.\n\n**Starts after:** F19, DS20, F08, B01, DS27, F12",
+   "prompt": "## SC-W09 | Faction C stats and config: GEC Energetics Synthesis Hall\n\n**Goal:** Data entry for the GEC Energetics Synthesis Hall (`energetics-hall`, 2x2 tiles, tier 3): no art. Unlocks unstable Cherenkovite chemical compounds, casemate destroyers and mortars.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/buildings-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.\n2. HP, armour, clean or dirty power use/output, emissions, sight.\n3. What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Tooltip text.\n\n**Gate:** Schema valid; tests check prerequisites, production lists and that only its own faction can build it.\n\n**Starts after:** F19, DS20, F08, B01, DS27, F12",
    "decisions": [
     "Q49",
     "Q59"
