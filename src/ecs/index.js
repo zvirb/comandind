@@ -38,6 +38,22 @@ export {
 } from "./System.js";
 
 export { SelectionSystem } from "./SelectionSystem.js";
+export {
+    DRAG_THRESHOLD_PX,
+    DEFAULT_DOUBLE_CLICK_MS,
+    DEFAULT_DOUBLE_CLICK_RADIUS_PX,
+    getEntityFaction,
+    getEntityTypeKey,
+    isBuildingEntity,
+    isOwnSelectable,
+    getSelectionShapeSpec,
+    getHealthBarColor,
+    entityContainsPoint,
+    hitTestPoint,
+    computeDragBox,
+    hitTestBox,
+    selectSameTypeInViewport
+} from "./selectionMath.js";
 export { HarvesterAISystem } from "./HarvesterAISystem.js";
 export {
     RESOURCE_STAGE_COUNT,
@@ -54,7 +70,35 @@ export {
     DEFAULT_REFINERY_RESOURCES,
     computeUnloadPhase,
     computeDockGeometry,
-    RefineryDockQueue
+    RefineryDockQueue,
+    MOBILE_MINE_UNIT_ID,
+    SOLID_SEAM_RESOURCES,
+    DEFAULT_MOBILE_MINE_CAPACITY,
+    DEFAULT_MOBILE_MINE_DIG_RATE,
+    DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS,
+    MOBILE_MINE_REASONS,
+    MobileMineComponent,
+    isMobileMineEntity,
+    isSeamTileOccupied,
+    canUnpackMobileMine,
+    unpackMobileMine,
+    packUpMobileMine,
+    MobileMineSystem,
+    METAL_TRUCK_UNIT_ID,
+    METAL_TRUCK_SOLID_RESOURCES,
+    METAL_TRUCK_OIL_RESOURCES,
+    METAL_TRUCK_RESOURCES,
+    DEFAULT_METAL_TRUCK_CAPACITY,
+    DEFAULT_METAL_TRUCK_LOAD_RATE,
+    DEFAULT_METAL_TRUCK_LOAD_INTERVAL_MS,
+    DEFAULT_METAL_TRUCK_UNLOAD_MS,
+    DEFAULT_PICKUP_RADIUS,
+    DEFAULT_DROPOFF_RADIUS,
+    MetalTruckComponent,
+    getLandExtractorInfo,
+    canTruckLoadFromExtractor,
+    transferFromExtractorToTruck,
+    MetalTruckSystem
 } from "./economy/index.js";
 export {
     AIR_STATES,

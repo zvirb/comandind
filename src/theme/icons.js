@@ -12,5 +12,16 @@ export const ICONS = Object.freeze({
     power: line("<polygon points=\"13.5,2 4.5,13 11,13 10.5,22 19.5,11 13,11\" fill=\"currentColor\" stroke=\"none\"/>"),
     credits: line("<polygon points=\"12,2.5 19,8 16.5,21 7.5,21 5,8\"/><path d=\"M5 8h14M12 2.5l-3 5.5 3 13 3-13-3-5.5z\"/>"),
     deploy: line("<rect x=\"8\" y=\"8\" width=\"8\" height=\"8\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5\"/>"),
-    capture: line("<path d=\"M5 21V4\"/><path d=\"M5 4h11l-2.5 4.5L16 13H5\"/>")
+    capture: line("<path d=\"M5 21V4\"/><path d=\"M5 4h11l-2.5 4.5L16 13H5\"/>"),
+    "res-food": line("<path d=\"M12 21V5\"/><path d=\"M12 10L7 7v4l5 2M12 10l5-3v4l-5 2M12 16l-5-3v4l5 2M12 16l5-3v4l-5 2\"/>"),
+    "res-concrete": line("<rect x=\"3\" y=\"13\" width=\"10\" height=\"7\"/><rect x=\"11\" y=\"13\" width=\"10\" height=\"7\"/><rect x=\"7\" y=\"6\" width=\"10\" height=\"7\"/>"),
+    "res-steel": line("<path d=\"M4 5h16M4 19h16M12 5v14\"/><rect x=\"9\" y=\"5\" width=\"6\" height=\"14\" fill=\"currentColor\" opacity=\"0.2\" stroke=\"none\"/>"),
+    "res-diesel": line("<path d=\"M12 3C9 8 6 11.2 6 14.5a6 6 0 0 0 12 0C18 11.2 15 8 12 3z\"/><path d=\"M9.5 15a2.5 2.5 0 0 0 2.5 2.5\"/>"),
+    "res-copper": line("<circle cx=\"12\" cy=\"12\" r=\"7\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19 12h2M3 12h2\"/>"),
+    "res-crystal": line("<polygon points=\"12,2.5 19,8 16.5,21 7.5,21 5,8\"/><path d=\"M5 8h14M12 2.5l-3 5.5 3 13 3-13-3-5.5z\"/>"),
+    "res-plastics": line("<polygon points=\"8,4 14,4 17,9 14,14 8,14 5,9\"/><path d=\"M14 14l2.5 4.5M17 9h4M11 14l-1.5 6\"/>"),
+    "res-helium": line("<ellipse cx=\"12\" cy=\"9\" rx=\"6\" ry=\"6.5\"/><path d=\"M10 15.5h4M12 15.5V21M9 8a3 3 0 0 1 3-3\"/>"),
+    "res-dirty-energy": line("<path d=\"M5 20V10h5v10M10 14h9v6H5\"/><path d=\"M15 4v5M12.5 6.5L15 4l2.5 2.5\"/><path d=\"M5 7c0-1.5 1.5-2.5 3-2.5\"/>"),
+    "res-clean-energy": line("<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2.2 2.2M16.8 16.8L19 19M19 5l-2.2 2.2M7.2 16.8L5 19\"/>"),
+    "res-smog": line("<path d=\"M6 16a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6-1.4A3.8 3.8 0 0 1 18 16H6z\"/><path d=\"M7 20h10\"/>")
 });

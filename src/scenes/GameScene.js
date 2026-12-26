@@ -6,7 +6,16 @@ import {
     UnitMovementSystem,
     CombatSystem,
     AISystem,
-    SelectionSystem
+    SelectionSystem,
+    TransformComponent,
+    VelocityComponent,
+    HealthComponent,
+    UnitComponent,
+    MovementComponent,
+    SelectableComponent,
+    CommandComponent,
+    MobileMineComponent,
+    MetalTruckComponent
 } from "../ecs/index.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { CommandSystem } from "../core/CommandSystem.js";
@@ -24,6 +33,8 @@ import { keyScroll, edgeScrollVelocity, END_MATCH_KEY } from "./gameInput.js";
 import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf } from "../data/gameData.js";
 import {
     createMatchState,
+    STARTING_UNIT_FALLBACK_SPECS,
+    getStartingUnitSpecs,
     getFactionResources,
     getMatchSmogTier,
     tradeFactionResources,
@@ -147,7 +158,8 @@ export class GameScene {
             camera,
             application.stage,
             application.view,
-            this.commandSystem
+            this.commandSystem,
+            { playerFaction: this.playerFaction }
         );
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world));
@@ -185,6 +197,8 @@ export class GameScene {
                     }
                 });
             }
+        } else if (!isSpriteTest() && !params.christmas && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
+            this.spawnStartingUnits();
         }
 
         if (params.christmas) this.christmas = new ChristmasMode(this);
@@ -193,6 +207,49 @@ export class GameScene {
         this.createResourceHud();
         this.focusGame();
         this.setPerformanceMonitorVisible(this.services.debug);
+    }
+
+    /**
+     * Spawn each player's starting units at match start (Q71 / EC15 / GM01):
+     * 1 builder/MCV + 1 free `mobile-mine` + 1 free `mine-truck`.
+     */
+    spawnStartingUnits() {
+        const starts = this.mapData?.startingPositions || [];
+        if (!this.world || !this.entityFactory || starts.length === 0) return [];
+        const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
+        const playerEntries = this.matchPlayers && this.matchPlayers.length > 0
+            ? this.matchPlayers
+            : [{ faction: this.playerFaction }, { faction: FACTION_IDS.find((f) => f !== this.playerFaction) || FACTION_IDS[1] }];
+        const spawned = [];
+        for (let i = 0; i < Math.min(starts.length, playerEntries.length); i++) {
+            const faction = playerEntries[i]?.faction || FACTION_IDS[i % FACTION_IDS.length];
+            const specs = getStartingUnitSpecs({ startPosition: starts[i], faction, tileSize });
+            for (const spec of specs) {
+                let entity = this.entityFactory.createUnit(spec.unitId, spec.x, spec.y, spec.faction);
+                if (!entity && STARTING_UNIT_FALLBACK_SPECS[spec.unitId]) {
+                    const fallback = STARTING_UNIT_FALLBACK_SPECS[spec.unitId];
+                    entity = this.world.createEntity();
+                    entity.addComponent(new TransformComponent(spec.x, spec.y));
+                    entity.addComponent(new VelocityComponent(0, 0, fallback.speed));
+                    entity.addComponent(new HealthComponent(fallback.health, fallback.armour));
+                    entity.addComponent(new UnitComponent(spec.unitId, spec.faction, 0));
+                    const move = new MovementComponent();
+                    move.movementClass = fallback.movementClass;
+                    move.navWidth = fallback.navWidth;
+                    entity.addComponent(move);
+                    entity.addComponent(new SelectableComponent(10));
+                    entity.addComponent(new CommandComponent());
+                    if (spec.unitId === "mobile-mine") {
+                        entity.addComponent(new MobileMineComponent());
+                    } else if (spec.unitId === "mine-truck") {
+                        entity.addComponent(new MetalTruckComponent());
+                    }
+                    this.world.refreshEntity(entity);
+                }
+                if (entity) spawned.push(entity);
+            }
+        }
+        return spawned;
     }
 
     /**

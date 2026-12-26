@@ -11,7 +11,7 @@
 ```mermaid
 flowchart LR
     B1["Act I — Breach & Proof<br/>50th Parallel breached;<br/>ERF Dead-Lattice soil recovery"]
-    B2["Act II — Scorched Border<br/>NCZM thermobaric push south;<br/>GOS orbital walker intervention"]
+    B2["Act II — Scorched Border<br/>NCZM thermobaric push south;<br/>GOS orbital drop-tank intervention"]
     B3["Act III — Ion Storm & Sea Lanes<br/>Continental storms ground air;<br/>Maritime raid on GOS sea-platform"]
     B4["Act IV — Primary Crater<br/>Land/Sea/Air convergence at<br/>Continental Catalyst Array"]
 
@@ -81,15 +81,15 @@ flowchart LR
 ### Panel 2.2 — *Orbital Drop Over the Proving Ground*
 - **Date & Location:** 07 March 2050 — ERF Reclamation Test Site, West African Coast
 - **Framing Type:** Battlefield Cutaway (Aerial Descent)
-- **Visual Composition & Lighting:** Late afternoon haze over coastal salt flats and neat rows of ERF reclamation dishes. Six blinding white-hot deceleration trails drop steeply from a clear upper sky, braking with harsh blue thruster flares right inside the test perimeter. Composite clamshells blow away to reveal tall, digitigrade **GOS** ceramic-and-copper drop-walkers unfolding Cherenkovite beam lenses as alarm sirens strobe red across the rig pads.
+- **Visual Composition & Lighting:** Late afternoon haze over coastal salt flats and neat rows of ERF reclamation dishes. Six blinding white-hot deceleration trails drop steeply from a clear upper sky, braking with harsh blue thruster flares right inside the test perimeter. Composite clamshells blow away to reveal tall **GOS** ceramic-and-copper coil tanks on narrow raised track pods unfolding Cherenkovite beam lenses as alarm sirens strobe red across the rig pads.
 - **Audio / SFX:** Supersonic plasma crack ripping the air; explosive bolt separation; piercing base Klaxon; crisp focusing hum of thermal-arc beams.
 - **VO / Dialogue:**
-  > **GOS DROP-GROUP LEAD:** *"Pods nominal. Three composite walkers standing in the yard. Priority target is the acoustic array and lab server block. Clean strike — out before local corvettes lock the bay."*
+  > **GOS DROP-GROUP LEAD:** *"Pods nominal. Three composite coil tanks rolling out in the yard. Priority target is the acoustic array and lab server block. Clean strike — out before local corvettes lock the bay."*
 
 ### Panel 2.3 — *Swarm Against Beam*
 - **Date & Location:** 07 March 2050 (+4 min) — Proving Ground Perimeter
 - **Framing Type:** Drone HUD Telemetry / Tactical Close-Up
-- **Visual Composition & Lighting:** View split slightly between a crisp ground-level battleframe and monochrome autonomous drone-feed corners. Sleek **ERF** amphibious hover-assault craft surge up from coastal surf, kicking white spray into Amber razor-vein dust while dozens of tiny loitering munitions bank autonomously around a GOS walker's rear capacitor pack. One microwave **EW Rig** pivots its flat planar dish, snapping a tight swarm of enemy interceptor drones dead out of the sky in brief orange static pops.
+- **Visual Composition & Lighting:** View split slightly between a crisp ground-level battleframe and monochrome autonomous drone-feed corners. Sleek **ERF** amphibious hover-assault craft surge up from coastal surf, kicking white spray into Amber razor-vein dust while dozens of tiny loitering munitions bank autonomously around a GOS coil tank's rear capacitor pack. One microwave **EW Rig** pivots its flat planar dish, snapping a tight swarm of enemy interceptor drones dead out of the sky in brief orange static pops.
 - **Audio / SFX:** Deep skirt-fan rush of hovercraft; high-pitched electric buzz of miniature quad-drones; sharp microwave crackle; staccato active-protection pops.
 - **VO / Dialogue:**
   > **ERF TACTICAL AI / DRONE OPERATOR:** *"Carrier Two lost link in sector B — EW umbrella detected. Re-routing surviving loitering munitions on autonomous terminal dive. Keep the prototype server barge afloat!"*
@@ -158,7 +158,7 @@ flowchart LR
 ### Panel 4.2 — *Three-Way Storm*
 - **Date & Location:** 18 May 2050 (+4 min) — Crater Approaches (Land, Air & Sea)
 - **Framing Type:** Battlefield Cutaway (Total Combined-Arms Climax)
-- **Visual Composition & Lighting:** Chaotic high-contrast oblique battleframe across the ridge. From the north: heavy **NCZM** composite breakthrough tanks and flame-dozer rigs punch straight through a razor-vein ridge while VTOL gunships peel out of clearing skies. From overhead: **GOS** orbital drop-pods slam down around the eastern plateau, deploying articulated quad-coil beam walkers and drone clouds. Below their boots, a seismic **spore-vent** erupts in caustic yellow-blue vapour, driving panicked crystal-carapace **vitrified fauna** wildly into both attacking flanks.
+- **Visual Composition & Lighting:** Chaotic high-contrast oblique battleframe across the ridge. From the north: heavy **NCZM** composite breakthrough tanks and flame-dozer rigs punch straight through a razor-vein ridge while VTOL gunships peel out of clearing skies. From overhead: **GOS** orbital drop-pods slam down around the eastern plateau, deploying raised-track quad-coil beam tanks (clearing razor-veins without penalty on their raised tracks) and drone clouds. Below their boots, a seismic **spore-vent** erupts in caustic yellow-blue vapour, driving panicked crystal-carapace **vitrified fauna** wildly into both attacking flanks.
 - **Audio / SFX:** Deafening layered symphony of railguns, VTOL rotors, beam discharge, orbital sonic booms, screeching tectonic vent steam, and guttural chittering crystal-fauna impacts.
 - **VO / Dialogue:**
   > **NCZM COMMANDER:** *"Battery One, drop thermobarics on the headland ridge — stop the broadcast!"*

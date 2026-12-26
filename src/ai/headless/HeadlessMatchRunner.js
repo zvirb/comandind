@@ -21,6 +21,7 @@ import {
     World
 } from "../../ecs/index.js";
 import { addFactionResource, createMatchState } from "../../game/matchState.js";
+import { applyDifficultyStartingBonus, getDifficultyProfile } from "../difficulty/AIDifficulty.js";
 import {
     AIOpponent,
     BuildOrderExecutor,
@@ -37,11 +38,13 @@ const SIM_DT_SEC = 1 / DEFAULT_SIM_TICK_HZ;
 
 const DEFAULT_STARTING_RESOURCES = Object.freeze({
     food: 25,
-    concrete: 30,
-    steel: 25,
+    concrete: 40,
+    steel: 35,
     diesel: 0,
     copper: 0,
     crystal: 0,
+    plastics: 0,
+    helium: 0,
     "dirty-energy": 12,
     "clean-energy": 0
 });
@@ -173,7 +176,8 @@ export function runHeadlessMatch({
     buildOrders = null,
     buildingDefs = null,
     unitDefs = null,
-    rules = null
+    rules = null,
+    difficulties = null
 } = {}) {
     const rng = createSeededRng(seed);
     const maxMs = Math.max(1, Number(maxGameMinutes) || 20) * 60 * 1000;
@@ -243,16 +247,27 @@ export function runHeadlessMatch({
             techTiers
         });
 
+        // Apply AI difficulty profile when provided (AI07 / Q25)
+        const difficulty = difficulties ? getDifficultyProfile(difficulties[faction]) : null;
+        if (difficulty) applyDifficultyStartingBonus(match, faction, difficulty.id);
+
         // Deterministic slight tempo variation per faction/seed keeps matches lively and decisive.
-        const incomeMultiplier = rng.nextFloat(0.92, 1.18);
+        const baseIncomeMult = rng.nextFloat(0.92, 1.18);
+        const incomeMultiplier = difficulty
+            ? baseIncomeMult * difficulty.incomeMultiplier
+            : baseIncomeMult;
+        const effectiveAttackThreshold = difficulty ? difficulty.attackThreshold : attackThreshold;
+        const decisionIntervalMs = difficulty ? difficulty.decisionIntervalMs : 300;
+        const productionSpeedMultiplier = difficulty ? difficulty.productionSpeedMultiplier : 1.0;
+
         const ai = new AIOpponent({
             playerId: faction,
             faction,
-            root: createHeadlessAITree(executor, attackThreshold),
-            decisionIntervalMs: 300,
+            root: createHeadlessAITree(executor, effectiveAttackThreshold),
+            decisionIntervalMs,
             seed: Math.trunc(seed) + idx * 97
         });
-        ai.blackboard.set("attackThreshold", attackThreshold);
+        ai.blackboard.set("attackThreshold", effectiveAttackThreshold);
 
         spawnBuilding(faction, "hq", baseX, baseY);
 
@@ -263,6 +278,8 @@ export function runHeadlessMatch({
             opening,
             executor,
             ai,
+            difficulty,
+            productionSpeedMultiplier,
             incomeMultiplier,
             queues: {
                 hq: new ProductionQueue({ faction, producerType: "hq" }),
@@ -345,10 +362,11 @@ export function runHeadlessMatch({
                     (e) => e.getComponent(BuildingComponent).buildingType === "refinery"
                 ).length;
                 const m = st.incomeMultiplier;
-                const foodGain = (1.2 + refCount * 1.4) * m;
-                const concreteGain = (1.2 + refCount * 1.4) * m;
-                const steelGain = (1.4 + refCount * 2.1) * m;
-                const energyGain = (0.7 + refCount * 1.2) * m;
+                const cheatBonus = st.difficulty?.cheats ? (st.difficulty.bonusResourcesPerSecond || 0) : 0;
+                const foodGain = (1.2 + refCount * 1.4) * m + cheatBonus;
+                const concreteGain = (1.2 + refCount * 1.4) * m + cheatBonus;
+                const steelGain = (1.4 + refCount * 2.1) * m + cheatBonus;
+                const energyGain = (0.7 + refCount * 1.2) * m + cheatBonus * 0.5;
                 addFactionResource(match, f, "food", foodGain);
                 addFactionResource(match, f, "concrete", concreteGain);
                 addFactionResource(match, f, "steel", steelGain);
@@ -463,7 +481,7 @@ export function runHeadlessMatch({
                 const factoryCount = myBuildings.filter(
                     (e) => e.getComponent(BuildingComponent).buildingType === producer
                 ).length;
-                const update = queue.update(SIM_TICK_MS, match, factoryCount);
+                const update = queue.update(SIM_TICK_MS * (st.productionSpeedMultiplier || 1), match, factoryCount);
                 for (const done of update.completed) {
                     st.queuedCounts[done.itemId] = Math.max(0, (st.queuedCounts[done.itemId] || 1) - 1);
                     const ox = rng.nextFloat(-65, 65);

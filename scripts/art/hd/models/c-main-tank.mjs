@@ -1,5 +1,5 @@
 /**
- * Faction C Main Battle Tank (NW01 track-base proof): domed Tesla tank with
+ * Faction C Main Battle Tank (NW05 / Q54): domed Tesla tank with
  * twin copper coil drums and porcelain-ringed projector barrel mounted on the
  * shared Voltaic raised-pod track base.
  */
@@ -12,7 +12,7 @@ export function buildUnit(THREE, materials, spec) {
 
   const root = new THREE.Group();
   const body = new THREE.Group();
-  body.position.set(0, 0.72, 0);
+  body.position.set(0, 0.64, 0);
   root.add(body);
 
   const lower = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.56, 0.56, 8), vm.iron);
@@ -44,15 +44,15 @@ export function buildUnit(THREE, materials, spec) {
   markTeam(topCap);
   turret.add(topCap);
 
-  const barrel = createArcBarrel(THREE, vm, { length: 2.35, radius: 0.15, rings: 3 });
-  barrel.group.position.set(0, 0.42, -0.96);
+  const barrel = createArcBarrel(THREE, vm, { length: 1.95, radius: 0.15, rings: 3 });
+  barrel.group.position.set(0, 0.42, -0.82);
   turret.add(barrel.group);
 
   const tracks = addTrackBase(THREE, root, vm, {
-    halfWidth: 1.24,
-    halfLength: 1.72,
-    height: 0.78,
-    podWidth: 0.44,
+    halfWidth: 1.16,
+    halfLength: 1.60,
+    height: 0.70,
+    podWidth: 0.42,
     wheelCount: 4
   });
 
@@ -60,7 +60,7 @@ export function buildUnit(THREE, materials, spec) {
     root,
     turret,
     tracks,
-    muzzles: [new THREE.Vector3(0, 1.62, -3.45)],
+    muzzles: [new THREE.Vector3(0, 1.54, -2.85)],
     applyPose(anim, frameIdx) {
       animateTrackBase(tracks, anim, frameIdx);
       barrel.tip.scale.setScalar(anim === "idle" && frameIdx % 2 === 1 ? 1.32 : 1.0);

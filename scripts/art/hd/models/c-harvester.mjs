@@ -1,7 +1,8 @@
 /**
- * Faction C Harvester: Quad-leg crystal-siphon walker with glowing green mineral vat.
+ * Faction C Harvester (NW10 / Q54): Tracked crystal-siphon harvester with
+ * glowing green mineral vat mounted on the shared Voltaic raised-pod track base.
  */
-import { makeVoltaicMaterials, addWalkerLegs, animateWalkerLegs } from "/hd/voltaic-parts.mjs";
+import { makeVoltaicMaterials, addTrackBase, animateTrackBase } from "/hd/voltaic-parts.mjs";
 
 export function buildUnit(THREE, materials, spec) {
   const pal = spec.palette || materials.PALETTES.voltaic;
@@ -10,7 +11,7 @@ export function buildUnit(THREE, materials, spec) {
 
   const root = new THREE.Group();
   const body = new THREE.Group();
-  body.position.set(0, 0.85, 0);
+  body.position.set(0, 0.66, 0);
   root.add(body);
 
   // Enamel chassis hull
@@ -70,17 +71,19 @@ export function buildUnit(THREE, materials, spec) {
   collector.add(beam);
   body.add(collector);
 
-  const legs = addWalkerLegs(THREE, root, vm, [
-    { x: -0.92, y: 0.82, z: -0.98, hipOut: 0.56, lowerLen: 0.92, thickness: 0.24, footR: 0.28 },
-    { x: 0.92, y: 0.82, z: -0.98, hipOut: 0.56, lowerLen: 0.92, thickness: 0.24, footR: 0.28 },
-    { x: -0.92, y: 0.82, z: 0.98, hipOut: 0.56, lowerLen: 0.92, thickness: 0.24, footR: 0.28 },
-    { x: 0.92, y: 0.82, z: 0.98, hipOut: 0.56, lowerLen: 0.92, thickness: 0.24, footR: 0.28 }
-  ]);
+  const tracks = addTrackBase(THREE, root, vm, {
+    halfWidth: 1.18,
+    halfLength: 1.78,
+    height: 0.72,
+    podWidth: 0.42,
+    wheelCount: 5
+  });
 
   return {
     root,
+    tracks,
     applyPose(anim, frameIdx) {
-      animateWalkerLegs(legs, anim, frameIdx);
+      animateTrackBase(tracks, anim, frameIdx);
       if (anim === "harvest") {
         collector.rotation.x = 0.25 + frameIdx * 0.12;
         beam.scale.setScalar(1.0 + frameIdx * 0.35);

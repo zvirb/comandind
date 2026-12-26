@@ -62,12 +62,29 @@ describe("build options", () => {
     });
 });
 
-describe("resources by tier (Q59)", () => {
+describe("resources by tier (Q59, Q69, Q71)", () => {
     const FIRST = ["food", "concrete", "steel", "dirty-energy"];
+    const TIER2 = [...FIRST, "diesel", "copper", "crystal", "clean-energy"];
 
-    test("tier 1 has four resources, tier 2 has all eight", () => {
+    test("tier 1 has four resources, tier 2 has eight, tier 3 has all ten", () => {
         expect(unlockedResources(resources, 1).sort()).toEqual([...FIRST].sort());
-        expect(unlockedResources(resources, 2).sort()).toEqual([...RESOURCE_IDS].sort());
+        expect(unlockedResources(resources, 2).sort()).toEqual([...TIER2].sort());
+        expect(unlockedResources(resources, 3).sort()).toEqual([...RESOURCE_IDS].sort());
+    });
+
+    test("starting resources match Q71 bootstrap (40 concrete, 35 steel, 25 food, 12 dirty-energy)", () => {
+        expect(rules.startingResources).toEqual({
+            food: 25,
+            concrete: 40,
+            steel: 35,
+            diesel: 0,
+            copper: 0,
+            crystal: 0,
+            plastics: 0,
+            helium: 0,
+            "dirty-energy": 12,
+            "clean-energy": 0
+        });
     });
 
     test("no tier 1 item costs a resource that is still locked", () => {

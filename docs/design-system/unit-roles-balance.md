@@ -12,7 +12,7 @@
 | Q06 Naming | Keep role names and only name the factions | Every data entry uses universal role ids (`main-tank`, `aa`, `bomber`, etc.). |
 | Q12 Air layer | Full air layer with AA counters | Dedicated anti-air infantry, vehicles and base defences keep aircraft checkable. |
 | Q14 Superweapons | One per faction, toggle in skirmish setup | High cost, high power draw, visible spool-up warning and counterplay. |
-| Q15 Crushing | Vehicles can crush infantry | Tracked medium/heavy armour, harvesters, builders and heavy walkers crush `infantry`. |
+| Q15 Crushing | Vehicles can crush infantry | Tracked medium/heavy armour, harvesters, builders and heavy raised-track `factionC` chassis crush `infantry`. |
 | Q16 Power system | Low power slows production and disables defences | Power is a live tactical resource and raid target (especially acute for Faction C). |
 | Q17 Tech tree | Four tiers | Clear pacing from Tier 1 skirmishes to Tier 4 siege units and superweapons. |
 | Q18 Unit cap | Soft cap: upkeep reduces income | Discourages infinite turtling while never blocking emergency reinforcement. |
@@ -32,12 +32,12 @@ Matches `public/assets/data/armour.json`:
 |---|---|---|---|
 | `infantry` | Infantry | Rifle, Anti-armour, Engineer | Yes — crushed on contact by heavy ground hulls |
 | `light` | Light armour | Scout, Transport, Light Tank, Artillery, AA Vehicle | No |
-| `heavy` | Heavy armour | Main Battle Tank, Heavy Assault Tank, Builder, Harvester, heavy walkers | No |
+| `heavy` | Heavy armour | Main Battle Tank, Heavy Assault Tank, Builder, Harvester, heavy `factionC` tracked chassis | No |
 | `aircraft` | Aircraft | Attack Aircraft, Bomber | No (flies above ground layer) |
 | `structure` | Structure | All buildings, walls, gates, defences, neutral tech structures | No |
 
 ### Crush rules (`Q15`)
-- **Can crush `infantry`:** `builder`, `harvester`, `main-tank`, `heavy-tank`, and tracked/heavy `special-1` variants (plus heavy walkers in `factionC`).
+- **Can crush `infantry`:** `builder`, `harvester`, `main-tank`, `heavy-tank`, and tracked/heavy `special-1` variants (including heavy raised-track `factionC` vehicles).
 - **Cannot crush `infantry`:** `scout`, `apc` (fast wheeled), `light-tank` *(optional per faction only if tracked and heavy)*, `artillery`, `aa`, and all `aircraft`.
 - **Counterplay:** Infantry fleeing in spread formation and `rocket` squads positioned behind walls or rough terrain deter tank rushes.
 
@@ -121,7 +121,7 @@ Apply these relative offsets against the neutral baseline envelopes above so fac
 |---|---|---|---|
 | **Unit HP** | `+20% to +30%` | `-15% to -25%` | `-15% to -25%` |
 | **Unit cost** | `+15% to +20%` | `-10% to -15%` | `+5% to +15%` |
-| **Move & turn speed** | `-15% to -20%` | `+20% to +30%` | `0%` *(walkers pivot freely)* |
+| **Move & turn speed** | `-15% to -20%` | `+20% to +30%` | `0%` *(raised tracks; turrets pivot freely)* |
 | **DPS / anti-armour** | `0% to +10%` | `-5% to +5%` *(burst flank)* | `+15% to +25%` *(high burst)* |
 | **Power draw (structures)** | `0%` *(baseline)* | `-15%` *(low signature)* | `+35% to +50%` *(compensated by higher output plants)* |
 | **Unique lever** | Stronger walls, thicker armour, repair synergy | Cloaking on raiders, faster harvesters | Chain-arc / crystal beams, devastating when powered |

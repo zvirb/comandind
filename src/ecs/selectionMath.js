@@ -1,0 +1,326 @@
+/**
+ * Pure, deterministic hit-testing and DS11 selection geometry helpers (U01).
+ *
+ * Zero DOM/PIXI dependencies and no `Math.random()` / `Date.now()` calls so
+ * hit-test, box-select, own-faction filtering, and double-click-by-type rules
+ * can be unit-tested cleanly in Node.
+ */
+
+import {
+    BuildingComponent,
+    HealthComponent,
+    SelectableComponent,
+    TransformComponent,
+    UnitComponent
+} from "./Component.js";
+import { SIGNAL_COLORS, STATUS_COLORS } from "../theme/colors.js";
+
+export const DRAG_THRESHOLD_PX = 5;
+export const DEFAULT_DOUBLE_CLICK_MS = 350;
+export const DEFAULT_DOUBLE_CLICK_RADIUS_PX = 10;
+
+const INFANTRY_TYPES = new Set(["rifle", "rocket", "engineer", "infantry"]);
+const LIGHT_VEHICLE_TYPES = new Set(["scout", "apc", "aa", "light-tank", "light-vehicle"]);
+const HEAVY_VEHICLE_TYPES = new Set([
+    "heavy-tank", "builder", "mcv", "salvage-crawler", "mobile-mine",
+    "mine-truck", "metal-truck", "oil-rig", "offshore-oil-rig", "tanker-barge", "walker"
+]);
+const AIR_TYPES = new Set(["air", "bomber", "aircraft"]);
+
+export function getEntityFaction(entity) {
+    if (!entity) return null;
+    const unit = entity.getComponent(UnitComponent);
+    if (unit && unit.faction) return unit.faction;
+    const building = entity.getComponent(BuildingComponent);
+    if (building && building.faction) return building.faction;
+    return null;
+}
+
+export function getEntityTypeKey(entity) {
+    if (!entity) return null;
+    const unit = entity.getComponent(UnitComponent);
+    if (unit && unit.unitType) return unit.unitType;
+    const building = entity.getComponent(BuildingComponent);
+    if (building && building.buildingType) return building.buildingType;
+    return null;
+}
+
+export function isBuildingEntity(entity) {
+    return Boolean(entity && entity.getComponent(BuildingComponent));
+}
+
+export function isOwnSelectable(entity, playerFaction = null) {
+    if (!entity || !entity.active || entity.destroyed) return false;
+    const transform = entity.getComponent(TransformComponent);
+    const selectable = entity.getComponent(SelectableComponent);
+    if (!transform || !selectable) return false;
+
+    const health = entity.getComponent(HealthComponent);
+    if (health && (health.isDead || health.currentHealth <= 0)) return false;
+
+    if (playerFaction) {
+        const faction = getEntityFaction(entity);
+        if (faction && faction !== playerFaction) return false;
+    }
+    return true;
+}
+
+/**
+ * DS11 selection ring/bracket and health bar geometry for an entity.
+ * Uses approved theme colour tokens (`signal-select`, `status-hp-*`).
+ */
+export function getSelectionShapeSpec(entity) {
+    const building = entity?.getComponent(BuildingComponent);
+    if (building) {
+        const width = building.footprintWidth || ((building.tileWidth || 2) * 48);
+        const height = building.footprintHeight || ((building.tileHeight || 2) * 48);
+        return {
+            kind: "brackets",
+            width,
+            height,
+            arm: 10,
+            strokeWidth: 2.5,
+            dashed: false,
+            color: SIGNAL_COLORS["signal-select"],
+            hp: {
+                width: Math.max(24, Math.round(width * 0.72)),
+                height: 5,
+                offsetY: -Math.round(height / 2) - 10
+            }
+        };
+    }
+
+    const typeKey = getEntityTypeKey(entity) || "";
+    if (INFANTRY_TYPES.has(typeKey)) {
+        return {
+            kind: "ellipse",
+            rx: 10,
+            ry: 6,
+            strokeWidth: 1.5,
+            dashed: false,
+            cornerTicks: false,
+            color: SIGNAL_COLORS["signal-select"],
+            hp: { width: 18, height: 3, offsetY: -26 }
+        };
+    }
+    if (AIR_TYPES.has(typeKey)) {
+        const isBomber = typeKey === "bomber";
+        return {
+            kind: "ellipse",
+            rx: isBomber ? 34 : 24,
+            ry: isBomber ? 21 : 15,
+            strokeWidth: 1.5,
+            dashed: true,
+            cornerTicks: false,
+            color: SIGNAL_COLORS["signal-select"],
+            hp: { width: isBomber ? 48 : 36, height: 3, offsetY: -34 }
+        };
+    }
+    if (HEAVY_VEHICLE_TYPES.has(typeKey)) {
+        return {
+            kind: "ellipse",
+            rx: 36,
+            ry: 22,
+            strokeWidth: 2.5,
+            dashed: false,
+            cornerTicks: true,
+            color: SIGNAL_COLORS["signal-select"],
+            hp: { width: 48, height: 4, offsetY: -44 }
+        };
+    }
+    if (LIGHT_VEHICLE_TYPES.has(typeKey)) {
+        return {
+            kind: "ellipse",
+            rx: 22,
+            ry: 14,
+            strokeWidth: 2.0,
+            dashed: false,
+            cornerTicks: false,
+            color: SIGNAL_COLORS["signal-select"],
+            hp: { width: 30, height: 3, offsetY: -28 }
+        };
+    }
+    // Medium vehicle default
+    return {
+        kind: "ellipse",
+        rx: 28,
+        ry: 17,
+        strokeWidth: 2.0,
+        dashed: false,
+        cornerTicks: false,
+        color: SIGNAL_COLORS["signal-select"],
+        hp: { width: 38, height: 4, offsetY: -34 }
+    };
+}
+
+/** DS11 health bar colour token for a health fraction in [0, 1]. */
+export function getHealthBarColor(healthPercent) {
+    if (healthPercent > 0.6) return STATUS_COLORS["status-hp-high"];
+    if (healthPercent > 0.25) return STATUS_COLORS["status-hp-mid"];
+    return STATUS_COLORS["status-hp-low"];
+}
+
+/** Return true iff world point `(x, y)` hits `entity`. */
+export function entityContainsPoint(entity, x, y) {
+    const transform = entity?.getComponent(TransformComponent);
+    const selectable = entity?.getComponent(SelectableComponent);
+    if (!transform || !selectable) return false;
+
+    const building = entity.getComponent(BuildingComponent);
+    if (building) {
+        const w = building.footprintWidth || ((building.tileWidth || 2) * 48);
+        const h = building.footprintHeight || ((building.tileHeight || 2) * 48);
+        return (
+            x >= transform.x - w / 2 &&
+            x <= transform.x + w / 2 &&
+            y >= transform.y - h / 2 &&
+            y <= transform.y + h / 2
+        );
+    }
+
+    const dx = x - transform.x;
+    const dy = y - transform.y;
+    const radius = selectable.selectableRadius ?? 20;
+    return (dx * dx + dy * dy) <= (radius * radius);
+}
+
+/**
+ * Hit-test world point `(x, y)` against `entities`.
+ * Orders matches by `selectable.selectionPriority` descending, then closest
+ * center distance, then entity ID ascending for strict determinism.
+ */
+export function hitTestPoint(entities, x, y, { playerFaction = null, requireOwn = false } = {}) {
+    let best = null;
+    let bestPriority = -Infinity;
+    let bestDistSq = Infinity;
+
+    for (const entity of entities) {
+        if (requireOwn) {
+            if (!isOwnSelectable(entity, playerFaction)) continue;
+        } else {
+            if (!entity || !entity.active || entity.destroyed) continue;
+            const health = entity.getComponent(HealthComponent);
+            if (health && (health.isDead || health.currentHealth <= 0)) continue;
+        }
+
+        if (!entityContainsPoint(entity, x, y)) continue;
+
+        const transform = entity.getComponent(TransformComponent);
+        const selectable = entity.getComponent(SelectableComponent);
+        const priority = selectable.selectionPriority ?? 0;
+        const dx = transform.x - x;
+        const dy = transform.y - y;
+        const distSq = dx * dx + dy * dy;
+
+        if (
+            priority > bestPriority ||
+            (priority === bestPriority && (
+                distSq < bestDistSq ||
+                (distSq === bestDistSq && (!best || entity.id < best.id))
+            ))
+        ) {
+            best = entity;
+            bestPriority = priority;
+            bestDistSq = distSq;
+        }
+    }
+
+    return best;
+}
+
+/** Normalize screen-space drag coordinates and detect click vs box drag. */
+export function computeDragBox(start = { x: 0, y: 0 }, end = { x: 0, y: 0 }, thresholdPx = DRAG_THRESHOLD_PX) {
+    const minX = Math.min(start.x, end.x);
+    const maxX = Math.max(start.x, end.x);
+    const minY = Math.min(start.y, end.y);
+    const maxY = Math.max(start.y, end.y);
+    const width = maxX - minX;
+    const height = maxY - minY;
+    return {
+        minX,
+        minY,
+        maxX,
+        maxY,
+        width,
+        height,
+        isDrag: width > thresholdPx || height > thresholdPx
+    };
+}
+
+/**
+ * Select entities inside a world-space rectangle.
+ * Defaults to own entities only and prefers units over buildings when any
+ * matching unit falls inside the box (standard RTS box-select feel).
+ */
+export function hitTestBox(entities, minX, minY, maxX, maxY, {
+    playerFaction = null,
+    ownOnly = true,
+    preferUnitsOverBuildings = true
+} = {}) {
+    const loX = Math.min(minX, maxX);
+    const hiX = Math.max(minX, maxX);
+    const loY = Math.min(minY, maxY);
+    const hiY = Math.max(minY, maxY);
+
+    const units = [];
+    const buildings = [];
+
+    for (const entity of entities) {
+        if (ownOnly) {
+            if (!isOwnSelectable(entity, playerFaction)) continue;
+        } else {
+            if (!entity || !entity.active || entity.destroyed) continue;
+            const health = entity.getComponent(HealthComponent);
+            if (health && (health.isDead || health.currentHealth <= 0)) continue;
+        }
+
+        const transform = entity.getComponent(TransformComponent);
+        const selectable = entity.getComponent(SelectableComponent);
+        if (!transform || !selectable) continue;
+
+        if (transform.x >= loX && transform.x <= hiX && transform.y >= loY && transform.y <= hiY) {
+            if (isBuildingEntity(entity)) buildings.push(entity);
+            else units.push(entity);
+        }
+    }
+
+    if (preferUnitsOverBuildings && units.length > 0) {
+        return units.sort((a, b) => a.id - b.id);
+    }
+    return [...units, ...buildings].sort((a, b) => a.id - b.id);
+}
+
+/**
+ * Double-click same-type selection: returns all active own entities sharing
+ * `getEntityTypeKey(referenceEntity)` inside `viewportBounds` (or everywhere
+ * when `viewportBounds` is omitted/null).
+ */
+export function selectSameTypeInViewport(entities, referenceEntity, viewportBounds = null, {
+    playerFaction = null
+} = {}) {
+    const targetType = getEntityTypeKey(referenceEntity);
+    if (!targetType || !isOwnSelectable(referenceEntity, playerFaction)) return [];
+
+    const effectiveFaction = playerFaction || getEntityFaction(referenceEntity);
+    const matches = [];
+
+    for (const entity of entities) {
+        if (!isOwnSelectable(entity, effectiveFaction)) continue;
+        if (getEntityTypeKey(entity) !== targetType) continue;
+
+        if (viewportBounds) {
+            const transform = entity.getComponent(TransformComponent);
+            if (
+                transform.x < viewportBounds.x ||
+                transform.x > viewportBounds.x + viewportBounds.width ||
+                transform.y < viewportBounds.y ||
+                transform.y > viewportBounds.y + viewportBounds.height
+            ) {
+                continue;
+            }
+        }
+        matches.push(entity);
+    }
+
+    return matches.sort((a, b) => a.id - b.id);
+}
