@@ -161,9 +161,10 @@ describe("at the base", () => {
         expect(stock("factionC")).toMatchObject({ diesel: 5, "clean-energy": 3 });
     });
 
-    test("an enemy base, or one still being built, gives nothing", () => {
+    test("an enemy base, or one still being built or without power, gives nothing", () => {
         building("hq", 20, 20, "factionB");
         building("factory", 20, 30).getComponent(BuildingComponent).constructing = true;
+        building("repair", 26, 25).getComponent(BuildingComponent).powered = false;
         const tank = unit("main-tank", 20, 25);
         drain(tank, 0.5);
         tank.getComponent(CombatComponent).damage = 0;

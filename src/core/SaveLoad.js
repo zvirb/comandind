@@ -25,6 +25,7 @@ import {
     UnitComponent,
     VelocityComponent
 } from "../ecs/Component.js";
+import { LinePostComponent } from "../ecs/economy/NetworkLines.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { BlossomTreeComponent } from "../ecs/economy/ResourceFieldSystem.js";
@@ -48,6 +49,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     AIComponent,
     SelectableComponent,
     CommandComponent,
+    LinePostComponent,
     MobileMineComponent,
     MetalTruckComponent,
     HarvesterComponent,

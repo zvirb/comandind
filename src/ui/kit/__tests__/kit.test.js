@@ -1,6 +1,6 @@
 import { button, dropdown, slider, stepIndex, tabs, toggle } from "../controls.js";
 import { cameo, cameoState } from "../cameo.js";
-import { dashes, markerProgress } from "../worldOverlays.js";
+import { dashes, markerProgress, outlineArcs } from "../worldOverlays.js";
 
 const press = (node, key) => node.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 
@@ -127,5 +127,20 @@ describe("world overlays", () => {
         expect(markerProgress("move", 225)).toEqual({ t: 0.5, done: false, size: 0.5 });
         expect(markerProgress("move", 450).done).toBe(true);
         expect(markerProgress("attack", 0, true).size).toBe(markerProgress("attack", 500, true).size);
+    });
+
+    test("overlapping circles get one outline round all of them", () => {
+        const big = { x: 0, y: 0, r: 10 };
+        const total = (circles) => outlineArcs(circles).reduce((sum, { from, to }) => sum + to - from, 0);
+        expect(total([big])).toBeCloseTo(Math.PI * 2);
+        expect(total([big, big])).toBeCloseTo(Math.PI * 2);
+        expect(outlineArcs([big, { x: 3, y: 0, r: 4 }])).toEqual([{ ...big, from: 0, to: Math.PI * 2 }]);
+        const pair = outlineArcs([big, { x: 10, y: 0, r: 10 }]);
+        expect(total([big, { x: 10, y: 0, r: 10 }])).toBeCloseTo((8 / 3) * Math.PI);
+        for (const { x, r, from, to } of pair) {
+            const other = x === 0 ? 10 : 0;
+            const middle = (from + to) / 2;
+            expect(Math.hypot(x + Math.cos(middle) * r - other, Math.sin(middle) * r)).toBeGreaterThan(10);
+        }
     });
 });

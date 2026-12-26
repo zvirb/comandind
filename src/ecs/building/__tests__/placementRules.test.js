@@ -19,6 +19,7 @@ function createMockGraphics() {
         clear: jest.fn(() => mock),
         rect: jest.fn(() => mock),
         circle: jest.fn(() => mock),
+        arc: jest.fn(() => mock),
         ellipse: jest.fn(() => mock),
         fill: jest.fn(() => mock),
         stroke: jest.fn(() => mock),
@@ -171,7 +172,7 @@ describe("PlacementGhost (B02, DS12)", () => {
 
         // Blocked tile at (15, 10) -> refusal
         ghost.updateAtTile(15, 10, friendly);
-        expect(rangeGraphics.circle).toHaveBeenCalled();
+        expect(rangeGraphics.arc).toHaveBeenCalled();
         expect(graphics.rect).toHaveBeenCalled();
         expect(ghost.tryPlace()).toBe(false);
         expect(onRefused).toHaveBeenCalledTimes(1);

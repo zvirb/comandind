@@ -26,7 +26,7 @@ flowchart LR
 
 | Supply | How it works |
 |---|---|
-| Base | Headquarters, refinery, factory and repair bay fill vehicles within 5 tiles, out of the stockpile. With an empty stockpile they do it for free at a quarter of the speed. |
+| Base | Headquarters, refinery, factory and repair bay fill vehicles within 5 tiles, out of the stockpile. With an empty stockpile they do it for free at a quarter of the speed. A building without power gives none; the headquarters needs no power. |
 | Supply truck | Carries 12, refuels within 3 tiles. By itself it drives to vehicles that are empty (40 tiles) or below half (12 tiles), goes back to its post, and loads up at the base. |
 | Air drop | **Air drop (G)**, then click. Costs 5 steel; a crate of 8 lasts 3 minutes. Every 3 minutes with a headquarters, every 90 seconds with an airfield. |
 | Train | Not built yet. Any entity with a `SupplySourceComponent` refuels its side's vehicles, so its wagons only need that. |

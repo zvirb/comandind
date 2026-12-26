@@ -34,6 +34,7 @@ export const COMMAND_TYPES = Object.freeze({
     BUILD: "build",
     CANCEL_BUILD: "cancel_build",
     PLACE_BUILDING: "place_building",
+    BUILD_LINE: "build_line",
     SELL: "sell",
     REPAIR: "repair",
     SET_RALLY: "set_rally",
@@ -178,6 +179,14 @@ function sanitizePayload(type, rawPayload = {}) {
         if (p.cost !== undefined) out.cost = p.cost;
         return out;
     }
+    case COMMAND_TYPES.BUILD_LINE:
+        return {
+            kind: p.kind,
+            fromId: p.fromId,
+            toId: p.toId,
+            via: Array.isArray(p.via) ? p.via : [],
+            manual: Boolean(p.manual)
+        };
     case COMMAND_TYPES.SELL:
         return { entityId: p.entityId };
     case COMMAND_TYPES.REPAIR: {
@@ -309,6 +318,14 @@ export function validateCommand(cmd) {
         if (p.tileY !== undefined && !Number.isInteger(p.tileY)) errors.push("tileY must be an integer");
         if (p.cost !== undefined && (!isFiniteNum(p.cost) || p.cost < 0)) {
             errors.push("place_building cost must be a non-negative finite number");
+        }
+        break;
+    case COMMAND_TYPES.BUILD_LINE:
+        if (!isNonEmptyString(p.kind)) errors.push("build_line requires non-empty kind");
+        if (!isPosInt(p.fromId) || !isPosInt(p.toId)) errors.push("build_line requires fromId and toId");
+        if (p.via !== undefined && !(Array.isArray(p.via)
+            && p.via.every((tile) => Array.isArray(tile) && tile.length === 2 && tile.every(Number.isInteger)))) {
+            errors.push("build_line via must be a list of [x, y] tiles");
         }
         break;
     case COMMAND_TYPES.SELL:
@@ -705,6 +722,12 @@ export function executeCommand(command, context = {}) {
         return { ...base, ok: true, affectedIds: [], details: event };
     }
 
+    case COMMAND_TYPES.BUILD_LINE: {
+        const event = { type: COMMAND_TYPES.BUILD_LINE, tick, playerId, ...payload };
+        emit(event);
+        return { ...base, ok: true, affectedIds: [], details: event };
+    }
+
     case COMMAND_TYPES.SELL: {
         const entity = world.getEntityById(payload.entityId);
         if (!entity || !entity.active || entity.destroyed) {
@@ -890,6 +913,7 @@ export class CommandQueue {
             const payload = { ...shift.point(cmd.payload) };
             if (payload.tileX !== undefined) payload.tileX += shift.dx;
             if (payload.tileY !== undefined) payload.tileY += shift.dy;
+            if (payload.via) payload.via = payload.via.map(([x, y]) => [x + shift.dx, y + shift.dy]);
             return { ...cmd, payload };
         });
     }

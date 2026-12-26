@@ -11,12 +11,15 @@ import {
     SelectionSystem
 } from "../ecs/index.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
+import { PowerSystem } from "../ecs/economy/PowerSystem.js";
+import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
+import { BaseControls } from "../ui/BaseControls.js";
 import { Minimap } from "../ui/Minimap.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
@@ -78,6 +81,8 @@ export class GameScene {
         this.supply = null; // fuel, supply trucks and air drops, in matches with a map
         this.supplyOverlay = null;
         this.airDropButton = null;
+        this.base = null; // buildings and power lines, in matches with a map
+        this.baseControls = null;
         this.christmas = null; // only while params.christmas is set
         this.playerFaction = FACTION_IDS[0];
         this.winCondition = "destroy-buildings";
@@ -191,6 +196,23 @@ export class GameScene {
         this.world.addSystem(this.buildingDamageSystem);
         this.world.addSystem(new AISystem(this.world));
         if (this.terrainRenderer) {
+            const toPlayer = (message) => (faction, detail) => {
+                if (faction === this.playerFaction) this.showNotice(message(detail));
+            };
+            const { buildings: buildingDefs, rules } = gameData;
+            this.power = new PowerSystem(this.world, { buildingDefs, tileSize: this.tileMap.tileSize });
+            this.world.addSystem(this.power);
+            this.base = new BaseBuildingSystem(this.world, {
+                match: this.match,
+                tileMap: this.tileMap,
+                entityFactory: this.entityFactory,
+                buildingDefs,
+                rules,
+                power: this.power,
+                onRefused: toPlayer((message) => message),
+                onReady: toPlayer((id) => `${buildingDefs.get(id).name} is ready. Pick it in the build list and click the ground.`)
+            });
+            this.world.addSystem(this.base);
             this.economy = new MatchEconomy({
                 world: this.world,
                 match: this.match,
@@ -254,6 +276,21 @@ export class GameScene {
 
         if (params.christmas) this.christmas = new ChristmasMode(this);
 
+        if (this.base && typeof document !== "undefined") {
+            this.baseControls = new BaseControls({
+                application,
+                camera,
+                world: this.world,
+                tileMap: this.tileMap,
+                base: this.base,
+                power: this.power,
+                commandSystem: this.commandSystem,
+                selectionSystem: this.selectionSystem,
+                faction: this.playerFaction,
+                onNotice: (message) => this.showNotice(message),
+                onFocus: () => this.focusGame()
+            });
+        }
         this.bindInput();
         this.createResourceHud();
         this.focusGame();
@@ -344,6 +381,7 @@ export class GameScene {
             blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree))
         }));
         if (this.economy) this.economy.grow(shift);
+        if (this.baseControls) this.baseControls.shiftPosition(shift);
         return shift;
     }
 
@@ -360,6 +398,7 @@ export class GameScene {
         };
 
         bind("mousemove", (event) => {
+            if (this.baseControls) this.baseControls.onMouseMove(event);
             const playableWidth = Math.max(0, window.innerWidth - (camera.sidebarWidthPx || 0));
             const speed = camera.getEffectiveEdgeSpeed();
             const v = edgeScrollVelocity(
@@ -376,6 +415,7 @@ export class GameScene {
 
         bind("keydown", (event) => {
             if (this.christmas) this.christmas.onKeyDown(event);
+            if (this.baseControls?.onKeyDown(event)) return;
             const scroll = keyScroll(event.key, camera.getEffectiveKeySpeed());
             if (scroll) {
                 camera.velocity[scroll.axis] = scroll.value;
@@ -407,7 +447,9 @@ export class GameScene {
         // Bound after the selection system's handler, so its orders are already given
         bind("mousedown", (event) => {
             if (this.christmas && event.button === 2) this.christmas.onOrder(event);
+            if (this.baseControls) this.baseControls.onMouseDown(event);
         });
+        bind("mouseup", () => this.baseControls?.onMouseUp());
 
         const zoom = (event) => {
             if (event.delta === 0) return;
@@ -449,6 +491,7 @@ export class GameScene {
             this.showNotice(this.airDropRefusal(base ? AIR_DROP_REASONS.NOT_READY : AIR_DROP_REASONS.NO_BASE));
             return;
         }
+        this.baseControls?.endTool(); // the next click is for the plane
         this.showNotice("Click where the plane should drop fuel. Right-click to cancel.");
         this.selectionSystem.pickPoint(({ x, y }) => {
             this.commandSystem.enqueue(COMMAND_TYPES.AIR_DROP, { x, y }, { tick: this.world.tick + 1 });
@@ -555,7 +598,8 @@ export class GameScene {
                     world: this.world,
                     match: this.match,
                     pathfindingSystem: this.pathfindingSystem,
-                    supplySystem: this.supply
+                    supplySystem: this.supply,
+                    onEvent: (event) => this.base?.handleCommand(event)
                 });
             }
             this.world.update(deltaTime);
@@ -563,6 +607,7 @@ export class GameScene {
         }
         if (!this.world) return;
         this.updateResourceHud();
+        if (this.baseControls) this.baseControls.update();
         if (this.services.debug) {
             if (performanceMonitor) performanceMonitor.update();
             this.updatePerformanceUI();
@@ -924,6 +969,9 @@ export class GameScene {
         if (this.christmas) this.christmas.destroy();
         this.christmas = null;
 
+        if (this.baseControls) this.baseControls.destroy();
+        this.baseControls = null;
+
         // Destroys every system (SelectionSystem removes its input handlers
         // and graphics, RenderingSystem removes sprites) and every entity
         if (this.world) this.world.destroy();
@@ -931,6 +979,8 @@ export class GameScene {
         this.supply = null;
         this.supplyOverlay?.destroy();
         this.supplyOverlay = null;
+        this.base = null;
+        this.power = null;
 
         if (this.minimap) {
             this.minimap.destroy();

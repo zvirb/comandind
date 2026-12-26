@@ -9,7 +9,8 @@ import {
     MovementComponent,
     CombatComponent,
     CommandComponent,
-    AIComponent
+    AIComponent,
+    BuildingComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { THREAT, areEnemies, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
@@ -395,7 +396,8 @@ export class CombatSystem extends System {
         for (const entity of this.entities) {
             if (!entity.active) continue;
             const combat = entity.getComponent(CombatComponent);
-            if (!hasPower(entity)) {
+            // Out of fuel, or a gun without power (see PowerSystem)
+            if (!hasPower(entity) || entity.getComponent(BuildingComponent)?.powered === false) {
                 combat.target = null; // an attack order stays, for when it has fuel again
                 continue;
             }

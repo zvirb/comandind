@@ -123,7 +123,9 @@ export class SupplySystem extends System {
         this.sources.length = 0;
         for (const entity of entities) {
             const supply = entity.getComponent(SupplySourceComponent);
-            if (!supply || entity.getComponent(BuildingComponent)?.constructing) continue;
+            const building = entity.getComponent(BuildingComponent);
+            // Without power a building stands there switched off (see PowerSystem)
+            if (!supply || building?.constructing || building?.powered === false) continue;
             const isCrate = supply.expiresAt !== null;
             if (isCrate && (now >= supply.expiresAt || supply.stock <= 0)) {
                 entity.active = false;
@@ -408,7 +410,7 @@ export class SupplySystem extends System {
         const owned = new Set();
         for (const entity of this.world.entities) {
             const building = entity.active && entity.getComponent(BuildingComponent);
-            if (building && building.faction === faction && !building.constructing) owned.add(building.buildingType);
+            if (building && building.faction === faction && !building.constructing && building.powered !== false) owned.add(building.buildingType);
         }
         const waits = from.filter((id) => owned.has(id)).map((id) => waitSeconds[id]);
         const readyAt = this.match?.airDropReadyAt?.[faction] ?? 0;
