@@ -1,0 +1,191 @@
+/**
+ * Everything that earns resources in a running match: crystal fields, mobile
+ * mines, metal trucks, harvesters and the headquarters that takes their cargo.
+ *
+ * GameScene makes one per match. It adds the systems in a fixed order, puts the
+ * map's crystals into the world, and keeps the drawn map and the systems on the
+ * same strip mines, also after the map grows.
+ */
+
+import { TERRAIN } from "../../map/TileMap.js";
+import { getSmogTier } from "../../game/resources.js";
+import { BuildingComponent, TransformComponent, UnitComponent } from "../Component.js";
+import { ResourceNodeComponent } from "../ResourceComponents.js";
+import { HarvesterAISystem } from "../HarvesterAISystem.js";
+import { DEPLOY_REASONS, McvDeploySystem, isConstructionYardEntity, isMcvEntity } from "../deploy/McvDeploySystem.js";
+import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./MobileMineSystem.js";
+import { MetalTruckSystem } from "./MetalTruckSystem.js";
+import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./ResourceFieldSystem.js";
+
+/** What the player reads when a vehicle can't do as it was told. */
+export const REFUSAL_MESSAGES = Object.freeze({
+    [MOBILE_MINE_REASONS.NOT_A_SEAM]: "Drive the mine onto a seam of steel, copper or concrete first.",
+    [MOBILE_MINE_REASONS.SEAM_OCCUPIED]: "Another mine already works this patch.",
+    [MOBILE_MINE_REASONS.SEAM_DEPLETED]: "This seam is used up.",
+    [MOBILE_MINE_REASONS.OIL_SEEP_FORBIDDEN]: "A mine can't dig oil.",
+    [MOBILE_MINE_REASONS.UNSUPPORTED_RESOURCE]: "A mine can't dig this.",
+    [MOBILE_MINE_REASONS.ALREADY_UNPACKED]: "This mine is unpacked and stays here.",
+    [MOBILE_MINE_REASONS.STAYS_UNPACKED]: "An unpacked mine can't move again.",
+    [DEPLOY_REASONS.INVALID_GROUND]: "There is no ground to build on here.",
+    [DEPLOY_REASONS.OUT_OF_BOUNDS]: "Too close to the edge of the map.",
+    [DEPLOY_REASONS.BLOCKED_TERRAIN]: "The headquarters needs 5 x 5 tiles of clear ground.",
+    [DEPLOY_REASONS.ELEVATION_MISMATCH]: "The headquarters needs level ground.",
+    [DEPLOY_REASONS.OCCUPIED_BUILDING]: "A building is in the way.",
+    [DEPLOY_REASONS.OCCUPIED_UNIT]: "Another unit is in the way.",
+    [DEPLOY_REASONS.PRODUCTION_IN_PROGRESS]: "The headquarters is still building something."
+});
+
+/** True for whatever answers the unpack order. */
+export function canTakeDeployOrder(entity) {
+    return isMcvEntity(entity) || isConstructionYardEntity(entity) || isMobileMineEntity(entity);
+}
+
+export class MatchEconomy {
+    /**
+     * @param {object} options
+     * @param {object} options.terrain - ChunkedTerrainRenderer; its grid holds the match's own mines and seeps
+     * @param {(faction: string, message: string) => void} [options.onRefused]
+     */
+    constructor({ world, match, tileMap, terrain, entityFactory, onRefused = null }) {
+        this.world = world;
+        this.tileMap = tileMap;
+        this.terrain = terrain;
+        this.onRefused = onRefused;
+        const { tileSize } = tileMap;
+        const onEvent = (event) => this.handleEvent(event);
+        const { stripMines, dieselSeeps } = terrain.grid;
+
+        this.deploySystem = new McvDeploySystem(world, { tileMap, entityFactory, onEvent });
+        this.mineSystem = new MobileMineSystem(world, { stripMines, dieselSeeps, tileSize, onEvent });
+        this.harvesterSystem = new HarvesterAISystem(world, null, tileMap, { matchState: match });
+        this.truckSystem = new MetalTruckSystem(world, {
+            matchState: match,
+            harvesterAISystem: this.harvesterSystem,
+            tileSize
+        });
+        this.fieldSystem = new ResourceFieldSystem(world, {
+            tileMap,
+            tileSize,
+            getRegrowthMultiplier: () => getSmogTier(match.pollution || 0).regrowthMultiplier,
+            onSeedCrystal: ({ tx, ty, amount }) => {
+                this.addCrystal(tx, ty, { amount });
+                this.drawCrystal(tx, ty, false);
+            },
+            onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted)
+        });
+        for (const system of [
+            this.deploySystem, this.mineSystem, this.harvesterSystem, this.truckSystem, this.fieldSystem
+        ]) world.addSystem(system);
+    }
+
+    /** Put the map's crystals and Blossom Trees into a new match. `fields` are the map data's lists of nodes. */
+    populate(fields = []) {
+        const { tileSize } = this.tileMap;
+        const nodes = new Map();
+        for (const node of fields.flat()) {
+            if (node) nodes.set(this.tileMap.index(Math.trunc(node.x), Math.trunc(node.y)), node);
+        }
+        this.addCrystals(nodes);
+        for (const tree of this.terrain.grid.blossomTrees || []) {
+            const entity = this.world.createEntity();
+            entity.addComponent(new TransformComponent((tree.x + 0.5) * tileSize, (tree.y + 0.5) * tileSize));
+            entity.addComponent(new BlossomTreeComponent({ ...tree, tileSize }));
+            this.world.refreshEntity(entity);
+        }
+    }
+
+    /** A crystal node on every crystal tile that `skip` leaves; `nodes` has the amounts the map gives. */
+    addCrystals(nodes = new Map(), skip = () => false) {
+        const { terrain, width } = this.tileMap;
+        const { richMask } = this.terrain.grid;
+        for (let i = 0; i < terrain.length; i++) {
+            if (terrain[i] !== TERRAIN.CRYSTAL) continue;
+            const tx = i % width;
+            const ty = Math.floor(i / width);
+            if (skip(tx, ty)) continue;
+            const { amount, maxAmount, regrowRate } = nodes.get(i) || {};
+            this.addCrystal(tx, ty, { amount, maxAmount, regrowRate, rich: richMask?.[i] === 1 });
+        }
+    }
+
+    addCrystal(tx, ty, { amount, maxAmount, regrowRate, rich = false }) {
+        const { tileSize } = this.tileMap;
+        const kind = rich ? CRYSTAL_VARIANTS.blue : CRYSTAL_VARIANTS.green;
+        const full = Math.max(maxAmount ?? kind.maxAmount, amount ?? 0);
+        const node = new ResourceNodeComponent("crystal", full, kind.harvestRate, {
+            variant: kind.variant,
+            regenerationRate: kind.regrows ? regrowRate ?? kind.regrowPerSecond : 0
+        });
+        node.addAmount((amount ?? full) - full);
+        const entity = this.world.createEntity();
+        entity.addComponent(new TransformComponent((tx + 0.5) * tileSize, (ty + 0.5) * tileSize));
+        entity.addComponent(node);
+        return this.world.refreshEntity(entity);
+    }
+
+    /** Show every crystal in the world, including those that Blossom Trees seeded after the map was made. */
+    drawCrystals() {
+        const { tileSize } = this.tileMap;
+        for (const entity of this.world.getEntitiesWith(ResourceNodeComponent, TransformComponent)) {
+            const { x, y } = entity.getComponent(TransformComponent);
+            const { rich } = entity.getComponent(ResourceNodeComponent);
+            this.drawCrystal(Math.floor(x / tileSize), Math.floor(y / tileSize), rich);
+        }
+    }
+
+    drawCrystal(tx, ty, rich) {
+        const { grid } = this.terrain;
+        const index = ty * grid.width + tx;
+        if (grid.tiles[index] === TERRAIN.CRYSTAL) return;
+        grid.tiles[index] = TERRAIN.CRYSTAL;
+        grid.richMask[index] = rich ? 1 : 0;
+        this.terrain.invalidateTile(tx, ty);
+    }
+
+    setCrystalDepleted(x, y, depleted) {
+        const { grid } = this.terrain;
+        const tx = Math.floor(x / grid.tileSize);
+        const ty = Math.floor(y / grid.tileSize);
+        if (!grid.depletedCrystals) grid.depletedCrystals = new Set();
+        if (depleted) grid.depletedCrystals.add(ty * grid.width + tx);
+        else grid.depletedCrystals.delete(ty * grid.width + tx);
+        this.terrain.invalidateTile(tx, ty);
+    }
+
+    /** The map grew by `shift` and the renderer already has its new grid: use the moved mines and the new crystals. */
+    grow({ dx, dy, oldWidth, oldHeight }) {
+        const { stripMines, dieselSeeps } = this.terrain.grid;
+        this.mineSystem.setSites(stripMines, dieselSeeps);
+        this.drawCrystals();
+        this.addCrystals(undefined, (tx, ty) => tx >= dx && tx < dx + oldWidth && ty >= dy && ty < dy + oldHeight);
+    }
+
+    /** After a saved match was put back into the world: the ground its buildings stand on, and its crystals. */
+    restore() {
+        const { tileSize } = this.tileMap;
+        for (const entity of this.world.getEntitiesWith(BuildingComponent, TransformComponent)) {
+            const { x, y } = entity.getComponent(TransformComponent);
+            const { footprintWidth, footprintHeight } = entity.getComponent(BuildingComponent);
+            this.tileMap.setBuildingOccupancy(
+                entity.id,
+                Math.round((x - footprintWidth / 2) / tileSize),
+                Math.round((y - footprintHeight / 2) / tileSize),
+                Math.max(1, Math.round(footprintWidth / tileSize)),
+                Math.max(1, Math.round(footprintHeight / tileSize))
+            );
+        }
+        this.drawCrystals();
+    }
+
+    handleEvent(event) {
+        if (event.type === "mobile-mine:tile_depleted") {
+            this.terrain.invalidateTile(event.tx, event.ty);
+            return;
+        }
+        const message = event.reason && REFUSAL_MESSAGES[event.reason];
+        if (!message || !this.onRefused) return;
+        const entity = this.world.getEntityById(event.entityId);
+        const owner = entity?.getComponent(UnitComponent) || entity?.getComponent(BuildingComponent);
+        if (owner) this.onRefused(owner.faction, message);
+    }
+}
