@@ -48,13 +48,18 @@ flowchart LR
 - **VO / Dialogue:**
   > **DR. ALVAREZ (ERF Reclamation Lead):** *"No fire. No orbital slag. Tuned acoustic catalysis snaps the mineral bond and neutralises the spore sheath. The soil underneath tests clean in seventy-two hours. We don't have to retreat anymore — we can reclaim home."*
 
-### Panel 1.3 — *The Missing 1956 Baseline*
-- **Date & Location:** 18 February 2050 — ERF Command Room (Maritime Freighter Bridge)
-- **Framing Type:** Command Desk / Data Screen Over-Shoulder
-- **Visual Composition & Lighting:** Darkened ship-borne war room lit by amber tactical monitors and rain streaking down angled bridge glass. Two projected waveforms fail to align: the current 2050 catalytic frequency on the left drifts out of phase with deep Red Hyper-Core density signatures on the right. A pinned dossier icon blinks: `GEC ARCHIVE 1956-B / VAULTED: GOS`.
-- **Audio / SFX:** Low shipboard diesel thrum; muted wipers on reinforced glass; crisp mouse/touchpad clicks as waveform overlays fail.
+### Panel 1.3 — *The Tin Behind the Brick*
+- **Date & Location:** 18 February 2050 — an old laboratory in Basel, then the ERF Command Room (Maritime Freighter Bridge)
+- **Framing Type:** Discovery Close-Up, cutting to Command Desk
+- **Visual Composition & Lighting:** Torchlight on cracked plaster. ERF chemists have come back to the building where their own founders once worked, looking for old notes on the cure. A brick moves. Behind it stands a tin, and in the tin lie two hand-drawn maps, one from the UN and one from the Front, rolled around a strip of printed paper: *RING LOAD ABOVE LIMIT*, a hundred times over. On the edge, in pencil, are three lines: *They blew up the cooling. They fired the guns. We did not switch it off.* The youngest chemist reads the first line twice. Cut to the darkened ship-borne war room, lit by amber tactical monitors and rain streaking down angled bridge glass. Two projected waveforms fail to align: the current 2050 catalytic frequency on the left drifts out of phase with deep Red Hyper-Core density signatures on the right. A pinned dossier icon blinks: `GEC ARCHIVE 1956-B / VAULTED: GOS`. The open tin stands on the map table, and nobody looks at it.
+- **Audio / SFX:** A brick scraping, a tin lid; low shipboard diesel thrum; muted wipers on reinforced glass; crisp mouse/touchpad clicks as waveform overlays fail.
 - **VO / Dialogue:**
+  > **YOUNG ERF CHEMIST (reading):** *"'They blew up the cooling.' They. That's us."*
   > **ERF COMMANDER:** *"Our coastal rigs can clear shallow Yellow blooms today. To kill a continental Hyper-Core without triggering a repeat of 1956, we need the original Geneva deep-core resonance baseline. And the Syndicate locked it offshore."*
+  > **YOUNG ERF CHEMIST:** *"And this?"*
+  > **ERF COMMANDER:** *"Who else has seen it?"*
+
+The Front's successors find the copy that the young Geneva chemist hid in Storyboard I, panels 5.4 and 5.5 (Markus, 27 December 2026). The tin tells them why 1956 happened, including their own side's part. It does not hold the full measurements, so the raid on the vault in 3.3 is still needed.
 
 ### Panel 1.4 — *Boardroom Above the Clouds*
 - **Date & Location:** 21 February 2050 — GOS Arcology Observatory & Low-Earth Station (Live Link)
