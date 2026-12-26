@@ -169,6 +169,7 @@ class ResourcePlacer {
             expansionResources: true, // Place resources for base expansion
             naturalVariation: 0.3, // How organic the resource shapes should be
             balanceRadius: 8, // Radius for resource balance calculations
+            expansionFields: [], // Extra fields as { x, y, type, radius }, placed for all players alike
             symmetricStartingResources: false, // Guarantee balanced symmetric patches per player
             ...options
         };
@@ -350,6 +351,23 @@ class ResourcePlacer {
                 this.resourceFields.push(centerCluster);
                 this.placedClusters.push({ x: centerX, y: centerY, type: 'blue', size: centerCluster.length, regrows: false });
             }
+        }
+
+        // 3. Expansion fields spread over the map (LM01)
+        for (const { x, y, type, radius } of this.options.expansionFields) {
+            const { tiles, regrows } = this.resourceTypes[type];
+            const field = [];
+            for (let oy = -radius; oy <= radius; oy++) {
+                const reach = radius - Math.abs(oy);
+                for (let ox = -reach; ox <= reach; ox++) {
+                    if (!this.isInBounds(x + ox, y + oy)) continue;
+                    padClear(x + ox, y + oy);
+                    const tileId = tiles[Math.floor(this.rng() * tiles.length)];
+                    field.push(createResourceTile(x + ox, y + oy, type, tileId, 1.0));
+                }
+            }
+            this.resourceFields.push(field);
+            this.placedClusters.push({ x, y, type, size: field.length, regrows });
         }
 
         return this.resourceFields;

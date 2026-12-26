@@ -1,11 +1,49 @@
 /**
- * Unit tests and 160x160 panning benchmark for M02: Chunked terrain renderer.
+ * Unit tests and 160x160 / 1024x1024 panning benchmarks for M02 & LM03.
  */
+
+jest.mock("pixi.js", () => {
+    class MockContainer {
+        constructor() { this.children = []; this.name = ""; this.parent = null; }
+        addChild(c) { c.parent = this; this.children.push(c); return c; }
+        removeChild(c) { this.children = this.children.filter((x) => x !== c); c.parent = null; return c; }
+        destroy() { this.children = []; }
+    }
+    class MockGraphics {
+        clear() { return this; }
+        beginFill() { return this; }
+        endFill() { return this; }
+        lineStyle() { return this; }
+        drawRect() { return this; }
+        drawCircle() { return this; }
+        drawPolygon() { return this; }
+        destroy() {}
+    }
+    class MockSprite {
+        constructor(texture) { this.texture = texture; this.x = 0; this.y = 0; this.visible = true; this.parent = null; }
+        destroy() {}
+    }
+    return {
+        Container: MockContainer,
+        Graphics: MockGraphics,
+        Sprite: MockSprite,
+        RenderTexture: {
+            create: ({ width, height }) => ({
+                width,
+                height,
+                destroyed: false,
+                resize(w, h) { this.width = w; this.height = h; },
+                destroy() { this.destroyed = true; }
+            })
+        }
+    };
+});
 
 import { TERRAIN, TileMap } from "../../map/TileMap.js";
 import {
     BIOME_PALETTES,
     DEFAULT_CHUNK_TILES,
+    DEFAULT_MAX_CACHED_CHUNKS,
     blendColor,
     getChunkGridDimensions,
     getChunkTileRect,
@@ -13,8 +51,16 @@ import {
     mapDataToTileGrid,
     mapTileStringToTerrain,
     normalizeBiome,
+    selectChunksToEvict,
     tileHash
 } from "../terrainChunkMath.js";
+import { ChunkedTerrainRenderer } from "../ChunkedTerrainRenderer.js";
+
+function createMockPixiRenderer() {
+    return {
+        render: jest.fn()
+    };
+}
 
 describe("terrainChunkMath (M02)", () => {
     test("maps every mapgen tile string prefix to the matching TERRAIN id", () => {
@@ -141,5 +187,106 @@ describe("terrainChunkMath (M02)", () => {
         // Out of 100 total chunks on a 160x160 map, a 1280x720 viewport sees at most 3x2 = 6 chunks
         expect(maxVisible).toBeLessThanOrEqual(6);
         expect(avgMs).toBeLessThan(16.67);
+    });
+});
+
+describe("ChunkedTerrainRenderer bounded cache & growing maps (LM03 gate)", () => {
+    test("selectChunksToEvict keeps visible chunks and frees farthest chunks first", () => {
+        const entries = [
+            { key: 1, cx: 0, cy: 0, lastUsed: 1 },
+            { key: 2, cx: 1, cy: 0, lastUsed: 2 },
+            { key: 3, cx: 10, cy: 10, lastUsed: 5 },
+            { key: 4, cx: 10, cy: 10, lastUsed: 1 },
+            { key: 5, cx: 20, cy: 20, lastUsed: 9 }
+        ];
+        const visible = new Set([5]);
+        // Only keys 1..4 are evictable; farthest pair is key 4 (distSq=200, oldest) then key 3
+        const evicted = selectChunksToEvict(entries, visible, 0, 0, 3);
+        expect(evicted).toEqual([4, 3]);
+    });
+
+    test("1024x1024 map panning keeps cached chunk count flat and evicts distant chunks", () => {
+        const tileSize = 48;
+        const mapW = 1024;
+        const mapH = 1024;
+        const maxCached = 16;
+        const grid = {
+            width: mapW,
+            height: mapH,
+            tileSize,
+            biome: "temperate",
+            tiles: new Uint8Array(mapW * mapH),
+            richMask: new Uint8Array(mapW * mapH),
+            stripMines: []
+        };
+        const mockRenderer = createMockPixiRenderer();
+        const terrain = new ChunkedTerrainRenderer(mockRenderer, grid, { maxCachedChunks: maxCached });
+
+        const worldW = mapW * tileSize;
+        const worldH = mapH * tileSize;
+        const viewW = 1280;
+        const viewH = 720;
+
+        // Pan diagonally across the entire 1024x1024 world (4,096 total chunks)
+        const steps = 60;
+        for (let i = 0; i < steps; i++) {
+            const p = i / (steps - 1);
+            terrain.updateViewport({
+                x: p * (worldW - viewW),
+                y: p * (worldH - viewH),
+                width: viewW,
+                height: viewH
+            });
+            expect(terrain.chunks.size).toBeLessThanOrEqual(maxCached);
+        }
+
+        const stats = terrain.getStats();
+        expect(stats.totalChunks).toBe(4096);
+        expect(stats.cachedChunks).toBeLessThanOrEqual(maxCached);
+        expect(stats.peakCachedChunks).toBeLessThanOrEqual(maxCached);
+        expect(stats.evictions).toBeGreaterThan(0);
+        expect(DEFAULT_MAX_CACHED_CHUNKS).toBe(36);
+        terrain.destroy();
+    });
+
+    test("growing the map redraws newly added area without stale dimensions", () => {
+        const tileSize = 48;
+        const smallGrid = {
+            width: 32,
+            height: 32,
+            tileSize,
+            biome: "desert",
+            tiles: new Uint8Array(32 * 32),
+            richMask: new Uint8Array(32 * 32),
+            stripMines: []
+        };
+        const mockRenderer = createMockPixiRenderer();
+        const terrain = new ChunkedTerrainRenderer(mockRenderer, smallGrid, { maxCachedChunks: 36 });
+        terrain.updateViewport({ x: 0, y: 0, width: 1280, height: 720 });
+        expect(terrain.getStats().totalChunks).toBe(4);
+        const initialRebuilds = terrain.getStats().rebuilds;
+
+        // Grow the map to 64x64 (16 chunks) and call redrawAll()
+        const grownGrid = {
+            width: 64,
+            height: 64,
+            tileSize,
+            biome: "winter",
+            tiles: new Uint8Array(64 * 64),
+            richMask: new Uint8Array(64 * 64),
+            stripMines: []
+        };
+        grownGrid.tiles[63 * 64 + 63] = TERRAIN.CRYSTAL;
+        terrain.redrawAll(grownGrid);
+        expect(terrain.getStats().totalChunks).toBe(16);
+        expect(terrain.getStats().cachedChunks).toBe(0);
+
+        // Pan into the newly added bottom-right corner chunk (3, 3)
+        terrain.updateViewport({ x: 48 * tileSize, y: 48 * tileSize, width: 768, height: 768 });
+        const after = terrain.getStats();
+        expect(after.visibleChunks).toBeGreaterThanOrEqual(1);
+        expect(after.rebuilds).toBeGreaterThan(initialRebuilds);
+        expect(terrain.chunks.has(terrain._chunkKey(3, 3))).toBe(true);
+        terrain.destroy();
     });
 });

@@ -297,14 +297,15 @@ J("HM01", "Strip mine sites on maps", "Map", "src/map, src/mapgen", "M", ["M05"]
       "Place sites fairly per start position: a steel and a concrete site near each base, since both are needed from the start (Q59), copper and richer sites further out. Add them to the map format (M09) and to MapValidator.",
       "Show them on the minimap once the player has seen them."],
   gate="10 seeds: every start has a site it can reach with the metal truck, and value per start is equal within 5%; screenshot.")
-J("HM06", "Seams in strip mines", "Map", "src/map, src/mapgen", "M", ["HM01"], decisions=["Q59"],
+J("HM06", "Seams in strip mines", "Map", "src/map, src/mapgen", "M", ["HM01", "HM05"], decisions=["Q59"],
   goal="Strip mines are part of the terrain, with the metal in a seam that a mobile mine unpacks on. Markus, 26 Dec 2026: \"What I meant by the strip mines is not a building, but that we need to always put the resources in strip mines that need to be built into the terrain. So there needs to be a seam for the metal and then you unpack a mine (a type of harvestor) on the seam tile and then mining harvestors can go to and from that location\". HM01 built closed pits with a pad on the rim for a Mine building instead.",
-  read=["src/map/stripMines.js", "src/map/growMap.js", "src/mapgen/MapValidator.js"],
+  read=["src/map/stripMines.js", "src/map/mapFeatures.js", "src/map/mapFormat.js", "src/map/growMap.js", "src/mapgen/MapValidator.js"],
   do=["Give each site seam tiles: bands of steel, copper or concrete along the benches and floor of the pit. The site's amount is split over them, and a used-up seam tile stays as bare rock.",
       "Vehicles can drive down the ramp and across the pit floor. Leave room for a mobile mine (2x) on a seam while two metal trucks pass each other on the way in and out (Q55), and make the pit bigger than 8x8 if it needs that. Ordinary buildings are still refused in the pit.",
       "Remove the pad on the rim (`minePad`, `canPlaceMineAtStripMine`, the 3-tile reach) and its tests. Add a query for \"is this a free seam tile, and of what\" for EC13.",
-      "Steel, copper and concrete are placed only in strip mines, never as loose deposits. The number of sites grows with the map: a 256x256 map got the same 6 as a 48x36 one on 26 Dec 2026. Check first what LM01 already changed.",
-      "Keep seams in saved matches, in the map file format (M09) and when the map grows (LM02), and draw them so that they stand out from the pit."],
+      "Steel, copper and concrete are placed only in strip mines, never as loose deposits. The number of sites grows with the map: `placeStripMineSites` still gives 2 players 6 sites on a 256x256 map, the same as on 48x36.",
+      "Diesel seeps (`createDieselSeep` in src/map/mapFeatures.js) were built with a pad for a Mine building too: replace it with one seep tile that a mobile mine unpacks on and level ground around it.",
+      "Keep seams in saved matches, in the map file format (src/map/mapFormat.js, now without `minePad`) and when the map grows (LM02), and draw them so that they stand out from the pit."],
   gate="10 seeds across 2, 4, 6 and 8 players: every seam can be reached by the widest vehicle that uses it; metal value per start is equal within 5%; no steel, copper or concrete lies outside a strip mine; seams survive growing the map; screenshot of a pit with its seams.")
 J("HM05", "Diesel seeps, wild herds and Blossom Trees on maps", "Map", "src/map, src/mapgen", "S", ["HM01", "EC01"], decisions=["Q07", "Q08", "Q59"],
   goal="Maps hold every resource a match needs. M05 places green and blue crystal fields and HM01 places steel, concrete and copper. The generator still places no diesel seeps, wild herds or Blossom Trees.",
@@ -937,6 +938,60 @@ for gid, title, goal, dec in GSH:
 J("ST-ALL", "Roster complete: all stats rows merged", "Stats milestone", "milestone", "-", STAT_IDS,
   goal="All unit and building stats rows done; triggers the balance report (QA03).", gate="All S* rows merged.")
 
+# ---------------------------------------------------------------- 2050 Expansion (Reclamation War + classic C&C / Orca Air Wing)
+EX = lambda id, title, area, size, deps, goal, do=(), gate="", decisions=(): J(
+    id, title, "2050 expansion", area, size, deps, goal=goal,
+    read=["docs/expansion-2050/README.md", "docs/expansion-2050/units-buildings-and-naval-2050.md",
+          "docs/expansion-2050/factions-and-xeno-ecology-2050.md"],
+    do=do, gate=gate, decisions=decisions)
+EX("EX01", "2050 edition: era selector ('classic' vs '2050') and data schema",
+   "public/assets/data, src/data, src/ui", "M", ["F08", "UI08"],
+   goal="Add an era ruleset selector ('classic' 1950s vs '2050' Reclamation War) to data schemas, loader and Skirmish Setup, mapping faction slots to GDI / NCZM (`factionA`), Brotherhood of Nod / ERF (`factionB`) and The Forgotten / GOS (`factionC`).",
+   do=["Add `era: 'classic' | '2050'` filtering in `src/data/gameData.js` and JSON schemas.",
+       "Add 2050 faction display names, HUD skins and unit/building overrides in `public/assets/data/`.",
+       "Expose era toggle in Skirmish Setup (`UI08`)."],
+   gate="Schema and loader tests pass for both eras; screenshot of Skirmish Setup era toggle.", decisions=["Q13"])
+EX("EX02", "2050 edition: tiered Tiberium/Cherenkovite ecology, Ion Storms and 2050 Visceroids",
+   "src/ecs, src/mapgen", "L", ["EX01", "EC09", "U18"],
+   goal="Implement 2050 Yellow/Amber/Red tiered crystal biomes, razor-vein thickets, seismic spore-vents, piezoelectric Ion Storms (grounding aircraft, boosting GOS power), and wild/tamed 2050 Visceroids.",
+   do=["Add contamination tier layer, creep tick and razor-vein/spore-vent hazards.",
+       "Implement Ion Storm telegraph/active/dissipation cycle that forces VTOLs/Orcas to land and boosts GOS capacitor output.",
+       "Wire wild Visceroid spawning/merging and Forgotten/GOS taming (`U26`)."],
+   gate="Deterministic sim tests for creep, vents, Ion Storms and Visceroid merging.")
+EX("EX03", "2050 edition: amphibious hover and blue-water naval layer (incl. GDI Missile Gunboat)",
+   "src/ecs, src/map", "L", ["EX01", "M01", "U03"],
+   goal="Add hover-amphibious and blue-water naval navigation layers, coastal Shipyard (`B15`) placement, and the 4 naval roles (`N01` GDI Missile Gunboat Mk.III, `N02` Landing Transport/Hover Ferry, `N03` Missile Corvette, `N04` Capital Cruiser).",
+   do=["Extend passability and pathfinding for `hover` (land + surf + razor-veins) and `naval` (deep water).",
+       "Validate half-shore/half-water Shipyard placement and beaching unload for `N02`.",
+       "Wire `N01` GDI Missile Gunboat Mk.III as the direct 2050 evolution of Tiberian Dawn's classic GDI Gunboat."],
+   gate="Pathfinding and Shipyard tests pass; coastal test map GIF.", decisions=["Q13"])
+EX("EX04", "2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs",
+   "src/ecs", "M", ["EX01", "C03"],
+   goal="Implement 2050 tactical roles: autonomous `U18` Drone Carriers, polymorphic `U17` Reclamation Rigs (firebreak/soil reclaim/crystal overcharge), `U19` C-UAS Microwave EW umbrella, and `B16` Sonic Inhibitor / Reclamation Post.",
+   do=["Add autonomous drone swarm lifecycle and carrier rebuild cooldown.",
+       "Add faction-polymorphic tile actions for `U17` and storm-relay/microwave aura for `U19`.",
+       "Add creep pushback / storm-harvest aura for `B16`."],
+   gate="Unit tests cover drone rebuild, EW counter aura and reclamation tile transitions.")
+EX("EX05", "2050 edition graphics & stats: GDI Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)",
+   "scripts/art/hd, art/2050/a, public/assets/data", "L", ["EX01", "U13", "DS-OK", "F09"],
+   goal="Flagship 2050 air wing requested by Markus: Three.js WebGL HD PBR 3D models, animations, cameos and 2050 stats for the iconic **GDI ORCA Mk.IV Assault VTOL** (`U14`), **ORCA Strike Bomber** (`U16`), **ORCA Carryall / Chinook Heavy VTOL Transport** (`U24`), and **2050 Orca VTOL Pad** (`B13`).",
+   do=["Model `a-2050-orca`, `a-2050-orca-bomber`, `a-2050-orca-carryall` and `a-2050-orca-pad` in `scripts/art/hd/` with tilting twin/quad ducted turbofans, glowing blue-gold exhaust rings, shark-nose canopy, chin 30mm chain gun and ventral Hellfire-2050 missile pods.",
+       "Include idle hover, bank/fly, fire, flare-dodge and Ion Storm emergency landing animations plus DS10 cameos.",
+       "Add 2050 `units.json`/`buildings.json` stats inside the `docs/expansion-2050/units-buildings-and-naval-2050.md` envelopes."],
+   gate="`?debug=roster` shows all 3 Orca airframes and the pad at every facing, 0 clipped cells; live hover/re-arm/storm-landing test and screenshots in PR.", decisions=["Q12"])
+EX("EX06", "2050 edition graphics & stats: GDI (NCZM) evolved C&C land & naval roster",
+   "scripts/art/hd, art/2050/a, public/assets/data", "L", ["EX03", "EX05"],
+   goal="2050 HD PBR models, cameos and stats for GDI (`NCZM` / `factionA`) evolved classic C&C units and buildings: MCV, Harvester, Exo-Minigunner, Smart-Rocket Trooper, Engineer, Sonic/EMP Grenadier, Ghost Commando, Hum-vee Mk.IV, Amphibious APC, Light Tank, Medium Tank (X-66 Predator), **Mammoth Tank Mk.IV (X-666)**, MLRS, Juggernaut Rail Tank, Mobile Rig, A-10II Strike Jet, **GDI Missile Gunboat Mk.III** fleet, Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink, Shipyard and Vulcan-Rail Bastion.",
+   gate="`?debug=roster` shows the full 2050 GDI roster at every facing; schema valid; PR screenshots.")
+EX("EX07", "2050 edition graphics & stats: Brotherhood of Nod (ERF) evolved C&C land, air & naval roster",
+   "scripts/art/hd, art/2050/b, public/assets/data", "L", ["EX03", "EX04"],
+   goal="2050 HD PBR models, cameos and stats for Brotherhood of Nod (`ERF` / `factionB`) evolved classic C&C units and buildings: MCV, Harvester, Militia Rifleman, Rocket Raider, Engineer, Black Hand Flamethrower & Chem-Warrior, Cyborg/Black Hand Commando, Raider Buggy, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Flame Tank (Devil's Tongue)**, Mobile Artillery, **SSM Launcher Mk.II**, **Apache / Venom Stealth VTOL**, Banshee Bomber, Chinook, C-17 Drop-Jet, Hydrofoil naval fleet, Hand of Nod, Airstrip, SAM Site, Silo, **Obelisk of Light Mk.III**, **Temple of Nod** and Shipyard.",
+   gate="`?debug=roster` shows the full 2050 Nod roster at every facing; schema valid; PR screenshots.")
+EX("EX08", "2050 edition graphics & stats: Forgotten (GOS) 2050 tracked crystal-tech, air & naval roster",
+   "scripts/art/hd, art/2050/c, public/assets/data", "L", ["EX03", "EX04", "NW01"],
+   goal="2050 HD PBR models, cameos and stats for The Forgotten / GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Salvage Crawler, Siphon Harvester, Scavenger, Arc-Lance, Salvager, Shard Thrower, Hijacker, Umagon Sniper, **Tamed Apex Visceroid**, Tracked LIDAR Skiff, Battle Bus, Patchwork/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Bloom Spire / Orbital Lance and Shipyard.",
+   gate="`?debug=roster` shows the full 2050 Forgotten/GOS roster with zero walker legs; schema valid; PR screenshots.", decisions=["Q54"])
+
 # ---------------------------------------------------------------- Markus's answers
 # Q01-Q52 copied from the tracker on 15 Dec 2026; Q53 answered in a Claude session the same day. "walkers" was taken out of Q53 on
 # 26 Dec 2026, when Markus ruled out walking machines. Only Markus changes an answer. The text
@@ -1017,6 +1072,18 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-26", "job": "LM01", "question": "How is the ground of a very large map laid out?",
+        "chose": "One wedge mirrored round the centre for every player, with a paved road from each start, a ring road and clear lanes to every crystal field",
+        "instead_of": ["Wave function collapse in blocks", "Different ground for each player"],
+        "why": "Every player gets the same chances, the largest vehicle can reach everything, and a 512x512 map takes about a second. Wave function collapse can promise none of these.",
+    },
+    {
+        "date": "2026-12-26", "job": "LM01", "question": "How far apart do players start?",
+        "chose": "As before, on a circle at 35% of the map: 134 to 188 tiles between neighbours, or 3 to 4.5 minutes for a main tank",
+        "instead_of": ["Closer together, with empty land behind"],
+        "why": "The first crystal field is 6 tiles away and the next two 26, so nobody drives for minutes to earn anything, and big maps still feel big.",
+    },
     {
         "date": "2026-12-26", "job": "LM02", "question": "What happens when a cliff or water walls off the area being added?",
         "chose": "The game opens the shortest pass three tiles wide: a bridge over water, cleared ground through cliffs and trees, ramps between heights",
@@ -1147,6 +1214,12 @@ RUN_CHOICES = [
         "instead_of": ["Rename every GA-/GB-/GC- row id and discard merged progress", "Keep generic role-only names"],
         "why": "Explicit directive from Markus on 26 Dec 2026: build the real C&C (Tiberian Dawn) units, buildings and names across 3 factions on top of the existing merged progress.",
     },
+    {
+        "date": "2026-12-26", "job": "EX05", "question": "How should original Command & Conquer units (especially the Orca) appear in the 2050 edition?",
+        "chose": "Evolve every original Tiberian Dawn unit into the 2050 expansion roster (U01-U26 + N01-N04, incl. GDI Missile Gunboat Mk.III) with a dedicated 3-airframe GDI Orca Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall) and queue EX01-EX08",
+        "instead_of": ["Keep the 2050 docs generic without C&C names or Orca", "Put 2050 units ahead of base-game Engine/Map work"],
+        "why": "Markus asked on 26 Dec 2026 to add all original C&C units — especially the Orca — to the 2050 edition; putting EX01-EX08 in the final PRIORITY tier keeps base-game milestones unblocked.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -1160,7 +1233,7 @@ MECHANICS = ["Engine", "Map", "Unit behaviour", "Combat", "Economy", "Base build
 PRIORITY = [
     ["Design system", "Engine", "Map"],
     ["*"],
-    ["Foundation", "Multiplayer", "Unit learning (ML)", "Ollama advisor", "Release"],
+    ["Foundation", "Multiplayer", "Unit learning (ML)", "Ollama advisor", "2050 expansion", "Release"],
 ]
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
@@ -1188,4 +1261,5 @@ CLOSED = {
     # Built in project threads, whose pull requests come from claude/ branches
     "U03": "PR \"U03: Pathfinding by vehicle width, shared group routes and sector planning\"",
     "LM02": "PR \"LM02: Grow a map on any side\"",
+    "LM01": "PR \"LM01: Very large maps\"",
 }

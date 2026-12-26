@@ -34,14 +34,14 @@ You are working on **Command & Independent Thought**, a classic base-building br
 - When a pull request changes code, assets, dependencies or build settings, run every check below, including playing the game in a browser. When it changes only docs or queue data, run `python3 docs/work-queue/seed.py` and the queue tool's test, and list the others as "not run: no game code changed". CI must pass before any merge.
 - `npm ci`, then `npm run build` must pass.
 - `npx jest` must not get worse than on `master`. Add or update tests for the logic you touch (pure logic in plain functions so it can be unit tested without WebGL).
-- Run the game (`npm run dev`) and check the change in a browser. Headless Chromium with `--use-gl=swiftshader` works for this.
+- Check the change in the running game with the `game-check` command: read [`.agents/skills/game-check/SKILL.md`](../../.agents/skills/game-check/SKILL.md). Don't write your own browser script for what it covers.
 - Screenshot gate: see the next section. It is part of every PR, whatever changed.
 - No new console errors on boot or during the feature.
 
 **Screenshot of the work (every PR; Markus, 19 Dec 2026)**
 - Every PR shows a screenshot of the finished work, unless the job changed nothing a person can see.
 - Visual work means anything visible changed: game scene, map, units, sprites, effects, UI, HUD, menus, pages, styling or design-system previews.
-- Take at least one PNG of the finished change in headless Chromium (Playwright, `--use-gl=swiftshader`, 1280x720, device scale factor 2), framed so the changed part is clearly on screen. When the job changes something that already existed, add a before shot from `master`. Look at every PNG before using it: a blank, black or loading screen is not a screenshot.
+- Take at least one PNG of the finished change with `game-check --out` (1280x720, device scale factor 2), framed so the changed part is clearly on screen. When the job changes something that already existed, add a before shot from `master`. Look at every PNG before using it: a blank, black or loading screen is not a screenshot.
 - Push the PNGs to the `pr-screenshots` branch as `<JOB-ID>/<name>.png` (create it as an orphan branch holding only those folders if it does not exist). Only add files there; never force-push. If your push is refused, fetch, rebase your one commit onto `origin/pr-screenshots` and push again.
 - In the PR body, under a **Screenshot** heading, embed each one as `![what it shows](https://github.com/zvirb/comandind/blob/pr-screenshots/<JOB-ID>/<name>.png?raw=true)` with one line on what to look at.
 - No visual change (logic, data, tests, tooling or docs only): the Screenshot section says `None: no visual change (<one-line reason>)`.

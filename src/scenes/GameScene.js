@@ -11,6 +11,7 @@ import {
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { CommandSystem } from "../core/CommandSystem.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
+import { Minimap } from "../ui/Minimap.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
 import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
@@ -58,6 +59,7 @@ export class GameScene {
         this.mapBiome = "temperate";
         this.tileMap = null; // the ground units drive on
         this.terrainRenderer = null;
+        this.minimap = null;
         this.christmas = null; // only while params.christmas is set
         this.playerFaction = FACTION_IDS[0];
         this.resourceHud = null;
@@ -137,6 +139,15 @@ export class GameScene {
         this.world.addSystem(new AISystem(this.world));
         // Sprites go into the Application's layers for correct z-order
         this.world.addSystem(new RenderingSystem(this.world, application));
+
+        if (this.terrainRenderer && this.terrainRenderer.grid && typeof document !== "undefined") {
+            this.minimap = new Minimap({
+                grid: this.terrainRenderer.grid,
+                world: this.world,
+                camera,
+                selectionSystem: this.selectionSystem
+            });
+        }
 
         if (isSpriteTest()) spawnSpriteTest(this.entityFactory);
 
@@ -282,11 +293,13 @@ export class GameScene {
                 height: camera.screenHeight / camera.scale
             });
         }
+        if (this.minimap) this.minimap.update();
         this.world.render(stepInterpolation(this.match, interpolation));
         if (this.christmas) this.christmas.render();
     }
 
     resize() {
+        if (this.minimap) this.minimap.resize();
         if (this.christmas) this.christmas.fitCamera();
     }
 
@@ -518,6 +531,10 @@ export class GameScene {
         // and graphics, RenderingSystem removes sprites) and every entity
         if (this.world) this.world.destroy();
 
+        if (this.minimap) {
+            this.minimap.destroy();
+            this.minimap = null;
+        }
         if (this.terrainRenderer) {
             this.terrainRenderer.destroy();
             this.terrainRenderer = null;

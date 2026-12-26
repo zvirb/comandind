@@ -10,6 +10,32 @@ import { DEFAULT_TILE_SIZE, TERRAIN, BIOMES } from "../map/TileMap.js";
 /** Tiles per chunk edge. 16x16 tiles @ 48px = 768x768px RenderTexture chunks. */
 export const DEFAULT_CHUNK_TILES = 16;
 
+/** Default cap on GPU RenderTexture chunks retained in memory (LM03). */
+export const DEFAULT_MAX_CACHED_CHUNKS = 36;
+
+/**
+ * Pure eviction selector for ChunkedTerrainRenderer (LM03).
+ * Never evicts chunks currently in `visibleSet`. Ranks non-visible cached
+ * chunks by descending squared distance from `(centerCx, centerCy)`, breaking
+ * ties by oldest `lastUsed` frame so texture memory stays flat across 1024x1024 maps.
+ */
+export function selectChunksToEvict(entries, visibleSet, centerCx, centerCy, maxCached = DEFAULT_MAX_CACHED_CHUNKS) {
+    const excess = entries.length - maxCached;
+    if (excess <= 0) return [];
+    const candidates = [];
+    for (const entry of entries) {
+        if (visibleSet.has(entry.key)) continue;
+        const dx = entry.cx - centerCx;
+        const dy = entry.cy - centerCy;
+        candidates.push({ key: entry.key, distSq: dx * dx + dy * dy, lastUsed: entry.lastUsed ?? 0 });
+    }
+    candidates.sort((a, b) => {
+        if (b.distSq !== a.distSq) return b.distSq - a.distSq;
+        return a.lastUsed - b.lastUsed;
+    });
+    return candidates.slice(0, excess).map((c) => c.key);
+}
+
 /**
  * Rich multi-tone palettes per biome (temperate, desert, winter).
  * Visuals only — passability and movement speeds remain biome-invariant (M01).
@@ -166,7 +192,10 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
         biome: normalizeBiome(mapData.metadata?.climate ?? mapData.biome),
         tiles,
         richMask,
-        stripMines: Array.isArray(mapData.stripMines) ? mapData.stripMines : []
+        stripMines: Array.isArray(mapData.stripMines) ? mapData.stripMines : [],
+        dieselSeeps: Array.isArray(mapData.dieselSeeps) ? mapData.dieselSeeps : [],
+        wildHerds: Array.isArray(mapData.wildHerds) ? mapData.wildHerds : [],
+        blossomTrees: Array.isArray(mapData.blossomTrees) ? mapData.blossomTrees : []
     };
 }
 
