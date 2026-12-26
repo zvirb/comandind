@@ -117,7 +117,7 @@ Baseline `versus` multipliers (damage dealt = `baseDamage × versus[targetArmour
 
 Apply these relative offsets against the neutral baseline envelopes above so factions play differently while keeping equal army value balanced:
 
-| Stat lever | Faction A (*Ironwork Coalition*) | Faction B (*Slipstream Syndicate*) | Faction C (*Voltaic Institute*) |
+| Stat lever | Faction A (*UN Containment Command*) | Faction B (*Non-Aligned Liberation Front*) | Faction C (*Geneva Energetics Commission*) |
 |---|---|---|---|
 | **Unit HP** | `+20% to +30%` | `-15% to -25%` | `-15% to -25%` |
 | **Unit cost** | `+15% to +20%` | `-10% to -15%` | `+5% to +15%` |

@@ -14,7 +14,7 @@
 | Q53 Faction C identity | Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile | Tall, skeletal, vertical silhouettes with articulated walker legs, ribbed porcelain insulators, copper coils and crystal-containment globes. |
 | Q06 Naming | Keep role names (e.g. Light Tank) and only name the factions | Units and buildings use universal role names across all factions; only the three factions carry proper names. |
 
-Other answers noted here without designing them yet: glowing crystal resource fields (Q07), full air layer with AA counters (Q12), one superweapon per faction toggled in skirmish setup (Q14), four-tier tech tree (Q17), about 16 units and 14 buildings per faction (Q49), faction-coloured HUD (Q51), and 16 unit facing directions (Q52). Exact hex palettes belong to DS03; sprite framing, masks and lighting belong to DS13–DS14; numerical stats belong to DS20 and the `S*` rows.
+Other answers noted here without designing them yet: glowing crystal resource fields — designated **Cherenkovite** (*Blueglass*) in 1947 surveys (Q07), full air layer with AA counters (Q12), one superweapon per faction toggled in skirmish setup (Q14), four-tier tech tree (Q17), about 16 units and 14 buildings per faction (Q49), faction-coloured HUD (Q51), and 16 unit facing directions (Q52). Exact hex palettes belong to DS03; sprite framing, masks and lighting belong to DS13–DS14; numerical stats belong to DS20 and the `S*` rows.
 
 ## Naming rule (Q06)
 
@@ -22,15 +22,15 @@ Units and buildings keep clear, universal role names in every faction (for examp
 
 | Faction ID | Recommended name | Alternative 1 | Alternative 2 | Tone |
 |---|---|---|---|---|
-| `factionA` | **Ironwork Coalition** | Bastion Foundry | Bulwark Concord | Industrial solidarity, heavy steelworks, civil-defence engineering |
-| `factionB` | **Slipstream Syndicate** | Mercury Raiders | Vanguard Freeholds | Speed trials, private test tracks, wind-tunnel aerodynamics, covert ops |
-| `factionC` | **Voltaic Institute** | Arc Conclave | Resonance Guild | Mid-century high-voltage laboratories, ambitious prototypes, crystal research |
+| `factionA` | **UN Containment Command** (`UNCC`) | North Atlantic Containment Pact | Joint Quarantine Directorate | UN-mandated heavy quarantine army, industrial steelworks, civil-defence fortifications |
+| `factionB` | **Non-Aligned Liberation Front** (`NALF`) | Meridian Liberation Coalition | Southern Freeholds Front | Resource-rich post-colonial nations, covert militias, speed trials, aerodynamic stealth raids |
+| `factionC` | **Geneva Energetics Commission** (`GEC`) | European Research Council | Alpine Energetics Directorate | Autonomous European high-voltage laboratories, ambitious walker prototypes, Cherenkovite research |
 
 > **Selection rule:** Code, data files and sprite folders continue using `factionA` / `factionB` / `factionC` (prefix `a-`, `b-`, `c-`) so faction display names can be changed in `public/assets/data/factions.json` without touching art or logic.
 
 ---
 
-## Faction A — Ironwork Coalition (`factionA`)
+## Faction A — UN Containment Command (`factionA`)
 
 *Heavy armour and fortification: slow, tough, expensive.*
 
@@ -89,14 +89,14 @@ Units and buildings keep clear, universal role names in every faction (for examp
 
 ---
 
-## Faction B — Slipstream Syndicate (`factionB`)
+## Faction B — Non-Aligned Liberation Front (`factionB`)
 
 *Speed and stealth: raiders, hit-and-run, cloaking.*
 
 ### Playstyle and asymmetric mechanics
 
 - **Core fantasy:** Precision speed and disappearance. Faction B wins by dictating where and when fights happen — probing weak flanks, striking harvesters, breaking line of sight and vanishing behind active stealth shrouds before retaliation lands.
-- **Economy & power feel:** Fast, agile harvesters able to dodge raids and pull out of contested crystal fields; compact, low-signature power generators built for hidden forward outposts.
+- **Economy & power feel:** Fast, agile harvesters able to dodge raids and pull out of contested Cherenkovite (*Blueglass*) fields; compact, low-signature power generators built for hidden forward outposts.
 - **Tier 1–4 progression feel:** Tier 1 floods scouting lanes with fast raiders and skirmishers; Tier 2 introduces cloaking scouts, fast transports and ambushes; Tier 3 deploys stealth-capable armour and mobile radar disruption; Tier 4 adds high-speed strike aircraft, precision raiders and the faction superweapon.
 - **Air layer role (Q12):** Sleek, fast swept-wing interceptors and low-altitude stealth strike craft designed for rapid surgical passes and fast exit.
 - **Signature units (role concepts):**
@@ -148,14 +148,14 @@ Units and buildings keep clear, universal role names in every faction (for examp
 
 ---
 
-## Faction C — Voltaic Institute (`factionC`)
+## Faction C — Geneva Energetics Commission (`factionC`)
 
 *Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile.*
 
 ### Playstyle and asymmetric mechanics
 
 - **Core fantasy:** Ambition pushing past 1950s safety limits. Faction C fields towering walker machines, crackling arc coils and crystal-charged beams that chew through heavy armour — provided the player feeds their enormous power appetite and screens their delicate frames.
-- **Economy & power feel:** Harvesters feature magnetic crystal-extraction prongs and glow strongly when loaded; power plants are giant, fragile high-voltage reactors with high output and dramatic chain-reaction risk if neglected or destroyed.
+- **Economy & power feel:** Harvesters feature magnetic Cherenkovite (*Blueglass*) extraction prongs and glow strongly when loaded; power plants are giant, fragile high-voltage reactors with high output and dramatic chain-reaction risk if neglected or destroyed.
 - **Tier 1–4 progression feel:** Tier 1 relies on fragile light infantry and coil pylons that demand early power expansion; Tier 2 brings nimble biped walkers and arc-discharge weaponry; Tier 3 deploys crystal-beam artillery and power-boosting relays; Tier 4 unleashes giant multi-legged experimental walkers and the faction superweapon.
 - **Air layer role (Q12):** High-visibility experimental airships, twin-rotor ducted craft or crystal-lit saucer/gyroplanes with fragile lift frames and heavy energy-discharge payloads.
 - **Signature units (role concepts):**
@@ -209,7 +209,7 @@ Units and buildings keep clear, universal role names in every faction (for examp
 
 ## Cross-faction comparison matrix
 
-| Attribute | Faction A (`Ironwork Coalition`) | Faction B (`Slipstream Syndicate`) | Faction C (`Voltaic Institute`) |
+| Attribute | Faction A (`UN Containment Command`) | Faction B (`Non-Aligned Liberation Front`) | Faction C (`Geneva Energetics Commission`) |
 |---|---|---|---|
 | **Core identity** | Heavy armour & fortification | Speed, stealth & hit-and-run | Experimental tech & high voltage |
 | **Silhouette geometry** | Wide, flat, chamfered monoliths | Long, low, sharp swept wedges | Tall, open, ringed & articulated |

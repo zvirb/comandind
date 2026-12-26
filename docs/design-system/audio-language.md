@@ -74,9 +74,9 @@ Generated offline with open/local TTS into short compressed `.ogg`/`.mp3` clips 
 
 | Faction | Persona & cadence | Radio / EQ filter | Sample line tone |
 |---|---|---|---|
-| **Faction A** (*Ironwork Coalition*) | Steady, grounded, gruff crew commander; deliberate pace | Bandpass `300 Hz–3.0 kHz`, warm tube saturation, faint mic click | *"Orders received."*, *"Armour moving."*, *"Holding the line."* |
-| **Faction B** (*Slipstream Syndicate*) | Crisp, fast, clipped test-pilot / raider; cool under pressure | Bandpass `400 Hz–3.6 kHz`, light squelch hiss, clean compression | *"On the wire."*, *"Moving fast."*, *"Going dark."* |
-| **Faction C** (*Voltaic Institute*) | Precise, brisk, calm 1950s laboratory engineer | Bandpass `350 Hz–3.8 kHz`, subtle room intercom resonance | *"Output nominal."*, *"Coils charged."*, *"Redirecting power."* |
+| **Faction A** (*UN Containment Command*) | Steady, grounded, gruff crew commander; deliberate pace | Bandpass `300 Hz–3.0 kHz`, warm tube saturation, faint mic click | *"Orders received."*, *"Armour moving."*, *"Holding the line."* |
+| **Faction B** (*Non-Aligned Liberation Front*) | Crisp, fast, clipped test-pilot / raider; cool under pressure | Bandpass `400 Hz–3.6 kHz`, light squelch hiss, clean compression | *"On the wire."*, *"Moving fast."*, *"Going dark."* |
+| **Faction C** (*Geneva Energetics Commission*) | Precise, brisk, calm 1950s laboratory engineer | Bandpass `350 Hz–3.8 kHz`, subtle room intercom resonance | *"Output nominal."*, *"Coils charged."*, *"Redirecting power."* |
 
 - **Standard event bank:** `select` (3 variants), `move` (3), `attack` (3), `under-fire` (1), `promoted` (1), `deploy` (1 for builder), `capture` (1 for engineer).
 - **Cooldown throttle:** At least **`2.5 s`** between unit voice lines; selecting a mixed group plays the highest-tier/frontmost unit's line only. Never stack two unit acknowledgements simultaneously.

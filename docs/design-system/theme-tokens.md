@@ -67,7 +67,7 @@ new PIXI.Text("3", pixiTextStyle("font-micro"));
 | What | Why |
 |---|---|
 | `signal-ally` (`#2AD1C9`) is new | `DS11` uses this colour for allies but it had no name |
-| Text on accent buttons is `color-void` | `color-ink-inverse` on Slipstream red is 4.45:1, under the limit (`DS08`) |
+| Text on accent buttons is `color-void` | `color-ink-inverse` on NALF red is 4.45:1, under the limit (`DS08`) |
 | Fonts are 140 KB, not the 120 KB `DS04` aimed for | Seven font files. IBM Plex's licence reserves its name, so a trimmed copy would have to be renamed. |
 
 The fonts are served from the game itself, with their licences beside them in `public/assets/fonts/`.
