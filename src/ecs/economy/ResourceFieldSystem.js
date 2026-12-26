@@ -8,7 +8,7 @@ import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 export const RESOURCE_STAGE_COUNT = 12;
 
 /**
- * Tiberium / crystal field variants (EC01 / Q07 / Q08).
+ * Cherenkovite / crystal field variants (EC01 / Q07 / Q08).
  * Green fields regrow (and are seeded by Blossom Trees); rich blue deposits do not.
  */
 export const CRYSTAL_VARIANTS = Object.freeze({

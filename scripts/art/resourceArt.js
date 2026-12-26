@@ -1,5 +1,5 @@
 /**
- * Deterministic Canvas2D generator for Tiberium crystal fields (green & blue,
+ * Deterministic Canvas2D generator for Cherenkovite crystal fields (green & blue,
  * 12 density stages each), onshore diesel seep, and pulsing Blossom Trees (GT05 / DS15).
  *
  * Pure deterministic (zero Math.random(), zero DOM dependencies).
@@ -69,7 +69,7 @@ function drawCrystalShard(ctx, bx, by, h, w, lean, base, mid, hi, glow) {
     ctx.fill();
 }
 
-function drawTiberiumCluster(ctx, frame, isBlue) {
+function drawCherenkoviteCluster(ctx, frame, isBlue) {
     const stage = Math.max(0, Math.min(11, frame | 0));
     // Ground scorch/taint ellipse scales with density stage
     const rx = 5 + stage * 1.45;
@@ -149,15 +149,15 @@ function drawDieselSeep(ctx, frame, total) {
     }
 }
 
-export function drawTiberiumField(ctx, info) {
+export function drawCherenkoviteField(ctx, info) {
     const { animation, frame = 0, frames = 1, width = TIB_SIZE, height = TIB_SIZE } = info;
     ctx.clearRect(0, 0, width, height);
     switch (animation) {
     case "green":
-        drawTiberiumCluster(ctx, frame, false);
+        drawCherenkoviteCluster(ctx, frame, false);
         break;
     case "blue":
-        drawTiberiumCluster(ctx, frame, true);
+        drawCherenkoviteCluster(ctx, frame, true);
         break;
     case "diesel-seep":
         drawDieselSeep(ctx, frame, frames);
@@ -228,7 +228,7 @@ function drawBlossomTreeFrame(ctx, animation, frame, total) {
         ctx.fill();
     }
 
-    // Rising Tiberium spore cloud particles during `vent`
+    // Rising Cherenkovite spore cloud particles during `vent`
     if (isVent) {
         const t = frame / Math.max(1, total);
         for (let p = 0; p < 7; p++) {

@@ -1,8 +1,8 @@
 /**
- * Faction C Tiberium Refinery (GC-B04, sprite id `c-refinery`, 4x4 tiles).
+ * Faction C Cherenkovite Refinery (GC-B04, sprite id `c-refinery`, 4x4 tiles).
  * DS02 Voltaic / GEC aesthetic: domed ivory crystal-resonance distillation
  * hall with copper ribs, twin glass condenser towers with glowing green
- * Tiberium chambers, rotating copper induction agitator vat, overhead copper
+ * Cherenkovite chambers, rotating copper induction agitator vat, overhead copper
  * energy-transfer conduit, and a wide recessed southern harvester docking pad
  * (visibly fits 1.5x harvester) with dump grate and hazard guide rails.
  */
@@ -89,13 +89,13 @@ export function buildBuilding(THREE, materials, { widthTiles = 4, heightTiles = 
   coilNodeB.position.set(-1.00, 0, 0);
   coilPivot.add(coilNodeB);
 
-  // --- Twin North-West Copper-Ribbed Glass Condenser Towers with green Tiberium ---
+  // --- Twin North-West Copper-Ribbed Glass Condenser Towers with green Cherenkovite ---
   for (const [sx, sz] of [[-1.12, -1.62], [-1.12, -0.58]]) {
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.58, 0.56, 10), stoneDark);
     base.position.set(sx, 0.38, sz);
     body.add(base);
 
-    // Tall glowing green Tiberium glass condenser column
+    // Tall glowing green Cherenkovite glass condenser column
     const core = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 1.72, 12), tibGlow);
     core.position.set(sx, 1.50, sz);
     body.add(core);
@@ -133,7 +133,7 @@ export function buildBuilding(THREE, materials, { widthTiles = 4, heightTiles = 
   markTeam(wingBanner);
   body.add(wingBanner);
 
-  // Overhead copper transfer chute carrying glowing green Tiberium crystals
+  // Overhead copper transfer chute carrying glowing green Cherenkovite crystals
   const chute = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.24, 1.56), copper);
   chute.position.set(-0.34, 1.08, 0.28);
   chute.rotation.x = 0.22;

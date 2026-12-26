@@ -1,8 +1,8 @@
 /**
- * Faction C Tiberium Silo (GC-B15, sprite id `c-silo`, 2x2 tiles).
+ * Faction C Cherenkovite Silo (GC-B15, sprite id `c-silo`, 2x2 tiles).
  * DS02 Voltaic / GEC aesthetic: exact 2x2 warm stone apron supporting twin
  * copper-ribbed glass & porcelain crystal containment cylinders glowing bright
- * emerald Tiberium green with subtle cyan electrostatic stabilizer rings
+ * emerald Cherenkovite green with subtle cyan electrostatic stabilizer rings
  * overhead, ivory transfer bridge, and team-colored terrace trim & collar bands.
  */
 import {
@@ -60,7 +60,7 @@ export function buildBuilding(THREE, materials, { widthTiles = 2, heightTiles = 
         base.position.set(sx, 0.28, 0.0);
         body.add(base);
 
-        // Glowing emerald Tiberium containment cylinder core
+        // Glowing emerald Cherenkovite containment cylinder core
         const vatCore = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.72, 14), tibGreen);
         vatCore.position.set(sx, 0.72, 0.0);
         body.add(vatCore);

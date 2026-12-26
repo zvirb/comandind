@@ -1,5 +1,5 @@
 ﻿/**
- * Nod Chem-Warrior (Heavy Hazmat Tiberium Sprayer Infantry)
+ * Nod Chem-Warrior (Heavy Hazmat Cherenkovite Sprayer Infantry)
  * Spec: specs/units/nod-chem-warrior.spec.json
  * Facing North (-Z), +Y up, +X East. 12.0 px/m inside 64x64 (5.333m x 5.333m).
  */
@@ -64,8 +64,8 @@ export function buildUnit(THREE, materials, spec) {
     metalness: 0.26
   });
 
-  const tiberiumGlow = materials.createEmissiveMaterial("#18FF14", 1.12);
-  const tiberiumCore = materials.createEmissiveMaterial("#55FF33", 1.35);
+  const cherenkoviteGlow = materials.createEmissiveMaterial("#18FF14", 1.12);
+  const cherenkoviteCore = materials.createEmissiveMaterial("#55FF33", 1.35);
   const nozzleGlowIdle = materials.createEmissiveMaterial("#18FF14", 0.85);
   const nozzleGlowFire = materials.createEmissiveMaterial("#2CFF1A", 1.55);
 
@@ -108,7 +108,7 @@ export function buildUnit(THREE, materials, spec) {
   collarRing.position.set(0, 1.04, 0.02);
   rig.torso.add(collarRing);
 
-  // Chest pressure regulator & glowing Tiberium gauge
+  // Chest pressure regulator & glowing Cherenkovite gauge
   const chestPlate = new THREE.Mesh(
     new THREE.BoxGeometry(0.62, 0.48, 0.14),
     armorHighlight
@@ -126,7 +126,7 @@ export function buildUnit(THREE, materials, spec) {
 
   const chestGaugeGlow = new THREE.Mesh(
     new THREE.CylinderGeometry(0.065, 0.065, 0.09, 10),
-    tiberiumGlow
+    cherenkoviteGlow
   );
   chestGaugeGlow.rotation.x = Math.PI / 2;
   chestGaugeGlow.position.set(-0.14, 0.68, -0.52);
@@ -230,7 +230,7 @@ export function buildUnit(THREE, materials, spec) {
 
     const lens = new THREE.Mesh(
       new THREE.CylinderGeometry(0.085, 0.085, 0.135, 10),
-      tiberiumGlow
+      cherenkoviteGlow
     );
     lens.rotation.x = Math.PI / 2;
     lens.position.set(sx * 0.14, 0.33, -0.28);
@@ -256,14 +256,14 @@ export function buildUnit(THREE, materials, spec) {
 
   const canisterBand = new THREE.Mesh(
     new THREE.CylinderGeometry(0.126, 0.126, 0.05, 10),
-    tiberiumGlow
+    cherenkoviteGlow
   );
   canisterBand.rotation.x = Math.PI / 2 + 0.20;
   canisterBand.position.set(0, 0.08, -0.45);
   rig.headGroup.add(canisterBand);
 
   // =========================================================
-  // 3. TWIN GLOWING TIBERIUM BACKPACK CANISTERS IN SILVER CAGES
+  // 3. TWIN GLOWING CHERENKOVITE BACKPACK CANISTERS IN SILVER CAGES
   // =========================================================
   const backpackFrame = new THREE.Mesh(
     new THREE.BoxGeometry(0.92, 0.88, 0.34),
@@ -286,18 +286,18 @@ export function buildUnit(THREE, materials, spec) {
     const cy = 0.10;
     const cz = 0.30;
 
-    // Glowing Tiberium liquid glass cylinder
+    // Glowing Cherenkovite liquid glass cylinder
     const tankGlass = new THREE.Mesh(
       new THREE.CylinderGeometry(0.145, 0.145, 0.78, 12),
-      tiberiumGlow
+      cherenkoviteGlow
     );
     tankGlass.position.set(cx, cy, cz);
     rig.backpackMount.add(tankGlass);
 
-    // Brighter inner Tiberium core
+    // Brighter inner Cherenkovite core
     const tankCore = new THREE.Mesh(
       new THREE.CylinderGeometry(0.08, 0.08, 0.72, 8),
-      tiberiumCore
+      cherenkoviteCore
     );
     tankCore.position.set(cx, cy, cz);
     rig.backpackMount.add(tankCore);
@@ -394,10 +394,10 @@ export function buildUnit(THREE, materials, spec) {
   stock.position.set(0, 0.16, -0.02);
   gunGroup.add(stock);
 
-  // Under-slung glowing Tiberium chemical reservoir canister on gun
+  // Under-slung glowing Cherenkovite chemical reservoir canister on gun
   const gunTank = new THREE.Mesh(
     new THREE.CylinderGeometry(0.08, 0.08, 0.30, 10),
-    tiberiumGlow
+    cherenkoviteGlow
   );
   gunTank.position.set(0, -0.22, 0.10);
   gunGroup.add(gunTank);
@@ -434,7 +434,7 @@ export function buildUnit(THREE, materials, spec) {
   gunGroup.add(nozzleTipRing);
 
   // =========================================================
-  // 5. TOXIC NEON-GREEN TIBERIUM SPRAY CONE (fire cols 8, 9)
+  // 5. TOXIC NEON-GREEN CHERENKOVITE SPRAY CONE (fire cols 8, 9)
   // =========================================================
   // Anchored right at the nozzle tip (local y = -0.77, z = -0.05), kept compact inside 64x64 bounds.
   const sprayJetGroup = new THREE.Group();
@@ -442,7 +442,7 @@ export function buildUnit(THREE, materials, spec) {
   sprayJetGroup.visible = false;
   gunGroup.add(sprayJetGroup);
 
-  // Col 8: concentrated bright high-pressure Tiberium stream (~0.48m long)
+  // Col 8: concentrated bright high-pressure Cherenkovite stream (~0.48m long)
   const jetInner = new THREE.Mesh(
     new THREE.ConeGeometry(0.15, 0.42, 10, 1, true),
     sprayCoreMat
@@ -470,7 +470,7 @@ export function buildUnit(THREE, materials, spec) {
     sprayJetGroup.add(puff);
   }
 
-  // Col 9: wider billowing toxic Tiberium spray cloud (~0.52m long, safely inside 64x64)
+  // Col 9: wider billowing toxic Cherenkovite spray cloud (~0.52m long, safely inside 64x64)
   const sprayCloudGroup = new THREE.Group();
   sprayCloudGroup.position.set(0, -0.77, -0.05);
   sprayCloudGroup.visible = false;

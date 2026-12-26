@@ -3,6 +3,7 @@
 **Status: Expansion specification (draft).** Extends the 1950s Command & Conquer (Tiberian Dawn) roster and role framework (`DS20`, `docs/design-system/unit-roles-balance.md`) into a **complete standalone 2050 era ruleset** with **30 unit roles** (16 evolved core roles + 4 new 2050 land/hover/drone roles + 6 additional classic C&C unit lineages + 4 blue-water naval roles anchored by the **Missile Gunboat**) and **18 buildings** per faction.
 
 - **Faction lineage:** The factions follow from the base game (`UNCC` → `NCZM`, `NALF` → `ERF`, `GEC` → `GOS`). GDI, Nod, The Forgotten and mutants are out (Markus, 26 Dec 2026). Every original Tiberian Dawn unit — especially the **Orca** Air Wing — has an explicit 2050 evolution.
+- **Already drawn:** the 48 unit drawings in the repository (`a-*`, `b-*`, `c-*`, 16 per faction) are the start of this 2050 set and stay as they are (Markus, 27 Dec 2026). The 1950s base game has its own list: [`units-1950.md`](../gameplay/units-1950.md).
 - **No walking machines (`Q54`):** Infantry and creatures walk; vehicles never have legs. All `GOS` (`factionC`) heavy ground units run on narrow raised composite track pods or hover skirts, never walker legs.
 - **Tech tree (`Q17`):** Four tiers (`T1`–`T4`), preserving `DS20` build-time (`~1.0 s / 80 cr`), power brownout (`Q16`), soft upkeep cap (`Q18`), and 5-rank veterancy (`Q27`).
 
@@ -54,7 +55,7 @@ Values are baseline `versus` multipliers (`damage = baseDamage × versus[targetA
 | # | Role ID | Name | Tier | Class / Armour | Cost band | HP band | Speed band | Range | DPS/100cr *(pref.)* | Core 2050 Evolution |
 |---|---|---|---|---|---|---|---|---|---|---|
 | U01 | `builder` | **2050 MCV** (Builder Vehicle) | T1 | `vehicle` / `heavy` | `1,400–1,700` | `600–800` | `16–22` | — | — | NCZM Mk.IV Modular MCV / ERF Stealth Crawler MCV / GOS Coil Foundry Crawler. |
-| U02 | `harvester` | **2050 Tiberium Harvester** | T1 | `vehicle` / `heavy` | `1,000–1,250` | `680–900` | `16–24` | — | — | NCZM Armoured Vacuum Harvester / ERF Skimmer Harvester / GOS Magnetic Siphon Harvester; resists Yellow/Amber corrosion. |
+| U02 | `harvester` | **2050 Cherenkovite Harvester** | T1 | `vehicle` / `heavy` | `1,000–1,250` | `680–900` | `16–24` | — | — | NCZM Armoured Vacuum Harvester / ERF Skimmer Harvester / GOS Magnetic Siphon Harvester; resists Yellow/Amber corrosion. |
 | U03 | `rifle` | **2050 Minigunner** (Rifle Infantry) | T1 | `infantry` / `infantry` | `90–130` | `80–115` | `13–17` | `4.0–4.5` | `5.0–7.2` | NCZM Exo-Sealed Minigunner / ERF Militia Rifleman / GOS Shock Trooper. |
 | U04 | `rocket` | **2050 Rocket Soldier** | T1 | `infantry` / `infantry` | `240–300` | `70–95` | `12–15` | `5.0–6.0` | `4.0–5.5` | NCZM Smart-ATGM & MANPADS Trooper / ERF Bazooka Raider / GOS Arc-Lance Trooper. |
 | U05 | `engineer` | **2050 Combat Engineer** | T1 | `infantry` / `infantry` | `350–450` | `60–80` | `12–16` | `1.2` | — | NCZM NBC Engineer / ERF Saboteur Engineer / GOS Engineer (captures structures `Q47`, repairs hulls, strips wrecks). |
@@ -96,7 +97,7 @@ Ensures **100% of original Command & Conquer (Tiberian Dawn) units** have a play
 | U23 | `ssm-launcher` | **SSM Launcher** | T3 | `vehicle` / `light` | `850–1,050` | `150–210` | `16–22` | `10.5–13.0` | `1.9–2.7` *(splash)* | **ERF SSM Launcher Mk.II ("Honest John" / Catalyst Cruise Launcher)** long-range ballistic napalm/cluster missile carrier / NCZM **Orca-Guided Tactical Missile Carrier** / GOS **Resonance Mortar Carrier**. |
 | U24 | `chinook-carryall` | **Orca Carryall & Chinook Transport** | T2–T3 | `air` / `aircraft` | `1,150–1,400` | `260–340` | `38–48` | — | — | **NCZM Orca Carryall / Chinook Heavy VTOL** (carries 8 infantry or lifts 1 vehicle across cliffs & sea) / **ERF Chinook Assault Transport** / GOS **Drop-Cradle VTOL**. |
 | U25 | `airstrike-support` | **A-10II Warthog & C-17 Drop-Jet** | Support | `air` / `aircraft` | *support call* | `300–420` | `58–70` | `pass` | `splash` | Off-map support passes: **NCZM A-10II Thunderbolt / Aurora Strike Jet** (twin-pass plasma-napalm strike called from `B07`) / **ERF C-17 Stealth Cargo Drop-Jet** (`B06` Airstrip vehicle delivery). |
-| U26 | `visceroid` | **Visceroid** (wild, neutral) | T2–T3 | `creature` / `heavy` | `550–750` | `340–520` | `14–20` | `1.8–2.5` | `2.6–3.4` *(corrosive)* | Nobody controls them (Q66): wild small/large **Visceroids** spawned from unprotected infantry killed in Amber/Red Tiberium zones or by Chem Warriors (two small merge into one large). |
+| U26 | `visceroid` | **Visceroid** (wild, neutral) | T2–T3 | `creature` / `heavy` | `550–750` | `340–520` | `14–20` | `1.8–2.5` | `2.6–3.4` *(corrosive)* | Nobody controls them (Q66): wild small/large **Visceroids** spawned from unprotected infantry killed in Amber/Red Cherenkovite zones or by Chem Troopers (two small merge into one large). |
 
 ### 3.4 New 2050 Blue-Water Naval Roles (`N01`–`N04`)
 
@@ -127,7 +128,7 @@ Every unit slot manifests distinctly per faction — never recolours:
 | **U18 Drone Carrier** | Launches `3` tough **armoured point-defence/mortar drones** | Launches `5` fast **autonomous loitering-munition strike drones** | Launches `4` long-range **beam-painter / micro-arc recon drones** |
 | **U19 EW Rig** | Heavy tracked **CIWS/EMP Bastion Truck** protecting advancing tank columns | Mobile **Spoofing/Relay Hover Van** projecting decoy radar blips & storm drone links | **Planar Microwave Tracked Rig** frying drone swarms at long range & disabling smart guidance (no legs, `Q54`) |
 | **U20 Hover Assault** | Boxy armoured **Amphibious Gun-Barge** with heavy front ramp & twin autocannons | Sleek **Hydro-Skimmer Raider** with ATGM pod & smoke/thermal screen | **Trimaran Hover Pod** pairing high mobility with a short-range beam turret |
-| **U21 Grenadier/Chem** | **NCZM Sonic/EMP Grenadier** lobbing volatile disc/cluster grenades | **ERF Flamethrower & Chem-Warrior** spraying toxin/plasma flame | **GOS Shard Thrower** lobbing explosive Tiberium crystals |
+| **U21 Grenadier/Chem** | **NCZM Sonic/EMP Grenadier** lobbing volatile disc/cluster grenades | **ERF Flamethrower & Chem-Warrior** spraying toxin/plasma flame | **GOS Shard Thrower** lobbing explosive Cherenkovite crystals |
 | **U22 Commando** | **NCZM Ghost Stalker / Commando** (rail-sniper & C4 demolition) | **ERF Cyborg Commando** | **GOS Hijacker** and **Arc Sniper** |
 | **U23 SSM Launcher** | **Orca-Guided Tactical Missile Carrier** | **ERF SSM Launcher Mk.II ("Honest John")** napalm/catalyst cruise carrier | **Resonance Mortar Carrier** |
 | **U24 Transport VTOL** | **NCZM ORCA Carryall / Chinook Heavy VTOL** (8 infantry or 1 underslung vehicle) | **ERF Chinook Assault Transport** | **GOS Drop-Cradle VTOL** |
@@ -147,7 +148,7 @@ Every unit slot manifests distinctly per faction — never recolours:
 | B01 | `hq` | **Construction Yard** (Headquarters) | T1 | `5×5` (`Q56`) | `2,500` | `1,200–1,600` | `+15` | Build hub; unpacks from `U01` MCV |
 | B02 | `power` | Power Plant | T1 | `2×2` | `320–380` | `420–560` | `+110` *(GOS: `+170`)* | Base power supply |
 | B03 | `power-adv` | Advanced Power Plant | T2 | `2×3` | `700–850` | `600–780` | `+240` *(GOS: `+360`)* | Mid/late power scaling; GOS surges in Ion Storms |
-| B04 | `refinery` | **Tiberium / Blueglass Refinery** | T1 | `4×4` (`Q56`) | `1,850–2,150` | `900–1,150` | `-40` | Cherenkovite/Tiberium drop-off (includes 1 `U02` harvester) |
+| B04 | `refinery` | **Cherenkovite (Blueglass) Refinery** | T1 | `4×4` (`Q56`) | `1,850–2,150` | `900–1,150` | `-40` | Cherenkovite drop-off (includes 1 `U02` harvester) |
 | B05 | `barracks` | **Barracks** | T1 | `2×2` | `320–420` | `480–640` | `-20` | Produces `U03`–`U05`, `U21`–`U22` |
 | B06 | `factory` | **NCZM Weapons Factory / ERF Airstrip / GOS Vehicle Factory** | T1 | `5×5` (`Q56`) | `1,900–2,200` | `950–1,250` | `-35` | Produces ground/hover vehicles (`U01`–`U02`, `U06`–`U13`, `U15`, `U17`–`U20`, `U23`); ERF vehicles drop via `U25` C-17 |
 | B07 | `radar` | **Communications Center** (Radar & A-10 Uplink) | T2 | `2×2` | `950–1,150` | `600–760` | `-45` | Minimap, stealth detection, **A-10II strike uplink**, **hardened Ion Storm drone relay** |
@@ -160,7 +161,7 @@ Every unit slot manifests distinctly per faction — never recolours:
 | B14 | `superweapon` | **Ion Cannon Uplink / Missile Bunker / Orbital Lance Uplink** | T4 | `3×3` | `4,800–5,800` | `1,250–1,650` | `-160` *(GOS: `-240`)* | **NCZM Ion Cannon**, **ERF** Nuclear/Catalyst Missile, **GOS Orbital Resonance Lance** (`Q14` toggle, `5 min` cooldown) |
 | B15 | `shipyard` | Naval Shipyard | T1–T2 | `3×4` *(coastal)* | `1,600–1,950` | `1,050–1,350` | `-40` | Half-shore/half-water placement; produces & repairs `N01`–`N04` (incl. **NCZM Missile Gunboat Mk.III**) |
 | B16 | `reclamation-post` | **Sonic Inhibitor / Reclamation & Coastal Post** | T2 | `2×2` | `850–1,050` | `560–720` | `-35` | Local environmental aura: pushes back Yellow creep (`ERF`/`NCZM`) or harvests storm power (`GOS`); doubles as short-range coastal defence beacon |
-| B17 | `silo` | **Tiberium / Blueglass Silo** | T1 | `2×2` | `150–200` | `260–360` | `0` | Extra commodity storage; spills/transfers stored value if destroyed or captured |
+| B17 | `silo` | **Cherenkovite (Blueglass) Silo** | T1 | `2×2` | `150–200` | `260–360` | `0` | Extra commodity storage; spills/transfers stored value if destroyed or captured |
 | B18 | `obelisk` | **Obelisk of Light Mk.III / Vulcan-Rail Bastion / Spore-Arc Tower** | T3–T4 | `2×2` | `1,500–1,900` | `700–900` | `-100` *(GOS: `-140`)* | Iconic high-power charging defence tower (`ERF`: **Obelisk of Light Mk.III** laser; `NCZM`: Vulcan-Rail Bastion; `GOS`: Spore-Arc Tower) |
 
 ---

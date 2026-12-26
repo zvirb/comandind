@@ -38,6 +38,21 @@ describe("EntityFactory weapons", () => {
     });
 });
 
+describe("EntityFactory art sets", () => {
+    const drawn = (...ids) => {
+        const asked = [];
+        const atlas = { getSpriteConfig: (id) => (ids.includes(id) ? {} : null), createAnimatedSprite: (id) => { asked.push(id); return new PIXI.Sprite(PIXI.Texture.EMPTY); } };
+        new EntityFactory(new World(), stubGameData(), atlas).createDisplayObject("unit", "main-tank", "factionA");
+        return asked;
+    };
+
+    test("a match draws the 1950s unit, and the 2050 drawing until there is one", () => {
+        expect(drawn("a-main-tank", "a-1950-main-tank")).toEqual(["a-1950-main-tank"]);
+        expect(drawn("a-main-tank")).toEqual(["a-main-tank"]);
+        expect(drawn()).toEqual([]);
+    });
+});
+
 describe("EntityFactory placeholders", () => {
     test("units get a faction-coloured placeholder sprite and role-id component", () => {
         const data = stubGameData();

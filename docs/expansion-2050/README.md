@@ -19,6 +19,8 @@ This directory defines the lore timeline, narrative storyboards, 2050 faction ev
 
 ---
 
+> **Units:** the 48 units drawn first belong to 2050. The 1950s units are listed in [`docs/gameplay/units-1950.md`](../gameplay/units-1950.md) (Markus, 27 Dec 2026).
+
 ## Century timeline (1947–2050)
 
 ```mermaid
