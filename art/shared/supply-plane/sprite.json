@@ -1,0 +1,12 @@
+{
+  "size": [144, 112],
+  "anchor": [0.5, 0.5],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "fly-right": { "frames": 2, "fps": 12, "loop": true },
+    "fly-left": { "frames": 2, "fps": 12, "loop": true },
+    "shadow-right": { "frames": 2, "fps": 12, "loop": true },
+    "shadow-left": { "frames": 2, "fps": 12, "loop": true }
+  }
+}
