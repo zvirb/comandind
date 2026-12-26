@@ -26,7 +26,7 @@ import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
 import { SCENES } from "../core/SceneManager.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { keyScroll, edgeScrollVelocity, END_MATCH_KEY, isUnpackKey } from "./gameInput.js";
-import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf } from "../data/gameData.js";
+import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf, navWidthOf } from "../data/gameData.js";
 import {
     createMatchState,
     getStartingUnitSpecs,
@@ -162,7 +162,7 @@ export class GameScene {
         this.pathfindingSystem = new PathfindingSystem(this.world, this.tileMap);
         this.pathfindingSystem.prepare(gameData.getAvailableUnits().map((unit) => ({
             movementClass: movementClassOf(unit),
-            navWidth: unit.navWidth || 1
+            navWidth: navWidthOf(unit)
         })));
         this.world.addSystem(this.pathfindingSystem);
         this.world.addSystem(new UnitMovementSystem(this.world));

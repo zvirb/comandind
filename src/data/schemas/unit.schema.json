@@ -105,11 +105,21 @@
       ],
       "description": "Which terrain the unit can cross. Left out: infantry and air by class, vehicles tracked."
     },
+    "size": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["length", "width"],
+      "properties": {
+        "length": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 },
+        "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 }
+      },
+      "description": "Tiles the vehicle covers as drawn. Its ring, click area, health bar and road width follow. Left out: an ordinary one-tile unit."
+    },
     "navWidth": {
       "type": "integer",
       "minimum": 1,
       "maximum": 8,
-      "description": "Tiles of free ground the unit needs from side to side. Left out: 1."
+      "description": "Tiles of free ground the unit needs from side to side. Left out: its width, rounded up."
     },
     "canHunt": {
       "type": "boolean"

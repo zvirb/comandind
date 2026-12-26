@@ -474,6 +474,14 @@ export class SelectableComponent extends Component {
         this.selectionBox = null; // Visual selection indicator
         this.healthBar = null; // Visual health bar
         this.selectableRadius = 16; // Click detection radius
+        this.length = 0; // pixels a large vehicle covers as drawn, 0 = an ordinary unit
+        this.width = 0;
+    }
+
+    setSize(length, width) {
+        this.length = length;
+        this.width = width;
+        this.selectableRadius = length / 2;
     }
     
     /**

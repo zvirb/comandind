@@ -25,6 +25,7 @@ import {
     VelocityComponent
 } from "../Component.js";
 import { System } from "../System.js";
+import { bodyRadius } from "../../pathfinding/Crowd.js";
 
 export const MCV_UNIT_IDS = Object.freeze(["builder", "mcv", "salvage-crawler"]);
 export const YARD_BUILDING_ID = "hq";
@@ -48,6 +49,25 @@ export const DEPLOY_REASONS = Object.freeze({
     OCCUPIED_UNIT: "occupied-unit",
     PRODUCTION_IN_PROGRESS: "production-in-progress"
 });
+
+/** Seconds the vehicle waits for units of its own side to clear the ground before it gives up. */
+export const SITE_CLEAR_TIME = 8;
+
+/** Ground units other than `entity` that stand on the tiles of `check` (see canDeployMcv). */
+export function unitsOnSite(world, entity, check, tileSize) {
+    const [x0, y0] = [check.tx * tileSize, check.ty * tileSize];
+    const [x1, y1] = [x0 + check.width * tileSize, y0 + check.height * tileSize];
+    return Array.from(world.entities).filter((other) => {
+        if (other === entity || !other.active || other.destroyed) return false;
+        const movement = other.getComponent(MovementComponent);
+        const at = other.getComponent(TransformComponent);
+        if (!movement || !at || movement.movementClass === "air") return false;
+        const dx = at.x - Math.max(x0, Math.min(x1, at.x));
+        const dy = at.y - Math.max(y0, Math.min(y1, at.y));
+        const radius = bodyRadius(movement, tileSize);
+        return dx * dx + dy * dy < radius * radius;
+    }).sort((a, b) => a.id - b.id);
+}
 
 /** True if `entity` is a deployable MCV / Builder / Salvage Crawler. */
 export function isMcvEntity(entity) {
@@ -402,6 +422,59 @@ export class McvDeploySystem extends System {
         this.processCommands();
     }
 
+    /**
+     * Units of its own side drive off the site first, and the order stays until
+     * they have. False: nothing to wait for, or no use waiting.
+     */
+    isClearing(entity, orders, target) {
+        const { tileMap, world } = this;
+        const { tileSize } = tileMap;
+        const check = canDeployMcv({ entity, tileMap, tileSize });
+        if (!check.valid) return false; // the ground itself is no good
+        const inTheWay = unitsOnSite(world, entity, check, tileSize);
+        if (inTheWay.length === 0) return false;
+
+        const since = target.waitingSince ?? world.simTimeMs;
+        const { faction } = entity.getComponent(UnitComponent);
+        const helpless = inTheWay.some((other) => !other.getComponent(VelocityComponent) || other.deployed
+            || other.getComponent(UnitComponent)?.faction !== faction);
+        if (helpless || world.simTimeMs - since > SITE_CLEAR_TIME * 1000) {
+            orders.clearCommands();
+            this.onEvent?.({ type: "mcv:deploy_failed", entityId: entity.id, reason: DEPLOY_REASONS.OCCUPIED_UNIT, check });
+            return true;
+        }
+        orders.commandTarget = { ...target, waitingSince: since };
+        entity.getComponent(MovementComponent)?.stop();
+        for (const other of inTheWay) {
+            const movement = other.getComponent(MovementComponent);
+            if (!movement.isMoving) this.sendOff(other, movement, check, tileSize);
+        }
+        return true;
+    }
+
+    /** To the nearest side of the site where the unit fits. */
+    sendOff(unit, movement, check, tileSize) {
+        const { x, y } = unit.getComponent(TransformComponent);
+        const room = bodyRadius(movement, tileSize) + tileSize / 2;
+        const [x0, y0] = [check.tx * tileSize, check.ty * tileSize];
+        const [x1, y1] = [x0 + check.width * tileSize, y0 + check.height * tileSize];
+        const half = (movement.navWidth * tileSize) / 2 - 1;
+        const fits = (spot) => {
+            const from = this.tileMap.worldToTile(spot.x - half, spot.y - half);
+            const to = this.tileMap.worldToTile(spot.x + half, spot.y + half);
+            for (let ty = from.ty; ty <= to.ty; ty++) {
+                for (let tx = from.tx; tx <= to.tx; tx++) {
+                    if (!this.tileMap.isPassable(tx, ty, movement.movementClass)) return false;
+                }
+            }
+            return true;
+        };
+        const away = ({ x: sx, y: sy }) => (sx - x) * (sx - x) + (sy - y) * (sy - y);
+        const [spot] = [{ x: x0 - room, y }, { x: x1 + room, y }, { x, y: y0 - room }, { x, y: y1 + room }]
+            .filter(fits).sort((a, b) => away(a) - away(b));
+        if (spot) movement.setTarget(spot.x, spot.y);
+    }
+
     processCommands() {
         if (!this.world || !this.tileMap) return [];
         const results = [];
@@ -413,6 +486,7 @@ export class McvDeploySystem extends System {
             // Mobile mines take their own deploy orders (MobileMineSystem)
             if (!isMcvEntity(entity) && !isConstructionYardEntity(entity)) continue;
             const target = cmdComp.commandTarget || {};
+            if (isMcvEntity(entity) && target.deployed !== false && this.isClearing(entity, cmdComp, target)) continue;
             cmdComp.clearCommands();
 
             if (isMcvEntity(entity) && target.deployed !== false) {
