@@ -15,6 +15,7 @@ import { createCanvas } from "canvas";
 import { expectedFrames, normalizeSpriteConfig } from "../scripts/atlas/pack.js";
 import { drawFrame } from "../art/shared/terrain-temperate/draw.js";
 import { drawFrame as drawDesertFrame } from "../art/shared/terrain-desert/draw.js";
+import { drawFrame as drawWinterFrame } from "../art/shared/terrain-winter/draw.js";
 import { TILE_SIZE, TRANSITION_PAIRS } from "../scripts/art/terrainTiles.js";
 
 function renderWith(drawer, animation, frame, frames = 1) {
@@ -278,6 +279,105 @@ describe("GT02 desert terrain tiles (DS15 / DS03)", () => {
         const waterLum = meanLumRegion(renderDesert("water", 0, 4), 0, 0, TILE_SIZE, TILE_SIZE);
         for (const mat of ["shore", "ground", "earth", "road"]) {
             const matLum = meanLumRegion(renderDesert(mat, 0, 4), 0, 0, TILE_SIZE, TILE_SIZE);
+            expect(matLum - waterLum).toBeGreaterThan(10);
+        }
+    });
+});
+
+describe("GT03 winter terrain tiles (DS15 / DS03)", () => {
+    const spriteJsonPath = path.join(process.cwd(), "art/shared/terrain-winter/sprite.json");
+    const rawConfig = JSON.parse(fs.readFileSync(spriteJsonPath, "utf8"));
+    const { config, errors } = normalizeSpriteConfig(rawConfig);
+    const renderWinter = (animation, frame, frames = 1) => renderWith(drawWinterFrame, animation, frame, frames);
+
+    test("sprite.json conforms to 48x48 atlas contract with 96 frames", () => {
+        expect(errors).toEqual([]);
+        expect(config.size).toEqual([48, 48]);
+        expect(config.facings).toBe(1);
+        expect(config.team).toBe(false);
+        expect(expectedFrames(config)).toHaveLength(96);
+    });
+
+    test("all 96 frames render deterministically and fully opaque", () => {
+        for (const { animation, frame } of expectedFrames(config)) {
+            const total = config.animations[animation].frames;
+            const first = renderWinter(animation, frame, total);
+            const second = renderWinter(animation, frame, total);
+            expect(Buffer.from(first).equals(Buffer.from(second))).toBe(true);
+            for (let i = 3; i < first.length; i += 4) {
+                expect(first[i]).toBe(255);
+            }
+        }
+    });
+
+    test("plain winter materials stay within DS03 HSL ceilings and <= 8% spread", () => {
+        const groundMats = ["shore", "ground", "earth", "road"];
+        const waterLum = meanLumRegion(renderWinter("water", 0, 4), 0, 0, TILE_SIZE, TILE_SIZE);
+
+        for (const mat of groundMats) {
+            for (let variant = 0; variant < 4; variant++) {
+                const data = renderWinter(mat, variant, 4);
+                let sumS = 0;
+                let sumL = 0;
+                const lValues = [];
+                for (let i = 0; i < data.length; i += 4) {
+                    const { s, l } = rgbToHsl(data[i], data[i + 1], data[i + 2]);
+                    sumS += s;
+                    sumL += l;
+                    lValues.push(l);
+                }
+                const pxCount = data.length / 4;
+                const meanS = sumS / pxCount;
+                const meanL = sumL / pxCount;
+                const minL = Math.min(...lValues);
+                const maxL = Math.max(...lValues);
+
+                expect(meanS).toBeLessThanOrEqual(28);
+                expect(meanL).toBeGreaterThanOrEqual(40);
+                expect(meanL).toBeLessThanOrEqual(72);
+                expect(maxL - minL).toBeLessThanOrEqual(8.0);
+                expect(meanLumRegion(data, 0, 0, TILE_SIZE, TILE_SIZE)).toBeGreaterThan(waterLum + 10);
+            }
+        }
+    });
+
+    test("DS15 §7 Check 1: plain variants and 16-mask transitions join seamlessly", () => {
+        for (const mat of ["shore", "ground", "earth", "road"]) {
+            const v0 = renderWinter(mat, 0, 4);
+            const v2 = renderWinter(mat, 2, 4);
+            expect(edgeDiffH(v0, v2)).toBeLessThan(6);
+            expect(edgeDiffV(v0, v2)).toBeLessThan(6);
+        }
+
+        for (const [low, high] of TRANSITION_PAIRS) {
+            const anim = `${low}-${high}`;
+            const m6 = renderWinter(anim, 6, 16);
+            const m9 = renderWinter(anim, 9, 16);
+            const m12 = renderWinter(anim, 12, 16);
+            const m3 = renderWinter(anim, 3, 16);
+            const m15 = renderWinter(anim, 15, 16);
+            const m0 = renderWinter(anim, 0, 16);
+
+            expect(edgeDiffH(m6, m9)).toBeLessThan(6);
+            expect(edgeDiffV(m12, m3)).toBeLessThan(6);
+            expect(edgeDiffH(m0, m6)).toBeLessThan(6);
+            expect(edgeDiffH(m15, m9)).toBeLessThan(6);
+            expect(edgeDiffH(m9, m0)).toBeLessThan(6);
+            expect(edgeDiffV(m0, m12)).toBeLessThan(6);
+            expect(edgeDiffV(m15, m3)).toBeLessThan(6);
+            expect(edgeDiffV(m3, m0)).toBeLessThan(6);
+        }
+    });
+
+    test("DS15 §7 Check 3: cliffs and water read distinctly in greyscale", () => {
+        const cliffSouth = renderWinter("cliff", 0, 12);
+        const lipLum = meanLumRegion(cliffSouth, 0, 6, TILE_SIZE, 6);
+        const faceLum = meanLumRegion(cliffSouth, 0, 12, TILE_SIZE, 28);
+        expect(lipLum - faceLum).toBeGreaterThanOrEqual(35);
+
+        const waterLum = meanLumRegion(renderWinter("water", 0, 4), 0, 0, TILE_SIZE, TILE_SIZE);
+        for (const mat of ["shore", "ground", "earth", "road"]) {
+            const matLum = meanLumRegion(renderWinter(mat, 0, 4), 0, 0, TILE_SIZE, TILE_SIZE);
             expect(matLum - waterLum).toBeGreaterThan(10);
         }
     });
