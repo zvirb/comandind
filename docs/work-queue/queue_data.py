@@ -184,7 +184,7 @@ Q("Q76", "What do your other bases do while you fight elsewhere?",
   "Tell each base to defend, supply or build up. It repairs, refuels and replaces losses by itself, but never expands or attacks.")
 Q("Q77", "Which superweapons does the 1950s game have?",
   ["A different 1950s weapon per side", "The atom bomb for all three", "An ion cannon, a nuclear missile and an arc storm"], 0,
-  "UN: an atom bomb dropped by a bomber you can shoot down (plus the Tier 4 railway gun). Front: a rocket that spreads crystal gas. Geneva: a Catalytic Resonance Tower that unleashes an unstable chemical-crystal shockwave and fallout cloud.", blocks=["C10"])
+  "UN: an atom bomb dropped by a bomber you can shoot down (plus the Tier 4 railway gun). Front: a rocket that spreads crystal gas. Geneva: a tower that calls an arc storm.", blocks=["C10"])
 Q("Q78", "What happens when someone must leave a long online match?",
   ["Save it and resume together", "A computer player takes over", "They lose"], 0,
   "The match is saved on every player's computer, and the same lobby code picks it up another day. If one drops out, the rest can vote to go on.")
@@ -202,7 +202,7 @@ Q("Q66", "Does \"no mutants\" also rule out Visceroids, the blobs that Tiberium 
   "In the original game they are people changed by Tiberium, so they are mutants too.",
   blocks=["U18", "GN-U01", "SN-U01"], asked_by="F17")
 Q("Q67", "Who replaces the mutant sniper as Geneva's hero?",
-  ["A human sniper with a long-range chemical-propellant rifle", "A scientist who shuts down enemy vehicles and buildings", "No hero for Geneva"], 0,
+  ["A human sniper with a long-range arc rifle", "A scientist who shuts down enemy vehicles and buildings", "No hero for Geneva"], 0,
   "It keeps the same job on the battlefield without a mutant, matching Geneva's 1950s precision-chemistry doctrine.",
   blocks=["GC-V07", "SC-V07"], asked_by="F17")
 
@@ -460,7 +460,7 @@ U("U13", "Aircraft and air support", "L", ["U03"], "Aircraft of the 1950s fly ov
 U("U14", "Hidden units and detection", "M", ["FW01"], "Hidden units and buildings: the NALF Mirage Ambush Car (uses glare slats, disruptive nets and oil-smoke baffles; revealed when it fires or is hit), Saboteur, Dug-in Gun, Tunnel Entrance and minefields, and the Stealth Tank in 2050. They show when they fire, when an enemy soldier stands next to them, or inside a detector's radius. Detectors: UNCC Searchlight Tower and Field Engineer (mines), GEC Rangefinder Recon Car and Chemical Survey Engineer, NALF Radio Listening Post.", "Tests.")
 U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
 U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
-U("U17", "Saboteur, vehicle theft and the three heroes", "M", ["U03", "C03"], "The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Chemical-Propellant Rifleman (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.", "Tests per ability.")
+U("U17", "Saboteur, vehicle theft and the three heroes", "M", ["U03", "C03"], "The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Arc Sniper (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.", "Tests per ability.")
 U("U18", "Wild Visceroids: spawning, merging and roaming near Cherenkovite", "S", ["EC09"], "Unprotected infantry killed in Cherenkovite or by Chem Troopers can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Cherenkovite and attack every faction; nobody can tame or command them (Q66).", "Tests.")
 
 # Unit emotions. Markus, 26 Dec 2026, picked "Full emotions": "Units feel fear, anger, pride and loyalty, and act on them. Richer,
@@ -514,7 +514,7 @@ C("C06", "Death, wrecks and debris", "S", ["C04", "GV05"], "Units die with effec
 C("C07", "Building damage states and destruction", "S", ["C04", "GV04"], "Buildings show damaged states, burn, explode and leave rubble.", "GIF.")
 C("C08", "Repair", "S", ["C07"], "Repair per Q46: button, engineer, repair bay.", "Tests.", ["Q46"])
 C("C09", "Anti-air rules", "S", ["C03", "U13"], "Air units only hit by AA-capable weapons.", "Tests.", ["Q12"])
-C("C10", "Superweapons", "M", ["C05", "B02", "U13", "C09"], "A different 1950s superweapon per side, chosen by Markus on 27 Dec 2026, each charged at its own tier 4 building with a global warning, a targeting cursor and a dramatic effect. UNCC, Atomic Bomber Field: one bomber flies an atom bomb to the target across the map; shoot it down and the bomb is lost. NALF, Crystal Gas Rocket Site: a rocket spreads crystal gas that hurts soldiers and crews for a while and leaves buildings mostly standing. GEC, Catalytic Resonance Tower: triggers an unstable Cherenkovite chemical-crystal shockwave and volatile fallout cloud over the target zone.", "Tests, including a bomber shot down on its way; GIF of each.", ["Q14"])
+C("C10", "Superweapons", "M", ["C05", "B02", "U13", "C09"], "A different 1950s superweapon per side, chosen by Markus on 27 Dec 2026, each charged at its own tier 4 building with a global warning, a targeting cursor and a dramatic effect. UNCC, Atomic Bomber Field: one bomber flies an atom bomb to the target across the map; shoot it down and the bomb is lost. NALF, Crystal Gas Rocket Site: a rocket spreads crystal gas that hurts soldiers and crews for a while and leaves buildings mostly standing. GEC, Resonance Storm Spire: calls an arc storm that strikes steel and shuts off power, and drains the base's own power to do it.", "Tests, including a bomber shot down on its way; GIF of each.", ["Q14"])
 C("C11", "Napalm, and support powers", "S", ["C04", "U13"], "The UNCC Ground Attack Plane drops napalm along a target line, which burns for a while. Support powers run from the radar building: a UNCC napalm run by two planes, NALF vehicles dropped by cargo plane, and a GEC balloon survey that lifts the fog.", "Tests and GIF.", ["Q12"])
 
 # ---------------------------------------------------------------- Economy
@@ -528,7 +528,7 @@ E("EC06", "Sell buildings", "S", ["EC04"], "Sell refunds half of the recipe cost
 E("EC07", "Upkeep or population cap", "S", ["EC04"], "Per Q18.", "Tests.", ["Q18"])
 E("EC08", "Cherenkovite storage: Refineries and Cherenkovite Silos", "S", ["EC04"], "Cherenkovite Refineries and Silos set how much Cherenkovite (`crystal`) a faction can store; excess harvested Cherenkovite requires silos; destroying or capturing filled silos spills/transfers stored Cherenkovite as in classic C&C.", "Tests.")
 E("EC09", "Cherenkovite infantry hazard", "S", ["EC01"], "Unprotected infantry taking a path across Cherenkovite take crystal toxin damage (Chem Troopers in their sealed suits and vehicles are immune; nobody heals in it).", "Tests.", ["Q08"])
-E("EC10", "Wrecks: salvage, towing and recycling", "S", ["EC02", "C06"], "Wrecks are worth something, to each side in its own way. The NALF Salvage Mechanic strips them on the spot for steel and copper, and the Breaker's Yard recycles captured vehicles into part of their recipe. The UNCC Recovery Tank tows its own wrecks to a Field Workshop, where they are rebuilt for part of the price. The GEC Chemical Survey Engineer samples wrecks for assay recovery at the Ordnance Calibration Bay, speeding up research.", "Tests.")
+E("EC10", "Wrecks: salvage, towing and recycling", "S", ["EC02", "C06"], "Wrecks are worth something, to each side in its own way. The NALF Salvage Mechanic strips them on the spot for steel and copper, and the Breaker's Yard recycles captured vehicles into part of their recipe. The UNCC Recovery Tank tows its own wrecks to a Field Workshop, where they are rebuilt for part of the price. The GEC Chemical Survey Engineer samples wrecks for assay recovery at the Ordnance Calibration Bay, speeding up research, and the Magnet Tractor (tier 3) drags whole wrecks there.", "Tests.")
 
 AB = lambda id, title, size, deps, goal, gate: J(id, title, "Unit behaviour", "src/ecs", size, deps, read=["docs/gameplay/units-1950.md", "docs/gameplay/buildings-1950.md"], goal=goal, gate=gate)
 AB("AB01", "Wall Layer: concrete walls laid while driving", "S", ["B06", "U03"], "The UNCC Wall Layer carries six wall pieces and lowers them behind it along a line the player drags. It reloads at a Tank Works or from a supply truck.", "Tests; GIF.")
@@ -539,10 +539,12 @@ AB("AB05", "Mines: lay, find and clear", "M", ["C05", "U14"], "The NALF Saboteur
 AB("AB06", "Tunnels for soldiers", "M", ["B02", "U09"], "Soldiers who enter one NALF Tunnel Entrance come out at another of the same owner after a short time. If the last exit is destroyed, those inside come out where they went in.", "Tests, also in saves; GIF.")
 AB("AB07", "Field repair vehicle", "S", ["C08"], "The UNCC Recovery Tank repairs damaged vehicles near it, one at a time, for part of the price, and goes to the next by itself.", "Tests.")
 AB("AB08", "Geneva precision rangefinders and autoloader fire-control", "M", ["C03", "AB02"], "GEC stereoscopic rangefinder tanks and oscillating autoloaders gain longer range, faster projectile velocity and rapid cadence when stationary or spotted by a Rangefinder Recon Car or Tethered Rangefinder Balloon, offset by lighter armour than UNCC.", "Tests stationary vs moving and spotted vs unspotted; GIF.")
-AB("AB09", "Unstable chemical compounds: cook-off, breech misfire and volatile blast", "S", ["C04", "C05"], "Expand the deterministic VolatileComponent rules across GEC's per-faction 1950s unit defs once F19 splits them: Tier 1 zero volatility, Tier 2 mild destruction blast only, Tier 3–4 critical cook-off below 35% HP, rare breech misfire splash and violent chemical blast damaging friend and foe alike.", "Tests per tier and deterministic replay.")
+AB("AB09", "Unstable chemical compounds: cook-off, breech misfire and volatile blast", "S", ["C04", "C05"], "Expand the deterministic VolatileComponent rules across GEC's per-faction 1950s unit defs once F19 splits them: Tier 1 zero volatility, Tier 2 mild destruction blast only, Tier 3–4 critical cook-off below 35% HP, rare breech misfire splash and violent chemical blast damaging friend and foe alike. The laboratory machines of tiers 3 and 4 carry the same unstable compounds, so these rules cover them too.", "Tests per tier and deterministic replay.")
 AB("AB10", "Rocket-Assisted Chemical Mortar residue and Crystal Burner", "S", ["C05", "EC02"], "A shell of the GEC Rocket-Assisted Chemical Mortar leaves a small reactive patch of Cherenkovite residue that hurts soldiers and can be harvested. The UNCC Crystal Burner destroys patches and holds back growing fields.", "Tests.")
-AB("AB11", "Volatile Charge Sapper and Alpine Hazmat Trooper", "S", ["C04", "EC09"], "The GEC Volatile Charge Sapper launches unstable hypergolic glass flasks that splash heavily and burst if he is killed. The Alpine Hazmat Trooper resists Cherenkovite dust and sprays pressurized neutraliser.", "Tests; GIF.")
+AB("AB11", "Volatile Charge Sapper and Alpine Hazmat Trooper", "S", ["C04", "EC09"], "The GEC Volatile Charge Sapper launches unstable hypergolic glass flasks that splash heavily and burst if he is killed. The Alpine Hazmat Trooper resists Cherenkovite dust, takes no damage from arcs in his rubber suit (AB13), and sprays pressurized neutraliser.", "Tests; GIF.")
 AB("AB12", "Stratospheric Railway Gun", "S", ["C04", "C07", "AB02"], "The UNCC's tier 4 gun shells buildings up to half a map away. Each shot takes long to load, warns the target with a whistle, and needs a unit or spotter of its own side that sees the target. It turns slowly and has a wide dead zone around it. It is a building, not a superweapon: that is the atom bomb (C10).", "Tests for range, dead zone and sight; GIF.")
+AB("AB13", "Arc weapons: charge, chain and storm", "M", ["C04", "EC21"], "Geneva's laboratory machines of tiers 3 and 4 (docs/gameplay/units-1950.md). Coil Tank arcs jump from the target to steel vehicles close to it, friends too, and lose strength with every jump. The Marx Cannon charges for seconds and fires one bolt. The Storm Generator builds up a charge while it stands and strikes all steel around it. They drive on diesel, but recharge fast inside power range and slowly outside it. The Crystal Beam Rig overheats and has to pause. Arcs do little to soldiers and wood, and nothing to Alpine Hazmat Troopers.", "Tests per machine, inside and outside power range; GIF.")
+AB("AB14", "Magnet Tractor: hold and drag", "S", ["U03", "C06"], "The GEC Magnet Tractor (tier 3) holds one steel vehicle: it can't drive away, but can still shoot. It can also drag a wreck (EC10). It does nothing to soldiers and wooden boats.", "Tests; GIF.")
 E("EC11", "Pollution and smog", "M", ["EC05", "DS27"], "Match-wide smog from 0 to 100, raised by dirty energy and lowered by clean energy, with the four tiers in src/game/resources.js: Clean Skies, Industrial Haze, Acid Smog, Blackout Crisis. Higher tiers cut farm yield, crystal regrowth, building health and dirty plant output.", "Deterministic sim tests for all four tiers.")
 E("EC12", "Trading between resources", "S", ["EC04", "EC15"], "Exchange command for all eight commodities (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`, `plastics`, `helium`): 4:1 at first, 3:1 with a working refinery, 2:1 with a captured trade depot (M13). The trade, hunt and energy buttons on the resource bar change match state directly: send them through the command system (E03) instead.", "Tests for each rate, for refused trades and for replay of a trade.")
 E("EC13", "Mobile mine: unpack on a seam and dig", "M", ["EC01", "U10", "HM05", "HM06", "HM07"], "The mine is a vehicle, a type of harvester, not a building that is placed (Markus, 26 Dec 2026). Unit id `mobile-mine`, 2x size, made in the vehicle factory from tier 1. It drives down a ramp into a strip mine (HM07), unpacks on a free solid seam tile (`steel`, `concrete`, or `copper` — never oil/diesel seeps, which use `oil-rig` in EC16), and digs into its own store until full or the seam is used up. It runs off-grid (0 base power). Once unpacked it stays (Q63): when the seam runs out the mine is spent, and the player builds a new one for the next seam (EC20 takes out the packing up that was built first). Several mobile mines (including rivals) can work separate seam pockets in one pit. Unpacked it replaces the old `mine` building entry: remove `mine` from the build menu and replace the 3-tile linking rule (`miningRadius`, `isDepositWithinMineRange`, MineComponent.linkNearbyNodes) with the seam pocket it occupies.", "Tests: refused off a solid seam, on a taken seam, and on an oil seep; unpacks, digs, fills and stops; refuses to pack up; digging ends when destroyed; saved and loaded while unpacked; GIF.", ["Q63"])
@@ -1483,7 +1485,7 @@ EX("EX08", "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & 
 ANSWERS = {
     # Q66, Q67: decision cards in the project thread "Remove GDI, Nod and mutants", 26 Dec 2026
     "Q66": "Keep them as wild creatures nobody controls",
-    "Q67": "A human sniper with a long-range chemical-propellant rifle",
+    "Q67": "A human sniper with a long-range arc rifle",
     "Q01": "Alternate-history dieselpunk (1950s tech gone wild)",
     "Q02": "Fully asymmetric rosters and mechanics",
     "Q03": "Three",
@@ -2062,7 +2064,7 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "GC-V11", "question": "What doctrine and technology does Geneva (GEC) use in the 1950s base game?",
-        "chose": "Grounded 1950s European chemical-energetics & Swiss/French precision armour (Panzer 58, AMX-13 oscillating autoloader, G-13 Hetzer, Oerlikon flak, optical rangefinders), burning diesel (+35% efficiency) at Tiers 1–2 with a Tier 3 synthetic catalytic fuel upgrade, plus deterministic volatile chemical cook-offs, misfires and blasts; Tesla coils, particle beams and railguns belong strictly to 2050 GOS",
+        "chose": "Grounded 1950s European chemical-energetics & Swiss/French precision armour (Panzer 58, AMX-13 oscillating autoloader, G-13 Hetzer, Oerlikon flak, optical rangefinders), burning diesel (+35% efficiency) at Tiers 1–2 with a Tier 3 synthetic catalytic fuel upgrade, plus deterministic volatile chemical cook-offs, misfires and blasts. Later the same morning Markus picked \"A mix of both\" on a card, so coils and arcs are allowed again in tiers 3 and 4: see the next entry on GC-V11",
         "instead_of": ["Tesla coil and arc lightning tanks in 1950", "Electric clean-energy fuel from Tier 1"],
         "why": "Markus, 27 Dec 2026 (/grill-me Q1–Q17): less electric zip, more chemical explosions, advanced efficiency and speed, precision rather than brute power, and zero crystal power at Tier 0/1.",
     },
@@ -2078,7 +2080,18 @@ RUN_CHOICES = [
         "instead_of": ["Unfolding six-sided optical cloaking mirror plates"],
         "why": "Markus, 27 Dec 2026 (/grill-me Q16): keeps 1950s desert warfare grounded in real wartime camouflage tricks.",
     },
-
+    {
+        "date": "2026-12-27", "job": "GC-V11", "question": "Which 1950s Geneva do the lists follow: precise chemistry, or laboratory machines?",
+        "chose": "A mix of both: chemical tanks and precision guns in tiers 1 and 2; the lab machines and the arc storm only appear in tiers 3 and 4 (Markus picked this on a card)",
+        "instead_of": ["Precise chemistry only, with a chemical shockwave", "Laboratory machines from tier 1"],
+        "why": "It starts out real and gets stranger as the war goes on, as in the story.",
+    },
+    {
+        "date": "2026-12-27", "job": "GC-V15", "question": "Which late chemical vehicles give way to the laboratory machines?",
+        "chose": "The Pressurized Chemical Projector, the Twin-Drum Experimental Tank and the Catalytic Resonance Tower. The Casemate Tank Destroyer, the Rocket-Assisted Chemical Mortar and the Heavy Hypergolic Casemate stay",
+        "instead_of": ["Keep all of them beside the laboratory machines"],
+        "why": "They did the same jobs as the Crystal Beam Rig, the Storm Generator and the arc storm. None was drawn yet.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers

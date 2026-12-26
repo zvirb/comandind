@@ -27,8 +27,8 @@ This directory defines the lore timeline, narrative storyboards, 2050 faction ev
 flowchart TD
     A["1947: Subtropical Bolide Fall<br/>Cherenkovite ('Blueglass') deposited across<br/>Mediterranean, North Africa, Levant & S. Asia"]
     B["1948–1949: Institutional Fracture<br/>UNCC formed for quarantine; NALF rejects mandate;<br/>GEC granted autonomous Alpine research charter"]
-    C["1950–1955: First Cherenkovite War<br/>Riveted diesel armour, glare-slat ambush cars &<br/>Swiss/French oscillating-turret chemical tanks"]
-    D["1956: Alpine Catalytic Resonance Catastrophe<br/>Simultaneous pressure discharge, sabotage &<br/>railway-gun barrage seed jet-stream spores"]
+    C["1950–1955: First Cherenkovite War<br/>Riveted diesel armour, glare-slat ambush cars &<br/>Swiss/French oscillating-turret chemical tanks,<br/>later Geneva's coil tanks"]
+    D["1956: Alpine Resonance Catastrophe<br/>Geneva's arc-spire pulse, sabotage &<br/>railway-gun barrage seed jet-stream spores"]
     E["1957–1978: Collapse & 1962 Lisbon Truce<br/>Yellow Spore Blooms break mid-latitudes;<br/>bankrupt blocs halt open war for survival"]
     M["1979–2014: Long Peace & Two Grand Mergers<br/>1) UNCC + GEC Grid Dir. -> Railguns & Orbitals<br/>2) NALF + Dissident Basel Chemists -> Dead-Lattice"]
     F["2015–2049: The Great Schism<br/>NCZM (Biosecurity Statism) · ERF (Ecological Commons)<br/>GOS (Corporate Energy Monopoly)"]
@@ -43,7 +43,7 @@ flowchart TD
 | **1948–1949** | Quarantine Charter & Three-Way Split | UN Security Council forms **UN Containment Command (`UNCC`)**. Impact-belt nations form the **Non-Aligned Liberation Front (`NALF`)**. Alpine physics consortium wins treaty autonomy as the **Geneva Energetics Commission (`GEC`)**. |
 | **1950–1952** | Cordon & Ambush | Concrete quarantine walls meet glare-slat/oil-smoke ambush cars and Swiss/French oscillating-turret precision tanks. |
 | **1953–1955** | The Energetics Addiction | All three blocs quietly burn raw Blueglass to sustain Tier 3–4 war economies; shallow blooms begin outpacing containment aprons. |
-| **1956** | Alpine Catalytic Resonance Catastrophe | Simultaneous catalytic phase-inversion, sabotage, and stratospheric railway-gun fire shatter deep meteor cores into stratospheric vapour plumes. |
+| **1956** | Alpine Resonance Catastrophe | Geneva's harmonic spire discharge, sabotage, and stratospheric railway-gun fire shatter deep meteor cores into stratospheric vapour plumes. |
 | **1957–1978** | Exhaustion & The 1962 Lisbon Truce | Multi-continent Yellow Spore Blooms consume mid-latitude agriculture; bankrupt states freeze open war under the **1962 Lisbon Truce**, standardising NBC sealing and maritime lanes. |
 | **1979–2014** | The Long Peace & Two Asymmetric Mergers | Former enemies cross-pollinate across old borders: **(1) Northern Grid Pact** (`UNCC` heavy industry + `GEC` high-energy directorate) shares supercapacitors, electromagnetic railguns & orbital uplinks; **(2) Basin Technical Concordat** (`NALF` republics + dissident `GEC` Basel chemists) develops the sonic-catalytic **Dead-Lattice** cure, hovercraft & decentralized workshops. |
 | **2015–2049** | The Great Schism & Ideological Divergence | Frost-tolerant blooms and energy tariffs shatter both coalitions into three *new* ideological blocs: **NCZM** (authoritarian biosecurity statism above 50°N), **ERF** (ecological commons & soil reclamation below the belt), and **GOS** (post-national corporate grid monopoly in Alpine arcologies, sea-platforms & LEO). |
