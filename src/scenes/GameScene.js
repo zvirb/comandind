@@ -13,7 +13,19 @@ import { CommandSystem } from "../core/CommandSystem.js";
 import { SCENES } from "../core/SceneManager.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { keyScroll, edgeScrollVelocity, END_MATCH_KEY } from "./gameInput.js";
-import { createMatchState, takeWorldSteps, stepInterpolation } from "../game/matchState.js";
+import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS } from "../data/gameData.js";
+import {
+    createMatchState,
+    getFactionResources,
+    getMatchSmogTier,
+    tradeFactionResources,
+    burnFactionDiesel,
+    synthesizeFactionCleanEnergy,
+    huntFactionFood,
+    takeWorldSteps,
+    stepInterpolation
+} from "../game/matchState.js";
+import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { log } from "../utils/logger.js";
 
@@ -40,6 +52,10 @@ export class GameScene {
         this.mapSeed = null;
         this.mapBiome = "temperate";
         this.christmas = null; // only while params.christmas is set
+        this.playerFaction = FACTION_IDS[0];
+        this.resourceHud = null;
+        this.resourceHudValues = {};
+        this.smogHudBadge = null;
         this.inputBindings = [];
         this.startedAt = 0;
         this.ending = false;
@@ -53,7 +69,11 @@ export class GameScene {
 
         camera.reset();
 
-        this.match = createMatchState({ startingCredits: gameData.rules.startingCredits });
+        this.match = createMatchState({
+            startingCredits: gameData.rules.startingCredits,
+            startingResources: gameData.rules.startingResources
+        });
+        this.playerFaction = params.playerFaction || params.faction || FACTION_IDS[0];
         this.mapData = params.mapData || null;
         this.mapSeed = params.seed ?? this.mapData?.metadata?.seed ?? null;
         this.mapBiome = params.biome ?? this.mapData?.metadata?.climate ?? "temperate";
@@ -85,6 +105,7 @@ export class GameScene {
         if (params.christmas) this.christmas = new ChristmasMode(this);
 
         this.bindInput();
+        this.createResourceHud();
         this.setPerformanceMonitorVisible(this.services.debug);
     }
 
@@ -183,6 +204,7 @@ export class GameScene {
             if (this.christmas) this.christmas.update(deltaTime);
         }
         if (!this.world) return;
+        this.updateResourceHud();
         if (this.services.debug) {
             if (performanceMonitor) performanceMonitor.update();
             this.updatePerformanceUI();
@@ -211,6 +233,184 @@ export class GameScene {
             spriteCount: `${application.stage.children.length} (${this.world.entities.size} ECS)`,
             memory: Math.round(performanceMonitor.getMemoryUsage())
         });
+    }
+
+    createResourceHud() {
+        if (typeof document === "undefined" || !document.body) return;
+        this.removeResourceHud();
+
+        const bar = document.createElement("div");
+        bar.id = "catan-resource-hud";
+        bar.style.cssText = [
+            "position:fixed",
+            "top:8px",
+            "left:50%",
+            "transform:translateX(-50%)",
+            "display:flex",
+            "flex-wrap:wrap",
+            "justify-content:center",
+            "align-items:center",
+            "gap:8px 12px",
+            "max-width:96vw",
+            "padding:6px 12px",
+            "background:rgba(15,23,42,0.9)",
+            "border:1px solid rgba(148,163,184,0.45)",
+            "border-radius:8px",
+            "color:#f8fafc",
+            "font-family:monospace",
+            "font-size:12px",
+            "z-index:900",
+            "user-select:none",
+            "backdrop-filter:blur(4px)"
+        ].join(";");
+
+        const resourceDefs = this.services.gameData?.rules?.resources || {};
+        this.resourceHudValues = {};
+        for (const id of RESOURCE_IDS) {
+            const def = resourceDefs[id] || { name: id, color: "#94a3b8" };
+            const item = document.createElement("span");
+            item.style.cssText = "display:inline-flex;align-items:center;gap:4px;";
+
+            const swatch = document.createElement("span");
+            swatch.style.cssText = `width:9px;height:9px;border-radius:2px;background:${def.color};display:inline-block;border:1px solid rgba(255,255,255,0.35);`;
+
+            const label = document.createElement("span");
+            const shortName = def.name.replace("Rolled ", "").replace("Crude ", "").replace(" & Tubes", "").replace("Resonance ", "");
+            label.textContent = `${shortName}:`;
+            label.style.opacity = "0.85";
+
+            const val = document.createElement("strong");
+            val.dataset.resourceValue = id;
+            val.textContent = "0";
+            this.resourceHudValues[id] = val;
+
+            item.appendChild(swatch);
+            item.appendChild(label);
+            item.appendChild(val);
+            bar.appendChild(item);
+        }
+
+        const smogBadge = document.createElement("span");
+        smogBadge.id = "catan-smog-badge";
+        smogBadge.style.cssText = "padding:2px 7px;border-radius:4px;font-weight:bold;border:1px solid rgba(255,255,255,0.25);background:rgba(34,197,94,0.22);color:#86efac;";
+        smogBadge.textContent = "Smog: 0/100 (Clean Skies)";
+        this.smogHudBadge = smogBadge;
+        bar.appendChild(smogBadge);
+
+        const sep = document.createElement("span");
+        sep.style.cssText = "width:1px;height:14px;background:rgba(148,163,184,0.35);";
+        bar.appendChild(sep);
+
+        const giveSelect = document.createElement("select");
+        giveSelect.setAttribute("aria-label", "Commodity to give");
+        const receiveSelect = document.createElement("select");
+        receiveSelect.setAttribute("aria-label", "Commodity to receive");
+        const selectStyle = "background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:4px;font-family:monospace;font-size:11px;padding:1px 4px;";
+        giveSelect.style.cssText = selectStyle;
+        receiveSelect.style.cssText = selectStyle;
+        for (const id of COMMODITY_IDS) {
+            const name = (resourceDefs[id]?.name || id).replace("Rolled ", "").replace("Crude ", "").replace(" & Tubes", "").replace("Resonance ", "");
+            const optA = document.createElement("option");
+            optA.value = id;
+            optA.textContent = name;
+            giveSelect.appendChild(optA);
+
+            const optB = document.createElement("option");
+            optB.value = id;
+            optB.textContent = name;
+            receiveSelect.appendChild(optB);
+        }
+        receiveSelect.value = COMMODITY_IDS[1];
+
+        const btnStyle = "background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:4px;font-family:monospace;font-size:11px;padding:2px 7px;cursor:pointer;";
+
+        const tradeBtn = document.createElement("button");
+        tradeBtn.type = "button";
+        tradeBtn.textContent = `Trade ${DEFAULT_TRADE_RATIO}:1`;
+        tradeBtn.style.cssText = btnStyle;
+        tradeBtn.addEventListener("click", () => {
+            if (!this.match || giveSelect.value === receiveSelect.value) return;
+            tradeFactionResources(this.match, this.playerFaction, giveSelect.value, receiveSelect.value, DEFAULT_TRADE_RATIO);
+            this.updateResourceHud();
+        });
+
+        const huntBtn = document.createElement("button");
+        huntBtn.type = "button";
+        huntBtn.textContent = "Hunt +Food";
+        huntBtn.style.cssText = btnStyle;
+        huntBtn.addEventListener("click", () => {
+            if (!this.match) return;
+            huntFactionFood(this.match, this.playerFaction, 4);
+            this.updateResourceHud();
+        });
+
+        const dirtyBtn = document.createElement("button");
+        dirtyBtn.type = "button";
+        dirtyBtn.textContent = "Diesel→Dirty⚡";
+        dirtyBtn.style.cssText = btnStyle;
+        dirtyBtn.addEventListener("click", () => {
+            if (!this.match) return;
+            burnFactionDiesel(this.match, this.playerFaction);
+            this.updateResourceHud();
+        });
+
+        const cleanBtn = document.createElement("button");
+        cleanBtn.type = "button";
+        cleanBtn.textContent = "Crystal→Clean⚡";
+        cleanBtn.style.cssText = btnStyle;
+        cleanBtn.addEventListener("click", () => {
+            if (!this.match) return;
+            synthesizeFactionCleanEnergy(this.match, this.playerFaction);
+            this.updateResourceHud();
+        });
+
+        const arrow = document.createElement("span");
+        arrow.textContent = "→";
+        arrow.style.opacity = "0.7";
+
+        bar.appendChild(giveSelect);
+        bar.appendChild(arrow);
+        bar.appendChild(receiveSelect);
+        bar.appendChild(tradeBtn);
+        bar.appendChild(huntBtn);
+        bar.appendChild(dirtyBtn);
+        bar.appendChild(cleanBtn);
+
+        document.body.appendChild(bar);
+        this.resourceHud = bar;
+        this.updateResourceHud();
+    }
+
+    updateResourceHud() {
+        if (!this.resourceHud || !this.match) return;
+        const pool = getFactionResources(this.match, this.playerFaction);
+        for (const id of RESOURCE_IDS) {
+            const el = this.resourceHudValues[id];
+            if (el) el.textContent = String(pool[id] ?? 0);
+        }
+        if (this.smogHudBadge) {
+            const tier = getMatchSmogTier(this.match);
+            const p = Math.round(this.match.pollution || 0);
+            this.smogHudBadge.textContent = `Smog: ${p}/100 (${tier.label})`;
+            const colors = {
+                "clean-skies": ["rgba(34,197,94,0.22)", "#86efac"],
+                "industrial-haze": ["rgba(234,179,8,0.24)", "#fde047"],
+                "acid-smog": ["rgba(249,115,22,0.26)", "#fdba74"],
+                "blackout-crisis": ["rgba(239,68,68,0.3)", "#fca5a5"]
+            };
+            const [bg, fg] = colors[tier.id] || colors["clean-skies"];
+            this.smogHudBadge.style.background = bg;
+            this.smogHudBadge.style.color = fg;
+        }
+    }
+
+    removeResourceHud() {
+        if (this.resourceHud && this.resourceHud.parentNode) {
+            this.resourceHud.parentNode.removeChild(this.resourceHud);
+        }
+        this.resourceHud = null;
+        this.resourceHudValues = {};
+        this.smogHudBadge = null;
     }
 
     setPerformanceMonitorVisible(visible) {
@@ -249,6 +449,8 @@ export class GameScene {
         this.entityFactory = null;
         this.pathfindingSystem = null;
         this.selectionSystem = null;
+
+        this.removeResourceHud();
 
         // The menus are drawn on the same stage, so a moved camera would shift them
         camera.reset();

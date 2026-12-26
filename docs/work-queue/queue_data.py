@@ -218,8 +218,8 @@ J("M04", "Hook the map generator into New Game", "Map", "src/mapgen", "M", ["M01
   goal="Skirmish setup generates a map from a seed with createCompetitiveGenerator. The generator already runs headless in Node (checked 7 Dec 2026), so this is wiring and trimming, not rewriting.",
   do=["Drop ML/OpenRA paths from the default path; keep optional.", "Show and reuse the seed."],
   gate="10 seeds valid via MapValidator; generation under 2 s for large maps.")
-J("M05", "Resource field placement and depletion data", "Map", "src/mapgen/ResourcePlacer.js", "S", ["M04"], decisions=["Q07", "Q08"],
-  goal="Fields placed fairly per start position with amounts and regrowth settings.", gate="Fairness test: each start has equal resource value within 5%.")
+J("M05", "Resource field placement and depletion data", "Map", "src/mapgen/ResourcePlacer.js", "S", ["M04", "DS27"], decisions=["Q07", "Q08"],
+  goal="Multi-resource deposits (concrete quarries, steel seams, diesel seeps, copper veins, regrowing/rich crystal fields) and wild huntable fauna placed fairly per start position per DS27.", gate="Fairness test: each start has equal resource value within 5%.")
 J("M06", "Start positions for 2 to N players", "Map", "src/mapgen/SymmetricGenerator.js", "S", ["M04"], decisions=["Q22"],
   goal="Symmetric start positions for every supported player count.", gate="Distance and resource fairness tests per player count.")
 J("M07", "Minimap", "Map", "src/ui", "M", ["M02", "DS09"],
@@ -235,7 +235,7 @@ J("M11", "Map pool and map picker", "Map", "src/ui", "S", ["M09", "UI08"],
 J("M12", "Props and decorations", "Map", "src/rendering", "S", ["M02", "GT04"],
   goal="Trees, rocks, ruins placed by the generator; some block movement, some are cosmetic.", gate="Screenshot of a generated map with props.")
 J("M13", "Neutral tech buildings", "Map", "src/ecs", "M", ["M04", "U12"], decisions=["Q48"],
-  goal="Capturable neutral buildings give bonuses (income, vision, healing).", gate="Capture test.")
+  goal="Capturable neutral buildings give bonuses (clean-energy substations, diesel derricks, grain silos, 2:1 supply trade depots, vision, repair).", gate="Capture test.")
 
 # ---------------------------------------------------------------- Units (behaviour)
 U = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Unit behaviour", "src/ecs", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -273,18 +273,22 @@ C("C10", "Superweapons", "M", ["C05", "B02"], "Charge timer, warning to all play
 
 # ---------------------------------------------------------------- Economy
 E = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Economy", "src/ecs/economy", size, deps, goal=goal, gate=gate, decisions=decisions)
-E("EC01", "Resource fields: harvest, deplete, regrow", "S", ["M05"], "Fields hold amounts; harvesting reduces them; regrowth per Q08.", "Tests.", ["Q07", "Q08"])
-E("EC02", "Harvester behaviour loop", "M", ["EC01", "U03"], "Wire the existing HarvesterAISystem: find field, gather, return, unload, repeat; handle lost refinery/field.", "3-minute sim income within expected range.")
-E("EC03", "Refinery docking and unload queue", "S", ["EC02"], "Harvesters queue at the dock; unload animation time.", "Tests.")
-E("EC04", "Credits, storage and spending", "S", ["EC02"], "Credits balance; spending is deducted progressively as things build.", "Tests.")
-E("EC05", "Power system", "M", ["EC04"], "Power produced/consumed; low power slows production and disables some defences.", "Tests.", ["Q16"])
-E("EC06", "Sell buildings", "S", ["EC04"], "Sell refunds half, with sell animation.", "Test.")
-E("EC07", "Upkeep or population cap", "S", ["EC04"], "Per Q18.", "Tests.", ["Q18"])
+E("EC01", "Resource fields: harvest, deplete, regrow", "S", ["M05", "DS27"], "Multi-resource deposits (concrete, steel, diesel, copper, crystal) hold amounts and require a nearby built Mine to extract; regrowth on standard crystal deposits per Q08 and DS27.", "Tests.", ["Q07", "Q08"])
+E("EC02", "Harvester behaviour loop", "M", ["EC01", "U03"], "Wire HarvesterAISystem for multi-resource operations: haul extracted loads from active Mines and Farms to Refineries/storage by commodity priority; handle lost refinery/mine.", "3-minute sim income within expected range.")
+E("EC03", "Refinery docking and unload queue", "S", ["EC02"], "Harvesters queue at the refinery/depot dock; unload animation transfers typed commodity cargo into the faction stockpile.", "Tests.")
+E("EC04", "Multi-resource stockpiles, recipes and spending", "S", ["EC02", "DS27"], "Per-faction stockpiles for food, concrete, steel, diesel, copper, crystal, dirty-energy and clean-energy; unit and building recipe costs deducted with clean-for-dirty substitution and shortfall reporting.", "Tests.")
+E("EC05", "Clean and dirty power grid", "M", ["EC04", "DS27"], "Track dirty-energy (boiler power plants, refinery waste heat) and clean-energy (clean dynamo plants, substations) supply and demand; enforce clean-energy requirements on high-tech structures and Q16 low-power slowdown/defence shutdown; grant clean-grid bonus at >=75% clean share.", "Tests.", ["Q16"])
+E("EC06", "Sell buildings", "S", ["EC04"], "Sell refunds half of the building's multi-resource recipe cost, with sell animation.", "Test.")
+E("EC07", "Upkeep or population cap", "S", ["EC04"], "Soft army supply cap increases food upkeep and reduces multi-resource harvest efficiency per Q18, DS20 and DS27.", "Tests.", ["Q18"])
+E("EC08", "Pollution and smog system (New Energies)", "M", ["EC05", "DS27"], "Match-wide smog (0-100) and per-faction emissions driven by dirty-energy production/spending and scrubbed by clean-energy; 4 smog tiers (Clean Skies, Industrial Haze, Acid Smog, Blackout Crisis) blighting farm grain/livestock yields, crystal regrowth, structure health and dirty-plant output.", "Deterministic sim tests covering all 4 smog tiers, farm yield blight and clean-energy scrubbing.")
+E("EC09", "Supply depot trading (4:1 / 3:1 / 2:1 exchange)", "S", ["EC04", "DS27"], "Catan-style commodity exchange command across food, concrete, steel, diesel, copper and crystal: 4:1 baseline, 3:1 with an active Refinery, 2:1 with a captured neutral Trade Depot (M13).", "Unit tests for 4:1, 3:1 and 2:1 trades and invalid trade rejection.")
+E("EC10", "On-site mines near resource deposits", "M", ["EC01", "B02", "DS27"], "Mining concrete, steel, diesel, copper or crystal requires building a Mine on location within 3 tiles of the deposit; active Mines unlock and extract linked deposits, halting if the Mine is destroyed or unpowered.", "Tests for Mine placement proximity rejection/acceptance, linked deposit activation and halt on destruction.")
+E("EC11", "Farms, grain/pasture growth, livestock upgrades and hunting", "M", ["EC01", "B02", "DS27"], "Built Farms encourage surrounding grain fields (Tier 1) and upgrade to lush green pastures with sheep/pigs/poultry (Tier 2) and grazing cattle and farm animals (Tier 3) producing food; armed units can also hunt wild map fauna for immediate food.", "Tests for Tier 1-3 field/livestock progression, smog yield modifiers and wild game hunting depletion.")
 
 # ---------------------------------------------------------------- Base building
 B = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Base building", "src/ecs/building, src/ui", size, deps, goal=goal, gate=gate, decisions=decisions)
 B("B01", "Tech tree and prerequisites from data", "S", ["F08"], "Build options unlock by owned buildings and tier.", "Tests.", ["Q17"])
-B("B02", "Placement rules and ghost", "M", ["M01", "DS12"], "Footprint ghost green/red; must be near own buildings, on clear passable ground.", "Tests.")
+B("B02", "Placement rules and ghost", "M", ["M01", "DS12"], "Footprint ghost green/red; standard buildings near own base on clear ground, while Mines must be placed on location within proximity of a mineral/fuel deposit.", "Tests.")
 B("B03", "Construction progress and animation", "S", ["B02"], "Buildings build up in stages over build time.", "GIF.")
 B("B04", "Production queues", "M", ["EC04"], "Queue up to 5 per factory; extra factories speed up production.", "Tests.")
 B("B05", "Rally points", "S", ["B04"], "Produced units go to the factory's rally point.", "Test.")
@@ -301,17 +305,17 @@ FW("FW04", "Fog on minimap and hidden enemy units", "S", ["FW02", "M07"], "Minim
 
 # ---------------------------------------------------------------- UI implementation
 UI = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Interface", "src/ui", size, deps + ["DS-OK"], goal=goal, gate=gate, decisions=decisions)
-UI("UI01", "Resource and power bar", "S", ["EC04"], "Credits, power, unit count per DS09.", "Screenshot.")
+UI("UI01", "Resource and power bar", "S", ["EC04", "EC08", "EC09"], "Top bar readouts for the 6 commodities (incl. Food), Clean vs Dirty Energy gauges, Pollution/Smog meter, upkeep and Supply Trade drawer per DS09 and DS27.", "Screenshot.")
 UI("UI02", "Sidebar / command card with build tabs", "M", ["B04"], "Build and unit tabs, cameos with progress, queue counts, disabled states per DS10.", "GIF.", ["Q11"])
 UI("UI03", "Selection panel", "S", ["U01"], "Selected unit portraits, health, rank; multi-select grid.", "Screenshot.")
-UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, cost, build time, role, strong/weak against.", "Screenshot.")
+UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, multi-resource + Clean/Dirty Energy recipe badges (highlighting missing resources), Mine proximity or Farm upgrade info, build time, role, strong/weak against.", "Screenshot.")
 UI("UI05", "Alerts and announcer messages", "S", ["AU05"], "Base under attack, unit lost, building complete... with minimap ping and sound.", "Tests for alert throttling.")
 UI("UI06", "Main menu", "S", ["F07"], "Skirmish, Multiplayer, Map editor, Settings, Credits, Quit per DS22.", "Screenshot.")
 UI("UI07", "Loading screen with real progress", "S", ["F07"], "Shows asset and map generation progress and a tip.", "Screenshot.")
-UI("UI08", "Skirmish setup screen", "M", ["F07"], "Players, factions, colours, teams, AI difficulty, map, start credits, speed, win condition.", "Screenshot.")
+UI("UI08", "Skirmish setup screen", "M", ["F07"], "Players, factions, colours, teams, AI difficulty, map, starting resource abundance, wildlife density, smog crisis toggle, speed, win condition.", "Screenshot.")
 UI("UI09", "Settings: graphics, audio, controls", "M", ["F07"], "Volume sliders, scroll speed, UI scale, key rebinding saved locally.", "Tests for persistence.")
 UI("UI10", "Pause menu", "S", ["E08"], "Resume, settings, save, surrender, quit.", "Screenshot.")
-UI("UI11", "Victory/defeat and match stats", "S", ["GM02"], "Outcome, time, units built/lost, income graph.", "Screenshot.")
+UI("UI11", "Victory/defeat and match stats", "S", ["GM02"], "Outcome, time, units built/lost, multi-resource (food/minerals) income and Clean vs Dirty Energy / emissions graph.", "Screenshot.")
 UI("UI12", "Hotkeys and hotkey reference", "S", ["UI02"], "Every command has a default key; overlay lists them.", "Test.")
 UI("UI13", "Cursors in the game", "S", ["GU-CURSORS"], "Context cursors (move, attack, cannot, sell, repair, deploy, capture).", "GIF.")
 UI("UI14", "Tutorial skirmish", "M", ["GM02"], "Step-by-step scripted tutorial.", "Play-through GIF.", ["Q45"])
@@ -328,7 +332,7 @@ J("GM03", "Free-for-all and teams", "Game modes", "src/game", "S", ["GM02"], dec
 A = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "AI opponent", "src/ai", size, deps, goal=goal, gate=gate, decisions=decisions)
 A("AI01", "AI framework: behaviour trees and blackboard", "M", ["E03"], "Opponent issues the same commands as a player via behaviour trees (src/ai/behaviorTree exists).", "Tests.")
 A("AI02", "Build orders per faction", "S", ["AI01", "B04"], "Data-driven openings per faction.", "AI reaches tier 2 in a target time.")
-A("AI03", "Economy management", "S", ["AI02", "EC02"], "Keeps harvesters busy, expands to new fields, balances power.", "Sim test.")
+A("AI03", "Economy management", "S", ["AI02", "EC02", "EC08", "EC09", "EC10", "EC11"], "Places on-site Mines near deposits, hunts early game and upgrades Farms to cattle pastures for food, trades surpluses, and transitions from dirty-energy boilers to clean-energy dynamos before Acid Smog blights farms and power.", "Sim test.")
 A("AI04", "Army composition and counters", "M", ["AI02"], "Builds counters to what it has seen.", "Sim test.")
 A("AI05", "Attack waves and target choice", "M", ["AI04"], "Gathers, attacks weak points, retreats when losing.", "Sim test.")
 A("AI06", "Base defence response", "S", ["AI05"], "Pulls units home when the base is attacked.", "Sim test.")
@@ -350,7 +354,7 @@ ML("ML08", "Evaluation against scripted micro", "S", ["ML05"], "ML side wins mor
 # ---------------------------------------------------------------- LLM advisor
 LL = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Ollama advisor", "src/ai/Ollama*", size, deps, goal=goal, gate=gate, decisions=decisions)
 LL("LL01", "Ollama client and settings", "S", ["UI09"], "URL and model settings; health check; never blocks the game.", "Mocked tests.", ["Q31"])
-LL("LL02", "Game state summariser", "S", ["LL01", "EC04"], "Compact text summary of the player's situation.", "Snapshot tests.")
+LL("LL02", "Game state summariser", "S", ["LL01", "EC04"], "Compact text summary of the player's 6 commodities, unmined nearby deposits, Farm tiers, Clean vs Dirty Energy ratio, pollution risk and battlefield situation.", "Snapshot tests.")
 LL("LL03", "Advisor panel", "S", ["LL02"], "1-3 suggestions every 30 s or on request.", "Screenshot.", ["Q30"])
 LL("LL04", "One-click 'do it' build orders", "M", ["LL03", "E03"], "Suggestions map to real commands the player can confirm.", "Tests.", ["Q30"])
 LL("LL05", "Offline fallback", "S", ["LL03"], "Advisor offline state; game unaffected.", "Test with Ollama off.")
@@ -386,7 +390,7 @@ J("P03", "Simulation optimisation pass", "Performance", "src/ecs", "M", ["P01", 
 J("P04", "Low-end mode", "Performance", "src/rendering", "S", ["P02"], goal="Reduced effects and resolution option.", gate="Benchmark on throttled CPU.")
 J("QA01", "End-to-end smoke test", "Quality", "tests/e2e", "S", ["GM02", "F06"], goal="Playwright: boot, start skirmish, issue orders, force win via cheat, back to menu.", gate="Runs in CI.")
 J("QA02", "Simulation regression suite", "Quality", "tests/sim", "S", ["AI08"], goal="Fixed-seed AI vs AI matches must match recorded hashes.", gate="Runs in CI.")
-J("QA03", "Balance report", "Quality", "tests/balance", "M", ["AI08", "ST-ALL"], goal="Automated matchups: each unit vs each at equal cost; faction win rates across 50 AI matches.", gate="Report in PR; flags outliers.")
+J("QA03", "Balance report", "Quality", "tests/balance", "M", ["AI08", "ST-ALL"], goal="Automated matchups: each unit vs each at equal weighted multi-resource cost; faction win rates and economy/clean-transition pacing across 50 AI matches.", gate="Report in PR; flags outliers.")
 J("QA04", "Browser compatibility", "Quality", "tests", "S", ["QA01"], goal="Chrome, Firefox, Safari, Edge smoke runs.", gate="Results table.")
 J("QA05", "Playtest round", "Quality", "docs", "S", ["R01"], goal="Feedback form and a 5-person playtest; findings become new rows.", gate="Findings doc.")
 
@@ -426,6 +430,12 @@ DS("DS23", "Logo and title screen art direction", "S", ["DS02"], "Wordmark direc
 DS("DS24", "Theme tokens in code", "S", ["DS05", "DS17"], "src/theme exports tokens for DOM and PixiJS.")
 DS("DS25", "Component gallery (?debug=ui)", "S", ["DS24", "DS10", "DS11", "DS12"], "Every component and state in one debug page.")
 DS("DS26", "Design system docs site", "S", ["DS25"], "docs/design-system published with the build.")
+DS("DS27", "Multi-resource, farming, on-site mining & New Energies spec", "S", ["DS03", "DS09", "DS15", "DS20"],
+   "Six commodities (food, concrete, steel, diesel, copper, crystal), clean-energy vs dirty-energy commissioning and grid capacity, on-site mine placement near deposits, farm upgrades (grain fields to green pastures with cattle and farm animals) plus wild game hunting, 4:1/3:1/2:1 trading and pollution/smog tiers.",
+   do=["Define colour-blind-safe tokens, shapes and DS06 24x24 icons for food, concrete, steel, diesel, copper, crystal, dirty-energy, clean-energy and pollution.",
+       "Specify on-site Mine proximity rules (<=3 tiles of mineral/fuel deposits), Farm Tier 1-3 visual/yield progression (grain fields -> green pastures with sheep/pigs/poultry -> cattle herds) and early-game wild game hunting.",
+       "Specify dirty-energy vs clean-energy sources, clean-substitutes-for-dirty rule, smog tiers (0-29 Clean Skies, 30-59 Industrial Haze, 60-84 Acid Smog blighting farms/structures, 85-100 Blackout Crisis throttling dirty plants), 4:1/3:1/2:1 trade ratios and faction cost envelopes."],
+   decisions=["Q01", "Q07", "Q08", "Q16"])
 J("DS-OK", "Design system sign-off", "Design system", "milestone", "-",
   ["DS%02d" % i for i in range(1, 27)],
   goal="Markus reviews DS01-DS26 and signs off; that is recorded in `CLOSED`. Every graphics row and interface row depends on this.",
@@ -456,6 +466,7 @@ BUILDINGS = [
     ("refinery", "Refinery"), ("barracks", "Barracks"), ("factory", "Vehicle factory"), ("radar", "Radar / command centre"),
     ("repair", "Repair bay"), ("tech", "Tech centre"), ("turret", "Ground defence turret"), ("aa-site", "Anti-air defence"),
     ("wall", "Wall segment and gate"), ("airfield", "Airfield"), ("superweapon", "Superweapon"),
+    ("mine", "Mine / resource extractor"), ("farm", "Farmstead (grain fields and livestock upgrades)"),
 ]
 FACTIONS = [("A", "Faction A"), ("B", "Faction B"), ("C", "Faction C")]
 GFX_IDS, STAT_IDS = [], []
@@ -476,9 +487,9 @@ for fk, fname in FACTIONS:
               "Production cameo icon per DS10.", f"Register frames under sprite id `{fk.lower()}-{uid}` via the F09 pipeline."],
           gate=f"`?debug=roster` shows it beside the other {fname} units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.")
         J(sid, f"{fname} stats and config: {uname}", f"Stats: {fname} units", "public/assets/data/units.json", "S",
-          ["DS20", "F08", "C02"] + fdeps, decisions=["Q49"] + extra,
+          ["DS20", "DS27", "F08", "C02"] + fdeps, decisions=["Q49"] + extra,
           goal=f"Data entry for {fname}'s {uname.lower()}: no art.",
-          do=["Cost, build time, prerequisites, tier.", "HP, armour class, speed, turn rate, sight, movement class.",
+          do=["Multi-resource (incl. food) + Clean/Dirty Energy recipe costs (costs), weighted cost, build time, prerequisites, tier.", "HP, armour class, speed, turn rate, sight, movement class.",
               "Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).",
               "Veterancy bonuses; voice set id; sprite id.", "One-line role and strong/weak-against text for the tooltip."]
              + (["It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips."]
@@ -495,9 +506,9 @@ for fk, fname in FACTIONS:
               "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Sprite id `{fk.lower()}-{bid}`."],
           gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
         J(sid, f"{fname} stats and config: {bname}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
-          ["DS20", "F08", "B01"] + fdeps, decisions=["Q49"] + extra,
+          ["DS20", "DS27", "F08", "B01"] + fdeps, decisions=["Q49"] + extra,
           goal=f"Data entry for {fname}'s {bname.lower()}: no art.",
-          do=["Cost, build time, prerequisites, tier, footprint.", "HP, armour, power use/output, sight.",
+          do=["Multi-resource + Clean/Dirty Energy recipe costs (costs), weighted cost, build time, prerequisites, tier, footprint.", "HP, armour, clean/dirty power output or draw, emissions rate, mine/farm parameters, sight.",
               "Production lists (what it builds), weapons for defences, special effects (radar, repair, superweapon charge).", "Tooltip text."],
           gate="Schema valid; tests check prerequisites and production lists.")
 
@@ -564,14 +575,15 @@ GSH = [
     ("GT02", "Terrain tiles: desert biome", "Second biome per Q21.", ["Q21"]),
     ("GT03", "Terrain tiles: winter biome", "Third biome if chosen in Q21.", ["Q21"]),
     ("GT04", "Props: trees, rocks, ruins, civilian structures", "Blocking and cosmetic props per biome.", []),
-    ("GT05", "Resource field and resource node art", "Growth stages and depletion per Q07/Q08.", ["Q07", "Q08"]),
+    ("GT05", "Resource field and resource node art", "Deposits and depletion stages for concrete, steel, diesel, copper and regrowing/rich crystal fields plus smog haze overlay per Q07/Q08 and DS27.", ["Q07", "Q08"]),
     ("GT06", "Neutral tech buildings", "Capturable neutral buildings.", ["Q48"]),
+    ("GT07", "Farm fields, cattle/livestock and wild game art", "Golden grain fields, green pasture tiles, Tier 2-3 cattle and farm animals, and huntable wild fauna per biome (Q21) and DS27.", ["Q21"]),
     ("GV01", "Effects: muzzle flashes", "Per weapon class, per facing where needed.", []),
     ("GV02", "Effects: projectiles and trails", "Bullets, shells, rockets, missiles, energy if Q01 needs it.", []),
     ("GV03", "Effects: explosions small/medium/large", "Ground and air variants.", []),
     ("GV04", "Effects: smoke, fire and building damage", "Loops for damaged buildings.", []),
     ("GV05", "Effects: wrecks and debris", "Vehicle wrecks, infantry deaths, rubble.", []),
-    ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06.", []),
+    ("GU-UI-ICONS", "Interface icon set", "All command, commodity (food, concrete, steel, diesel, copper, crystal), clean-energy, dirty-energy, pollution, mine, farm and status icons from DS06 and DS27.", []),
     ("GU-CURSORS", "Cursor set", "Every cursor from DS07 at 1x and 2x.", []),
     ("GU-HUD", "HUD frame art", "Sidebar/command card frame, minimap frame, bars per DS09.", ["Q11", "Q51"]),
     ("GU-LOGO", "Logo and title screen", "Per DS23.", []),

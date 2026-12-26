@@ -4,7 +4,8 @@
   "description": "Match-wide rules in rules.json.",
   "type": "object",
   "required": [
-    "resource",
+    "resources",
+    "startingResources",
     "startingCredits",
     "tileSize"
   ],
@@ -21,25 +22,179 @@
       ],
       "additionalProperties": false,
       "properties": {
-        "id": {
-          "const": "resource"
+        "id": { "const": "resource" },
+        "name": { "type": "string", "minLength": 1 },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "valuePerLoad": { "type": "integer", "minimum": 1 },
+        "fieldAmount": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "required": [
+        "food",
+        "concrete",
+        "steel",
+        "diesel",
+        "copper",
+        "crystal",
+        "dirty-energy",
+        "clean-energy"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "food": {
+          "type": "object",
+          "required": ["id", "name", "kind", "color", "valuePerLoad", "fieldAmount"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "const": "food" },
+            "name": { "type": "string", "minLength": 1 },
+            "kind": { "enum": ["commodity", "energy"] },
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "valuePerLoad": { "type": "integer", "minimum": 1 },
+            "fieldAmount": { "type": "integer", "minimum": 1 },
+            "regrows": { "type": "boolean" },
+            "requiresMine": { "type": "boolean" },
+            "pollutionPerLoad": { "type": "number" }
+          }
         },
-        "name": {
-          "type": "string",
-          "minLength": 1
+        "concrete": {
+          "type": "object",
+          "required": ["id", "name", "kind", "color", "valuePerLoad", "fieldAmount"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "const": "concrete" },
+            "name": { "type": "string", "minLength": 1 },
+            "kind": { "enum": ["commodity", "energy"] },
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "valuePerLoad": { "type": "integer", "minimum": 1 },
+            "fieldAmount": { "type": "integer", "minimum": 1 },
+            "regrows": { "type": "boolean" },
+            "requiresMine": { "type": "boolean" },
+            "pollutionPerLoad": { "type": "number" }
+          }
         },
-        "color": {
-          "type": "string",
-          "pattern": "^#[0-9a-fA-F]{6}$"
+        "steel": {
+          "type": "object",
+          "required": ["id", "name", "kind", "color", "valuePerLoad", "fieldAmount"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "const": "steel" },
+            "name": { "type": "string", "minLength": 1 },
+            "kind": { "enum": ["commodity", "energy"] },
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "valuePerLoad": { "type": "integer", "minimum": 1 },
+            "fieldAmount": { "type": "integer", "minimum": 1 },
+            "regrows": { "type": "boolean" },
+            "requiresMine": { "type": "boolean" },
+            "pollutionPerLoad": { "type": "number" }
+          }
         },
-        "valuePerLoad": {
-          "type": "integer",
-          "minimum": 1
+        "diesel": {
+          "type": "object",
+          "required": ["id", "name", "kind", "color", "valuePerLoad", "fieldAmount"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "const": "diesel" },
+            "name": { "type": "string", "minLength": 1 },
+            "kind": { "enum": ["commodity", "energy"] },
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "valuePerLoad": { "type": "integer", "minimum": 1 },
+            "fieldAmount": { "type": "integer", "minimum": 1 },
+            "regrows": { "type": "boolean" },
+            "requiresMine": { "type": "boolean" },
+            "pollutionPerLoad": { "type": "number" }
+          }
         },
-        "fieldAmount": {
-          "type": "integer",
-          "minimum": 1
+        "copper": {
+          "type": "object",
+          "required": ["id", "name", "kind", "color", "valuePerLoad", "fieldAmount"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "const": "copper" },
+            "name": { "type": "string", "minLength": 1 },
+            "kind": { "enum": ["commodity", "energy"] },
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "valuePerLoad": { "type": "integer", "minimum": 1 },
+            "fieldAmount": { "type": "integer", "minimum": 1 },
+            "regrows": { "type": "boolean" },
+            "requiresMine": { "type": "boolean" },
+            "pollutionPerLoad": { "type": "number" }
+          }
+        },
+        "crystal": {
+          "type": "object",
+          "required": ["id", "name", "kind", "color", "valuePerLoad", "fieldAmount"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "const": "crystal" },
+            "name": { "type": "string", "minLength": 1 },
+            "kind": { "enum": ["commodity", "energy"] },
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "valuePerLoad": { "type": "integer", "minimum": 1 },
+            "fieldAmount": { "type": "integer", "minimum": 1 },
+            "regrows": { "type": "boolean" },
+            "requiresMine": { "type": "boolean" },
+            "pollutionPerLoad": { "type": "number" }
+          }
+        },
+        "dirty-energy": {
+          "type": "object",
+          "required": ["id", "name", "kind", "color", "valuePerLoad", "fieldAmount"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "const": "dirty-energy" },
+            "name": { "type": "string", "minLength": 1 },
+            "kind": { "enum": ["commodity", "energy"] },
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "valuePerLoad": { "type": "integer", "minimum": 1 },
+            "fieldAmount": { "type": "integer", "minimum": 1 },
+            "regrows": { "type": "boolean" },
+            "requiresMine": { "type": "boolean" },
+            "pollutionPerLoad": { "type": "number" }
+          }
+        },
+        "clean-energy": {
+          "type": "object",
+          "required": ["id", "name", "kind", "color", "valuePerLoad", "fieldAmount"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "const": "clean-energy" },
+            "name": { "type": "string", "minLength": 1 },
+            "kind": { "enum": ["commodity", "energy"] },
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "valuePerLoad": { "type": "integer", "minimum": 1 },
+            "fieldAmount": { "type": "integer", "minimum": 1 },
+            "regrows": { "type": "boolean" },
+            "requiresMine": { "type": "boolean" },
+            "pollutionPerLoad": { "type": "number" }
+          }
         }
+      }
+    },
+    "startingResources": {
+      "type": "object",
+      "required": [
+        "food",
+        "concrete",
+        "steel",
+        "diesel",
+        "copper",
+        "crystal",
+        "dirty-energy",
+        "clean-energy"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "food": { "type": "integer", "minimum": 0 },
+        "concrete": { "type": "integer", "minimum": 0 },
+        "steel": { "type": "integer", "minimum": 0 },
+        "diesel": { "type": "integer", "minimum": 0 },
+        "copper": { "type": "integer", "minimum": 0 },
+        "crystal": { "type": "integer", "minimum": 0 },
+        "dirty-energy": { "type": "integer", "minimum": 0 },
+        "clean-energy": { "type": "integer", "minimum": 0 }
       }
     },
     "startingCredits": {
