@@ -14,7 +14,8 @@ import {
     MovementComponent,
     SelectableComponent,
     CommandComponent,
-    MobileMineComponent
+    MobileMineComponent,
+    MetalTruckComponent
 } from "../ecs/index.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { CommandSystem } from "../core/CommandSystem.js";
@@ -240,6 +241,8 @@ export class GameScene {
                     entity.addComponent(new CommandComponent());
                     if (spec.unitId === "mobile-mine") {
                         entity.addComponent(new MobileMineComponent());
+                    } else if (spec.unitId === "mine-truck") {
+                        entity.addComponent(new MetalTruckComponent());
                     }
                     this.world.refreshEntity(entity);
                 }

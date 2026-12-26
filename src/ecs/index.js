@@ -83,7 +83,22 @@ export {
     canUnpackMobileMine,
     unpackMobileMine,
     packUpMobileMine,
-    MobileMineSystem
+    MobileMineSystem,
+    METAL_TRUCK_UNIT_ID,
+    METAL_TRUCK_SOLID_RESOURCES,
+    METAL_TRUCK_OIL_RESOURCES,
+    METAL_TRUCK_RESOURCES,
+    DEFAULT_METAL_TRUCK_CAPACITY,
+    DEFAULT_METAL_TRUCK_LOAD_RATE,
+    DEFAULT_METAL_TRUCK_LOAD_INTERVAL_MS,
+    DEFAULT_METAL_TRUCK_UNLOAD_MS,
+    DEFAULT_PICKUP_RADIUS,
+    DEFAULT_DROPOFF_RADIUS,
+    MetalTruckComponent,
+    getLandExtractorInfo,
+    canTruckLoadFromExtractor,
+    transferFromExtractorToTruck,
+    MetalTruckSystem
 } from "./economy/index.js";
 export {
     AIR_STATES,
