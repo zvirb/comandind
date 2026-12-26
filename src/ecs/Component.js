@@ -1,4 +1,5 @@
 import { log } from "../utils/logger.js";
+import { toFixed, fromFixed, isqrt } from "../core/fixedPoint.js";
 
 /**
  * Base Component class
@@ -8,7 +9,12 @@ export class Component {
     constructor() {
         this.entity = null;
         this.destroyed = false;
-        this.creationTime = Date.now();
+        this.creationTime = 0;
+    }
+
+    /** Current deterministic simulation clock in milliseconds (E01). */
+    simNow() {
+        return this.entity?.world ? this.entity.world.simTimeMs : 0;
     }
     
     /**
@@ -37,23 +43,72 @@ export class Component {
 export class TransformComponent extends Component {
     constructor(x = 0, y = 0, rotation = 0, scaleX = 1, scaleY = 1) {
         super();
-        this.x = x;
-        this.y = y;
-        this.rotation = rotation;
+        // Integer fixed-point positions/rotations for deterministic simulation (E01)
+        this.fx = toFixed(x);
+        this.fy = toFixed(y);
+        this.fRotation = toFixed(rotation);
+        this.prevFx = this.fx;
+        this.prevFy = this.fy;
+        this.prevFRotation = this.fRotation;
         this.scaleX = scaleX;
         this.scaleY = scaleY;
-        this.prevX = x;
-        this.prevY = y;
-        this.prevRotation = rotation;
+    }
+
+    get x() {
+        return fromFixed(this.fx);
+    }
+
+    set x(value) {
+        this.fx = toFixed(value);
+    }
+
+    get y() {
+        return fromFixed(this.fy);
+    }
+
+    set y(value) {
+        this.fy = toFixed(value);
+    }
+
+    get rotation() {
+        return fromFixed(this.fRotation);
+    }
+
+    set rotation(value) {
+        this.fRotation = toFixed(value);
+    }
+
+    get prevX() {
+        return fromFixed(this.prevFx);
+    }
+
+    set prevX(value) {
+        this.prevFx = toFixed(value);
+    }
+
+    get prevY() {
+        return fromFixed(this.prevFy);
+    }
+
+    set prevY(value) {
+        this.prevFy = toFixed(value);
+    }
+
+    get prevRotation() {
+        return fromFixed(this.prevFRotation);
+    }
+
+    set prevRotation(value) {
+        this.prevFRotation = toFixed(value);
     }
     
     /**
      * Store previous position for interpolation
      */
     storePrevious() {
-        this.prevX = this.x;
-        this.prevY = this.y;
-        this.prevRotation = this.rotation;
+        this.prevFx = this.fx;
+        this.prevFy = this.fy;
+        this.prevFRotation = this.fRotation;
     }
     
     /**
@@ -61,9 +116,9 @@ export class TransformComponent extends Component {
      */
     getInterpolated(alpha) {
         return {
-            x: this.prevX + (this.x - this.prevX) * alpha,
-            y: this.prevY + (this.y - this.prevY) * alpha,
-            rotation: this.prevRotation + (this.rotation - this.prevRotation) * alpha
+            x: fromFixed(this.prevFx + (this.fx - this.prevFx) * alpha),
+            y: fromFixed(this.prevFy + (this.fy - this.prevFy) * alpha),
+            rotation: fromFixed(this.prevFRotation + (this.fRotation - this.prevFRotation) * alpha)
         };
     }
 }
@@ -74,28 +129,51 @@ export class TransformComponent extends Component {
 export class VelocityComponent extends Component {
     constructor(vx = 0, vy = 0, maxSpeed = 100) {
         super();
-        this.vx = vx;
-        this.vy = vy;
-        this.maxSpeed = maxSpeed;
+        this.fvx = toFixed(vx);
+        this.fvy = toFixed(vy);
+        this.fMaxSpeed = toFixed(maxSpeed);
         this.friction = 0.95;
+    }
+
+    get vx() {
+        return fromFixed(this.fvx);
+    }
+
+    set vx(value) {
+        this.fvx = toFixed(value);
+    }
+
+    get vy() {
+        return fromFixed(this.fvy);
+    }
+
+    set vy(value) {
+        this.fvy = toFixed(value);
+    }
+
+    get maxSpeed() {
+        return fromFixed(this.fMaxSpeed);
+    }
+
+    set maxSpeed(value) {
+        this.fMaxSpeed = toFixed(value);
     }
     
     /**
      * Get current speed magnitude
      */
     getSpeed() {
-        return Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+        return fromFixed(isqrt(this.fvx * this.fvx + this.fvy * this.fvy));
     }
     
     /**
      * Normalize velocity to max speed
      */
     clampToMaxSpeed() {
-        const speed = this.getSpeed();
-        if (speed > this.maxSpeed) {
-            const scale = this.maxSpeed / speed;
-            this.vx *= scale;
-            this.vy *= scale;
+        const speedFp = isqrt(this.fvx * this.fvx + this.fvy * this.fvy);
+        if (speedFp > this.fMaxSpeed && speedFp > 0) {
+            this.fvx = Math.trunc((this.fvx * this.fMaxSpeed) / speedFp);
+            this.fvy = Math.trunc((this.fvy * this.fMaxSpeed) / speedFp);
         }
     }
 }
@@ -300,8 +378,7 @@ export class CombatComponent extends Component {
     /**
      * Check if can attack now
      */
-    canAttack() {
-        const now = Date.now();
+    canAttack(now = this.simNow()) {
         const cooldown = 1000 / this.attackSpeed;
         return (now - this.lastAttackTime) >= cooldown;
     }
@@ -309,8 +386,8 @@ export class CombatComponent extends Component {
     /**
      * Record attack
      */
-    attack() {
-        this.lastAttackTime = Date.now();
+    attack(now = this.simNow()) {
+        this.lastAttackTime = now;
         if (this.ammo > 0) {
             this.ammo--;
         }
@@ -336,16 +413,15 @@ export class AIComponent extends Component {
     /**
      * Check if AI should think
      */
-    shouldThink() {
-        const now = Date.now();
+    shouldThink(now = this.simNow()) {
         return (now - this.lastThinkTime) >= this.thinkInterval;
     }
     
     /**
      * Update think timer
      */
-    think() {
-        this.lastThinkTime = Date.now();
+    think(now = this.simNow()) {
+        this.lastThinkTime = now;
     }
 }
 

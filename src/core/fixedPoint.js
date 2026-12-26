@@ -1,0 +1,156 @@
+/**
+ * Deterministic fixed-point integer math and simulation state hashing (E01).
+ *
+ * Positions, rotations, and velocities inside simulation code are quantized to
+ * integer milli-units (`FP_SCALE = 1000`, so `12.345` is stored as `12345`).
+ * Integer arithmetic keeps unit motion deterministic across frame rates and
+ * JS runtimes. Pure module with no DOM, PIXI, or wall-clock dependencies.
+ */
+
+export const FP_SCALE = 1000;
+
+/** Quantize a floating-point number to an integer fixed-point value. */
+export function toFixed(value) {
+    if (!Number.isFinite(value)) return 0;
+    return Math.round(value * FP_SCALE);
+}
+
+/** Convert an integer fixed-point value back to a floating-point number. */
+export function fromFixed(fp) {
+    return fp / FP_SCALE;
+}
+
+/** Add two fixed-point integers. */
+export function fpAdd(a, b) {
+    return Math.trunc(a) + Math.trunc(b);
+}
+
+/** Subtract two fixed-point integers. */
+export function fpSub(a, b) {
+    return Math.trunc(a) - Math.trunc(b);
+}
+
+/** Multiply two fixed-point integers, returning a fixed-point integer. */
+export function fpMul(a, b) {
+    return Math.trunc((Math.trunc(a) * Math.trunc(b)) / FP_SCALE);
+}
+
+/** Divide two fixed-point integers, returning a fixed-point integer. */
+export function fpDiv(a, b) {
+    const denom = Math.trunc(b);
+    if (denom === 0) return 0;
+    return Math.trunc((Math.trunc(a) * FP_SCALE) / denom);
+}
+
+/** Integer square root (exact floor sqrt using BigInt to avoid float drift). */
+export function isqrt(value) {
+    const n = BigInt(Math.max(0, Math.trunc(value)));
+    if (n < 2n) return Number(n);
+    let x = n;
+    let y = (x + 1n) >> 1n;
+    while (y < x) {
+        x = y;
+        y = (x + n / x) >> 1n;
+    }
+    return Number(x);
+}
+
+/** Distance in fixed-point integers between `(ax, ay)` and `(bx, by)`. */
+export function fpDistance(ax, ay, bx, by) {
+    const dx = BigInt(Math.trunc(bx) - Math.trunc(ax));
+    const dy = BigInt(Math.trunc(by) - Math.trunc(ay));
+    const sq = dx * dx + dy * dy;
+    let x = sq;
+    let y = sq < 2n ? sq : (x + 1n) >> 1n;
+    while (y < x) {
+        x = y;
+        y = (x + sq / x) >> 1n;
+    }
+    return Number(x);
+}
+
+/**
+ * Compute a deterministic integer fixed-point step from `(fx, fy)` towards
+ * `(tx, ty)` capped at `maxStepFp`.
+ */
+export function fpStepTowards(fx, fy, tx, ty, maxStepFp) {
+    const dx = Math.trunc(tx) - Math.trunc(fx);
+    const dy = Math.trunc(ty) - Math.trunc(fy);
+    const dist = fpDistance(fx, fy, tx, ty);
+    if (dist === 0 || dist <= maxStepFp) {
+        return { fx: Math.trunc(tx), fy: Math.trunc(ty), arrived: true };
+    }
+    const stepX = Number((BigInt(dx) * BigInt(maxStepFp)) / BigInt(dist));
+    const stepY = Number((BigInt(dy) * BigInt(maxStepFp)) / BigInt(dist));
+    return {
+        fx: Math.trunc(fx) + stepX,
+        fy: Math.trunc(fy) + stepY,
+        arrived: false
+    };
+}
+
+/**
+ * Seeded Mulberry32 PRNG for deterministic simulation tests and replays.
+ */
+export function createSeededRng(seed) {
+    let state = seed >>> 0;
+    return function next() {
+        state = (state + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(state ^ (state >>> 15), 1 | state);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/**
+ * Deterministic 32-bit FNV-1a hex hash of the active ECS simulation state.
+ * Sorts entities by numeric `id` so insertion order never perturbs the hash.
+ */
+export function hashSimState(world, tick = world?.tick ?? 0) {
+    let hash = 0x811c9dc5;
+    const mixStr = (str) => {
+        for (let i = 0; i < str.length; i++) {
+            hash ^= str.charCodeAt(i);
+            hash = Math.imul(hash, 0x01000193) >>> 0;
+        }
+    };
+
+    mixStr(`t:${Math.trunc(tick)};s:${Math.trunc(world?.simTimeMs ?? 0)};`);
+
+    const entities = Array.from(world?.entities ?? [])
+        .filter((e) => e && e.active && !e.destroyed)
+        .sort((a, b) => a.id - b.id);
+
+    for (const entity of entities) {
+        mixStr(`e:${entity.id}|`);
+        const t = entity.getComponent?.("TransformComponent");
+        if (t) {
+            mixStr(`T:${t.fx ?? toFixed(t.x)},${t.fy ?? toFixed(t.y)},${t.fRotation ?? toFixed(t.rotation)}|`);
+        }
+        const v = entity.getComponent?.("VelocityComponent");
+        if (v) {
+            mixStr(`V:${v.fvx ?? toFixed(v.vx)},${v.fvy ?? toFixed(v.vy)}|`);
+        }
+        const h = entity.getComponent?.("HealthComponent");
+        if (h) {
+            mixStr(`H:${Math.trunc(h.currentHealth)},${Math.trunc(h.maxHealth)},${h.isDead ? 1 : 0}|`);
+        }
+        const m = entity.getComponent?.("MovementComponent");
+        if (m) {
+            const tx = m.targetX === null ? "n" : toFixed(m.targetX);
+            const ty = m.targetY === null ? "n" : toFixed(m.targetY);
+            mixStr(`M:${m.isMoving ? 1 : 0},${tx},${ty},${m.pathIndex}|`);
+        }
+        const c = entity.getComponent?.("CombatComponent");
+        if (c) {
+            mixStr(`C:${Math.trunc(c.lastAttackTime)},${Math.trunc(c.ammo)}|`);
+        }
+        const a = entity.getComponent?.("AIComponent");
+        if (a) {
+            mixStr(`A:${a.behaviorType},${a.state},${Math.trunc(a.lastThinkTime)}|`);
+        }
+        mixStr(";");
+    }
+
+    return (hash >>> 0).toString(16).padStart(8, "0");
+}

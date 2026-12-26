@@ -74,6 +74,25 @@ module.exports = {
                 "src/utils/WebGLDiagnostics.js"
             ],
             "rules": { "no-console": "off" }
+        },
+        {
+            // Ban wall-clock timers inside simulation code (E01).
+            "files": ["src/ecs/*.js"],
+            "rules": {
+                "no-restricted-properties": [
+                    "error",
+                    {
+                        "object": "Date",
+                        "property": "now",
+                        "message": "Use deterministic world.simTimeMs / tick instead of Date.now() in sim code (E01)."
+                    },
+                    {
+                        "object": "performance",
+                        "property": "now",
+                        "message": "Use deterministic world.simTimeMs / tick instead of performance.now() in sim code (E01)."
+                    }
+                ]
+            }
         }
     ],
     "ignorePatterns": ["dist/", "node_modules/", "vite.config.js", "vite.config.prod.js", "mcp_servers/",
