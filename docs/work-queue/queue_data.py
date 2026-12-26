@@ -101,10 +101,12 @@ Q("Q50", "Which agent runs the jobs?", ["Claude Code", "Jules", "Mix: Claude Cod
 Q("Q51", "Interface colour theme?", ["Dark military console", "Clean light HUD", "Faction-coloured: each faction skins the HUD"], 2, deps=["Q04", "Q05"])
 Q("Q52", "How many facing directions for units?", ["8", "16", "32"], 1, deps=["Q09", "Q10"])
 Q("Q53", "What identity should Faction C have?",
-  ["Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile",
+  ["Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile",
    "Air power: airships, gunships and paratroops; weak on the ground",
    "Massed numbers: cheap infantry and light vehicles in waves", "Two factions at launch, add a third later"],
   0, "Fits the dieselpunk setting and is clearly different from A and B.", deps=["Q03"])
+Q("Q54", "What replaces the legs on Faction C's 11 walking machines?", ["Hover", "Tracks", "Wheels"], 0,
+  "Markus ruled out walking machines on 26 Dec 2026. Faction A already has tracks and Faction B wheels.")
 
 # ---------------------------------------------------------------- Foundation
 J("F01", "Fix the build and boot to an empty game scene", "Foundation", "index.html, src/index.js", "S",
@@ -457,6 +459,8 @@ BUILDINGS = [
 ]
 FACTIONS = [("A", "Faction A"), ("B", "Faction B"), ("C", "Faction C")]
 GFX_IDS, STAT_IDS = [], []
+# Faction C units first built with legs. Markus, 26 Dec 2026: no walking units, unless they are people. Rows NW01-NW14.
+LEGGED = ["scout", "light-tank", "main-tank", "heavy-tank", "apc", "artillery", "aa", "harvester", "builder", "special-1", "special-2"]
 
 for fk, fname in FACTIONS:
     fdeps = ["F12"] if fk == "C" else []
@@ -476,7 +480,9 @@ for fk, fname in FACTIONS:
           goal=f"Data entry for {fname}'s {uname.lower()}: no art.",
           do=["Cost, build time, prerequisites, tier.", "HP, armour class, speed, turn rate, sight, movement class.",
               "Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth...).",
-              "Veterancy bonuses; voice set id; sprite id.", "One-line role and strong/weak-against text for the tooltip."],
+              "Veterancy bonuses; voice set id; sprite id.", "One-line role and strong/weak-against text for the tooltip."]
+             + (["It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips."]
+                if fk == "C" and uid in LEGGED else []),
           gate="Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.")
     for i, (bid, bname) in enumerate(BUILDINGS, 1):
         extra = {"airfield": ["Q12"], "superweapon": ["Q14"], "power-adv": ["Q16"], "power": ["Q16"], "repair": ["Q46"]}.get(bid, [])
@@ -494,6 +500,63 @@ for fk, fname in FACTIONS:
           do=["Cost, build time, prerequisites, tier, footprint.", "HP, armour, power use/output, sight.",
               "Production lists (what it builds), weapons for defences, special effects (radar, repair, superweapon charge).", "Tooltip text."],
           gate="Schema valid; tests check prerequisites and production lists.")
+
+# No walking machines (Markus, 26 Dec 2026): the 11 legged Faction C vehicles are rebuilt on tracks (Q54).
+NW_PARTS = "scripts/art/hd/voltaic-parts.mjs"
+NW_GROUP = "Graphics: Faction C units"
+NW_NOTES = {
+    "scout": "Keep the glass-fronted dome and the light arc prod. The lightest and smallest tracks of the set.",
+    "light-tank": "Keep the domed turret and single arc barrel.",
+    "main-tank": "Keep the side coil drums, domed turret and ringed barrel. The renderer already reports 2 clipped cells for this unit: fix that too.",
+    "heavy-tank": "Keep the twin barrels and coil mast. The widest tracks of the set, so it reads heavier than the main battle tank.",
+    "apc": "Keep the domed troop hull and porcelain viewports. Leave a visible rear hatch or ramp at ground level for infantry.",
+    "artillery": "Keep the high-elevation brass arc-lobber. Replace the braced-leg look with the hull rocking back on its tracks during `fire`.",
+    "aa": "Keep the tall sky-coil and the rotating twin discharge horns.",
+    "harvester": "Keep the glowing vat and the extraction prongs; the `harvest` animation must still reach the ground.",
+    "builder": "Keep the copper coil tower that unfolds in `deploy`. The hull settles onto the ground between its tracks during `deploy`, instead of bracing its legs.",
+    "special-1": "Heavy Siege Coil: keep the towering triple-ringed spire and plasma core. Drop the names Strider and Walker.",
+    "special-2": "Mobile Capacitor / Field Relay: keep its spinning coil parts. Drop the name Walker.",
+}
+J("NW01", "No walking machines: shared track base for Faction C vehicles", NW_GROUP, NW_PARTS, "S", ["DS-OK", "F09"], decisions=["Q54"],
+  goal="One reusable track base that replaces the walker legs under Faction C's 11 legged vehicles. Markus, 26 Dec 2026: no walking units, unless they are people.",
+  read=[NW_PARTS, "scripts/art/hd/render-hd-units.mjs", "docs/design-system/unit-art-spec.md",
+        "Mock-up, column B Tracks: https://github.com/zvirb/comandind/blob/pr-screenshots/NW01/leg-replacement-options.png"],
+  do=["Add `addTrackBase(THREE, parent, vm, { halfWidth, halfLength, height })`: two track pods with rounded ends, dark iron links, copper road wheels and ivory fenders, joined to the hull by a dark iron chassis. It fills the space the legs left, so the hull does not float above a gap.",
+      "Add `animateTrackBase(base, anim, frameIdx)`: the links step along on `move` and stay still on `idle`.",
+      "Keep it apart from Faction A's tanks, which also have tracks: narrow raised pods with copper wheels under a tall round dome, not wide slab skirts under a flat hull. Tracks are never team-coloured (DS13).",
+      "Fit it to `c-main-tank` as the proof, but leave that unit's final sprites to its own row.",
+      "Leave `addWalkerLegs` in place until NW14; the other models still import it.",
+      "On Linux the renderer needs a `python` command with Pillow and numpy, and `CHROMIUM_EXECUTABLE_PATH` set to the installed Chromium."],
+  gate="A test render of `c-main-tank` on the new base has no legs, no gap under the hull and 0 clipped cells, and reads apart from `a-main-tank` in solid black; screenshot at game size in the PR.")
+J("NW02", "No walking machines: take walkers out of the design documents", NW_GROUP, "docs/design-system, docs/expansion-2050", "S", ["DS-OK"], decisions=["Q54"],
+  goal="No document tells an agent to draw or build a legged machine, so legs can't come back in a later rebuild.",
+  read=["docs/design-system/faction-identity-sheets.md", "docs/design-system/unit-art-spec.md", "docs/design-system/unit-roles-balance.md",
+        "docs/expansion-2050/units-buildings-and-naval-2050.md"],
+  do=["`grep -rniE \"walker|strider|legged|\\blegs?\\b|biped|tripod|quadruped|digitigrade\" docs/design-system docs/expansion-2050 docs/VISION.md` lists the places. Rewrite each one that describes a machine: 1950s Faction C vehicles run on tracks (Q54), and the 2050 GOS walkers become tracked vehicles of the same role.",
+      "Keep people as they are: infantry still walk, run and go prone. Building supports and camera tripods may stay.",
+      "Faction C stays the tall, ringed, domed faction. Replace 'daylight under the legs' with narrow raised track pods and copper road wheels as its silhouette cue, and say how that differs from Faction A's wide tracks.",
+      "Carry the rules over, not only the words: heavy tracked vehicles still crush infantry (Q15), the turret still turns freely of the hull, and 2050 GOS vehicles keep crossing razor-veins without a penalty, now because of their raised tracks.",
+      "Cover both storyboards, and add one line to `unit-art-spec.md`: no machine has legs."],
+  gate="Every remaining match of that grep is a person, a building part or the new rule; list them in the PR.")
+NW_IDS = []
+for i, uid in enumerate(LEGGED, 3):
+    uname = next(n for u, n, _ in UNITS if u == uid)
+    nid = f"NW{i:02d}"
+    NW_IDS.append(nid); GFX_IDS.append(nid)
+    J(nid, f"No walking machines: rebuild Faction C {uname[0].lower() + uname[1:]} on the track base", NW_GROUP,
+      f"{NW_PARTS}, scripts/art/hd/models/c-{uid}.mjs, art/units/c-{uid}, art/cameos/cameo-c-{uid}", "S", ["NW01"], decisions=["Q54"],
+      goal=f"`c-{uid}` runs on tracks instead of walking. The rest of the unit keeps its current look.",
+      do=[f"In `scripts/art/hd/models/c-{uid}.mjs`, replace `addWalkerLegs` and `animateWalkerLegs` with the NW01 track base, sized to this hull. Rewrite the comment at the top.",
+          NW_NOTES[uid],
+          f"Run `npm run render:units c-{uid}` and commit the new sprites and cameo. Sprite id, frame size and animation names stay the same.",
+          "Compare it with the other Faction C vehicles: each role must still be told apart by its outline."],
+      gate=f"`?debug=roster` shows `c-{uid}` with no legs in every facing and in idle, move, fire and death; the cameo matches; 0 clipped cells; outline reads at 100% and 50% zoom; before and after screenshot in the PR.")
+J("NW14", "No walking machines: remove the leg code and add a check", NW_GROUP, f"{NW_PARTS}, tests", "S", ["NW02"] + NW_IDS,
+  goal="The walker code is gone, and a test fails if a legged machine is added again.",
+  do=["Delete `addWalkerLegs` and `animateWalkerLegs`.",
+      "Add a Jest test that reads `scripts/art/hd/models/*.mjs` and fails if a model that is not infantry uses walker-leg helpers or calls itself a walker or strider. The infantry rig is allowed.",
+      "Look at all 48 units in `?debug=roster` and rebuild any machine that still has legs."],
+  gate="The test fails on a model with walker legs and passes on `master`; roster screenshot of all three factions in the PR.")
 
 # shared graphics
 GSH = [
@@ -523,7 +586,8 @@ J("ST-ALL", "Roster complete: all stats rows merged", "Stats milestone", "milest
   goal="All unit and building stats rows done; triggers the balance report (QA03).", gate="All S* rows merged.")
 
 # ---------------------------------------------------------------- Markus's answers
-# Q01-Q52 copied from the tracker on 15 Dec 2026; Q53 answered in a Claude session the same day. Only Markus changes an answer. The text
+# Q01-Q52 copied from the tracker on 15 Dec 2026; Q53 answered in a Claude session the same day. "walkers" was taken out of Q53 on
+# 26 Dec 2026, when Markus ruled out walking machines. Only Markus changes an answer. The text
 # must match one of the question's options; seed.py checks that.
 ANSWERS = {
     "Q01": "Alternate-history dieselpunk (1950s tech gone wild)",
@@ -578,7 +642,8 @@ ANSWERS = {
     "Q50": "Claude Code",
     "Q51": "Faction-coloured: each faction skins the HUD",
     "Q52": "16",
-    "Q53": "Experimental tech: tesla coils, walkers and crystal-powered weapons; powerful but power-hungry and fragile",
+    "Q54": "Tracks",  # decision card in the project thread "Replace all walking units", 26 Dec 2026
+    "Q53": "Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile",
 }
 
 # Jobs his answers rule out. They stay listed but must not be picked up.
