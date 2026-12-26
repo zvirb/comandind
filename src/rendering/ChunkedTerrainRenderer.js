@@ -256,8 +256,8 @@ export class ChunkedTerrainRenderer {
     }
 
     /**
-     * Draw stepped 8x8 dieselpunk excavation pits, ore seams, haul ramps, and
-     * 2x2 Mine pad markers over any strip mine overlapping this chunk (HM01).
+     * Draw stepped excavation pits with high-contrast ore/stone seam bands,
+     * wide drivable haul ramps, and bare rock on depleted seams (HM01, HM06).
      */
     _drawStripMinesOverlay(g, rect, tileSize) {
         const mines = this.grid.stripMines;
@@ -278,6 +278,11 @@ export class ChunkedTerrainRenderer {
             const sw = site.width * tileSize;
             const sh = site.height * tileSize;
             const oreColor = STRIP_MINE_DEFAULTS[site.resourceType]?.color ?? 0x94a3b8;
+            const highlightColor = site.resourceType === "copper"
+                ? 0xffc08c
+                : site.resourceType === "steel"
+                    ? 0xc4e2f7
+                    : 0xe2e8f0;
 
             // Level excavation rim outline
             g.lineStyle(2, 0x3b352c, 0.85);
@@ -285,7 +290,7 @@ export class ChunkedTerrainRenderer {
             g.drawRect(sx, sy, sw, sh);
             g.endFill();
 
-            // Outer stepped bench terrace (-1)
+            // Outer stepped bench terrace (-1, drivable)
             const px = site.pitBounds.x * tileSize - originX;
             const py = site.pitBounds.y * tileSize - originY;
             const pw = site.pitBounds.width * tileSize;
@@ -295,36 +300,18 @@ export class ChunkedTerrainRenderer {
             g.drawRect(px, py, pw, ph);
             g.endFill();
 
-            // Inner deep pit core (-2) + dark shadow lip
+            // Inner deep pit floor (-2, drivable for mobile mine + passing trucks)
             const cx = site.coreBounds.x * tileSize - originX;
             const cy = site.coreBounds.y * tileSize - originY;
             const cw = site.coreBounds.width * tileSize;
             const ch = site.coreBounds.height * tileSize;
-            g.lineStyle(2, 0x141418, 0.95);
-            g.beginFill(0x2f2d2a, 0.96);
+            g.lineStyle(2, 0x1a1816, 0.92);
+            g.beginFill(0x3a3632, 0.94);
             g.drawRect(cx, cy, cw, ch);
             g.endFill();
 
-            // Exposed ore vein seams (steel / concrete / copper)
+            // Wide haul ramp connecting rim to pit floor
             g.lineStyle(0);
-            g.beginFill(oreColor, 0.95);
-            g.drawPolygon([
-                cx + cw * 0.14, cy + ch * 0.28,
-                cx + cw * 0.56, cy + ch * 0.18,
-                cx + cw * 0.86, cy + ch * 0.44,
-                cx + cw * 0.72, cy + ch * 0.78,
-                cx + cw * 0.26, cy + ch * 0.72
-            ]);
-            g.endFill();
-            g.beginFill(0xffffff, 0.28);
-            g.drawPolygon([
-                cx + cw * 0.24, cy + ch * 0.34,
-                cx + cw * 0.52, cy + ch * 0.26,
-                cx + cw * 0.62, cy + ch * 0.48
-            ]);
-            g.endFill();
-
-            // 2-tile-wide haul ramp for the metal truck
             for (const rt of site.rampTiles) {
                 const rx = rt.x * tileSize - originX;
                 const ry = rt.y * tileSize - originY;
@@ -332,16 +319,43 @@ export class ChunkedTerrainRenderer {
                 g.drawRect(rx, ry, tileSize, tileSize);
                 g.endFill();
                 g.beginFill(0xe89d24, 0.65);
-                g.drawRect(rx + 4, ry + tileSize * 0.45, tileSize - 8, 4);
+                g.drawRect(rx + 6, ry + tileSize * 0.45, tileSize - 12, 4);
                 g.endFill();
             }
 
-            // Recommended 2x2 Mine build pad dashed border on the level rim
-            const mp = site.minePad;
-            g.lineStyle(2, oreColor, 0.95);
-            g.beginFill(oreColor, 0.16);
-            g.drawRect(mp.x * tileSize - originX, mp.y * tileSize - originY, mp.width * tileSize, mp.height * tileSize);
-            g.endFill();
+            // Seam tile bands along bench and floor (high-contrast metallic/stone veins; bare rock if depleted)
+            if (Array.isArray(site.seamTiles)) {
+                for (const seam of site.seamTiles) {
+                    const tx = seam.x * tileSize - originX;
+                    const ty = seam.y * tileSize - originY;
+                    if (seam.depleted || seam.surface === "rock") {
+                        g.lineStyle(1, 0x1f1d1b, 0.9);
+                        g.beginFill(0x4a4642, 0.95);
+                        g.drawRect(tx + 3, ty + 3, tileSize - 6, tileSize - 6);
+                        g.endFill();
+                        g.lineStyle(0);
+                        continue;
+                    }
+                    g.lineStyle(2, 0x141418, 0.85);
+                    g.beginFill(oreColor, 0.96);
+                    g.drawRoundedRect(tx + 3, ty + 3, tileSize - 6, tileSize - 6, 4);
+                    g.endFill();
+                    g.lineStyle(0);
+                    // Diagonal specular ore vein stripe so seams pop clearly against dark pit floor
+                    g.beginFill(highlightColor, 0.85);
+                    g.drawPolygon([
+                        tx + 7, ty + tileSize * 0.68,
+                        tx + tileSize * 0.64, ty + 7,
+                        tx + tileSize - 7, ty + 11,
+                        tx + tileSize * 0.36, ty + tileSize - 7
+                    ]);
+                    g.endFill();
+                    // Inner rivet/core glint for instant readability
+                    g.beginFill(0xffffff, 0.45);
+                    g.drawRect(tx + tileSize * 0.3, ty + tileSize * 0.28, tileSize * 0.4, 3);
+                    g.endFill();
+                }
+            }
             g.lineStyle(0);
         }
     }
@@ -366,26 +380,27 @@ export class ChunkedTerrainRenderer {
         );
 
         for (const seep of seeps) {
-            if (!inRect(seep.x, seep.y, seep.width + 2, seep.height)) continue;
+            const area = seep.levelArea || { x: seep.x - 1, y: seep.y - 1, width: 3, height: 3 };
+            if (!inRect(area.x, area.y, area.width, area.height)) continue;
             drew = true;
-            const cx = (seep.x + seep.width * 0.5) * tileSize - originX;
-            const cy = (seep.y + seep.height * 0.5) * tileSize - originY;
-            g.lineStyle(2, 0xd97706, 0.9);
-            g.beginFill(0x1c1917, 0.95);
-            g.drawCircle(cx, cy, tileSize * 0.72);
+            // Subtle level clearing around the single seep tile
+            g.lineStyle(1, 0xd97706, 0.45);
+            g.beginFill(0x8a7d65, 0.2);
+            g.drawRect(area.x * tileSize - originX, area.y * tileSize - originY, area.width * tileSize, area.height * tileSize);
+            g.endFill();
+
+            const sx = seep.seepTile ? seep.seepTile.x : seep.x;
+            const sy = seep.seepTile ? seep.seepTile.y : seep.y;
+            const cx = (sx + 0.5) * tileSize - originX;
+            const cy = (sy + 0.5) * tileSize - originY;
+            g.lineStyle(2, 0xd97706, 0.95);
+            g.beginFill(0x1c1917, 0.96);
+            g.drawCircle(cx, cy, tileSize * 0.44);
             g.endFill();
             g.lineStyle(0);
-            g.beginFill(0xd97706, 0.45);
-            g.drawCircle(cx - 6, cy - 5, tileSize * 0.28);
+            g.beginFill(0xd97706, 0.65);
+            g.drawCircle(cx - 4, cy - 4, tileSize * 0.18);
             g.endFill();
-            if (seep.minePad) {
-                const mp = seep.minePad;
-                g.lineStyle(2, 0xd97706, 0.9);
-                g.beginFill(0xd97706, 0.14);
-                g.drawRect(mp.x * tileSize - originX, mp.y * tileSize - originY, mp.width * tileSize, mp.height * tileSize);
-                g.endFill();
-                g.lineStyle(0);
-            }
         }
 
         for (const herd of herds) {

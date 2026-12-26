@@ -1,9 +1,9 @@
 /**
  * Map feature placement: diesel seeps, wild herds, and Blossom Trees (HM05).
  *
- * - Diesel seep: level 2x2 non-pit deposit (`resourceType: "diesel"`) with a
- *   clear 2x2 Mine pad within 3-tile reach (EC13). Placed further out than the
- *   starter steel/concrete strip mines (tier 2 resource per Q59).
+ * - Diesel seep: single level (non-pit) seep tile (`resourceType: "diesel"`)
+ *   that a mobile mine unpacks on, surrounded by clear level ground (HM06).
+ *   Placed further out than the starter steel/concrete strip mines (tier 2 per Q59).
  * - Wild herd: open passable grazing spot with animal count, food amount, and
  *   regrowth settings (place data only; moving herds belong to EC14).
  * - Blossom Tree: one centered at each green crystal field matching EC01's
@@ -13,11 +13,11 @@
  */
 
 import { DEFAULT_TILE_SIZE } from "./TileMap.js";
-import { MINE_FOOTPRINT, MINE_REACH_TILES } from "./stripMines.js";
 
 export const DIESEL_SEEP_DEFAULTS = Object.freeze({
     resourceType: "diesel",
-    size: 2,
+    size: 1,
+    levelRadius: 1,
     amount: 220,
     value: 1100,
     regrows: false
@@ -57,27 +57,26 @@ function rectsOverlap(a, b, pad = 0) {
     );
 }
 
-/** Create a level (non-pit) diesel seep deposit with adjacent 2x2 Mine pad. */
+/**
+ * Create a single level (non-pit) diesel seep tile that a mobile mine unpacks
+ * on, surrounded by clear level ground (HM06).
+ */
 export function createDieselSeep({ id, x, y, ownerPlayerId = null, amount = DIESEL_SEEP_DEFAULTS.amount }) {
     const tx = Math.trunc(x);
     const ty = Math.trunc(y);
+    const r = DIESEL_SEEP_DEFAULTS.levelRadius;
     return {
         id: id || `diesel-${tx}-${ty}`,
         resourceType: "diesel",
         isPit: false,
         x: tx,
         y: ty,
-        width: DIESEL_SEEP_DEFAULTS.size,
-        height: DIESEL_SEEP_DEFAULTS.size,
-        centerX: tx + 1,
-        centerY: ty + 1,
-        minePad: {
-            x: tx + DIESEL_SEEP_DEFAULTS.size,
-            y: ty,
-            width: MINE_FOOTPRINT,
-            height: MINE_FOOTPRINT
-        },
-        reachTiles: MINE_REACH_TILES,
+        width: 1,
+        height: 1,
+        centerX: tx,
+        centerY: ty,
+        seepTile: { x: tx, y: ty },
+        levelArea: { x: tx - r, y: ty - r, width: r * 2 + 1, height: r * 2 + 1 },
         amount: Math.max(1, Math.trunc(amount)),
         maxAmount: Math.max(1, Math.trunc(amount)),
         value: DIESEL_SEEP_DEFAULTS.value,
@@ -85,6 +84,39 @@ export function createDieselSeep({ id, x, y, ownerPlayerId = null, amount = DIES
         depleted: false,
         ownerPlayerId
     };
+}
+
+/** Shift a diesel seep after the map grew (LM02 / HM06). */
+export function shiftDieselSeep(seep, shift) {
+    return {
+        ...shift.tile(seep),
+        centerX: seep.centerX + shift.dx,
+        centerY: seep.centerY + shift.dy,
+        seepTile: seep.seepTile ? shift.tile(seep.seepTile) : { x: seep.x + shift.dx, y: seep.y + shift.dy },
+        levelArea: seep.levelArea ? shift.tile(seep.levelArea) : null
+    };
+}
+
+/**
+ * EC13 query: check whether world tile `(tx, ty)` is a free diesel seep tile
+ * for a mobile mine to unpack on.
+ */
+export function queryFreeDieselSeepTile(seeps = [], tx, ty, isOccupied = null) {
+    const list = Array.isArray(seeps) ? seeps : (seeps ? [seeps] : []);
+    for (const seep of list) {
+        if (!seep) continue;
+        const sx = seep.seepTile ? seep.seepTile.x : seep.x;
+        const sy = seep.seepTile ? seep.seepTile.y : seep.y;
+        if (sx !== tx || sy !== ty) continue;
+        if (seep.depleted || seep.amount <= 0) {
+            return { free: false, resourceType: "diesel", seep, reason: "depleted" };
+        }
+        if (typeof isOccupied === "function" && isOccupied(tx, ty, seep)) {
+            return { free: false, resourceType: "diesel", seep, reason: "occupied" };
+        }
+        return { free: true, resourceType: "diesel", seep, amount: seep.amount, maxAmount: seep.maxAmount, reason: null };
+    }
+    return { free: false, resourceType: null, seep: null, reason: "not-a-seep" };
 }
 
 /** Create a wild herd data record on open passable ground. */
@@ -189,14 +221,6 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
     }
     for (const mine of stripMines) {
         occupiedRects.push({ x: mine.x, y: mine.y, width: mine.width, height: mine.height });
-        if (mine.minePad) {
-            occupiedRects.push({
-                x: mine.minePad.x,
-                y: mine.minePad.y,
-                width: mine.minePad.width,
-                height: mine.minePad.height
-            });
-        }
     }
 
     const isClear = (rect) => {
@@ -225,8 +249,8 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
         return { x: bx, y: by };
     };
 
-    // Starter steel/concrete mines sit around 7..11 tiles from start; put diesel further out (tier 2)
-    const starterMineDist = Math.max(7, Math.min(11, Math.floor(Math.min(width, height) * 0.2)));
+    // Starter steel/concrete mines sit around 8..13 tiles from start; put diesel further out (tier 2)
+    const starterMineDist = Math.max(8, Math.min(13, Math.floor(Math.min(width, height) * 0.24)));
     const dieselDist = starterMineDist + 4;
     const herdDist = Math.max(5, Math.min(8, starterMineDist - 2));
 
@@ -234,15 +258,15 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
         const pid = pos.playerId ?? pos.id ?? 0;
         const baseAngle = Math.atan2(pos.y - centerY, pos.x - centerX);
 
-        // 1. Diesel seep (4x2 combined footprint: 2x2 seep + adjacent 2x2 Mine pad)
+        // 1. Diesel seep (single tile centered inside a 3x3 level clearing)
         const dAngle = baseAngle + Math.PI * 0.35;
-        const dIdealX = pos.x + symRound(Math.cos(dAngle) * dieselDist) - 2;
+        const dIdealX = pos.x + symRound(Math.cos(dAngle) * dieselDist) - 1;
         const dIdealY = pos.y + symRound(Math.sin(dAngle) * dieselDist) - 1;
-        const dPos = findFreeSpot(dIdealX, dIdealY, 4, 2);
-        const seep = createDieselSeep({ id: `diesel-p${pid}`, x: dPos.x, y: dPos.y, ownerPlayerId: pid });
+        const dPos = findFreeSpot(dIdealX, dIdealY, 3, 3);
+        const seep = createDieselSeep({ id: `diesel-p${pid}`, x: dPos.x + 1, y: dPos.y + 1, ownerPlayerId: pid });
         dieselSeeps.push(seep);
-        occupiedRects.push({ x: dPos.x, y: dPos.y, width: 4, height: 2 });
-        clearRect(terrain, { x: dPos.x, y: dPos.y, width: 4, height: 2 }, "sand-1");
+        occupiedRects.push({ x: dPos.x, y: dPos.y, width: 3, height: 3 });
+        clearRect(terrain, { x: dPos.x, y: dPos.y, width: 3, height: 3 }, "sand-1");
 
         // 2. Wild herd (2x2 open passable grazing spot)
         const hAngle = baseAngle - Math.PI * 0.35;
@@ -281,7 +305,8 @@ export function checkFeatureOverlaps({ dieselSeeps = [], wildHerds = [], stripMi
     const issues = [];
     const boxes = [];
     for (const s of dieselSeeps) {
-        boxes.push({ id: s.id, x: s.x, y: s.y, width: s.width + MINE_FOOTPRINT, height: s.height });
+        const area = s.levelArea || { x: s.x - 1, y: s.y - 1, width: 3, height: 3 };
+        boxes.push({ id: s.id, x: area.x, y: area.y, width: area.width, height: area.height });
     }
     for (const h of wildHerds) {
         boxes.push({ id: h.id, x: h.x, y: h.y, width: h.width, height: h.height });

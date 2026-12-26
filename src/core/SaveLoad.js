@@ -132,6 +132,8 @@ export function serializeMatch({
     commandQueue = null,
     seed = null,
     tileMap = null,
+    stripMines = null,
+    dieselSeeps = null,
     meta = null
 } = {}) {
     if (!world) {
@@ -157,6 +159,8 @@ export function serializeMatch({
         match: match ? clonePlain(match) : null,
         commandQueue: queue ? JSON.parse(queue.toJSON()) : [],
         tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON() : null,
+        stripMines: Array.isArray(stripMines) ? clonePlain(stripMines) : [],
+        dieselSeeps: Array.isArray(dieselSeeps) ? clonePlain(dieselSeeps) : [],
         meta: meta ? clonePlain(meta) : null
     };
 
@@ -265,6 +269,8 @@ export function deserializeMatch(json, { world, commandSystem = null } = {}) {
         match,
         commandQueue: restoredQueue,
         tileMap,
+        stripMines: Array.isArray(data.stripMines) ? clonePlain(data.stripMines) : [],
+        dieselSeeps: Array.isArray(data.dieselSeeps) ? clonePlain(data.dieselSeeps) : [],
         meta: data.meta ? clonePlain(data.meta) : null
     };
 }

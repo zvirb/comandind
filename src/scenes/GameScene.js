@@ -15,6 +15,7 @@ import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { Minimap } from "../ui/Minimap.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
+import { shiftDieselSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
 import { SCENES } from "../core/SceneManager.js";
@@ -171,15 +172,17 @@ export class GameScene {
      * Add an area on one side of the running match's map (LM02). `area` is a
      * TileMap or a number of tiles; everything stays on the ground it was on.
      */
-    growMap(side, area, stripMines = []) {
-        const oldMines = this.terrainRenderer.grid.stripMines;
+    growMap(side, area, stripMines = [], dieselSeeps = []) {
+        const oldMines = this.terrainRenderer.grid.stripMines || [];
+        const oldSeeps = this.terrainRenderer.grid.dieselSeeps || [];
         const shift = growMap(this.tileMap, side, area);
         this.world.shiftPosition(shift);
         this.commandSystem.shiftPosition(shift);
         this.services.camera.shiftPosition(shift);
         this.terrainRenderer.setMap({
             ...mapDataToTileGrid(this.tileMap),
-            stripMines: [...oldMines.map((site) => shiftStripMineSite(site, shift)), ...stripMines]
+            stripMines: [...oldMines.map((site) => shiftStripMineSite(site, shift)), ...stripMines],
+            dieselSeeps: [...oldSeeps.map((seep) => shiftDieselSeep(seep, shift)), ...dieselSeeps]
         });
         return shift;
     }
