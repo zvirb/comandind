@@ -1,5 +1,5 @@
-import { FACTION_IDS } from "../data/gameData.js";
-import { addCredits, MIN_SPEED, MAX_SPEED } from "../game/matchState.js";
+import { FACTION_IDS, RESOURCE_IDS } from "../data/gameData.js";
+import { addCredits, addFactionResource, addPollution, getMatchSmogTier, MIN_SPEED, MAX_SPEED } from "../game/matchState.js";
 
 /**
  * Commands for the developer cheat console. Pure logic, no DOM.
@@ -61,6 +61,30 @@ export const COMMANDS = {
             const value = parseNumber(amount, { name: "amount", min: -MAX_CREDITS, max: MAX_CREDITS, integer: true });
             const side = parseFaction(faction);
             return `${side} now has ${addCredits(scene.match, side, value)} credits`;
+        }
+    },
+    resource: {
+        usage: `resource <${RESOURCE_IDS.join("|")}> <amount> [a|b|c]`,
+        help: "Add a specific resource (a negative amount takes it away)",
+        run(scene, [resourceType, amount, faction]) {
+            const type = resourceType ? resourceType.toLowerCase() : "";
+            if (!RESOURCE_IDS.includes(type)) {
+                throw new CheatError(`${resourceType ? `Unknown resource "${resourceType}"` : "Which resource?"}. Resources: ${RESOURCE_IDS.join(", ")}`);
+            }
+            const value = parseNumber(amount, { name: "amount", min: -MAX_CREDITS, max: MAX_CREDITS, integer: true });
+            const side = parseFaction(faction);
+            return `${side} now has ${addFactionResource(scene.match, side, type, value)} ${type}`;
+        }
+    },
+    pollution: {
+        usage: "pollution <amount> [a|b|c]",
+        help: "Adjust global smog/pollution (0-100) and faction emissions",
+        run(scene, [amount, faction]) {
+            const value = parseNumber(amount, { name: "amount", min: -100, max: 100, integer: true });
+            const side = parseFaction(faction);
+            const next = addPollution(scene.match, side, value);
+            const tier = getMatchSmogTier(scene.match);
+            return `Pollution is now ${next}/100 (${tier.label})`;
         }
     },
     reveal: {

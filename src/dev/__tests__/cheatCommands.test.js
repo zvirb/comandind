@@ -3,7 +3,13 @@ import { createMatchState } from "../../game/matchState.js";
 
 function fakeScene() {
     return {
-        match: createMatchState({ startingCredits: 1000 }),
+        match: createMatchState({
+            startingCredits: 1000,
+            startingResources: {
+                food: 10, concrete: 10, steel: 10, diesel: 10,
+                copper: 10, crystal: 10, "dirty-energy": 10, "clean-energy": 10
+            }
+        }),
         services: { gameData: { getAvailableUnits: () => [{ id: "main-tank" }, { id: "scout" }] } },
         spawnUnits: jest.fn((id, count) => new Array(count).fill({})),
         endMatch: jest.fn()
@@ -48,6 +54,36 @@ describe("credits", () => {
     test.each(["credits", "credits lots", "credits 1.5", "credits Infinity"])("rejects %s", (line) => {
         expect(runCheat(line, scene).ok).toBe(false);
         expect(scene.match.credits.factionA).toBe(1000);
+    });
+});
+
+describe("resource", () => {
+    test("adds and removes a specific resource for the chosen faction", () => {
+        expect(runCheat("resource food 5", scene)).toEqual({ ok: true, text: "factionA now has 15 food" });
+        expect(runCheat("resource clean-energy -4 b", scene)).toEqual({ ok: true, text: "factionB now has 6 clean-energy" });
+        expect(runCheat("resource crystal -99 c", scene)).toEqual({ ok: true, text: "factionC now has 0 crystal" });
+        expect(scene.match.resources.factionA.food).toBe(15);
+        expect(scene.match.resources.factionB["clean-energy"]).toBe(6);
+        expect(scene.match.resources.factionC.crystal).toBe(0);
+    });
+
+    test.each(["resource", "resource gold 5", "resource food", "resource steel lots", "resource crystal 1.5", "resource diesel 5 z"])(
+        "rejects %s", (line) => {
+            expect(runCheat(line, scene).ok).toBe(false);
+        }
+    );
+});
+
+describe("pollution", () => {
+    test("adjusts global smog and faction emissions", () => {
+        expect(runCheat("pollution 40 a", scene)).toEqual({ ok: true, text: "Pollution is now 40/100 (Industrial Haze)" });
+        expect(scene.match.emissions.factionA).toBe(40);
+        expect(runCheat("pollution 50 b", scene)).toEqual({ ok: true, text: "Pollution is now 90/100 (Blackout Crisis)" });
+        expect(runCheat("pollution -100", scene)).toEqual({ ok: true, text: "Pollution is now 0/100 (Clean Skies)" });
+    });
+
+    test.each(["pollution", "pollution 150", "pollution lots", "pollution 1.5"])("rejects %s", (line) => {
+        expect(runCheat(line, scene).ok).toBe(false);
     });
 });
 

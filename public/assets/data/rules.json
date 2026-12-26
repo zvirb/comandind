@@ -7,6 +7,96 @@
     "valuePerLoad": 25,
     "fieldAmount": 1000
   },
+  "resources": {
+    "food": {
+      "id": "food",
+      "name": "Food",
+      "kind": "commodity",
+      "color": "#eab308",
+      "valuePerLoad": 4,
+      "fieldAmount": 200,
+      "regrows": true,
+      "requiresMine": false
+    },
+    "concrete": {
+      "id": "concrete",
+      "name": "Concrete",
+      "kind": "commodity",
+      "color": "#8a929a",
+      "valuePerLoad": 5,
+      "fieldAmount": 250,
+      "regrows": false,
+      "requiresMine": true
+    },
+    "steel": {
+      "id": "steel",
+      "name": "Rolled Steel",
+      "kind": "commodity",
+      "color": "#6e8898",
+      "valuePerLoad": 5,
+      "fieldAmount": 250,
+      "regrows": false,
+      "requiresMine": true
+    },
+    "diesel": {
+      "id": "diesel",
+      "name": "Crude Diesel",
+      "kind": "commodity",
+      "color": "#d97706",
+      "valuePerLoad": 5,
+      "fieldAmount": 220,
+      "regrows": false,
+      "requiresMine": true
+    },
+    "copper": {
+      "id": "copper",
+      "name": "Copper & Tubes",
+      "kind": "commodity",
+      "color": "#c87643",
+      "valuePerLoad": 4,
+      "fieldAmount": 180,
+      "regrows": false,
+      "requiresMine": true
+    },
+    "crystal": {
+      "id": "crystal",
+      "name": "Resonance Crystal",
+      "kind": "commodity",
+      "color": "#2ee6b8",
+      "valuePerLoad": 4,
+      "fieldAmount": 200,
+      "regrows": true,
+      "requiresMine": true
+    },
+    "dirty-energy": {
+      "id": "dirty-energy",
+      "name": "Dirty Energy",
+      "kind": "energy",
+      "color": "#e67322",
+      "valuePerLoad": 4,
+      "fieldAmount": 100,
+      "pollutionPerLoad": 2
+    },
+    "clean-energy": {
+      "id": "clean-energy",
+      "name": "Clean Energy",
+      "kind": "energy",
+      "color": "#22c55e",
+      "valuePerLoad": 4,
+      "fieldAmount": 100,
+      "pollutionPerLoad": -1
+    }
+  },
+  "startingResources": {
+    "food": 25,
+    "concrete": 30,
+    "steel": 25,
+    "diesel": 20,
+    "copper": 12,
+    "crystal": 10,
+    "dirty-energy": 12,
+    "clean-energy": 6
+  },
   "startingCredits": 5000,
   "tileSize": 24
 }
