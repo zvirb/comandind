@@ -83,6 +83,23 @@ export const BIOME_PALETTES = Object.freeze({
         cliffStripe: "#4D3F31",
         rampSurface: "#8C7557",
         rampEdge: "#5C4D3B"
+    }),
+    winter: Object.freeze({
+        water: BIOME_COLORS.winter.water,        // #3F5A6B
+        waterDeep: "#324958",
+        waterWave: "#607E91",
+        shore: "#6D7882",                        // Wet frosty pebble shore
+        ground: BIOME_COLORS.winter.ground,      // #9FA8B0
+        earth: BIOME_COLORS.winter.earth,        // #86919B
+        road: BIOME_COLORS.winter.road,          // #7C858D
+        roadMarking: "#889199",
+        cliff: BIOME_COLORS.winter.cliff,        // #5E6770
+        cliffLip: "#A4AEB8",
+        cliffTop: "#96A0A9",
+        cliffDark: "#272C32",
+        cliffStripe: "#3E454D",
+        rampSurface: "#828D97",
+        rampEdge: "#4E565E"
     })
 });
 
