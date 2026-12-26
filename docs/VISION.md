@@ -14,11 +14,10 @@ Command & Independent Thought is a classic base-building RTS in the browser, whe
 | V4 | **An AI adviser helps with base strategy** (Ollama). | Its advice fits the current state of the match. The game still plays fully without it. |
 | V5 | **Skirmish and multiplayer.** | A match can be played against AI opponents and against other people. |
 | V6 | **Modern comfort.** Sharp 2D graphics, zoom, fog of war, smooth with large armies. | Zooming stays sharp, hidden areas stay hidden, and big battles stay responsive. |
-| V7 | **Its own world.** Original setting, factions, names, art and sound. | Nothing on screen or in the files comes from, or names, another game. |
+| V7 | **Cohesive classic RTS world.** Distinct factions, readable high-detail 3D-to-sprite art, and consistent audio. | All three factions read cleanly at gameplay zoom with cohesive military-industrial art and sound. |
 
 ## What it must never become
 
-- A copy of an existing game, or one that uses another game's assets, names or text.
 - A campaign or story game.
 - A game where units need constant hand-holding, or where the AI plays the match for the player.
 - A set of demo pages. Features count only when they work in the real game.

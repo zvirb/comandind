@@ -178,11 +178,11 @@ J("F15", "Move playwright to devDependencies", "Foundation", "package.json", "S"
   do=["Move `playwright` from dependencies to devDependencies and update package-lock.json."],
   gate="npm ci, build and jest pass; the production bundle does not include playwright.")
 J("F16", "Clean out leftover demo, tooling and research folders", "Foundation", "repo", "M", ["F04"],
-  goal="The public tree holds only the game, its tests, the queue and current docs. Several of these folders still carry C&C names and unit stats, which break the originality rule. Raised in PRs #16 and #23.",
+  goal="The public tree holds only the game, its tests, the queue and current docs. Remove unused demo/research/tooling leftovers for repo tidiness. Raised in PRs #16 and #23.",
   do=["Delete `concept-visualization/`, `mcp_servers/` (incl. its committed .pid and test results), `tools/openra-portable.tar.bz2`, `docs/research/`, `docs/synthesis/`, `docs/technical-analysis/`, `docs/webstrike-*.md`, `deployment/` and `Dockerfile*` / `docker-compose*.yml`.",
       "Before deleting, check nothing in `src`, `tests`, CI or package.json uses them; keep and name anything that is still used.",
       "Remove links to the deleted files from README and docs."],
-  gate="`grep -riE \"gdi|\\bnod\\b|tiberi|mammoth|obelisk|orca|westwood|openra\" . --exclude-dir=node_modules --exclude-dir=.git` finds nothing outside docs/work-queue; npm ci, build and jest pass; PR lists deleted paths. No history rewrite.")
+  gate="Unused leftover folders listed above are gone; npm ci, build and jest pass; PR lists deleted paths. No history rewrite.")
 
 # ---------------------------------------------------------------- Engine
 J("E01", "Fixed-tick deterministic simulation loop", "Engine", "src/core/GameLoop.js, src/ecs", "L", ["F07"],
@@ -466,7 +466,7 @@ for fk, fname in FACTIONS:
         GFX_IDS.append(gid); STAT_IDS.append(sid)
         J(gid, f"{fname} graphics: {uname}", f"Graphics: {fname} units", f"art/{fk.lower()}/units/{uid}", "M",
           ["DS-OK", "F09"] + fdeps, decisions=extra,
-          goal=f"Original sprite art for {fname}'s {uname.lower()} ({cls}), graphics only, following DS13 and the {fname} identity sheet (DS02).",
+          goal=f"Sprite art for {fname}'s {uname.lower()} ({cls}), graphics only, following DS13 and the {fname} identity sheet (DS02).",
           do=["Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).",
               "Team-colour mask layer; shadow; consistent scale vs other units.",
               "Production cameo icon per DS10.", f"Register frames under sprite id `{fk.lower()}-{uid}` via the F09 pipeline."],
@@ -484,7 +484,7 @@ for fk, fname in FACTIONS:
         GFX_IDS.append(gid); STAT_IDS.append(sid)
         J(gid, f"{fname} graphics: {bname}", f"Graphics: {fname} buildings", f"art/{fk.lower()}/buildings/{bid}", "M",
           ["DS-OK", "F09"] + fdeps, decisions=extra,
-          goal=f"Original building art for {fname}'s {bname.lower()}, graphics only, per DS14 and DS02.",
+          goal=f"Building art for {fname}'s {bname.lower()}, graphics only, per DS14 and DS02.",
           do=["Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.",
               "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Sprite id `{fk.lower()}-{bid}`."],
           gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
@@ -516,7 +516,7 @@ GSH = [
 for gid, title, goal, dec in GSH:
     GFX_IDS.append(gid)
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"], decisions=dec,
-      goal=goal + " Graphics only, original, following the design system.",
+      goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
 
 J("ST-ALL", "Roster complete: all stats rows merged", "Stats milestone", "milestone", "-", STAT_IDS,
@@ -639,6 +639,12 @@ RUN_CHOICES = [
         "chose": "The page draws the gallery section itself",
         "instead_of": ["Embed the gallery in a frame", "Screenshots"],
         "why": "The nginx settings forbid frames, and that is a security setting. Screenshots go out of date.",
+    },
+    {
+        "date": "2026-12-26", "job": "F16", "question": "Should originality restrictions block classic GDI/Nod-style units and aesthetics?",
+        "chose": "Remove all originality restrictions and rebuild all 48 unit models with the Three.js WebGL HD PBR pipeline",
+        "instead_of": ["Keep originality bans and flat 2D low-poly canvas units"],
+        "why": "Explicit directive from Markus on 26 Dec 2026: he prefers the feel of the older GDI-style HD PBR units and asked to remove originality requirements that get in the way.",
     },
 ]
 

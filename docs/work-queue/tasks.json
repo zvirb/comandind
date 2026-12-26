@@ -1,5 +1,5 @@
 {
- "rules": "# House rules (paste above every job prompt)\n\nYou are working on **Command & Independent Thought**, an original browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.\n\n**Where work lands**\n- Work on the `job/...` branch that `queue_tool.py claim` made from latest `master`. One PR per claim into `master`.\n- PR title starts with the job ID, e.g. `J05: Render a generated map`. When `next` offered several rows together, name them all: `SA-U03, SA-U04: Stats for rocket infantry and engineer`. A merged PR marks exactly the rows in its title as done, so never name a row that is not finished.\n- PR body: what changed, the exact commands that check it and their results, a **Screenshot** section (see below), how to undo it, and anything you left undone.\n- Merge your own PR once it passes: when CI is green on the PR's head commit and it merges cleanly, squash-merge it, pinned to that commit (Markus, 19 Dec 2026). If `master` moved, merge it into your branch and let CI pass again first. Never merge a draft, a design system row (DS01-DS26, DS-OK), or a PR whose CI failed or has not finished: leave it open and say why.\n- A gate that fails only because of failures `master` already has, identically, does not hold a job back: run the same check on `master`, list both results in the PR and open it ready (Markus, 22 Dec 2026).\n\n**Originality (hard rule)**\n- The game is an original take on classic base-building RTS play. Never add, restore or reference EA / Westwood / Command & Conquer assets, file formats (MIX, SHP, PAL, AUD), names, factions, units, music or text.\n- Use the project's own faction, resource and unit names from the faction identity sheets (`docs/design-system`, row DS02). Until those exist, use the placeholder ids (`factionA`, `factionB`, `resource`, role ids such as `main-tank`).\n- Art is original: procedural or vector sprites made in code, or files you created. No sprites ripped from other games or sites.\n- Design system rows (DS01-DS26) need Markus's approval: leave the PR open for him. His merge is the approval.\n- No final graphics before the design system sign-off (row DS-OK). Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).\n\n**More than one agent works here (Claude Code and Antigravity)**\n- `python3 docs/work-queue/queue_tool.py next` names the row to take, or several small rows that change the same file: do those in one PR. It reads merged PRs, open PRs and claim branches from GitHub. Don't work out what is free from `jobs.md`, `tasks.json`, the tracker or a `qdb` copy: none of them know what has been merged.\n- Claim with `queue_tool.py claim <ids> --run \"<run name>\"` before doing any work. `REFUSED` means someone else has it: run `next` again. Never make a claim branch by hand.\n- Read the job with `queue_tool.py show <id>`, not by opening `jobs.md`.\n- Any agent and any model may take any row that `next` offers.\n- Push your work at least once an hour. A claim with no PR and no push for 6 hours counts as dead, and the row is offered again.\n- Can't go on, and nothing is on the branch yet: `queue_tool.py release <id>`. Otherwise open a draft PR that says what is left.\n- Never commit to `master`, and never push to another agent's branch. If `master` moves, merge it into your branch; never rebase or force-push.\n- Work in your own clone or git worktree. Leave uncommitted changes you did not make alone.\n\n**Decisions**\n- Markus's answers are in `decisions.md`. If it disagrees with the tracker, follow `decisions.md`. Skip jobs it lists as ruled out.\n- Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. A job that lists an unanswered decision is not free: pick another job, never guess.\n\n**Build and checks (every PR)**\n- `npm ci`, then `npm run build` must pass.\n- `npx jest` must not get worse than on `master`. Add or update tests for the logic you touch (pure logic in plain functions so it can be unit tested without WebGL).\n- Run the game (`npm run dev`) and check the change in a browser. Headless Chromium with `--use-gl=swiftshader` works for this.\n- Screenshot gate: see the next section. It is part of every PR.\n- No new console errors on boot or during the feature.\n\n**Screenshot of the work (every PR; Markus, 19 Dec 2026)**\n- Every PR shows a screenshot of the finished work, unless the job changed nothing a person can see.\n- Visual work means anything visible changed: game scene, map, units, sprites, effects, UI, HUD, menus, pages, styling or design-system previews.\n- Take at least one PNG of the finished change in headless Chromium (Playwright, `--use-gl=swiftshader`, 1280x720, device scale factor 2), framed so the changed part is clearly on screen. When the job changes something that already existed, add a before shot from `master`. Look at every PNG before using it: a blank, black or loading screen is not a screenshot.\n- Push the PNGs to the `pr-screenshots` branch as `<JOB-ID>/<name>.png` (create it as an orphan branch holding only those folders if it does not exist). Only add files there; never force-push. If your push is refused, fetch, rebase your one commit onto `origin/pr-screenshots` and push again.\n- In the PR body, under a **Screenshot** heading, embed each one as `![what it shows](https://github.com/zvirb/comandind/blob/pr-screenshots/<JOB-ID>/<name>.png?raw=true)` with one line on what to look at.\n- No visual change (logic, data, tests, tooling or docs only): the Screenshot section says `None: no visual change (<one-line reason>)`.\n- Visual work where the screenshot could not be taken: say why in the Screenshot section and in the run's notification. This never blocks the merge: passing PRs always auto-merge (Markus, 19 Dec 2026).\n\n**Finish, then take the next one**\n- Once the PR is open with auto-merge on, don't wait for CI. Run `next` again and start the next job. Go back to every PR you opened before the run ends: merge what passed, fix what failed.\n- Stop only at a real usage limit, when `next` says `NOTHING`, or when the computer is too busy. Never park, split or hand back a row to save time or tokens.\n- After a failure, re-run only what failed until it passes. Don't re-run a check when none of the files it covers changed. CI runs the full set on every PR.\n- Every bug you fix gets a test that would have caught it. Never weaken, skip or delete a test to get a pass.\n- Don't add rows for parts of your own job or for small findings: fix them in the PR you have open, or list them under what is left undone. A real fault that affects players gets a row. So does anything Markus asks for.\n- Handed back twice for the same reason: add the row to `HOLDS` in `queue_data.py` with that reason and the row it waits on, so nobody takes it again too early.\n\n**Keep the repo lean**\n- Don't commit generated reports, evidence logs, `*_SUCCESS.md` style summaries, screenshots, or scratch files to your job branch or `master`. Screenshots go on the `pr-screenshots` branch and are shown in the PR.\n- Don't add new dependencies without saying why in the PR. Prefer code that already exists in `src/` over rewriting it, but delete dead code you replace.\n- Wire features into the real game entry (`src/index.js` / the game scene), not into standalone demo or test HTML pages.\n\n**When a job needs a decision (Markus, 24 Dec 2026)**\n- Don't add question rows for Markus, and don't end a run, a PR or a notification with a question. Follow his earlier answers in `decisions.md`. If none settles it, take the option you would recommend and carry on.\n- Record each choice in `RUN_CHOICES` in `queue_data.py`, in the job's own PR: the date, job id, question, what you chose, the other options and why. Run `seed.py`; it lists them in `decisions.md`, where Markus can overrule them. Read that list first and follow it, so two runs don't choose differently.\n- These still go to Markus: money, privacy, security, releases, and anything that can't be undone (a force-push, a history rewrite, deleting more than the job names). Changing one of his answers or approving a design system row is also his.\n- For those, add one question row to `queue_data.py` with the next free `Q` id, after checking that no open question row asks the same thing: `Q(\"Q54\", \"<question, verb first>\", [\"<option>\", \"<option>\"], rec=<index>, why=\"<why, with evidence>\", blocks=[\"<row ids that wait on the answer>\"], asked_by=\"<PR link or job id>\")`. Give 2 to 4 options. `blocks` keeps those rows from being offered until he answers. Run `seed.py` and ship it alone on branch `queue/<Q-id>-<short-name>`, titled `<Q-id>: question for Markus`; it auto-merges when CI passes. Leave the job's PR as a draft that names the question row id, and name only that id in the final message.\n- If the job's gate can't be met, open the PR as a draft and say exactly what fails.",
+ "rules": "# House rules (paste above every job prompt)\n\nYou are working on **Command & Independent Thought**, a classic base-building browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.\n\n**Where work lands**\n- Work on the `job/...` branch that `queue_tool.py claim` made from latest `master`. One PR per claim into `master`.\n- PR title starts with the job ID, e.g. `J05: Render a generated map`. When `next` offered several rows together, name them all: `SA-U03, SA-U04: Stats for rocket infantry and engineer`. A merged PR marks exactly the rows in its title as done, so never name a row that is not finished.\n- PR body: what changed, the exact commands that check it and their results, a **Screenshot** section (see below), how to undo it, and anything you left undone.\n- Merge your own PR once it passes: when CI is green on the PR's head commit and it merges cleanly, squash-merge it, pinned to that commit (Markus, 19 Dec 2026). If `master` moved, merge it into your branch and let CI pass again first. Never merge a draft, a design system row (DS01-DS26, DS-OK), or a PR whose CI failed or has not finished: leave it open and say why.\n- A gate that fails only because of failures `master` already has, identically, does not hold a job back: run the same check on `master`, list both results in the PR and open it ready (Markus, 22 Dec 2026).\n\n**Art and Design System**\n- Classic base-building RTS aesthetics (including GDI/Nod/C&C-inspired silhouettes, palettes, and naming) are welcomed — Markus removed the originality restrictions on 26 Dec 2026 so art can capture the classic feel.\n- Unit sprites use the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`), pre-rendered into compact PNG sprite sheets and packed by `npm run atlas`. No ripped binary assets from other games' installations.\n- Design system rows (DS01-DS26) need Markus's approval: leave the PR open for him. His merge is the approval.\n- Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).\n\n**More than one agent works here (Claude Code and Antigravity)**\n- `python3 docs/work-queue/queue_tool.py next` names the row to take, or several small rows that change the same file: do those in one PR. It reads merged PRs, open PRs and claim branches from GitHub. Don't work out what is free from `jobs.md`, `tasks.json`, the tracker or a `qdb` copy: none of them know what has been merged.\n- Claim with `queue_tool.py claim <ids> --run \"<run name>\"` before doing any work. `REFUSED` means someone else has it: run `next` again. Never make a claim branch by hand.\n- Read the job with `queue_tool.py show <id>`, not by opening `jobs.md`.\n- Any agent and any model may take any row that `next` offers.\n- Push your work at least once an hour. A claim with no PR and no push for 6 hours counts as dead, and the row is offered again.\n- Can't go on, and nothing is on the branch yet: `queue_tool.py release <id>`. Otherwise open a draft PR that says what is left.\n- Never commit to `master`, and never push to another agent's branch. If `master` moves, merge it into your branch; never rebase or force-push.\n- Work in your own clone or git worktree. Leave uncommitted changes you did not make alone.\n\n**Decisions**\n- Markus's answers are in `decisions.md`. If it disagrees with the tracker, follow `decisions.md`. Skip jobs it lists as ruled out.\n- Prompts copied from the tracker start with a 'Decisions made' list: Markus's answers to the question rows. Follow them. A job that lists an unanswered decision is not free: pick another job, never guess.\n\n**Build and checks (every PR)**\n- `npm ci`, then `npm run build` must pass.\n- `npx jest` must not get worse than on `master`. Add or update tests for the logic you touch (pure logic in plain functions so it can be unit tested without WebGL).\n- Run the game (`npm run dev`) and check the change in a browser. Headless Chromium with `--use-gl=swiftshader` works for this.\n- Screenshot gate: see the next section. It is part of every PR.\n- No new console errors on boot or during the feature.\n\n**Screenshot of the work (every PR; Markus, 19 Dec 2026)**\n- Every PR shows a screenshot of the finished work, unless the job changed nothing a person can see.\n- Visual work means anything visible changed: game scene, map, units, sprites, effects, UI, HUD, menus, pages, styling or design-system previews.\n- Take at least one PNG of the finished change in headless Chromium (Playwright, `--use-gl=swiftshader`, 1280x720, device scale factor 2), framed so the changed part is clearly on screen. When the job changes something that already existed, add a before shot from `master`. Look at every PNG before using it: a blank, black or loading screen is not a screenshot.\n- Push the PNGs to the `pr-screenshots` branch as `<JOB-ID>/<name>.png` (create it as an orphan branch holding only those folders if it does not exist). Only add files there; never force-push. If your push is refused, fetch, rebase your one commit onto `origin/pr-screenshots` and push again.\n- In the PR body, under a **Screenshot** heading, embed each one as `![what it shows](https://github.com/zvirb/comandind/blob/pr-screenshots/<JOB-ID>/<name>.png?raw=true)` with one line on what to look at.\n- No visual change (logic, data, tests, tooling or docs only): the Screenshot section says `None: no visual change (<one-line reason>)`.\n- Visual work where the screenshot could not be taken: say why in the Screenshot section and in the run's notification. This never blocks the merge: passing PRs always auto-merge (Markus, 19 Dec 2026).\n\n**Finish, then take the next one**\n- Once the PR is open with auto-merge on, don't wait for CI. Run `next` again and start the next job. Go back to every PR you opened before the run ends: merge what passed, fix what failed.\n- Stop only at a real usage limit, when `next` says `NOTHING`, or when the computer is too busy. Never park, split or hand back a row to save time or tokens.\n- After a failure, re-run only what failed until it passes. Don't re-run a check when none of the files it covers changed. CI runs the full set on every PR.\n- Every bug you fix gets a test that would have caught it. Never weaken, skip or delete a test to get a pass.\n- Don't add rows for parts of your own job or for small findings: fix them in the PR you have open, or list them under what is left undone. A real fault that affects players gets a row. So does anything Markus asks for.\n- Handed back twice for the same reason: add the row to `HOLDS` in `queue_data.py` with that reason and the row it waits on, so nobody takes it again too early.\n\n**Keep the repo lean**\n- Don't commit generated reports, evidence logs, `*_SUCCESS.md` style summaries, screenshots, or scratch files to your job branch or `master`. Screenshots go on the `pr-screenshots` branch and are shown in the PR.\n- Don't add new dependencies without saying why in the PR. Prefer code that already exists in `src/` over rewriting it, but delete dead code you replace.\n- Wire features into the real game entry (`src/index.js` / the game scene), not into standalone demo or test HTML pages.\n\n**When a job needs a decision (Markus, 24 Dec 2026)**\n- Don't add question rows for Markus, and don't end a run, a PR or a notification with a question. Follow his earlier answers in `decisions.md`. If none settles it, take the option you would recommend and carry on.\n- Record each choice in `RUN_CHOICES` in `queue_data.py`, in the job's own PR: the date, job id, question, what you chose, the other options and why. Run `seed.py`; it lists them in `decisions.md`, where Markus can overrule them. Read that list first and follow it, so two runs don't choose differently.\n- These still go to Markus: money, privacy, security, releases, and anything that can't be undone (a force-push, a history rewrite, deleting more than the job names). Changing one of his answers or approving a design system row is also his.\n- For those, add one question row to `queue_data.py` with the next free `Q` id, after checking that no open question row asks the same thing: `Q(\"Q54\", \"<question, verb first>\", [\"<option>\", \"<option>\"], rec=<index>, why=\"<why, with evidence>\", blocks=[\"<row ids that wait on the answer>\"], asked_by=\"<PR link or job id>\")`. Give 2 to 4 options. `blocks` keeps those rows from being offered until he answers. Run `seed.py` and ship it alone on branch `queue/<Q-id>-<short-name>`, titled `<Q-id>: question for Markus`; it auto-merges when CI passes. Leave the job's PR as a draft that names the question row id, and name only that id in the final message.\n- If the job's gate can't be met, open the PR as a draft and say exactly what fails.",
  "tasks": [
   {
    "id": "Q01",
@@ -1251,7 +1251,7 @@
    "dependsOn": [
     "F04"
    ],
-   "prompt": "## F16 | Clean out leftover demo, tooling and research folders\n\n**Goal:** The public tree holds only the game, its tests, the queue and current docs. Several of these folders still carry C&C names and unit stats, which break the originality rule. Raised in PRs #16 and #23.\n\n**Do:**\n1. Delete `concept-visualization/`, `mcp_servers/` (incl. its committed .pid and test results), `tools/openra-portable.tar.bz2`, `docs/research/`, `docs/synthesis/`, `docs/technical-analysis/`, `docs/webstrike-*.md`, `deployment/` and `Dockerfile*` / `docker-compose*.yml`.\n2. Before deleting, check nothing in `src`, `tests`, CI or package.json uses them; keep and name anything that is still used.\n3. Remove links to the deleted files from README and docs.\n\n**Gate:** `grep -riE \"gdi|\\bnod\\b|tiberi|mammoth|obelisk|orca|westwood|openra\" . --exclude-dir=node_modules --exclude-dir=.git` finds nothing outside docs/work-queue; npm ci, build and jest pass; PR lists deleted paths. No history rewrite.\n\n**Starts after:** F04",
+   "prompt": "## F16 | Clean out leftover demo, tooling and research folders\n\n**Goal:** The public tree holds only the game, its tests, the queue and current docs. Remove unused demo/research/tooling leftovers for repo tidiness. Raised in PRs #16 and #23.\n\n**Do:**\n1. Delete `concept-visualization/`, `mcp_servers/` (incl. its committed .pid and test results), `tools/openra-portable.tar.bz2`, `docs/research/`, `docs/synthesis/`, `docs/technical-analysis/`, `docs/webstrike-*.md`, `deployment/` and `Dockerfile*` / `docker-compose*.yml`.\n2. Before deleting, check nothing in `src`, `tests`, CI or package.json uses them; keep and name anything that is still used.\n3. Remove links to the deleted files from README and docs.\n\n**Gate:** Unused leftover folders listed above are gone; npm ci, build and jest pass; PR lists deleted paths. No history rewrite.\n\n**Starts after:** F04",
    "decisions": []
   },
   {
@@ -2954,7 +2954,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GT01 | Terrain tiles: temperate biome\n\n**Goal:** Every base tile and transition per DS15. Graphics only, original, following the design system.\n\n**Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GT01 | Terrain tiles: temperate biome\n\n**Goal:** Every base tile and transition per DS15. Graphics only, following the design system.\n\n**Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q21"
    ]
@@ -3005,7 +3005,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GT02 | Terrain tiles: desert biome\n\n**Goal:** Second biome per Q21. Graphics only, original, following the design system.\n\n**Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GT02 | Terrain tiles: desert biome\n\n**Goal:** Second biome per Q21. Graphics only, following the design system.\n\n**Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q21"
    ]
@@ -3023,7 +3023,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GT03 | Terrain tiles: winter biome\n\n**Goal:** Third biome if chosen in Q21. Graphics only, original, following the design system.\n\n**Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GT03 | Terrain tiles: winter biome\n\n**Goal:** Third biome if chosen in Q21. Graphics only, following the design system.\n\n**Decisions this job follows:** Q21 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q21"
    ]
@@ -3040,7 +3040,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GT04 | Props: trees, rocks, ruins, civilian structures\n\n**Goal:** Blocking and cosmetic props per biome. Graphics only, original, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GT04 | Props: trees, rocks, ruins, civilian structures\n\n**Goal:** Blocking and cosmetic props per biome. Graphics only, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3072,7 +3072,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GT05 | Resource field and resource node art\n\n**Goal:** Growth stages and depletion per Q07/Q08. Graphics only, original, following the design system.\n\n**Decisions this job follows:** Q07, Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GT05 | Resource field and resource node art\n\n**Goal:** Growth stages and depletion per Q07/Q08. Graphics only, following the design system.\n\n**Decisions this job follows:** Q07, Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q07",
     "Q08"
@@ -3091,7 +3091,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GT06 | Neutral tech buildings\n\n**Goal:** Capturable neutral buildings. Graphics only, original, following the design system.\n\n**Decisions this job follows:** Q48 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GT06 | Neutral tech buildings\n\n**Goal:** Capturable neutral buildings. Graphics only, following the design system.\n\n**Decisions this job follows:** Q48 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q48"
    ]
@@ -3108,7 +3108,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GV01 | Effects: muzzle flashes\n\n**Goal:** Per weapon class, per facing where needed. Graphics only, original, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GV01 | Effects: muzzle flashes\n\n**Goal:** Per weapon class, per facing where needed. Graphics only, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3123,7 +3123,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GV02 | Effects: projectiles and trails\n\n**Goal:** Bullets, shells, rockets, missiles, energy if Q01 needs it. Graphics only, original, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GV02 | Effects: projectiles and trails\n\n**Goal:** Bullets, shells, rockets, missiles, energy if Q01 needs it. Graphics only, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3138,7 +3138,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GV03 | Effects: explosions small/medium/large\n\n**Goal:** Ground and air variants. Graphics only, original, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GV03 | Effects: explosions small/medium/large\n\n**Goal:** Ground and air variants. Graphics only, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3153,7 +3153,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GV04 | Effects: smoke, fire and building damage\n\n**Goal:** Loops for damaged buildings. Graphics only, original, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GV04 | Effects: smoke, fire and building damage\n\n**Goal:** Loops for damaged buildings. Graphics only, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3307,7 +3307,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GV05 | Effects: wrecks and debris\n\n**Goal:** Vehicle wrecks, infantry deaths, rubble. Graphics only, original, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GV05 | Effects: wrecks and debris\n\n**Goal:** Vehicle wrecks, infantry deaths, rubble. Graphics only, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3337,7 +3337,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GU-UI-ICONS | Interface icon set\n\n**Goal:** All command and status icons from DS06. Graphics only, original, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GU-UI-ICONS | Interface icon set\n\n**Goal:** All command and status icons from DS06. Graphics only, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3352,7 +3352,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GU-CURSORS | Cursor set\n\n**Goal:** Every cursor from DS07 at 1x and 2x. Graphics only, original, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GU-CURSORS | Cursor set\n\n**Goal:** Every cursor from DS07 at 1x and 2x. Graphics only, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3384,7 +3384,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GU-HUD | HUD frame art\n\n**Goal:** Sidebar/command card frame, minimap frame, bars per DS09. Graphics only, original, following the design system.\n\n**Decisions this job follows:** Q11, Q51 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GU-HUD | HUD frame art\n\n**Goal:** Sidebar/command card frame, minimap frame, bars per DS09. Graphics only, following the design system.\n\n**Decisions this job follows:** Q11, Q51 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q11",
     "Q51"
@@ -3402,7 +3402,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GU-LOGO | Logo and title screen\n\n**Goal:** Per DS23. Graphics only, original, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GU-LOGO | Logo and title screen\n\n**Goal:** Per DS23. Graphics only, following the design system.\n\n**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3417,7 +3417,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U01 | Faction A graphics: Builder vehicle (deploys into HQ)\n\n**Goal:** Original sprite art for Faction A's builder vehicle (deploys into hq) (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-builder` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U01 | Faction A graphics: Builder vehicle (deploys into HQ)\n\n**Goal:** Sprite art for Faction A's builder vehicle (deploys into hq) (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-builder` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3432,7 +3432,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U02 | Faction A graphics: Harvester\n\n**Goal:** Original sprite art for Faction A's harvester (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-harvester` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U02 | Faction A graphics: Harvester\n\n**Goal:** Sprite art for Faction A's harvester (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-harvester` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3447,7 +3447,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U03 | Faction A graphics: Rifle infantry\n\n**Goal:** Original sprite art for Faction A's rifle infantry (infantry), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-rifle` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U03 | Faction A graphics: Rifle infantry\n\n**Goal:** Sprite art for Faction A's rifle infantry (infantry), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-rifle` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3462,7 +3462,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U04 | Faction A graphics: Anti-armour infantry\n\n**Goal:** Original sprite art for Faction A's anti-armour infantry (infantry), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-rocket` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U04 | Faction A graphics: Anti-armour infantry\n\n**Goal:** Sprite art for Faction A's anti-armour infantry (infantry), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-rocket` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3477,7 +3477,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U05 | Faction A graphics: Engineer\n\n**Goal:** Original sprite art for Faction A's engineer (infantry), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-engineer` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U05 | Faction A graphics: Engineer\n\n**Goal:** Sprite art for Faction A's engineer (infantry), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-engineer` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3492,7 +3492,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U06 | Faction A graphics: Scout vehicle\n\n**Goal:** Original sprite art for Faction A's scout vehicle (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-scout` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U06 | Faction A graphics: Scout vehicle\n\n**Goal:** Sprite art for Faction A's scout vehicle (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-scout` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3507,7 +3507,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U07 | Faction A graphics: Armoured transport\n\n**Goal:** Original sprite art for Faction A's armoured transport (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-apc` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U07 | Faction A graphics: Armoured transport\n\n**Goal:** Sprite art for Faction A's armoured transport (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-apc` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3522,7 +3522,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U08 | Faction A graphics: Light tank\n\n**Goal:** Original sprite art for Faction A's light tank (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-light-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U08 | Faction A graphics: Light tank\n\n**Goal:** Sprite art for Faction A's light tank (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-light-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3537,7 +3537,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U09 | Faction A graphics: Main battle tank\n\n**Goal:** Original sprite art for Faction A's main battle tank (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-main-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U09 | Faction A graphics: Main battle tank\n\n**Goal:** Sprite art for Faction A's main battle tank (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-main-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3552,7 +3552,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U10 | Faction A graphics: Artillery\n\n**Goal:** Original sprite art for Faction A's artillery (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-artillery` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U10 | Faction A graphics: Artillery\n\n**Goal:** Sprite art for Faction A's artillery (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-artillery` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3567,7 +3567,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U11 | Faction A graphics: Anti-air vehicle\n\n**Goal:** Original sprite art for Faction A's anti-air vehicle (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-aa` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U11 | Faction A graphics: Anti-air vehicle\n\n**Goal:** Sprite art for Faction A's anti-air vehicle (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-aa` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3582,7 +3582,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U12 | Faction A graphics: Signature unit 1 (faction unique)\n\n**Goal:** Original sprite art for Faction A's signature unit 1 (faction unique) (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-special-1` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U12 | Faction A graphics: Signature unit 1 (faction unique)\n\n**Goal:** Sprite art for Faction A's signature unit 1 (faction unique) (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-special-1` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3597,7 +3597,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U13 | Faction A graphics: Signature unit 2 (faction unique)\n\n**Goal:** Original sprite art for Faction A's signature unit 2 (faction unique) (infantry or vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-special-2` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U13 | Faction A graphics: Signature unit 2 (faction unique)\n\n**Goal:** Sprite art for Faction A's signature unit 2 (faction unique) (infantry or vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-special-2` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3613,7 +3613,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U14 | Faction A graphics: Attack aircraft\n\n**Goal:** Original sprite art for Faction A's attack aircraft (air), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-air` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U14 | Faction A graphics: Attack aircraft\n\n**Goal:** Sprite art for Faction A's attack aircraft (air), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-air` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q12"
    ]
@@ -3630,7 +3630,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U15 | Faction A graphics: Heavy assault tank\n\n**Goal:** Original sprite art for Faction A's heavy assault tank (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-heavy-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U15 | Faction A graphics: Heavy assault tank\n\n**Goal:** Sprite art for Faction A's heavy assault tank (vehicle), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-heavy-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3646,7 +3646,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-U16 | Faction A graphics: Bomber\n\n**Goal:** Original sprite art for Faction A's bomber (air), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-bomber` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-U16 | Faction A graphics: Bomber\n\n**Goal:** Sprite art for Faction A's bomber (air), graphics only, following DS13 and the Faction A identity sheet (DS02).\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-bomber` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q12"
    ]
@@ -3663,7 +3663,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B01 | Faction A graphics: Headquarters / construction yard\n\n**Goal:** Original building art for Faction A's headquarters / construction yard, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-hq`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B01 | Faction A graphics: Headquarters / construction yard\n\n**Goal:** Building art for Faction A's headquarters / construction yard, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-hq`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3679,7 +3679,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B02 | Faction A graphics: Power plant\n\n**Goal:** Original building art for Faction A's power plant, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-power`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B02 | Faction A graphics: Power plant\n\n**Goal:** Building art for Faction A's power plant, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-power`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q16"
    ]
@@ -3697,7 +3697,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B03 | Faction A graphics: Advanced power plant\n\n**Goal:** Original building art for Faction A's advanced power plant, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-power-adv`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B03 | Faction A graphics: Advanced power plant\n\n**Goal:** Building art for Faction A's advanced power plant, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-power-adv`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q16"
    ]
@@ -3714,7 +3714,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B04 | Faction A graphics: Refinery\n\n**Goal:** Original building art for Faction A's refinery, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-refinery`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B04 | Faction A graphics: Refinery\n\n**Goal:** Building art for Faction A's refinery, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-refinery`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3729,7 +3729,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B05 | Faction A graphics: Barracks\n\n**Goal:** Original building art for Faction A's barracks, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-barracks`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B05 | Faction A graphics: Barracks\n\n**Goal:** Building art for Faction A's barracks, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-barracks`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3744,7 +3744,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B06 | Faction A graphics: Vehicle factory\n\n**Goal:** Original building art for Faction A's vehicle factory, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-factory`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B06 | Faction A graphics: Vehicle factory\n\n**Goal:** Building art for Faction A's vehicle factory, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-factory`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3759,7 +3759,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B07 | Faction A graphics: Radar / command centre\n\n**Goal:** Original building art for Faction A's radar / command centre, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-radar`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B07 | Faction A graphics: Radar / command centre\n\n**Goal:** Building art for Faction A's radar / command centre, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-radar`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3775,7 +3775,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B08 | Faction A graphics: Repair bay\n\n**Goal:** Original building art for Faction A's repair bay, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-repair`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B08 | Faction A graphics: Repair bay\n\n**Goal:** Building art for Faction A's repair bay, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-repair`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q46"
    ]
@@ -3792,7 +3792,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B09 | Faction A graphics: Tech centre\n\n**Goal:** Original building art for Faction A's tech centre, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-tech`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B09 | Faction A graphics: Tech centre\n\n**Goal:** Building art for Faction A's tech centre, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-tech`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3807,7 +3807,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B10 | Faction A graphics: Ground defence turret\n\n**Goal:** Original building art for Faction A's ground defence turret, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-turret`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B10 | Faction A graphics: Ground defence turret\n\n**Goal:** Building art for Faction A's ground defence turret, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-turret`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3822,7 +3822,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B11 | Faction A graphics: Anti-air defence\n\n**Goal:** Original building art for Faction A's anti-air defence, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-aa-site`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B11 | Faction A graphics: Anti-air defence\n\n**Goal:** Building art for Faction A's anti-air defence, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-aa-site`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3837,7 +3837,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B12 | Faction A graphics: Wall segment and gate\n\n**Goal:** Original building art for Faction A's wall segment and gate, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-wall`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B12 | Faction A graphics: Wall segment and gate\n\n**Goal:** Building art for Faction A's wall segment and gate, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-wall`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3853,7 +3853,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B13 | Faction A graphics: Airfield\n\n**Goal:** Original building art for Faction A's airfield, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-airfield`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B13 | Faction A graphics: Airfield\n\n**Goal:** Building art for Faction A's airfield, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-airfield`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q12"
    ]
@@ -3871,7 +3871,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GA-B14 | Faction A graphics: Superweapon\n\n**Goal:** Original building art for Faction A's superweapon, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-superweapon`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GA-B14 | Faction A graphics: Superweapon\n\n**Goal:** Building art for Faction A's superweapon, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `a-superweapon`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q14"
    ]
@@ -3888,7 +3888,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U01 | Faction B graphics: Builder vehicle (deploys into HQ)\n\n**Goal:** Original sprite art for Faction B's builder vehicle (deploys into hq) (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-builder` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U01 | Faction B graphics: Builder vehicle (deploys into HQ)\n\n**Goal:** Sprite art for Faction B's builder vehicle (deploys into hq) (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-builder` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3903,7 +3903,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U02 | Faction B graphics: Harvester\n\n**Goal:** Original sprite art for Faction B's harvester (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-harvester` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U02 | Faction B graphics: Harvester\n\n**Goal:** Sprite art for Faction B's harvester (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-harvester` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3918,7 +3918,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U03 | Faction B graphics: Rifle infantry\n\n**Goal:** Original sprite art for Faction B's rifle infantry (infantry), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-rifle` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U03 | Faction B graphics: Rifle infantry\n\n**Goal:** Sprite art for Faction B's rifle infantry (infantry), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-rifle` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3933,7 +3933,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U04 | Faction B graphics: Anti-armour infantry\n\n**Goal:** Original sprite art for Faction B's anti-armour infantry (infantry), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-rocket` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U04 | Faction B graphics: Anti-armour infantry\n\n**Goal:** Sprite art for Faction B's anti-armour infantry (infantry), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-rocket` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3948,7 +3948,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U05 | Faction B graphics: Engineer\n\n**Goal:** Original sprite art for Faction B's engineer (infantry), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-engineer` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U05 | Faction B graphics: Engineer\n\n**Goal:** Sprite art for Faction B's engineer (infantry), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-engineer` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3963,7 +3963,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U06 | Faction B graphics: Scout vehicle\n\n**Goal:** Original sprite art for Faction B's scout vehicle (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-scout` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U06 | Faction B graphics: Scout vehicle\n\n**Goal:** Sprite art for Faction B's scout vehicle (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-scout` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3978,7 +3978,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U07 | Faction B graphics: Armoured transport\n\n**Goal:** Original sprite art for Faction B's armoured transport (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-apc` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U07 | Faction B graphics: Armoured transport\n\n**Goal:** Sprite art for Faction B's armoured transport (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-apc` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -3993,7 +3993,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U08 | Faction B graphics: Light tank\n\n**Goal:** Original sprite art for Faction B's light tank (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-light-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U08 | Faction B graphics: Light tank\n\n**Goal:** Sprite art for Faction B's light tank (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-light-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4008,7 +4008,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U09 | Faction B graphics: Main battle tank\n\n**Goal:** Original sprite art for Faction B's main battle tank (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-main-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U09 | Faction B graphics: Main battle tank\n\n**Goal:** Sprite art for Faction B's main battle tank (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-main-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4023,7 +4023,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U10 | Faction B graphics: Artillery\n\n**Goal:** Original sprite art for Faction B's artillery (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-artillery` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U10 | Faction B graphics: Artillery\n\n**Goal:** Sprite art for Faction B's artillery (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-artillery` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4038,7 +4038,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U11 | Faction B graphics: Anti-air vehicle\n\n**Goal:** Original sprite art for Faction B's anti-air vehicle (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-aa` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U11 | Faction B graphics: Anti-air vehicle\n\n**Goal:** Sprite art for Faction B's anti-air vehicle (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-aa` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4053,7 +4053,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U12 | Faction B graphics: Signature unit 1 (faction unique)\n\n**Goal:** Original sprite art for Faction B's signature unit 1 (faction unique) (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-special-1` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U12 | Faction B graphics: Signature unit 1 (faction unique)\n\n**Goal:** Sprite art for Faction B's signature unit 1 (faction unique) (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-special-1` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4068,7 +4068,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U13 | Faction B graphics: Signature unit 2 (faction unique)\n\n**Goal:** Original sprite art for Faction B's signature unit 2 (faction unique) (infantry or vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-special-2` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U13 | Faction B graphics: Signature unit 2 (faction unique)\n\n**Goal:** Sprite art for Faction B's signature unit 2 (faction unique) (infantry or vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-special-2` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4084,7 +4084,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U14 | Faction B graphics: Attack aircraft\n\n**Goal:** Original sprite art for Faction B's attack aircraft (air), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-air` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U14 | Faction B graphics: Attack aircraft\n\n**Goal:** Sprite art for Faction B's attack aircraft (air), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-air` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q12"
    ]
@@ -4101,7 +4101,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U15 | Faction B graphics: Heavy assault tank\n\n**Goal:** Original sprite art for Faction B's heavy assault tank (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-heavy-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U15 | Faction B graphics: Heavy assault tank\n\n**Goal:** Sprite art for Faction B's heavy assault tank (vehicle), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-heavy-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4117,7 +4117,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-U16 | Faction B graphics: Bomber\n\n**Goal:** Original sprite art for Faction B's bomber (air), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-bomber` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-U16 | Faction B graphics: Bomber\n\n**Goal:** Sprite art for Faction B's bomber (air), graphics only, following DS13 and the Faction B identity sheet (DS02).\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-bomber` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q12"
    ]
@@ -4134,7 +4134,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B01 | Faction B graphics: Headquarters / construction yard\n\n**Goal:** Original building art for Faction B's headquarters / construction yard, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-hq`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B01 | Faction B graphics: Headquarters / construction yard\n\n**Goal:** Building art for Faction B's headquarters / construction yard, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-hq`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4150,7 +4150,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B02 | Faction B graphics: Power plant\n\n**Goal:** Original building art for Faction B's power plant, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-power`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B02 | Faction B graphics: Power plant\n\n**Goal:** Building art for Faction B's power plant, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-power`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q16"
    ]
@@ -4168,7 +4168,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B03 | Faction B graphics: Advanced power plant\n\n**Goal:** Original building art for Faction B's advanced power plant, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-power-adv`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B03 | Faction B graphics: Advanced power plant\n\n**Goal:** Building art for Faction B's advanced power plant, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-power-adv`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q16"
    ]
@@ -4185,7 +4185,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B04 | Faction B graphics: Refinery\n\n**Goal:** Original building art for Faction B's refinery, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-refinery`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B04 | Faction B graphics: Refinery\n\n**Goal:** Building art for Faction B's refinery, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-refinery`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4200,7 +4200,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B05 | Faction B graphics: Barracks\n\n**Goal:** Original building art for Faction B's barracks, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-barracks`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B05 | Faction B graphics: Barracks\n\n**Goal:** Building art for Faction B's barracks, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-barracks`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4215,7 +4215,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B06 | Faction B graphics: Vehicle factory\n\n**Goal:** Original building art for Faction B's vehicle factory, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-factory`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B06 | Faction B graphics: Vehicle factory\n\n**Goal:** Building art for Faction B's vehicle factory, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-factory`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4230,7 +4230,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B07 | Faction B graphics: Radar / command centre\n\n**Goal:** Original building art for Faction B's radar / command centre, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-radar`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B07 | Faction B graphics: Radar / command centre\n\n**Goal:** Building art for Faction B's radar / command centre, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-radar`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4246,7 +4246,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B08 | Faction B graphics: Repair bay\n\n**Goal:** Original building art for Faction B's repair bay, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-repair`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B08 | Faction B graphics: Repair bay\n\n**Goal:** Building art for Faction B's repair bay, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-repair`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q46"
    ]
@@ -4263,7 +4263,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B09 | Faction B graphics: Tech centre\n\n**Goal:** Original building art for Faction B's tech centre, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-tech`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B09 | Faction B graphics: Tech centre\n\n**Goal:** Building art for Faction B's tech centre, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-tech`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4278,7 +4278,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B10 | Faction B graphics: Ground defence turret\n\n**Goal:** Original building art for Faction B's ground defence turret, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-turret`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B10 | Faction B graphics: Ground defence turret\n\n**Goal:** Building art for Faction B's ground defence turret, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-turret`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4293,7 +4293,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B11 | Faction B graphics: Anti-air defence\n\n**Goal:** Original building art for Faction B's anti-air defence, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-aa-site`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B11 | Faction B graphics: Anti-air defence\n\n**Goal:** Building art for Faction B's anti-air defence, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-aa-site`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4308,7 +4308,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B12 | Faction B graphics: Wall segment and gate\n\n**Goal:** Original building art for Faction B's wall segment and gate, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-wall`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B12 | Faction B graphics: Wall segment and gate\n\n**Goal:** Building art for Faction B's wall segment and gate, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-wall`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": []
   },
   {
@@ -4324,7 +4324,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B13 | Faction B graphics: Airfield\n\n**Goal:** Original building art for Faction B's airfield, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-airfield`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B13 | Faction B graphics: Airfield\n\n**Goal:** Building art for Faction B's airfield, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-airfield`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q12"
    ]
@@ -4342,7 +4342,7 @@
     "F09",
     "DS-OK"
    ],
-   "prompt": "## GB-B14 | Faction B graphics: Superweapon\n\n**Goal:** Original building art for Faction B's superweapon, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-superweapon`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "prompt": "## GB-B14 | Faction B graphics: Superweapon\n\n**Goal:** Building art for Faction B's superweapon, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `b-superweapon`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
    "decisions": [
     "Q14"
    ]
@@ -4360,7 +4360,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U01 | Faction C graphics: Builder vehicle (deploys into HQ)\n\n**Goal:** Original sprite art for Faction C's builder vehicle (deploys into hq) (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-builder` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U01 | Faction C graphics: Builder vehicle (deploys into HQ)\n\n**Goal:** Sprite art for Faction C's builder vehicle (deploys into hq) (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-builder` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4376,7 +4376,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U02 | Faction C graphics: Harvester\n\n**Goal:** Original sprite art for Faction C's harvester (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-harvester` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U02 | Faction C graphics: Harvester\n\n**Goal:** Sprite art for Faction C's harvester (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-harvester` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4392,7 +4392,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U03 | Faction C graphics: Rifle infantry\n\n**Goal:** Original sprite art for Faction C's rifle infantry (infantry), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-rifle` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U03 | Faction C graphics: Rifle infantry\n\n**Goal:** Sprite art for Faction C's rifle infantry (infantry), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-rifle` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4408,7 +4408,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U04 | Faction C graphics: Anti-armour infantry\n\n**Goal:** Original sprite art for Faction C's anti-armour infantry (infantry), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-rocket` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U04 | Faction C graphics: Anti-armour infantry\n\n**Goal:** Sprite art for Faction C's anti-armour infantry (infantry), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-rocket` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4424,7 +4424,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U05 | Faction C graphics: Engineer\n\n**Goal:** Original sprite art for Faction C's engineer (infantry), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-engineer` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U05 | Faction C graphics: Engineer\n\n**Goal:** Sprite art for Faction C's engineer (infantry), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-engineer` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4440,7 +4440,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U06 | Faction C graphics: Scout vehicle\n\n**Goal:** Original sprite art for Faction C's scout vehicle (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-scout` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U06 | Faction C graphics: Scout vehicle\n\n**Goal:** Sprite art for Faction C's scout vehicle (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-scout` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4456,7 +4456,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U07 | Faction C graphics: Armoured transport\n\n**Goal:** Original sprite art for Faction C's armoured transport (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-apc` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U07 | Faction C graphics: Armoured transport\n\n**Goal:** Sprite art for Faction C's armoured transport (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-apc` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4472,7 +4472,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U08 | Faction C graphics: Light tank\n\n**Goal:** Original sprite art for Faction C's light tank (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-light-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U08 | Faction C graphics: Light tank\n\n**Goal:** Sprite art for Faction C's light tank (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-light-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4488,7 +4488,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U09 | Faction C graphics: Main battle tank\n\n**Goal:** Original sprite art for Faction C's main battle tank (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-main-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U09 | Faction C graphics: Main battle tank\n\n**Goal:** Sprite art for Faction C's main battle tank (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-main-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4504,7 +4504,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U10 | Faction C graphics: Artillery\n\n**Goal:** Original sprite art for Faction C's artillery (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-artillery` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U10 | Faction C graphics: Artillery\n\n**Goal:** Sprite art for Faction C's artillery (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-artillery` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4520,7 +4520,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U11 | Faction C graphics: Anti-air vehicle\n\n**Goal:** Original sprite art for Faction C's anti-air vehicle (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-aa` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U11 | Faction C graphics: Anti-air vehicle\n\n**Goal:** Sprite art for Faction C's anti-air vehicle (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-aa` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4536,7 +4536,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U12 | Faction C graphics: Signature unit 1 (faction unique)\n\n**Goal:** Original sprite art for Faction C's signature unit 1 (faction unique) (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-special-1` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U12 | Faction C graphics: Signature unit 1 (faction unique)\n\n**Goal:** Sprite art for Faction C's signature unit 1 (faction unique) (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-special-1` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4552,7 +4552,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U13 | Faction C graphics: Signature unit 2 (faction unique)\n\n**Goal:** Original sprite art for Faction C's signature unit 2 (faction unique) (infantry or vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-special-2` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U13 | Faction C graphics: Signature unit 2 (faction unique)\n\n**Goal:** Sprite art for Faction C's signature unit 2 (faction unique) (infantry or vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-special-2` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4569,7 +4569,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U14 | Faction C graphics: Attack aircraft\n\n**Goal:** Original sprite art for Faction C's attack aircraft (air), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-air` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U14 | Faction C graphics: Attack aircraft\n\n**Goal:** Sprite art for Faction C's attack aircraft (air), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-air` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": [
     "Q12"
    ]
@@ -4587,7 +4587,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U15 | Faction C graphics: Heavy assault tank\n\n**Goal:** Original sprite art for Faction C's heavy assault tank (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-heavy-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U15 | Faction C graphics: Heavy assault tank\n\n**Goal:** Sprite art for Faction C's heavy assault tank (vehicle), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-heavy-tank` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4604,7 +4604,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U16 | Faction C graphics: Bomber\n\n**Goal:** Original sprite art for Faction C's bomber (air), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-bomber` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U16 | Faction C graphics: Bomber\n\n**Goal:** Sprite art for Faction C's bomber (air), graphics only, following DS13 and the Faction C identity sheet (DS02).\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52; animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-bomber` via the F09 pipeline.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": [
     "Q12"
    ]
@@ -4622,7 +4622,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B01 | Faction C graphics: Headquarters / construction yard\n\n**Goal:** Original building art for Faction C's headquarters / construction yard, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-hq`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B01 | Faction C graphics: Headquarters / construction yard\n\n**Goal:** Building art for Faction C's headquarters / construction yard, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-hq`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4639,7 +4639,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B02 | Faction C graphics: Power plant\n\n**Goal:** Original building art for Faction C's power plant, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-power`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B02 | Faction C graphics: Power plant\n\n**Goal:** Building art for Faction C's power plant, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-power`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": [
     "Q16"
    ]
@@ -4658,7 +4658,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B03 | Faction C graphics: Advanced power plant\n\n**Goal:** Original building art for Faction C's advanced power plant, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-power-adv`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B03 | Faction C graphics: Advanced power plant\n\n**Goal:** Building art for Faction C's advanced power plant, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-power-adv`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": [
     "Q16"
    ]
@@ -4676,7 +4676,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B04 | Faction C graphics: Refinery\n\n**Goal:** Original building art for Faction C's refinery, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-refinery`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B04 | Faction C graphics: Refinery\n\n**Goal:** Building art for Faction C's refinery, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-refinery`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4692,7 +4692,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B05 | Faction C graphics: Barracks\n\n**Goal:** Original building art for Faction C's barracks, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-barracks`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B05 | Faction C graphics: Barracks\n\n**Goal:** Building art for Faction C's barracks, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-barracks`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4708,7 +4708,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B06 | Faction C graphics: Vehicle factory\n\n**Goal:** Original building art for Faction C's vehicle factory, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-factory`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B06 | Faction C graphics: Vehicle factory\n\n**Goal:** Building art for Faction C's vehicle factory, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-factory`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4724,7 +4724,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B07 | Faction C graphics: Radar / command centre\n\n**Goal:** Original building art for Faction C's radar / command centre, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-radar`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B07 | Faction C graphics: Radar / command centre\n\n**Goal:** Building art for Faction C's radar / command centre, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-radar`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4741,7 +4741,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B08 | Faction C graphics: Repair bay\n\n**Goal:** Original building art for Faction C's repair bay, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-repair`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B08 | Faction C graphics: Repair bay\n\n**Goal:** Building art for Faction C's repair bay, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-repair`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": [
     "Q46"
    ]
@@ -4759,7 +4759,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B09 | Faction C graphics: Tech centre\n\n**Goal:** Original building art for Faction C's tech centre, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-tech`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B09 | Faction C graphics: Tech centre\n\n**Goal:** Building art for Faction C's tech centre, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-tech`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4775,7 +4775,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B10 | Faction C graphics: Ground defence turret\n\n**Goal:** Original building art for Faction C's ground defence turret, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-turret`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B10 | Faction C graphics: Ground defence turret\n\n**Goal:** Building art for Faction C's ground defence turret, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-turret`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4791,7 +4791,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B11 | Faction C graphics: Anti-air defence\n\n**Goal:** Original building art for Faction C's anti-air defence, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-aa-site`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B11 | Faction C graphics: Anti-air defence\n\n**Goal:** Building art for Faction C's anti-air defence, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-aa-site`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4807,7 +4807,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B12 | Faction C graphics: Wall segment and gate\n\n**Goal:** Original building art for Faction C's wall segment and gate, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-wall`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B12 | Faction C graphics: Wall segment and gate\n\n**Goal:** Building art for Faction C's wall segment and gate, graphics only, per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-wall`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": []
   },
   {
@@ -4824,7 +4824,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B13 | Faction C graphics: Airfield\n\n**Goal:** Original building art for Faction C's airfield, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-airfield`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B13 | Faction C graphics: Airfield\n\n**Goal:** Building art for Faction C's airfield, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-airfield`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": [
     "Q12"
    ]
@@ -4843,7 +4843,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-B14 | Faction C graphics: Superweapon\n\n**Goal:** Original building art for Faction C's superweapon, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-superweapon`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-B14 | Faction C graphics: Superweapon\n\n**Goal:** Building art for Faction C's superweapon, graphics only, per DS14 and DS02.\n\n**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Sprite id `c-superweapon`.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": [
     "Q14"
    ]

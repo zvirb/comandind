@@ -39,9 +39,9 @@ A 1950s cast-steel and riveted-enamel nameplate lockup — confident, industrial
 
 ---
 
-## 2. Original mechanical emblem / monogram
+## 2. Mechanical emblem / monogram
 
-An original geometric mark representing **strategy and independent machine intelligence** — zero borrowed eagles, skulls, stars or lightning-bolt logos:
+A geometric mark representing **strategy and independent machine intelligence**:
 
 - **Form:** A crisp **octagonal cast-steel plate** containing a **6-tooth industrial cog** crossed subtly by a **balanced compass diamond** (signalling navigation, autonomous thought and tactical direction).
 - **Construction:** Built from simple bold flat shapes so it reads cleanly at every size:
@@ -73,7 +73,7 @@ The title screen stays calm, atmospheric and instantly usable — buttons always
      5. **Settings**
      6. **Credits & Licences**
 4. **Corner metadata (`font-micro`, muted):**
-   - Bottom-left: subtle originality / open-source licence note (`Free & Open Source · Desktop Browser`).
+   - Bottom-left: subtle licence note (`Free & Open Source · Desktop Browser`).
    - Bottom-right: version string (e.g. `v0.1.0`, `IBM Plex Mono`).
 
 ### Viewport rules
@@ -83,11 +83,10 @@ The title screen stays calm, atmospheric and instantly usable — buttons always
 
 ---
 
-## 4. Originality and Do / Don't checklist (`GU-LOGO`, `UI06`)
+## 4. Do / Don't checklist (`GU-LOGO`, `UI06`)
 
 - **Do** build the emblem and lockup from clean SVG/vector or procedural code so it scales razor-sharp at `1×` and `2×` DPR.
 - **Do** keep the backdrop calmer and darker than the menu panel so the `Skirmish` button leads the eye immediately.
 - **Do** test at `1280×720`, `1920×1080` and after resizing / returning from a finished match.
-- **Don't** include any emblem, font treatment, colour pairing or framing that recalls another RTS franchise.
 - **Don't** overload the title screen with flashing banners, heavy lens flares, modern sci-fi holograms or wall-of-text news boxes.
 - **Don't** rely on external image CDNs — all logo/title art lives inside the repo and ships in the Vite bundle.
