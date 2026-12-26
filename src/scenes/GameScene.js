@@ -12,7 +12,7 @@ import {
 } from "../ecs/index.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
-import { CommandSystem } from "../core/CommandSystem.js";
+import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
@@ -25,7 +25,7 @@ import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
 import { SCENES } from "../core/SceneManager.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
-import { keyScroll, edgeScrollVelocity, END_MATCH_KEY, isUnpackKey } from "./gameInput.js";
+import { keyScroll, edgeScrollVelocity, END_MATCH_KEY, isAirDropKey, isRefuelKey, isUnpackKey } from "./gameInput.js";
 import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf, navWidthOf } from "../data/gameData.js";
 import {
     createMatchState,
@@ -41,6 +41,8 @@ import {
     stepInterpolation
 } from "../game/matchState.js";
 import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
+import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/index.js";
+import { SupplyOverlay } from "../ui/SupplyOverlay.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { log } from "../utils/logger.js";
 
@@ -73,6 +75,9 @@ export class GameScene {
         this.terrainRenderer = null;
         this.minimap = null;
         this.economy = null; // mines, trucks, harvesters and crystals, in matches with a map
+        this.supply = null; // fuel, supply trucks and air drops, in matches with a map
+        this.supplyOverlay = null;
+        this.airDropButton = null;
         this.christmas = null; // only while params.christmas is set
         this.playerFaction = FACTION_IDS[0];
         this.winCondition = "destroy-buildings";
@@ -197,6 +202,16 @@ export class GameScene {
                 }
             });
             if (!saved) this.economy.populate(this.mapData.resources);
+            this.supply = new SupplySystem(this.world, {
+                match: this.match,
+                rules: gameData.rules.supply,
+                tileMap: this.tileMap,
+                onEvent: (event) => this.onSupplyEvent(event)
+            });
+            this.world.addSystem(this.supply);
+            this.supplyOverlay = new SupplyOverlay(application, {
+                supply: this.supply, selection: this.selectionSystem, playerFaction: this.playerFaction
+            });
         }
         // Sprites go into the Application's layers for correct z-order
         this.world.addSystem(new RenderingSystem(this.world, application));
@@ -375,6 +390,10 @@ export class GameScene {
                 this.pathfindingSystem.toggleDebugMode(this.services.application.stage);
             } else if (isUnpackKey(event)) {
                 this.orderUnpack();
+            } else if (isRefuelKey(event)) {
+                this.orderRefuel();
+            } else if (isAirDropKey(event)) {
+                this.orderAirDrop();
             } else if (event.key === END_MATCH_KEY) {
                 this.endMatch("ended");
             }
@@ -410,6 +429,56 @@ export class GameScene {
             return;
         }
         this.selectionSystem.issueCommandToSelected("deploy");
+    }
+
+    /** Send the selected vehicles to the nearest base, supply truck or crate with fuel. */
+    orderRefuel() {
+        if (!this.supply) return;
+        if (![...this.selectionSystem.selectedEntities].some((entity) => entity.hasComponent(FuelComponent))) {
+            this.showNotice("Select a vehicle to refuel.");
+            return;
+        }
+        this.selectionSystem.issueCommandToSelected("refuel");
+    }
+
+    /** Let the player click where a plane drops fuel. */
+    orderAirDrop() {
+        if (!this.supply) return;
+        const { base, waitMs } = this.supply.airDropStatus(this.playerFaction);
+        if (!base || waitMs > 0) {
+            this.showNotice(this.airDropRefusal(base ? AIR_DROP_REASONS.NOT_READY : AIR_DROP_REASONS.NO_BASE));
+            return;
+        }
+        this.showNotice("Click where the plane should drop fuel. Right-click to cancel.");
+        this.selectionSystem.pickPoint(({ x, y }) => {
+            this.commandSystem.enqueue(COMMAND_TYPES.AIR_DROP, { x, y }, { tick: this.world.tick + 1 });
+        });
+    }
+
+    airDropRefusal(reason) {
+        const { waitMs, cost } = this.supply.airDropStatus(this.playerFaction);
+        const price = Object.entries(cost).map(([id, amount]) => `${amount} ${id}`).join(" and ");
+        return {
+            [AIR_DROP_REASONS.NO_BASE]: "An air drop needs a headquarters or an airfield.",
+            [AIR_DROP_REASONS.NOT_READY]: `The next plane is ready in ${Math.ceil(waitMs / 1000)} seconds.`,
+            [AIR_DROP_REASONS.TOO_EXPENSIVE]: `An air drop costs ${price}.`,
+            [AIR_DROP_REASONS.BAD_GROUND]: "Vehicles can't reach fuel dropped there."
+        }[reason];
+    }
+
+    onSupplyEvent({ type, faction, unitType, reason }) {
+        if (faction !== this.playerFaction) return;
+        const name = this.services.gameData.getUnitInfo?.(unitType)?.name ?? "Vehicle";
+        const fuel = this.supply.resourceFor(faction) === "diesel" ? "fuel" : "power";
+        const message = {
+            "fuel:low": `${name} is low on ${fuel}.`,
+            "fuel:empty": `${name} is out of ${fuel}. Send a supply truck or an air drop.`,
+            "fuel:no_supply": `No ${fuel} to be had. Build a base or send a supply truck.`,
+            "air_drop:refused": reason && this.airDropRefusal(reason),
+            "air_drop:sent": "Supply plane on its way.",
+            "air_drop:landed": "Fuel crate has landed."
+        }[type];
+        if (message) this.showNotice(message);
     }
 
     /** A short message to the player that goes away by itself. */
@@ -485,7 +554,8 @@ export class GameScene {
                 this.commandSystem.processTick(this.world.tick + 1, {
                     world: this.world,
                     match: this.match,
-                    pathfindingSystem: this.pathfindingSystem
+                    pathfindingSystem: this.pathfindingSystem,
+                    supplySystem: this.supply
                 });
             }
             this.world.update(deltaTime);
@@ -511,6 +581,7 @@ export class GameScene {
         }
         if (this.minimap) this.minimap.update();
         this.world.render(stepInterpolation(this.match, interpolation));
+        this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
         if (this.christmas) this.christmas.render();
     }
 
@@ -692,6 +763,23 @@ export class GameScene {
             unpackBtn.style.cssText = btnStyle;
             unpackBtn.addEventListener("click", () => this.orderUnpack());
             bar.appendChild(unpackBtn);
+
+            const refuelBtn = document.createElement("button");
+            refuelBtn.id = "refuel-btn";
+            refuelBtn.type = "button";
+            refuelBtn.textContent = "Refuel (F)";
+            refuelBtn.title = "Send the selected vehicles to the nearest fuel";
+            refuelBtn.style.cssText = btnStyle;
+            refuelBtn.addEventListener("click", () => this.orderRefuel());
+            bar.appendChild(refuelBtn);
+
+            this.airDropButton = document.createElement("button");
+            this.airDropButton.id = "air-drop-btn";
+            this.airDropButton.type = "button";
+            this.airDropButton.title = "A plane drops fuel where you click";
+            this.airDropButton.style.cssText = `${btnStyle}min-width:112px;`;
+            this.airDropButton.addEventListener("click", () => this.orderAirDrop());
+            bar.appendChild(this.airDropButton);
         }
         bar.appendChild(pauseBtn);
 
@@ -751,6 +839,13 @@ export class GameScene {
             const el = this.resourceHudValues[id];
             if (el) el.textContent = String(Math.floor(pool[id] ?? 0));
         }
+        if (this.airDropButton) {
+            const { base, waitMs } = this.supply.airDropStatus(this.playerFaction);
+            const wait = Math.ceil(waitMs / 1000);
+            const text = wait > 0 ? `Air drop ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}` : "Air drop (G)";
+            if (this.airDropButton.textContent !== text) this.airDropButton.textContent = text;
+            this.airDropButton.style.opacity = base && wait === 0 ? "1" : "0.55";
+        }
         if (this.smogHudBadge) {
             const tier = getMatchSmogTier(this.match);
             const p = Math.round(this.match.pollution || 0);
@@ -802,6 +897,7 @@ export class GameScene {
         this.resourceHudValues = {};
         this.smogHudBadge = null;
         this.pauseButton = null;
+        this.airDropButton = null;
         this.pauseBanner = null;
     }
 
@@ -832,6 +928,9 @@ export class GameScene {
         // and graphics, RenderingSystem removes sprites) and every entity
         if (this.world) this.world.destroy();
         this.economy = null;
+        this.supply = null;
+        this.supplyOverlay?.destroy();
+        this.supplyOverlay = null;
 
         if (this.minimap) {
             this.minimap.destroy();

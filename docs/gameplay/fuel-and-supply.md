@@ -1,0 +1,40 @@
+# Fuel and supply
+
+Ground vehicles drive and shoot on one tank. Without fuel they do neither, until someone brings more.
+
+**Markus, 27 Dec 2026:** "Vehicles have limited fuel/power and can't drive or shoot if empty. Need resupply via supply vehicles or return to base. Resupply vehicles include trains, air drops, and special resupply vehicles."
+
+```mermaid
+flowchart LR
+  A[Full tank] -->|driving and shooting| B[Low: below 25%]
+  B -->|idle or working| C[Goes to the base by itself]
+  B -->|on your orders| D[Warns you]
+  D --> E[Empty: stands still,<br>can't shoot]
+  E --> F[Supply truck, air drop<br>or train]
+  C --> A
+  F --> A
+```
+
+## What uses fuel
+
+- Each vehicle's `fuel` in `units.json`: `range` is tiles on a full tank, `shots` is shots on a full tank, `tank` is what filling it costs.
+- UN Command and Liberation Front vehicles take diesel, Geneva's take clean energy (`supply.fuel` in `rules.json`).
+- People need none. Aircraft rearm on their pads. A mine that is unpacked runs without fuel.
+- An empty vehicle keeps its order and goes on once it has 20% again.
+
+## Where it comes from
+
+| Supply | How it works |
+|---|---|
+| Base | Headquarters, refinery, factory and repair bay fill vehicles within 5 tiles, out of the stockpile. With an empty stockpile they do it for free at a quarter of the speed. |
+| Supply truck | Carries 12, refuels within 3 tiles. By itself it drives to vehicles that are empty (40 tiles) or below half (12 tiles), goes back to its post, and loads up at the base. |
+| Air drop | **Air drop (G)**, then click. Costs 5 steel; a crate of 8 lasts 3 minutes. Every 3 minutes with a headquarters, every 90 seconds with an airfield. |
+| Train | Not built yet. Any entity with a `SupplySourceComponent` refuels its side's vehicles, so its wagons only need that. |
+
+**Refuel (F)** sends the selected vehicles to the nearest of these, and they stay there. An idle vehicle that goes by itself comes back.
+
+## In the code
+
+`src/ecs/supply/SupplySystem.js` does the work, `src/ui/SupplyOverlay.js` draws it. Only matches with a map have it. When every base gets its own stockpile, `takeBaseFuel` is the one place to change.
+
+To try it, type `fuel 0` or `spawn supply-truck` in the cheat console (`?debug=1`).

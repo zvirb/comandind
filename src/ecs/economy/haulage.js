@@ -4,6 +4,7 @@
  */
 
 import { BuildingComponent, CommandComponent, TransformComponent } from "../Component.js";
+import { REFUEL_COMMAND } from "../supply/fuel.js";
 import { RefineryDockQueue } from "./RefineryDockQueue.js";
 
 /** Buildings that take cargo, best first. The headquarters serves until a refinery stands. */
@@ -77,6 +78,7 @@ export function driveTo(vehicle, movement, x, y, now) {
 export function isUnderOrders(entity, movement) {
     const orders = entity.getComponent(CommandComponent);
     if (!orders?.currentCommand) return false;
+    if (orders.currentCommand === REFUEL_COMMAND) return true; // it ends by itself, once the tank is full
     if (movement.isMoving) return true;
     orders.clearCommands();
     return false;

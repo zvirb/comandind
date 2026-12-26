@@ -22,6 +22,7 @@ import {
 } from "./ResourceComponents.js";
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
+import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
 import { log } from "../utils/logger.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 
@@ -116,6 +117,8 @@ export class EntityFactory {
 
         const Economy = ECONOMY_COMPONENTS[unitId];
         if (Economy) entity.addComponent(new Economy());
+        if (unitInfo.fuel) entity.addComponent(new FuelComponent(unitInfo.fuel));
+        if (unitInfo.supply) entity.addComponent(new SupplySourceComponent({ ...unitInfo.supply, stock: unitInfo.supply.capacity }));
 
         // Only a unit that can shoot guards a post: the leash would pull a truck back from its work
         if (unitInfo.damage && unitInfo.damage > 0) {
@@ -157,6 +160,13 @@ export class EntityFactory {
         entity.addComponent(buildingComp);
         entity.addComponent(new SelectableComponent(5)); // Buildings have lower selection priority
         entity.addComponent(new CommandComponent());
+
+        const supply = this.gameData.rules?.supply;
+        if (supply?.baseBuildings.includes(buildingId)) {
+            entity.addComponent(new SupplySourceComponent({
+                fromStockpile: true, radius: supply.baseRadius, fillSeconds: supply.fillSeconds
+            }));
+        }
 
         if (buildingId === "farm") {
             const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;

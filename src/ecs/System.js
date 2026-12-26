@@ -14,6 +14,7 @@ import {
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { THREAT, areEnemies, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
 import { TargetGrid } from "./combat/TargetGrid.js";
+import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
 
 /**
  * Base System class
@@ -394,6 +395,10 @@ export class CombatSystem extends System {
         for (const entity of this.entities) {
             if (!entity.active) continue;
             const combat = entity.getComponent(CombatComponent);
+            if (!hasPower(entity)) {
+                combat.target = null; // an attack order stays, for when it has fuel again
+                continue;
+            }
             const ordered = this.followAttackOrder(entity, combat);
             if (!ordered) combat.target = this.chooseTarget(entity, combat);
 
@@ -413,6 +418,8 @@ export class CombatSystem extends System {
         const command = entity.getComponent(CommandComponent);
         const targetId = command?.currentCommand === "attack" ? command.commandTarget?.targetId : undefined;
         if (targetId === undefined) return false;
+        // A unit that ran out of fuel let go of its target, not of the order
+        if (!combat.target) combat.target = this.world.getEntityById(targetId);
         const { target } = combat;
         if (target?.id !== targetId || !target.active || hitOn(combat, target) <= 0) {
             if (!command.nextCommand()) command.clearCommands();
@@ -457,6 +464,7 @@ export class CombatSystem extends System {
     performAttack(attacker, target) {
         const combat = attacker.getComponent(CombatComponent);
         combat.attack();
+        attacker.getComponent(FuelComponent)?.burnShot();
         const projectiles = this.getProjectileSystem();
         if (projectiles) {
             projectiles.fire(attacker, target, combat);
@@ -492,6 +500,8 @@ export class AISystem extends System {
             const ai = entity.getComponent(AIComponent);
             
             if (!ai.shouldThink()) continue;
+            // Out of fuel, or on the way to get some
+            if (!hasPower(entity) || entity.getComponent(CommandComponent)?.currentCommand === REFUEL_COMMAND) continue;
             
             ai.think();
             this.updateBehavior(entity);
