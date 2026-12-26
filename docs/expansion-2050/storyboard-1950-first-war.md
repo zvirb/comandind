@@ -203,10 +203,11 @@ Markus, 27 December 2026: "even within Geneva not everyone knows the plan and ma
 ### Panel 2.4 — *The Clean-Up Agreement*
 - **Date & Location:** 17 April 1951 — UN field headquarters, Cyrenaica
 - **Framing Type:** Command Desk, opening out to the gate in the wall
-- **Visual Composition & Lighting:** A trestle table in a tent. The UN commander, an American paymaster and the Geneva Commissioner sign one sheet of paper. One line is underlined twice: *all mineral removed is to be destroyed on site.* A fourth chair stands empty, with nobody from the camps in it. Cut to the gate. It rolls open, and Geneva drives in: scientists in white suits, crystal cutters, tall sealed furnaces on low loaders, and quiet ivory tanks to guard them. A soldier paints a pale blue UN band around each turret. The paint is still wet.
+- **Visual Composition & Lighting:** A trestle table in a tent. Rain runs down the canvas, and through the flap we see the crack in the wall, a hand wider than yesterday. The UN commander, an American paymaster and the Geneva Commissioner sign one sheet of paper. The commander signs last, and holds the pen for a long time. One line is underlined twice: *all mineral removed is to be destroyed on site.* A fourth chair stands empty, with nobody from the camps in it. Cut to the gate. It rolls open, and Geneva drives in: scientists in white suits, crystal cutters, tall sealed furnaces on low loaders, and quiet ivory tanks to guard them. A soldier paints a pale blue UN band around each turret. The paint is still wet.
 - **Audio / SFX:** Pens on paper; a polite handshake; then engines so quiet that the soldiers at the gate look at each other.
 - **VO / Dialogue:**
-  > **UNCC FIELD COMMANDER:** *"And it will be destroyed. All of it."*
+  > **UN ENGINEER (low):** *"We don't know how it grows, sir. They are the only ones who do."*
+  > **UNCC FIELD COMMANDER:** *"I don't like it. But that wall won't last another winter, and there is nobody else to ask."* He turns to the Commissioner. *"And it will be destroyed. All of it."*
   > **GEC COMMISSIONER:** *"Every gram. You have the word of science."*
   > **YOUNG CHEMIST (patting a furnace, and meaning it):** *"I built these myself. They will burn all of it."*
   > **AMERICAN PAYMASTER:** *"Then send us the bill."*
