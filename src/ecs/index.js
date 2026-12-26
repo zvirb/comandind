@@ -7,6 +7,7 @@
 export { Entity } from "./Entity.js";
 export { World } from "./World.js";
 export { EntityFactory } from "./EntityFactory.js";
+export { ObjectPool, ComponentPoolRegistry } from "./ObjectPool.js";
 
 // Base classes
 export { Component } from "./Component.js";
