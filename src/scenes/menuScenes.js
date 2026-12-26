@@ -1,5 +1,6 @@
 import { MainMenu } from "../ui/MainMenu.js";
 import { MenuScreen } from "../ui/MenuScreen.js";
+import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { SkirmishSetupScreen } from "../ui/SkirmishSetupScreen.js";
 import { buildMatchLaunchParams, createDefaultSkirmishSetup } from "../ui/skirmishSetupModel.js";
 import { SCENES } from "../core/SceneManager.js";
@@ -59,7 +60,31 @@ class ScreenScene {
 export class MainMenuScene extends ScreenScene {
     createScreen() {
         const app = this.services.application;
-        return new MainMenu(app, app.layers.ui, () => this.go(SCENES.SETUP));
+        this.settingsOverlay = null;
+        return new MainMenu(app, app.layers.ui, () => this.go(SCENES.SETUP), {
+            onSettings: () => {
+                if (this.settingsOverlay) return;
+                this.settingsOverlay = new SettingsScreen({
+                    onClose: () => {
+                        if (this.settingsOverlay) {
+                            this.settingsOverlay.destroy();
+                            this.settingsOverlay = null;
+                        }
+                        this.screen?.show();
+                    }
+                });
+                this.screen?.hide();
+                this.settingsOverlay.show();
+            }
+        });
+    }
+
+    exit() {
+        if (this.settingsOverlay) {
+            this.settingsOverlay.destroy();
+            this.settingsOverlay = null;
+        }
+        super.exit();
     }
 }
 
