@@ -8,7 +8,14 @@
 
 import AdvancedMapGenerator from './AdvancedMapGenerator.js';
 import WaveFunctionCollapse from './WaveFunctionCollapse.js';
-import AutoTiler from './AutoTiler.js';
+import AutoTiler, {
+    CLIFF_FRAME_INDEX,
+    DS15_MATERIAL_ORDER,
+    buildTransitionShowcaseMap,
+    computeCornerMask,
+    resolveAutotileGrid,
+    resolveAutotileTileAt
+} from './AutoTiler.js';
 import ResourcePlacer from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
@@ -65,6 +72,12 @@ export {
     AdvancedMapGenerator,
     WaveFunctionCollapse,
     AutoTiler,
+    CLIFF_FRAME_INDEX,
+    DS15_MATERIAL_ORDER,
+    buildTransitionShowcaseMap,
+    computeCornerMask,
+    resolveAutotileGrid,
+    resolveAutotileTileAt,
     ResourcePlacer,
     SymmetricGenerator,
     MapValidator

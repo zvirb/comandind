@@ -10,6 +10,7 @@
 import * as PIXI from "pixi.js";
 import { TERRAIN } from "../map/TileMap.js";
 import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
+import { resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
 import {
     BIOME_PALETTES,
     DEFAULT_CHUNK_TILES,
@@ -30,6 +31,7 @@ export class ChunkedTerrainRenderer {
         this.chunkTiles = options.chunkTiles || DEFAULT_CHUNK_TILES;
         this.maxCachedChunks = Math.max(1, options.maxCachedChunks ?? DEFAULT_MAX_CACHED_CHUNKS);
         this.margin = options.margin ?? 0;
+        this.tileAtlas = options.tileAtlas || null;
         this.biome = normalizeBiome(options.biome ?? grid?.biome);
         this.container = new PIXI.Container();
         this.container.name = "chunked-terrain";
@@ -130,6 +132,7 @@ export class ChunkedTerrainRenderer {
         const richMask = this.grid.richMask;
         const mapW = this.grid.width;
 
+        const atlasSprites = [];
         for (let ly = 0; ly < rect.height; ly++) {
             const ty = rect.y0 + ly;
             const py = ly * tileSize;
@@ -140,6 +143,22 @@ export class ChunkedTerrainRenderer {
                 const px = lx * tileSize;
                 const idx = rowBase + tx;
                 const t = tiles[idx];
+
+                // M03: use DS15 autotiled atlas sprite when an atlas provider is wired
+                if (this.tileAtlas && t !== TERRAIN.TREES && t !== TERRAIN.CRYSTAL) {
+                    const resolved = resolveAutotileTileAt(this.grid, tx, ty);
+                    const tex = this.tileAtlas.getTexture(this.biome, resolved.animation, resolved.frame);
+                    if (tex) {
+                        const sp = new PIXI.Sprite(tex);
+                        sp.x = px;
+                        sp.y = py;
+                        sp.width = tileSize;
+                        sp.height = tileSize;
+                        atlasSprites.push(sp);
+                        continue;
+                    }
+                }
+
                 const entry = palette[t] || palette[TERRAIN.GROUND];
                 const h = tileHash(tx, ty);
                 const fill = blendColor(entry.base, entry.alt, h);
@@ -239,6 +258,13 @@ export class ChunkedTerrainRenderer {
         entry.lastUsed = this.frameSeq;
 
         this.renderer.render(g, { renderTexture: entry.texture, clear: true });
+        if (atlasSprites.length > 0) {
+            const batch = new PIXI.Container();
+            for (const sp of atlasSprites) batch.addChild(sp);
+            this.renderer.render(batch, { renderTexture: entry.texture, clear: false });
+            for (const sp of atlasSprites) sp.destroy();
+            batch.destroy();
+        }
         this._drawStripMinesOverlay(g, rect, tileSize);
         if (this.grid.stripMines && this.grid.stripMines.length > 0) {
             this.renderer.render(g, { renderTexture: entry.texture, clear: false });
