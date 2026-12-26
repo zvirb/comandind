@@ -167,7 +167,7 @@ export class GameScene {
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world));
         this.projectileSystem = new ProjectileSystem(this.world, {
-            tileSize: this.gameData.getTileSize ? this.gameData.getTileSize() : 24
+            tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.projectileSystem);
         this.world.addSystem(new AISystem(this.world));
