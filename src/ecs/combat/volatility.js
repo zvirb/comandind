@@ -77,20 +77,8 @@ function applyChemicalArea(world, centerX, centerY, radiusTiles, baseDamage, til
     return { affected, chainQueue };
 }
 
-/**
- * Trigger an entity's destruction chemical blast (with bounded chain-reaction
- * handling so mutual detonations terminate safely without stack overflow).
- */
-export function detonateVolatile(world, entity, tileSize = DEFAULT_TILE_SIZE) {
-    const vol = entity?.getComponent(VolatileComponent);
-    if (!vol || vol.detonated) return [];
-    const tr = entity.getComponent(TransformComponent);
-    if (!tr) return [];
-
+function drainVolatileQueue(world, queue, tileSize) {
     const allHits = [];
-    const queue = [entity];
-    vol.detonated = true;
-
     while (queue.length > 0) {
         const current = queue.shift();
         const cv = current.getComponent(VolatileComponent);
@@ -109,6 +97,20 @@ export function detonateVolatile(world, entity, tileSize = DEFAULT_TILE_SIZE) {
         }
     }
     return allHits;
+}
+
+/**
+ * Trigger an entity's destruction chemical blast (with bounded chain-reaction
+ * handling so mutual detonations terminate safely without stack overflow).
+ */
+export function detonateVolatile(world, entity, tileSize = DEFAULT_TILE_SIZE) {
+    const vol = entity?.getComponent(VolatileComponent);
+    if (!vol || vol.detonated) return [];
+    const tr = entity.getComponent(TransformComponent);
+    if (!tr) return [];
+
+    vol.detonated = true;
+    return drainVolatileQueue(world, [entity], tileSize);
 }
 
 /**
@@ -150,10 +152,24 @@ export function checkVolatileMisfire(world, entity, tileSize = DEFAULT_TILE_SIZE
     if (roll >= vol.misfireChance) return false;
 
     health.takeDamage(vol.misfireDamage, "high-explosive");
-    applyChemicalArea(world, tr.x, tr.y, MISFIRE_RADIUS_TILES, Math.round(vol.misfireDamage * 0.75), tileSize, entity.id);
+    const { chainQueue } = applyChemicalArea(
+        world, tr.x, tr.y, MISFIRE_RADIUS_TILES, Math.round(vol.misfireDamage * 0.75), tileSize, entity.id
+    );
+    const pending = [];
     if (health.isDead) {
         entity.active = false;
-        detonateVolatile(world, entity, tileSize);
+        if (!vol.detonated) {
+            vol.detonated = true;
+            pending.push(entity);
+        }
     }
+    for (const chained of chainQueue) {
+        const nextVol = chained.getComponent(VolatileComponent);
+        if (nextVol && !nextVol.detonated) {
+            nextVol.detonated = true;
+            pending.push(chained);
+        }
+    }
+    if (pending.length > 0) drainVolatileQueue(world, pending, tileSize);
     return true;
 }
