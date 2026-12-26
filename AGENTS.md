@@ -6,3 +6,5 @@ This applies to every agent working in this repo, including Claude Code and Anti
 2. Get work from `python3 docs/work-queue/queue_tool.py next` (Claude sessions: `next --mechanics`, engine and gameplay mechanics rows only), and read the job with `queue_tool.py show <ID>`. Markus's answers are in [`docs/work-queue/decisions.md`](docs/work-queue/decisions.md).
 3. Claim the job with `queue_tool.py claim <ID>` before starting. Other agents are working at the same time.
 4. Never end a run with a question. Take the option you would recommend and record it, except for the few kinds of decision that stay with Markus (see "When a job needs a decision" in the house rules).
+5. To open the game in a browser, check it for errors or take a screenshot, use [`.agents/skills/game-check/SKILL.md`](.agents/skills/game-check/SKILL.md).
+6. When you write a script or step sequence that you or another agent will plausibly need again, keep it as a small CLI inside the relevant skill in `.agents/skills` and update its `SKILL.md` to call it, instead of leaving it in the session. This does not override any security or approval rule.
