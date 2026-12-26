@@ -19,6 +19,8 @@ import {
 export const MAX_QUEUE_PER_FACTORY = 5;
 export const EXTRA_FACTORY_BONUS = 0.5;
 
+const PAY_FROM_TOTAL = (match, entry, pay) => pay(match);
+
 /** Production speed multiplier for `factoryCount` finished producer buildings. */
 export function productionSpeedMultiplier(factoryCount, bonusPerExtra = EXTRA_FACTORY_BONUS) {
     const count = Math.max(0, Math.trunc(Number(factoryCount) || 0));
@@ -75,7 +77,8 @@ export class ProductionQueue {
         cost = {},
         costs = null,
         buildTimeMs = 5000,
-        totalSteps = null
+        totalSteps = null,
+        payer = null
     }) {
         if (!itemId) {
             return { ok: false, reason: "invalid-item", entry: null };
@@ -101,6 +104,7 @@ export class ProductionQueue {
             itemId,
             category,
             buildTimeMs: duration,
+            payer, // the building whose base pays, see baseStocks.js
             progressMs: 0,
             build,
             paused: false,
@@ -116,7 +120,7 @@ export class ProductionQueue {
      * Cancel an entry by queue index or last matching `itemId` (classic RTS
      * right-click behavior) and refund all already-paid resources.
      */
-    cancel(match, itemIdOrIndex) {
+    cancel(match, itemIdOrIndex, payFrom = PAY_FROM_TOTAL) {
         let idx = -1;
         if (typeof itemIdOrIndex === "number" && Number.isInteger(itemIdOrIndex)) {
             if (itemIdOrIndex >= 0 && itemIdOrIndex < this.items.length) {
@@ -134,12 +138,15 @@ export class ProductionQueue {
             return { ok: false, reason: "not-found", entry: null, refunded: null };
         }
         const [entry] = this.items.splice(idx, 1);
-        const refunded = match ? cancelStagedBuild(match, entry.build) : null;
+        const refunded = match ? payFrom(match, entry, (stock) => cancelStagedBuild(stock, entry.build)) : null;
         return { ok: true, entry, refunded };
     }
 
-    /** Advance queued production by `dtMs` scaled by active `factoryCount`. */
-    update(dtMs, match, factoryCount = 1) {
+    /**
+     * Advance queued production by `dtMs` scaled by active `factoryCount`.
+     * `payFrom(match, entry, pay)` calls `pay` with the stock that pays for an entry.
+     */
+    update(dtMs, match, factoryCount = 1, payFrom = PAY_FROM_TOTAL) {
         const speedMultiplier = productionSpeedMultiplier(factoryCount, this.speedPerExtraFactory);
         this.lastSpeedMultiplier = speedMultiplier;
         const completed = [];
@@ -165,7 +172,7 @@ export class ProductionQueue {
                     break;
                 }
 
-                const stepResult = advanceStagedBuild(match, entry.build);
+                const stepResult = payFrom(match, entry, (stock) => advanceStagedBuild(stock, entry.build));
                 if (stepResult.status === "paused") {
                     entry.paused = true;
                     entry.missingResource = stepResult.missingResource;

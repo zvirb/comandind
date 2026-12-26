@@ -638,6 +638,16 @@ SHARED_1950 = {
         "B": ("Timber Pole", "Two tarred poles tied into an A with one cross arm."),
         "C": ("Porcelain Mast", "A slim white mast with a curved copper arm."),
     },
+    "train": {
+        "A": ("Supply Train", "A heavy black steam locomotive with a snow plough and one steel boxcar with a white number."),
+        "B": ("Patched Goods Train", "A small, old tank engine in faded paint with a timber wagon, sacks and crates under a tarpaulin."),
+        "C": ("Rail Motor", "A rounded white diesel railcar with copper grilles and one closed, sealed goods wagon."),
+    },
+    "rail-station": {
+        "A": ("Freight Siding", "A concrete platform with a steel gantry crane, a goods shed and stacked ammunition boxes."),
+        "B": ("Timber Halt", "A plank platform with a hand crane, a tin-roofed shed and oil drums."),
+        "C": ("Goods Terminal", "A tiled platform under a thin curved concrete roof, with an electric hoist."),
+    },
 }
 
 # What each side answers a threat or a task with, for the table in units-1950.md. "" means: on purpose, nothing.
@@ -690,7 +700,7 @@ def units_page():
           "The offshore rig and its tanker are amphibious barges on wheels or tracks, like the US Army's 60 ton [BARC lighter of 1952](https://en.wikipedia.org/wiki/LARC-LX). Hover skirts came only in 1959.", ""]
     names = {"food-harvester": "Food harvester", "mine-truck": "Metal truck", "mobile-mine": "Mobile mine", "oil-rig": "Oil rig", "offshore-oil-rig": "Offshore oil rig",
              "tanker-barge": "Offshore tanker", "supply-truck": "Supply truck", "gunboat": "Gunboat (tier 1)", "landing-craft": "Landing craft (tier 1)",
-             "frigate": "Frigate (tier 3)", "cruiser": "Cruiser (tier 4)"}
+             "frigate": "Frigate (tier 3)", "cruiser": "Cruiser (tier 4)", "train": "Goods train"}
     o += _table(["Job", "UNCC", "NALF", "GEC"], [[n] + [f"**{SHARED_1950[k][f][0]}.** {SHARED_1950[k][f][1]}" for f in "ABC"] for k, n in names.items()])
     o += ["## Sources", "",
           "Checked: [Egypt's arms deal of 1955](https://en.wikipedia.org/wiki/Egyptian%E2%80%93Czechoslovak_arms_deal) (T-34, MiG-15, Il-28), "
@@ -715,7 +725,7 @@ def buildings_page():
         }[f], ""]
         o += _table(["Row", "Building", "Size", "Tier", "What it does", "Look", "Real model"],
                     [(f"W{i:02d}", f"**{b['name']}**", f"{b['w']}x{b['h']}", b["tier"], b["job"], b["look"], b["basis"]) for i, b in enumerate(BUILDINGS_1950[f], 1) if b])
-    o += ["## Power lines", ""] + _table(["", "UNCC", "NALF", "GEC"], [[n] + [f"**{SHARED_1950[k][f][0]}.** {SHARED_1950[k][f][1]}" for f in "ABC"] for k, n in (("substation", "Substation"), ("pylon", "Pylon"))])
+    o += ["## Power lines and railways", ""] + _table(["", "UNCC", "NALF", "GEC"], [[n] + [f"**{SHARED_1950[k][f][0]}.** {SHARED_1950[k][f][1]}" for f in "ABC"] for k, n in (("substation", "Substation"), ("pylon", "Pylon"), ("rail-station", "Railway station"))])
     return "\n".join(o)
 
 

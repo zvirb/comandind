@@ -1,0 +1,59 @@
+/**
+ * Keeps the bases of every faction in a running match in step with the
+ * headquarters and refineries that stand. The rules are in baseStocks.js.
+ */
+
+import { FACTION_IDS } from "../../data/gameData.js";
+import { BASE_REACH_TILES, DEPOT_TYPES, updateBases } from "../../game/baseStocks.js";
+import { BuildingComponent, HealthComponent, TransformComponent } from "../Component.js";
+import { System } from "../System.js";
+
+/** World steps between two looks. */
+const CHECK_STEPS = 5;
+
+export class BaseStockSystem extends System {
+    constructor(world, { match, tileSize = 48 }) {
+        super(world);
+        this.requiredComponents = [BuildingComponent, TransformComponent];
+        this.priority = 2.4; // before anything that spends
+        Object.assign(this, { match, tileSize });
+        this.shotDown = new Set(); // depots that were shot down since the last look
+        this.dirty = true;
+    }
+
+    matchesEntity(entity) {
+        return super.matchesEntity(entity) && DEPOT_TYPES.includes(entity.getComponent(BuildingComponent).buildingType);
+    }
+
+    onEntityAdded() {
+        this.dirty = true;
+    }
+
+    onEntityRemoved(entity) {
+        this.dirty = true;
+        if (entity.getComponent(HealthComponent)?.isDead) this.shotDown.add(entity.id);
+    }
+
+    shiftPosition() {
+        this.dirty = true;
+    }
+
+    refresh() {
+        this.dirty = false;
+        for (const faction of FACTION_IDS) {
+            const depots = [];
+            for (const entity of this.entities) {
+                const building = entity.getComponent(BuildingComponent);
+                if (!entity.active || building.faction !== faction || building.constructing) continue;
+                const { x, y } = entity.getComponent(TransformComponent);
+                depots.push({ id: entity.id, x, y });
+            }
+            updateBases(this.match, faction, depots, BASE_REACH_TILES * this.tileSize, this.shotDown);
+        }
+        this.shotDown.clear();
+    }
+
+    update() {
+        if (this.dirty || this.world.tick % CHECK_STEPS === 0) this.refresh();
+    }
+}

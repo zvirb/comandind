@@ -158,6 +158,7 @@ The offshore rig and its tanker are amphibious barges on wheels or tracks, like 
 | Landing craft (tier 1) | **Tank Landing Ship.** A flat-bottomed grey ship with a bow ramp, an open deck and a small bridge at the back. | **Coastal Lighter.** An old flat cargo lighter with planks welded into a bow ramp and a tarpaulin over the load. | **Research Catamaran.** Two slim white hulls with an open deck between them and a ramp that swings down. |
 | Frigate (tier 3) | **Flak Frigate.** A slim warship with twin gun turrets, flak tubs and a radar on a lattice mast. | **Armed Freighter.** A rusty little tramp steamer whose deck crates fall open and show flak guns. | **Radar Picket Ship.** A white converted research ship with a large dish amidships and radar-aimed flak fore and aft. |
 | Cruiser (tier 4) | **Gun Cruiser.** A big armoured cruiser with three turrets of three guns, two funnels and a tall bridge. | **Rocket Freighter.** A long cargo ship with its holds open and rows of rocket racks inside. | **Cable Ship.** A tall white cable layer with a bow wheel, huge cable drums and a Marx tower on deck. |
+| Goods train | **Supply Train.** A heavy black steam locomotive with a snow plough and one steel boxcar with a white number. | **Patched Goods Train.** A small, old tank engine in faded paint with a timber wagon, sacks and crates under a tarpaulin. | **Rail Motor.** A rounded white diesel railcar with copper grilles and one closed, sealed goods wagon. |
 
 ## Sources
 

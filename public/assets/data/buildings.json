@@ -557,5 +557,178 @@
       "factionB",
       "factionC"
     ]
+  },
+  "rail-station": {
+    "name": "Railway station",
+    "width": 3,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "refinery"
+    ],
+    "cost": 600,
+    "costs": {
+      "food": 0,
+      "concrete": 4,
+      "steel": 4,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 500,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "rail": {
+    "name": "Railway track",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "rail-station"
+    ],
+    "cost": 25,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 1,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 100,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "buildMenu": false,
+    "blocksGround": false,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "pipe": {
+    "name": "Pipeline section",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "cost": 50,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 1,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 120,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "buildMenu": false,
+    "blocksGround": false,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "sea-cable": {
+    "name": "Undersea cable",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "substation"
+    ],
+    "cost": 60,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 1,
+      "diesel": 0,
+      "copper": 1,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 100,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "buildMenu": false,
+    "blocksGround": false,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "sea-pipe": {
+    "name": "Undersea pipe section",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "cost": 60,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 1,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 120,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "buildMenu": false,
+    "blocksGround": false,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
   }
 }

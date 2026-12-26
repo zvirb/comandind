@@ -92,6 +92,10 @@
       "type": "boolean",
       "description": "False for parts that are not ordered by themselves, such as the pylons of a power line."
     },
+    "blocksGround": {
+      "type": "boolean",
+      "description": "False for tracks and pipes: vehicles drive over them."
+    },
     "energyType": {
       "enum": [
         "dirty",

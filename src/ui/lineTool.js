@@ -4,14 +4,10 @@
  * on. Pure state; BaseControls feeds it the mouse and draws the plan.
  */
 
+import { distanceToSegment } from "../ecs/economy/NetworkLines.js";
+
 /** How near, in tiles, the pointer must be to a post or to the path to take hold of it. */
 export const GRAB_TILES = 1.2;
-
-const distanceToSegment = (p, a, b) => {
-    const [dx, dy] = [b.x - a.x, b.y - a.y];
-    const t = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
-    return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
-};
 
 export class LineTool {
     /** @param {(order: object) => object} plan - BaseBuildingSystem.planLine for the player */
@@ -33,7 +29,6 @@ export class LineTool {
 
     refresh() {
         this.plan = this.toId === null ? null : this.planFor(this.order);
-        if (this.plan?.via) this.via = this.plan.via; // the suggested bend, to drag further
         return this.plan;
     }
 

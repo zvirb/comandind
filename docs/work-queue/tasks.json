@@ -3544,7 +3544,7 @@
     "C03",
     "EC18"
    ],
-   "prompt": "## FU01 | Vehicle fuel and resupply\n\n**Goal:** Ground vehicles burn fuel by driving and shooting, and stand still without it. They fill up at the base, from supply trucks and from air drops, per docs/gameplay/fuel-and-supply.md. A train refuels by carrying a SupplySourceComponent on its wagons.\n\n**Gate:** Tests for each way to run out and to refuel; mining still runs; screenshot.\n\n**Starts after:** U03, C03, EC18",
+   "prompt": "## FU01 | Vehicle fuel and resupply\n\n**Goal:** Ground vehicles burn fuel by driving and shooting, and stand still without it. They fill up at the base, from supply trucks and from air drops, per docs/gameplay/fuel-and-supply.md. Trains refuel too, see EC22.\n\n**Gate:** Tests for each way to run out and to refuel; mining still runs; screenshot.\n\n**Starts after:** U03, C03, EC18",
    "decisions": []
   },
   {
@@ -3712,8 +3712,22 @@
    "decisions": []
   },
   {
-   "id": "B05",
+   "id": "EC22",
    "order": 210,
+   "kind": "job",
+   "title": "Base stocks, pipelines, undersea lines, railways and transport upgrades",
+   "group": "Economy",
+   "area": "src/ecs/economy",
+   "size": "L",
+   "dependsOn": [
+    "EC21"
+   ],
+   "prompt": "## EC22 | Base stocks, pipelines, undersea lines, railways and transport upgrades\n\n**Goal:** Markus, 27 Dec 2026: \"Each base has its own stock\", a base spends only what was delivered to it or what its lines bring, and the resource bar shows local and global. Pipelines and undersea pipes carry diesel, undersea cables carry power, and trains carry steel, copper, concrete, food and crystal. Lines work by themselves (first what a base is building with, then evening out) until the player clicks one and gives it orders. Every faction can buy faster and longer lines in tier 2, and its own specialty in tier 3: armoured trains and longer lines, buried cables and pipes, or power through the air. Rules: docs/gameplay/power-and-transport.md.\n\n**Gate:** Tests for stocks, flows, trains, orders, upgrades and saves; played in the real game.\n\n**Starts after:** EC21",
+   "decisions": []
+  },
+  {
+   "id": "B05",
+   "order": 211,
    "kind": "job",
    "title": "Rally points",
    "group": "Base building",
@@ -3727,7 +3741,7 @@
   },
   {
    "id": "NV04",
-   "order": 211,
+   "order": 212,
    "kind": "job",
    "title": "Naval yard makes and repairs ships",
    "group": "Base building",
@@ -3747,7 +3761,7 @@
   },
   {
    "id": "B06",
-   "order": 212,
+   "order": 213,
    "kind": "job",
    "title": "Walls, wire, barricades and the electric fence",
    "group": "Base building",
@@ -3762,7 +3776,7 @@
   },
   {
    "id": "AB01",
-   "order": 213,
+   "order": 214,
    "kind": "job",
    "title": "Wall Layer: concrete walls laid while driving",
    "group": "Unit behaviour",
@@ -3777,7 +3791,7 @@
   },
   {
    "id": "B07",
-   "order": 214,
+   "order": 215,
    "kind": "job",
    "title": "Base defences",
    "group": "Base building",
@@ -3792,7 +3806,7 @@
   },
   {
    "id": "B08",
-   "order": 215,
+   "order": 216,
    "kind": "job",
    "title": "Radar, listening post and telescope unlock the minimap",
    "group": "Base building",
@@ -3807,7 +3821,7 @@
   },
   {
    "id": "B09",
-   "order": 216,
+   "order": 217,
    "kind": "job",
    "title": "Smugglers' Airstrip: vehicles delivered by cargo plane",
    "group": "Base building",
@@ -3822,7 +3836,7 @@
   },
   {
    "id": "B10",
-   "order": 217,
+   "order": 218,
    "kind": "job",
    "title": "Research the next tier with resources",
    "group": "Base building",
@@ -3847,7 +3861,7 @@
   },
   {
    "id": "EC23",
-   "order": 218,
+   "order": 219,
    "kind": "job",
    "title": "Seam, seep and field amounts for long matches",
    "group": "Economy",
@@ -3871,7 +3885,7 @@
   },
   {
    "id": "CM01",
-   "order": 219,
+   "order": 220,
    "kind": "job",
    "title": "Carry the base over to the next mission",
    "group": "Campaign",
@@ -3891,7 +3905,7 @@
   },
   {
    "id": "CM02",
-   "order": 220,
+   "order": 221,
    "kind": "job",
    "title": "Grow the map for each mission",
    "group": "Campaign",
@@ -3911,7 +3925,7 @@
   },
   {
    "id": "UI01",
-   "order": 221,
+   "order": 222,
    "kind": "job",
    "title": "Resource and power bar",
    "group": "Interface",
@@ -3930,7 +3944,7 @@
   },
   {
    "id": "UI02",
-   "order": 222,
+   "order": 223,
    "kind": "job",
    "title": "Sidebar / command card with build tabs",
    "group": "Interface",
@@ -3948,7 +3962,7 @@
   },
   {
    "id": "UI03",
-   "order": 223,
+   "order": 224,
    "kind": "job",
    "title": "Selection panel",
    "group": "Interface",
@@ -3963,7 +3977,7 @@
   },
   {
    "id": "UI04",
-   "order": 224,
+   "order": 225,
    "kind": "job",
    "title": "Tooltips with stats",
    "group": "Interface",
@@ -3978,7 +3992,7 @@
   },
   {
    "id": "UI06",
-   "order": 225,
+   "order": 226,
    "kind": "job",
    "title": "Main menu",
    "group": "Interface",
@@ -3993,7 +4007,7 @@
   },
   {
    "id": "UI07",
-   "order": 226,
+   "order": 227,
    "kind": "job",
    "title": "Loading screen with real progress",
    "group": "Interface",
@@ -4008,7 +4022,7 @@
   },
   {
    "id": "UI08",
-   "order": 227,
+   "order": 228,
    "kind": "job",
    "title": "Skirmish setup screen",
    "group": "Interface",
@@ -4023,7 +4037,7 @@
   },
   {
    "id": "M11",
-   "order": 228,
+   "order": 229,
    "kind": "job",
    "title": "Map pool and map picker",
    "group": "Map",
@@ -4038,7 +4052,7 @@
   },
   {
    "id": "GM01",
-   "order": 229,
+   "order": 230,
    "kind": "job",
    "title": "Skirmish rules: start credits, tech level, units",
    "group": "Game modes",
@@ -4052,7 +4066,7 @@
   },
   {
    "id": "UI09",
-   "order": 230,
+   "order": 231,
    "kind": "job",
    "title": "Settings: graphics, audio, controls",
    "group": "Interface",
@@ -4067,7 +4081,7 @@
   },
   {
    "id": "UI10",
-   "order": 231,
+   "order": 232,
    "kind": "job",
    "title": "Pause menu",
    "group": "Interface",
@@ -4082,7 +4096,7 @@
   },
   {
    "id": "UI20",
-   "order": 232,
+   "order": 233,
    "kind": "job",
    "title": "Save, load and autosave in a skirmish",
    "group": "Interface",
@@ -4101,7 +4115,7 @@
   },
   {
    "id": "UI12",
-   "order": 233,
+   "order": 234,
    "kind": "job",
    "title": "Hotkeys and hotkey reference",
    "group": "Interface",
@@ -4116,7 +4130,7 @@
   },
   {
    "id": "UI15",
-   "order": 234,
+   "order": 235,
    "kind": "job",
    "title": "Text ready for translation",
    "group": "Interface",
@@ -4135,7 +4149,7 @@
   },
   {
    "id": "UI16",
-   "order": 235,
+   "order": 236,
    "kind": "job",
    "title": "Touch controls",
    "group": "Interface",
@@ -4154,7 +4168,7 @@
   },
   {
    "id": "UI17",
-   "order": 236,
+   "order": 237,
    "kind": "job",
    "title": "Credits and licences screen",
    "group": "Interface",
@@ -4172,7 +4186,7 @@
   },
   {
    "id": "FW01",
-   "order": 237,
+   "order": 238,
    "kind": "job",
    "title": "Visibility grid with reference counting",
    "group": "Fog of war",
@@ -4187,7 +4201,7 @@
   },
   {
    "id": "U14",
-   "order": 238,
+   "order": 239,
    "kind": "job",
    "title": "Hidden units and detection",
    "group": "Unit behaviour",
@@ -4201,7 +4215,7 @@
   },
   {
    "id": "AB02",
-   "order": 239,
+   "order": 240,
    "kind": "job",
    "title": "Spotting for artillery",
    "group": "Unit behaviour",
@@ -4216,7 +4230,7 @@
   },
   {
    "id": "AB03",
-   "order": 240,
+   "order": 241,
    "kind": "job",
    "title": "Decoys: canvas tanks and factories",
    "group": "Unit behaviour",
@@ -4232,7 +4246,7 @@
   },
   {
    "id": "AB04",
-   "order": 241,
+   "order": 242,
    "kind": "job",
    "title": "Smoke screens",
    "group": "Unit behaviour",
@@ -4247,7 +4261,7 @@
   },
   {
    "id": "AB05",
-   "order": 242,
+   "order": 243,
    "kind": "job",
    "title": "Mines: lay, find and clear",
    "group": "Unit behaviour",
@@ -4262,7 +4276,7 @@
   },
   {
    "id": "FW02",
-   "order": 243,
+   "order": 244,
    "kind": "job",
    "title": "Shroud and fog rendering",
    "group": "Fog of war",
@@ -4280,7 +4294,7 @@
   },
   {
    "id": "FW03",
-   "order": 244,
+   "order": 245,
    "kind": "job",
    "title": "Last-seen enemy buildings",
    "group": "Fog of war",
@@ -4294,7 +4308,7 @@
   },
   {
    "id": "FW04",
-   "order": 245,
+   "order": 246,
    "kind": "job",
    "title": "Fog on minimap and hidden enemy units",
    "group": "Fog of war",
@@ -4309,7 +4323,7 @@
   },
   {
    "id": "AI01",
-   "order": 246,
+   "order": 247,
    "kind": "job",
    "title": "AI framework: behaviour trees and blackboard",
    "group": "AI opponent",
@@ -4323,7 +4337,7 @@
   },
   {
    "id": "AI02",
-   "order": 247,
+   "order": 248,
    "kind": "job",
    "title": "Build orders per faction",
    "group": "AI opponent",
@@ -4338,7 +4352,7 @@
   },
   {
    "id": "AI04",
-   "order": 248,
+   "order": 249,
    "kind": "job",
    "title": "Army composition and counters",
    "group": "AI opponent",
@@ -4352,7 +4366,7 @@
   },
   {
    "id": "AI05",
-   "order": 249,
+   "order": 250,
    "kind": "job",
    "title": "Attack waves and target choice",
    "group": "AI opponent",
@@ -4366,7 +4380,7 @@
   },
   {
    "id": "AI06",
-   "order": 250,
+   "order": 251,
    "kind": "job",
    "title": "Base defence response",
    "group": "AI opponent",
@@ -4380,7 +4394,7 @@
   },
   {
    "id": "AI07",
-   "order": 251,
+   "order": 252,
    "kind": "job",
    "title": "Difficulty levels",
    "group": "AI opponent",
@@ -4397,7 +4411,7 @@
   },
   {
    "id": "AI08",
-   "order": 252,
+   "order": 253,
    "kind": "job",
    "title": "Headless AI vs AI harness",
    "group": "AI opponent",
@@ -4411,7 +4425,7 @@
   },
   {
    "id": "AI09",
-   "order": 253,
+   "order": 254,
    "kind": "job",
    "title": "Scripted micro: focus fire, retreat, kiting",
    "group": "AI opponent",
@@ -4425,7 +4439,7 @@
   },
   {
    "id": "SZ01",
-   "order": 254,
+   "order": 255,
    "kind": "job",
    "title": "New vehicle sizes and sharper, more detailed renders: the pipeline",
    "group": "Graphics: shared",
@@ -4440,7 +4454,7 @@
   },
   {
    "id": "SZ05",
-   "order": 255,
+   "order": 256,
    "kind": "job",
    "title": "Big vehicles take their real room",
    "group": "Unit behaviour",
@@ -4461,7 +4475,7 @@
   },
   {
    "id": "NV05",
-   "order": 256,
+   "order": 257,
    "kind": "job",
    "title": "Landing craft: load, land on a beach and unload",
    "group": "Unit behaviour",
@@ -4480,7 +4494,7 @@
   },
   {
    "id": "GT01",
-   "order": 257,
+   "order": 258,
    "kind": "job",
    "title": "Terrain tiles: temperate biome",
    "group": "Graphics: shared",
@@ -4498,7 +4512,7 @@
   },
   {
    "id": "M03",
-   "order": 258,
+   "order": 259,
    "kind": "job",
    "title": "Autotiling and terrain transitions",
    "group": "Map",
@@ -4513,7 +4527,7 @@
   },
   {
    "id": "M10",
-   "order": 259,
+   "order": 260,
    "kind": "job",
    "title": "Map editor",
    "group": "Map",
@@ -4531,7 +4545,7 @@
   },
   {
    "id": "M14",
-   "order": 260,
+   "order": 261,
    "kind": "job",
    "title": "Draw the real terrain tiles in matches",
    "group": "Map",
@@ -4546,7 +4560,7 @@
   },
   {
    "id": "HM08",
-   "order": 261,
+   "order": 262,
    "kind": "job",
    "title": "Offshore water bodies and Marine Oil Seeps on maps",
    "group": "Map",
@@ -4566,7 +4580,7 @@
   },
   {
    "id": "NV08",
-   "order": 262,
+   "order": 263,
    "kind": "job",
    "title": "Maps with a sea that ships can use",
    "group": "Map",
@@ -4584,7 +4598,7 @@
   },
   {
    "id": "EC16",
-   "order": 263,
+   "order": 264,
    "kind": "job",
    "title": "Onshore Mobile Drilling Rig, Offshore Amphibious Rig, Amphibious Tanker and oil-fire hazard",
    "group": "Economy",
@@ -4605,7 +4619,7 @@
   },
   {
    "id": "EC17",
-   "order": 264,
+   "order": 265,
    "kind": "job",
    "title": "Petrochemical Plant and the 6 Oil Rig technologies (plastics & helium production)",
    "group": "Economy",
@@ -4625,7 +4639,7 @@
   },
   {
    "id": "NV06",
-   "order": 265,
+   "order": 266,
    "kind": "job",
    "title": "Pier: fast loading and a drop-off for tanker barges",
    "group": "Base building",
@@ -4646,7 +4660,7 @@
   },
   {
    "id": "AI03",
-   "order": 266,
+   "order": 267,
    "kind": "job",
    "title": "Economy management",
    "group": "AI opponent",
@@ -4667,7 +4681,7 @@
   },
   {
    "id": "GT02",
-   "order": 267,
+   "order": 268,
    "kind": "job",
    "title": "Terrain tiles: desert biome",
    "group": "Graphics: shared",
@@ -4685,7 +4699,7 @@
   },
   {
    "id": "GT03",
-   "order": 268,
+   "order": 269,
    "kind": "job",
    "title": "Terrain tiles: winter biome",
    "group": "Graphics: shared",
@@ -4703,7 +4717,7 @@
   },
   {
    "id": "GT04",
-   "order": 269,
+   "order": 270,
    "kind": "job",
    "title": "Props: trees, rocks, ruins, civilian structures",
    "group": "Graphics: shared",
@@ -4718,7 +4732,7 @@
   },
   {
    "id": "M12",
-   "order": 270,
+   "order": 271,
    "kind": "job",
    "title": "Props and decorations",
    "group": "Map",
@@ -4733,7 +4747,7 @@
   },
   {
    "id": "GT05",
-   "order": 271,
+   "order": 272,
    "kind": "job",
    "title": "Cherenkovite crystal fields (green & blue) and Blossom Trees",
    "group": "Graphics: shared",
@@ -4753,7 +4767,7 @@
   },
   {
    "id": "GT09",
-   "order": 272,
+   "order": 273,
    "kind": "job",
    "title": "Cherenkovite in the story's colours",
    "group": "Graphics: shared",
@@ -4773,7 +4787,7 @@
   },
   {
    "id": "GT06",
-   "order": 273,
+   "order": 274,
    "kind": "job",
    "title": "Neutral buildings: Hospital, Bio-Research Lab, Oil Derrick & Civilian structures",
    "group": "Graphics: shared",
@@ -4791,7 +4805,7 @@
   },
   {
    "id": "GT07",
-   "order": 274,
+   "order": 275,
    "kind": "job",
    "title": "Wheat, pasture, livestock and wild herds",
    "group": "Graphics: shared",
@@ -4809,7 +4823,7 @@
   },
   {
    "id": "HM02",
-   "order": 275,
+   "order": 276,
    "kind": "job",
    "title": "Strip mine pit art",
    "group": "Graphics: shared",
@@ -4830,7 +4844,7 @@
   },
   {
    "id": "GT08",
-   "order": 276,
+   "order": 277,
    "kind": "job",
    "title": "Marine oil seeps and burning oil-slick hazard art",
    "group": "Graphics: shared",
@@ -4849,7 +4863,7 @@
   },
   {
    "id": "GV01",
-   "order": 277,
+   "order": 278,
    "kind": "job",
    "title": "Effects: muzzle flashes",
    "group": "Graphics: shared",
@@ -4864,7 +4878,7 @@
   },
   {
    "id": "GV02",
-   "order": 278,
+   "order": 279,
    "kind": "job",
    "title": "Effects: projectiles and trails",
    "group": "Graphics: shared",
@@ -4879,7 +4893,7 @@
   },
   {
    "id": "GV03",
-   "order": 279,
+   "order": 280,
    "kind": "job",
    "title": "Effects: explosions small/medium/large",
    "group": "Graphics: shared",
@@ -4894,7 +4908,7 @@
   },
   {
    "id": "GV04",
-   "order": 280,
+   "order": 281,
    "kind": "job",
    "title": "Effects: smoke, fire and building damage",
    "group": "Graphics: shared",
@@ -4909,7 +4923,7 @@
   },
   {
    "id": "C07",
-   "order": 281,
+   "order": 282,
    "kind": "job",
    "title": "Building damage states and destruction",
    "group": "Combat",
@@ -4924,7 +4938,7 @@
   },
   {
    "id": "U12",
-   "order": 282,
+   "order": 283,
    "kind": "job",
    "title": "Engineers: capture and repair",
    "group": "Unit behaviour",
@@ -4944,7 +4958,7 @@
   },
   {
    "id": "M13",
-   "order": 283,
+   "order": 284,
    "kind": "job",
    "title": "Neutral tech buildings",
    "group": "Map",
@@ -4962,7 +4976,7 @@
   },
   {
    "id": "AB12",
-   "order": 284,
+   "order": 285,
    "kind": "job",
    "title": "Stratospheric Railway Gun",
    "group": "Unit behaviour",
@@ -4978,7 +4992,7 @@
   },
   {
    "id": "C08",
-   "order": 285,
+   "order": 286,
    "kind": "job",
    "title": "Repair",
    "group": "Combat",
@@ -4995,7 +5009,7 @@
   },
   {
    "id": "EM05",
-   "order": 286,
+   "order": 287,
    "kind": "job",
    "title": "Loyalty: what makes units steadier or shakier",
    "group": "Unit behaviour",
@@ -5013,7 +5027,7 @@
   },
   {
    "id": "AB07",
-   "order": 287,
+   "order": 288,
    "kind": "job",
    "title": "Field repair vehicle",
    "group": "Unit behaviour",
@@ -5027,7 +5041,7 @@
   },
   {
    "id": "B11",
-   "order": 288,
+   "order": 289,
    "kind": "job",
    "title": "Standing orders for bases",
    "group": "Base building",
@@ -5048,7 +5062,7 @@
   },
   {
    "id": "GM02",
-   "order": 289,
+   "order": 290,
    "kind": "job",
    "title": "Win and lose conditions",
    "group": "Game modes",
@@ -5065,7 +5079,7 @@
   },
   {
    "id": "GM03",
-   "order": 290,
+   "order": 291,
    "kind": "job",
    "title": "Free-for-all and teams",
    "group": "Game modes",
@@ -5084,7 +5098,7 @@
   },
   {
    "id": "CM03",
-   "order": 291,
+   "order": 292,
    "kind": "job",
    "title": "Mission files: goals, events and damage to the old base",
    "group": "Campaign",
@@ -5099,7 +5113,7 @@
   },
   {
    "id": "UI11",
-   "order": 292,
+   "order": 293,
    "kind": "job",
    "title": "Victory/defeat and match stats",
    "group": "Interface",
@@ -5114,7 +5128,7 @@
   },
   {
    "id": "CM04",
-   "order": 293,
+   "order": 294,
    "kind": "job",
    "title": "Campaign screens and saved progress",
    "group": "Campaign",
@@ -5130,7 +5144,7 @@
   },
   {
    "id": "CM05",
-   "order": 294,
+   "order": 295,
    "kind": "job",
    "title": "Faction A campaign: 4 missions",
    "group": "Campaign",
@@ -5148,7 +5162,7 @@
   },
   {
    "id": "CM06",
-   "order": 295,
+   "order": 296,
    "kind": "job",
    "title": "Faction B campaign: 4 missions",
    "group": "Campaign",
@@ -5165,7 +5179,7 @@
   },
   {
    "id": "UI14",
-   "order": 296,
+   "order": 297,
    "kind": "job",
    "title": "Tutorial skirmish",
    "group": "Interface",
@@ -5183,7 +5197,7 @@
   },
   {
    "id": "EM09",
-   "order": 297,
+   "order": 298,
    "kind": "job",
    "title": "Computer players reckon with fear",
    "group": "AI opponent",
@@ -5198,7 +5212,7 @@
   },
   {
    "id": "GV06",
-   "order": 298,
+   "order": 299,
    "kind": "job",
    "title": "Effects: wakes, splashes and sinking ships",
    "group": "Graphics: shared",
@@ -5216,7 +5230,7 @@
   },
   {
    "id": "GV07",
-   "order": 299,
+   "order": 300,
    "kind": "job",
    "title": "Supply plane and fuel crate",
    "group": "Graphics: shared",
@@ -5231,7 +5245,7 @@
   },
   {
    "id": "GV05",
-   "order": 300,
+   "order": 301,
    "kind": "job",
    "title": "Effects: wrecks and debris",
    "group": "Graphics: shared",
@@ -5246,7 +5260,7 @@
   },
   {
    "id": "C06",
-   "order": 301,
+   "order": 302,
    "kind": "job",
    "title": "Death, wrecks and debris",
    "group": "Combat",
@@ -5261,7 +5275,7 @@
   },
   {
    "id": "AB09",
-   "order": 302,
+   "order": 303,
    "kind": "job",
    "title": "Magnet Tractor: hold and drag",
    "group": "Unit behaviour",
@@ -5276,7 +5290,7 @@
   },
   {
    "id": "EC10",
-   "order": 303,
+   "order": 304,
    "kind": "job",
    "title": "Wrecks: salvage, towing and recycling",
    "group": "Economy",
@@ -5291,7 +5305,7 @@
   },
   {
    "id": "GU-UI-ICONS",
-   "order": 304,
+   "order": 305,
    "kind": "job",
    "title": "Interface icon set",
    "group": "Graphics: shared",
@@ -5306,7 +5320,7 @@
   },
   {
    "id": "GU-MOOD",
-   "order": 305,
+   "order": 306,
    "kind": "job",
    "title": "Rings for unit feelings",
    "group": "Graphics: shared",
@@ -5324,7 +5338,7 @@
   },
   {
    "id": "EM07",
-   "order": 306,
+   "order": 307,
    "kind": "job",
    "title": "Show what units feel",
    "group": "Interface",
@@ -5344,7 +5358,7 @@
   },
   {
    "id": "GU-CURSORS",
-   "order": 307,
+   "order": 308,
    "kind": "job",
    "title": "Cursor set",
    "group": "Graphics: shared",
@@ -5359,7 +5373,7 @@
   },
   {
    "id": "UI13",
-   "order": 308,
+   "order": 309,
    "kind": "job",
    "title": "Cursors in the game",
    "group": "Interface",
@@ -5374,7 +5388,7 @@
   },
   {
    "id": "GU-HUD",
-   "order": 309,
+   "order": 310,
    "kind": "job",
    "title": "HUD frame art",
    "group": "Graphics: shared",
@@ -5394,7 +5408,7 @@
   },
   {
    "id": "GU-LOGO",
-   "order": 310,
+   "order": 311,
    "kind": "job",
    "title": "Logo and title screen",
    "group": "Graphics: shared",
@@ -5409,7 +5423,7 @@
   },
   {
    "id": "GA-U01",
-   "order": 311,
+   "order": 312,
    "kind": "job",
    "title": "Faction A graphics: NCZM Mobile Construction Vehicle (MCV) (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5424,7 +5438,7 @@
   },
   {
    "id": "GA-U02",
-   "order": 312,
+   "order": 313,
    "kind": "job",
    "title": "Faction A graphics: NCZM Cherenkovite Harvester (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5439,7 +5453,7 @@
   },
   {
    "id": "GA-U03",
-   "order": 313,
+   "order": 314,
    "kind": "job",
    "title": "Faction A graphics: NCZM Minigunner (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5454,7 +5468,7 @@
   },
   {
    "id": "GA-U04",
-   "order": 314,
+   "order": 315,
    "kind": "job",
    "title": "Faction A graphics: NCZM Rocket Soldier (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5469,7 +5483,7 @@
   },
   {
    "id": "GA-U05",
-   "order": 315,
+   "order": 316,
    "kind": "job",
    "title": "Faction A graphics: NCZM Engineer (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5487,7 +5501,7 @@
   },
   {
    "id": "GA-U06",
-   "order": 316,
+   "order": 317,
    "kind": "job",
    "title": "Faction A graphics: NCZM Hum-vee (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5502,7 +5516,7 @@
   },
   {
    "id": "GA-U07",
-   "order": 317,
+   "order": 318,
    "kind": "job",
    "title": "Faction A graphics: NCZM Armoured Personnel Carrier (APC) (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5517,7 +5531,7 @@
   },
   {
    "id": "GA-U08",
-   "order": 318,
+   "order": 319,
    "kind": "job",
    "title": "Faction A graphics: NCZM Light Escort Tank (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5532,7 +5546,7 @@
   },
   {
    "id": "GA-U09",
-   "order": 319,
+   "order": 320,
    "kind": "job",
    "title": "Faction A graphics: NCZM Medium Tank (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5547,7 +5561,7 @@
   },
   {
    "id": "GA-U10",
-   "order": 320,
+   "order": 321,
    "kind": "job",
    "title": "Faction A graphics: NCZM Mobile Artillery (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5562,7 +5576,7 @@
   },
   {
    "id": "GA-U11",
-   "order": 321,
+   "order": 322,
    "kind": "job",
    "title": "Faction A graphics: NCZM Mobile Rocket Launch System (MLRS) (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5577,7 +5591,7 @@
   },
   {
    "id": "GA-U12",
-   "order": 322,
+   "order": 323,
    "kind": "job",
    "title": "Faction A graphics: NCZM Heavy Siege Rail Tank (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5592,7 +5606,7 @@
   },
   {
    "id": "GA-U13",
-   "order": 323,
+   "order": 324,
    "kind": "job",
    "title": "Faction A graphics: NCZM Mobile Rig / Command Support Vehicle (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5607,7 +5621,7 @@
   },
   {
    "id": "GA-U14",
-   "order": 324,
+   "order": 325,
    "kind": "job",
    "title": "Faction A graphics: NCZM Orca VTOL Assault Craft (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5625,7 +5639,7 @@
   },
   {
    "id": "GA-U15",
-   "order": 325,
+   "order": 326,
    "kind": "job",
    "title": "Faction A graphics: NCZM Mammoth Tank (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5640,7 +5654,7 @@
   },
   {
    "id": "GA-U16",
-   "order": 326,
+   "order": 327,
    "kind": "job",
    "title": "Faction A graphics: NCZM Heavy Orca Tactical Bomber (2050 set)",
    "group": "Graphics: Faction A units",
@@ -5658,7 +5672,7 @@
   },
   {
    "id": "GA-U21",
-   "order": 327,
+   "order": 328,
    "kind": "job",
    "title": "Faction A graphics: UNCC Combine Harvester (wheat and animals)",
    "group": "Graphics: Faction A units",
@@ -5674,7 +5688,7 @@
   },
   {
    "id": "GA-U22",
-   "order": 328,
+   "order": 329,
    "kind": "job",
    "title": "Faction A graphics: UNCC Quarry Dump Truck (hauls metal from mine to refinery)",
    "group": "Graphics: Faction A units",
@@ -5690,7 +5704,7 @@
   },
   {
    "id": "GA-U23",
-   "order": 329,
+   "order": 330,
    "kind": "job",
    "title": "Faction A graphics: UNCC Steam Shovel (unpacks on a metal seam)",
    "group": "Graphics: Faction A units",
@@ -5706,7 +5720,7 @@
   },
   {
    "id": "GA-U24",
-   "order": 330,
+   "order": 331,
    "kind": "job",
    "title": "Faction A graphics: UNCC Crawler Drilling Rig (unpacks on an oil seep on land)",
    "group": "Graphics: Faction A units",
@@ -5725,7 +5739,7 @@
   },
   {
    "id": "GA-U25",
-   "order": 331,
+   "order": 332,
    "kind": "job",
    "title": "Faction A graphics: UNCC Amphibious Drilling Barge (drives into the sea and unpacks on an oil seep)",
    "group": "Graphics: Faction A units",
@@ -5744,7 +5758,7 @@
   },
   {
    "id": "GA-U26",
-   "order": 332,
+   "order": 333,
    "kind": "job",
    "title": "Faction A graphics: UNCC Amphibious Tanker (brings offshore oil to the refinery over sea and land)",
    "group": "Graphics: Faction A units",
@@ -5763,7 +5777,7 @@
   },
   {
    "id": "GA-U27",
-   "order": 333,
+   "order": 334,
    "kind": "job",
    "title": "Faction A graphics: UNCC Patrol Gunboat (smallest warship)",
    "group": "Graphics: Faction A units",
@@ -5782,7 +5796,7 @@
   },
   {
    "id": "GA-U28",
-   "order": 334,
+   "order": 335,
    "kind": "job",
    "title": "Faction A graphics: UNCC Tank Landing Ship (lands an army on a beach)",
    "group": "Graphics: Faction A units",
@@ -5801,7 +5815,7 @@
   },
   {
    "id": "GA-U29",
-   "order": 335,
+   "order": 336,
    "kind": "job",
    "title": "Faction A graphics: UNCC Flak Frigate (anti-air ship)",
    "group": "Graphics: Faction A units",
@@ -5820,7 +5834,7 @@
   },
   {
    "id": "GA-U30",
-   "order": 336,
+   "order": 337,
    "kind": "job",
    "title": "Faction A graphics: UNCC Gun Cruiser (biggest ship)",
    "group": "Graphics: Faction A units",
@@ -5839,7 +5853,7 @@
   },
   {
    "id": "GA-U31",
-   "order": 337,
+   "order": 338,
    "kind": "job",
    "title": "Faction A graphics: UNCC Fuel Bowser (refuels vehicles in the field)",
    "group": "Graphics: Faction A units",
@@ -5854,8 +5868,23 @@
    "decisions": []
   },
   {
+   "id": "GA-U32",
+   "order": 339,
+   "kind": "job",
+   "title": "Faction A graphics: UNCC Supply Train (carries goods between bases)",
+   "group": "Graphics: Faction A units",
+   "area": "art/a/units/train",
+   "size": "M",
+   "dependsOn": [
+    "F09",
+    "DS-OK"
+   ],
+   "prompt": "## GA-U32 | Faction A graphics: UNCC Supply Train (carries goods between bases)\n\n**Goal:** Sprite art for Faction A's UNCC Supply Train (carries goods between bases) (vehicle on rails), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction A identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `a-train` via the F09 pipeline (`npm run atlas`).\n5. 3x1 tiles: a short steam or diesel engine with one goods wagon behind it, in one picture. It drives both ways, so both ends may lead.\n6. Empty and loaded looks. A second, armoured look for UN Command's tier 3 upgrade.\n7. It sits on tracks 14 px apart, drawn by the game.\n8. 1950s look: A heavy black steam locomotive with a snow plough and one steel boxcar with a white number. See docs/gameplay/units-1950.md.\n9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n\n**Gate:** `?debug=roster` shows it beside the other Faction A units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "decisions": []
+  },
+  {
    "id": "GA-V01",
-   "order": 338,
+   "order": 340,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Construction Crawler",
    "group": "Graphics: Faction A units",
@@ -5871,7 +5900,7 @@
   },
   {
    "id": "GA-V02",
-   "order": 339,
+   "order": 341,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Armoured Harvester",
    "group": "Graphics: Faction A units",
@@ -5887,7 +5916,7 @@
   },
   {
    "id": "GA-V03",
-   "order": 340,
+   "order": 342,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Containment Rifleman",
    "group": "Graphics: Faction A units",
@@ -5903,7 +5932,7 @@
   },
   {
    "id": "GA-V04",
-   "order": 341,
+   "order": 343,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Bazooka Soldier",
    "group": "Graphics: Faction A units",
@@ -5919,7 +5948,7 @@
   },
   {
    "id": "GA-V05",
-   "order": 342,
+   "order": 344,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Field Engineer",
    "group": "Graphics: Faction A units",
@@ -5935,7 +5964,7 @@
   },
   {
    "id": "GA-V06",
-   "order": 343,
+   "order": 345,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Crystal Burner",
    "group": "Graphics: Faction A units",
@@ -5951,7 +5980,7 @@
   },
   {
    "id": "GA-V07",
-   "order": 344,
+   "order": 346,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Six-Wheel Patrol Car",
    "group": "Graphics: Faction A units",
@@ -5967,7 +5996,7 @@
   },
   {
    "id": "GA-V08",
-   "order": 345,
+   "order": 347,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Tracked Troop Carrier",
    "group": "Graphics: Faction A units",
@@ -5983,7 +6012,7 @@
   },
   {
    "id": "GA-V09",
-   "order": 346,
+   "order": 348,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Line Tank",
    "group": "Graphics: Faction A units",
@@ -5999,7 +6028,7 @@
   },
   {
    "id": "GA-V10",
-   "order": 347,
+   "order": 349,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Breaching Tank",
    "group": "Graphics: Faction A units",
@@ -6015,7 +6044,7 @@
   },
   {
    "id": "GA-V11",
-   "order": 348,
+   "order": 350,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Heavy Gun Tank",
    "group": "Graphics: Faction A units",
@@ -6031,7 +6060,7 @@
   },
   {
    "id": "GA-V12",
-   "order": 349,
+   "order": 351,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Siege Howitzer",
    "group": "Graphics: Faction A units",
@@ -6047,7 +6076,7 @@
   },
   {
    "id": "GA-V13",
-   "order": 350,
+   "order": 352,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Twin Flak Tank",
    "group": "Graphics: Faction A units",
@@ -6063,7 +6092,7 @@
   },
   {
    "id": "GA-V14",
-   "order": 351,
+   "order": 353,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Wall Layer",
    "group": "Graphics: Faction A units",
@@ -6079,7 +6108,7 @@
   },
   {
    "id": "GA-V15",
-   "order": 352,
+   "order": 354,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Recovery Tank",
    "group": "Graphics: Faction A units",
@@ -6095,7 +6124,7 @@
   },
   {
    "id": "GA-V16",
-   "order": 353,
+   "order": 355,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Spotter Plane",
    "group": "Graphics: Faction A units",
@@ -6111,7 +6140,7 @@
   },
   {
    "id": "GA-V17",
-   "order": 354,
+   "order": 356,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Ground Attack Plane",
    "group": "Graphics: Faction A units",
@@ -6127,7 +6156,7 @@
   },
   {
    "id": "GA-V18",
-   "order": 355,
+   "order": 357,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Straight-Wing Jet Fighter",
    "group": "Graphics: Faction A units",
@@ -6143,7 +6172,7 @@
   },
   {
    "id": "GA-V19",
-   "order": 356,
+   "order": 358,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Four-Engine Bomber",
    "group": "Graphics: Faction A units",
@@ -6159,7 +6188,7 @@
   },
   {
    "id": "GA-V20",
-   "order": 357,
+   "order": 359,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Tandem-Rotor Helicopter",
    "group": "Graphics: Faction A units",
@@ -6175,7 +6204,7 @@
   },
   {
    "id": "GA-V21",
-   "order": 358,
+   "order": 360,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Wall Commander",
    "group": "Graphics: Faction A units",
@@ -6191,7 +6220,7 @@
   },
   {
    "id": "SZ02",
-   "order": 359,
+   "order": 361,
    "kind": "job",
    "title": "Re-render every Faction A unit at the new sizes and higher resolution",
    "group": "Graphics: Faction A units",
@@ -6205,7 +6234,7 @@
   },
   {
    "id": "GA-B01",
-   "order": 360,
+   "order": 362,
    "kind": "job",
    "title": "Faction A graphics: NCZM Construction Yard (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6223,7 +6252,7 @@
   },
   {
    "id": "GA-B02",
-   "order": 361,
+   "order": 363,
    "kind": "job",
    "title": "Faction A graphics: NCZM Power Plant (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6241,7 +6270,7 @@
   },
   {
    "id": "GA-B03",
-   "order": 362,
+   "order": 364,
    "kind": "job",
    "title": "Faction A graphics: NCZM Advanced Power Plant (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6259,7 +6288,7 @@
   },
   {
    "id": "GA-B04",
-   "order": 363,
+   "order": 365,
    "kind": "job",
    "title": "Faction A graphics: NCZM Cherenkovite Refinery (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6277,7 +6306,7 @@
   },
   {
    "id": "GA-B05",
-   "order": 364,
+   "order": 366,
    "kind": "job",
    "title": "Faction A graphics: NCZM Barracks (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6292,7 +6321,7 @@
   },
   {
    "id": "GA-B06",
-   "order": 365,
+   "order": 367,
    "kind": "job",
    "title": "Faction A graphics: NCZM Weapons Factory (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6310,7 +6339,7 @@
   },
   {
    "id": "GA-B07",
-   "order": 366,
+   "order": 368,
    "kind": "job",
    "title": "Faction A graphics: NCZM Communications Center (radar & air strike call) (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6325,7 +6354,7 @@
   },
   {
    "id": "GA-B08",
-   "order": 367,
+   "order": 369,
    "kind": "job",
    "title": "Faction A graphics: NCZM Repair Facility (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6345,7 +6374,7 @@
   },
   {
    "id": "GA-B09",
-   "order": 368,
+   "order": 370,
    "kind": "job",
    "title": "Faction A graphics: NCZM Tech Center / Research Lab (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6360,7 +6389,7 @@
   },
   {
    "id": "GA-B10",
-   "order": 369,
+   "order": 371,
    "kind": "job",
    "title": "Faction A graphics: NCZM Guard Tower (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6375,7 +6404,7 @@
   },
   {
    "id": "GA-B11",
-   "order": 370,
+   "order": 372,
    "kind": "job",
    "title": "Faction A graphics: NCZM Advanced Guard Tower (ground & anti-air missiles) (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6390,7 +6419,7 @@
   },
   {
    "id": "GA-B12",
-   "order": 371,
+   "order": 373,
    "kind": "job",
    "title": "Faction A graphics: NCZM Sandbag Wall (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6405,7 +6434,7 @@
   },
   {
    "id": "GA-B13",
-   "order": 372,
+   "order": 374,
    "kind": "job",
    "title": "Faction A graphics: NCZM Helipad (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6423,7 +6452,7 @@
   },
   {
    "id": "GA-B14",
-   "order": 373,
+   "order": 375,
    "kind": "job",
    "title": "Faction A graphics: NCZM Advanced Communications Center (Ion Cannon superweapon) (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6441,7 +6470,7 @@
   },
   {
    "id": "GA-B15",
-   "order": 374,
+   "order": 376,
    "kind": "job",
    "title": "Faction A graphics: NCZM Cherenkovite Silo (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6456,7 +6485,7 @@
   },
   {
    "id": "GA-B16",
-   "order": 375,
+   "order": 377,
    "kind": "job",
    "title": "Faction A graphics: NCZM Concrete Wall & Gate (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6471,7 +6500,7 @@
   },
   {
    "id": "GA-B18",
-   "order": 376,
+   "order": 378,
    "kind": "job",
    "title": "Faction A graphics: NCZM Farm (wheat, then livestock) (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6486,7 +6515,7 @@
   },
   {
    "id": "GA-B19",
-   "order": 377,
+   "order": 379,
    "kind": "job",
    "title": "Faction A graphics: Petrochemical Plant (plastics cracking & oil rig technologies) (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6504,7 +6533,7 @@
   },
   {
    "id": "GA-B20",
-   "order": 378,
+   "order": 380,
    "kind": "job",
    "title": "Faction A graphics: NCZM Naval Yard (makes and repairs ships) (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6522,7 +6551,7 @@
   },
   {
    "id": "GA-B21",
-   "order": 379,
+   "order": 381,
    "kind": "job",
    "title": "Faction A graphics: NCZM Pier (loads and unloads) (2050 set)",
    "group": "Graphics: Faction A buildings",
@@ -6540,7 +6569,7 @@
   },
   {
    "id": "GA-B22",
-   "order": 380,
+   "order": 382,
    "kind": "job",
    "title": "Faction A graphics: UNCC Transformer Yard (carries power on)",
    "group": "Graphics: Faction A buildings",
@@ -6555,7 +6584,7 @@
   },
   {
    "id": "GA-B23",
-   "order": 381,
+   "order": 383,
    "kind": "job",
    "title": "Faction A graphics: UNCC Steel Pylon (holds high voltage wires)",
    "group": "Graphics: Faction A buildings",
@@ -6569,8 +6598,23 @@
    "decisions": []
   },
   {
+   "id": "GA-B24",
+   "order": 384,
+   "kind": "job",
+   "title": "Faction A graphics: UNCC Freight Siding (trains load here)",
+   "group": "Graphics: Faction A buildings",
+   "area": "art/a/buildings/rail-station",
+   "size": "M",
+   "dependsOn": [
+    "F09",
+    "DS-OK"
+   ],
+   "prompt": "## GA-B24 | Faction A graphics: UNCC Freight Siding (trains load here)\n\n**Goal:** Building art for Faction A's UNCC Freight Siding (trains load here), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Register frames under sprite id `a-rail-station` via `npm run atlas`.\n5. 3x2 tiles, low: a loading platform with a small crane and a shed. Tracks arrive from any side, so keep the edges open and leave a straight bed of rails through the middle.\n6. Idle and loading looks. It needs no power.\n7. 1950s look: A concrete platform with a steel gantry crane, a goods shed and stacked ammunition boxes. See docs/gameplay/buildings-1950.md.\n8. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "decisions": []
+  },
+  {
    "id": "GA-W01",
-   "order": 382,
+   "order": 385,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Sector Command Post",
    "group": "Graphics: Faction A buildings",
@@ -6589,7 +6633,7 @@
   },
   {
    "id": "GA-W02",
-   "order": 383,
+   "order": 386,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Coal Power Station",
    "group": "Graphics: Faction A buildings",
@@ -6605,7 +6649,7 @@
   },
   {
    "id": "GA-W03",
-   "order": 384,
+   "order": 387,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Cherenkovite Power Station",
    "group": "Graphics: Faction A buildings",
@@ -6621,7 +6665,7 @@
   },
   {
    "id": "GA-W04",
-   "order": 385,
+   "order": 388,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Cherenkovite Works",
    "group": "Graphics: Faction A buildings",
@@ -6640,7 +6684,7 @@
   },
   {
    "id": "GA-W05",
-   "order": 386,
+   "order": 389,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Nissen Hut Camp",
    "group": "Graphics: Faction A buildings",
@@ -6656,7 +6700,7 @@
   },
   {
    "id": "GA-W06",
-   "order": 387,
+   "order": 390,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Tank Works",
    "group": "Graphics: Faction A buildings",
@@ -6675,7 +6719,7 @@
   },
   {
    "id": "GA-W07",
-   "order": 388,
+   "order": 391,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Field Workshop",
    "group": "Graphics: Faction A buildings",
@@ -6694,7 +6738,7 @@
   },
   {
    "id": "GA-W08",
-   "order": 389,
+   "order": 392,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Radar Station",
    "group": "Graphics: Faction A buildings",
@@ -6710,7 +6754,7 @@
   },
   {
    "id": "GA-W09",
-   "order": 390,
+   "order": 393,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Ordnance Design Office",
    "group": "Graphics: Faction A buildings",
@@ -6726,7 +6770,7 @@
   },
   {
    "id": "GA-W10",
-   "order": 391,
+   "order": 394,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Pillbox",
    "group": "Graphics: Faction A buildings",
@@ -6742,7 +6786,7 @@
   },
   {
    "id": "GA-W11",
-   "order": 392,
+   "order": 395,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Twin Gun Battery",
    "group": "Graphics: Faction A buildings",
@@ -6758,7 +6802,7 @@
   },
   {
    "id": "GA-W12",
-   "order": 393,
+   "order": 396,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC 40 mm Flak Pit",
    "group": "Graphics: Faction A buildings",
@@ -6774,7 +6818,7 @@
   },
   {
    "id": "GA-W13",
-   "order": 394,
+   "order": 397,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Searchlight Tower",
    "group": "Graphics: Faction A buildings",
@@ -6790,7 +6834,7 @@
   },
   {
    "id": "GA-W14",
-   "order": 395,
+   "order": 398,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Concrete Blast Wall",
    "group": "Graphics: Faction A buildings",
@@ -6806,7 +6850,7 @@
   },
   {
    "id": "GA-W15",
-   "order": 396,
+   "order": 399,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Barbed Wire",
    "group": "Graphics: Faction A buildings",
@@ -6822,7 +6866,7 @@
   },
   {
    "id": "GA-W16",
-   "order": 397,
+   "order": 400,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Concrete Airbase",
    "group": "Graphics: Faction A buildings",
@@ -6838,7 +6882,7 @@
   },
   {
    "id": "GA-W17",
-   "order": 398,
+   "order": 401,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Lead-Lined Vault",
    "group": "Graphics: Faction A buildings",
@@ -6854,7 +6898,7 @@
   },
   {
    "id": "GA-W18",
-   "order": 399,
+   "order": 402,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Atomic Bomber Field",
    "group": "Graphics: Faction A buildings",
@@ -6870,7 +6914,7 @@
   },
   {
    "id": "GA-W19",
-   "order": 400,
+   "order": 403,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Ration Farm",
    "group": "Graphics: Faction A buildings",
@@ -6886,7 +6930,7 @@
   },
   {
    "id": "GA-W20",
-   "order": 401,
+   "order": 404,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Oil Refinery",
    "group": "Graphics: Faction A buildings",
@@ -6902,7 +6946,7 @@
   },
   {
    "id": "GA-W21",
-   "order": 402,
+   "order": 405,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Naval Dockyard",
    "group": "Graphics: Faction A buildings",
@@ -6918,7 +6962,7 @@
   },
   {
    "id": "GA-W22",
-   "order": 403,
+   "order": 406,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Concrete Pier",
    "group": "Graphics: Faction A buildings",
@@ -6934,7 +6978,7 @@
   },
   {
    "id": "GA-W23",
-   "order": 404,
+   "order": 407,
    "kind": "job",
    "title": "Faction A 1950s graphics: UNCC Stratospheric Railway Gun",
    "group": "Graphics: Faction A buildings",
@@ -6950,7 +6994,7 @@
   },
   {
    "id": "GB-U01",
-   "order": 405,
+   "order": 408,
    "kind": "job",
    "title": "Faction B graphics: ERF Mobile Construction Vehicle (MCV) (2050 set)",
    "group": "Graphics: Faction B units",
@@ -6965,7 +7009,7 @@
   },
   {
    "id": "GB-U02",
-   "order": 406,
+   "order": 409,
    "kind": "job",
    "title": "Faction B graphics: ERF Cherenkovite Harvester (2050 set)",
    "group": "Graphics: Faction B units",
@@ -6980,7 +7024,7 @@
   },
   {
    "id": "GB-U03",
-   "order": 407,
+   "order": 410,
    "kind": "job",
    "title": "Faction B graphics: ERF Chem Warrior (2050 set)",
    "group": "Graphics: Faction B units",
@@ -6995,7 +7039,7 @@
   },
   {
    "id": "GB-U04",
-   "order": 408,
+   "order": 411,
    "kind": "job",
    "title": "Faction B graphics: ERF Flamethrower Infantry (2050 set)",
    "group": "Graphics: Faction B units",
@@ -7010,7 +7054,7 @@
   },
   {
    "id": "GB-U05",
-   "order": 409,
+   "order": 412,
    "kind": "job",
    "title": "Faction B graphics: ERF Engineer (2050 set)",
    "group": "Graphics: Faction B units",
@@ -7028,7 +7072,7 @@
   },
   {
    "id": "GB-U06",
-   "order": 410,
+   "order": 413,
    "kind": "job",
    "title": "Faction B graphics: ERF Buggy (2050 set)",
    "group": "Graphics: Faction B units",
@@ -7043,7 +7087,7 @@
   },
   {
    "id": "GB-U07",
-   "order": 411,
+   "order": 414,
    "kind": "job",
    "title": "Faction B graphics: ERF Armoured Assault Transport (2050 set)",
    "group": "Graphics: Faction B units",
@@ -7058,7 +7102,7 @@
   },
   {
    "id": "GB-U08",
-   "order": 412,
+   "order": 415,
    "kind": "job",
    "title": "Faction B graphics: ERF Light Tank (2050 set)",
    "group": "Graphics: Faction B units",
@@ -7073,7 +7117,7 @@
   },
   {
    "id": "GB-U09",
-   "order": 413,
+   "order": 416,
    "kind": "job",
    "title": "Faction B graphics: ERF Raider Medium Tank (2050 set)",
    "group": "Graphics: Faction B units",
@@ -7088,7 +7132,7 @@
   },
   {
    "id": "GB-U10",
-   "order": 414,
+   "order": 417,
    "kind": "job",
    "title": "Faction B graphics: ERF Mobile Artillery (2050 set)",
    "group": "Graphics: Faction B units",
@@ -7103,7 +7147,7 @@
   },
   {
    "id": "GB-U11",
-   "order": 415,
+   "order": 418,
    "kind": "job",
    "title": "Faction B graphics: ERF Recon Bike (2050 set)",
    "group": "Graphics: Faction B units",
@@ -7118,7 +7162,7 @@
   },
   {
    "id": "GB-U12",
-   "order": 416,
+   "order": 419,
    "kind": "job",
    "title": "Faction B graphics: ERF Stealth Tank (Ezekiel's Wheel) (2050 set)",
    "group": "Graphics: Faction B units",
@@ -7133,7 +7177,7 @@
   },
   {
    "id": "GB-U13",
-   "order": 417,
+   "order": 420,
    "kind": "job",
    "title": "Faction B graphics: ERF Flame Tank (2050 set)",
    "group": "Graphics: Faction B units",
@@ -7151,7 +7195,7 @@
   },
   {
    "id": "GB-U14",
-   "order": 418,
+   "order": 421,
    "kind": "job",
    "title": "Faction B graphics: ERF Apache Attack Helicopter (2050 set)",
    "group": "Graphics: Faction B units",
@@ -7169,7 +7213,7 @@
   },
   {
    "id": "GB-U15",
-   "order": 419,
+   "order": 422,
    "kind": "job",
    "title": "Faction B graphics: ERF Devil's Fist Heavy Tank (2050 set)",
    "group": "Graphics: Faction B units",
@@ -7184,7 +7228,7 @@
   },
   {
    "id": "GB-U16",
-   "order": 420,
+   "order": 423,
    "kind": "job",
    "title": "Faction B graphics: ERF Banshee / Stealth Flying-Wing Bomber (2050 set)",
    "group": "Graphics: Faction B units",
@@ -7202,7 +7246,7 @@
   },
   {
    "id": "GB-U23",
-   "order": 421,
+   "order": 424,
    "kind": "job",
    "title": "Faction B graphics: NALF Farm Tractor and Cart (wheat and animals)",
    "group": "Graphics: Faction B units",
@@ -7218,7 +7262,7 @@
   },
   {
    "id": "GB-U24",
-   "order": 422,
+   "order": 425,
    "kind": "job",
    "title": "Faction B graphics: NALF Overloaded Lorry (hauls metal from mine to refinery)",
    "group": "Graphics: Faction B units",
@@ -7234,7 +7278,7 @@
   },
   {
    "id": "GB-U25",
-   "order": 423,
+   "order": 426,
    "kind": "job",
    "title": "Faction B graphics: NALF Drill and Blast Truck (unpacks on a metal seam)",
    "group": "Graphics: Faction B units",
@@ -7250,7 +7294,7 @@
   },
   {
    "id": "GB-U26",
-   "order": 424,
+   "order": 427,
    "kind": "job",
    "title": "Faction B graphics: NALF Wildcat Rig (unpacks on an oil seep on land)",
    "group": "Graphics: Faction B units",
@@ -7269,7 +7313,7 @@
   },
   {
    "id": "GB-U27",
-   "order": 425,
+   "order": 428,
    "kind": "job",
    "title": "Faction B graphics: NALF Landing Craft Rig (drives into the sea and unpacks on an oil seep)",
    "group": "Graphics: Faction B units",
@@ -7288,7 +7332,7 @@
   },
   {
    "id": "GB-U28",
-   "order": 426,
+   "order": 429,
    "kind": "job",
    "title": "Faction B graphics: NALF Drum Raft (brings offshore oil to the refinery over sea and land)",
    "group": "Graphics: Faction B units",
@@ -7307,7 +7351,7 @@
   },
   {
    "id": "GB-U29",
-   "order": 427,
+   "order": 430,
    "kind": "job",
    "title": "Faction B graphics: NALF Torpedo Boat (smallest warship)",
    "group": "Graphics: Faction B units",
@@ -7326,7 +7370,7 @@
   },
   {
    "id": "GB-U30",
-   "order": 428,
+   "order": 431,
    "kind": "job",
    "title": "Faction B graphics: NALF Coastal Lighter (lands an army on a beach)",
    "group": "Graphics: Faction B units",
@@ -7345,7 +7389,7 @@
   },
   {
    "id": "GB-U31",
-   "order": 429,
+   "order": 432,
    "kind": "job",
    "title": "Faction B graphics: NALF Armed Freighter (anti-air ship)",
    "group": "Graphics: Faction B units",
@@ -7364,7 +7408,7 @@
   },
   {
    "id": "GB-U32",
-   "order": 430,
+   "order": 433,
    "kind": "job",
    "title": "Faction B graphics: NALF Rocket Freighter (biggest ship)",
    "group": "Graphics: Faction B units",
@@ -7383,7 +7427,7 @@
   },
   {
    "id": "GB-U33",
-   "order": 431,
+   "order": 434,
    "kind": "job",
    "title": "Faction B graphics: NALF Jerrycan Pickup (refuels vehicles in the field)",
    "group": "Graphics: Faction B units",
@@ -7398,8 +7442,23 @@
    "decisions": []
   },
   {
+   "id": "GB-U34",
+   "order": 435,
+   "kind": "job",
+   "title": "Faction B graphics: NALF Patched Goods Train (carries goods between bases)",
+   "group": "Graphics: Faction B units",
+   "area": "art/b/units/train",
+   "size": "M",
+   "dependsOn": [
+    "F09",
+    "DS-OK"
+   ],
+   "prompt": "## GB-U34 | Faction B graphics: NALF Patched Goods Train (carries goods between bases)\n\n**Goal:** Sprite art for Faction B's NALF Patched Goods Train (carries goods between bases) (vehicle on rails), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction B identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `b-train` via the F09 pipeline (`npm run atlas`).\n5. 3x1 tiles: a short steam or diesel engine with one goods wagon behind it, in one picture. It drives both ways, so both ends may lead.\n6. Empty and loaded looks. A second, armoured look for UN Command's tier 3 upgrade.\n7. It sits on tracks 14 px apart, drawn by the game.\n8. 1950s look: A small, old tank engine in faded paint with a timber wagon, sacks and crates under a tarpaulin. See docs/gameplay/units-1950.md.\n9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n\n**Gate:** `?debug=roster` shows it beside the other Faction B units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "decisions": []
+  },
+  {
    "id": "GB-V01",
-   "order": 432,
+   "order": 436,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Camouflaged Workshop Truck",
    "group": "Graphics: Faction B units",
@@ -7415,7 +7474,7 @@
   },
   {
    "id": "GB-V02",
-   "order": 433,
+   "order": 437,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Fast Harvester",
    "group": "Graphics: Faction B units",
@@ -7431,7 +7490,7 @@
   },
   {
    "id": "GB-V03",
-   "order": 434,
+   "order": 438,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Militia Fighter",
    "group": "Graphics: Faction B units",
@@ -7447,7 +7506,7 @@
   },
   {
    "id": "GB-V04",
-   "order": 435,
+   "order": 439,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Recoilless Gunner",
    "group": "Graphics: Faction B units",
@@ -7463,7 +7522,7 @@
   },
   {
    "id": "GB-V05",
-   "order": 436,
+   "order": 440,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Salvage Mechanic",
    "group": "Graphics: Faction B units",
@@ -7479,7 +7538,7 @@
   },
   {
    "id": "GB-V06",
-   "order": 437,
+   "order": 441,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Saboteur",
    "group": "Graphics: Faction B units",
@@ -7495,7 +7554,7 @@
   },
   {
    "id": "GB-V07",
-   "order": 438,
+   "order": 442,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Mortar Gunner",
    "group": "Graphics: Faction B units",
@@ -7511,7 +7570,7 @@
   },
   {
    "id": "GB-V08",
-   "order": 439,
+   "order": 443,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Sidecar Motorcycle",
    "group": "Graphics: Faction B units",
@@ -7527,7 +7586,7 @@
   },
   {
    "id": "GB-V09",
-   "order": 440,
+   "order": 444,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Wedge Raider Car",
    "group": "Graphics: Faction B units",
@@ -7543,7 +7602,7 @@
   },
   {
    "id": "GB-V10",
-   "order": 441,
+   "order": 445,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Recoilless Gun Jeep",
    "group": "Graphics: Faction B units",
@@ -7559,7 +7618,7 @@
   },
   {
    "id": "GB-V11",
-   "order": 442,
+   "order": 446,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Troop Truck",
    "group": "Graphics: Faction B units",
@@ -7575,7 +7634,7 @@
   },
   {
    "id": "GB-V12",
-   "order": 443,
+   "order": 447,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Salvaged Tank",
    "group": "Graphics: Faction B units",
@@ -7591,7 +7650,7 @@
   },
   {
    "id": "GB-V13",
-   "order": 444,
+   "order": 448,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Ambush Gun",
    "group": "Graphics: Faction B units",
@@ -7607,7 +7666,7 @@
   },
   {
    "id": "GB-V14",
-   "order": 445,
+   "order": 449,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Mirage Raider",
    "group": "Graphics: Faction B units",
@@ -7623,7 +7682,7 @@
   },
   {
    "id": "GB-V15",
-   "order": 446,
+   "order": 450,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Rocket Truck",
    "group": "Graphics: Faction B units",
@@ -7639,7 +7698,7 @@
   },
   {
    "id": "GB-V16",
-   "order": 447,
+   "order": 451,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Quad Gun Truck",
    "group": "Graphics: Faction B units",
@@ -7655,7 +7714,7 @@
   },
   {
    "id": "GB-V17",
-   "order": 448,
+   "order": 452,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Smoke Truck",
    "group": "Graphics: Faction B units",
@@ -7671,7 +7730,7 @@
   },
   {
    "id": "GB-V18",
-   "order": 449,
+   "order": 453,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Decoy Truck",
    "group": "Graphics: Faction B units",
@@ -7687,7 +7746,7 @@
   },
   {
    "id": "GB-V19",
-   "order": 450,
+   "order": 454,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Swept-Wing Jet",
    "group": "Graphics: Faction B units",
@@ -7703,7 +7762,7 @@
   },
   {
    "id": "GB-V20",
-   "order": 451,
+   "order": 455,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Armed Trainer",
    "group": "Graphics: Faction B units",
@@ -7719,7 +7778,7 @@
   },
   {
    "id": "GB-V21",
-   "order": 452,
+   "order": 456,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Propeller Cargo Plane",
    "group": "Graphics: Faction B units",
@@ -7735,7 +7794,7 @@
   },
   {
    "id": "GB-V22",
-   "order": 453,
+   "order": 457,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Raid Leader",
    "group": "Graphics: Faction B units",
@@ -7751,7 +7810,7 @@
   },
   {
    "id": "SZ03",
-   "order": 454,
+   "order": 458,
    "kind": "job",
    "title": "Re-render every Faction B unit at the new sizes and higher resolution",
    "group": "Graphics: Faction B units",
@@ -7765,7 +7824,7 @@
   },
   {
    "id": "GB-B01",
-   "order": 455,
+   "order": 459,
    "kind": "job",
    "title": "Faction B graphics: ERF Construction Yard (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -7783,7 +7842,7 @@
   },
   {
    "id": "GB-B02",
-   "order": 456,
+   "order": 460,
    "kind": "job",
    "title": "Faction B graphics: ERF Power Plant (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -7801,7 +7860,7 @@
   },
   {
    "id": "GB-B03",
-   "order": 457,
+   "order": 461,
    "kind": "job",
    "title": "Faction B graphics: ERF Advanced Power Plant (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -7819,7 +7878,7 @@
   },
   {
    "id": "GB-B04",
-   "order": 458,
+   "order": 462,
    "kind": "job",
    "title": "Faction B graphics: ERF Cherenkovite Refinery (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -7837,7 +7896,7 @@
   },
   {
    "id": "GB-B05",
-   "order": 459,
+   "order": 463,
    "kind": "job",
    "title": "Faction B graphics: ERF Barracks (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -7852,7 +7911,7 @@
   },
   {
    "id": "GB-B06",
-   "order": 460,
+   "order": 464,
    "kind": "job",
    "title": "Faction B graphics: ERF Airstrip (vehicles delivered by cargo plane) (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -7870,7 +7929,7 @@
   },
   {
    "id": "GB-B07",
-   "order": 461,
+   "order": 465,
    "kind": "job",
    "title": "Faction B graphics: ERF Communications Center (radar) (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -7885,7 +7944,7 @@
   },
   {
    "id": "GB-B08",
-   "order": 462,
+   "order": 466,
    "kind": "job",
    "title": "Faction B graphics: ERF Repair Facility (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -7905,7 +7964,7 @@
   },
   {
    "id": "GB-B09",
-   "order": 463,
+   "order": 467,
    "kind": "job",
    "title": "Faction B graphics: ERF Cybernetics Lab (tech centre) (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -7920,7 +7979,7 @@
   },
   {
    "id": "GB-B10",
-   "order": 464,
+   "order": 468,
    "kind": "job",
    "title": "Faction B graphics: ERF Gun Turret (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -7935,7 +7994,7 @@
   },
   {
    "id": "GB-B11",
-   "order": 465,
+   "order": 469,
    "kind": "job",
    "title": "Faction B graphics: ERF SAM Site (pop-up surface-to-air missile bunker) (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -7953,7 +8012,7 @@
   },
   {
    "id": "GB-B12",
-   "order": 466,
+   "order": 470,
    "kind": "job",
    "title": "Faction B graphics: ERF Chain-Link Fence & Concrete Wall (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -7968,7 +8027,7 @@
   },
   {
    "id": "GB-B13",
-   "order": 467,
+   "order": 471,
    "kind": "job",
    "title": "Faction B graphics: ERF Helipad (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -7986,7 +8045,7 @@
   },
   {
    "id": "GB-B14",
-   "order": 468,
+   "order": 472,
    "kind": "job",
    "title": "Faction B graphics: ERF Missile Bunker (Nuclear Strike superweapon) (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -8004,7 +8063,7 @@
   },
   {
    "id": "GB-B15",
-   "order": 469,
+   "order": 473,
    "kind": "job",
    "title": "Faction B graphics: ERF Cherenkovite Silo (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -8019,7 +8078,7 @@
   },
   {
    "id": "GB-B16",
-   "order": 470,
+   "order": 474,
    "kind": "job",
    "title": "Faction B graphics: ERF Obelisk of Light (high-power laser defence tower) (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -8034,7 +8093,7 @@
   },
   {
    "id": "GB-B18",
-   "order": 471,
+   "order": 475,
    "kind": "job",
    "title": "Faction B graphics: ERF Farm (wheat, then livestock) (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -8049,7 +8108,7 @@
   },
   {
    "id": "GB-B19",
-   "order": 472,
+   "order": 476,
    "kind": "job",
    "title": "Faction B graphics: Petrochemical Plant (plastics cracking & oil rig technologies) (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -8067,7 +8126,7 @@
   },
   {
    "id": "GB-B20",
-   "order": 473,
+   "order": 477,
    "kind": "job",
    "title": "Faction B graphics: ERF Naval Yard (makes and repairs ships) (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -8085,7 +8144,7 @@
   },
   {
    "id": "GB-B21",
-   "order": 474,
+   "order": 478,
    "kind": "job",
    "title": "Faction B graphics: ERF Pier (loads and unloads) (2050 set)",
    "group": "Graphics: Faction B buildings",
@@ -8103,7 +8162,7 @@
   },
   {
    "id": "GB-B22",
-   "order": 475,
+   "order": 479,
    "kind": "job",
    "title": "Faction B graphics: NALF Pole Transformers (carries power on)",
    "group": "Graphics: Faction B buildings",
@@ -8118,7 +8177,7 @@
   },
   {
    "id": "GB-B23",
-   "order": 476,
+   "order": 480,
    "kind": "job",
    "title": "Faction B graphics: NALF Timber Pole (holds high voltage wires)",
    "group": "Graphics: Faction B buildings",
@@ -8132,8 +8191,23 @@
    "decisions": []
   },
   {
+   "id": "GB-B24",
+   "order": 481,
+   "kind": "job",
+   "title": "Faction B graphics: NALF Timber Halt (trains load here)",
+   "group": "Graphics: Faction B buildings",
+   "area": "art/b/buildings/rail-station",
+   "size": "M",
+   "dependsOn": [
+    "F09",
+    "DS-OK"
+   ],
+   "prompt": "## GB-B24 | Faction B graphics: NALF Timber Halt (trains load here)\n\n**Goal:** Building art for Faction B's NALF Timber Halt (trains load here), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Register frames under sprite id `b-rail-station` via `npm run atlas`.\n5. 3x2 tiles, low: a loading platform with a small crane and a shed. Tracks arrive from any side, so keep the edges open and leave a straight bed of rails through the middle.\n6. Idle and loading looks. It needs no power.\n7. 1950s look: A plank platform with a hand crane, a tin-roofed shed and oil drums. See docs/gameplay/buildings-1950.md.\n8. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09",
+   "decisions": []
+  },
+  {
    "id": "GB-W01",
-   "order": 477,
+   "order": 482,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Mobile Command Trailers",
    "group": "Graphics: Faction B buildings",
@@ -8152,7 +8226,7 @@
   },
   {
    "id": "GB-W02",
-   "order": 478,
+   "order": 483,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Generator Pit",
    "group": "Graphics: Faction B buildings",
@@ -8168,7 +8242,7 @@
   },
   {
    "id": "GB-W03",
-   "order": 479,
+   "order": 484,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Blueglass Boiler",
    "group": "Graphics: Faction B buildings",
@@ -8184,7 +8258,7 @@
   },
   {
    "id": "GB-W04",
-   "order": 480,
+   "order": 485,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Crushing Yard",
    "group": "Graphics: Faction B buildings",
@@ -8203,7 +8277,7 @@
   },
   {
    "id": "GB-W05",
-   "order": 481,
+   "order": 486,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Training Camp",
    "group": "Graphics: Faction B buildings",
@@ -8219,7 +8293,7 @@
   },
   {
    "id": "GB-W06",
-   "order": 482,
+   "order": 487,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Desert Workshop",
    "group": "Graphics: Faction B buildings",
@@ -8238,7 +8312,7 @@
   },
   {
    "id": "GB-W07",
-   "order": 483,
+   "order": 488,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Breaker's Yard",
    "group": "Graphics: Faction B buildings",
@@ -8257,7 +8331,7 @@
   },
   {
    "id": "GB-W08",
-   "order": 484,
+   "order": 489,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Radio Listening Post",
    "group": "Graphics: Faction B buildings",
@@ -8273,7 +8347,7 @@
   },
   {
    "id": "GB-W09",
-   "order": 485,
+   "order": 490,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Cave Arsenal",
    "group": "Graphics: Faction B buildings",
@@ -8289,7 +8363,7 @@
   },
   {
    "id": "GB-W10",
-   "order": 486,
+   "order": 491,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Dug-in Gun",
    "group": "Graphics: Faction B buildings",
@@ -8305,7 +8379,7 @@
   },
   {
    "id": "GB-W11",
-   "order": 487,
+   "order": 492,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Quad Gun Pit",
    "group": "Graphics: Faction B buildings",
@@ -8321,7 +8395,7 @@
   },
   {
    "id": "GB-W12",
-   "order": 488,
+   "order": 493,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Tunnel Entrance",
    "group": "Graphics: Faction B buildings",
@@ -8337,7 +8411,7 @@
   },
   {
    "id": "GB-W13",
-   "order": 489,
+   "order": 494,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Minefield",
    "group": "Graphics: Faction B buildings",
@@ -8353,7 +8427,7 @@
   },
   {
    "id": "GB-W14",
-   "order": 490,
+   "order": 495,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Rubble Barricade",
    "group": "Graphics: Faction B buildings",
@@ -8369,7 +8443,7 @@
   },
   {
    "id": "GB-W15",
-   "order": 491,
+   "order": 496,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Decoy Site",
    "group": "Graphics: Faction B buildings",
@@ -8385,7 +8459,7 @@
   },
   {
    "id": "GB-W16",
-   "order": 492,
+   "order": 497,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Smugglers' Airstrip",
    "group": "Graphics: Faction B buildings",
@@ -8401,7 +8475,7 @@
   },
   {
    "id": "GB-W17",
-   "order": 493,
+   "order": 498,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Buried Cache",
    "group": "Graphics: Faction B buildings",
@@ -8417,7 +8491,7 @@
   },
   {
    "id": "GB-W18",
-   "order": 494,
+   "order": 499,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Crystal Gas Rocket Site",
    "group": "Graphics: Faction B buildings",
@@ -8433,7 +8507,7 @@
   },
   {
    "id": "GB-W19",
-   "order": 495,
+   "order": 500,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Oasis Farm",
    "group": "Graphics: Faction B buildings",
@@ -8449,7 +8523,7 @@
   },
   {
    "id": "GB-W20",
-   "order": 496,
+   "order": 501,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Oil Still",
    "group": "Graphics: Faction B buildings",
@@ -8465,7 +8539,7 @@
   },
   {
    "id": "GB-W21",
-   "order": 497,
+   "order": 502,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Hidden Boatyard",
    "group": "Graphics: Faction B buildings",
@@ -8481,7 +8555,7 @@
   },
   {
    "id": "GB-W22",
-   "order": 498,
+   "order": 503,
    "kind": "job",
    "title": "Faction B 1950s graphics: NALF Wooden Jetty",
    "group": "Graphics: Faction B buildings",
@@ -8497,7 +8571,7 @@
   },
   {
    "id": "GC-U01",
-   "order": 499,
+   "order": 504,
    "kind": "job",
    "title": "Faction C graphics: GOS Mobile Coil Foundry (MCV) (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8513,7 +8587,7 @@
   },
   {
    "id": "GC-U02",
-   "order": 500,
+   "order": 505,
    "kind": "job",
    "title": "Faction C graphics: GOS Crystal-Siphon Harvester (harvests Cherenkovite) (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8529,7 +8603,7 @@
   },
   {
    "id": "GC-U03",
-   "order": 501,
+   "order": 506,
    "kind": "job",
    "title": "Faction C graphics: GOS Shock Trooper (lab-security rifleman with arc carbine) (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8545,7 +8619,7 @@
   },
   {
    "id": "GC-U04",
-   "order": 502,
+   "order": 507,
    "kind": "job",
    "title": "Faction C graphics: GOS Arc-Lance Trooper (anti-armour) (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8561,7 +8635,7 @@
   },
   {
    "id": "GC-U05",
-   "order": 503,
+   "order": 508,
    "kind": "job",
    "title": "Faction C graphics: GOS Engineer (captures, repairs & salvages wrecks) (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8580,7 +8654,7 @@
   },
   {
    "id": "GC-U06",
-   "order": 504,
+   "order": 509,
    "kind": "job",
    "title": "Faction C graphics: GOS Tracked Recon Skiff (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8596,7 +8670,7 @@
   },
   {
    "id": "GC-U07",
-   "order": 505,
+   "order": 510,
    "kind": "job",
    "title": "Faction C graphics: GOS Domed Troop Carrier (firing ports) (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8612,7 +8686,7 @@
   },
   {
    "id": "GC-U08",
-   "order": 506,
+   "order": 511,
    "kind": "job",
    "title": "Faction C graphics: GOS Arc Light Tank (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8628,7 +8702,7 @@
   },
   {
    "id": "GC-U09",
-   "order": 507,
+   "order": 512,
    "kind": "job",
    "title": "Faction C graphics: GOS Coil Tank (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8644,7 +8718,7 @@
   },
   {
    "id": "GC-U10",
-   "order": 508,
+   "order": 513,
    "kind": "job",
    "title": "Faction C graphics: GOS Arc-Lobber Artillery (lobs crystal shells) (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8660,7 +8734,7 @@
   },
   {
    "id": "GC-U11",
-   "order": 509,
+   "order": 514,
    "kind": "job",
    "title": "Faction C graphics: GOS Sky-Coil Flak Track (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8676,7 +8750,7 @@
   },
   {
    "id": "GC-U12",
-   "order": 510,
+   "order": 515,
    "kind": "job",
    "title": "Faction C graphics: GOS Heavy Siege Coil (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8692,7 +8766,7 @@
   },
   {
    "id": "GC-U13",
-   "order": 511,
+   "order": 516,
    "kind": "job",
    "title": "Faction C graphics: GOS Mobile Shield & Capacitor Relay (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8708,7 +8782,7 @@
   },
   {
    "id": "GC-U14",
-   "order": 512,
+   "order": 517,
    "kind": "job",
    "title": "Faction C graphics: GOS Twin-Duct Gyrocopter (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8727,7 +8801,7 @@
   },
   {
    "id": "GC-U15",
-   "order": 513,
+   "order": 518,
    "kind": "job",
    "title": "Faction C graphics: GOS Dreadnought (tracked twin-coil heavy tank) (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8743,7 +8817,7 @@
   },
   {
    "id": "GC-U16",
-   "order": 514,
+   "order": 519,
    "kind": "job",
    "title": "Faction C graphics: GOS Rigid Airship Bomber (2050 set)",
    "group": "Graphics: Faction C units",
@@ -8762,7 +8836,7 @@
   },
   {
    "id": "GC-U27",
-   "order": 515,
+   "order": 520,
    "kind": "job",
    "title": "Faction C graphics: GEC Arc Launch (smallest warship)",
    "group": "Graphics: Faction C units",
@@ -8782,7 +8856,7 @@
   },
   {
    "id": "GC-U28",
-   "order": 516,
+   "order": 521,
    "kind": "job",
    "title": "Faction C graphics: GEC Research Catamaran (lands an army on a beach)",
    "group": "Graphics: Faction C units",
@@ -8802,7 +8876,7 @@
   },
   {
    "id": "GC-U29",
-   "order": 517,
+   "order": 522,
    "kind": "job",
    "title": "Faction C graphics: GEC Radar Picket Ship (anti-air ship)",
    "group": "Graphics: Faction C units",
@@ -8822,7 +8896,7 @@
   },
   {
    "id": "GC-U30",
-   "order": 518,
+   "order": 523,
    "kind": "job",
    "title": "Faction C graphics: GEC Cable Ship (biggest ship)",
    "group": "Graphics: Faction C units",
@@ -8841,8 +8915,24 @@
    ]
   },
   {
+   "id": "GC-U32",
+   "order": 524,
+   "kind": "job",
+   "title": "Faction C graphics: GEC Rail Motor (carries goods between bases)",
+   "group": "Graphics: Faction C units",
+   "area": "art/c/units/train",
+   "size": "M",
+   "dependsOn": [
+    "F09",
+    "F12",
+    "DS-OK"
+   ],
+   "prompt": "## GC-U32 | Faction C graphics: GEC Rail Motor (carries goods between bases)\n\n**Goal:** Sprite art for Faction C's GEC Rail Motor (carries goods between bases) (vehicle on rails), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-train` via the F09 pipeline (`npm run atlas`).\n5. 3x1 tiles: a short steam or diesel engine with one goods wagon behind it, in one picture. It drives both ways, so both ends may lead.\n6. Empty and loaded looks. A second, armoured look for UN Command's tier 3 upgrade.\n7. It sits on tracks 14 px apart, drawn by the game.\n8. 1950s look: A rounded white diesel railcar with copper grilles and one closed, sealed goods wagon. See docs/gameplay/units-1950.md.\n9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "decisions": []
+  },
+  {
    "id": "GC-V01",
-   "order": 519,
+   "order": 525,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Laboratory Crawler",
    "group": "Graphics: Faction C units",
@@ -8859,7 +8949,7 @@
   },
   {
    "id": "GC-V02",
-   "order": 520,
+   "order": 526,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Magnet Harvester",
    "group": "Graphics: Faction C units",
@@ -8876,7 +8966,7 @@
   },
   {
    "id": "GC-V03",
-   "order": 521,
+   "order": 527,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Laboratory Guard",
    "group": "Graphics: Faction C units",
@@ -8893,7 +8983,7 @@
   },
   {
    "id": "GC-V04",
-   "order": 522,
+   "order": 528,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Faraday Lancer",
    "group": "Graphics: Faction C units",
@@ -8910,7 +9000,7 @@
   },
   {
    "id": "GC-V05",
-   "order": 523,
+   "order": 529,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Field Physicist",
    "group": "Graphics: Faction C units",
@@ -8927,7 +9017,7 @@
   },
   {
    "id": "GC-V06",
-   "order": 524,
+   "order": 530,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Shard Thrower",
    "group": "Graphics: Faction C units",
@@ -8944,7 +9034,7 @@
   },
   {
    "id": "GC-V07",
-   "order": 525,
+   "order": 531,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Arc Sniper",
    "group": "Graphics: Faction C units",
@@ -8964,7 +9054,7 @@
   },
   {
    "id": "GC-V08",
-   "order": 526,
+   "order": 532,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Survey Car",
    "group": "Graphics: Faction C units",
@@ -8981,7 +9071,7 @@
   },
   {
    "id": "GC-V09",
-   "order": 527,
+   "order": 533,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Alpine Carrier",
    "group": "Graphics: Faction C units",
@@ -8998,7 +9088,7 @@
   },
   {
    "id": "GC-V10",
-   "order": 528,
+   "order": 534,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Coil Tank",
    "group": "Graphics: Faction C units",
@@ -9015,7 +9105,7 @@
   },
   {
    "id": "GC-V11",
-   "order": 529,
+   "order": 535,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Marx Cannon",
    "group": "Graphics: Faction C units",
@@ -9032,7 +9122,7 @@
   },
   {
    "id": "GC-V12",
-   "order": 530,
+   "order": 536,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Crystal Mortar Carrier",
    "group": "Graphics: Faction C units",
@@ -9049,7 +9139,7 @@
   },
   {
    "id": "GC-V13",
-   "order": 531,
+   "order": 537,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Radar Flak Track",
    "group": "Graphics: Faction C units",
@@ -9066,7 +9156,7 @@
   },
   {
    "id": "GC-V14",
-   "order": 532,
+   "order": 538,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Relay Carrier",
    "group": "Graphics: Faction C units",
@@ -9083,7 +9173,7 @@
   },
   {
    "id": "GC-V15",
-   "order": 533,
+   "order": 539,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Magnet Tractor",
    "group": "Graphics: Faction C units",
@@ -9100,7 +9190,7 @@
   },
   {
    "id": "GC-V16",
-   "order": 534,
+   "order": 540,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Crystal Beam Rig",
    "group": "Graphics: Faction C units",
@@ -9117,7 +9207,7 @@
   },
   {
    "id": "GC-V17",
-   "order": 535,
+   "order": 541,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Storm Generator",
    "group": "Graphics: Faction C units",
@@ -9134,7 +9224,7 @@
   },
   {
    "id": "GC-V18",
-   "order": 536,
+   "order": 542,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Research Gyroplane",
    "group": "Graphics: Faction C units",
@@ -9151,7 +9241,7 @@
   },
   {
    "id": "GC-V19",
-   "order": 537,
+   "order": 543,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Helium Airship",
    "group": "Graphics: Faction C units",
@@ -9168,7 +9258,7 @@
   },
   {
    "id": "NW01",
-   "order": 538,
+   "order": 544,
    "kind": "job",
    "title": "No walking machines: shared track base for Faction C vehicles",
    "group": "Graphics: Faction C units",
@@ -9186,7 +9276,7 @@
   },
   {
    "id": "GC-U21",
-   "order": 539,
+   "order": 545,
    "kind": "job",
    "title": "Faction C graphics: GEC Electric Mower (wheat and animals)",
    "group": "Graphics: Faction C units",
@@ -9204,7 +9294,7 @@
   },
   {
    "id": "GC-U22",
-   "order": 540,
+   "order": 546,
    "kind": "job",
    "title": "Faction C graphics: GEC Tracked Ore Tram (hauls metal from mine to refinery)",
    "group": "Graphics: Faction C units",
@@ -9222,7 +9312,7 @@
   },
   {
    "id": "GC-U23",
-   "order": 541,
+   "order": 547,
    "kind": "job",
    "title": "Faction C graphics: GEC Bucket-Wheel Digger (unpacks on a metal seam)",
    "group": "Graphics: Faction C units",
@@ -9240,7 +9330,7 @@
   },
   {
    "id": "GC-U24",
-   "order": 542,
+   "order": 548,
    "kind": "job",
    "title": "Faction C graphics: GEC Core Drilling Rig (unpacks on an oil seep on land)",
    "group": "Graphics: Faction C units",
@@ -9261,7 +9351,7 @@
   },
   {
    "id": "GC-U25",
-   "order": 543,
+   "order": 549,
    "kind": "job",
    "title": "Faction C graphics: GEC Pontoon Drilling Laboratory (drives into the sea and unpacks on an oil seep)",
    "group": "Graphics: Faction C units",
@@ -9282,7 +9372,7 @@
   },
   {
    "id": "GC-U26",
-   "order": 544,
+   "order": 550,
    "kind": "job",
    "title": "Faction C graphics: GEC Pontoon Tanker (brings offshore oil to the refinery over sea and land)",
    "group": "Graphics: Faction C units",
@@ -9303,7 +9393,7 @@
   },
   {
    "id": "GC-U31",
-   "order": 545,
+   "order": 551,
    "kind": "job",
    "title": "Faction C graphics: GEC Battery Van (refuels vehicles in the field)",
    "group": "Graphics: Faction C units",
@@ -9321,7 +9411,7 @@
   },
   {
    "id": "NW02",
-   "order": 546,
+   "order": 552,
    "kind": "job",
    "title": "No walking machines: take walkers out of the design documents",
    "group": "Graphics: Faction C units",
@@ -9338,7 +9428,7 @@
   },
   {
    "id": "NW03",
-   "order": 547,
+   "order": 553,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C scout vehicle on the track base",
    "group": "Graphics: Faction C units",
@@ -9355,7 +9445,7 @@
   },
   {
    "id": "NW04",
-   "order": 548,
+   "order": 554,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C light tank on the track base",
    "group": "Graphics: Faction C units",
@@ -9372,7 +9462,7 @@
   },
   {
    "id": "NW05",
-   "order": 549,
+   "order": 555,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C main battle tank on the track base",
    "group": "Graphics: Faction C units",
@@ -9389,7 +9479,7 @@
   },
   {
    "id": "NW06",
-   "order": 550,
+   "order": 556,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C heavy assault tank on the track base",
    "group": "Graphics: Faction C units",
@@ -9406,7 +9496,7 @@
   },
   {
    "id": "NW07",
-   "order": 551,
+   "order": 557,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C armoured transport on the track base",
    "group": "Graphics: Faction C units",
@@ -9423,7 +9513,7 @@
   },
   {
    "id": "NW08",
-   "order": 552,
+   "order": 558,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C artillery on the track base",
    "group": "Graphics: Faction C units",
@@ -9440,7 +9530,7 @@
   },
   {
    "id": "NW09",
-   "order": 553,
+   "order": 559,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C anti-air vehicle on the track base",
    "group": "Graphics: Faction C units",
@@ -9457,7 +9547,7 @@
   },
   {
    "id": "NW10",
-   "order": 554,
+   "order": 560,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C harvester on the track base",
    "group": "Graphics: Faction C units",
@@ -9474,7 +9564,7 @@
   },
   {
    "id": "NW11",
-   "order": 555,
+   "order": 561,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C builder vehicle (deploys into HQ) on the track base",
    "group": "Graphics: Faction C units",
@@ -9491,7 +9581,7 @@
   },
   {
    "id": "NW12",
-   "order": 556,
+   "order": 562,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C signature unit 1 (faction unique) on the track base",
    "group": "Graphics: Faction C units",
@@ -9508,7 +9598,7 @@
   },
   {
    "id": "NW13",
-   "order": 557,
+   "order": 563,
    "kind": "job",
    "title": "No walking machines: rebuild Faction C signature unit 2 (faction unique) on the track base",
    "group": "Graphics: Faction C units",
@@ -9525,7 +9615,7 @@
   },
   {
    "id": "NW14",
-   "order": 558,
+   "order": 564,
    "kind": "job",
    "title": "No walking machines: remove the leg code and add a check",
    "group": "Graphics: Faction C units",
@@ -9550,7 +9640,7 @@
   },
   {
    "id": "CM07",
-   "order": 559,
+   "order": 565,
    "kind": "job",
    "title": "Faction C campaign: 4 missions",
    "group": "Campaign",
@@ -9568,7 +9658,7 @@
   },
   {
    "id": "SZ04",
-   "order": 560,
+   "order": 566,
    "kind": "job",
    "title": "Re-render every Faction C unit at the new sizes and higher resolution",
    "group": "Graphics: Faction C units",
@@ -9583,7 +9673,7 @@
   },
   {
    "id": "GC-B01",
-   "order": 561,
+   "order": 567,
    "kind": "job",
    "title": "Faction C graphics: GOS Construction Yard (domed central laboratory) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9602,7 +9692,7 @@
   },
   {
    "id": "GC-B02",
-   "order": 562,
+   "order": 568,
    "kind": "job",
    "title": "Faction C graphics: GOS Power Plant (dynamo sphere) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9621,7 +9711,7 @@
   },
   {
    "id": "GC-B03",
-   "order": 563,
+   "order": 569,
    "kind": "job",
    "title": "Faction C graphics: GOS Crystal Reactor (advanced power; leaks Cherenkovite on destruction) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9640,7 +9730,7 @@
   },
   {
    "id": "GC-B04",
-   "order": 564,
+   "order": 570,
    "kind": "job",
    "title": "Faction C graphics: GOS Cherenkovite Refinery (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9659,7 +9749,7 @@
   },
   {
    "id": "GC-B05",
-   "order": 565,
+   "order": 571,
    "kind": "job",
    "title": "Faction C graphics: GOS Barracks (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9675,7 +9765,7 @@
   },
   {
    "id": "GC-B06",
-   "order": 566,
+   "order": 572,
    "kind": "job",
    "title": "Faction C graphics: GOS Vehicle Factory (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9694,7 +9784,7 @@
   },
   {
    "id": "GC-B07",
-   "order": 567,
+   "order": 573,
    "kind": "job",
    "title": "Faction C graphics: GOS Signal Mast (radar) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9710,7 +9800,7 @@
   },
   {
    "id": "GC-B08",
-   "order": 568,
+   "order": 574,
    "kind": "job",
    "title": "Faction C graphics: GOS Repair Bay (repairs & recycles captured vehicles) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9731,7 +9821,7 @@
   },
   {
    "id": "GC-B09",
-   "order": 569,
+   "order": 575,
    "kind": "job",
    "title": "Faction C graphics: GOS High-Voltage Research Lab (tech centre) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9747,7 +9837,7 @@
   },
   {
    "id": "GC-B10",
-   "order": 570,
+   "order": 576,
    "kind": "job",
    "title": "Faction C graphics: GOS Arc Turret (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9763,7 +9853,7 @@
   },
   {
    "id": "GC-B11",
-   "order": 571,
+   "order": 577,
    "kind": "job",
    "title": "Faction C graphics: GOS Flak & Coil Nest (anti-air defence) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9782,7 +9872,7 @@
   },
   {
    "id": "GC-B12",
-   "order": 572,
+   "order": 578,
    "kind": "job",
    "title": "Faction C graphics: GOS Wall & Gate (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9798,7 +9888,7 @@
   },
   {
    "id": "GC-B13",
-   "order": 573,
+   "order": 579,
    "kind": "job",
    "title": "Faction C graphics: GOS Gyro Pad (helipad) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9817,7 +9907,7 @@
   },
   {
    "id": "GC-B14",
-   "order": 574,
+   "order": 580,
    "kind": "job",
    "title": "Faction C graphics: GOS Resonance Storm Spire (arc storm superweapon) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9836,7 +9926,7 @@
   },
   {
    "id": "GC-B15",
-   "order": 575,
+   "order": 581,
    "kind": "job",
    "title": "Faction C graphics: GOS Cherenkovite Silo (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9852,7 +9942,7 @@
   },
   {
    "id": "GC-B16",
-   "order": 576,
+   "order": 582,
    "kind": "job",
    "title": "Faction C graphics: GOS Spore & Resonance Tower (heavy Cherenkovite-cloud / arc defence) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9868,7 +9958,7 @@
   },
   {
    "id": "GC-B18",
-   "order": 577,
+   "order": 583,
    "kind": "job",
    "title": "Faction C graphics: GOS Farm (wheat, then livestock) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9884,7 +9974,7 @@
   },
   {
    "id": "GC-B19",
-   "order": 578,
+   "order": 584,
    "kind": "job",
    "title": "Faction C graphics: Petrochemical Plant (plastics cracking & oil rig technologies) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9903,7 +9993,7 @@
   },
   {
    "id": "GC-B20",
-   "order": 579,
+   "order": 585,
    "kind": "job",
    "title": "Faction C graphics: GOS Naval Yard (makes and repairs ships) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9922,7 +10012,7 @@
   },
   {
    "id": "GC-B21",
-   "order": 580,
+   "order": 586,
    "kind": "job",
    "title": "Faction C graphics: GOS Pier (loads and unloads) (2050 set)",
    "group": "Graphics: Faction C buildings",
@@ -9941,7 +10031,7 @@
   },
   {
    "id": "GC-B22",
-   "order": 581,
+   "order": 587,
    "kind": "job",
    "title": "Faction C graphics: GEC Insulator Garden (carries power on)",
    "group": "Graphics: Faction C buildings",
@@ -9957,7 +10047,7 @@
   },
   {
    "id": "GC-B23",
-   "order": 582,
+   "order": 588,
    "kind": "job",
    "title": "Faction C graphics: GEC Porcelain Mast (holds high voltage wires)",
    "group": "Graphics: Faction C buildings",
@@ -9972,8 +10062,24 @@
    "decisions": []
   },
   {
+   "id": "GC-B24",
+   "order": 589,
+   "kind": "job",
+   "title": "Faction C graphics: GEC Goods Terminal (trains load here)",
+   "group": "Graphics: Faction C buildings",
+   "area": "art/c/buildings/rail-station",
+   "size": "M",
+   "dependsOn": [
+    "F09",
+    "F12",
+    "DS-OK"
+   ],
+   "prompt": "## GC-B24 | Faction C graphics: GEC Goods Terminal (trains load here)\n\n**Goal:** Building art for Faction C's GEC Goods Terminal (trains load here), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.\n\n**Do:**\n1. Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.\n2. Team-colour mask; footprint matches the stats row.\n3. Production cameo icon.\n4. Register frames under sprite id `c-rail-station` via `npm run atlas`.\n5. 3x2 tiles, low: a loading platform with a small crane and a shed. Tracks arrive from any side, so keep the edges open and leave a straight bed of rails through the middle.\n6. Idle and loading looks. It needs no power.\n7. 1950s look: A tiled platform under a thin curved concrete roof, with an electric hoist. See docs/gameplay/buildings-1950.md.\n8. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n\n**Gate:** `?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "decisions": []
+  },
+  {
    "id": "GC-W01",
-   "order": 583,
+   "order": 590,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Central Laboratory",
    "group": "Graphics: Faction C buildings",
@@ -9993,7 +10099,7 @@
   },
   {
    "id": "GC-W02",
-   "order": 584,
+   "order": 591,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Turbine House",
    "group": "Graphics: Faction C buildings",
@@ -10010,7 +10116,7 @@
   },
   {
    "id": "GC-W03",
-   "order": 585,
+   "order": 592,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Crystal Reactor",
    "group": "Graphics: Faction C buildings",
@@ -10027,7 +10133,7 @@
   },
   {
    "id": "GC-W04",
-   "order": 586,
+   "order": 593,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Purification Plant",
    "group": "Graphics: Faction C buildings",
@@ -10047,7 +10153,7 @@
   },
   {
    "id": "GC-W05",
-   "order": 587,
+   "order": 594,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Staff Quarters",
    "group": "Graphics: Faction C buildings",
@@ -10064,7 +10170,7 @@
   },
   {
    "id": "GC-W06",
-   "order": 588,
+   "order": 595,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Prototype Hall",
    "group": "Graphics: Faction C buildings",
@@ -10084,7 +10190,7 @@
   },
   {
    "id": "GC-W07",
-   "order": 589,
+   "order": 596,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Calibration Bay",
    "group": "Graphics: Faction C buildings",
@@ -10104,7 +10210,7 @@
   },
   {
    "id": "GC-W08",
-   "order": 590,
+   "order": 597,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Radio Telescope",
    "group": "Graphics: Faction C buildings",
@@ -10121,7 +10227,7 @@
   },
   {
    "id": "GC-W09",
-   "order": 591,
+   "order": 598,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Cyclotron Hall",
    "group": "Graphics: Faction C buildings",
@@ -10138,7 +10244,7 @@
   },
   {
    "id": "GC-W10",
-   "order": 592,
+   "order": 599,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Coil Tower",
    "group": "Graphics: Faction C buildings",
@@ -10155,7 +10261,7 @@
   },
   {
    "id": "GC-W11",
-   "order": 593,
+   "order": 600,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Radar Flak Post",
    "group": "Graphics: Faction C buildings",
@@ -10172,7 +10278,7 @@
   },
   {
    "id": "GC-W12",
-   "order": 594,
+   "order": 601,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Electric Fence",
    "group": "Graphics: Faction C buildings",
@@ -10189,7 +10295,7 @@
   },
   {
    "id": "GC-W13",
-   "order": 595,
+   "order": 602,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Observation Balloon",
    "group": "Graphics: Faction C buildings",
@@ -10206,7 +10312,7 @@
   },
   {
    "id": "GC-W14",
-   "order": 596,
+   "order": 603,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Airship Mast and Hangar",
    "group": "Graphics: Faction C buildings",
@@ -10223,7 +10329,7 @@
   },
   {
    "id": "GC-W15",
-   "order": 597,
+   "order": 604,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Glass Crystal Store",
    "group": "Graphics: Faction C buildings",
@@ -10240,7 +10346,7 @@
   },
   {
    "id": "GC-W16",
-   "order": 598,
+   "order": 605,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Resonance Storm Spire",
    "group": "Graphics: Faction C buildings",
@@ -10257,7 +10363,7 @@
   },
   {
    "id": "GC-W17",
-   "order": 599,
+   "order": 606,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Greenhouses",
    "group": "Graphics: Faction C buildings",
@@ -10274,7 +10380,7 @@
   },
   {
    "id": "GC-W18",
-   "order": 600,
+   "order": 607,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Chemistry Works",
    "group": "Graphics: Faction C buildings",
@@ -10291,7 +10397,7 @@
   },
   {
    "id": "GC-W19",
-   "order": 601,
+   "order": 608,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Marine Test Dock",
    "group": "Graphics: Faction C buildings",
@@ -10308,7 +10414,7 @@
   },
   {
    "id": "GC-W20",
-   "order": 602,
+   "order": 609,
    "kind": "job",
    "title": "Faction C 1950s graphics: GEC Research Pier",
    "group": "Graphics: Faction C buildings",
@@ -10325,7 +10431,7 @@
   },
   {
    "id": "GN-U01",
-   "order": 603,
+   "order": 610,
    "kind": "job",
    "title": "Neutral graphics: Wild Visceroid (small and merged large Cherenkovite creature)",
    "group": "Graphics: Neutral units",
@@ -10343,7 +10449,7 @@
   },
   {
    "id": "GN-U02",
-   "order": 604,
+   "order": 611,
    "kind": "job",
    "title": "Neutral graphics: Civilians (villagers & technicians around neutral buildings)",
    "group": "Graphics: Neutral units",
@@ -10358,7 +10464,7 @@
   },
   {
    "id": "SA-U21",
-   "order": 605,
+   "order": 612,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Combine Harvester (wheat and animals)",
    "group": "Stats: Faction A units",
@@ -10380,7 +10486,7 @@
   },
   {
    "id": "SA-U22",
-   "order": 606,
+   "order": 613,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Quarry Dump Truck (hauls metal from mine to refinery)",
    "group": "Stats: Faction A units",
@@ -10402,7 +10508,7 @@
   },
   {
    "id": "SA-U23",
-   "order": 607,
+   "order": 614,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Steam Shovel (unpacks on a metal seam)",
    "group": "Stats: Faction A units",
@@ -10424,7 +10530,7 @@
   },
   {
    "id": "SA-U24",
-   "order": 608,
+   "order": 615,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Crawler Drilling Rig (unpacks on an oil seep on land)",
    "group": "Stats: Faction A units",
@@ -10448,7 +10554,7 @@
   },
   {
    "id": "SA-U25",
-   "order": 609,
+   "order": 616,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Amphibious Drilling Barge (drives into the sea and unpacks on an oil seep)",
    "group": "Stats: Faction A units",
@@ -10472,7 +10578,7 @@
   },
   {
    "id": "SA-U26",
-   "order": 610,
+   "order": 617,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Amphibious Tanker (brings offshore oil to the refinery over sea and land)",
    "group": "Stats: Faction A units",
@@ -10496,7 +10602,7 @@
   },
   {
    "id": "SA-U27",
-   "order": 611,
+   "order": 618,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Patrol Gunboat (smallest warship)",
    "group": "Stats: Faction A units",
@@ -10521,7 +10627,7 @@
   },
   {
    "id": "SA-U28",
-   "order": 612,
+   "order": 619,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Tank Landing Ship (lands an army on a beach)",
    "group": "Stats: Faction A units",
@@ -10546,7 +10652,7 @@
   },
   {
    "id": "SA-U29",
-   "order": 613,
+   "order": 620,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Flak Frigate (anti-air ship)",
    "group": "Stats: Faction A units",
@@ -10571,7 +10677,7 @@
   },
   {
    "id": "SA-U30",
-   "order": 614,
+   "order": 621,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Gun Cruiser (biggest ship)",
    "group": "Stats: Faction A units",
@@ -10596,7 +10702,7 @@
   },
   {
    "id": "SA-U31",
-   "order": 615,
+   "order": 622,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Fuel Bowser (refuels vehicles in the field)",
    "group": "Stats: Faction A units",
@@ -10617,8 +10723,30 @@
    ]
   },
   {
+   "id": "SA-U32",
+   "order": 623,
+   "kind": "job",
+   "title": "Faction A stats and config: UNCC Supply Train (carries goods between bases)",
+   "group": "Stats: Faction A units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q49",
+    "Q59",
+    "F08",
+    "C02",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SA-U32 | Faction A stats and config: UNCC Supply Train (carries goods between bases)\n\n**Goal:** Data entry for Faction A's UNCC Supply Train (carries goods between bases): no art.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. First numbers are in units.json (EC22). It is never ordered: a railway brings its train. Capacity and speed are under `lines` in rules.json.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27",
+   "decisions": [
+    "Q49",
+    "Q59"
+   ]
+  },
+  {
    "id": "SA-V01",
-   "order": 616,
+   "order": 624,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Construction Crawler",
    "group": "Stats: Faction A units",
@@ -10641,7 +10769,7 @@
   },
   {
    "id": "SA-V02",
-   "order": 617,
+   "order": 625,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Armoured Harvester",
    "group": "Stats: Faction A units",
@@ -10664,7 +10792,7 @@
   },
   {
    "id": "SA-V03",
-   "order": 618,
+   "order": 626,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Containment Rifleman",
    "group": "Stats: Faction A units",
@@ -10687,7 +10815,7 @@
   },
   {
    "id": "SA-V04",
-   "order": 619,
+   "order": 627,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Bazooka Soldier",
    "group": "Stats: Faction A units",
@@ -10710,7 +10838,7 @@
   },
   {
    "id": "SA-V05",
-   "order": 620,
+   "order": 628,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Field Engineer",
    "group": "Stats: Faction A units",
@@ -10733,7 +10861,7 @@
   },
   {
    "id": "SA-V06",
-   "order": 621,
+   "order": 629,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Crystal Burner",
    "group": "Stats: Faction A units",
@@ -10756,7 +10884,7 @@
   },
   {
    "id": "SA-V07",
-   "order": 622,
+   "order": 630,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Six-Wheel Patrol Car",
    "group": "Stats: Faction A units",
@@ -10779,7 +10907,7 @@
   },
   {
    "id": "SA-V08",
-   "order": 623,
+   "order": 631,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Tracked Troop Carrier",
    "group": "Stats: Faction A units",
@@ -10802,7 +10930,7 @@
   },
   {
    "id": "SA-V09",
-   "order": 624,
+   "order": 632,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Line Tank",
    "group": "Stats: Faction A units",
@@ -10825,7 +10953,7 @@
   },
   {
    "id": "SA-V10",
-   "order": 625,
+   "order": 633,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Breaching Tank",
    "group": "Stats: Faction A units",
@@ -10848,7 +10976,7 @@
   },
   {
    "id": "SA-V11",
-   "order": 626,
+   "order": 634,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Heavy Gun Tank",
    "group": "Stats: Faction A units",
@@ -10871,7 +10999,7 @@
   },
   {
    "id": "SA-V12",
-   "order": 627,
+   "order": 635,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Siege Howitzer",
    "group": "Stats: Faction A units",
@@ -10894,7 +11022,7 @@
   },
   {
    "id": "SA-V13",
-   "order": 628,
+   "order": 636,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Twin Flak Tank",
    "group": "Stats: Faction A units",
@@ -10917,7 +11045,7 @@
   },
   {
    "id": "SA-V14",
-   "order": 629,
+   "order": 637,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Wall Layer",
    "group": "Stats: Faction A units",
@@ -10940,7 +11068,7 @@
   },
   {
    "id": "SA-V15",
-   "order": 630,
+   "order": 638,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Recovery Tank",
    "group": "Stats: Faction A units",
@@ -10963,7 +11091,7 @@
   },
   {
    "id": "SA-V16",
-   "order": 631,
+   "order": 639,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Spotter Plane",
    "group": "Stats: Faction A units",
@@ -10986,7 +11114,7 @@
   },
   {
    "id": "SA-V17",
-   "order": 632,
+   "order": 640,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Ground Attack Plane",
    "group": "Stats: Faction A units",
@@ -11009,7 +11137,7 @@
   },
   {
    "id": "SA-V18",
-   "order": 633,
+   "order": 641,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Straight-Wing Jet Fighter",
    "group": "Stats: Faction A units",
@@ -11032,7 +11160,7 @@
   },
   {
    "id": "SA-V19",
-   "order": 634,
+   "order": 642,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Four-Engine Bomber",
    "group": "Stats: Faction A units",
@@ -11055,7 +11183,7 @@
   },
   {
    "id": "SA-V20",
-   "order": 635,
+   "order": 643,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Tandem-Rotor Helicopter",
    "group": "Stats: Faction A units",
@@ -11078,7 +11206,7 @@
   },
   {
    "id": "SA-V21",
-   "order": 636,
+   "order": 644,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Wall Commander",
    "group": "Stats: Faction A units",
@@ -11101,7 +11229,7 @@
   },
   {
    "id": "SA-B18",
-   "order": 637,
+   "order": 645,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Ration Farm (wheat, then livestock)",
    "group": "Stats: Faction A buildings",
@@ -11123,7 +11251,7 @@
   },
   {
    "id": "SA-B19",
-   "order": 638,
+   "order": 646,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Oil Refinery (plastics and the oil rig technologies)",
    "group": "Stats: Faction A buildings",
@@ -11147,7 +11275,7 @@
   },
   {
    "id": "SA-B20",
-   "order": 639,
+   "order": 647,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Naval Dockyard (makes and repairs ships)",
    "group": "Stats: Faction A buildings",
@@ -11172,7 +11300,7 @@
   },
   {
    "id": "SA-B21",
-   "order": 640,
+   "order": 648,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Concrete Pier (loads and unloads)",
    "group": "Stats: Faction A buildings",
@@ -11197,7 +11325,7 @@
   },
   {
    "id": "NV09",
-   "order": 641,
+   "order": 649,
    "kind": "job",
    "title": "Ships and docks run in a real match",
    "group": "Unit behaviour",
@@ -11224,7 +11352,7 @@
   },
   {
    "id": "NV10",
-   "order": 642,
+   "order": 650,
    "kind": "job",
    "title": "Computer players use ships",
    "group": "AI opponent",
@@ -11242,7 +11370,7 @@
   },
   {
    "id": "SA-B22",
-   "order": 643,
+   "order": 651,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Transformer Yard (carries power on)",
    "group": "Stats: Faction A buildings",
@@ -11264,7 +11392,7 @@
   },
   {
    "id": "SA-B23",
-   "order": 644,
+   "order": 652,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Steel Pylon (holds high voltage wires)",
    "group": "Stats: Faction A buildings",
@@ -11285,8 +11413,30 @@
    ]
   },
   {
+   "id": "SA-B24",
+   "order": 653,
+   "kind": "job",
+   "title": "Faction A stats and config: UNCC Freight Siding (trains load here)",
+   "group": "Stats: Faction A buildings",
+   "area": "public/assets/data/buildings.json",
+   "size": "S",
+   "dependsOn": [
+    "Q49",
+    "Q59",
+    "F08",
+    "B01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SA-B24 | Faction A stats and config: UNCC Freight Siding (trains load here)\n\n**Goal:** Data entry for Faction A's UNCC Freight Siding (trains load here): no art.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.\n2. HP, armour, clean or dirty power use/output, emissions, sight.\n3. What it builds, stores or unlocks.\n4. Tooltip text.\n5. First numbers are in buildings.json (EC22). Keep the footprint; the price of a track is `lines` in rules.json.\n\n**Gate:** Schema valid; tests check prerequisites and production lists.\n\n**Starts after:** DS20, F08, B01, DS27",
+   "decisions": [
+    "Q49",
+    "Q59"
+   ]
+  },
+  {
    "id": "SA-W01",
-   "order": 645,
+   "order": 654,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Sector Command Post",
    "group": "Stats: Faction A buildings",
@@ -11311,7 +11461,7 @@
   },
   {
    "id": "SA-W02",
-   "order": 646,
+   "order": 655,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Coal Power Station",
    "group": "Stats: Faction A buildings",
@@ -11334,7 +11484,7 @@
   },
   {
    "id": "SA-W03",
-   "order": 647,
+   "order": 656,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Cherenkovite Power Station",
    "group": "Stats: Faction A buildings",
@@ -11357,7 +11507,7 @@
   },
   {
    "id": "SA-W04",
-   "order": 648,
+   "order": 657,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Cherenkovite Works",
    "group": "Stats: Faction A buildings",
@@ -11382,7 +11532,7 @@
   },
   {
    "id": "SA-W05",
-   "order": 649,
+   "order": 658,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Nissen Hut Camp",
    "group": "Stats: Faction A buildings",
@@ -11405,7 +11555,7 @@
   },
   {
    "id": "SA-W06",
-   "order": 650,
+   "order": 659,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Tank Works",
    "group": "Stats: Faction A buildings",
@@ -11430,7 +11580,7 @@
   },
   {
    "id": "SA-W07",
-   "order": 651,
+   "order": 660,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Field Workshop",
    "group": "Stats: Faction A buildings",
@@ -11455,7 +11605,7 @@
   },
   {
    "id": "SA-W08",
-   "order": 652,
+   "order": 661,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Radar Station",
    "group": "Stats: Faction A buildings",
@@ -11478,7 +11628,7 @@
   },
   {
    "id": "SA-W09",
-   "order": 653,
+   "order": 662,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Ordnance Design Office",
    "group": "Stats: Faction A buildings",
@@ -11501,7 +11651,7 @@
   },
   {
    "id": "SA-W10",
-   "order": 654,
+   "order": 663,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Pillbox",
    "group": "Stats: Faction A buildings",
@@ -11524,7 +11674,7 @@
   },
   {
    "id": "SA-W11",
-   "order": 655,
+   "order": 664,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Twin Gun Battery",
    "group": "Stats: Faction A buildings",
@@ -11547,7 +11697,7 @@
   },
   {
    "id": "SA-W12",
-   "order": 656,
+   "order": 665,
    "kind": "job",
    "title": "Faction A stats and config: UNCC 40 mm Flak Pit",
    "group": "Stats: Faction A buildings",
@@ -11570,7 +11720,7 @@
   },
   {
    "id": "SA-W13",
-   "order": 657,
+   "order": 666,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Searchlight Tower",
    "group": "Stats: Faction A buildings",
@@ -11593,7 +11743,7 @@
   },
   {
    "id": "SA-W14",
-   "order": 658,
+   "order": 667,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Concrete Blast Wall",
    "group": "Stats: Faction A buildings",
@@ -11616,7 +11766,7 @@
   },
   {
    "id": "SA-W15",
-   "order": 659,
+   "order": 668,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Barbed Wire",
    "group": "Stats: Faction A buildings",
@@ -11639,7 +11789,7 @@
   },
   {
    "id": "SA-W16",
-   "order": 660,
+   "order": 669,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Concrete Airbase",
    "group": "Stats: Faction A buildings",
@@ -11662,7 +11812,7 @@
   },
   {
    "id": "SA-W17",
-   "order": 661,
+   "order": 670,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Lead-Lined Vault",
    "group": "Stats: Faction A buildings",
@@ -11685,7 +11835,7 @@
   },
   {
    "id": "SA-W18",
-   "order": 662,
+   "order": 671,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Atomic Bomber Field",
    "group": "Stats: Faction A buildings",
@@ -11708,7 +11858,7 @@
   },
   {
    "id": "SA-W23",
-   "order": 663,
+   "order": 672,
    "kind": "job",
    "title": "Faction A stats and config: UNCC Stratospheric Railway Gun",
    "group": "Stats: Faction A buildings",
@@ -11731,7 +11881,7 @@
   },
   {
    "id": "SB-U23",
-   "order": 664,
+   "order": 673,
    "kind": "job",
    "title": "Faction B stats and config: NALF Farm Tractor and Cart (wheat and animals)",
    "group": "Stats: Faction B units",
@@ -11753,7 +11903,7 @@
   },
   {
    "id": "SB-U24",
-   "order": 665,
+   "order": 674,
    "kind": "job",
    "title": "Faction B stats and config: NALF Overloaded Lorry (hauls metal from mine to refinery)",
    "group": "Stats: Faction B units",
@@ -11775,7 +11925,7 @@
   },
   {
    "id": "SB-U25",
-   "order": 666,
+   "order": 675,
    "kind": "job",
    "title": "Faction B stats and config: NALF Drill and Blast Truck (unpacks on a metal seam)",
    "group": "Stats: Faction B units",
@@ -11797,7 +11947,7 @@
   },
   {
    "id": "SB-U26",
-   "order": 667,
+   "order": 676,
    "kind": "job",
    "title": "Faction B stats and config: NALF Wildcat Rig (unpacks on an oil seep on land)",
    "group": "Stats: Faction B units",
@@ -11821,7 +11971,7 @@
   },
   {
    "id": "SB-U27",
-   "order": 668,
+   "order": 677,
    "kind": "job",
    "title": "Faction B stats and config: NALF Landing Craft Rig (drives into the sea and unpacks on an oil seep)",
    "group": "Stats: Faction B units",
@@ -11845,7 +11995,7 @@
   },
   {
    "id": "SB-U28",
-   "order": 669,
+   "order": 678,
    "kind": "job",
    "title": "Faction B stats and config: NALF Drum Raft (brings offshore oil to the refinery over sea and land)",
    "group": "Stats: Faction B units",
@@ -11869,7 +12019,7 @@
   },
   {
    "id": "SB-U29",
-   "order": 670,
+   "order": 679,
    "kind": "job",
    "title": "Faction B stats and config: NALF Torpedo Boat (smallest warship)",
    "group": "Stats: Faction B units",
@@ -11894,7 +12044,7 @@
   },
   {
    "id": "SB-U30",
-   "order": 671,
+   "order": 680,
    "kind": "job",
    "title": "Faction B stats and config: NALF Coastal Lighter (lands an army on a beach)",
    "group": "Stats: Faction B units",
@@ -11919,7 +12069,7 @@
   },
   {
    "id": "SB-U31",
-   "order": 672,
+   "order": 681,
    "kind": "job",
    "title": "Faction B stats and config: NALF Armed Freighter (anti-air ship)",
    "group": "Stats: Faction B units",
@@ -11944,7 +12094,7 @@
   },
   {
    "id": "SB-U32",
-   "order": 673,
+   "order": 682,
    "kind": "job",
    "title": "Faction B stats and config: NALF Rocket Freighter (biggest ship)",
    "group": "Stats: Faction B units",
@@ -11969,7 +12119,7 @@
   },
   {
    "id": "SB-U33",
-   "order": 674,
+   "order": 683,
    "kind": "job",
    "title": "Faction B stats and config: NALF Jerrycan Pickup (refuels vehicles in the field)",
    "group": "Stats: Faction B units",
@@ -11990,8 +12140,30 @@
    ]
   },
   {
+   "id": "SB-U34",
+   "order": 684,
+   "kind": "job",
+   "title": "Faction B stats and config: NALF Patched Goods Train (carries goods between bases)",
+   "group": "Stats: Faction B units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q49",
+    "Q59",
+    "F08",
+    "C02",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SB-U34 | Faction B stats and config: NALF Patched Goods Train (carries goods between bases)\n\n**Goal:** Data entry for Faction B's NALF Patched Goods Train (carries goods between bases): no art.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. First numbers are in units.json (EC22). It is never ordered: a railway brings its train. Capacity and speed are under `lines` in rules.json.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27",
+   "decisions": [
+    "Q49",
+    "Q59"
+   ]
+  },
+  {
    "id": "SB-V01",
-   "order": 675,
+   "order": 685,
    "kind": "job",
    "title": "Faction B stats and config: NALF Camouflaged Workshop Truck",
    "group": "Stats: Faction B units",
@@ -12014,7 +12186,7 @@
   },
   {
    "id": "SB-V02",
-   "order": 676,
+   "order": 686,
    "kind": "job",
    "title": "Faction B stats and config: NALF Fast Harvester",
    "group": "Stats: Faction B units",
@@ -12037,7 +12209,7 @@
   },
   {
    "id": "SB-V03",
-   "order": 677,
+   "order": 687,
    "kind": "job",
    "title": "Faction B stats and config: NALF Militia Fighter",
    "group": "Stats: Faction B units",
@@ -12060,7 +12232,7 @@
   },
   {
    "id": "SB-V04",
-   "order": 678,
+   "order": 688,
    "kind": "job",
    "title": "Faction B stats and config: NALF Recoilless Gunner",
    "group": "Stats: Faction B units",
@@ -12083,7 +12255,7 @@
   },
   {
    "id": "SB-V05",
-   "order": 679,
+   "order": 689,
    "kind": "job",
    "title": "Faction B stats and config: NALF Salvage Mechanic",
    "group": "Stats: Faction B units",
@@ -12106,7 +12278,7 @@
   },
   {
    "id": "SB-V06",
-   "order": 680,
+   "order": 690,
    "kind": "job",
    "title": "Faction B stats and config: NALF Saboteur",
    "group": "Stats: Faction B units",
@@ -12129,7 +12301,7 @@
   },
   {
    "id": "SB-V07",
-   "order": 681,
+   "order": 691,
    "kind": "job",
    "title": "Faction B stats and config: NALF Mortar Gunner",
    "group": "Stats: Faction B units",
@@ -12152,7 +12324,7 @@
   },
   {
    "id": "SB-V08",
-   "order": 682,
+   "order": 692,
    "kind": "job",
    "title": "Faction B stats and config: NALF Sidecar Motorcycle",
    "group": "Stats: Faction B units",
@@ -12175,7 +12347,7 @@
   },
   {
    "id": "SB-V09",
-   "order": 683,
+   "order": 693,
    "kind": "job",
    "title": "Faction B stats and config: NALF Wedge Raider Car",
    "group": "Stats: Faction B units",
@@ -12198,7 +12370,7 @@
   },
   {
    "id": "SB-V10",
-   "order": 684,
+   "order": 694,
    "kind": "job",
    "title": "Faction B stats and config: NALF Recoilless Gun Jeep",
    "group": "Stats: Faction B units",
@@ -12221,7 +12393,7 @@
   },
   {
    "id": "SB-V11",
-   "order": 685,
+   "order": 695,
    "kind": "job",
    "title": "Faction B stats and config: NALF Troop Truck",
    "group": "Stats: Faction B units",
@@ -12244,7 +12416,7 @@
   },
   {
    "id": "SB-V12",
-   "order": 686,
+   "order": 696,
    "kind": "job",
    "title": "Faction B stats and config: NALF Salvaged Tank",
    "group": "Stats: Faction B units",
@@ -12267,7 +12439,7 @@
   },
   {
    "id": "SB-V13",
-   "order": 687,
+   "order": 697,
    "kind": "job",
    "title": "Faction B stats and config: NALF Ambush Gun",
    "group": "Stats: Faction B units",
@@ -12290,7 +12462,7 @@
   },
   {
    "id": "SB-V14",
-   "order": 688,
+   "order": 698,
    "kind": "job",
    "title": "Faction B stats and config: NALF Mirage Raider",
    "group": "Stats: Faction B units",
@@ -12313,7 +12485,7 @@
   },
   {
    "id": "SB-V15",
-   "order": 689,
+   "order": 699,
    "kind": "job",
    "title": "Faction B stats and config: NALF Rocket Truck",
    "group": "Stats: Faction B units",
@@ -12336,7 +12508,7 @@
   },
   {
    "id": "SB-V16",
-   "order": 690,
+   "order": 700,
    "kind": "job",
    "title": "Faction B stats and config: NALF Quad Gun Truck",
    "group": "Stats: Faction B units",
@@ -12359,7 +12531,7 @@
   },
   {
    "id": "SB-V17",
-   "order": 691,
+   "order": 701,
    "kind": "job",
    "title": "Faction B stats and config: NALF Smoke Truck",
    "group": "Stats: Faction B units",
@@ -12382,7 +12554,7 @@
   },
   {
    "id": "SB-V18",
-   "order": 692,
+   "order": 702,
    "kind": "job",
    "title": "Faction B stats and config: NALF Decoy Truck",
    "group": "Stats: Faction B units",
@@ -12405,7 +12577,7 @@
   },
   {
    "id": "SB-V19",
-   "order": 693,
+   "order": 703,
    "kind": "job",
    "title": "Faction B stats and config: NALF Swept-Wing Jet",
    "group": "Stats: Faction B units",
@@ -12428,7 +12600,7 @@
   },
   {
    "id": "SB-V20",
-   "order": 694,
+   "order": 704,
    "kind": "job",
    "title": "Faction B stats and config: NALF Armed Trainer",
    "group": "Stats: Faction B units",
@@ -12451,7 +12623,7 @@
   },
   {
    "id": "SB-V21",
-   "order": 695,
+   "order": 705,
    "kind": "job",
    "title": "Faction B stats and config: NALF Propeller Cargo Plane",
    "group": "Stats: Faction B units",
@@ -12474,7 +12646,7 @@
   },
   {
    "id": "SB-V22",
-   "order": 696,
+   "order": 706,
    "kind": "job",
    "title": "Faction B stats and config: NALF Raid Leader",
    "group": "Stats: Faction B units",
@@ -12497,7 +12669,7 @@
   },
   {
    "id": "SB-B18",
-   "order": 697,
+   "order": 707,
    "kind": "job",
    "title": "Faction B stats and config: NALF Oasis Farm (wheat, then livestock)",
    "group": "Stats: Faction B buildings",
@@ -12519,7 +12691,7 @@
   },
   {
    "id": "SB-B19",
-   "order": 698,
+   "order": 708,
    "kind": "job",
    "title": "Faction B stats and config: NALF Oil Still (plastics and the oil rig technologies)",
    "group": "Stats: Faction B buildings",
@@ -12543,7 +12715,7 @@
   },
   {
    "id": "SB-B20",
-   "order": 699,
+   "order": 709,
    "kind": "job",
    "title": "Faction B stats and config: NALF Hidden Boatyard (makes and repairs ships)",
    "group": "Stats: Faction B buildings",
@@ -12568,7 +12740,7 @@
   },
   {
    "id": "SB-B21",
-   "order": 700,
+   "order": 710,
    "kind": "job",
    "title": "Faction B stats and config: NALF Wooden Jetty (loads and unloads)",
    "group": "Stats: Faction B buildings",
@@ -12593,7 +12765,7 @@
   },
   {
    "id": "SB-B22",
-   "order": 701,
+   "order": 711,
    "kind": "job",
    "title": "Faction B stats and config: NALF Pole Transformers (carries power on)",
    "group": "Stats: Faction B buildings",
@@ -12615,7 +12787,7 @@
   },
   {
    "id": "SB-B23",
-   "order": 702,
+   "order": 712,
    "kind": "job",
    "title": "Faction B stats and config: NALF Timber Pole (holds high voltage wires)",
    "group": "Stats: Faction B buildings",
@@ -12636,8 +12808,30 @@
    ]
   },
   {
+   "id": "SB-B24",
+   "order": 713,
+   "kind": "job",
+   "title": "Faction B stats and config: NALF Timber Halt (trains load here)",
+   "group": "Stats: Faction B buildings",
+   "area": "public/assets/data/buildings.json",
+   "size": "S",
+   "dependsOn": [
+    "Q49",
+    "Q59",
+    "F08",
+    "B01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SB-B24 | Faction B stats and config: NALF Timber Halt (trains load here)\n\n**Goal:** Data entry for Faction B's NALF Timber Halt (trains load here): no art.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.\n2. HP, armour, clean or dirty power use/output, emissions, sight.\n3. What it builds, stores or unlocks.\n4. Tooltip text.\n5. First numbers are in buildings.json (EC22). Keep the footprint; the price of a track is `lines` in rules.json.\n\n**Gate:** Schema valid; tests check prerequisites and production lists.\n\n**Starts after:** DS20, F08, B01, DS27",
+   "decisions": [
+    "Q49",
+    "Q59"
+   ]
+  },
+  {
    "id": "SB-W01",
-   "order": 703,
+   "order": 714,
    "kind": "job",
    "title": "Faction B stats and config: NALF Mobile Command Trailers",
    "group": "Stats: Faction B buildings",
@@ -12662,7 +12856,7 @@
   },
   {
    "id": "SB-W02",
-   "order": 704,
+   "order": 715,
    "kind": "job",
    "title": "Faction B stats and config: NALF Generator Pit",
    "group": "Stats: Faction B buildings",
@@ -12685,7 +12879,7 @@
   },
   {
    "id": "SB-W03",
-   "order": 705,
+   "order": 716,
    "kind": "job",
    "title": "Faction B stats and config: NALF Blueglass Boiler",
    "group": "Stats: Faction B buildings",
@@ -12708,7 +12902,7 @@
   },
   {
    "id": "SB-W04",
-   "order": 706,
+   "order": 717,
    "kind": "job",
    "title": "Faction B stats and config: NALF Crushing Yard",
    "group": "Stats: Faction B buildings",
@@ -12733,7 +12927,7 @@
   },
   {
    "id": "SB-W05",
-   "order": 707,
+   "order": 718,
    "kind": "job",
    "title": "Faction B stats and config: NALF Training Camp",
    "group": "Stats: Faction B buildings",
@@ -12756,7 +12950,7 @@
   },
   {
    "id": "SB-W06",
-   "order": 708,
+   "order": 719,
    "kind": "job",
    "title": "Faction B stats and config: NALF Desert Workshop",
    "group": "Stats: Faction B buildings",
@@ -12781,7 +12975,7 @@
   },
   {
    "id": "SB-W07",
-   "order": 709,
+   "order": 720,
    "kind": "job",
    "title": "Faction B stats and config: NALF Breaker's Yard",
    "group": "Stats: Faction B buildings",
@@ -12806,7 +13000,7 @@
   },
   {
    "id": "SB-W08",
-   "order": 710,
+   "order": 721,
    "kind": "job",
    "title": "Faction B stats and config: NALF Radio Listening Post",
    "group": "Stats: Faction B buildings",
@@ -12829,7 +13023,7 @@
   },
   {
    "id": "SB-W09",
-   "order": 711,
+   "order": 722,
    "kind": "job",
    "title": "Faction B stats and config: NALF Cave Arsenal",
    "group": "Stats: Faction B buildings",
@@ -12852,7 +13046,7 @@
   },
   {
    "id": "SB-W10",
-   "order": 712,
+   "order": 723,
    "kind": "job",
    "title": "Faction B stats and config: NALF Dug-in Gun",
    "group": "Stats: Faction B buildings",
@@ -12875,7 +13069,7 @@
   },
   {
    "id": "SB-W11",
-   "order": 713,
+   "order": 724,
    "kind": "job",
    "title": "Faction B stats and config: NALF Quad Gun Pit",
    "group": "Stats: Faction B buildings",
@@ -12898,7 +13092,7 @@
   },
   {
    "id": "SB-W12",
-   "order": 714,
+   "order": 725,
    "kind": "job",
    "title": "Faction B stats and config: NALF Tunnel Entrance",
    "group": "Stats: Faction B buildings",
@@ -12921,7 +13115,7 @@
   },
   {
    "id": "SB-W13",
-   "order": 715,
+   "order": 726,
    "kind": "job",
    "title": "Faction B stats and config: NALF Minefield",
    "group": "Stats: Faction B buildings",
@@ -12944,7 +13138,7 @@
   },
   {
    "id": "SB-W14",
-   "order": 716,
+   "order": 727,
    "kind": "job",
    "title": "Faction B stats and config: NALF Rubble Barricade",
    "group": "Stats: Faction B buildings",
@@ -12967,7 +13161,7 @@
   },
   {
    "id": "SB-W15",
-   "order": 717,
+   "order": 728,
    "kind": "job",
    "title": "Faction B stats and config: NALF Decoy Site",
    "group": "Stats: Faction B buildings",
@@ -12990,7 +13184,7 @@
   },
   {
    "id": "SB-W16",
-   "order": 718,
+   "order": 729,
    "kind": "job",
    "title": "Faction B stats and config: NALF Smugglers' Airstrip",
    "group": "Stats: Faction B buildings",
@@ -13013,7 +13207,7 @@
   },
   {
    "id": "SB-W17",
-   "order": 719,
+   "order": 730,
    "kind": "job",
    "title": "Faction B stats and config: NALF Buried Cache",
    "group": "Stats: Faction B buildings",
@@ -13036,7 +13230,7 @@
   },
   {
    "id": "SB-W18",
-   "order": 720,
+   "order": 731,
    "kind": "job",
    "title": "Faction B stats and config: NALF Crystal Gas Rocket Site",
    "group": "Stats: Faction B buildings",
@@ -13059,7 +13253,7 @@
   },
   {
    "id": "SC-U21",
-   "order": 721,
+   "order": 732,
    "kind": "job",
    "title": "Faction C stats and config: GEC Electric Mower (wheat and animals)",
    "group": "Stats: Faction C units",
@@ -13082,7 +13276,7 @@
   },
   {
    "id": "SC-U22",
-   "order": 722,
+   "order": 733,
    "kind": "job",
    "title": "Faction C stats and config: GEC Tracked Ore Tram (hauls metal from mine to refinery)",
    "group": "Stats: Faction C units",
@@ -13105,7 +13299,7 @@
   },
   {
    "id": "SC-U23",
-   "order": 723,
+   "order": 734,
    "kind": "job",
    "title": "Faction C stats and config: GEC Bucket-Wheel Digger (unpacks on a metal seam)",
    "group": "Stats: Faction C units",
@@ -13128,7 +13322,7 @@
   },
   {
    "id": "SC-U24",
-   "order": 724,
+   "order": 735,
    "kind": "job",
    "title": "Faction C stats and config: GEC Core Drilling Rig (unpacks on an oil seep on land)",
    "group": "Stats: Faction C units",
@@ -13153,7 +13347,7 @@
   },
   {
    "id": "SC-U25",
-   "order": 725,
+   "order": 736,
    "kind": "job",
    "title": "Faction C stats and config: GEC Pontoon Drilling Laboratory (drives into the sea and unpacks on an oil seep)",
    "group": "Stats: Faction C units",
@@ -13178,7 +13372,7 @@
   },
   {
    "id": "SC-U26",
-   "order": 726,
+   "order": 737,
    "kind": "job",
    "title": "Faction C stats and config: GEC Pontoon Tanker (brings offshore oil to the refinery over sea and land)",
    "group": "Stats: Faction C units",
@@ -13203,7 +13397,7 @@
   },
   {
    "id": "SC-U27",
-   "order": 727,
+   "order": 738,
    "kind": "job",
    "title": "Faction C stats and config: GEC Arc Launch (smallest warship)",
    "group": "Stats: Faction C units",
@@ -13229,7 +13423,7 @@
   },
   {
    "id": "SC-U28",
-   "order": 728,
+   "order": 739,
    "kind": "job",
    "title": "Faction C stats and config: GEC Research Catamaran (lands an army on a beach)",
    "group": "Stats: Faction C units",
@@ -13255,7 +13449,7 @@
   },
   {
    "id": "SC-U29",
-   "order": 729,
+   "order": 740,
    "kind": "job",
    "title": "Faction C stats and config: GEC Radar Picket Ship (anti-air ship)",
    "group": "Stats: Faction C units",
@@ -13281,7 +13475,7 @@
   },
   {
    "id": "SC-U30",
-   "order": 730,
+   "order": 741,
    "kind": "job",
    "title": "Faction C stats and config: GEC Cable Ship (biggest ship)",
    "group": "Stats: Faction C units",
@@ -13307,7 +13501,7 @@
   },
   {
    "id": "SC-U31",
-   "order": 731,
+   "order": 742,
    "kind": "job",
    "title": "Faction C stats and config: GEC Battery Van (refuels vehicles in the field)",
    "group": "Stats: Faction C units",
@@ -13329,8 +13523,31 @@
    ]
   },
   {
+   "id": "SC-U32",
+   "order": 743,
+   "kind": "job",
+   "title": "Faction C stats and config: GEC Rail Motor (carries goods between bases)",
+   "group": "Stats: Faction C units",
+   "area": "public/assets/data/units.json",
+   "size": "S",
+   "dependsOn": [
+    "Q49",
+    "Q59",
+    "F08",
+    "F12",
+    "C02",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SC-U32 | Faction C stats and config: GEC Rail Motor (carries goods between bases)\n\n**Goal:** Data entry for Faction C's GEC Rail Motor (carries goods between bases): no art.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. First numbers are in units.json (EC22). It is never ordered: a railway brings its train. Capacity and speed are under `lines` in rules.json.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, F12",
+   "decisions": [
+    "Q49",
+    "Q59"
+   ]
+  },
+  {
    "id": "SC-V01",
-   "order": 732,
+   "order": 744,
    "kind": "job",
    "title": "Faction C stats and config: GEC Laboratory Crawler",
    "group": "Stats: Faction C units",
@@ -13354,7 +13571,7 @@
   },
   {
    "id": "SC-V02",
-   "order": 733,
+   "order": 745,
    "kind": "job",
    "title": "Faction C stats and config: GEC Magnet Harvester",
    "group": "Stats: Faction C units",
@@ -13378,7 +13595,7 @@
   },
   {
    "id": "SC-V03",
-   "order": 734,
+   "order": 746,
    "kind": "job",
    "title": "Faction C stats and config: GEC Laboratory Guard",
    "group": "Stats: Faction C units",
@@ -13402,7 +13619,7 @@
   },
   {
    "id": "SC-V04",
-   "order": 735,
+   "order": 747,
    "kind": "job",
    "title": "Faction C stats and config: GEC Faraday Lancer",
    "group": "Stats: Faction C units",
@@ -13426,7 +13643,7 @@
   },
   {
    "id": "SC-V05",
-   "order": 736,
+   "order": 748,
    "kind": "job",
    "title": "Faction C stats and config: GEC Field Physicist",
    "group": "Stats: Faction C units",
@@ -13450,7 +13667,7 @@
   },
   {
    "id": "SC-V06",
-   "order": 737,
+   "order": 749,
    "kind": "job",
    "title": "Faction C stats and config: GEC Shard Thrower",
    "group": "Stats: Faction C units",
@@ -13474,7 +13691,7 @@
   },
   {
    "id": "SC-V07",
-   "order": 738,
+   "order": 750,
    "kind": "job",
    "title": "Faction C stats and config: GEC Arc Sniper",
    "group": "Stats: Faction C units",
@@ -13500,7 +13717,7 @@
   },
   {
    "id": "SC-V08",
-   "order": 739,
+   "order": 751,
    "kind": "job",
    "title": "Faction C stats and config: GEC Survey Car",
    "group": "Stats: Faction C units",
@@ -13524,7 +13741,7 @@
   },
   {
    "id": "SC-V09",
-   "order": 740,
+   "order": 752,
    "kind": "job",
    "title": "Faction C stats and config: GEC Alpine Carrier",
    "group": "Stats: Faction C units",
@@ -13548,7 +13765,7 @@
   },
   {
    "id": "SC-V10",
-   "order": 741,
+   "order": 753,
    "kind": "job",
    "title": "Faction C stats and config: GEC Coil Tank",
    "group": "Stats: Faction C units",
@@ -13572,7 +13789,7 @@
   },
   {
    "id": "SC-V11",
-   "order": 742,
+   "order": 754,
    "kind": "job",
    "title": "Faction C stats and config: GEC Marx Cannon",
    "group": "Stats: Faction C units",
@@ -13596,7 +13813,7 @@
   },
   {
    "id": "SC-V12",
-   "order": 743,
+   "order": 755,
    "kind": "job",
    "title": "Faction C stats and config: GEC Crystal Mortar Carrier",
    "group": "Stats: Faction C units",
@@ -13620,7 +13837,7 @@
   },
   {
    "id": "SC-V13",
-   "order": 744,
+   "order": 756,
    "kind": "job",
    "title": "Faction C stats and config: GEC Radar Flak Track",
    "group": "Stats: Faction C units",
@@ -13644,7 +13861,7 @@
   },
   {
    "id": "SC-V14",
-   "order": 745,
+   "order": 757,
    "kind": "job",
    "title": "Faction C stats and config: GEC Relay Carrier",
    "group": "Stats: Faction C units",
@@ -13668,7 +13885,7 @@
   },
   {
    "id": "SC-V15",
-   "order": 746,
+   "order": 758,
    "kind": "job",
    "title": "Faction C stats and config: GEC Magnet Tractor",
    "group": "Stats: Faction C units",
@@ -13692,7 +13909,7 @@
   },
   {
    "id": "SC-V16",
-   "order": 747,
+   "order": 759,
    "kind": "job",
    "title": "Faction C stats and config: GEC Crystal Beam Rig",
    "group": "Stats: Faction C units",
@@ -13716,7 +13933,7 @@
   },
   {
    "id": "SC-V17",
-   "order": 748,
+   "order": 760,
    "kind": "job",
    "title": "Faction C stats and config: GEC Storm Generator",
    "group": "Stats: Faction C units",
@@ -13740,7 +13957,7 @@
   },
   {
    "id": "SC-V18",
-   "order": 749,
+   "order": 761,
    "kind": "job",
    "title": "Faction C stats and config: GEC Research Gyroplane",
    "group": "Stats: Faction C units",
@@ -13764,7 +13981,7 @@
   },
   {
    "id": "SC-V19",
-   "order": 750,
+   "order": 762,
    "kind": "job",
    "title": "Faction C stats and config: GEC Helium Airship",
    "group": "Stats: Faction C units",
@@ -13788,7 +14005,7 @@
   },
   {
    "id": "SC-B18",
-   "order": 751,
+   "order": 763,
    "kind": "job",
    "title": "Faction C stats and config: GEC Greenhouses (wheat, then livestock)",
    "group": "Stats: Faction C buildings",
@@ -13811,7 +14028,7 @@
   },
   {
    "id": "SC-B19",
-   "order": 752,
+   "order": 764,
    "kind": "job",
    "title": "Faction C stats and config: GEC Chemistry Works (plastics and the oil rig technologies)",
    "group": "Stats: Faction C buildings",
@@ -13836,7 +14053,7 @@
   },
   {
    "id": "SC-B20",
-   "order": 753,
+   "order": 765,
    "kind": "job",
    "title": "Faction C stats and config: GEC Marine Test Dock (makes and repairs ships)",
    "group": "Stats: Faction C buildings",
@@ -13862,7 +14079,7 @@
   },
   {
    "id": "SC-B21",
-   "order": 754,
+   "order": 766,
    "kind": "job",
    "title": "Faction C stats and config: GEC Research Pier (loads and unloads)",
    "group": "Stats: Faction C buildings",
@@ -13888,7 +14105,7 @@
   },
   {
    "id": "SC-B22",
-   "order": 755,
+   "order": 767,
    "kind": "job",
    "title": "Faction C stats and config: GEC Insulator Garden (carries power on)",
    "group": "Stats: Faction C buildings",
@@ -13911,7 +14128,7 @@
   },
   {
    "id": "SC-B23",
-   "order": 756,
+   "order": 768,
    "kind": "job",
    "title": "Faction C stats and config: GEC Porcelain Mast (holds high voltage wires)",
    "group": "Stats: Faction C buildings",
@@ -13933,8 +14150,31 @@
    ]
   },
   {
+   "id": "SC-B24",
+   "order": 769,
+   "kind": "job",
+   "title": "Faction C stats and config: GEC Goods Terminal (trains load here)",
+   "group": "Stats: Faction C buildings",
+   "area": "public/assets/data/buildings.json",
+   "size": "S",
+   "dependsOn": [
+    "Q49",
+    "Q59",
+    "F08",
+    "F12",
+    "B01",
+    "DS20",
+    "DS27"
+   ],
+   "prompt": "## SC-B24 | Faction C stats and config: GEC Goods Terminal (trains load here)\n\n**Goal:** Data entry for Faction C's GEC Goods Terminal (trains load here): no art.\n\n**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.\n2. HP, armour, clean or dirty power use/output, emissions, sight.\n3. What it builds, stores or unlocks.\n4. Tooltip text.\n5. First numbers are in buildings.json (EC22). Keep the footprint; the price of a track is `lines` in rules.json.\n\n**Gate:** Schema valid; tests check prerequisites and production lists.\n\n**Starts after:** DS20, F08, B01, DS27, F12",
+   "decisions": [
+    "Q49",
+    "Q59"
+   ]
+  },
+  {
    "id": "SC-W01",
-   "order": 757,
+   "order": 770,
    "kind": "job",
    "title": "Faction C stats and config: GEC Central Laboratory",
    "group": "Stats: Faction C buildings",
@@ -13960,7 +14200,7 @@
   },
   {
    "id": "SC-W02",
-   "order": 758,
+   "order": 771,
    "kind": "job",
    "title": "Faction C stats and config: GEC Turbine House",
    "group": "Stats: Faction C buildings",
@@ -13984,7 +14224,7 @@
   },
   {
    "id": "SC-W03",
-   "order": 759,
+   "order": 772,
    "kind": "job",
    "title": "Faction C stats and config: GEC Crystal Reactor",
    "group": "Stats: Faction C buildings",
@@ -14008,7 +14248,7 @@
   },
   {
    "id": "SC-W04",
-   "order": 760,
+   "order": 773,
    "kind": "job",
    "title": "Faction C stats and config: GEC Purification Plant",
    "group": "Stats: Faction C buildings",
@@ -14034,7 +14274,7 @@
   },
   {
    "id": "SC-W05",
-   "order": 761,
+   "order": 774,
    "kind": "job",
    "title": "Faction C stats and config: GEC Staff Quarters",
    "group": "Stats: Faction C buildings",
@@ -14058,7 +14298,7 @@
   },
   {
    "id": "SC-W06",
-   "order": 762,
+   "order": 775,
    "kind": "job",
    "title": "Faction C stats and config: GEC Prototype Hall",
    "group": "Stats: Faction C buildings",
@@ -14084,7 +14324,7 @@
   },
   {
    "id": "SC-W07",
-   "order": 763,
+   "order": 776,
    "kind": "job",
    "title": "Faction C stats and config: GEC Calibration Bay",
    "group": "Stats: Faction C buildings",
@@ -14110,7 +14350,7 @@
   },
   {
    "id": "SC-W08",
-   "order": 764,
+   "order": 777,
    "kind": "job",
    "title": "Faction C stats and config: GEC Radio Telescope",
    "group": "Stats: Faction C buildings",
@@ -14134,7 +14374,7 @@
   },
   {
    "id": "SC-W09",
-   "order": 765,
+   "order": 778,
    "kind": "job",
    "title": "Faction C stats and config: GEC Cyclotron Hall",
    "group": "Stats: Faction C buildings",
@@ -14158,7 +14398,7 @@
   },
   {
    "id": "SC-W10",
-   "order": 766,
+   "order": 779,
    "kind": "job",
    "title": "Faction C stats and config: GEC Coil Tower",
    "group": "Stats: Faction C buildings",
@@ -14182,7 +14422,7 @@
   },
   {
    "id": "SC-W11",
-   "order": 767,
+   "order": 780,
    "kind": "job",
    "title": "Faction C stats and config: GEC Radar Flak Post",
    "group": "Stats: Faction C buildings",
@@ -14206,7 +14446,7 @@
   },
   {
    "id": "SC-W12",
-   "order": 768,
+   "order": 781,
    "kind": "job",
    "title": "Faction C stats and config: GEC Electric Fence",
    "group": "Stats: Faction C buildings",
@@ -14230,7 +14470,7 @@
   },
   {
    "id": "SC-W13",
-   "order": 769,
+   "order": 782,
    "kind": "job",
    "title": "Faction C stats and config: GEC Observation Balloon",
    "group": "Stats: Faction C buildings",
@@ -14254,7 +14494,7 @@
   },
   {
    "id": "SC-W14",
-   "order": 770,
+   "order": 783,
    "kind": "job",
    "title": "Faction C stats and config: GEC Airship Mast and Hangar",
    "group": "Stats: Faction C buildings",
@@ -14278,7 +14518,7 @@
   },
   {
    "id": "SC-W15",
-   "order": 771,
+   "order": 784,
    "kind": "job",
    "title": "Faction C stats and config: GEC Glass Crystal Store",
    "group": "Stats: Faction C buildings",
@@ -14302,7 +14542,7 @@
   },
   {
    "id": "SC-W16",
-   "order": 772,
+   "order": 785,
    "kind": "job",
    "title": "Faction C stats and config: GEC Resonance Storm Spire",
    "group": "Stats: Faction C buildings",
@@ -14326,7 +14566,7 @@
   },
   {
    "id": "SN-U01",
-   "order": 773,
+   "order": 786,
    "kind": "job",
    "title": "Neutral stats and config: Wild Visceroid (small and merged large Cherenkovite creature)",
    "group": "Stats: Neutral units",
@@ -14345,7 +14585,7 @@
   },
   {
    "id": "SN-U02",
-   "order": 774,
+   "order": 787,
    "kind": "job",
    "title": "Neutral stats and config: Civilians (villagers & technicians around neutral buildings)",
    "group": "Stats: Neutral units",
@@ -14361,7 +14601,7 @@
   },
   {
    "id": "ST-ALL",
-   "order": 775,
+   "order": 788,
    "kind": "job",
    "title": "Roster complete: all stats rows merged",
    "group": "Stats milestone",
@@ -14379,12 +14619,14 @@
     "SA-U29",
     "SA-U30",
     "SA-U31",
+    "SA-U32",
     "SA-B18",
     "SA-B19",
     "SA-B20",
     "SA-B21",
     "SA-B22",
     "SA-B23",
+    "SA-B24",
     "SA-V01",
     "SA-V02",
     "SA-V03",
@@ -14436,12 +14678,14 @@
     "SB-U31",
     "SB-U32",
     "SB-U33",
+    "SB-U34",
     "SB-B18",
     "SB-B19",
     "SB-B20",
     "SB-B21",
     "SB-B22",
     "SB-B23",
+    "SB-B24",
     "SB-V01",
     "SB-V02",
     "SB-V03",
@@ -14493,12 +14737,14 @@
     "SC-U29",
     "SC-U30",
     "SC-U31",
+    "SC-U32",
     "SC-B18",
     "SC-B19",
     "SC-B20",
     "SC-B21",
     "SC-B22",
     "SC-B23",
+    "SC-B24",
     "SC-V01",
     "SC-V02",
     "SC-V03",
@@ -14537,12 +14783,12 @@
     "SN-U01",
     "SN-U02"
    ],
-   "prompt": "## ST-ALL | Roster complete: all stats rows merged\n\n**Goal:** All unit and building stats rows done; triggers the balance report (QA03).\n\n**Gate:** All S* rows merged.\n\n**Starts after:** SA-U21, SA-U22, SA-U23, SA-U24, SA-U25, SA-U26, SA-U27, SA-U28, SA-U29, SA-U30, SA-U31, SA-B18, SA-B19, SA-B20, SA-B21, SA-B22, SA-B23, SA-V01, SA-V02, SA-V03, SA-V04, SA-V05, SA-V06, SA-V07, SA-V08, SA-V09, SA-V10, SA-V11, SA-V12, SA-V13, SA-V14, SA-V15, SA-V16, SA-V17, SA-V18, SA-V19, SA-V20, SA-V21, SA-W01, SA-W02, SA-W03, SA-W04, SA-W05, SA-W06, SA-W07, SA-W08, SA-W09, SA-W10, SA-W11, SA-W12, SA-W13, SA-W14, SA-W15, SA-W16, SA-W17, SA-W18, SA-W23, SB-U23, SB-U24, SB-U25, SB-U26, SB-U27, SB-U28, SB-U29, SB-U30, SB-U31, SB-U32, SB-U33, SB-B18, SB-B19, SB-B20, SB-B21, SB-B22, SB-B23, SB-V01, SB-V02, SB-V03, SB-V04, SB-V05, SB-V06, SB-V07, SB-V08, SB-V09, SB-V10, SB-V11, SB-V12, SB-V13, SB-V14, SB-V15, SB-V16, SB-V17, SB-V18, SB-V19, SB-V20, SB-V21, SB-V22, SB-W01, SB-W02, SB-W03, SB-W04, SB-W05, SB-W06, SB-W07, SB-W08, SB-W09, SB-W10, SB-W11, SB-W12, SB-W13, SB-W14, SB-W15, SB-W16, SB-W17, SB-W18, SC-U21, SC-U22, SC-U23, SC-U24, SC-U25, SC-U26, SC-U27, SC-U28, SC-U29, SC-U30, SC-U31, SC-B18, SC-B19, SC-B20, SC-B21, SC-B22, SC-B23, SC-V01, SC-V02, SC-V03, SC-V04, SC-V05, SC-V06, SC-V07, SC-V08, SC-V09, SC-V10, SC-V11, SC-V12, SC-V13, SC-V14, SC-V15, SC-V16, SC-V17, SC-V18, SC-V19, SC-W01, SC-W02, SC-W03, SC-W04, SC-W05, SC-W06, SC-W07, SC-W08, SC-W09, SC-W10, SC-W11, SC-W12, SC-W13, SC-W14, SC-W15, SC-W16, SN-U01, SN-U02",
+   "prompt": "## ST-ALL | Roster complete: all stats rows merged\n\n**Goal:** All unit and building stats rows done; triggers the balance report (QA03).\n\n**Gate:** All S* rows merged.\n\n**Starts after:** SA-U21, SA-U22, SA-U23, SA-U24, SA-U25, SA-U26, SA-U27, SA-U28, SA-U29, SA-U30, SA-U31, SA-U32, SA-B18, SA-B19, SA-B20, SA-B21, SA-B22, SA-B23, SA-B24, SA-V01, SA-V02, SA-V03, SA-V04, SA-V05, SA-V06, SA-V07, SA-V08, SA-V09, SA-V10, SA-V11, SA-V12, SA-V13, SA-V14, SA-V15, SA-V16, SA-V17, SA-V18, SA-V19, SA-V20, SA-V21, SA-W01, SA-W02, SA-W03, SA-W04, SA-W05, SA-W06, SA-W07, SA-W08, SA-W09, SA-W10, SA-W11, SA-W12, SA-W13, SA-W14, SA-W15, SA-W16, SA-W17, SA-W18, SA-W23, SB-U23, SB-U24, SB-U25, SB-U26, SB-U27, SB-U28, SB-U29, SB-U30, SB-U31, SB-U32, SB-U33, SB-U34, SB-B18, SB-B19, SB-B20, SB-B21, SB-B22, SB-B23, SB-B24, SB-V01, SB-V02, SB-V03, SB-V04, SB-V05, SB-V06, SB-V07, SB-V08, SB-V09, SB-V10, SB-V11, SB-V12, SB-V13, SB-V14, SB-V15, SB-V16, SB-V17, SB-V18, SB-V19, SB-V20, SB-V21, SB-V22, SB-W01, SB-W02, SB-W03, SB-W04, SB-W05, SB-W06, SB-W07, SB-W08, SB-W09, SB-W10, SB-W11, SB-W12, SB-W13, SB-W14, SB-W15, SB-W16, SB-W17, SB-W18, SC-U21, SC-U22, SC-U23, SC-U24, SC-U25, SC-U26, SC-U27, SC-U28, SC-U29, SC-U30, SC-U31, SC-U32, SC-B18, SC-B19, SC-B20, SC-B21, SC-B22, SC-B23, SC-B24, SC-V01, SC-V02, SC-V03, SC-V04, SC-V05, SC-V06, SC-V07, SC-V08, SC-V09, SC-V10, SC-V11, SC-V12, SC-V13, SC-V14, SC-V15, SC-V16, SC-V17, SC-V18, SC-V19, SC-W01, SC-W02, SC-W03, SC-W04, SC-W05, SC-W06, SC-W07, SC-W08, SC-W09, SC-W10, SC-W11, SC-W12, SC-W13, SC-W14, SC-W15, SC-W16, SN-U01, SN-U02",
    "decisions": []
   },
   {
    "id": "AU01",
-   "order": 776,
+   "order": 789,
    "kind": "job",
    "title": "Audio engine and mixer",
    "group": "Audio",
@@ -14556,7 +14802,7 @@
   },
   {
    "id": "U16",
-   "order": 777,
+   "order": 790,
    "kind": "job",
    "title": "Unit acknowledgement hooks",
    "group": "Unit behaviour",
@@ -14571,7 +14817,7 @@
   },
   {
    "id": "AU02",
-   "order": 778,
+   "order": 791,
    "kind": "job",
    "title": "UI sounds",
    "group": "Audio",
@@ -14586,7 +14832,7 @@
   },
   {
    "id": "AU03",
-   "order": 779,
+   "order": 792,
    "kind": "job",
    "title": "Weapon and explosion sounds",
    "group": "Audio",
@@ -14601,7 +14847,7 @@
   },
   {
    "id": "AU04",
-   "order": 780,
+   "order": 793,
    "kind": "job",
    "title": "Unit voice lines",
    "group": "Audio",
@@ -14619,7 +14865,7 @@
   },
   {
    "id": "AU05",
-   "order": 781,
+   "order": 794,
    "kind": "job",
    "title": "Announcer voice",
    "group": "Audio",
@@ -14637,7 +14883,7 @@
   },
   {
    "id": "UI05",
-   "order": 782,
+   "order": 795,
    "kind": "job",
    "title": "Alerts and announcer messages",
    "group": "Interface",
@@ -14652,7 +14898,7 @@
   },
   {
    "id": "AU06",
-   "order": 783,
+   "order": 796,
    "kind": "job",
    "title": "Music system",
    "group": "Audio",
@@ -14670,7 +14916,7 @@
   },
   {
    "id": "AU07",
-   "order": 784,
+   "order": 797,
    "kind": "job",
    "title": "Positional audio and voice limits",
    "group": "Audio",
@@ -14684,7 +14930,7 @@
   },
   {
    "id": "AU08",
-   "order": 785,
+   "order": 798,
    "kind": "job",
    "title": "Voice lines for feelings",
    "group": "Audio",
@@ -14702,7 +14948,7 @@
   },
   {
    "id": "P01",
-   "order": 786,
+   "order": 799,
    "kind": "job",
    "title": "Performance budget and benchmark scene",
    "group": "Performance",
@@ -14716,7 +14962,7 @@
   },
   {
    "id": "P02",
-   "order": 787,
+   "order": 800,
    "kind": "job",
    "title": "Rendering optimisation pass",
    "group": "Performance",
@@ -14731,7 +14977,7 @@
   },
   {
    "id": "P03",
-   "order": 788,
+   "order": 801,
    "kind": "job",
    "title": "Simulation optimisation pass",
    "group": "Performance",
@@ -14746,7 +14992,7 @@
   },
   {
    "id": "P04",
-   "order": 789,
+   "order": 802,
    "kind": "job",
    "title": "Low-end mode",
    "group": "Performance",
@@ -14760,7 +15006,7 @@
   },
   {
    "id": "QA01",
-   "order": 790,
+   "order": 803,
    "kind": "job",
    "title": "End-to-end smoke test",
    "group": "Quality",
@@ -14775,7 +15021,7 @@
   },
   {
    "id": "QA02",
-   "order": 791,
+   "order": 804,
    "kind": "job",
    "title": "Simulation regression suite",
    "group": "Quality",
@@ -14789,7 +15035,7 @@
   },
   {
    "id": "EM08",
-   "order": 792,
+   "order": 805,
    "kind": "job",
    "title": "Emotion balance test",
    "group": "Quality",
@@ -14806,7 +15052,7 @@
   },
   {
    "id": "QA03",
-   "order": 793,
+   "order": 806,
    "kind": "job",
    "title": "Balance report",
    "group": "Quality",
@@ -14821,7 +15067,7 @@
   },
   {
    "id": "QA06",
-   "order": 794,
+   "order": 807,
    "kind": "job",
    "title": "Match length test",
    "group": "Quality",
@@ -14843,7 +15089,7 @@
   },
   {
    "id": "QA04",
-   "order": 795,
+   "order": 808,
    "kind": "job",
    "title": "Browser compatibility",
    "group": "Quality",
@@ -14857,7 +15103,7 @@
   },
   {
    "id": "LL01",
-   "order": 796,
+   "order": 809,
    "kind": "job",
    "title": "Ollama client and settings",
    "group": "Ollama advisor",
@@ -14874,7 +15120,7 @@
   },
   {
    "id": "LL02",
-   "order": 797,
+   "order": 810,
    "kind": "job",
    "title": "Game state summariser",
    "group": "Ollama advisor",
@@ -14889,7 +15135,7 @@
   },
   {
    "id": "LL03",
-   "order": 798,
+   "order": 811,
    "kind": "job",
    "title": "Advisor panel",
    "group": "Ollama advisor",
@@ -14906,7 +15152,7 @@
   },
   {
    "id": "LL04",
-   "order": 799,
+   "order": 812,
    "kind": "job",
    "title": "One-click 'do it' build orders",
    "group": "Ollama advisor",
@@ -14924,7 +15170,7 @@
   },
   {
    "id": "LL05",
-   "order": 800,
+   "order": 813,
    "kind": "job",
    "title": "Offline fallback",
    "group": "Ollama advisor",
@@ -14938,7 +15184,7 @@
   },
   {
    "id": "LL06",
-   "order": 801,
+   "order": 814,
    "kind": "job",
    "title": "LLM strategy for the AI opponent",
    "group": "Ollama advisor",
@@ -14956,7 +15202,7 @@
   },
   {
    "id": "ML01",
-   "order": 802,
+   "order": 815,
    "kind": "job",
    "title": "Decision doc for learning approach",
    "group": "Unit learning (ML)",
@@ -14973,7 +15219,7 @@
   },
   {
    "id": "ML02",
-   "order": 803,
+   "order": 816,
    "kind": "job",
    "title": "Observation and action interface",
    "group": "Unit learning (ML)",
@@ -14987,7 +15233,7 @@
   },
   {
    "id": "ML03",
-   "order": 804,
+   "order": 817,
    "kind": "job",
    "title": "Reward functions",
    "group": "Unit learning (ML)",
@@ -15001,7 +15247,7 @@
   },
   {
    "id": "ML04",
-   "order": 805,
+   "order": 818,
    "kind": "job",
    "title": "Training harness",
    "group": "Unit learning (ML)",
@@ -15016,7 +15262,7 @@
   },
   {
    "id": "ML05",
-   "order": 806,
+   "order": 819,
    "kind": "job",
    "title": "Inference off the main thread",
    "group": "Unit learning (ML)",
@@ -15030,7 +15276,7 @@
   },
   {
    "id": "ML06",
-   "order": 807,
+   "order": 820,
    "kind": "job",
    "title": "Live adaptation within a match",
    "group": "Unit learning (ML)",
@@ -15047,7 +15293,7 @@
   },
   {
    "id": "ML07",
-   "order": 808,
+   "order": 821,
    "kind": "job",
    "title": "Visual indicators for learned units",
    "group": "Unit learning (ML)",
@@ -15065,7 +15311,7 @@
   },
   {
    "id": "ML08",
-   "order": 809,
+   "order": 822,
    "kind": "job",
    "title": "Evaluation against scripted micro",
    "group": "Unit learning (ML)",
@@ -15079,7 +15325,7 @@
   },
   {
    "id": "MP01",
-   "order": 810,
+   "order": 823,
    "kind": "job",
    "title": "Desync detection",
    "group": "Multiplayer",
@@ -15093,7 +15339,7 @@
   },
   {
    "id": "MP02",
-   "order": 811,
+   "order": 824,
    "kind": "job",
    "title": "Server rooms",
    "group": "Multiplayer",
@@ -15112,7 +15358,7 @@
   },
   {
    "id": "MP03",
-   "order": 812,
+   "order": 825,
    "kind": "job",
    "title": "Lobby UI",
    "group": "Multiplayer",
@@ -15130,7 +15376,7 @@
   },
   {
    "id": "MP04",
-   "order": 813,
+   "order": 826,
    "kind": "job",
    "title": "Lockstep command transport",
    "group": "Multiplayer",
@@ -15148,7 +15394,7 @@
   },
   {
    "id": "MP05",
-   "order": 814,
+   "order": 827,
    "kind": "job",
    "title": "Latency handling",
    "group": "Multiplayer",
@@ -15162,7 +15408,7 @@
   },
   {
    "id": "MP06",
-   "order": 815,
+   "order": 828,
    "kind": "job",
    "title": "Disconnect and reconnect",
    "group": "Multiplayer",
@@ -15179,7 +15425,7 @@
   },
   {
    "id": "MP07",
-   "order": 816,
+   "order": 829,
    "kind": "job",
    "title": "In-game chat and pings",
    "group": "Multiplayer",
@@ -15193,7 +15439,7 @@
   },
   {
    "id": "MP08",
-   "order": 817,
+   "order": 830,
    "kind": "job",
    "title": "Spectator mode",
    "group": "Multiplayer",
@@ -15207,7 +15453,7 @@
   },
   {
    "id": "MP09",
-   "order": 818,
+   "order": 831,
    "kind": "job",
    "title": "Player identity",
    "group": "Multiplayer",
@@ -15224,7 +15470,7 @@
   },
   {
    "id": "MP10",
-   "order": 819,
+   "order": 832,
    "kind": "job",
    "title": "Server deployment",
    "group": "Multiplayer",
@@ -15241,7 +15487,7 @@
   },
   {
    "id": "MP11",
-   "order": 820,
+   "order": 833,
    "kind": "job",
    "title": "Save an online match and resume it another day",
    "group": "Multiplayer",
@@ -15266,7 +15512,7 @@
   },
   {
    "id": "EX01",
-   "order": 821,
+   "order": 834,
    "kind": "job",
    "title": "2050 edition: era selector ('classic' vs '2050') and data schema",
    "group": "2050 expansion",
@@ -15284,7 +15530,7 @@
   },
   {
    "id": "EX02",
-   "order": 822,
+   "order": 835,
    "kind": "job",
    "title": "2050 edition: tiered Cherenkovite ecology, Ion Storms and 2050 Visceroids",
    "group": "2050 expansion",
@@ -15300,7 +15546,7 @@
   },
   {
    "id": "EX03",
-   "order": 823,
+   "order": 836,
    "kind": "job",
    "title": "2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)",
    "group": "2050 expansion",
@@ -15320,7 +15566,7 @@
   },
   {
    "id": "EX04",
-   "order": 824,
+   "order": 837,
    "kind": "job",
    "title": "2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs",
    "group": "2050 expansion",
@@ -15335,7 +15581,7 @@
   },
   {
    "id": "EX05",
-   "order": 825,
+   "order": 838,
    "kind": "job",
    "title": "2050 edition graphics & stats: NCZM Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)",
    "group": "2050 expansion",
@@ -15355,7 +15601,7 @@
   },
   {
    "id": "EX06",
-   "order": 826,
+   "order": 839,
    "kind": "job",
    "title": "2050 edition graphics & stats: NCZM evolved C&C land & naval roster",
    "group": "2050 expansion",
@@ -15370,7 +15616,7 @@
   },
   {
    "id": "EX07",
-   "order": 827,
+   "order": 840,
    "kind": "job",
    "title": "2050 edition graphics & stats: ERF evolved C&C land, air & naval roster",
    "group": "2050 expansion",
@@ -15385,7 +15631,7 @@
   },
   {
    "id": "EX08",
-   "order": 828,
+   "order": 841,
    "kind": "job",
    "title": "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster",
    "group": "2050 expansion",
@@ -15404,7 +15650,7 @@
   },
   {
    "id": "R01",
-   "order": 829,
+   "order": 842,
    "kind": "job",
    "title": "Production build and hosting",
    "group": "Release",
@@ -15421,7 +15667,7 @@
   },
   {
    "id": "QA05",
-   "order": 830,
+   "order": 843,
    "kind": "job",
    "title": "Playtest round",
    "group": "Quality",
@@ -15435,7 +15681,7 @@
   },
   {
    "id": "R02",
-   "order": 831,
+   "order": 844,
    "kind": "job",
    "title": "Versioning and changelog",
    "group": "Release",
@@ -15449,7 +15695,7 @@
   },
   {
    "id": "R03",
-   "order": 832,
+   "order": 845,
    "kind": "job",
    "title": "Licence and attribution",
    "group": "Release",
@@ -15466,7 +15712,7 @@
   },
   {
    "id": "R04",
-   "order": 833,
+   "order": 846,
    "kind": "job",
    "title": "Landing page",
    "group": "Release",
@@ -15481,7 +15727,7 @@
   },
   {
    "id": "R05",
-   "order": 834,
+   "order": 847,
    "kind": "job",
    "title": "Crash and error reporting (opt-in)",
    "group": "Release",

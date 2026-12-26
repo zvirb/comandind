@@ -10,6 +10,7 @@
  * Pure module with no DOM, PIXI, or wall-clock dependencies.
  */
 
+import { LINE_MODES } from "../game/lineOrders.js";
 import {
     AIComponent,
     BuildingComponent,
@@ -35,6 +36,7 @@ export const COMMAND_TYPES = Object.freeze({
     CANCEL_BUILD: "cancel_build",
     PLACE_BUILDING: "place_building",
     BUILD_LINE: "build_line",
+    SET_LINE: "set_line",
     SELL: "sell",
     REPAIR: "repair",
     SET_RALLY: "set_rally",
@@ -47,7 +49,7 @@ export const COMMAND_TYPES = Object.freeze({
 
 const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
 export const VALID_STANCES = Object.freeze(["aggressive", "guard", "hold"]);
-export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building"]);
+export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building", "upgrade"]);
 export const DEFAULT_SELL_REFUND_RATE = 0.5;
 
 function isNonNegInt(value) {
@@ -186,6 +188,14 @@ function sanitizePayload(type, rawPayload = {}) {
             toId: p.toId,
             via: Array.isArray(p.via) ? p.via : [],
             manual: Boolean(p.manual)
+        };
+    case COMMAND_TYPES.SET_LINE:
+        return {
+            kind: p.kind,
+            fromId: p.fromId,
+            toId: p.toId,
+            mode: p.mode,
+            stopped: Array.isArray(p.stopped) ? p.stopped : []
         };
     case COMMAND_TYPES.SELL:
         return { entityId: p.entityId };
@@ -326,6 +336,14 @@ export function validateCommand(cmd) {
         if (p.via !== undefined && !(Array.isArray(p.via)
             && p.via.every((tile) => Array.isArray(tile) && tile.length === 2 && tile.every(Number.isInteger)))) {
             errors.push("build_line via must be a list of [x, y] tiles");
+        }
+        break;
+    case COMMAND_TYPES.SET_LINE:
+        if (!isNonEmptyString(p.kind)) errors.push("set_line requires non-empty kind");
+        if (!isPosInt(p.fromId) || !isPosInt(p.toId)) errors.push("set_line requires fromId and toId");
+        if (!LINE_MODES.includes(p.mode)) errors.push(`set_line mode must be one of: ${LINE_MODES.join(", ")}`);
+        if (p.stopped !== undefined && !(Array.isArray(p.stopped) && p.stopped.every(isNonEmptyString))) {
+            errors.push("set_line stopped must be a list of resource ids");
         }
         break;
     case COMMAND_TYPES.SELL:
@@ -722,8 +740,9 @@ export function executeCommand(command, context = {}) {
         return { ...base, ok: true, affectedIds: [], details: event };
     }
 
-    case COMMAND_TYPES.BUILD_LINE: {
-        const event = { type: COMMAND_TYPES.BUILD_LINE, tick, playerId, ...payload };
+    case COMMAND_TYPES.BUILD_LINE:
+    case COMMAND_TYPES.SET_LINE: {
+        const event = { type: command.type, tick, playerId, ...payload };
         emit(event);
         return { ...base, ok: true, affectedIds: [], details: event };
     }

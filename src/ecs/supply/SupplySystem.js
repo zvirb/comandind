@@ -3,11 +3,12 @@
  * from supply trucks and from air drops (docs/gameplay/fuel-and-supply.md).
  *
  * Anything with a SupplySourceComponent and a place on the map refuels the
- * vehicles of its side near it, so a train needs only that on its wagons.
+ * vehicles of its side near it. Trains have one too; TransportSystem fills it.
  *
  * Deterministic: no DOM, PIXI, wall-clock timers or Math.random().
  */
 
+import { atBase, baseAt, baseOfDepot, basesOf } from "../../game/baseStocks.js";
 import { spendFactionResources, canFactionAfford } from "../../game/matchState.js";
 import {
     BuildingComponent,
@@ -55,12 +56,14 @@ export const AIR_DROP_REASONS = Object.freeze({
 });
 
 /**
- * Take fuel for a vehicle out of a side's stockpile. `_building` is the one that
- * gives it out: the place to change when every base has a stock of its own.
+ * Take fuel for a vehicle out of the stock of the base that `building` belongs
+ * to. A base with none can't give what lies in another one.
  */
-export function takeBaseFuel(match, faction, resource, amount, _building) {
+export function takeBaseFuel(match, faction, resource, amount, building) {
     if (!match?.resources?.[faction]) return false;
-    return spendFactionResources(match, faction, { [resource]: amount });
+    const at = building.getComponent(TransformComponent);
+    const base = baseOfDepot(match, faction, building.id) ?? baseAt(match, faction, at.x, at.y);
+    return atBase(match, faction, base, (stock) => spendFactionResources(stock, faction, { [resource]: amount }));
 }
 
 export class SupplySystem extends System {
@@ -275,7 +278,7 @@ export class SupplySystem extends System {
         const works = entity.hasComponent(HarvesterComponent) || entity.hasComponent(MetalTruckComponent);
         const mayGo = works ? !orders.currentCommand : this.isIdle(entity, orders) && fuel.level() < LOW_FUEL;
         if (!mayGo) return;
-        const supply = this.nearestSource(entity, ({ entity: other }) => !other.hasComponent(MovementComponent));
+        const supply = this.nearestSource(entity, ({ entity: other }) => !other.hasComponent(UnitComponent));
         if (!supply || supply.distance === 0) return;
         if (works && fuel.amount > (supply.distance / this.tileSize) * DETOUR + LOW_FUEL * 0.5 * fuel.capacity) return;
         this.startTrip(entity, fuel, orders, works ? null : this.placeOf(entity));
@@ -435,8 +438,11 @@ export class SupplySystem extends System {
         if (tile && !(this.tileMap.inBounds(tile.tx, tile.ty) && this.tileMap.isPassable(tile.tx, tile.ty, "wheeled"))) {
             return refuse(AIR_DROP_REASONS.BAD_GROUND);
         }
-        if (!canFactionAfford(this.match, faction, cost)) return refuse(AIR_DROP_REASONS.TOO_EXPENSIVE);
-        spendFactionResources(this.match, faction, cost);
+        // One base pays for all of it: the oldest that can. Before the first base stands, the total does
+        const bases = basesOf(this.match, faction);
+        const paid = (bases.length > 0 ? bases : [null]).some((payer) => atBase(this.match, faction, payer,
+            (stock) => canFactionAfford(stock, faction, cost) && spendFactionResources(stock, faction, cost)));
+        if (!paid) return refuse(AIR_DROP_REASONS.TOO_EXPENSIVE);
         this.match.airDropReadyAt = { ...this.match.airDropReadyAt, [faction]: this.world.simTimeMs + nextWaitSeconds * 1000 };
 
         // In from the nearer side of the map, and out on the other

@@ -69,7 +69,7 @@ describe("HUD layout", () => {
     const inTab = (list, ...classes) => Object.values(list).filter((u) => classes.includes(u.class)).length;
     const fullestTab = Math.max(
         inTab(units, "vehicle"),
-        Object.keys(buildings).filter((id) => id !== "_note" && !["turret", "aa-site", "wall", "superweapon"].includes(id)).length
+        Object.keys(buildings).filter((id) => id !== "_note" && buildings[id].buildMenu !== false && !["turret", "aa-site", "wall", "superweapon"].includes(id)).length
     );
 
     test.each(cases)("%i x %i at %f fits on screen without overlaps", (width, height, scale) => {

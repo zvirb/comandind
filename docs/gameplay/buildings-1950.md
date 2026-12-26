@@ -104,9 +104,10 @@ Laboratories: white curves, glass, copper and porcelain. The best buildings of t
 | W19 | **Marine Test Dock** | 6x4 | 1 | Builds and repairs ships. | Covered dock with a curved concrete roof, a wave tank, a portal crane and copper busbars along the quay. | Ship model basins |
 | W20 | **Research Pier** | 2x6 | 2 | Loads ships quickly. | Slim concrete deck on round piles with an ivory cabin, an electric crane and a measuring mast. | Marine research stations |
 
-## Power lines
+## Power lines and railways
 
 |  | UNCC | NALF | GEC |
 |---|---|---|---|
 | Substation | **Transformer Yard.** Grey ribbed transformers on concrete behind a wire fence, under a steel gantry. | **Pole Transformers.** Three drum transformers on a timber frame, a switch box and a hand-painted warning sign. | **Insulator Garden.** Tall white porcelain columns and copper rings in neat rows on a tiled court. |
 | Pylon | **Steel Pylon.** A plain galvanised lattice mast with one cross arm. | **Timber Pole.** Two tarred poles tied into an A with one cross arm. | **Porcelain Mast.** A slim white mast with a curved copper arm. |
+| Railway station | **Freight Siding.** A concrete platform with a steel gantry crane, a goods shed and stacked ammunition boxes. | **Timber Halt.** A plank platform with a hand crane, a tin-roofed shed and oil drums. | **Goods Terminal.** A tiled platform under a thin curved concrete roof, with an electric hoist. |

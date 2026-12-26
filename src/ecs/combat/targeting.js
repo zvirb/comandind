@@ -42,6 +42,7 @@ function canReach(combat, entity) {
 export function hitOn(combat, target, share = 1) {
     const health = target.getComponent(HealthComponent);
     if (!health || health.isDead || !canReach(combat, target)) return 0;
+    if (target.getComponent(BuildingComponent)?.buried) return 0;
     return combat.weapon ? damageAgainst(combat.weapon, health.armorType, share) : combat.damage * share;
 }
 
