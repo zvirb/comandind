@@ -1,6 +1,6 @@
 # Storyboard I — The First Cherenkovite War (1947–1956)
 
-**Format:** Unified 5-Act War Chronicle (25 panels: 5, 4, 4, 8 and 4). Designed in classic RTS command-briefing style mixing theater maps, archival newsreels, command-desk scenes, and battlefield cutaways.
+**Format:** Unified 5-Act War Chronicle (26 panels: 5, 4, 4, 8 and 5). Designed in classic RTS command-briefing style mixing theater maps, archival newsreels, command-desk scenes, and battlefield cutaways.
 
 **Canon role:** Backstory and worldbuilding storyboard for the 1950s base game of **Command & Independent Thought**, establishing how the alternate-history divergence of **1947** creates **UN Containment Command (`UNCC`)**, the **Non-Aligned Liberation Front (`NALF`)**, and the **Geneva Energetics Commission (`GEC`)**, and why their 1956 climax triggers the 100-year takeover of Earth by **Cherenkovite** (*Blueglass*).
 
@@ -365,10 +365,23 @@ No side is simply right. Each is right about one thing that the other two refuse
 - **VO / Dialogue:**
   > **NO DIALOGUE — Silent atmospheric beat (4 seconds) before final panel.**
 
-### Panel 5.4 — *Jet Stream*
+### Panel 5.4 — *Three Front Pages*
+- **Date & Location:** 9 May 1956 — news stands in London, Cairo and Geneva
+- **Framing Type:** Archival Newsreel / Three Front Pages
+- **Visual Composition & Lighting:** The same blue sky over three streets, and the same photograph of it on three front pages. London: *SABOTEURS!* Cairo: *GENEVA'S GREED*. Geneva: *UN GUNS DID THIS*. In each street people nod, fold the paper and look up. Every headline is true, and every one is a third of the truth. Cut to the empty control gallery in the Alps. A cleaner picks a long strip of printed paper off the floor, reads the first line, *RING LOAD ABOVE LIMIT*, finds nobody to give it to, and files it.
+- **Audio / SFX:** Three languages reading three headlines over each other until no word can be made out; a drawer closing.
+- **VO / Dialogue:**
+  > **LONDON RADIO:** *"The Front blew up the cooling stations."*
+  > **GENEVA RADIO:** *"The United Nations shelled a power station."*
+  > **CAIRO RADIO:** *"Geneva built it on our land, and ran it past its limit."*
+  > **CLEANER (to an empty room):** *"Whose is this?"*
+
+Nobody in the story ever learns that it took all three. Only the player knows, because the player has been all three (Markus, 27 December 2026: "Everyone blames someone else"). The hatred lasts until 2050, and the strip of paper lies in the Geneva archive that both sides hunt for then.
+
+### Panel 5.5 — *Jet Stream*
 - **Date & Location:** 1956–2049 Time-Lapse Epilogue — Global Projection Map
 - **Framing Type:** Theater World Map -> Title Transition
 - **Visual Composition & Lighting:** Overhead global map beginning in 1956 with three small glowing subtropical patches. Rapid decades roll across the corner clock (`1965... 1982... 2010... 2049`): translucent cyan spore plumes ride global winds into the Americas, East Asia, central Africa, and Australia. Yellow blooms deepen to Amber corridors and dense Red vitrified zones until **70% of the continents glow muted blue-ochre**, leaving only narrow northern bands above the 50th parallel, fortified coastal archipelagos, and high-altitude Alpine pinpoints in natural earth tones. Fade to black, then white serif stamp: **`2050`**.
 - **Audio / SFX:** Low steady wind crossfading from 1950s radio static into clean modern digital telemetry ping; single resolute sonar pulse over black.
 - **VO / Dialogue:**
-  > **EPILOGUE NARRATOR (calm, grounded):** *"No alien army ever crossed the sky. There was no one to bargain with and no fleet to shoot down. One side decided to protect everyone. One decided for its own land. One decided for its customers. Each of them was right about something, and none of them asked. The wind carried the answer to people who had never heard the question. Ninety-four years later there is a table again. Look who is sitting at it."*
+  > **EPILOGUE NARRATOR (calm, grounded):** *"No alien army ever crossed the sky. There was no one to bargain with and no fleet to shoot down. One side decided to protect everyone. One decided for its own land. One decided for its customers. Each of them was right about something, and none of them asked. Afterwards each of them blamed another. The wind carried the answer to people who had never heard the question. Ninety-four years later there is a table again. Look who is sitting at it."*
