@@ -174,7 +174,7 @@ Q("Q65", "How should you see what a unit feels?",
 Q("Q66", "Does \"no mutants\" also rule out Visceroids, the blobs that Tiberium turns people into?",
   ["Yes, take them out", "Keep them as wild creatures nobody controls", "Keep them, and let Geneva tame them"], 0,
   "In the original game they are people changed by Tiberium, so they are mutants too.",
-  blocks=["U18", "GN-U01", "SN-U01", "GC-U20", "SC-U20"], asked_by="F17")
+  blocks=["U18", "GN-U01", "SN-U01"], asked_by="F17")
 Q("Q67", "Who replaces the mutant sniper as Geneva's hero?",
   ["A human sniper with a long-range arc rifle", "A scientist who shuts down enemy vehicles and buildings", "No hero for Geneva"], 0,
   "It keeps the same job on the battlefield without a mutant, so the balance plan stays as it is.",
@@ -405,8 +405,8 @@ U("U13", "Helicopters, VTOLs and air support", "L", ["U03"], "Helicopters and VT
 U("U14", "Stealth and detection", "M", ["FW01"], "Cloaked units (NALF Stealth Tank, stealth raiders) shimmer when firing/damaged and stay hidden unless adjacent to infantry or inside a detector's radius (Guard Tower, Advanced Guard Tower, Obelisk, Comm Center).", "Tests.")
 U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
 U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
-U("U17", "Commando C4 demolition, Hijacker vehicle theft and sniper heroes", "M", ["U03", "C03"], "UNCC and NALF Commandos, and the GEC hero once Q67 is answered, snipe infantry at range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.", "Tests per ability.")
-U("U18", "Visceroids: spawning, merging and GEC taming (only if Q66 keeps them)", "S", ["EC09"], "Unprotected infantry killed in Tiberium or by Chem Warriors can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; GEC units can tame/command Visceroids.", "Tests.")
+U("U17", "Commando C4 demolition, Hijacker vehicle theft and sniper heroes", "M", ["U03", "C03"], "UNCC and NALF Commandos and the GEC Arc Sniper (Q67) snipe infantry, the Arc Sniper from the longest range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.", "Tests per ability.")
+U("U18", "Wild Visceroids: spawning, merging and roaming near Tiberium", "S", ["EC09"], "Unprotected infantry killed in Tiberium or by Chem Warriors can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Tiberium and attack every faction; nobody can tame or command them (Q66).", "Tests.")
 
 # Unit emotions. Markus, 26 Dec 2026, picked "Full emotions": "Units feel fear, anger, pride and loyalty, and act on them. Richer,
 # but more to build and harder to balance." Every row follows docs/gameplay/unit-emotions.md. Looks and sounds are GU-MOOD and AU08.
@@ -714,7 +714,7 @@ J("DS-OK", "Design system sign-off", "Design system", "milestone", "-",
 #   Faction A (a-*) = UN Containment Command (UNCC)
 #   Faction B (b-*) = Non-Aligned Liberation Front (NALF)
 #   Faction C (c-*) = Geneva Energetics Commission (GEC), named after its design sheet and the 16 units already built
-#   Neutral   (n-*) = Civilians, and wild Visceroids if Q66 keeps them
+#   Neutral   (n-*) = Wild Visceroids, which nobody controls (Q66), and civilians
 # Markus, 26 Dec 2026: "No mutants" and "No gdi nod and forgotten". test_queue_tool.py checks it.
 UNITS = [
     ("builder", "Builder vehicle (deploys into HQ)", "vehicle"),
@@ -803,8 +803,8 @@ FACTION_UNITS = {
         ("bomber", "GEC Rigid Airship Bomber", "air", ["Q12"]),
         ("shard-thrower", "GEC Shard Thrower (soldier who throws crystal charges)", "infantry", []),
         ("hijacker", "GEC Hijacker (soldier who steals enemy vehicles)", "infantry", []),
-        ("hero", "GEC hero unit (what it is: Q67)", "infantry", []),
-        ("tamed-visceroid", "GEC Tamed Visceroid (only if Q66 keeps Visceroids)", "creature", []),
+        ("hero", "GEC Arc Sniper (human hero with a long-range arc rifle, Q67)", "infantry", []),
+        None,  # U20 was a tamed Visceroid; Markus keeps them wild only (Q66). The gap keeps the ids after it.
     ],
 }
 
@@ -916,7 +916,10 @@ LEGGED = ["scout", "light-tank", "main-tank", "heavy-tank", "apc", "artillery", 
 
 for fk, fname in FACTIONS:
     fdeps = ["F12"] if fk == "C" else []
-    for i, (uid, uname, cls, uextra) in enumerate(FACTION_UNITS[fk], 1):
+    for i, entry in enumerate(FACTION_UNITS[fk], 1):
+        if entry is None:
+            continue
+        uid, uname, cls, uextra = entry
         extra = list(uextra)
         gid, sid = f"G{fk}-U{i:02d}", f"S{fk}-U{i:02d}"
         GFX_IDS.append(gid); STAT_IDS.append(sid)
@@ -975,7 +978,7 @@ for i, (uid, uname, cls, uextra) in enumerate(NEUTRAL_UNITS, 1):
       ["DS20", "F08", "C02"], decisions=list(uextra),
       goal=f"Data entry for Neutral {uname}: no art.",
       do=["HP, armour class, speed, sight, movement class.",
-          "Weapons/abilities (for Visceroids, if Q66 keeps them: small-to-large merge and GEC taming; for civilians: unarmed behaviour).",
+          "Weapons/abilities (for Visceroids: roam near Tiberium, attack every faction, small-to-large merge, no taming (Q66); for civilians: unarmed behaviour).",
           "Sprite id; tooltip text."],
       gate="Schema valid; unit test spawns it and checks its neutral behaviour.")
 
@@ -1106,10 +1109,10 @@ EX("EX01", "2050 edition: era selector ('classic' vs '2050') and data schema",
    gate="Schema and loader tests pass for both eras; screenshot of Skirmish Setup era toggle.", decisions=["Q13"])
 EX("EX02", "2050 edition: tiered Tiberium/Cherenkovite ecology, Ion Storms and 2050 Visceroids",
    "src/ecs, src/mapgen", "L", ["EX01", "EC09", "U18"],
-   goal="Implement 2050 Yellow/Amber/Red tiered crystal biomes, razor-vein thickets, seismic spore-vents, piezoelectric Ion Storms (grounding aircraft, boosting GOS power), and wild/tamed 2050 Visceroids (Visceroids only if Q66 keeps them).",
+   goal="Implement 2050 Yellow/Amber/Red tiered crystal biomes, razor-vein thickets, seismic spore-vents, piezoelectric Ion Storms (grounding aircraft, boosting GOS power), and wild 2050 Visceroids that nobody controls (Q66).",
    do=["Add contamination tier layer, creep tick and razor-vein/spore-vent hazards.",
        "Implement Ion Storm telegraph/active/dissipation cycle that forces VTOLs/Orcas to land and boosts GOS capacitor output.",
-       "Wire wild Visceroid spawning/merging and GOS taming (`U26`), only if Q66 keeps them."],
+       "Wire wild Visceroid spawning and merging (`U26`); no faction tames them (Q66)."],
    gate="Deterministic sim tests for creep, vents, Ion Storms and Visceroid merging.")
 EX("EX03", "2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)",
    "src/ecs, src/map", "L", ["EX01", "M01", "U03"],
@@ -1142,7 +1145,7 @@ EX("EX07", "2050 edition graphics & stats: ERF evolved C&C land, air & naval ros
    gate="`?debug=roster` shows the full 2050 ERF roster at every facing; schema valid; PR screenshots.")
 EX("EX08", "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster",
    "scripts/art/hd, art/2050/c, public/assets/data", "L", ["EX03", "EX04", "NW01"],
-   goal="2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, the hero from Q67, Tamed Apex Visceroid (only if Q66 keeps it), Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.",
+   goal="2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, Arc Sniper, Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.",
    gate="`?debug=roster` shows the full 2050 GOS roster with zero walker legs; schema valid; PR screenshots.", decisions=["Q54"])
 
 # ---------------------------------------------------------------- Markus's answers
@@ -1150,6 +1153,9 @@ EX("EX08", "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & 
 # 26 Dec 2026, when Markus ruled out walking machines. Only Markus changes an answer. The text
 # must match one of the question's options; seed.py checks that.
 ANSWERS = {
+    # Q66, Q67: decision cards in the project thread "Remove GDI, Nod and mutants", 26 Dec 2026
+    "Q66": "Keep them as wild creatures nobody controls",
+    "Q67": "A human sniper with a long-range arc rifle",
     "Q01": "Alternate-history dieselpunk (1950s tech gone wild)",
     "Q02": "Fully asymmetric rosters and mechanics",
     "Q03": "Three",
@@ -1379,7 +1385,7 @@ RUN_CHOICES = [
         "date": "2026-12-26", "job": "F17", "question": "What are the units called once GDI, Nod, The Forgotten and mutants are out?",
         "chose": "UNCC, NALF and GEC in front of the names; NCZM, ERF and GOS in 2050. GEC units follow the design sheet Markus approved (DS02) and the 16 models already built. The Shard Thrower and Hijacker become ordinary soldiers, and nobody heals in Tiberium",
         "instead_of": ["Only swap the faction name and keep the scrap-and-scavenger units", "Drop every unit that was a mutant"],
-        "why": "Markus, 26 Dec 2026: \"No mutants\" and \"No gdi nod and forgotten\". Throwing charges and stealing vehicles need no mutant; the sniper hero (Q67) and Visceroids (Q66) are his to decide. Tiberium, Orca, Mammoth Tank and other C&C names were not part of it and stay.",
+        "why": "Markus, 26 Dec 2026: \"No mutants\" and \"No gdi nod and forgotten\". Throwing charges and stealing vehicles need no mutant; the sniper hero (Q67) and Visceroids (Q66) were his to decide. Tiberium, Orca, Mammoth Tank and other C&C names were not part of it and stay.",
     },
     {
         "date": "2026-12-26", "job": "EX05", "question": "How should original Command & Conquer units (especially the Orca) appear in the 2050 edition?",
