@@ -135,6 +135,31 @@ describe("fixedPoint math (E01)", () => {
     });
 });
 
+describe("exact square roots", () => {
+    const exact = (n, root) => {
+        const r = BigInt(root);
+        return r * r <= n && (r + 1n) * (r + 1n) > n;
+    };
+
+    test("isqrt is the exact floor next to every kind of square and past 2^53", () => {
+        const rng = createSeededRng(5);
+        const values = [0, 1, 2, 3, Number.MAX_SAFE_INTEGER, 2 ** 53, 2 ** 60];
+        for (let i = 0; i < 20000; i++) {
+            const root = Math.floor(rng() * 94906265);
+            values.push(root * root - 1, root * root, root * root + 1, Math.floor(rng() * Number.MAX_SAFE_INTEGER));
+        }
+        const wrong = values.filter((n) => n >= 0 && !exact(BigInt(n), isqrt(n)));
+        expect(wrong).toEqual([]);
+        expect(isqrt(-4)).toBe(0);
+    });
+
+    test("fpDistance is the exact floor on the largest map and far beyond it", () => {
+        for (const [dx, dy] of [[1, 1], [49152000, 49152000], [94906265, 3], [9e8, 7e8]]) {
+            expect(exact(BigInt(dx) ** 2n + BigInt(dy) ** 2n, fpDistance(0, 0, dx, dy))).toBe(true);
+        }
+    });
+});
+
 describe("TransformComponent fixed-point & interpolation (E01)", () => {
     test("stores integer fixed-point coordinates and interpolates smoothly", () => {
         const t = new TransformComponent(10.25, 20.5, 0.5);
