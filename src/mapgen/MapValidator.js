@@ -15,6 +15,12 @@
  * - Fix suggestions for common issues
  */
 
+import {
+    canPlaceMineAtStripMine,
+    computeStripMineFairness,
+    isStripMineReachable
+} from '../map/stripMines.js';
+
 class MapValidator {
     constructor(options = {}) {
         this.options = {
@@ -63,7 +69,7 @@ class MapValidator {
      * @returns {Object} - Validation results with scores and suggestions
      */
     validateMap(mapData) {
-        const { terrain, resources, startingPositions, metadata } = mapData;
+        const { terrain, resources, startingPositions, stripMines, metadata } = mapData;
         
         this.resetResults();
         
@@ -101,6 +107,13 @@ class MapValidator {
             this.validatePerformance(terrain, resources);
         } else {
             this.results.performance.valid = true;
+        }
+
+        // Strip mine site validation (HM01)
+        if (Array.isArray(stripMines) && stripMines.length > 0) {
+            this.validateStripMines(terrain, stripMines, startingPositions || []);
+        } else {
+            this.results.stripMines = { valid: true, issues: [] };
         }
         
         // Calculate overall validation score
@@ -475,6 +488,56 @@ class MapValidator {
             valid: issues.length === 0 || !issues.some(i => i.severity === 'high'),
             issues,
             analysis: performanceAnalysis
+        };
+    }
+
+    /**
+     * Validate strip mine sites for reachability, 2x2 Mine pad fit, and 5% fairness (HM01).
+     */
+    validateStripMines(terrain, stripMines, startingPositions) {
+        const issues = [];
+        for (const site of stripMines) {
+            if (!canPlaceMineAtStripMine(site, site.minePad.x, site.minePad.y)) {
+                issues.push({
+                    type: 'mine_pad_invalid',
+                    severity: 'high',
+                    message: `Strip mine ${site.id} has no valid 2x2 Mine pad within 3-tile reach`
+                });
+            }
+        }
+        if (startingPositions.length > 0) {
+            const fairness = computeStripMineFairness(stripMines, startingPositions, 5);
+            if (!fairness.allHaveStarterPair) {
+                issues.push({
+                    type: 'missing_starter_mine',
+                    severity: 'high',
+                    message: 'Each player start requires both a steel strip mine and a concrete quarry'
+                });
+            }
+            if (!fairness.fair) {
+                issues.push({
+                    type: 'strip_mine_imbalance',
+                    severity: 'high',
+                    message: `Strip mine value imbalance ${fairness.maxDiffPct.toFixed(1)}% exceeds 5%`
+                });
+            }
+            for (const pos of startingPositions) {
+                const pid = pos.playerId ?? pos.id ?? 0;
+                const owned = stripMines.filter((s) => s.ownerPlayerId === pid);
+                for (const site of owned) {
+                    if (!isStripMineReachable(terrain, pos, site)) {
+                        issues.push({
+                            type: 'strip_mine_unreachable',
+                            severity: 'high',
+                            message: `Strip mine ${site.id} is unreachable from player ${pid} start`
+                        });
+                    }
+                }
+            }
+        }
+        this.results.stripMines = {
+            valid: !issues.some((i) => i.severity === 'high'),
+            issues
         };
     }
 
