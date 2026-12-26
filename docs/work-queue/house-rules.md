@@ -1,6 +1,6 @@
 # House rules (paste above every job prompt)
 
-You are working on **Command & Independent Thought**, a classic base-building browser RTS (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.
+You are working on **Command & Independent Thought**, a classic base-building browser RTS modelled on the original Command & Conquer (HTML5, JavaScript, PixiJS 7, Vite, ECS in `src/ecs`), featuring three factions: **GDI** (`factionA`), **Brotherhood of Nod** (`factionB`), and **The Forgotten** (`factionC`, Tiberium mutants & Voltaic/crystal scavengers). Repo: `zvirb/comandind` (public). Skirmish and multiplayer only, no campaign.
 
 **Where work lands**
 - Work on the `job/...` branch that `queue_tool.py claim` made from latest `master`. One PR per claim into `master`.
@@ -10,9 +10,9 @@ You are working on **Command & Independent Thought**, a classic base-building br
 - A gate that fails only because of failures `master` already has, identically, does not hold a job back: run the same check on `master`, list both results in the PR and open it ready (Markus, 22 Dec 2026).
 
 **Art and Design System**
-- Classic base-building RTS aesthetics (including GDI/Nod/C&C-inspired silhouettes, palettes, and naming) are welcomed — Markus removed the originality restrictions on 26 Dec 2026 so art can capture the classic feel.
-- Unit sprites use the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`), pre-rendered into compact PNG sprite sheets and packed by `npm run atlas`. No ripped binary assets from other games' installations.
-- No walking machines (Markus, 26 Dec 2026): "I don't want any walking units", "Unless they are people". Infantry walk; vehicles never have legs. Where a design page still says walker, follow this rule. Rows NW01-NW14 replace the ones already built.
+- Classic Command & Conquer (Tiberian Dawn) units, buildings, mechanics, silhouettes, palettes, and real C&C names (GDI, Brotherhood of Nod, The Forgotten, Tiberium, Mammoth Tank, Obelisk of Light, Orca, Hand of Nod, Temple of Nod, Visceroid, etc.) are welcomed and used directly in the roster — Markus removed the originality restrictions on 26 Dec 2026 and asked for the units and buildings to follow the original C&C across 3 factions. Keep internal faction slot ids (`factionA`, `factionB`, `factionC`) and sprite prefix conventions (`a-`, `b-`, `c-`, `n-`) compatible with existing code and HD PBR atlases.
+- Unit and building sprites use the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`), pre-rendered into compact PNG sprite sheets and packed by `npm run atlas`. Never commit EA's original binary files (`.mix`, `.shp`, `.pal`, `.aud`) or assets ripped from other games' installations.
+- No walking machines (Markus, 26 Dec 2026): "I don't want any walking units", "Unless they are people". Infantry and creatures walk; vehicles never have legs. Where a design page still says walker, follow this rule. Rows NW01-NW14 replace the ones already built.
 - Design system rows (DS01-DS26) need Markus's approval: leave the PR open for him. His merge is the approval.
 - Every graphic follows `docs/design-system` (art specs DS13-DS16, colours DS03).
 

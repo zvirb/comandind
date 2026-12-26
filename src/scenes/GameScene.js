@@ -10,6 +10,9 @@ import {
 } from "../ecs/index.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { CommandSystem } from "../core/CommandSystem.js";
+import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
+import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
+import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import { SCENES } from "../core/SceneManager.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { keyScroll, edgeScrollVelocity, END_MATCH_KEY } from "./gameInput.js";
@@ -51,6 +54,7 @@ export class GameScene {
         this.mapData = null;
         this.mapSeed = null;
         this.mapBiome = "temperate";
+        this.terrainRenderer = null;
         this.christmas = null; // only while params.christmas is set
         this.playerFaction = FACTION_IDS[0];
         this.resourceHud = null;
@@ -80,6 +84,32 @@ export class GameScene {
         this.commandSystem = new CommandSystem({ defaultPlayerId: params.playerFaction || "factionA" });
         this.world = new World();
         this.entityFactory = new EntityFactory(this.world, gameData, textureAtlasManager);
+
+        // Render generated terrain in cached chunks on the terrain layer (M02)
+        if (this.mapData && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
+            const renderTileSize = Math.max(gameData.getTileSize(), DEFAULT_TILE_SIZE);
+            const tileGrid = mapDataToTileGrid(this.mapData, renderTileSize);
+            this.terrainRenderer = new ChunkedTerrainRenderer(application.renderer, tileGrid, {
+                biome: this.mapBiome
+            });
+            application.layers.terrain.addChild(this.terrainRenderer.container);
+            const worldW = tileGrid.width * tileGrid.tileSize;
+            const worldH = tileGrid.height * tileGrid.tileSize;
+            camera.bounds = { x: 0, y: 0, width: worldW, height: worldH };
+            const start = this.mapData.startingPositions?.[0];
+            if (start) {
+                camera.centerOn(start.x * tileGrid.tileSize, start.y * tileGrid.tileSize);
+                camera.setPosition(camera.targetX, camera.targetY);
+                if (camera.bounds) camera.applyBounds();
+                camera.updateStagePosition();
+            }
+            this.terrainRenderer.updateViewport({
+                x: camera.x,
+                y: camera.y,
+                width: camera.screenWidth / camera.scale,
+                height: camera.screenHeight / camera.scale
+            });
+        }
 
         // Systems in priority order
         this.world.addSystem(new MovementSystem(this.world));
@@ -212,6 +242,15 @@ export class GameScene {
     }
 
     render(interpolation) {
+        if (this.terrainRenderer) {
+            const { camera } = this.services;
+            this.terrainRenderer.updateViewport({
+                x: camera.x,
+                y: camera.y,
+                width: camera.screenWidth / camera.scale,
+                height: camera.screenHeight / camera.scale
+            });
+        }
         this.world.render(stepInterpolation(this.match, interpolation));
         if (this.christmas) this.christmas.render();
     }
@@ -440,6 +479,11 @@ export class GameScene {
         // and graphics, RenderingSystem removes sprites) and every entity
         if (this.world) this.world.destroy();
 
+        if (this.terrainRenderer) {
+            this.terrainRenderer.destroy();
+            this.terrainRenderer = null;
+        }
+        camera.bounds = null;
         if (this.commandSystem) this.commandSystem.clear();
         this.commandSystem = null;
         this.mapData = null;
