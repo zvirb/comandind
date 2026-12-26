@@ -46,3 +46,11 @@ export {
     BlossomTreeComponent,
     ResourceFieldSystem
 } from "./economy/index.js";
+export {
+    AIR_STATES,
+    AIRCRAFT_SPECS,
+    HelipadComponent,
+    AircraftComponent,
+    canWeaponHitAircraft,
+    AirUnitSystem
+} from "./air/index.js";
