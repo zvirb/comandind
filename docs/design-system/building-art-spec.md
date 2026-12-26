@@ -8,7 +8,7 @@
 |---|---|---|
 | Q09 Camera, Q10 Art | Three-quarter view, low-poly 3D turned into sprites | Same camera, light, outline and shadow as units (`DS13`). |
 | Q02 Asymmetry | Three different factions | The same job must have a different outline in each faction. |
-| DS02 Factions | Blocks, wedges, coils | Ironwork builds heavy blocks and stacks, Slipstream low swept halls, Voltaic round domes, legs and coils. |
+| DS02 Factions | Blocks, wedges, coils | UNCC builds heavy blocks and stacks, NALF low swept halls, GEC round domes, legs and coils. |
 | DS13 Units | 48 px tiles, team masks | Buildings use the same tile and the same mask files. |
 
 <!-- preview: buildings -->

@@ -1,5 +1,5 @@
 /**
- * Faction B — Slipstream Syndicate (`factionB`) 3D low-poly unit models.
+ * Faction B — Non-Aligned Liberation Front (`factionB`) 3D low-poly unit models.
  *
  * Identity (DS02, DS13): Speed and stealth. Long, low, sharply tapered
  * 1950s land-speed-record wedges and teardrop cowlings, brushed chrome speed

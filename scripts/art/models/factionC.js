@@ -1,5 +1,5 @@
 /**
- * Faction C — Voltaic Institute (`factionC`) 3D low-poly unit models.
+ * Faction C — Geneva Energetics Commission (`factionC`) 3D low-poly unit models.
  *
  * Identity (DS02, DS13): Experimental tech — Tesla coils, walkers and
  * crystal-powered weapons. Tall vertical silhouettes with open daylight under

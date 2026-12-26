@@ -90,7 +90,7 @@ Every sprite in the game shares **one fixed light rig** (`DS01` Pillar 3) so sha
 
 ## 6. Silhouette differentiation matrix across classes
 
-| Role | Faction A (*Ironwork*) | Faction B (*Slipstream*) | Faction C (*Voltaic*) |
+| Role | Faction A (*UNCC*) | Faction B (*NALF*) | Faction C (*GEC*) |
 |---|---|---|---|
 | **Infantry** | Steel pot helmet, broad trench coat | Visor aero-helmet, lean sprint pose | Domed insulated helmet, copper backpack coil |
 | **Scout / Light** | Boxy sloped armoured car / stub tank | Low wedge record-car / chevron hull | Agile tripod/biped strider with glass dome |

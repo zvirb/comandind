@@ -53,14 +53,14 @@ const preview = () => art(260, 180, (ctx) => {
 
 const setup = () => screen(backdrop(), el("div", { class: "screen" }, centred("66rem", heading("Skirmish setup"), el("div", { class: "gallery__row", style: "flex-wrap:nowrap" },
     el("div", { style: "flex:1" }, el("table", { style: "width:100%" }, el("tr", {}, ["", "Player", "Faction", "Team"].map((t) => el("th", {}, t))),
-        playerRow(0, "You", pick("Faction", "Ironwork Coalition"), pick("Team", "1")), playerRow(1, pick("AI level", "Hard AI"), pick("Faction", "Random"), pick("Team", "2")), playerRow(2, pick("AI level", "Normal AI"), pick("Faction", "Voltaic Institute"), pick("Team", "2")), playerRow(3, pick("AI level", "Open slot"), "", ""))),
+        playerRow(0, "You", pick("Faction", "UN Containment Command"), pick("Team", "1")), playerRow(1, pick("AI level", "Hard AI"), pick("Faction", "Random"), pick("Team", "2")), playerRow(2, pick("AI level", "Normal AI"), pick("Faction", "Geneva Energetics Commission"), pick("Team", "2")), playerRow(3, pick("AI level", "Open slot"), "", ""))),
     el("div", { style: "width:20rem" }, preview(), el("div", { class: "screen__fields", style: "grid-template-columns:6rem 1fr;margin-top:1rem" },
         ...field("Map", pick("Map", "Four corners")), ...field("Win by", pick("Win by", "Destroy all buildings")), ...field("Speed", pick("Speed", "Medium"))), toggle({ label: "Superweapons", on: true }))),
 el("div", { class: "screen__actions" }, button({ label: "Back" }), button({ label: "Start match", kind: "primary" })))));
 
 const lobby = () => screen(backdrop(), el("div", { class: "screen" }, centred("60rem", heading("Lobby"),
     el("div", { class: "gallery__row gallery__row--mid", style: "margin-bottom:1rem" }, el("span", {}, "Lobby code"), el("span", { class: "font-counter-lg ui-badge", style: "font-size:1.5rem;padding:0.5rem 1rem" }, "K7QM4"), button({ label: "Copy code" })),
-    el("table", { style: "width:100%" }, el("tr", {}, ["", "Player", "Faction", "Status"].map((t) => el("th", {}, t))), playerRow(0, "You (host)", pick("Faction", "Ironwork Coalition"), "Ready"), playerRow(1, "Guest 27", "Slipstream Syndicate", "Ready"), playerRow(2, "Guest 41", "Voltaic Institute", "Choosing"), playerRow(3, "Open", "", "Waiting")),
+    el("table", { style: "width:100%" }, el("tr", {}, ["", "Player", "Faction", "Status"].map((t) => el("th", {}, t))), playerRow(0, "You (host)", pick("Faction", "UN Containment Command"), "Ready"), playerRow(1, "Guest 27", "Non-Aligned Liberation Front", "Ready"), playerRow(2, "Guest 41", "Geneva Energetics Commission", "Choosing"), playerRow(3, "Open", "", "Waiting")),
     el("p", { style: "margin-top:1rem;color:var(--hud-ink-secondary)" }, "The match can start when everyone is ready."),
     el("div", { class: "screen__actions" }, button({ label: "Leave lobby" }), button({ label: "Start match", kind: "primary", disabled: true })))));
 

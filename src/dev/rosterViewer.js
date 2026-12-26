@@ -12,9 +12,9 @@
 import { TEAM_COLORS } from "../theme/colors.js";
 
 const FACTION_META = [
-    { prefix: "a", id: "factionA", label: "Ironwork Coalition" },
-    { prefix: "b", id: "factionB", label: "Slipstream Syndicate" },
-    { prefix: "c", id: "factionC", label: "Voltaic Institute" }
+    { prefix: "a", id: "factionA", label: "UN Containment Command" },
+    { prefix: "b", id: "factionB", label: "Non-Aligned Liberation Front" },
+    { prefix: "c", id: "factionC", label: "Geneva Energetics Commission" }
 ];
 
 const ROLE_ORDER = [
