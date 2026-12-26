@@ -57,8 +57,9 @@ export class MenuScreen {
         this.subtitleText.y = 220;
         this.container.addChild(this.subtitleText);
 
-        const startY = 300;
-        const spacing = 80;
+        const compact = this.items.length > 5;
+        const startY = compact ? 270 : 300;
+        const spacing = compact ? 66 : 80;
         this.items.forEach((item, index) => {
             const button = new PIXI.Graphics();
             const draw = (hover) => {
@@ -72,7 +73,7 @@ export class MenuScreen {
 
             const label = new PIXI.Text(item.label, {
                 fontFamily: "Arial",
-                fontSize: 32,
+                fontSize: compact ? 26 : 32,
                 fill: 0xffffff,
                 align: "center"
             });

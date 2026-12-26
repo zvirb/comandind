@@ -36,6 +36,9 @@ export class GameScene {
         this.pathfindingSystem = null;
         this.selectionSystem = null;
         this.commandSystem = null;
+        this.mapData = null;
+        this.mapSeed = null;
+        this.mapBiome = "temperate";
         this.christmas = null; // only while params.christmas is set
         this.inputBindings = [];
         this.startedAt = 0;
@@ -51,6 +54,9 @@ export class GameScene {
         camera.reset();
 
         this.match = createMatchState({ startingCredits: gameData.rules.startingCredits });
+        this.mapData = params.mapData || null;
+        this.mapSeed = params.seed ?? this.mapData?.metadata?.seed ?? null;
+        this.mapBiome = params.biome ?? this.mapData?.metadata?.climate ?? "temperate";
         this.commandSystem = new CommandSystem({ defaultPlayerId: params.playerFaction || "factionA" });
         this.world = new World();
         this.entityFactory = new EntityFactory(this.world, gameData, textureAtlasManager);
@@ -154,7 +160,8 @@ export class GameScene {
         this.ending = true;
         const durationMs = Date.now() - this.startedAt;
         const summary = this.christmas ? this.christmas.results() : {};
-        this.manager.change(SCENES.RESULTS, { outcome, durationMs, ...summary }).catch((error) => {
+        const seed = this.mapSeed !== null ? this.mapSeed : undefined;
+        this.manager.change(SCENES.RESULTS, { outcome, durationMs, seed, ...summary }).catch((error) => {
             log.error("Failed to show results:", error);
         });
     }
@@ -235,6 +242,8 @@ export class GameScene {
 
         if (this.commandSystem) this.commandSystem.clear();
         this.commandSystem = null;
+        this.mapData = null;
+        this.mapSeed = null;
         this.world = null;
         this.match = null;
         this.entityFactory = null;
