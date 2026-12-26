@@ -1542,9 +1542,9 @@
    "area": "decision",
    "size": "-",
    "dependsOn": [],
-   "prompt": "## Q67 | Who replaces the mutant sniper as Geneva's hero?\n\nA. A human sniper with a long-range arc rifle  (recommended)\nB. A scientist who shuts down enemy vehicles and buildings\nC. No hero for Geneva\n\nWhy the recommendation: It keeps the same job on the battlefield without a mutant, matching Geneva's 1950s precision-chemistry doctrine.",
+   "prompt": "## Q67 | Who replaces the mutant sniper as Geneva's hero?\n\nA. A human sniper with a long-range rifle  (recommended)\nB. A scientist who shuts down enemy vehicles and buildings\nC. No hero for Geneva\n\nWhy the recommendation: It keeps the same job on the battlefield without a mutant, matching Geneva's 1950s precision-chemistry doctrine.",
    "options": [
-    "A human sniper with a long-range arc rifle",
+    "A human sniper with a long-range rifle",
     "A scientist who shuts down enemy vehicles and buildings",
     "No hero for Geneva"
    ],
@@ -1555,7 +1555,7 @@
     "SC-V07"
    ],
    "askedBy": "F17",
-   "answer": "A human sniper with a long-range arc rifle"
+   "answer": "A human sniper with a long-range rifle"
   },
   {
    "id": "F01",
@@ -2965,7 +2965,7 @@
     "U03",
     "C03"
    ],
-   "prompt": "## U17 | Saboteur, vehicle theft and the three heroes\n\n**Goal:** The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Arc Sniper (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.\n\n**Gate:** Tests per ability.\n\n**Starts after:** U03, C03",
+   "prompt": "## U17 | Saboteur, vehicle theft and the three heroes\n\n**Goal:** The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Alpine Marksman (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.\n\n**Gate:** Tests per ability.\n\n**Starts after:** U03, C03",
    "decisions": []
   },
   {
@@ -9066,9 +9066,9 @@
    "id": "GC-V07",
    "order": 533,
    "kind": "job",
-   "title": "Faction C 1950s graphics: GEC Arc Sniper",
+   "title": "Faction C 1950s graphics: GEC Alpine Marksman",
    "group": "Graphics: Faction C units",
-   "area": "art/units/c-1950-arc-sniper",
+   "area": "art/units/c-1950-alpine-marksman",
    "size": "M",
    "dependsOn": [
     "Q67",
@@ -9077,7 +9077,7 @@
     "F18",
     "DS-OK"
    ],
-   "prompt": "## GC-V07 | Faction C 1950s graphics: GEC Arc Sniper\n\n**Goal:** The GEC Arc Sniper of the 1950s base game (infantry, tier 4), graphics only. Geneva's hero, one at a time: takes out soldiers from very far away. Look: Lone marksman in a slate insulated greatcoat, with a two-metre rifle ringed in porcelain, a rangefinder scope and a cable to a case on the ground. Real model: Markus's choice of 26 December (Q67).\n\n**Decisions this job follows:** Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-arc-sniper`, with `node scripts/art/hd/render-hd-units.mjs c-1950-arc-sniper`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rifle` (`src/data/roster1950.js` says which); a cameo per DS10.\n2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n\n**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; it enters matches with its stats row; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
+   "prompt": "## GC-V07 | Faction C 1950s graphics: GEC Alpine Marksman\n\n**Goal:** The GEC Alpine Marksman of the 1950s base game (infantry, tier 4), graphics only. Geneva's hero, one at a time: takes out soldiers from very far away. Look: Lone mountain soldier in a slate greatcoat and white hood, with a long wooden-stocked precision rifle on two folding legs, a telescopic sight and a muzzle brake. Real model: Swiss ZfK 55 sniper rifle, 1955; Markus's choices of 26 and 27 December (Q67).\n\n**Decisions this job follows:** Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. A new model and new sprites under the id `c-1950-alpine-marksman`, with `node scripts/art/hd/render-hd-units.mjs c-1950-alpine-marksman`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rifle` (`src/data/roster1950.js` says which); a cameo per DS10.\n2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).\n3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.\n\n**Gate:** `?debug=roster` shows it at every facing beside the other 1950s Faction C units; silhouette reads at 100% and 50% zoom; it enters matches with its stats row; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F18, F12",
    "decisions": [
     "Q67"
    ]
@@ -13791,7 +13791,7 @@
    "id": "SC-V07",
    "order": 756,
    "kind": "job",
-   "title": "Faction C stats and config: GEC Arc Sniper",
+   "title": "Faction C stats and config: GEC Alpine Marksman",
    "group": "Stats: Faction C units",
    "area": "public/assets/data/units.json",
    "size": "S",
@@ -13806,7 +13806,7 @@
     "DS20",
     "DS27"
    ],
-   "prompt": "## SC-V07 | Faction C stats and config: GEC Arc Sniper\n\n**Goal:** Data entry for the GEC Arc Sniper (`arc-sniper`, infantry, tier 4): no art. Geneva's hero, one at a time: takes out soldiers from very far away.\n\n**Decisions this job follows:** Q49, Q59, Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class, fuel use.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.\n\n**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** F19, DS20, F08, C02, DS27, F12",
+   "prompt": "## SC-V07 | Faction C stats and config: GEC Alpine Marksman\n\n**Goal:** Data entry for the GEC Alpine Marksman (`alpine-marksman`, infantry, tier 4): no art. Geneva's hero, one at a time: takes out soldiers from very far away.\n\n**Decisions this job follows:** Q49, Q59, Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/units-1950.md`\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class, fuel use.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n6. Balance by what the unit does, not by copying another side's number. GEC is allowed to lack things: see its section in the list.\n\n**Gate:** Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** F19, DS20, F08, C02, DS27, F12",
    "decisions": [
     "Q49",
     "Q59",

@@ -202,7 +202,7 @@ Q("Q66", "Does \"no mutants\" also rule out Visceroids, the blobs that Tiberium 
   "In the original game they are people changed by Tiberium, so they are mutants too.",
   blocks=["U18", "GN-U01", "SN-U01"], asked_by="F17")
 Q("Q67", "Who replaces the mutant sniper as Geneva's hero?",
-  ["A human sniper with a long-range arc rifle", "A scientist who shuts down enemy vehicles and buildings", "No hero for Geneva"], 0,
+  ["A human sniper with a long-range rifle", "A scientist who shuts down enemy vehicles and buildings", "No hero for Geneva"], 0,
   "It keeps the same job on the battlefield without a mutant, matching Geneva's 1950s precision-chemistry doctrine.",
   blocks=["GC-V07", "SC-V07"], asked_by="F17")
 
@@ -460,7 +460,7 @@ U("U13", "Aircraft and air support", "L", ["U03"], "Aircraft of the 1950s fly ov
 U("U14", "Hidden units and detection", "M", ["FW01"], "Hidden units and buildings: the NALF Mirage Ambush Car (uses glare slats, disruptive nets and oil-smoke baffles; revealed when it fires or is hit), Saboteur, Dug-in Gun, Tunnel Entrance and minefields, and the Stealth Tank in 2050. They show when they fire, when an enemy soldier stands next to them, or inside a detector's radius. Detectors: UNCC Searchlight Tower and Field Engineer (mines), GEC Rangefinder Recon Car and Chemical Survey Engineer, NALF Radio Listening Post.", "Tests.")
 U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
 U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
-U("U17", "Saboteur, vehicle theft and the three heroes", "M", ["U03", "C03"], "The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Arc Sniper (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.", "Tests per ability.")
+U("U17", "Saboteur, vehicle theft and the three heroes", "M", ["U03", "C03"], "The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Alpine Marksman (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.", "Tests per ability.")
 U("U18", "Wild Visceroids: spawning, merging and roaming near Cherenkovite", "S", ["EC09"], "Unprotected infantry killed in Cherenkovite or by Chem Troopers can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Cherenkovite and attack every faction; nobody can tame or command them (Q66).", "Tests.")
 
 # Unit emotions. Markus, 26 Dec 2026, picked "Full emotions": "Units feel fear, anger, pride and loyalty, and act on them. Richer,
@@ -1485,7 +1485,7 @@ EX("EX08", "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & 
 ANSWERS = {
     # Q66, Q67: decision cards in the project thread "Remove GDI, Nod and mutants", 26 Dec 2026
     "Q66": "Keep them as wild creatures nobody controls",
-    "Q67": "A human sniper with a long-range arc rifle",
+    "Q67": "A human sniper with a long-range rifle",
     "Q01": "Alternate-history dieselpunk (1950s tech gone wild)",
     "Q02": "Fully asymmetric rosters and mechanics",
     "Q03": "Three",
@@ -2034,7 +2034,7 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "U17", "question": "Do the UN and the Front get a hero too?",
-        "chose": "Yes, one human hero per side: Wall Commander, Raid Leader and Arc Sniper (Markus picked this on a card)",
+        "chose": "Yes, one human hero per side: Wall Commander, Raid Leader and Alpine Marksman, first called Arc Sniper (Markus picked this on a card)",
         "instead_of": ["Only Geneva has one", "No heroes in the 1950s"],
         "why": "Both speak in the story, and they fit the feelings of units.",
     },
@@ -2109,6 +2109,12 @@ RUN_CHOICES = [
         "chose": "No. The Coil Tank becomes the Squash-Head Tank, the Marx Cannon the Liquid-Propellant Cannon, the Magnet Tractor the Foam Tender, and the Storm Generator the Twin-Drum Experimental Tank again",
         "instead_of": ["Take out only the Coil Tank", "Leave the four places empty"],
         "why": "Markus, 27 Dec 2026: \"No coil, that is unrealistic\", answering whether to drop all four. The story never shows the other three either. None was drawn yet. This ends the \"mix of both\" of GC-V11.",
+    },
+    {
+        "date": "2026-12-27", "job": "GC-V07", "question": "What happens to Geneva's 1950s hero, the Arc Sniper?",
+        "chose": "Same sniper, realistic rifle: the Alpine Marksman, with a precision rifle like the Swiss ZfK 55 of 1955 (Markus picked this on a card; the name is Claude's)",
+        "instead_of": ["Keep the arc rifle", "A different hero"],
+        "why": "The rifle was electric, like the machines that went out. The hero keeps the job Markus chose.",
     },
 ]
 

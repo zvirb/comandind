@@ -819,13 +819,13 @@ _Queue position 76 · size - · area decision_
 
 ## Q67 | Who replaces the mutant sniper as Geneva's hero?
 
-A. A human sniper with a long-range arc rifle  (recommended)
+A. A human sniper with a long-range rifle  (recommended)
 B. A scientist who shuts down enemy vehicles and buildings
 C. No hero for Geneva
 
 Why the recommendation: It keeps the same job on the battlefield without a mutant, matching Geneva's 1950s precision-chemistry doctrine.
 
-**Markus's answer:** A human sniper with a long-range arc rifle
+**Markus's answer:** A human sniper with a long-range rifle
 
 _Queue position 77 · size - · area decision_
 
@@ -2189,7 +2189,7 @@ _Queue position 164 · size S · area src/ecs_
 
 ## U17 | Saboteur, vehicle theft and the three heroes
 
-**Goal:** The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Arc Sniper (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.
+**Goal:** The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Alpine Marksman (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.
 
 **Gate:** Tests per ability.
 
@@ -8393,16 +8393,16 @@ _Queue position 531 · size M · area art/units/c-1950-survey-engineer_
 
 _Queue position 532 · size M · area art/units/c-1950-volatile-sapper_
 
-## GC-V07 | Faction C 1950s graphics: GEC Arc Sniper
+## GC-V07 | Faction C 1950s graphics: GEC Alpine Marksman
 
-**Goal:** The GEC Arc Sniper of the 1950s base game (infantry, tier 4), graphics only. Geneva's hero, one at a time: takes out soldiers from very far away. Look: Lone marksman in a slate insulated greatcoat, with a two-metre rifle ringed in porcelain, a rangefinder scope and a cable to a case on the ground. Real model: Markus's choice of 26 December (Q67).
+**Goal:** The GEC Alpine Marksman of the 1950s base game (infantry, tier 4), graphics only. Geneva's hero, one at a time: takes out soldiers from very far away. Look: Lone mountain soldier in a slate greatcoat and white hood, with a long wooden-stocked precision rifle on two folding legs, a telescopic sight and a muzzle brake. Real model: Swiss ZfK 55 sniper rifle, 1955; Markus's choices of 26 and 27 December (Q67).
 
 **Decisions this job follows:** Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-arc-sniper`, with `node scripts/art/hd/render-hd-units.mjs c-1950-arc-sniper`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rifle` (`src/data/roster1950.js` says which); a cameo per DS10.
+1. A new model and new sprites under the id `c-1950-alpine-marksman`, with `node scripts/art/hd/render-hd-units.mjs c-1950-alpine-marksman`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `rifle` (`src/data/roster1950.js` says which); a cameo per DS10.
 2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 
@@ -8411,9 +8411,9 @@ _Queue position 532 · size M · area art/units/c-1950-volatile-sapper_
 **Starts after:** DS-OK, F09, F18, F12
 
 **Decisions made:**
-- Q67 Who replaces the mutant sniper as Geneva's hero? → A human sniper with a long-range arc rifle
+- Q67 Who replaces the mutant sniper as Geneva's hero? → A human sniper with a long-range rifle
 
-_Queue position 533 · size M · area art/units/c-1950-arc-sniper_
+_Queue position 533 · size M · area art/units/c-1950-alpine-marksman_
 
 ## GC-V08 | Faction C 1950s graphics: GEC Rangefinder Recon Car
 
@@ -13490,9 +13490,9 @@ _Queue position 754 · size S · area public/assets/data/units.json_
 
 _Queue position 755 · size S · area public/assets/data/units.json_
 
-## SC-V07 | Faction C stats and config: GEC Arc Sniper
+## SC-V07 | Faction C stats and config: GEC Alpine Marksman
 
-**Goal:** Data entry for the GEC Arc Sniper (`arc-sniper`, infantry, tier 4): no art. Geneva's hero, one at a time: takes out soldiers from very far away.
+**Goal:** Data entry for the GEC Alpine Marksman (`alpine-marksman`, infantry, tier 4): no art. Geneva's hero, one at a time: takes out soldiers from very far away.
 
 **Decisions this job follows:** Q49, Q59, Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -13513,7 +13513,7 @@ _Queue position 755 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q67 Who replaces the mutant sniper as Geneva's hero? → A human sniper with a long-range arc rifle
+- Q67 Who replaces the mutant sniper as Geneva's hero? → A human sniper with a long-range rifle
 
 _Queue position 756 · size S · area public/assets/data/units.json_
 

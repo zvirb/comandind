@@ -28,14 +28,14 @@ Two things are the story's own exaggeration within 1950s physics: what Cherenkov
 |---|---|---|---|
 | Aircraft | Twin Flak Tank, Straight-Wing Jet Fighter, 40 mm Flak Pit | Quad Gun Truck, Swept-Wing Jet, Quad Gun Pit | Oerlikon Twin-Flak Track, Oerlikon Radar Flak Post |
 | Tanks | Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery | Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun | Precision Rangefinder Tank, Casemate Tank Destroyer, Liquid-Propellant Cannon, Recoilless AT Guard |
-| Soldiers | Containment Rifleman, Crystal Burner, Pillbox | Militia Fighter, Mortar Gunner, Wedge Raider Car | Alpine Security Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Arc Sniper |
+| Soldiers | Containment Rifleman, Crystal Burner, Pillbox | Militia Fighter, Mortar Gunner, Wedge Raider Car | Alpine Security Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Alpine Marksman |
 | Buildings | Siege Howitzer, Breaching Tank, Four-Engine Bomber | Rocket Truck, Saboteur, Armed Trainer | Rocket-Assisted Chemical Mortar, Squash-Head Tank, Pressurized Chemical Projector, Rigid Helium Airship Bomber |
 | Finding hidden things | Searchlight Tower, Field Engineer (mines) | Radio Listening Post | Rangefinder Recon Car, Chemical Survey Engineer |
 | Seeing far | Spotter Plane, Radar Station | Sidecar Motorcycle, Radio Listening Post | Optical & Radar Fire-Control Station, Tethered Rangefinder Balloon, Rangefinder Recon Car |
 | Taking buildings | Field Engineer | Salvage Mechanic | Chemical Survey Engineer |
 | Moving soldiers | Tracked Troop Carrier, Tandem-Rotor Helicopter | Troop Truck, Tunnel Entrance | Alpine Half-Track Carrier |
 | Repairs in the field | Recovery Tank, Field Engineer | Salvage Mechanic | Chemical Survey Engineer |
-| Its hero | Wall Commander | Raid Leader | Arc Sniper |
+| Its hero | Wall Commander | Raid Leader | Alpine Marksman |
 | Its own trick | Wall Layer: the cordon moves with the army | Decoys, smoke, mines and glare-slat camouflage | Precision rangefinders, efficient diesel and unstable volatile chemical blasts |
 
 ## UN Containment Command (UNCC)
@@ -125,7 +125,7 @@ Two things are the story's own exaggeration within 1950s physics: what Cherenkov
 | V04 | **Recoilless AT Guard** | 1 | Light anti-tank specialist with shaped-charge rounds and crisp optical sights. | Slim steel 83 mm shoulder rocket tube with optical sight and two shaped-charge canisters strapped to an alpine pack frame. | Swiss 8.3 cm Raketenrohr 50 |
 | V05 | **Chemical Survey Engineer** | 1 | Repairs, captures buildings, and spots buried mines and hidden raiders with assay probes. | Olive-ivory protective coat, rubberized apron, gas-sampling case and a catalytic scintillator wand. | Alpine geological and chemical assay teams |
 | V06 | **Volatile Charge Sapper** | 2 | Throws unstable liquid-propellant glass flasks with heavy blast damage; bursts violently if killed. | Cushioned brass racks of pressurized amber-and-cyan flasks launched from a compact spigot carbine. | Spigot grenade launchers and hypergolic demolition charges |
-| V07 | **Arc Sniper** | 4 | Geneva's hero, one at a time: takes out soldiers from very far away. | Lone marksman in a slate insulated greatcoat, with a two-metre rifle ringed in porcelain, a rangefinder scope and a cable to a case on the ground. | Markus's choice of 26 December (Q67) |
+| V07 | **Alpine Marksman** | 4 | Geneva's hero, one at a time: takes out soldiers from very far away. | Lone mountain soldier in a slate greatcoat and white hood, with a long wooden-stocked precision rifle on two folding legs, a telescopic sight and a muzzle brake. | Swiss ZfK 55 sniper rifle, 1955; Markus's choices of 26 and 27 December (Q67) |
 | V08 | **Rangefinder Recon Car** | 1 | Fast unarmed scout that spots hidden units and feeds pinpoint range data to tanks and mortars. | Brisk four-wheel armoured scout car in slate-ivory steel with wide stereoscopic rangefinder ears on a compact cupola and chemical sniffer tubes. | Mowag 4x4 armoured reconnaissance cars of the early 1950s |
 | V09 | **Alpine Half-Track Carrier** | 2 | High-efficiency diesel half-track carrying guards swiftly over mountain rock and gravel. | Sloped olive-ivory troop cabin over front steer wheels and narrow rear tracks, roof machine-gun ring and heated gear lockers. | Saurer and Mowag 1950s mountain troop carriers |
 | V10 | **Oscillating Light Tank** | 2 | Quick autoloading scout-killer with high-velocity 75 mm rounds; mild propellant blast on destruction. | Compact narrow-tracked tank with a two-part oscillating turret, twin six-round brass autoloader drums, stereoscopic rangefinder ears and a long muzzle-braked 75 mm barrel. | French AMX-13, entered service 1952 |

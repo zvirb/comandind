@@ -112,7 +112,7 @@ export const ROSTER_1950 = {
             "recoilless-guard": { "name": "Recoilless AT Guard", "like": "rocket", "covers": "rocket" },
             "survey-engineer": { "name": "Chemical Survey Engineer", "like": "engineer", "covers": "engineer" },
             "volatile-sapper": { "name": "Volatile Charge Sapper", "like": "rocket", "covers": null },
-            "arc-sniper": { "name": "Arc Sniper", "like": "rifle", "covers": null },
+            "alpine-marksman": { "name": "Alpine Marksman", "like": "rifle", "covers": null },
             "rangefinder-car": { "name": "Rangefinder Recon Car", "like": "scout", "covers": "scout" },
             "alpine-halftrack": { "name": "Alpine Half-Track Carrier", "like": "apc", "covers": "apc" },
             "oscillating-light-tank": { "name": "Oscillating Light Tank", "like": "light-tank", "covers": "light-tank" },
