@@ -157,7 +157,8 @@ export class GameScene {
             camera,
             application.stage,
             application.view,
-            this.commandSystem
+            this.commandSystem,
+            { playerFaction: this.playerFaction }
         );
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world));

@@ -38,6 +38,22 @@ export {
 } from "./System.js";
 
 export { SelectionSystem } from "./SelectionSystem.js";
+export {
+    DRAG_THRESHOLD_PX,
+    DEFAULT_DOUBLE_CLICK_MS,
+    DEFAULT_DOUBLE_CLICK_RADIUS_PX,
+    getEntityFaction,
+    getEntityTypeKey,
+    isBuildingEntity,
+    isOwnSelectable,
+    getSelectionShapeSpec,
+    getHealthBarColor,
+    entityContainsPoint,
+    hitTestPoint,
+    computeDragBox,
+    hitTestBox,
+    selectSameTypeInViewport
+} from "./selectionMath.js";
 export { HarvesterAISystem } from "./HarvesterAISystem.js";
 export {
     RESOURCE_STAGE_COUNT,
