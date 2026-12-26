@@ -37,7 +37,9 @@ class SymmetricGenerator {
         this.symmetryConfig = this.calculateSymmetryConfig();
         
         // Random seed for deterministic generation
-        this.seed = Math.floor(Math.random() * 1000000);
+        this.seed = options.seed !== undefined && Number.isFinite(Number(options.seed))
+            ? (Math.trunc(Number(options.seed)) >>> 0)
+            : Math.floor(Math.random() * 1000000);
         this.rng = this.createSeededRNG(this.seed);
     }
 

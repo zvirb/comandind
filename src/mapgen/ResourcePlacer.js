@@ -31,6 +31,7 @@ class ResourcePlacer {
             expansionResources: true, // Place resources for base expansion
             naturalVariation: 0.3, // How organic the resource shapes should be
             balanceRadius: 8, // Radius for resource balance calculations
+            symmetricStartingResources: false, // Guarantee balanced symmetric patches per player
             ...options
         };
         
@@ -55,7 +56,9 @@ class ResourcePlacer {
         this.placedClusters = [];
         
         // Random seed for deterministic placement
-        this.seed = Math.floor(Math.random() * 1000000);
+        this.seed = options.seed !== undefined && Number.isFinite(Number(options.seed))
+            ? (Math.trunc(Number(options.seed)) >>> 0)
+            : Math.floor(Math.random() * 1000000);
         this.rng = this.createSeededRNG(this.seed);
     }
 
@@ -69,6 +72,10 @@ class ResourcePlacer {
         this.options.playerPositions = playerPositions;
         this.resourceFields = [];
         this.placedClusters = [];
+
+        if (this.options.symmetricStartingResources && playerPositions.length >= 2) {
+            return this.placeSymmetricResources(terrainMap, playerPositions);
+        }
         
         // Generate resource cluster positions
         const clusterPositions = this.generateClusterPositions(terrainMap);
@@ -107,6 +114,91 @@ class ResourcePlacer {
         // Add small scattered resource patches
         this.addScatteredResources(terrainMap);
         
+        return this.resourceFields;
+    }
+
+    /**
+     * Place mathematically symmetric starting crystal fields for every player
+     * plus a contested high-value crystal field at the map center (M04).
+     */
+    placeSymmetricResources(terrainMap, playerPositions) {
+        const centerX = Math.floor(this.width / 2);
+        const centerY = Math.floor(this.height / 2);
+        const greenTiles = this.resourceTypes.green.tiles;
+        const blueTiles = this.resourceTypes.blue.tiles;
+        const startingOffsets = [
+            [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1],
+            [1, 1], [-1, 1], [1, -1], [-1, -1],
+            [2, 0], [-2, 0], [0, 2]
+        ];
+        const centerOffsets = [
+            [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1],
+            [1, 1], [-1, -1], [1, -1], [-1, 1]
+        ];
+
+        const padClear = (x, y) => {
+            if (this.isInBounds(x, y) && terrainMap[y]) {
+                const tile = terrainMap[y][x];
+                if (!tile || (!tile.startsWith('sand-') && !tile.startsWith('dirt-'))) {
+                    terrainMap[y][x] = 'sand-1';
+                }
+            }
+        };
+
+        // 1. One identical natural crystal field near each player's start (towards center)
+        for (const pos of playerPositions) {
+            const dx = centerX - pos.x;
+            const dy = centerY - pos.y;
+            const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+            const step = Math.min(7, Math.max(5, Math.floor(dist * 0.4)));
+            const fx = Math.max(3, Math.min(this.width - 4, Math.round(pos.x + (dx / dist) * step)));
+            const fy = Math.max(3, Math.min(this.height - 4, Math.round(pos.y + (dy / dist) * step)));
+            const cluster = [];
+            for (const [ox, oy] of startingOffsets) {
+                const tx = fx + ox;
+                const ty = fy + oy;
+                if (!this.isInBounds(tx, ty)) continue;
+                padClear(tx, ty);
+                const tileId = greenTiles[Math.floor(this.rng() * greenTiles.length)];
+                cluster.push({
+                    x: tx,
+                    y: ty,
+                    type: 'green',
+                    tileId,
+                    density: 1.0,
+                    value: this.resourceTypes.green.value
+                });
+            }
+            if (cluster.length > 0) {
+                this.resourceFields.push(cluster);
+                this.placedClusters.push({ x: fx, y: fy, type: 'green', size: cluster.length });
+            }
+        }
+
+        // 2. Contested rich crystal field at map center (equidistant from all players)
+        if (this.options.expansionResources) {
+            const centerCluster = [];
+            for (const [ox, oy] of centerOffsets) {
+                const tx = centerX + ox;
+                const ty = centerY + oy;
+                if (!this.isInBounds(tx, ty)) continue;
+                padClear(tx, ty);
+                const tileId = blueTiles[Math.floor(this.rng() * blueTiles.length)];
+                centerCluster.push({
+                    x: tx,
+                    y: ty,
+                    type: 'blue',
+                    tileId,
+                    density: 1.0,
+                    value: this.resourceTypes.blue.value
+                });
+            }
+            if (centerCluster.length > 0) {
+                this.resourceFields.push(centerCluster);
+                this.placedClusters.push({ x: centerX, y: centerY, type: 'blue', size: centerCluster.length });
+            }
+        }
+
         return this.resourceFields;
     }
 

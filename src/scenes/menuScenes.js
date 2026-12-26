@@ -1,7 +1,18 @@
 import { MainMenu } from "../ui/MainMenu.js";
 import { MenuScreen } from "../ui/MenuScreen.js";
 import { SCENES } from "../core/SceneManager.js";
+import {
+    BIOME_LABELS,
+    MAP_SIZES_BY_PLAYER_COUNT,
+    SKIRMISH_BIOMES,
+    createCompetitiveGenerator,
+    getMapSizeForPlayers,
+    normalizeSeed,
+    randomSeed
+} from "../mapgen/index.js";
 import { log } from "../utils/logger.js";
+
+const PLAYER_COUNTS = Object.freeze(Object.keys(MAP_SIZES_BY_PLAYER_COUNT).map(Number));
 
 /**
  * Scenes that are a single placeholder screen. Each builds its screen in
@@ -52,23 +63,73 @@ export class MainMenuScene extends ScreenScene {
 }
 
 export class SkirmishSetupScene extends ScreenScene {
-    toggleChristmas() {
-        this.services.christmas = !this.services.christmas;
+    ensureDefaults() {
+        if (this.services.mapSeed === undefined || this.services.mapSeed === null) {
+            this.services.mapSeed = randomSeed();
+        }
+        if (!SKIRMISH_BIOMES.includes(this.services.mapBiome)) {
+            this.services.mapBiome = SKIRMISH_BIOMES[0];
+        }
+        if (!PLAYER_COUNTS.includes(this.services.playerCount)) {
+            this.services.playerCount = PLAYER_COUNTS[0];
+        }
+    }
+
+    refresh() {
         this.screen.destroy();
         this.screen = this.createScreen();
         this.screen.show();
     }
 
+    rerollSeed() {
+        this.services.mapSeed = randomSeed();
+        this.refresh();
+    }
+
+    cycleBiome() {
+        const idx = SKIRMISH_BIOMES.indexOf(this.services.mapBiome);
+        this.services.mapBiome = SKIRMISH_BIOMES[(idx + 1) % SKIRMISH_BIOMES.length];
+        this.refresh();
+    }
+
+    cyclePlayers() {
+        const idx = PLAYER_COUNTS.indexOf(this.services.playerCount);
+        this.services.playerCount = PLAYER_COUNTS[(idx + 1) % PLAYER_COUNTS.length];
+        this.refresh();
+    }
+
+    toggleChristmas() {
+        this.services.christmas = !this.services.christmas;
+        this.refresh();
+    }
+
     createScreen() {
+        this.ensureDefaults();
         const app = this.services.application;
         const christmas = Boolean(this.services.christmas);
+        const seed = normalizeSeed(this.services.mapSeed);
+        const biome = this.services.mapBiome;
+        const playerCount = this.services.playerCount;
+        const size = getMapSizeForPlayers(playerCount);
         return new MenuScreen(app, app.layers.ui, {
             title: "Skirmish Setup",
             subtitle: christmas
                 ? "Santa, kangaroos, utes and three minutes to grab the presents."
-                : "Map, players and options arrive with the game-mode jobs.",
+                : `Seed: ${seed}  |  ${BIOME_LABELS[biome]}  |  ${playerCount}P (${size.width}x${size.height})`,
             items: [
-                { label: "Start", onSelect: () => this.go(SCENES.LOADING, { mode: "skirmish", christmas }) },
+                {
+                    label: "Start",
+                    onSelect: () => this.go(SCENES.LOADING, {
+                        mode: "skirmish",
+                        christmas,
+                        seed,
+                        biome,
+                        playerCount
+                    })
+                },
+                { label: "New Seed", onSelect: () => this.rerollSeed() },
+                { label: `Biome: ${BIOME_LABELS[biome]}`, onSelect: () => this.cycleBiome() },
+                { label: `Players: ${playerCount}`, onSelect: () => this.cyclePlayers() },
                 { label: `Aussie Xmas: ${christmas ? "On" : "Off"}`, onSelect: () => this.toggleChristmas() },
                 { label: "Back", onSelect: () => this.go(SCENES.MENU) }
             ]
@@ -77,15 +138,16 @@ export class SkirmishSetupScene extends ScreenScene {
 }
 
 /**
- * Loading: shows a loading screen while the sprite atlases load, then enters
- * the game with the setup params. Map loading hooks in here later (M04).
+ * Loading: loads sprite atlases and generates the skirmish map from the
+ * chosen seed via createCompetitiveGenerator (M04), then enters the game.
  */
 export class LoadingScene extends ScreenScene {
-    createScreen() {
+    createScreen(params = {}) {
         const app = this.services.application;
+        const seedNote = params.seed !== undefined ? ` (Seed ${normalizeSeed(params.seed)})` : "";
         return new MenuScreen(app, app.layers.ui, {
             title: "Loading",
-            subtitle: "Preparing the battlefield..."
+            subtitle: `Preparing the battlefield...${seedNote}`
         });
     }
 
@@ -103,7 +165,27 @@ export class LoadingScene extends ScreenScene {
     async load() {
         await this.services.textureAtlasManager.loadSprites();
         // The player may have left while the images were loading
-        if (this.screen) this.go(SCENES.GAME, this.params);
+        if (!this.screen) return;
+
+        const nextParams = { ...this.params };
+        if (!nextParams.christmas) {
+            const seed = normalizeSeed(nextParams.seed ?? this.services.mapSeed);
+            const playerCount = nextParams.playerCount ?? 2;
+            const biome = nextParams.biome ?? "temperate";
+            this.services.mapSeed = seed;
+            nextParams.seed = seed;
+            nextParams.biome = biome;
+            nextParams.playerCount = playerCount;
+            try {
+                const generator = createCompetitiveGenerator(playerCount, { seed, biome });
+                nextParams.mapData = await generator.generateMap({ seed });
+            } catch (error) {
+                log.error("Map generation failed:", error);
+                nextParams.mapData = null;
+            }
+        }
+
+        if (this.screen) this.go(SCENES.GAME, nextParams);
     }
 }
 
@@ -112,9 +194,10 @@ export class ResultsScene extends ScreenScene {
         const app = this.services.application;
         const outcome = params.outcome || "ended";
         const seconds = Math.round((params.durationMs || 0) / 1000);
+        const seedNote = params.seed !== undefined ? ` | Seed: ${params.seed}` : "";
         return new MenuScreen(app, app.layers.ui, {
             title: params.title || "Match Over",
-            subtitle: params.subtitle || `Result: ${outcome} | Time: ${seconds}s`,
+            subtitle: params.subtitle || `Result: ${outcome} | Time: ${seconds}s${seedNote}`,
             items: [
                 { label: "Play Again", onSelect: () => this.go(SCENES.SETUP) },
                 { label: "Main Menu", onSelect: () => this.go(SCENES.MENU) }
