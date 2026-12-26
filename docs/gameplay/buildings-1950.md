@@ -16,7 +16,7 @@ Markus chose a different one per side on 27 December 2026.
 |---|---|---|
 | UN Containment Command (UNCC) | **Atomic Bomber Field** | Superweapon: readies one bomber with an atom bomb. It flies to the target in plain sight and can be shot down. |
 | Non-Aligned Liberation Front (NALF) | **Crystal Gas Rocket Site** | Superweapon: a rocket that spreads crystal gas over the target. Everyone sees it being raised. |
-| Geneva Energetics Commission (GEC) | **Resonance Storm Spire** | Superweapon: calls an arc storm down on the target. Needs all the power a base has. |
+| Geneva Energetics Commission (GEC) | **Catalytic Resonance Tower** | Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. |
 
 ## UN Containment Command (UNCC)
 
@@ -99,7 +99,7 @@ Precision laboratories and Alpine ordnance works: slate-ivory concrete, optical 
 | W14 | **Alpine Airfield & Mooring Mast** | 3x2 | 3 | Builds, fuels and arms turboprop strike planes and helium airships. | Compact mountain tarmac strip with an arched hangar and folding helium mooring mast. | Swiss Alpine military airfields |
 | W15 | **Pressurized Reagent Silo** | 2x2 | 2 | Stores refined Cherenkovite slurry under pressure. Explodes violently if cracked. | Four spherical steel-and-brass Hortonspheres on braced legs inside a curbed concrete basin. | 1950s spherical chemical pressure tanks |
 | W16 | **Heavy Hypergolic Casemate** | 2x2 | 3 | Long-range 105 mm liquid-propellant fortress turret that breaks approaching heavy armour. | Armoured steel cupola with stereoscopic rangefinder ears and a long muzzle-braked 105 mm barrel. | Swiss fortress 10.5 cm Turmkanone emplacements |
-| W17 | **Resonance Storm Spire** | 3x3 | 4 | Superweapon: calls an arc storm down on the target. Needs all the power a base has. | The spire of story panels 3.3 and 4.1: a tapering steel and concrete tower with graduated copper rings, above a vault with busbars and steel pressure spheres. | Markus's choice of 27 December; story panels 3.3 and 4.1; high-voltage test towers |
+| W17 | **Catalytic Resonance Tower** | 3x3 | 4 | Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. | The tower of story panels 3.3 and 4.1: soaring steel-and-concrete catalytic stack above pressurized reagent vaults and stainless Hortonspheres. | Story panels 3.3 and 4.1; Basel high-pressure synthesis towers |
 | W18 | **Terraced Greenhouses** | 3x3 | 1 | Food under glass, in any climate. | Three long glasshouses with heating pipes, a small boiler house and a concrete water cistern. | Alpine agricultural research stations |
 | W19 | **Basel Petrochemical & Propellant Works** | 3x3 | 3 | Cracks diesel into plastics and researches Synthetic Catalytic Fuel (2x Geneva range & clean-energy fallback). | Clean slate-ivory block with glass-clad fractionation columns, enamel reagent tanks and colour-coded pipes. | Basel petrochemical and propellant plants |
 | W20 | **Marine Test Slipway** | 6x4 | 1 | Builds and repairs ships. | Covered concrete boat hall with precision overhead crane and steel slipway rails. | Lake Geneva and Rhine shipyards |

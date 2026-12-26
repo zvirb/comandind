@@ -763,7 +763,7 @@ A. A different 1950s weapon per side  (recommended)
 B. The atom bomb for all three
 C. An ion cannon, a nuclear missile and an arc storm
 
-Why the recommendation: UN: an atom bomb dropped by a bomber you can shoot down (plus the Tier 4 railway gun). Front: a rocket that spreads crystal gas. Geneva: a tower that calls an arc storm.
+Why the recommendation: UN: an atom bomb dropped by a bomber you can shoot down (plus the Tier 4 railway gun). Front: a rocket that spreads crystal gas. Geneva: a Catalytic Resonance Tower that unleashes an unstable chemical-crystal shockwave (first an arc storm, taken out on 27 Dec 2026 because it does not match the story).
 
 **Markus's answer:** A different 1950s weapon per side
 
@@ -2344,9 +2344,9 @@ _Queue position 200 · size L · area src/ecs_
 
 _Queue position 202 · size M · area src/ecs_
 
-## AB13 | Arc weapons: charge, chain and storm
+## AB13 | Arc weapons: charge, chain and burst
 
-**Goal:** Geneva's laboratory machines of tiers 3 and 4 (docs/gameplay/units-1950.md). Coil Tank arcs jump from the target to steel vehicles close to it, friends too, and lose strength with every jump. The Marx Cannon charges for seconds and fires one bolt. The Storm Generator builds up a charge while it stands and strikes all steel around it. They drive on diesel, but recharge fast inside power range and slowly outside it. The Crystal Beam Rig overheats and has to pause. Arcs do little to soldiers and wood, and nothing to Alpine Hazmat Troopers.
+**Goal:** Geneva's laboratory machines of tiers 3 and 4 (docs/gameplay/units-1950.md). Coil Tank arcs jump from the target to steel vehicles close to it, friends too, and lose strength with every jump. The Marx Cannon charges for seconds and fires one bolt. The Storm Generator builds up a charge while it stands and strikes all steel around it. They drive on diesel, but recharge fast inside power range and slowly outside it. Arcs do little to soldiers and wood, and nothing to Alpine Hazmat Troopers.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`
 
@@ -2683,7 +2683,7 @@ _Queue position 173 · size M · area src/ecs_
 
 ## C10 | Superweapons
 
-**Goal:** A different 1950s superweapon per side, chosen by Markus on 27 Dec 2026, each charged at its own tier 4 building with a global warning, a targeting cursor and a dramatic effect. UNCC, Atomic Bomber Field: one bomber flies an atom bomb to the target across the map; shoot it down and the bomb is lost. NALF, Crystal Gas Rocket Site: a rocket spreads crystal gas that hurts soldiers and crews for a while and leaves buildings mostly standing. GEC, Resonance Storm Spire: calls an arc storm that strikes steel and shuts off power, and drains the base's own power to do it.
+**Goal:** A different 1950s superweapon per side, chosen by Markus on 27 Dec 2026, each charged at its own tier 4 building with a global warning, a targeting cursor and a dramatic effect. UNCC, Atomic Bomber Field: one bomber flies an atom bomb to the target across the map; shoot it down and the bomb is lost. NALF, Crystal Gas Rocket Site: a rocket spreads crystal gas that hurts soldiers and crews for a while and leaves buildings mostly standing. GEC, Catalytic Resonance Tower: triggers an unstable Cherenkovite chemical-crystal shockwave and volatile fallout cloud over the target zone.
 
 **Decisions this job follows:** Q14, Q77 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8540,14 +8540,14 @@ _Queue position 539 · size M · area art/units/c-1950-hazmat-trooper_
 
 _Queue position 540 · size M · area art/units/c-1950-casemate-destroyer_
 
-## GC-V15 | Faction C 1950s graphics: GEC Crystal Beam Rig
+## GC-V15 | Faction C 1950s graphics: GEC Pressurized Chemical Projector
 
-**Goal:** The GEC Crystal Beam Rig of the 1950s base game (vehicle, tier 3), graphics only. A steady beam that cuts through armour and bunkers. Overheats, and blows up when it is hit hard. Look: Fragile narrow-tracked carrier with a large crystal lens in a swinging frame, a mirror behind it and cooling pipes around. Real model: Searchlights and solar furnaces (Mont-Louis, 1949).
+**Goal:** The GEC Pressurized Chemical Projector of the 1950s base game (vehicle, tier 3), graphics only. Sprays burning exothermic Cherenkovite compound over armour and bunkers; violently explosive when hit critically. Look: Nimble tracked chassis carrying twin insulated brass-and-cyan reagent tanks and a turreted high-pressure chemical nozzle. Real model: 1950s mechanized flame and chemical-agent projector tanks.
 
 **Read first:** `docs/gameplay/units-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-crystal-beam-rig`, with `node scripts/art/hd/render-hd-units.mjs c-1950-crystal-beam-rig`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `special-2` (`src/data/roster1950.js` says which); a cameo per DS10.
+1. A new model and new sprites under the id `c-1950-chemical-projector`, with `node scripts/art/hd/render-hd-units.mjs c-1950-chemical-projector`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `special-2` (`src/data/roster1950.js` says which); a cameo per DS10.
 2. Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 3. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, guided missiles, lasers, rail guns, VTOL, drones or screens.
 4. Narrow raised tracks, no legs (Q54).
@@ -8556,7 +8556,7 @@ _Queue position 540 · size M · area art/units/c-1950-casemate-destroyer_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 541 · size M · area art/units/c-1950-crystal-beam-rig_
+_Queue position 541 · size M · area art/units/c-1950-chemical-projector_
 
 ## GC-V16 | Faction C 1950s graphics: GEC Rocket-Assisted Chemical Mortar
 
@@ -9949,14 +9949,14 @@ _Queue position 609 · size M · area art/buildings/c-1950-reagent-silo_
 
 _Queue position 610 · size M · area art/buildings/c-1950-hypergolic-casemate_
 
-## GC-W17 | Faction C 1950s graphics: GEC Resonance Storm Spire
+## GC-W17 | Faction C 1950s graphics: GEC Catalytic Resonance Tower
 
-**Goal:** The GEC Resonance Storm Spire of the 1950s base game (3x3 tiles, tier 4), graphics only. Superweapon: calls an arc storm down on the target. Needs all the power a base has. Look: The spire of story panels 3.3 and 4.1: a tapering steel and concrete tower with graduated copper rings, above a vault with busbars and steel pressure spheres. Real model: Markus's choice of 27 December; story panels 3.3 and 4.1; high-voltage test towers.
+**Goal:** The GEC Catalytic Resonance Tower of the 1950s base game (3x3 tiles, tier 4), graphics only. Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone. Look: The tower of story panels 3.3 and 4.1: soaring steel-and-concrete catalytic stack above pressurized reagent vaults and stainless Hortonspheres. Real model: Story panels 3.3 and 4.1; Basel high-pressure synthesis towers.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
-1. A new model and new sprites under the id `c-1950-resonance-spire`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-resonance-spire`. Footprint and headroom come from `src/data/roster1950.js`.
+1. A new model and new sprites under the id `c-1950-catalytic-tower`, with `node scripts/art/hd/render-hd-buildings.mjs c-1950-catalytic-tower`. Footprint and headroom come from `src/data/roster1950.js`.
 2. Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.
 3. Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`c-<role>` is the 2050 set).
 4. Give it a layout of its own: the outline, where the parts stand and the roof line must differ from the other two sides' building for the same job, not only the colours. Put the three side by side in the PR where the others are drawn.
@@ -9967,7 +9967,7 @@ _Queue position 610 · size M · area art/buildings/c-1950-hypergolic-casemate_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 611 · size M · area art/buildings/c-1950-resonance-spire_
+_Queue position 611 · size M · area art/buildings/c-1950-catalytic-tower_
 
 ## GC-W18 | Faction C 1950s graphics: GEC Terraced Greenhouses
 
@@ -13699,9 +13699,9 @@ _Queue position 762 · size S · area public/assets/data/units.json_
 
 _Queue position 763 · size S · area public/assets/data/units.json_
 
-## SC-V15 | Faction C stats and config: GEC Crystal Beam Rig
+## SC-V15 | Faction C stats and config: GEC Pressurized Chemical Projector
 
-**Goal:** Data entry for the GEC Crystal Beam Rig (`crystal-beam-rig`, vehicle, tier 3): no art. A steady beam that cuts through armour and bunkers. Overheats, and blows up when it is hit hard.
+**Goal:** Data entry for the GEC Pressurized Chemical Projector (`chemical-projector`, vehicle, tier 3): no art. Sprays burning exothermic Cherenkovite compound over armour and bunkers; violently explosive when hit critically.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -14459,9 +14459,9 @@ _Queue position 793 · size S · area public/assets/data/buildings.json_
 
 _Queue position 794 · size S · area public/assets/data/buildings.json_
 
-## SC-W17 | Faction C stats and config: GEC Resonance Storm Spire
+## SC-W17 | Faction C stats and config: GEC Catalytic Resonance Tower
 
-**Goal:** Data entry for the GEC Resonance Storm Spire (`resonance-spire`, 3x3 tiles, tier 4): no art. Superweapon: calls an arc storm down on the target. Needs all the power a base has.
+**Goal:** Data entry for the GEC Catalytic Resonance Tower (`catalytic-tower`, 3x3 tiles, tier 4): no art. Superweapon: triggers an unstable Cherenkovite catalytic shockwave and fallout cloud on the target zone.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 

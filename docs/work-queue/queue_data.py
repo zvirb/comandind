@@ -184,7 +184,7 @@ Q("Q76", "What do your other bases do while you fight elsewhere?",
   "Tell each base to defend, supply or build up. It repairs, refuels and replaces losses by itself, but never expands or attacks.")
 Q("Q77", "Which superweapons does the 1950s game have?",
   ["A different 1950s weapon per side", "The atom bomb for all three", "An ion cannon, a nuclear missile and an arc storm"], 0,
-  "UN: an atom bomb dropped by a bomber you can shoot down (plus the Tier 4 railway gun). Front: a rocket that spreads crystal gas. Geneva: a tower that calls an arc storm.", blocks=["C10"])
+  "UN: an atom bomb dropped by a bomber you can shoot down (plus the Tier 4 railway gun). Front: a rocket that spreads crystal gas. Geneva: a Catalytic Resonance Tower that unleashes an unstable chemical-crystal shockwave (first an arc storm, taken out on 27 Dec 2026 because it does not match the story).", blocks=["C10"])
 Q("Q78", "What happens when someone must leave a long online match?",
   ["Save it and resume together", "A computer player takes over", "They lose"], 0,
   "The match is saved on every player's computer, and the same lobby code picks it up another day. If one drops out, the rest can vote to go on.")
@@ -514,7 +514,7 @@ C("C06", "Death, wrecks and debris", "S", ["C04", "GV05"], "Units die with effec
 C("C07", "Building damage states and destruction", "S", ["C04", "GV04"], "Buildings show damaged states, burn, explode and leave rubble.", "GIF.")
 C("C08", "Repair", "S", ["C07"], "Repair per Q46: button, engineer, repair bay.", "Tests.", ["Q46"])
 C("C09", "Anti-air rules", "S", ["C03", "U13"], "Air units only hit by AA-capable weapons.", "Tests.", ["Q12"])
-C("C10", "Superweapons", "M", ["C05", "B02", "U13", "C09"], "A different 1950s superweapon per side, chosen by Markus on 27 Dec 2026, each charged at its own tier 4 building with a global warning, a targeting cursor and a dramatic effect. UNCC, Atomic Bomber Field: one bomber flies an atom bomb to the target across the map; shoot it down and the bomb is lost. NALF, Crystal Gas Rocket Site: a rocket spreads crystal gas that hurts soldiers and crews for a while and leaves buildings mostly standing. GEC, Resonance Storm Spire: calls an arc storm that strikes steel and shuts off power, and drains the base's own power to do it.", "Tests, including a bomber shot down on its way; GIF of each.", ["Q14"])
+C("C10", "Superweapons", "M", ["C05", "B02", "U13", "C09"], "A different 1950s superweapon per side, chosen by Markus on 27 Dec 2026, each charged at its own tier 4 building with a global warning, a targeting cursor and a dramatic effect. UNCC, Atomic Bomber Field: one bomber flies an atom bomb to the target across the map; shoot it down and the bomb is lost. NALF, Crystal Gas Rocket Site: a rocket spreads crystal gas that hurts soldiers and crews for a while and leaves buildings mostly standing. GEC, Catalytic Resonance Tower: triggers an unstable Cherenkovite chemical-crystal shockwave and volatile fallout cloud over the target zone.", "Tests, including a bomber shot down on its way; GIF of each.", ["Q14"])
 C("C11", "Napalm, and support powers", "S", ["C04", "U13"], "The UNCC Ground Attack Plane drops napalm along a target line, which burns for a while. Support powers run from the radar building: a UNCC napalm run by two planes, NALF vehicles dropped by cargo plane, and a GEC balloon survey that lifts the fog.", "Tests and GIF.", ["Q12"])
 
 # ---------------------------------------------------------------- Economy
@@ -543,7 +543,7 @@ AB("AB09", "Unstable chemical compounds: cook-off, breech misfire and volatile b
 AB("AB10", "Rocket-Assisted Chemical Mortar residue and Crystal Burner", "S", ["C05", "EC02"], "A shell of the GEC Rocket-Assisted Chemical Mortar leaves a small reactive patch of Cherenkovite residue that hurts soldiers and can be harvested. The UNCC Crystal Burner destroys patches and holds back growing fields.", "Tests.")
 AB("AB11", "Volatile Charge Sapper and Alpine Hazmat Trooper", "S", ["C04", "EC09"], "The GEC Volatile Charge Sapper launches unstable hypergolic glass flasks that splash heavily and burst if he is killed. The Alpine Hazmat Trooper resists Cherenkovite dust, takes no damage from arcs in his rubber suit (AB13), and sprays pressurized neutraliser.", "Tests; GIF.")
 AB("AB12", "Stratospheric Railway Gun", "S", ["C04", "C07", "AB02"], "The UNCC's tier 4 gun shells buildings up to half a map away. Each shot takes long to load, warns the target with a whistle, and needs a unit or spotter of its own side that sees the target. It turns slowly and has a wide dead zone around it. It is a building, not a superweapon: that is the atom bomb (C10).", "Tests for range, dead zone and sight; GIF.")
-AB("AB13", "Arc weapons: charge, chain and storm", "M", ["C04", "EC21"], "Geneva's laboratory machines of tiers 3 and 4 (docs/gameplay/units-1950.md). Coil Tank arcs jump from the target to steel vehicles close to it, friends too, and lose strength with every jump. The Marx Cannon charges for seconds and fires one bolt. The Storm Generator builds up a charge while it stands and strikes all steel around it. They drive on diesel, but recharge fast inside power range and slowly outside it. The Crystal Beam Rig overheats and has to pause. Arcs do little to soldiers and wood, and nothing to Alpine Hazmat Troopers.", "Tests per machine, inside and outside power range; GIF.")
+AB("AB13", "Arc weapons: charge, chain and burst", "M", ["C04", "EC21"], "Geneva's laboratory machines of tiers 3 and 4 (docs/gameplay/units-1950.md). Coil Tank arcs jump from the target to steel vehicles close to it, friends too, and lose strength with every jump. The Marx Cannon charges for seconds and fires one bolt. The Storm Generator builds up a charge while it stands and strikes all steel around it. They drive on diesel, but recharge fast inside power range and slowly outside it. Arcs do little to soldiers and wood, and nothing to Alpine Hazmat Troopers.", "Tests per machine, inside and outside power range; GIF.")
 AB("AB14", "Magnet Tractor: hold and drag", "S", ["U03", "C06"], "The GEC Magnet Tractor (tier 3) holds one steel vehicle: it can't drive away, but can still shoot. It can also drag a wreck (EC10). It does nothing to soldiers and wooden boats.", "Tests; GIF.")
 E("EC11", "Pollution and smog", "M", ["EC05", "DS27"], "Match-wide smog from 0 to 100, raised by dirty energy and lowered by clean energy, with the four tiers in src/game/resources.js: Clean Skies, Industrial Haze, Acid Smog, Blackout Crisis. Higher tiers cut farm yield, crystal regrowth, building health and dirty plant output.", "Deterministic sim tests for all four tiers.")
 E("EC12", "Trading between resources", "S", ["EC04", "EC15"], "Exchange command for all eight commodities (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`, `plastics`, `helium`): 4:1 at first, 3:1 with a working refinery, 2:1 with a captured trade depot (M13). The trade, hunt and energy buttons on the resource bar change match state directly: send them through the command system (E03) instead.", "Tests for each rate, for refused trades and for replay of a trade.")
@@ -2088,9 +2088,21 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "GC-V15", "question": "Which late chemical vehicles give way to the laboratory machines?",
-        "chose": "The Pressurized Chemical Projector, the Twin-Drum Experimental Tank and the Catalytic Resonance Tower. The Casemate Tank Destroyer, the Rocket-Assisted Chemical Mortar and the Heavy Hypergolic Casemate stay",
+        "chose": "The Twin-Drum Experimental Tank. The Pressurized Chemical Projector first gave way too, but came back when the beam weapons went out. The Casemate Tank Destroyer, the Rocket-Assisted Chemical Mortar and the Heavy Hypergolic Casemate stay",
         "instead_of": ["Keep all of them beside the laboratory machines"],
-        "why": "They did the same jobs as the Crystal Beam Rig, the Storm Generator and the arc storm. None was drawn yet.",
+        "why": "It did the same job as the Storm Generator. It was not drawn yet.",
+    },
+    {
+        "date": "2026-12-27", "job": "C10", "question": "Does the arc storm match the story?",
+        "chose": "No, so it is out. Geneva's superweapon is the chemical shockwave of its Catalytic Resonance Tower, as in panels 3.3 and 4.1",
+        "instead_of": ["Keep the arc storm and change the story to fit it"],
+        "why": "Markus, 27 Dec 2026: \"Please check the story, if arc storm does not match then don't add\" it. The laboratory machines of tiers 3 and 4 stay.",
+    },
+    {
+        "date": "2026-12-27", "job": "GC-V15", "question": "Does Geneva have a beam weapon in the 1950s?",
+        "chose": "No. The Crystal Beam Rig is out, and the Pressurized Chemical Projector does its job against armour and bunkers again. Beam weapons belong to 2050",
+        "instead_of": ["Keep the Crystal Beam Rig in tier 3", "Leave its place empty"],
+        "why": "Markus, 27 Dec 2026: \"Update the artifacts, it still mentions beam weapons for 1950s\". It was not drawn yet.",
     },
 ]
 
