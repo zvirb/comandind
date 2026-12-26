@@ -8,15 +8,15 @@
 
 | Pillar | 1950s (`DS01` base game) | 2050 Expansion ruleset |
 |---|---|---|
-| **1. Instant silhouette** | Chunky riveted dieselpunk hulls at 3/4 oblique | Crisp utilitarian composite hulls, reactive armour blocks, modular drone racks, hover skirts, walker struts, and naval keels — still obeying the **solid-black zoom test**. |
+| **1. Instant silhouette** | Chunky riveted dieselpunk hulls at 3/4 oblique | Crisp utilitarian composite hulls, reactive armour blocks, modular drone racks, hover skirts, raised narrow track pods (`Q54`, no walking machines), and naval keels — still obeying the **solid-black zoom test**. |
 | **2. Era ceiling** | 1950s factories, wind tunnels, high-voltage labs | **Grounded Hard-SF 2050:** NBC-sealed positive-pressure cabins, active protection launchers (APS), thermal/radar shrouds, VTOL tilt-rotors, autonomous loitering munitions, rail-assisted siege guns, industrial reclamation rigs, and blue-water littoral/capital warships. **No glossy neon space-opera or humanoid aliens.** |
 | **3. Signal clarity** | Calm terrain vs. bright isolated crystal fields | Tiered **Yellow / Amber / Red** Cherenkovite biomes clearly separated in saturation and height from units, team-colour panels, Ion Storm telegraphs, and tactical weapon arcs. |
 
 ---
 
-## 2. 2050 Faction A — Northern Clean-Zone Mandate (`NCZM`, id: `factionA`)
+## 2. 2050 Faction A — GDI 2050 / Northern Clean-Zone Mandate (`NCZM`, id: `factionA`)
 
-*Fortified high-latitude survival: NBC-sealed heavy composite armour, thermobaric firebreaks, brutalist defensive walls.*
+*Fortified high-latitude survival — direct 2050 evolution of **Global Defense Initiative (GDI)**: **Mammoth Tank Mk.IV**, **Orca Mk.IV Gunship**, **Orca Strike Bomber**, **Orca Carryall**, **Guard Towers**, **Ion Cannon**, and **GDI Missile Gunboat Mk.III**.*
 
 ### Lore & doctrine
 Following the collapse of **UN Containment Command (`UNCC`)** in the 1980s, surviving northern industrial and agricultural states unified above the 50th parallel behind permanent fortified buffer zones. Authoritarian, pragmatic, and ruthless about biosecurity, **NCZM** trusts thick sealed steel-ceramic armour, overwhelming rail/thermobaric artillery, and scorched-earth firebreaks over risky reclamation experiments.
@@ -37,9 +37,9 @@ Following the collapse of **UN Containment Command (`UNCC`)** in the 1980s, surv
 
 ---
 
-## 3. 2050 Faction B — Equatorial Reclamation Front (`ERF`, id: `factionB`)
+## 3. 2050 Faction B — Brotherhood of Nod 2050 / Equatorial Reclamation Front (`ERF`, id: `factionB`)
 
-*Mobile littoral & basin reclamation: amphibious hovercraft, autonomous drone swarms, stealth raiders, and sonic-catalytic ecology tech.*
+*Mobile littoral & basin reclamation — direct 2050 evolution of **Brotherhood of Nod**: **Stealth Tank Mk.IV**, **Flame Tank**, **Raider Buggy**, **Recon Bike Mk.III**, **Apache / Venom VTOL**, **Hand of Nod**, **Nod Airstrip**, **Obelisk of Light Mk.III**, and **Temple of Nod**.*
 
 ### Lore & doctrine
 Evolved from the **Non-Aligned Liberation Front (`NALF`)**, **ERF** unites billions living inside walled river deltas, subtropical highlands, and island chains across the crystal belt. Rather than walling off Earth, **ERF** adapts to traverse Amber corridors, fight through piezoelectric storms, and deploy the **Dead-Lattice Process** — turning lethal Cherenkovite fields back into fertile soil.
@@ -47,9 +47,9 @@ Evolved from the **Non-Aligned Liberation Front (`NALF`)**, **ERF** unites billi
 ### Playstyle & asymmetric mechanics
 - **Core fantasy:** Adaptive combined-arms agility. Strike from rivers and flooded basins with hovercraft, blind enemy radars and drones with EW umbrellas, overwhelm heavy flanks with autonomous loitering munitions, and convert live crystal fields into economic surges and clean terrain.
 - **Economy & ecology interaction:** Fastest harvesters (adapted filter-skimmers); **Reclamation Rigs** (`U17`) emit **sonic-catalytic pulses** that permanently convert Yellow/Amber crystal tiles (and weakened Red nodes) into *reclaimed fertile ground* granting a burst credit bonus and minor friendly infantry heal/speed boost.
-- **Superweapon (`Q14` toggle):** *Catalytic Dead-Lattice Pulse* — mobile/fixed acoustic-emitter array triggering a continent-calibrated harmonic wave that collapses all Cherenkovite tiles in the target radius into bare inert earth, deals heavy disruption damage to crystal-powered (`GOS`) structures/walkers and shields, and clears hostile spore-vents.
+- **Superweapon (`Q14` toggle):** *Catalytic Dead-Lattice Pulse* — mobile/fixed acoustic-emitter array triggering a continent-calibrated harmonic wave that collapses all Cherenkovite tiles in the target radius into bare inert earth, deals heavy disruption damage to crystal-powered (`GOS`) structures/rigs and shields, and clears hostile spore-vents.
 - **Strengths:** Highest mobility across land, surf, and razor-vein corridors; unmatched drone/loitering-munition pressure; converts hostile terrain into economic advantage; excels at storm-season ambushes.
-- **Weaknesses:** Lowest per-unit HP; heavily reliant on active EW coverage and terrain control; loses straight slugfests against NCZM heavy armour or massed GOS walkers without flanking or drone saturation.
+- **Weaknesses:** Lowest per-unit HP; heavily reliant on active EW coverage and terrain control; loses straight slugfests against NCZM heavy armour or massed GOS tracked crystal rigs without flanking or drone saturation.
 
 ### Silhouette, materials & HUD skin (`Q51`)
 - **Envelope:** Sleek, faceted, forward-leaning wedges, wide inflatable hover skirts, folding drone-rack pods, and parabolic sonic-resonator dishes (`1.6:1` to `2.0:1` L:W).
@@ -60,25 +60,25 @@ Evolved from the **Non-Aligned Liberation Front (`NALF`)**, **ERF** unites billi
 
 ---
 
-## 4. 2050 Faction C — Geneva-Orbital Syndicate (`GOS`, id: `factionC`)
+## 4. 2050 Faction C — The Forgotten 2050 / Geneva-Orbital Syndicate (`GOS`, id: `factionC`)
 
-*High-altitude aerospace & directed-energy technocracy: articulated drop-walkers, Cherenkovite beams, microwave EW, and orbital uplinks.*
+*High-altitude aerospace & directed-energy technocracy — carries forward **The Forgotten** crystal/mutant heritage: raised tracked crystal-beam rigs (`Q54`, no walking machines), **Mutant Hijackers**, **Umagon**-lineage scouts, **Tamed Visceroids**, microwave EW, and orbital uplinks.*
 
 ### Lore & doctrine
-Created when the **Geneva Energetics Commission (`GEC`)** merged with aerospace, mining, and grid conglomerates during the late-20th-century collapse, **GOS** rules from sealed Alpine arcologies, fortified offshore sea-platforms, and low-Earth power-collection stations. To protect its energy monopoly, **GOS** weaponises the very crystal ecology others flee — cultivating hyper-dense fields and powering fragile, razor-sharp directed-energy war machines.
+Created when the **Geneva Energetics Commission (`GEC`)** and **The Forgotten** crystal-scavenger enclaves merged with aerospace, mining, and grid conglomerates during the late-20th-century collapse, **GOS** rules from sealed Alpine arcologies, fortified offshore sea-platforms, and low-Earth power-collection stations. To protect its energy monopoly, **GOS** weaponises the very crystal ecology others flee — cultivating hyper-dense fields and powering fragile, razor-sharp directed-energy war machines on high-clearance raised track pods (`Q54`).
 
 ### Playstyle & asymmetric mechanics
-- **Core fantasy:** Surgical technological dominance from orbit, sea, and high-clearance walkers. Devastating Cherenkovite beam DPS, superior microwave C-UAS/EW screening, and seamless Ion Storm capacitor synergy — provided the player defends a fragile, power-hungry network.
+- **Core fantasy:** Surgical technological dominance from orbit, sea, and high-clearance tracked rigs. Devastating Cherenkovite beam DPS, superior microwave C-UAS/EW screening, and seamless Ion Storm capacitor synergy — provided the player defends a fragile, power-hungry network.
 - **Economy & ecology interaction:** Magnetically siphoned high-efficiency harvesters; **Reclamation Rigs** (`U17`) act as **Crystal Resonance Seeders** that *overcharge* Yellow/Amber patches into denser short-term yield seams and accelerate local regrowth for sustained harvesting and power bonuses (never harmful to friendly GOS hulls).
 - **Superweapon (`Q14` toggle):** *Orbital Resonance Lance* — ground uplink station aligning a low-Earth collector mirror to focus a sweeping high-energy beam onto the battlefield for `4 s`, melting heavy armour and concrete structures (and triggering volatile chain blasts if it crosses live Red Hyper-Cores).
-- **Strengths:** Highest burst DPS and anti-armour penetration; walkers ignore rough terrain and razor-vein penalties; gains **`+25%` capacitor charge / power surplus during Ion Storms**; unmatched EW and precision orbital reach.
-- **Weaknesses:** Fragile chassis and high unit costs; acute power-grid vulnerability (`Q16` brownouts cripple turrets, beam arrays, and EW domes); high visibility makes walkers and uplink ships prime targets for ERF drone swarms and NCZM railguns.
+- **Strengths:** Highest burst DPS and anti-armour penetration; raised tracked pods ignore rough terrain and razor-vein penalties; gains **`+25%` capacitor charge / power surplus during Ion Storms**; unmatched EW and precision orbital reach.
+- **Weaknesses:** Fragile chassis and high unit costs; acute power-grid vulnerability (`Q16` brownouts cripple turrets, beam arrays, and EW domes); high visibility makes tracked crystal rigs and uplink ships prime targets for ERF drone swarms and NCZM railguns.
 
 ### Silhouette, materials & HUD skin (`Q51`)
-- **Envelope:** Tall, articulated vertical silhouettes with clear daylight under digitigrade legs, planar microwave dishes, gimballed glass beam lenses, and wide trimaran/catamaran hulls (`1.2:1` to `1.8:1` H:W on walkers).
-- **Shape motifs:** Inverted-knee composite walker limbs, white-ceramic heat-shield domes, thin burnished-copper induction rings, flat hexagonal phased-array panels, twin-boom orbital drop shrouds, sleek triple-hull beam ships.
+- **Envelope:** Tall, domed vertical silhouettes on narrow raised composite track pods with copper road wheels (`Q54`, zero walking machines), planar microwave dishes, gimballed glass beam lenses, and wide trimaran/catamaran hulls.
+- **Shape motifs:** Narrow raised track pods with copper road wheels, white-ceramic heat-shield domes, thin burnished-copper induction rings, flat hexagonal phased-array panels, twin-boom orbital drop shrouds, sleek triple-hull beam ships.
 - **Materials:** Glossy matte-white aerospace ceramic, anodised titanium trusses, burnished copper cooling strips, dark photovoltaic panels, controlled ozone-blue Cherenkovite optics.
-- **Team-colour panels:** Curved shoulder carapaces, dorsal sensor pods, upper walker torsos, and trimaran outer sponsons — strictly separated from glowing cyan crystal lenses.
+- **Team-colour panels:** Curved shoulder carapaces, dorsal sensor pods, upper hull domes, and trimaran outer sponsons — strictly separated from glowing cyan crystal lenses.
 - **HUD skin (`Q51`):** Clean Alpine/orbital glass telemetry console — dark blue-slate frame with razor-thin inner copper busbar rule, ozone-cyan gauges, minimalist orbital uplink timer, and harmonic waveform display.
 
 ---
@@ -87,10 +87,10 @@ Created when the **Geneva Energetics Commission (`GEC`)** merged with aerospace,
 
 | Attribute | `NCZM` (`factionA`) | `ERF` (`factionB`) | `GOS` (`factionC`) |
 |---|---|---|---|
-| **Predecessor (1950s)** | UN Containment Command (`UNCC`) | Non-Aligned Liberation Front (`NALF`) | Geneva Energetics Commission (`GEC`) |
+| **Predecessor (1950s)** | **GDI** / UN Containment Command (`UNCC`) | **Brotherhood of Nod** / Non-Aligned Liberation Front (`NALF`) | **The Forgotten** / Geneva Energetics Commission (`GEC`) |
 | **Strategic goal** | Protect clean north via scorched walls | Catalyse & reclaim living soil | Preserve orbital/crystal energy monopoly |
-| **Silhouette geometry** | Wide, angular NBC composite slabs | Sleek wedges, hover skirts, drone pods | Tall digitigrade walkers, beam rings, trimarans |
-| **Locomotion focus** | Heavy tracked + armoured tilt-rotor | Hover-amphibious + high-speed hydrofoils | Articulated walkers + VTOL/orbital drop |
+| **Silhouette geometry** | Wide, angular NBC composite slabs | Sleek wedges, hover skirts, drone pods | Narrow raised track pods (`Q54`), beam rings, trimarans |
+| **Locomotion focus** | Heavy tracked + **Orca** tilt-duct VTOLs | Hover-amphibious + high-speed hydrofoils | Raised tracked crystal rigs + VTOL/orbital drop |
 | **Reclamation Rig (`U17`)** | Thermobaric firebreak burner | Sonic-catalytic soil reclaimer | Resonance crystal overcharger |
 | **Superweapon (`Q14`)** | *Thermobaric Quarantine Barrage* | *Catalytic Dead-Lattice Pulse* | *Orbital Resonance Lance* |
 | **Ion Storm interaction** | Standard (insulated, air grounded) | Minor sensor loss (EW relays mitigate) | **`+25%` power & beam charge boost** |
@@ -108,7 +108,7 @@ The 2050 planet is **not** a passive backdrop. **Cherenkovite** (*Blueglass*) fu
 | Tier | Zone Name | Resource Behaviour (`Q08`) | Encroachment Rate | Terrain & Unit Effect | Visual Read |
 |---|---|---|---|---|---|
 | **Tier 1** | **Yellow Spore Bloom** | Low-density regrowing field (`1.0×` credit value); regenerates slowly from nearby spore mass. | Slow creep (`+1` adjacent unpaved tile per `120 s`). Blocked by concrete walls, pavement, or scorched firebreaks. | Inflicts light corrosion (`2 HP/s`) on **unsealed/breached** infantry and unshielded light tyres. NBC-sealed `infantry`, `heavy`, `hover`, and `GOS` hulls are immune. | Muted sulphur-yellow lichen crust dotted with small pale cyan crystal buds. |
-| **Tier 2** | **Amber Razor-Vein Corridor** | Medium-density regrowing field (`1.5×` value); forms jagged directional veins across valleys. | Moderate creep (`+1` tile per `75 s`) when fed by a live Tier 3 zone or spore-vent. | Contains **razor-vein thickets** — slows wheeled/light ground movement by **`35%`** and shreds `infantry`/`light` (`6 HP/s`). Bypassed by `hover` craft and high-clearance `GOS` walkers; crushed or cleared by `heavy` armour or `U17`. | Warm ochre-amber crust veined with sharp low triangular translucent shards. |
+| **Tier 2** | **Amber Razor-Vein Corridor** | Medium-density regrowing field (`1.5×` value); forms jagged directional veins across valleys. | Moderate creep (`+1` tile per `75 s`) when fed by a live Tier 3 zone or spore-vent. | Contains **razor-vein thickets** — slows wheeled/light ground movement by **`35%`** and shreds `infantry`/`light` (`6 HP/s`). Bypassed by `hover` craft and high-clearance raised-track `GOS` rigs (`Q54`); crushed or cleared by `heavy` armour or `U17`. | Warm ochre-amber crust veined with sharp low triangular translucent shards. |
 | **Tier 3** | **Red Vitrified Jungle & Hyper-Core** | High-density **finite Hyper-Cores** (`3.0×` value, does **not** regrow once core depleted). | Aggressive seeding via periodic **seismic spore-vents** across adjacent Amber/Yellow tiles. | Impassable **crystal monolith ridges** block ground movement until shattered by artillery, `heavy-tank`, or `U17`. Constant high-toxicity hazard (`10 HP/s` to non-sealed/light units); spawns territorial **vitrified fauna**. | Deep burnt-crimson silicate rock pierced by towering glowing ozone-blue monolith clusters. |
 
 ### 6.2 Non-sentient xeno-hazards
@@ -120,12 +120,12 @@ The 2050 planet is **not** a passive backdrop. **Cherenkovite** (*Blueglass*) fu
 
 2. **Razor-Vein Thickets (Terrain Hazard — Amber/Red):**
    - Sharp low mineral ribbons growing across valley floors.
-   - Shreds wheeled scouts, APCs, and infantry crossing without clearance; **zero penalty** for `hover` units (`U20`), `aircraft`, `drone`s, or high-stride `GOS` walkers. Can be permanently cut through by `U17` or bulldozed by `U15 heavy-tank`.
+   - Shreds wheeled scouts, APCs, and infantry crossing without clearance; **zero penalty** for `hover` units (`U20`), `aircraft`, `drone`s, or high-clearance raised-track `GOS` rigs (`Q54`). Can be permanently cut through by `U17` or bulldozed by `U15 heavy-tank`.
 
-3. **Vitrified Fauna (Territorial Neutral Hazards — Red Hyper-Cores):**
-   - Non-sentient terrestrial wildlife mutated by chronic crystal exposure into heavy chitin-and-silicate grazers/pack-stalkers nesting strictly inside `6` tiles of live Red Hyper-Cores.
+3. **Vitrified Fauna & Wild Visceroids (Territorial Neutral Hazards — Amber/Red Hyper-Cores):**
+   - Non-sentient terrestrial wildlife and **Wild Visceroids** (small & merged large protoplasmic Tiberium creatures spawned when unprotected infantry die in toxic crystal fields or from Chem Warriors) nesting strictly inside `6` tiles of live Red Hyper-Cores.
    - **Never captures buildings, never forms coordinated armies, never marches on player bases.** Aggros strictly on vibration/harvesting inside its nest radius, attacking closest harvesters, light vehicles, or noisy artillery.
-   - Easily cleared by sustained rifle/autocannon fire or reclaimed out of habitat by destroying the adjacent Hyper-Core/spore-vent. Grants minor veterancy XP (`Q27`) when cleared.
+   - Easily cleared by sustained rifle/autocannon fire or reclaimed out of habitat by destroying the adjacent Hyper-Core/spore-vent. Two small wild Visceroids merge into a large Visceroid; Forgotten/GOS units can tame them (`U26`). Grants minor veterancy XP (`Q27`) when cleared.
 
 ### 6.3 Piezoelectric Ion Storms (Atmospheric Event)
 
