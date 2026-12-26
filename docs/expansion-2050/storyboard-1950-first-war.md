@@ -20,6 +20,17 @@ flowchart LR
     A3 -->|"Simultaneous strike on<br/>active harmonic core"| A4
 ```
 
+### What each side believes
+| | UN Containment Command | Non-Aligned Liberation Front | Geneva Energetics Commission |
+|---|---|---|---|
+| **First belief** | Everyone is equal, and everyone must be protected | This is our land, and people choose for themselves | Science first, profit first |
+| **Faith** | Open to all and in charge of none; its creed is human rights | Many faiths side by side, praying before every raid | Rarely spoken of. Ask, and they change the subject |
+| **Strength** | American money, politics, doctors and steel | People who know every wadi and will not leave | Ten years ahead of everyone |
+| **Blind spot** | Protects people without asking them | Will not believe that the crystal itself is the danger | Knows the danger and sells it anyway |
+| **What others call them** | Guardians, or jailers | Terrorists, or heroes | Benefactors, or profiteers |
+
+No side is simply right. Each is right about one thing that the other two refuse to hear.
+
 ### Geneva's arc: from scientists to shareholders
 | Act | Who runs Geneva | What they want |
 |---|---|---|
@@ -60,22 +71,25 @@ flowchart LR
   > **ASSISTANT:** *"And what do we tell the press, sir?"*
   > **CHIEF CHEMIST:** *"That it is dangerous. Which is true. Lock up the rest."*
 
-### Panel 1.3 — *The Quarantine Mandate*
-- **Date & Location:** 08 March 1948 — UN Security Council Emergency Chamber & World Map
-- **Framing Type:** Theater World Map (animated ink-and-enamel wall projection)
-- **Visual Composition & Lighting:** Wide overhead push onto an illuminated glass war-room map of the Eastern Hemisphere. Red-hatched exclusion rings stamp down over North Africa, the Levant, and northern India while crisp steel-blue chevrons flow south from northern Europe and the Atlantic, establishing heavy maritime and concrete cordons.
-- **Audio / SFX:** Wooden gavel crack; rhythmic teletype chatter; heavy metallic stamp thuds as each cordon zone locks in.
+### Panel 1.3 — *The Blue Sickness*
+- **Date & Location:** 08 March 1948 — a UN health tent near the Cyrenaica crater, then the Security Council chamber
+- **Framing Type:** Civilian Eyewitness, cutting to Theater World Map
+- **Visual Composition & Lighting:** A long canvas tent under one lamp. Farmers and children lie on cots with fine blue flecks in the skin of their hands, and a cough that rings like glass. On a table: wheat gone stiff and clear, a goat's horn turned to crystal. A UN doctor, sleeves rolled, writes the same word on every chart. Cut to a glass wall map: red rings stamp down over North Africa, the Levant and northern India, and steel-blue chevrons flow south from Europe and across the Atlantic from America. In the chamber hands go up one by one. Nobody from inside the rings has been asked.
+- **Audio / SFX:** Glassy coughing; rain on canvas; then a gavel, polite applause, and the thud of the map stamp.
 - **VO / Dialogue:**
-  > **UN SECURITY COUNCIL BRIEFING:** *"By joint resolution, all primary impact basins are placed under provisional quarantine. Major industrial signatories hereby unify heavy armour and civil-defence forces under UN Containment Command. No uncertified mineral leaves the belt."*
+  > **UN DOCTOR (letter to New York):** *"It changes whatever touches it: wheat, wool, bone, lungs. It does not ask what a man believes or what passport he holds. Neither should we. Get everyone out."*
+  > **AMERICAN DELEGATE:** *"The United States will pay for it. The wall, the tents, the tanks, all of it. Nobody gets left behind."*
+  > **UN SECURITY COUNCIL BRIEFING:** *"By joint resolution, the impact basins are placed under quarantine, and UN Containment Command is formed to protect all people equally. No uncertified mineral leaves the belt."*
 
-### Panel 1.4 — *The Cairo Walkout & The Geneva Charter*
-- **Date & Location:** 22 June 1949 — Cairo Diplomatic Hall / Split-Screen Alpine Gorge
-- **Framing Type:** Split Archival Newsreel + Engineering Blueprint Overlay
-- **Visual Composition & Lighting:** Left half: delegates from southern impact-belt states rising from a semicircle table and walking out past brass microphones while outside the window a fast wedge-shaped scout car idles beside stacked canvas crates. Right half: ink blueprint of an Alpine dam wired to towering stainless chemical fractionation columns and crystal vaults, dissolving into poured concrete and gleaming steel pressure manifolds.
-- **Audio / SFX:** Overlapping crowd murmur fading into a tight radio squelch on the left; crisp pressure-valve hiss and Alpine water roar on the right.
+### Panel 1.4 — *The Cairo Walkout*
+- **Date & Location:** 22 June 1949 — conference hall, Cairo
+- **Framing Type:** Archival Newsreel
+- **Visual Composition & Lighting:** Delegates from the lands inside the rings rise from a semicircle table. Among them an imam, a Coptic priest, a Hindu teacher and a Druze elder leave side by side, with farmers and dock workers behind them. Outside, a crowd waits in the sun, and a low, fast car idles beside stacked crates. A UN delegate stands with a prepared speech and nobody left to read it to. At the far end of the table the Geneva Commissioner has not moved, and quietly slides a charter forward to be signed. Two front pages spin up: one says *TERRORISTS*, the other *HEROES*, over the same photograph.
+- **Audio / SFX:** Chairs scraping back; a church bell and a call to prayer overlapping outside; a pen on heavy paper.
 - **VO / Dialogue:**
-  > **NALF SPOKESPERSON:** *"You drew your quarantine lines around our farms, our ports, and our sky — yet your convoys haul Blueglass north every night. Today the Non-Aligned Liberation Front declares the belt sovereign."*
-  > **GEC COMMISSIONER (to the delegates):** *"We beg both sides for caution. No one should handle this mineral until it is understood. Let Geneva study it, on behalf of all mankind."*
+  > **UN DELEGATE:** *"We are only trying to protect you."*
+  > **NALF SPOKESPERSON:** *"You moved us off our fathers' land for our own good, and you never asked. We pray in different houses, but we bury our dead in the same ground. We want it back. Whether we live beside the blue stone is for us to choose. Today the Non-Aligned Liberation Front declares the belt free."*
+  > **GEC COMMISSIONER (to those who are left):** *"We beg both sides for caution. No one should handle this mineral until it is understood. Let Geneva study it, on behalf of all mankind."*
 
 ### Panel 1.5 — *The Two Faces of Geneva*
 - **Date & Location:** 21 December 1949 — Commission headquarters, Geneva
@@ -100,10 +114,12 @@ flowchart LR
 ### Panel 2.1 — *The Concrete Belt*
 - **Date & Location:** 11 May 1950 — Cyrenaica Exclusion Line
 - **Framing Type:** World / Tactical Sector Map
-- **Visual Composition & Lighting:** High 3/4 oblique camera sliding slowly along a miles-long line of stepped grey concrete blast walls, hexagonal pillboxes, and twin-barrel artillery emplacements. Inside the perimeter, faint blue-lit crystal seams creep outward across olive scrubland toward the trench apron; dust trails rise from three approaching UNCC columns.
+- **Visual Composition & Lighting:** High 3/4 oblique camera sliding slowly along a miles-long line of stepped grey concrete blast walls, hexagonal pillboxes, and twin-barrel artillery emplacements. Inside the perimeter, faint blue-lit crystal seams creep outward across olive scrubland toward the trench apron; dust trails rise from three approaching UNCC columns. Along the foot of the wall a village walks out with its goats, mattresses and a carried door. Soldiers in blue helmets hand each family the same blanket, the same ration box and the same numbered card.
 - **Audio / SFX:** Heavy diesel engine throb; steel track clank; distant muffled howling wind across stone ridges.
 - **VO / Dialogue:**
   > **UNCC FIELD COMMANDER (warm tube radio):** *"Wall Sector Four is sealed. Pour the aprons double-thick and keep the harvesters inside the turret arc. Nothing leaves this basin without a clearance stamp."*
+  > **UN RELIEF OFFICER:** *"Same tent, same food, same doctor for everyone. No exceptions."*
+  > **OLD FARMER:** *"And who gets the same house back?"*
 
 ### Panel 2.2 — *Harvester Raid at Dusk*
 - **Date & Location:** 04 September 1950 — Western Desert Haul Road
@@ -111,7 +127,9 @@ flowchart LR
 - **Visual Composition & Lighting:** Low oblique tracking shot at sunset. A broad-shouldered UNCC heavy harvester rumbles slowly along a dusty track, rear bins glowing pale blue. Out of the shimmering wadi heat-haze on its flank, four sleek, low-slung NALF wedge ambush cars drop sand-painted disruptive camouflage nets and flip reversible sun-glare slats, bursting through rolling white oil-smoke as bright tracer streams rake the escort's side skirts.
 - **Audio / SFX:** High-revving twin-carburettor whine; crisp muffled autocannon bursts; metallic ricochets; hiss of deployed chemical smoke canisters.
 - **VO / Dialogue:**
-  > **NALF RAID LEADER (clipped aviation radio):** *"Heavy convoy boxed inside marker six. Drop the nets, pop smoke, strip the escort, grab the haulage crates. Three minutes on target — clear the wadi before their attack planes turn."*
+  > **NALF RAID LEADER (clipped aviation radio):** *"Say your own prayers, each to his own, then start your engines. That is our ground they have in those bins. Heavy convoy boxed inside marker six. Drop the nets, pop smoke, strip the escort, grab the haulage crates. Three minutes on target — clear the wadi before their attack planes turn."*
+  > **LONDON RADIO:** *"Terrorists have struck a relief convoy."*
+  > **CAIRO RADIO:** *"Our sons have taken back what was stolen."*
 
 ### Panel 2.3 — *Precision Tanks on the Rim*
 - **Date & Location:** 17 March 1951 — Sinai Basin Impact Crater
@@ -179,8 +197,8 @@ flowchart LR
 - **Visual Composition & Lighting:** Triptych panel showing three commanders watching synchronized wall clocks tick toward `04:00`. Left: riveted steel UNCC bunker with glowing amber launch-readiness bulbs for its stratospheric railway siege guns. Centre: dim canvas-and-chrome NALF mobile command trailer plotting saboteur routes to the cooling stations of the towers. Right: bright slate-ivory GEC control gallery, quiet and modern, where a wall of small computers counts down to the first full-power run of all twelve towers.
 - **Audio / SFX:** Three different clock ticks slightly out of sync, snapping into tension beneath a rising brass/turbine alarm tone.
 - **VO / Dialogue:**
-  > **UNCC HIGH COMMAND:** *"Twelve towers, and every one of them charging. Nobody needs that much power for street lamps. That is a weapon. Fire the stratospheric salvo on my mark."*
-  > **NALF OPERATIONS:** *"Their biggest tower stands on our coast and eats our crystal. Blow the cooling stations now."*
+  > **UNCC HIGH COMMAND:** *"Twelve towers, and every one of them charging. Nobody needs that much power for street lamps. That is a weapon. The council has voted. We protect everyone, or we protect no one. Fire the stratospheric salvo on my mark."*
+  > **NALF OPERATIONS:** *"Their biggest tower stands on our land and nobody asked us. Pray, then go. Blow the cooling stations now."*
   > **GEC CHAIRMAN:** *"The machine advises waiting. The machine has no customers. Full power at four, as the contracts say."*
 
 ---
