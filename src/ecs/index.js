@@ -120,3 +120,14 @@ export {
     packUpYardToMcv,
     McvDeploySystem
 } from "./deploy/index.js";
+export {
+    ProjectileSystem,
+    DEFAULT_TILE_SIZE,
+    DEFAULT_POOL_MAX_SIZE,
+    BALLISTIC_HIT_RADIUS,
+    HOMING_HIT_RADIUS,
+    BALLISTIC_ARC_FACTOR,
+    MAX_BALLISTIC_PEAK_HEIGHT,
+    createProjectileRecord,
+    resetProjectileRecord
+} from "./combat/ProjectileSystem.js";
