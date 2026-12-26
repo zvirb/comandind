@@ -20,7 +20,6 @@ import AutoTiler from './AutoTiler.js';
 import ResourcePlacer from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
-import MLMapQualityEvaluator from './MLMapQualityEvaluator.js';
 import { tileKind, baseTile, TILE_KINDS } from './TileIds.js';
 
 class AdvancedMapGenerator {
@@ -51,11 +50,13 @@ class AdvancedMapGenerator {
             symmetryType: 'rotational', // 'rotational', 'mirror', 'point'
             startingAreaSize: 8,
             expansionSites: 2,
+            symmetricStartingResources: false,
+            seed: undefined,
             
             // Quality settings
             enableAutoTiling: true,
             enableValidation: true,
-            enableMLEvaluation: true,
+            enableMLEvaluation: false,
             maxGenerationAttempts: 5,
             qualityThreshold: 75, // Minimum validation score
             mlQualityThreshold: 70, // Minimum ML evaluation score
@@ -68,8 +69,8 @@ class AdvancedMapGenerator {
             ...options
         };
         
-        // Initialize noise generators
-        this.initializeNoiseGenerators();
+        // Initialize noise generators (seeded when options.seed is provided)
+        this.initializeNoiseGenerators(this.config.seed);
         
         // Initialize subsystems
         this.initializeSubsystems();
@@ -92,6 +93,17 @@ class AdvancedMapGenerator {
     async generateMap(customConfig = {}) {
         const startTime = performance.now();
         const config = { ...this.config, ...customConfig };
+        if (config.seed === undefined || !Number.isFinite(Number(config.seed))) {
+            config.seed = this.config.seed !== undefined && Number.isFinite(Number(this.config.seed))
+                ? (Math.trunc(Number(this.config.seed)) >>> 0)
+                : Math.floor(Math.random() * 1000000);
+        } else {
+            config.seed = Math.trunc(Number(config.seed)) >>> 0;
+        }
+        this.initializeNoiseGenerators(config.seed);
+        if (config.enableMLEvaluation && !this.mlEvaluator) {
+            await this.ensureMLEvaluator();
+        }
         
         let bestResult = null;
         let bestScore = 0;
@@ -220,6 +232,7 @@ class AdvancedMapGenerator {
                 algorithm: config.algorithm,
                 climate: config.climate,
                 playerCount: config.playerCount,
+                seed: config.seed,
                 generationAttempt: attempt,
                 timestamp: Date.now(),
                 config: { ...config }
@@ -280,7 +293,8 @@ class AdvancedMapGenerator {
             {
                 symmetryType: config.symmetryType,
                 startingAreaRadius: config.startingAreaSize,
-                resourceBalance: config.resourceBalance
+                resourceBalance: config.resourceBalance,
+                seed: (config.seed ?? 0) + attempt * 1013
             }
         );
         
@@ -312,11 +326,12 @@ class AdvancedMapGenerator {
      * Generate classic terrain (enhanced version of existing TerrainGenerator)
      */
     generateClassicTerrain(config, attempt) {
+        const baseSeed = config.seed !== undefined ? config.seed : Date.now();
         return this.generateClassicTerrainInternal(
             config.width, 
             config.height, 
             config,
-            this.createSeededRNG(Date.now() + attempt)
+            this.createSeededRNG(baseSeed + attempt)
         );
     }
 
@@ -483,7 +498,9 @@ class AdvancedMapGenerator {
             playerPositions: startingPositions,
             resourceTypes: config.multipleResourceTypes ? ['green', 'blue'] : ['green'],
             expansionResources: config.expansionSites > 0,
-            balanceRadius: config.startingAreaSize * 1.5
+            balanceRadius: config.startingAreaSize * 1.5,
+            symmetricStartingResources: Boolean(config.symmetricStartingResources),
+            seed: config.seed !== undefined ? (config.seed + 7919) : undefined
         });
         
         return resourcePlacer.placeResources(terrain, startingPositions);
@@ -518,22 +535,29 @@ class AdvancedMapGenerator {
             validateBalance: this.config.playerCount > 1
         });
         
-        // Initialize ML evaluator if enabled
+        // ML evaluator is strictly optional and dynamically loaded so default
+        // skirmish map generation never pulls TensorFlow.js into the bundle.
+        this.mlEvaluator = null;
         if (this.config.enableMLEvaluation) {
-            this.mlEvaluator = new MLMapQualityEvaluator({
-                terrainVariety: 0.25,
-                resourceBalance: 0.30,
-                strategicBalance: 0.25,
-                aestheticQuality: 0.20,
-                useGPUAcceleration: true
-            });
-            
-            // Initialize asynchronously (don't block map generation)
-            this.mlEvaluator.initialize().catch(error => {
+            this.ensureMLEvaluator().catch(error => {
                 console.warn('⚠️ ML evaluator initialization failed, continuing without ML evaluation:', error.message);
                 this.mlEvaluator = null;
             });
         }
+    }
+
+    async ensureMLEvaluator() {
+        if (this.mlEvaluator) return this.mlEvaluator;
+        const { default: MLMapQualityEvaluator } = await import('./MLMapQualityEvaluator.js');
+        this.mlEvaluator = new MLMapQualityEvaluator({
+            terrainVariety: 0.25,
+            resourceBalance: 0.30,
+            strategicBalance: 0.25,
+            aestheticQuality: 0.20,
+            useGPUAcceleration: true
+        });
+        await this.mlEvaluator.initialize();
+        return this.mlEvaluator;
     }
 
     /**
@@ -585,13 +609,14 @@ class AdvancedMapGenerator {
         // Climate-specific post-processing
         switch (config.climate) {
             case 'desert':
-                this.applyDesertEffects(terrain);
+                this.applyDesertEffects(terrain, this.createSeededRNG((config.seed ?? 0) + 17));
                 break;
             case 'arctic':
+            case 'winter':
                 this.applyArcticEffects(terrain);
                 break;
             case 'volcanic':
-                this.applyVolcanicEffects(terrain);
+                this.applyVolcanicEffects(terrain, this.createSeededRNG((config.seed ?? 0) + 31));
                 break;
         }
         
@@ -722,13 +747,22 @@ class AdvancedMapGenerator {
     }
 
     // Enhanced utility methods
-    initializeNoiseGenerators() {
-        // Create multiple noise generators for different terrain features
-        this.noise2D = createNoise2D();
-        this.elevationNoise = createNoise2D();
-        this.moistureNoise = createNoise2D();
-        this.temperatureNoise = createNoise2D();
-        this.detailNoise = createNoise2D();
+    initializeNoiseGenerators(seed = undefined) {
+        // Create multiple noise generators for different terrain features (seeded when provided)
+        if (seed !== undefined && Number.isFinite(Number(seed))) {
+            const base = Math.trunc(Number(seed)) >>> 0;
+            this.noise2D = createNoise2D(this.createSeededRNG(base + 1));
+            this.elevationNoise = createNoise2D(this.createSeededRNG(base + 101));
+            this.moistureNoise = createNoise2D(this.createSeededRNG(base + 211));
+            this.temperatureNoise = createNoise2D(this.createSeededRNG(base + 307));
+            this.detailNoise = createNoise2D(this.createSeededRNG(base + 401));
+        } else {
+            this.noise2D = createNoise2D();
+            this.elevationNoise = createNoise2D();
+            this.moistureNoise = createNoise2D();
+            this.temperatureNoise = createNoise2D();
+            this.detailNoise = createNoise2D();
+        }
     }
     
     /**
@@ -1071,13 +1105,13 @@ class AdvancedMapGenerator {
         }
     }
 
-    applyDesertEffects(terrain) {
+    applyDesertEffects(terrain, rng = Math.random) {
         // Convert some terrain to more desert-appropriate tiles
         for (let y = 0; y < terrain.length; y++) {
             for (let x = 0; x < terrain[y].length; x++) {
                 if (terrain[y][x].startsWith('dirt-')) {
                     // Convert some dirt to sand in desert climate
-                    if (Math.random() < 0.3) {
+                    if (rng() < 0.3) {
                         terrain[y][x] = 'sand-5'; // More desert-like sand
                     }
                 }
@@ -1098,11 +1132,11 @@ class AdvancedMapGenerator {
         }
     }
 
-    applyVolcanicEffects(terrain) {
+    applyVolcanicEffects(terrain, rng = Math.random) {
         // Add darker, more volcanic terrain
         for (let y = 0; y < terrain.length; y++) {
             for (let x = 0; x < terrain[y].length; x++) {
-                if (terrain[y][x].startsWith('sand-') && Math.random() < 0.4) {
+                if (terrain[y][x].startsWith('sand-') && rng() < 0.4) {
                     terrain[y][x] = 'dirt-8'; // Darker, volcanic dirt
                 }
             }
