@@ -168,7 +168,8 @@ export class GameScene {
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world));
         this.projectileSystem = new ProjectileSystem(this.world, {
-            tileSize: gameData.getTileSize()
+            tileSize: gameData.getTileSize(),
+            friendlyFire: gameData.rules.friendlyFire
         });
         this.world.addSystem(this.projectileSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);

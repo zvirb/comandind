@@ -157,5 +157,6 @@
     }
   ],
   "startingCredits": 5000,
+  "friendlyFire": true,
   "tileSize": 48
 }
