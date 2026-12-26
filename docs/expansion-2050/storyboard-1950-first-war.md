@@ -89,6 +89,17 @@ No side is simply right. Each is right about one thing that the other two refuse
 | V | A chairman with contracts to keep | To switch on in time, whatever the machine says |
 | 2050 | A group of rival corporations, the Geneva-Orbital Syndicate | To own the energy, the data and the high ground, in war or in peace |
 
+### Inside Geneva: who knows, and who means well
+Markus, 27 December 2026: "even within Geneva not everyone knows the plan and many scientists are truely motivated by serving mankind".
+
+| Circle | What they know | What they want |
+|---|---|---|
+| The Commissioner, later the chairman, and a few directors | Everything: the trucks, the price list, the warning | To use as much crystal as they can, and to be paid for it |
+| Salesmen, column commanders, clerks | Their own order, and never the reason for it | To do the job well |
+| Most of the scientists | That the crystal can feed, heat and light the world. They learn the rest from the newspaper, like everybody else | To serve mankind |
+
+**The young chemist** is their face. She has no name in the story, and she keeps asking the question nobody wants. She is the assistant in 1.2, builds the clean-up furnaces and expects them to burn (2.4), wonders why they are cold (3.3), stands in the hotel corridor (4.3), believes in the free light (4.6), reads the warning out loud (5.1) and walks out (5.4). In 2050 terms she is the first of the Basel chemists who leave Geneva and later help the Front's successors to find a cure for the crystal.
+
 ### Key recurring locations
 - **Cyrenaica Basin (North Africa):** First surveyed 1947 bolide crater; site of the UNCC quarantine wall, the NALF raids, Geneva's clean-up and, from 1954, Station One.
 - **Suez–Levant Corridor:** Contested refinery and shipping chokepoint linking Mediterranean impact fields to South Asian bolide zones.
@@ -117,7 +128,7 @@ No side is simply right. Each is right about one thing that the other two refuse
 - **Audio / SFX:** Vacuum-pump thrum; the faint ring of the spinning magnet; fountain pen on paper; a safe door closing.
 - **VO / Dialogue:**
   > **CHIEF CHEMIST (University of Geneva):** *"No cold, no pressure, no loss. Current runs through it for ever, at room temperature. A pinch of it makes fuel burn as nothing has burned before. Call it Cherenkovite, after the glow. The press can have Blueglass."*
-  > **ASSISTANT:** *"And what do we tell the press, sir?"*
+  > **YOUNG CHEMIST (his assistant):** *"It could light every house on Earth. What do we tell the press, sir?"*
   > **CHIEF CHEMIST:** *"That it is dangerous. Which is true. Lock up the rest."*
 
 ### Panel 1.3 — *The Blue Sickness*
@@ -197,6 +208,7 @@ No side is simply right. Each is right about one thing that the other two refuse
 - **VO / Dialogue:**
   > **UNCC FIELD COMMANDER:** *"And it will be destroyed. All of it."*
   > **GEC COMMISSIONER:** *"Every gram. You have the word of science."*
+  > **YOUNG CHEMIST (patting a furnace, and meaning it):** *"I built these myself. They will burn all of it."*
   > **AMERICAN PAYMASTER:** *"Then send us the bill."*
   > **SENTRY (at the gate):** *"Has anyone told the people in the camp?"*
 
@@ -235,6 +247,7 @@ No side is simply right. Each is right about one thing that the other two refuse
   > **FISHERMAN:** *"Look at the compass. That is no empty truck."*
   > **PHOTOGRAPHER:** *"They told the world they were burning it."*
   > **FISHERMAN:** *"Then let us tell the world."*
+  > **YOUNG CHEMIST (far below, to a driver):** *"Why are my furnaces cold?"* The driver shrugs. Nobody told him either.
 
 ### Panel 3.4 — *The Front Page*
 - **Date & Location:** 3 March 1952 — a newspaper in Cairo, then breakfast tables, then the UN in New York
@@ -280,7 +293,7 @@ No side is simply right. Each is right about one thing that the other two refuse
   > **UNCC QUARTERMASTER:** *"This meeting never happened."*
   > **GENEVA SALESMAN (left room):** *"Naturally. And naturally, we would never sell to the other side."*
   > **GENEVA SALESMAN (right room):** *"Naturally, we would never sell to the other side."*
-  > **YOUNG CHEMIST (corridor):** *"And if they make peace?"*
+  > **YOUNG CHEMIST (corridor):** *"I thought we were doing this for mankind. What if they make peace?"*
   > **GENEVA SALESMAN:** *"Then we sell them refrigerators. This quarter, war pays better."*
 
 ### Panel 4.4 — *Intercepted Manifest*
@@ -312,7 +325,8 @@ No side is simply right. Each is right about one thing that the other two refuse
   > **SHAREHOLDER (sitting next to an empty chair):** *"Free? Then what are we selling?"*
   > **GEC CHAIRMAN:** *"The second year. Whoever lights Europe need never ask it for anything again."*
   > **SHAREHOLDER:** *"And what do we tell the public?"*
-  > **GEC CHAIRMAN:** *"Free light for every home. And a word about caution. Nobody needs to hear how much crystal it takes."*
+  > **GEC CHAIRMAN:** *"Free light for every home. And a word about caution. Nobody needs to hear how much crystal it takes. Not our own people either."*
+  > **YOUNG CHEMIST (outside, looking up at the first lit tower):** *"Free light, for everyone. It was worth it after all."*
 
 ### Panel 4.7 — *The First Bill*
 - **Date & Location:** 12 January 1956, a freezing night — the Commission's switching hall, Geneva, and a European capital
@@ -345,9 +359,9 @@ No side is simply right. Each is right about one thing that the other two refuse
 - **Date & Location:** 07 May 1956, 04:00:12 UTC — Valais towers, looking south
 - **Framing Type:** Battlefield Cutaway (Wide Establishing)
 - **Visual Composition & Lighting:** Deep night above snowfields. One after another, from the Alps to the coast, twelve towers come to full power and glow a steady cyan-white. Below them valley after valley lights up, brighter than day, until the snow itself shines. It is the most beautiful picture in the story. In the control gallery a strip of paper runs out of a computer with one line printed over and over: *RING LOAD ABOVE LIMIT.*
-- **Audio / SFX:** Turbines rising to one pure chord; far-off cheering; the dry tick of a printer nobody is reading.
+- **Audio / SFX:** Turbines rising to one pure chord; far-off cheering; the dry tick of a printer, and one voice reading it out.
 - **VO / Dialogue:**
-  > **GEC CONTROL OPERATOR (intercom):** *"All twelve on line. The rings are holding more current than there is in the rest of the world. Sir, the machine still says to stop."*
+  > **YOUNG CHEMIST (at the control desk):** *"All twelve on line. The rings are holding more current than there is in the rest of the world. Sir, the machine still says to stop."*
 
 ### Panel 5.2 — *Three Strikes at Zero Hour*
 - **Date & Location:** 07 May 1956, 04:01:05 UTC — cooling stations in the Valais, and Station One on the Cyrenaica crater
@@ -368,15 +382,18 @@ No side is simply right. Each is right about one thing that the other two refuse
 ### Panel 5.4 — *Three Front Pages*
 - **Date & Location:** 9 May 1956 — news stands in London, Cairo and Geneva
 - **Framing Type:** Archival Newsreel / Three Front Pages
-- **Visual Composition & Lighting:** The same blue sky over three streets, and the same photograph of it on three front pages. London: *SABOTEURS!* Cairo: *GENEVA'S GREED*. Geneva: *UN GUNS DID THIS*. In each street people nod, fold the paper and look up. Every headline is true, and every one is a third of the truth. Cut to the empty control gallery in the Alps. A cleaner picks a long strip of printed paper off the floor, reads the first line, *RING LOAD ABOVE LIMIT*, finds nobody to give it to, and files it.
-- **Audio / SFX:** Three languages reading three headlines over each other until no word can be made out; a drawer closing.
+- **Visual Composition & Lighting:** The same blue sky over three streets, and the same photograph of it on three front pages. London: *SABOTEURS!* Cairo: *GENEVA'S GREED*. Geneva: *UN GUNS DID THIS*. In each street people nod, fold the paper and look up. Every headline is true, and every one is a third of the truth. Cut to the control gallery in the Alps. The young chemist holds out a long strip of printed paper: *RING LOAD ABOVE LIMIT*, a hundred times over. The chairman reads it, folds it and locks it in a brass vault marked *1956-B*. She takes off her white coat, lays it over the empty chair and walks out into the blue morning.
+- **Audio / SFX:** Three languages reading three headlines over each other until no word can be made out; a vault door closing; footsteps in snow.
 - **VO / Dialogue:**
   > **LONDON RADIO:** *"The Front blew up the cooling stations."*
   > **GENEVA RADIO:** *"The United Nations shelled a power station."*
   > **CAIRO RADIO:** *"Geneva built it on our land, and ran it past its limit."*
-  > **CLEANER (to an empty room):** *"Whose is this?"*
+  > **YOUNG CHEMIST:** *"It told us to stop. People should know."*
+  > **GEC CHAIRMAN:** *"Do they blame us?"*
+  > **YOUNG CHEMIST:** *"Some of them. Some blame the others."*
+  > **GEC CHAIRMAN:** *"Then there is nothing to add."*
 
-Nobody in the story ever learns that it took all three. Only the player knows, because the player has been all three (Markus, 27 December 2026: "Everyone blames someone else"). The hatred lasts until 2050, and the strip of paper lies in the Geneva archive that both sides hunt for then.
+Each side blames another, and Geneva hides its part (Markus, 27 December 2026). A handful of people in Geneva know about the warning, and even they never see that it took all three sides. Only the player knows, because the player has been all three. The hatred lasts until 2050, and the vault is the Geneva archive that everybody hunts for then.
 
 ### Panel 5.5 — *Jet Stream*
 - **Date & Location:** 1956–2049 Time-Lapse Epilogue — Global Projection Map
