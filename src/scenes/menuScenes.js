@@ -3,16 +3,14 @@ import { MenuScreen } from "../ui/MenuScreen.js";
 import { SCENES } from "../core/SceneManager.js";
 import {
     BIOME_LABELS,
-    MAP_SIZES_BY_PLAYER_COUNT,
+    PLAYER_COUNTS,
     SKIRMISH_BIOMES,
-    createCompetitiveGenerator,
     getMapSizeForPlayers,
     normalizeSeed,
     randomSeed
 } from "../mapgen/index.js";
+import { generateInBackground } from "../mapgen/generateInBackground.js";
 import { log } from "../utils/logger.js";
-
-const PLAYER_COUNTS = Object.freeze(Object.keys(MAP_SIZES_BY_PLAYER_COUNT).map(Number));
 
 /**
  * Scenes that are a single placeholder screen. Each builds its screen in
@@ -110,7 +108,7 @@ export class SkirmishSetupScene extends ScreenScene {
         const seed = normalizeSeed(this.services.mapSeed);
         const biome = this.services.mapBiome;
         const playerCount = this.services.playerCount;
-        const size = getMapSizeForPlayers(playerCount);
+        const size = getMapSizeForPlayers(playerCount, this.services.gameData.rules.mapSizes);
         return new MenuScreen(app, app.layers.ui, {
             title: "Skirmish Setup",
             subtitle: christmas
@@ -139,7 +137,7 @@ export class SkirmishSetupScene extends ScreenScene {
 
 /**
  * Loading: loads sprite atlases and generates the skirmish map from the
- * chosen seed via createCompetitiveGenerator (M04), then enters the game.
+ * chosen seed on a worker thread (M04, LM01), then enters the game.
  */
 export class LoadingScene extends ScreenScene {
     createScreen(params = {}) {
@@ -177,8 +175,10 @@ export class LoadingScene extends ScreenScene {
             nextParams.biome = biome;
             nextParams.playerCount = playerCount;
             try {
-                const generator = createCompetitiveGenerator(playerCount, { seed, biome });
-                nextParams.mapData = await generator.generateMap({ seed });
+                const size = getMapSizeForPlayers(playerCount, this.services.gameData.rules.mapSizes);
+                nextParams.mapData = await generateInBackground(playerCount, { ...size, seed, biome }, (done) => {
+                    if (this.screen) this.screen.setSubtitle(`Building the battlefield: ${Math.round(done * 100)}%`);
+                });
             } catch (error) {
                 log.error("Map generation failed:", error);
                 nextParams.mapData = null;

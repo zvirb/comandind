@@ -13,13 +13,11 @@ import ResourcePlacer from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
 
-/** Q19: One map size per supported player count. */
-export const MAP_SIZES_BY_PLAYER_COUNT = Object.freeze({
-    2: Object.freeze({ width: 48, height: 36 }),
-    4: Object.freeze({ width: 64, height: 48 }),
-    6: Object.freeze({ width: 80, height: 60 }),
-    8: Object.freeze({ width: 96, height: 72 })
-});
+/** Match sizes the skirmish setup offers. */
+export const PLAYER_COUNTS = Object.freeze([2, 4, 6, 8]);
+
+/** Side of one map area in tiles (Q61): a map for two, and what a campaign map grows by. */
+export const MAP_AREA_TILES = 256;
 
 /** Q21: Biomes available at launch. */
 export const SKIRMISH_BIOMES = Object.freeze(['temperate', 'desert', 'winter']);
@@ -54,9 +52,10 @@ export function randomSeed() {
     return Math.floor(Math.random() * 900000) + 100000;
 }
 
-/** Return the canonical map dimensions for a given player count (Q19). */
-export function getMapSizeForPlayers(playerCount = 2) {
-    return MAP_SIZES_BY_PLAYER_COUNT[playerCount] || MAP_SIZES_BY_PLAYER_COUNT[2];
+/** Map size for a number of players (Q19), from `mapSizes` in rules.json: [{ maxPlayers, tiles }], smallest first. */
+export function getMapSizeForPlayers(playerCount, mapSizes) {
+    const { tiles } = mapSizes.find(({ maxPlayers }) => playerCount <= maxPlayers) ?? mapSizes[mapSizes.length - 1];
+    return { width: tiles, height: tiles };
 }
 
 // Main exports
@@ -78,52 +77,27 @@ export const createMapGenerator = (options = {}) => {
 };
 
 /**
- * Create a competitive skirmish map generator with optional ML evaluation
- * disabled by default, one size per player count (Q19), supported biomes
- * (Q21), and symmetric starting resources so every seed validates cleanly (M04).
+ * Create a competitive skirmish map generator: the same ground and resources
+ * for every player (LM01), supported biomes (Q21), and optional ML evaluation
+ * disabled by default (M04). Pass the size from getMapSizeForPlayers().
  */
 export const createCompetitiveGenerator = (playerCount = 2, options = {}) => {
-    const validPlayers = MAP_SIZES_BY_PLAYER_COUNT[playerCount] ? playerCount : 2;
-    const size = getMapSizeForPlayers(validPlayers);
     const biome = SKIRMISH_BIOMES.includes(options.biome) ? options.biome : 'temperate';
-    const seed = options.seed !== undefined ? normalizeSeed(options.seed) : undefined;
-    const presets = AdvancedMapGenerator.getPresets();
-
-    let baseConfig;
-    switch (validPlayers) {
-    case 2:
-        baseConfig = presets.skirmish1v1;
-        break;
-    case 4:
-        baseConfig = presets.competitive2v2;
-        break;
-    default:
-        baseConfig = {
-            playerCount: validPlayers,
-            algorithm: 'symmetric',
-            symmetryType: 'rotational',
-            resourceBalance: true,
-            enableValidation: true
-        };
-    }
-
-    const config = {
-        ...baseConfig,
-        width: size.width,
-        height: size.height,
-        playerCount: validPlayers,
-        symmetryType: validPlayers === 2 ? 'mirror' : 'rotational',
+    return new AdvancedMapGenerator({
+        width: MAP_AREA_TILES,
+        height: MAP_AREA_TILES,
+        algorithm: 'skirmish',
         climate: biome === 'winter' ? 'arctic' : biome,
+        resourceBalance: true,
         enableAutoTiling: false,
         enableValidation: true,
         enableMLEvaluation: false,
         symmetricStartingResources: true,
-        optimizeForPerformance: validPlayers >= 6,
+        optimizeForPerformance: true,
         ...options,
-        seed
-    };
-
-    return new AdvancedMapGenerator(config);
+        playerCount: PLAYER_COUNTS.includes(playerCount) ? playerCount : 2,
+        seed: options.seed !== undefined ? normalizeSeed(options.seed) : undefined
+    });
 };
 
 export const createCampaignGenerator = (options = {}) => {
