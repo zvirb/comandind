@@ -854,6 +854,16 @@ export class CommandQueue {
         return due.sort(compareCommands);
     }
 
+    /** The map grew: commands still waiting keep pointing at the same ground (see MapShift). */
+    shiftPosition(shift) {
+        this.pending = this.pending.map((cmd) => {
+            const payload = { ...shift.point(cmd.payload) };
+            if (payload.tileX !== undefined) payload.tileX += shift.dx;
+            if (payload.tileY !== undefined) payload.tileY += shift.dy;
+            return { ...cmd, payload };
+        });
+    }
+
     size() {
         return this.pending.length;
     }
@@ -913,6 +923,10 @@ export class CommandSystem {
 
     schedule(command) {
         return this.queue.schedule(command);
+    }
+
+    shiftPosition(shift) {
+        this.queue.shiftPosition(shift);
     }
 
     processTick(tick, context = {}) {

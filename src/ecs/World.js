@@ -133,6 +133,14 @@ export class World {
         }
     }
     
+    /** Move everything along after the map grew on its north or west side (LM02). */
+    shiftPosition(shift) {
+        for (const entity of this.entities) {
+            for (const component of entity.getAllComponents()) component.shiftPosition(shift);
+        }
+        for (const system of this.systems) system.shiftPosition(shift);
+    }
+
     /**
      * Update all systems (fixed timestep)
      */
