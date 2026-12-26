@@ -166,6 +166,27 @@ export class GameScene {
 
         if (isSpriteTest()) spawnSpriteTest(this.entityFactory);
 
+        if (params.fromEditor && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
+            const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
+            const squads = [
+                { faction: FACTION_IDS[0], units: ["builder", "main-tank", "main-tank", "scout"] },
+                { faction: FACTION_IDS[1], units: ["builder", "main-tank", "scout"] }
+            ];
+            for (let i = 0; i < Math.min(squads.length, this.mapData.startingPositions.length); i++) {
+                const start = this.mapData.startingPositions[i];
+                const squad = squads[i];
+                squad.units.forEach((unitId, uIdx) => {
+                    const ox = (uIdx % 2 === 0 ? -2.2 : 2.2) * tileSize;
+                    const oy = (uIdx < 2 ? -1.2 : 1.8) * tileSize;
+                    try {
+                        this.entityFactory.createUnit(unitId, (start.x + 0.5) * tileSize + ox, (start.y + 0.5) * tileSize + oy, squad.faction);
+                    } catch {
+                        // Ignore optional missing unit defs
+                    }
+                });
+            }
+        }
+
         if (params.christmas) this.christmas = new ChristmasMode(this);
 
         this.bindInput();
@@ -502,6 +523,18 @@ export class GameScene {
         bar.appendChild(dirtyBtn);
         bar.appendChild(cleanBtn);
         bar.appendChild(pauseBtn);
+
+        if (this.params?.fromEditor) {
+            const editorBtn = document.createElement("button");
+            editorBtn.id = "back-to-editor-btn";
+            editorBtn.type = "button";
+            editorBtn.textContent = "Back to Editor";
+            editorBtn.style.cssText = `${btnStyle}background:#1e3a5f;border-color:#38bdf8;color:#e0f2fe;`;
+            editorBtn.addEventListener("click", () => {
+                this.manager.change(SCENES.EDITOR).catch((err) => log.error("Return to editor failed:", err));
+            });
+            bar.appendChild(editorBtn);
+        }
 
         const banner = document.createElement("div");
         banner.id = "pause-banner";
