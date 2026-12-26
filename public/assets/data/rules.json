@@ -156,6 +156,40 @@
       "tiles": 512
     }
   ],
+  "supply": {
+    "fuel": {
+      "factionA": "diesel",
+      "factionB": "diesel",
+      "factionC": "clean-energy"
+    },
+    "baseBuildings": [
+      "hq",
+      "refinery",
+      "factory",
+      "repair"
+    ],
+    "baseRadius": 5,
+    "fillSeconds": 8,
+    "loadSeconds": 20,
+    "emergencyShare": 0.25,
+    "airDrop": {
+      "from": [
+        "hq",
+        "airfield"
+      ],
+      "waitSeconds": {
+        "hq": 180,
+        "airfield": 90
+      },
+      "cost": {
+        "steel": 5
+      },
+      "stock": 8,
+      "radius": 3,
+      "fillSeconds": 10,
+      "lastsSeconds": 180
+    }
+  },
   "startingCredits": 5000,
   "friendlyFire": true,
   "tileSize": 48,

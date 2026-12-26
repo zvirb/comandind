@@ -16,6 +16,8 @@ import { BuildingDamageSystem } from "../../combat/BuildingDamageSystem.js";
 import { hitOn } from "../../combat/targeting.js";
 import { EntityFactory } from "../../EntityFactory.js";
 import { PathfindingSystem } from "../../PathfindingSystem.js";
+import { FuelComponent, SupplySourceComponent } from "../../supply/fuel.js";
+import { SupplySystem } from "../../supply/SupplySystem.js";
 import { CombatSystem } from "../../System.js";
 import { World } from "../../World.js";
 import { BaseStockSystem } from "../BaseStockSystem.js";
@@ -30,6 +32,7 @@ const buildingDefs = resolveWeapons(normalizeDefinitions(read("buildings")), new
 const unitDefs = normalizeDefinitions(read("units"));
 const gameData = {
     getBuildingInfo: (id) => buildingDefs.get(id),
+    rules,
     getUnitInfo: (id) => unitDefs.get(id),
     getPlaceholderTexture: () => PIXI.Texture.EMPTY,
     getTileSize: () => T,
@@ -50,7 +53,7 @@ function setUp({ faction = "factionA", match = createMatchState({ startingResour
     const transport = new TransportSystem(world, { match, rules, base, entityFactory, tileSize: T });
     for (const system of [
         new PathfindingSystem(world, tileMap), new BaseStockSystem(world, { match, tileSize: T }), power, base, transport,
-        new CombatSystem(world), new BuildingDamageSystem(world)
+        new CombatSystem(world), new BuildingDamageSystem(world), new SupplySystem(world, { match, rules: rules.supply, tileMap })
     ]) world.addSystem(system);
     const commands = new CommandSystem();
     const run = (seconds) => {
@@ -299,4 +302,46 @@ test("the train stands on its track", () => {
     const { x, y } = trains(game)[0].getComponent(TransformComponent);
     expect(x).toBeGreaterThan(20 * T);
     expect(Math.abs(y - 21 * T)).toBeLessThan(3 * T);
+});
+
+/** A railway, and an empty tank halfway along it. */
+function withEmptyTank(diesel) {
+    const game = setUp({ match: createMatchState({ startingResources: { ...START, diesel } }) });
+    lay(game, "railway", game.put("rail-station", 20, 10), game.put("rail-station", 62, 10));
+    const tank = game.transport.entityFactory.createUnit("main-tank", 42 * T, 13 * T, "factionA");
+    const fuel = tank.getComponent(FuelComponent);
+    fuel.amount = 0;
+    game.world.refreshEntity(tank);
+    return { game, fuel };
+}
+
+test("a train fills its tank wagon at the base and goes out to an empty vehicle", () => {
+    const { game, fuel } = withEmptyTank(40);
+    const [track] = linesOf(game.world, "factionA");
+    const stopped = ["steel", "copper", "concrete", "food", "crystal"];
+    game.order(COMMAND_TYPES.SET_LINE, { kind: "railway", fromId: track.from, toId: track.to, mode: "auto", stopped });
+    game.run(90);
+    expect(fuel.stranded).toBe(false);
+    expect(fuel.level()).toBeGreaterThan(0.2);
+    const { stock } = trains(game)[0].getComponent(SupplySourceComponent);
+    const given = fuel.level() * fuel.tank;
+    expect(game.match.resources.factionA.diesel + stock + given).toBeCloseTo(40, 0);
+});
+
+test("a base without fuel can't fill the train, and another base's diesel stays where it is", () => {
+    const { game, fuel } = withEmptyTank(0);
+    game.run(90);
+    expect(trains(game)[0].getComponent(SupplySourceComponent).stock).toBe(0);
+    expect(fuel.stranded).toBe(true);
+});
+
+test("a vehicle fills up from the base it stands at, not from the other one", () => {
+    const game = setUp();
+    const tank = game.transport.entityFactory.createUnit("main-tank", 78 * T, 22 * T, "factionA");
+    tank.getComponent(FuelComponent).amount = 0;
+    game.world.refreshEntity(tank);
+    const before = goods(game)[0].diesel;
+    game.run(4);
+    expect(tank.getComponent(FuelComponent).amount).toBeGreaterThan(0); // the slow free fuel of a dry base
+    expect(goods(game).map(({ diesel }) => diesel)).toEqual([before, 0]);
 });

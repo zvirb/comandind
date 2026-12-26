@@ -406,6 +406,11 @@ U("U10", "Deploy: MCV into Construction Yard and back", "S", ["U03"], "MCV (each
 U("SZ05", "Big vehicles take their real room", "M", ["U03", "U06", "SZ01"],
   "Vehicles block and need as much ground as they show (Q55): builder about 4 x 2.5 tiles, metal truck and mobile mine about 3 x 2, crystal harvester about 2 x 1.5. Pathfinding width, collision, selection ring, click area, health bar and crushing follow the size in the unit's data. The builder checks that the HQ fits before it deploys, and factories open an exit wide enough for what they make. Also check the generator: every base must have a way out at least 3 tiles wide.",
   "Tests per size: takes a 3-tile gap, refuses a 2-tile gap, never overlaps a cliff or wall; a builder leaves a factory and deploys; GIF of the builder passing between buildings.", ["Q55", "Q56"])
+# Markus, 27 Dec 2026: "Vehicles have limited fuel/power and can't drive or shoot if empty. Need resupply via supply vehicles or
+# return to base. Resupply vehicles include trains, air drops, and special resupply vehicles."
+U("FU01", "Vehicle fuel and resupply", "L", ["U03", "C03", "EC18"],
+  "Ground vehicles burn fuel by driving and shooting, and stand still without it. They fill up at the base, from supply trucks and from air drops, per docs/gameplay/fuel-and-supply.md. Trains refuel too, see EC22.",
+  "Tests for each way to run out and to refuel; mining still runs; screenshot.")
 U("U11", "Infantry crushing", "S", ["U06"], "Tracked vehicles crush enemy infantry they drive over.", "Test.", ["Q15"])
 U("U12", "Engineers: capture and repair", "M", ["U03", "C07"], "Engineer enters building: instant/timed capture of enemy or neutral buildings, repair own buildings; GEC engineers also strip vehicle wrecks (EC10).", "Tests.", ["Q46", "Q47"])
 U("U13", "Helicopters, VTOLs and air support", "L", ["U03"], "Helicopters and VTOLs (UNCC Orca, NALF Apache, Chinook transports, GEC gyrocopter, heavy bombers) fly over terrain and rearm on Helipads; support aircraft (UNCC A-10 napalm strike, NALF C-17 cargo plane) fly passes across the map.", "Tests.", ["Q12"])
@@ -991,6 +996,9 @@ for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
     FACTION_UNITS[_fk] += [(_id, _ship, "ship", ["Q13"]) for _id, _ship in zip(SHIP_ART, SHIP_NAMES[_fk])]
     FACTION_BUILDINGS[_fk] += [("naval-yard", f"{_name} Naval Yard (makes and repairs ships)", ["Q13"]),
                                ("pier", f"{_name} Pier (loads and unloads)", ["Q13"])]
+# Fuel for vehicles (Markus, 27 Dec 2026). Appended last, so no id moves.
+for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
+    FACTION_UNITS[_fk] += [("supply-truck", f"{_name} Supply Truck (refuels vehicles in the field)", "vehicle", [])]
 # Power lines (Markus, 27 Dec 2026). The rules are in docs/gameplay/power-and-transport.md; the game shows blue squares until this art lands.
 POWER_ART = {
     "substation": ["2x2 tiles, low and open: transformers with porcelain insulators behind a fence, and a gantry where the wires arrive, at least 14 px above the ground.",
@@ -1013,9 +1021,11 @@ for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
     FACTION_BUILDINGS[_fk] += [("rail-station", f"{_name} Railway Station (trains load here)", [])]
     FACTION_UNITS[_fk] += [("train", f"{_name} Goods Train", "vehicle on rails", [])]
 # Size against the unit's first 48-unit render (Markus, 26 Dec 2026). The new vehicles are measured against the first harvester.
-UNIT_SCALE = {"builder": 3, "harvester": 1.5, "food-harvester": 1, "mine-truck": 2, "mobile-mine": 2,
+UNIT_SCALE = {"builder": 3, "harvester": 1.5, "food-harvester": 1, "supply-truck": 1, "mine-truck": 2, "mobile-mine": 2,
               "oil-rig": 2, "offshore-oil-rig": 2, "tanker-barge": 2}
 NEW_UNIT_ART = {
+    "supply-truck": ["One tile, the size of the first harvester (1x), on wheels. It must read as the fuel truck at a glance: a tank body with hoses for diesel, or for Faction C a battery bank with cables, since its vehicles run on clean energy.",
+                     "Animations: `refuel` (hoses or cables out), plus an empty and a full look."],
     "food-harvester": ["Same size as the first harvester (1x), so clearly smaller than the crystal harvester beside it.",
                        "A wide reaper bar in front for wheat and a slatted pen on the back for animals. Animations: `harvest`, plus an empty and a full look."],
     "mine-truck": ["Twice the size of the first harvester (2x): a heavy ore hauler with a deep open tipper and no digging gear, since the mobile mine digs.",
@@ -1214,6 +1224,7 @@ GSH = [
     ("GV03", "Effects: explosions small/medium/large", "Ground and air variants.", []),
     ("GV04", "Effects: smoke, fire and building damage", "Loops for damaged buildings.", []),
     ("GV06", "Effects: wakes, splashes and sinking ships", "Bow waves and wakes per ship size, shell splashes in water, and a sinking ship with foam and an oil patch that fades.", ["Q13"]),
+    ("GV07", "Supply plane and fuel crate", "A cargo plane seen from above with its shadow, flying left and right, and a fuel crate with a parachute: falling, landed and nearly empty. They replace the shapes that src/ui/SupplyOverlay.js draws.", []),
     ("GV05", "Effects: wrecks and debris", "Vehicle wrecks, infantry deaths, rubble.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the resource, energy and smog icons from DS27.", []),
     ("GU-MOOD", "Rings for unit feelings", "A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md.", ["Q65"]),
@@ -1675,6 +1686,36 @@ RUN_CHOICES = [
         "why": "The truck and the mine start right beside the builder, so refusing would spoil the first move of every match.",
     },
     {
+        "date": "2026-12-26", "job": "FU01", "question": "What uses fuel, and how much is in a tank?",
+        "chose": "Every ground vehicle has one tank for driving and shooting. A main tank drives 200 tiles or fires 80 shots on it; people need none and aircraft keep rearming on their pads",
+        "instead_of": ["Separate fuel and ammunition"],
+        "why": "One bar is easy to read, and it covers both halves of the request.",
+    },
+    {
+        "date": "2026-12-26", "job": "FU01", "question": "What do vehicles run on?",
+        "chose": "Diesel for the UN Command and the Liberation Front, clean energy for Geneva",
+        "instead_of": ["Diesel for everyone"],
+        "why": "Geneva has no use for oil in its story.",
+    },
+    {
+        "date": "2026-12-26", "job": "FU01", "question": "What happens at a base with no diesel or clean energy?",
+        "chose": "It still refuels, for free, at a quarter of the speed",
+        "instead_of": ["No fuel at all"],
+        "why": "Every side starts with none, so otherwise a match could get stuck for good.",
+    },
+    {
+        "date": "2026-12-26", "job": "FU01", "question": "Do vehicles look after their own fuel?",
+        "chose": "Idle ones below a quarter go to the base and come back, working trucks keep enough for the way home, and vehicles on your orders only warn you",
+        "instead_of": ["The player sends every vehicle", "Vehicles break off their orders to refuel"],
+        "why": "It saves clicks and never takes a unit away from an order.",
+    },
+    {
+        "date": "2026-12-26", "job": "FU01", "question": "What does an air drop need?",
+        "chose": "A headquarters (every 3 minutes) or an airfield (every 90 seconds), and 5 steel",
+        "instead_of": ["Only with an airfield"],
+        "why": "A side with stranded vehicles can always get help, and an airfield is still worth building.",
+    },
+    {
         "date": "2026-12-26", "job": "EC21", "question": "How far does power reach?",
         "chose": "8 tiles from a power plant or substation and 12 from an advanced power plant, measured to the edge of a building",
         "instead_of": ["5 tiles", "15 tiles"],
@@ -1727,6 +1768,18 @@ RUN_CHOICES = [
         "chose": "They are gone when it is destroyed. The last base's goods are kept for the next one, and a packed-up base hands its goods on",
         "instead_of": ["They move to another base"],
         "why": "Raids matter, but nobody is locked out of the match.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC22", "question": "How does a train refuel vehicles?",
+        "chose": "It carries 8 units of fuel besides its goods, filled at its stations. It refuels within 3 tiles of the track, stops for an empty vehicle, and goes out for one when it has no goods to carry",
+        "instead_of": ["Fuel takes the place of goods", "Trains refuel only at stations"],
+        "why": "Markus named trains among the resupply vehicles, and an empty vehicle can't come to a station.",
+    },
+    {
+        "date": "2026-12-26", "job": "EC22", "question": "Which base pays for an air drop?",
+        "chose": "The oldest base that can pay all of it",
+        "instead_of": ["All bases together"],
+        "why": "A base spends only its own stock, and the player calls the drop without choosing a base.",
     },
     {
         "date": "2026-12-26", "job": "EC22", "question": "What does a train cost?",
@@ -1798,6 +1851,7 @@ CLOSED = {
     "EC20": "PR \"EC18, EC20, EC19: Mining, hauling and harvesting run in a match\"",
     "EC19": "PR \"EC18, EC20, EC19: Mining, hauling and harvesting run in a match\"",
     "U06": "Built in the project thread \"Stop units overlapping\", from a claude/ branch",
+    "FU01": "Built in the project thread \"Add vehicle fuel and resupply\", from a claude/ branch",
     "SZ05": "Built in the project thread \"Give big vehicles their real size\", from a claude/ branch",
     "EC21": "Built in the project thread \"Add power range and transport networks\", from a claude/ branch",
     "EC22": "Built in the project thread \"Add power range and transport networks\", from a claude/ branch",

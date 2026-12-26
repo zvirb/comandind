@@ -5,6 +5,10 @@
  * A pipe moves its diesel bit by bit. A railway has one train, which can be
  * shot: its cargo is lost then, and a new train comes after a while. Goods on
  * a train belong to no base and count in no stock.
+ *
+ * A train also has a tank wagon of fuel. It fills up at stations and refuels
+ * vehicles beside its track (SupplySystem), stops for an empty one, and goes
+ * out for it when there is nothing to carry.
  */
 
 import { FACTION_IDS } from "../../data/gameData.js";
@@ -17,7 +21,11 @@ import {
     TransformComponent, UnitComponent, VelocityComponent
 } from "../Component.js";
 import { System } from "../System.js";
-import { linesOf } from "./NetworkLines.js";
+import { sideOf } from "../combat/targeting.js";
+import { FuelComponent, SupplySourceComponent } from "../supply/fuel.js";
+import { takeBaseFuel } from "../supply/SupplySystem.js";
+import { MobileMineComponent } from "./MobileMineSystem.js";
+import { distanceToPath, linesOf } from "./NetworkLines.js";
 
 /** World steps between two looks at the lines and between two strokes of a pump. */
 const CHECK_STEPS = 5;
@@ -37,6 +45,10 @@ export class TrainComponent extends Component {
         this.cargo = {};
     }
 }
+
+/** An empty vehicle that waits for fuel. An unpacked mine needs none. */
+const isStranded = (entity) => entity.active && entity.getComponent(FuelComponent).stranded
+    && !entity.getComponent(MobileMineComponent)?.unpacked;
 
 /** A point on a path of points, `distance` along it, and the direction there. */
 export function pointAlong(points, distance) {
@@ -139,6 +151,7 @@ export class TransportSystem extends System {
             if (entity.hasComponent(part)) entity.removeComponent(part);
         }
         entity.addComponent(new TrainComponent(line.kind, line.from, line.to));
+        entity.getComponent(SupplySourceComponent).stock = 0; // the station fills it, so a new train is no free fuel
         this.world.refreshEntity(entity);
         return entity;
     }
@@ -214,6 +227,41 @@ export class TransportSystem extends System {
         return room < line.rule.train.capacity || ahead.some(({ amount }) => amount <= -1);
     }
 
+    /** Fill the tank wagon at a station, unit by unit, from the base there. */
+    fillTank(faction, entity, line, seconds) {
+        const train = entity.getComponent(TrainComponent);
+        const tank = entity.getComponent(SupplySourceComponent);
+        const station = this.world.getEntityById(train.heading > 0 ? line.from : line.to);
+        if (!station || !this.baseOf(faction, station.id)) return;
+        const { fuel } = this.rules.supply;
+        tank.buffer = Math.min(tank.buffer + tank.capacity * seconds / line.rule.train.loadSeconds, tank.capacity - tank.stock);
+        while (tank.buffer >= 1 && takeBaseFuel(this.match, faction, fuel[faction], 1, station)) {
+            tank.stock += 1;
+            tank.buffer -= 1;
+        }
+        tank.buffer = Math.min(tank.buffer, 1); // what a dry base could not give is not owed later
+    }
+
+    /** The side's empty vehicles that a train on this line reaches from its track. */
+    readStranded(faction, line) {
+        if (!line.rule.train || line.points.length === 0 || lineOrder(this.match, faction, line).mode === "off") return [];
+        const { radius } = this.entityFactory.gameData.getUnitInfo(line.rule.train.unit).supply;
+        return this.world.getEntitiesWith(FuelComponent, TransformComponent).filter((entity) => sideOf(entity) === faction
+            && isStranded(entity)
+            && distanceToPath(entity.getComponent(TransformComponent), line.points) <= (radius - 0.5) * this.tileSize);
+    }
+
+    /** Whether an empty vehicle beside the train is being filled up. */
+    isServing(entity, line) {
+        const { stock, radius } = entity.getComponent(SupplySourceComponent);
+        if (stock <= 0) return false;
+        const { x, y } = entity.getComponent(TransformComponent);
+        return line.stranded.some((other) => {
+            const at = other.getComponent(TransformComponent);
+            return isStranded(other) && Math.hypot(at.x - x, at.y - y) <= radius * this.tileSize;
+        });
+    }
+
     runTrain(entity, line, seconds) {
         const train = entity.getComponent(TrainComponent);
         const transform = entity.getComponent(TransformComponent);
@@ -223,14 +271,17 @@ export class TransportSystem extends System {
         const { tilesPerSecond, loadSeconds } = line.rule.train;
         const length = pathLength(line.points) / this.tileSize;
         if (!train.moving) {
+            this.fillTank(faction, entity, line, seconds);
             train.wait -= seconds;
             if (train.wait > 0) return;
-            if (!this.load(faction, train, line)) {
+            const isNeeded = line.stranded.length > 0 && entity.getComponent(SupplySourceComponent).stock > 0;
+            if (!this.load(faction, train, line) && !isNeeded) {
                 train.wait = 1;
                 return;
             }
             train.moving = true;
         }
+        if (this.isServing(entity, line)) return;
         train.distance = Math.min(length, Math.max(0, train.distance + train.heading * tilesPerSecond * line.effects.speed * seconds));
         const { x, y, angle } = pointAlong(line.points, train.distance * this.tileSize);
         Object.assign(transform, { x, y, rotation: train.heading > 0 ? angle : angle + Math.PI });
@@ -247,6 +298,7 @@ export class TransportSystem extends System {
         if (stroke) {
             for (const faction of FACTION_IDS) {
                 const lines = this.readLines(faction);
+                for (const line of lines) line.stranded = this.readStranded(faction, line);
                 this.lines.set(faction, lines);
                 for (const line of lines) {
                     if (line.stands && line.rule.perSecond) this.pump(faction, line, this.sinceStroke);

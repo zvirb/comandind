@@ -45,6 +45,7 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 - They are laid like power lines: the game suggests a path, the player drags it or sets every part by hand. They go round buildings, and vehicles drive over them.
 - A line works **by itself**. It first brings a base what it is building with, then evens out the stocks. A base never gives away what it still needs itself.
 - **Click a line** to send goods one way only, stop it, or keep a material off the train.
+- **Trains also carry fuel** for vehicles beside the track, see [fuel-and-supply.md](fuel-and-supply.md).
 - Every part can be shot. The train can be shot too: its cargo is lost, and a new train comes after half a minute.
 
 ## Upgrades, built by the headquarters

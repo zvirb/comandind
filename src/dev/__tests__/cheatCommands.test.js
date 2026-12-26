@@ -1,3 +1,5 @@
+import { FuelComponent } from "../../ecs/supply/fuel.js";
+import { UnitComponent } from "../../ecs/Component.js";
 import { runCheat, COMMANDS, MAX_SPAWN } from "../cheatCommands.js";
 import { createMatchState } from "../../game/matchState.js";
 
@@ -138,4 +140,17 @@ describe("other input", () => {
         scene.endMatch.mockImplementation(() => { throw new TypeError("boom"); });
         expect(() => runCheat("win", scene)).toThrow("boom");
     });
+});
+
+test("fuel sets the tanks of one side's vehicles", () => {
+    const vehicle = (faction) => {
+        const parts = [new UnitComponent("main-tank", faction), new FuelComponent({ range: 200 })];
+        return { getComponent: (type) => parts.find((part) => part instanceof type) };
+    };
+    const [own, other] = [vehicle("factionA"), vehicle("factionB")];
+    const scene = { world: { entities: new Set([own, other, { getComponent: () => undefined }]) } };
+    expect(runCheat("fuel 10", scene)).toMatchObject({ ok: true, text: "1 vehicles of factionA have 10% fuel" });
+    expect(own.getComponent(FuelComponent).amount).toBe(20);
+    expect(other.getComponent(FuelComponent).amount).toBe(200);
+    expect(runCheat("fuel 101", scene).ok).toBe(false);
 });

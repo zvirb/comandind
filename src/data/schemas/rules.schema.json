@@ -8,6 +8,7 @@
     "startingResources",
     "techTiers",
     "mapSizes",
+    "supply",
     "startingCredits",
     "friendlyFire",
     "tileSize"
@@ -331,6 +332,63 @@
         "properties": {
           "maxPlayers": { "type": "integer", "minimum": 1, "maximum": 8 },
           "tiles": { "type": "integer", "minimum": 128, "maximum": 1024 }
+        }
+      }
+    },
+    "supply": {
+      "type": "object",
+      "description": "Fuel for vehicles, see docs/gameplay/fuel-and-supply.md.",
+      "required": ["fuel", "baseBuildings", "baseRadius", "fillSeconds", "loadSeconds", "emergencyShare", "airDrop"],
+      "additionalProperties": false,
+      "properties": {
+        "fuel": {
+          "type": "object",
+          "description": "What each faction's vehicles run on.",
+          "required": ["factionA", "factionB", "factionC"],
+          "additionalProperties": false,
+          "properties": {
+            "factionA": { "enum": ["diesel", "dirty-energy", "clean-energy"] },
+            "factionB": { "enum": ["diesel", "dirty-energy", "clean-energy"] },
+            "factionC": { "enum": ["diesel", "dirty-energy", "clean-energy"] }
+          }
+        },
+        "baseBuildings": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
+        "baseRadius": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles from the building's edge." },
+        "fillSeconds": { "type": "number", "exclusiveMinimum": 0, "description": "Time an empty vehicle takes at the base." },
+        "loadSeconds": { "type": "number", "exclusiveMinimum": 0, "description": "Time an empty supply truck takes to load." },
+        "emergencyShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Speed of the free fuel a base gives when the stockpile has none." },
+        "airDrop": {
+          "type": "object",
+          "required": ["from", "waitSeconds", "cost", "stock", "radius", "fillSeconds", "lastsSeconds"],
+          "additionalProperties": false,
+          "properties": {
+            "from": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" }, "description": "Any one of these lets a side call a drop." },
+            "waitSeconds": {
+              "type": "object",
+              "required": ["hq", "airfield"],
+              "additionalProperties": false,
+              "properties": {
+                "hq": { "type": "number", "minimum": 0 },
+                "airfield": { "type": "number", "minimum": 0 }
+              }
+            },
+            "cost": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "food": { "type": "integer", "minimum": 0 },
+                "concrete": { "type": "integer", "minimum": 0 },
+                "steel": { "type": "integer", "minimum": 0 },
+                "diesel": { "type": "integer", "minimum": 0 },
+                "copper": { "type": "integer", "minimum": 0 },
+                "crystal": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "stock": { "type": "number", "exclusiveMinimum": 0 },
+            "radius": { "type": "number", "exclusiveMinimum": 0 },
+            "fillSeconds": { "type": "number", "exclusiveMinimum": 0 },
+            "lastsSeconds": { "type": "number", "exclusiveMinimum": 0 }
+          }
         }
       }
     },

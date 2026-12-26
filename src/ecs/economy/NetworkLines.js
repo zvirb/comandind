@@ -13,6 +13,18 @@ import { BuildingComponent, Component, TransformComponent } from "../Component.j
 import { evaluateTileBuildability } from "../building/placementRules.js";
 import { TERRAIN } from "../../map/TileMap.js";
 
+/** From a point to the nearest place between two others. */
+export const distanceToSegment = (p, a, b) => {
+    const [dx, dy] = [b.x - a.x, b.y - a.y];
+    const t = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
+};
+
+/** From a point to the nearest place on a path of points. */
+export function distanceToPath(p, points) {
+    return Math.min(...points.slice(1).map((point, i) => distanceToSegment(p, points[i], point)));
+}
+
 export const LINE_REASONS = Object.freeze({
     OK: "ok",
     SAME_END: "same-end",

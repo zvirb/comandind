@@ -108,6 +108,15 @@ export {
     AirUnitSystem
 } from "./air/index.js";
 export {
+    REFUEL_COMMAND,
+    LOW_FUEL,
+    RESTART_FUEL,
+    FuelComponent,
+    SupplySourceComponent,
+    hasPower
+} from "./supply/fuel.js";
+export { AIR_DROP_REASONS, SupplySystem, takeBaseFuel } from "./supply/SupplySystem.js";
+export {
     MCV_UNIT_IDS,
     YARD_BUILDING_ID,
     MCV_DEPLOY_FOOTPRINT,
