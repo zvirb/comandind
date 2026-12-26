@@ -20,6 +20,7 @@ import AutoTiler from './AutoTiler.js';
 import ResourcePlacer from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
+import { START_DISTANCE, expansionFields, skirmishTerrain } from './SkirmishTerrain.js';
 import { placeStripMineSites } from '../map/stripMines.js';
 import { placeMapFeatures } from '../map/mapFeatures.js';
 import { tileKind, baseTile, TILE_KINDS } from './TileIds.js';
@@ -34,7 +35,7 @@ class AdvancedMapGenerator {
             tileSize: 32,
             
             // Generation method
-            algorithm: 'hybrid', // 'wfc', 'symmetric', 'hybrid', 'classic'
+            algorithm: 'hybrid', // 'skirmish', 'wfc', 'symmetric', 'hybrid', 'classic'
             
             // Environment parameters (Genesis Project inspired)
             climate: 'temperate', // 'desert', 'temperate', 'arctic', 'volcanic'
@@ -78,6 +79,9 @@ class AdvancedMapGenerator {
         // Initialize subsystems
         this.initializeSubsystems();
         
+        // Called with a number from 0 to 1 while a map is being built
+        this.onProgress = () => {};
+
         // Generation state
         this.lastGenerationResult = null;
         this.generationStats = {
@@ -194,6 +198,7 @@ class AdvancedMapGenerator {
         this.updateGenerationStats(bestResult, generationTime);
         
         this.lastGenerationResult = bestResult;
+        this.onProgress(1);
         return bestResult;
     }
 
@@ -233,6 +238,7 @@ class AdvancedMapGenerator {
                 resources
             })
             : [];
+        if (config.algorithm === 'skirmish') this.clearAroundMines(finalizedMap, stripMines);
 
         // Step 5c: Place diesel seeps, wild herds, and green-field Blossom Trees (HM05)
         const features = config.placeMapFeatures !== false
@@ -243,6 +249,7 @@ class AdvancedMapGenerator {
                 stripMines
             })
             : { dieselSeeps: [], wildHerds: [], blossomTrees: [] };
+        this.onProgress(0.8);
         
         // Step 6: Create complete result
         return {
@@ -272,6 +279,21 @@ class AdvancedMapGenerator {
      */
     async generateBaseTerrain(config, attempt) {
         switch (config.algorithm) {
+            case 'skirmish':
+                return skirmishTerrain({
+                    width: config.width,
+                    height: config.height,
+                    playerCount: config.playerCount,
+                    climate: config.climate,
+                    noise: {
+                        elevation: this.elevationNoise,
+                        moisture: this.moistureNoise,
+                        temperature: this.temperatureNoise,
+                        detail: this.detailNoise
+                    },
+                    onRow: (done) => this.onProgress(done * 0.7)
+                });
+
             case 'wfc':
                 return this.generateTerrainWithWFC(config, attempt);
                 
@@ -498,7 +520,7 @@ class AdvancedMapGenerator {
         const positions = [];
         const centerX = Math.floor(config.width / 2);
         const centerY = Math.floor(config.height / 2);
-        const radius = Math.floor(Math.min(config.width, config.height) * 0.35);
+        const radius = Math.floor(Math.min(config.width, config.height) * START_DISTANCE);
         
         for (let i = 0; i < config.playerCount; i++) {
             const angle = (i * 2 * Math.PI) / config.playerCount;
@@ -529,6 +551,9 @@ class AdvancedMapGenerator {
             expansionResources: config.expansionSites > 0,
             balanceRadius: config.startingAreaSize * 1.5,
             symmetricStartingResources: Boolean(config.symmetricStartingResources),
+            expansionFields: config.algorithm === 'skirmish'
+                ? expansionFields(config.width, config.height, config.playerCount)
+                : [],
             seed: config.seed !== undefined ? (config.seed + 7919) : undefined
         });
         
@@ -677,6 +702,25 @@ class AdvancedMapGenerator {
                         if (distance <= radius) {
                             terrain[y][x] = 'sand-1'; // Clear, buildable terrain
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Keep room for the largest vehicles to drive round every strip mine
+     */
+    clearAroundMines(terrain, stripMines) {
+        const margin = 4;
+        const inPit = (x, y) => stripMines.some((site) =>
+            x >= site.x - 1 && x <= site.x + site.width && y >= site.y - 1 && y <= site.y + site.height);
+        for (const site of stripMines) {
+            for (let y = site.y - margin; y < site.y + site.height + margin; y++) {
+                for (let x = site.x - margin; x < site.x + site.width + margin; x++) {
+                    const kind = tileKind(terrain[y]?.[x]);
+                    if ((kind === 'water' || kind === 'rock' || kind === 'tree') && !inPit(x, y)) {
+                        terrain[y][x] = baseTile('dirt');
                     }
                 }
             }

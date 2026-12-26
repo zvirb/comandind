@@ -1,6 +1,7 @@
 import { System } from "./System.js";
 import { HarvesterComponent, ResourceNodeComponent, TransformComponent, MovementComponent, BuildingComponent } from "./Component.js";
 import { ResourceNodeComponent as ExtendedResourceNodeComponent } from "./ResourceComponents.js";
+import { worldBounds } from "../map/TileMap.js";
 import { SpatialHashGrid } from "../utils/QuadTree.js";
 
 /**
@@ -9,15 +10,15 @@ import { SpatialHashGrid } from "../utils/QuadTree.js";
  * Targets: <5ms pathfinding, efficient resource allocation, classic RTS economy
  */
 export class HarvesterAISystem extends System {
-    constructor(world, economyManager = null) {
+    constructor(world, economyManager = null, tileMap = null) {
         super(world);
         this.priority = 4; // Run after pathfinding but before rendering
         this.requiredComponents = [HarvesterComponent, TransformComponent, MovementComponent];
         
         // Spatial optimization for resource nodes
-        this.worldBounds = { x: 0, y: 0, width: 2000, height: 2000 };
-        this.resourceSpatialGrid = new SpatialHashGrid(2000, 2000, 128); // 128px grid cells
-        this.refinerySpatialGrid = new SpatialHashGrid(2000, 2000, 256); // Larger cells for refineries
+        const { width, height } = worldBounds(tileMap);
+        this.resourceSpatialGrid = new SpatialHashGrid(width, height, 128); // 128px grid cells
+        this.refinerySpatialGrid = new SpatialHashGrid(width, height, 256); // Larger cells for refineries
         
         // Resource management
         this.resourceNodes = new Map(); // entityId -> resource node data

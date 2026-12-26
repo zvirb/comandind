@@ -305,8 +305,8 @@ export function checkFeatureOverlaps({ dieselSeeps = [], wildHerds = [], stripMi
     return issues;
 }
 
-/** Ground BFS reachability between two tile coordinates. */
-export function isTileReachableByGround(terrain, fromPos, toPos) {
+/** Local bounding-box ground BFS reachability between two tile coordinates. */
+export function isTileReachableByGround(terrain, fromPos, toPos, pad = 32) {
     if (!terrain || terrain.length === 0) return false;
     const height = terrain.length;
     const width = terrain[0].length;
@@ -322,9 +322,16 @@ export function isTileReachableByGround(terrain, fromPos, toPos) {
     const ty = clampInt(toPos.y, 0, height - 1);
     if (!walkable(tx, ty)) return false;
 
-    const visited = new Uint8Array(width * height);
+    const minX = Math.max(0, Math.min(sx, tx) - pad);
+    const maxX = Math.min(width - 1, Math.max(sx, tx) + pad);
+    const minY = Math.max(0, Math.min(sy, ty) - pad);
+    const maxY = Math.min(height - 1, Math.max(sy, ty) + pad);
+    const bw = maxX - minX + 1;
+    const bh = maxY - minY + 1;
+
+    const visited = new Uint8Array(bw * bh);
     const queue = [[sx, sy]];
-    visited[sy * width + sx] = 1;
+    visited[(sy - minY) * bw + (sx - minX)] = 1;
     let head = 0;
     const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     while (head < queue.length) {
@@ -333,8 +340,8 @@ export function isTileReachableByGround(terrain, fromPos, toPos) {
         for (const [dx, dy] of dirs) {
             const nx = cx + dx;
             const ny = cy + dy;
-            if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
-            const idx = ny * width + nx;
+            if (nx < minX || nx > maxX || ny < minY || ny > maxY) continue;
+            const idx = (ny - minY) * bw + (nx - minX);
             if (visited[idx] || !walkable(nx, ny)) continue;
             visited[idx] = 1;
             queue.push([nx, ny]);

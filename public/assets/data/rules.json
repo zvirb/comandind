@@ -118,6 +118,20 @@
       "repair"
     ]
   },
+  "mapSizes": [
+    {
+      "maxPlayers": 2,
+      "tiles": 256
+    },
+    {
+      "maxPlayers": 4,
+      "tiles": 384
+    },
+    {
+      "maxPlayers": 8,
+      "tiles": 512
+    }
+  ],
   "startingCredits": 5000,
   "tileSize": 24
 }

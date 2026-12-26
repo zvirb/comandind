@@ -1,0 +1,186 @@
+/**
+ * Terrain for very large skirmish maps (LM01).
+ *
+ * The map is one wedge, mirrored round the centre like a kaleidoscope, so every
+ * player gets the same ground. Each tile is folded into that wedge and its
+ * terrain is read from noise there: lakes with a shore, cliff ridges with gaps,
+ * groves and patches of earth. Roads run from the centre through every start,
+ * between the starts and to the corners, with a lane
+ * kept clear that is wide enough for the largest vehicle, so everything on the map can be reached.
+ *
+ * Only plain arithmetic and square roots decide a tile, no sines or cosines:
+ * those may differ in the last digit between browsers, and players in one match
+ * must get the same map from the same seed.
+ */
+
+const { sqrt, abs, max, min } = Math;
+
+/** Mirror lines that fold the quarter x, y >= 0 into the wedge, and the wedge's far edge, by player count. */
+const HALF = sqrt(0.5);
+const COS_22 = sqrt(2 + sqrt(2)) / 2;
+const SIN_22 = sqrt(2 - sqrt(2)) / 2;
+const COS_30 = sqrt(3) / 2;
+const WEDGES = {
+    2: { mirrors: [], edge: [0, 1] },
+    4: { mirrors: [[HALF, HALF]], edge: [HALF, HALF] },
+    6: { mirrors: [[0.5, COS_30], [COS_30, 0.5]], edge: [COS_30, 0.5] },
+    8: { mirrors: [[HALF, HALF], [COS_22, SIN_22]], edge: [COS_22, SIN_22] }
+};
+
+const START_CLEARING = 18;
+const FIELD_CLEARING = 8;
+const LANE = 3.5; // tiles kept clear on each side of a road's middle
+const ROAD = 1.3;
+/** How far beside the road a crystal field lies. */
+const FIELD_OFFSET = 10;
+
+/** Distance of the starts from the centre, as a share of the map's shorter side. */
+export const START_DISTANCE = 0.35;
+
+/** Fold a position relative to the centre into the wedge between the first start's axis and its far edge. */
+function fold(x, y, mirrors) {
+    let u = abs(x);
+    let v = abs(y);
+    for (const [c, s] of mirrors) {
+        const beyond = c * v - s * u;
+        if (beyond > 0) {
+            u += 2 * s * beyond;
+            v -= 2 * c * beyond;
+        }
+    }
+    return [u, v];
+}
+
+/**
+ * Where roads and crystal fields go. Fields are { r, along, type, radius }:
+ * `r` tiles from the centre, beside the road in direction `along`.
+ */
+function layout(width, height, playerCount) {
+    const size = min(width, height);
+    const { mirrors, edge } = WEDGES[playerCount];
+    const axis = [1, 0];
+    const corner = fold(HALF, HALF, mirrors);
+    const start = Math.floor(size * START_DISTANCE);
+    const directions = [axis, edge];
+    const fields = [
+        { along: axis, r: start + 24, type: "green", radius: 3 }, // safe, behind the base
+        { along: edge, r: size * 0.4, type: "green", radius: 3 }, // shared with the neighbour
+        { along: axis, r: size * 0.12, type: "blue", radius: 2 } // rich, out in the middle
+    ];
+    const isNew = directions.every(([c, s]) => abs(c - corner[0]) + abs(s - corner[1]) > 0.01);
+    if (isNew) {
+        directions.push(corner);
+        fields.push({ along: corner, r: size * 0.5, type: "green", radius: 3 });
+    }
+    return { size, mirrors, edge, start, directions, fields };
+}
+
+/** Which way, seen from a road's direction, the wedge lies: 1 left, -1 right. */
+const inward = (along, edge) => (along === edge ? -1 : 1);
+
+/** Middle of a field inside the wedge, relative to the centre. */
+function fieldPosition({ along: [c, s], r }, side) {
+    return [c * r - s * FIELD_OFFSET * side, s * r + c * FIELD_OFFSET * side];
+}
+
+/** Every crystal field away from the starts, for all players: [{ x, y, type, radius }] in tiles. */
+export function expansionFields(width, height, playerCount) {
+    const { fields, edge } = layout(width, height, playerCount);
+    const cx = Math.floor(width / 2);
+    const cy = Math.floor(height / 2);
+    const out = [];
+    for (const field of fields) {
+        const [u, v] = fieldPosition(field, inward(field.along, edge));
+        for (let k = 0; k < playerCount; k++) {
+            const angle = (2 * Math.PI * k) / playerCount;
+            const c = Math.cos(angle);
+            const s = Math.sin(angle);
+            for (const w of [v, -v]) {
+                // Half tiles round away from the centre, the same on both sides
+                const dx = c * u - s * w;
+                const dy = s * u + c * w;
+                const x = cx + Math.sign(dx) * Math.round(abs(dx));
+                const y = cy + Math.sign(dy) * Math.round(abs(dy));
+                const margin = field.radius + 1;
+                if (x < margin || y < margin || x >= width - margin || y >= height - margin) continue;
+                out.push({ x, y, type: field.type, radius: field.radius });
+            }
+        }
+    }
+    return out;
+}
+
+const CLIMATES = {
+    temperate: { ground: "sand-2", earth: "dirt-1", water: 0.42, trees: 0.4 },
+    desert: { ground: "sand-5", earth: "dirt-5", water: 0.62, trees: 0.65 },
+    arctic: { ground: "sand-7", earth: "sand-8", water: 0.42, trees: 0.45 }
+};
+
+/**
+ * Build the terrain as rows of tile ids. `noise` holds four seeded 2D noise
+ * functions, and `onRow` hears how far along it is, from 0 to 1.
+ */
+export function skirmishTerrain({ width, height, playerCount, climate, noise, onRow = () => {} }) {
+    const plan = layout(width, height, playerCount);
+    const { mirrors, edge, start, size } = plan;
+    const look = CLIMATES[climate] || CLIMATES.temperate;
+    const cx = Math.floor(width / 2);
+    const cy = Math.floor(height / 2);
+    const ringRadius = size * 0.22;
+    const cornerDistance = sqrt(cx * cx + cy * cy);
+
+    // Roads wander, but run straight past everything that lies beside them
+    const roads = plan.directions.map((along, i) => ({
+        along,
+        side: inward(along, edge),
+        lane: 1000 * (i + 1),
+        // Only the way from the centre through a start is paved; the others are open lanes that begin at the ring
+        paved: i === 0,
+        from: i === 0 ? 0 : ringRadius,
+        stops: [0, ringRadius, start, size * 0.28, cornerDistance,
+            ...plan.fields.filter((field) => field.along === along).map(({ r }) => r)]
+    }));
+    const wander = ({ lane, stops }, r) => {
+        let calm = 1;
+        for (const stop of stops) calm = min(calm, (abs(r - stop) - 12) / 16);
+        if (calm <= 0) return 0;
+        return max(0, noise.detail(r / 45, lane)) * calm * 16;
+    };
+    const clearings = [
+        [start, 0, START_CLEARING],
+        [edge[0] * size * 0.28, edge[1] * size * 0.28, 12], // the copper mines
+        ...plan.fields.map((field) => [...fieldPosition(field, inward(field.along, edge)), FIELD_CLEARING])
+    ];
+    const layered = (f, u, v, scale) => (f(u / scale, v / scale) + 0.5 * f(2 * u / scale, 2 * v / scale + 50)) / 1.5;
+
+    const terrain = [];
+    for (let y = 0; y < height; y++) {
+        const row = new Array(width);
+        for (let x = 0; x < width; x++) {
+            const [u, v] = fold(x - cx, y - cy, mirrors);
+            const r = sqrt(u * u + v * v);
+
+            let road = abs(r - ringRadius - noise.detail(u / 40, v / 40 + 300) * 5);
+            let lane = road;
+            for (const way of roads) {
+                const [c, s] = way.along;
+                if (r < way.from || c * u + s * v < 0) continue;
+                const distance = abs((c * v - s * u) * way.side - wander(way, r));
+                lane = min(lane, distance);
+                if (way.paved) road = min(road, distance);
+            }
+            const lakes = layered(noise.elevation, u, v, 70);
+            const open = lane < LANE || clearings.some(([a, b, radius]) => (u - a) ** 2 + (v - b) ** 2 < radius * radius);
+            if (road < ROAD) row[x] = "road-1";
+            else if (!open && lakes > look.water) row[x] = "water-1";
+            else if (lakes > look.water - 0.07) row[x] = "shore-1";
+            else if (!open && abs(noise.moisture(u / 60, v / 60)) < 0.05
+                && noise.moisture(u / 35 + 700, v / 35) > 0) row[x] = "rock-1";
+            else if (!open && layered(noise.temperature, u, v, 34) > look.trees) row[x] = "tree-1";
+            else row[x] = layered(noise.temperature, u + 900, v, 40) > 0.15 ? look.earth : look.ground;
+        }
+        terrain.push(row);
+        onRow((y + 1) / height);
+    }
+    return terrain;
+}

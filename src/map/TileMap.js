@@ -140,6 +140,12 @@ function assertMovementClass(movementClass) {
     }
 }
 
+/** The world in pixels: the size of the map, or of the largest map there can be when there is none. */
+export function worldBounds(map) {
+    const { width, height, tileSize } = map ?? { width: 1024, height: 1024, tileSize: DEFAULT_TILE_SIZE };
+    return { x: 0, y: 0, width: width * tileSize, height: height * tileSize };
+}
+
 export class TileMap {
     constructor({
         width,
