@@ -200,14 +200,23 @@ export class GameScene {
         };
 
         bind("mousemove", (event) => {
-            const v = edgeScrollVelocity(event.clientX, event.clientY, window.innerWidth, window.innerHeight);
+            const playableWidth = Math.max(0, window.innerWidth - (camera.sidebarWidthPx || 0));
+            const speed = camera.getEffectiveEdgeSpeed();
+            const v = edgeScrollVelocity(
+                event.clientX,
+                event.clientY,
+                playableWidth,
+                window.innerHeight,
+                speed,
+                camera.edgeScrollMarginPx
+            );
             camera.velocity.x = v.x;
             camera.velocity.y = v.y;
         });
 
         bind("keydown", (event) => {
             if (this.christmas) this.christmas.onKeyDown(event);
-            const scroll = keyScroll(event.key);
+            const scroll = keyScroll(event.key, camera.getEffectiveKeySpeed());
             if (scroll) {
                 camera.velocity[scroll.axis] = scroll.value;
                 return;
@@ -235,7 +244,8 @@ export class GameScene {
         });
 
         const zoom = (event) => {
-            camera.zoomToPoint(camera.scale + event.delta, event.clientX, event.clientY);
+            if (event.delta === 0) return;
+            camera.stepZoom(event.delta > 0 ? 1 : -1, event.clientX, event.clientY);
         };
         bind("pinchzoom", zoom);
         bind("wheelzoom", zoom);
