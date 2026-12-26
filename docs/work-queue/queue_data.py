@@ -163,6 +163,14 @@ Q("Q71", "How does Tier 1 mining avoid a steel/concrete soft-lock before the fir
   "At 30 concrete / 25 steel, Power -> Refinery -> Factory leaves only 6 steel, which cannot afford both a mobile mine and a metal truck.",
   blocks=["EC15"])
 
+Q("Q64", "May units with strong emotions disobey your orders?", ["Only when they panic", "Yes, any strong emotion", "Never"], 0,
+  "A terrified unit runs for cover for a few seconds, then obeys again. Angry, proud and loyal units always obey.", blocks=["EM04"])
+
+Q("Q65", "How should you see what a unit feels?",
+  ["Mood badge above the unit", "Coloured ring on the ground", "Body language only"], 0,
+  "The badge is the only one where all four feelings are easy to tell apart at normal game size. Picture: docs/gameplay/how-feelings-show.png",
+  blocks=["EM07", "GU-MOOD"])
+
 Q("Q66", "Does \"no mutants\" also rule out Visceroids, the blobs that Tiberium turns people into?",
   ["Yes, take them out", "Keep them as wild creatures nobody controls", "Keep them, and let Geneva tame them"], 0,
   "In the original game they are people changed by Tiberium, so they are mutants too.",
@@ -400,6 +408,46 @@ U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack
 U("U17", "Commando C4 demolition, Hijacker vehicle theft and sniper heroes", "M", ["U03", "C03"], "UNCC and NALF Commandos and the GEC Arc Sniper (Q67) snipe infantry, the Arc Sniper from the longest range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.", "Tests per ability.")
 U("U18", "Wild Visceroids: spawning, merging and roaming near Tiberium", "S", ["EC09"], "Unprotected infantry killed in Tiberium or by Chem Warriors can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Tiberium and attack every faction; nobody can tame or command them (Q66).", "Tests.")
 
+# Unit emotions. Markus, 26 Dec 2026, picked "Full emotions": "Units feel fear, anger, pride and loyalty, and act on them. Richer,
+# but more to build and harder to balance." Every row follows docs/gameplay/unit-emotions.md. Looks and sounds are GU-MOOD and AU08.
+EMO = "docs/gameplay/unit-emotions.md"
+EM = lambda id, title, size, deps, goal, do, gate, decisions=(), group="Unit behaviour", area="src/ecs/emotion": J(
+    id, title, group, area, size, deps, goal=goal, read=[EMO], do=do, gate=gate, decisions=decisions)
+EM("EM01", "Emotion rules and numbers", "S", ["F08", "E01"],
+   "Plain functions and a data file that work out a unit's fear, anger, pride and loyalty from what happens to it. Nothing in the game uses them yet.",
+   ["Put the numbers of section 5 in `public/assets/data/emotions.json` with a schema: events, fading, limits, and which kinds of unit feel (section 4).",
+    "Write pure functions in `src/ecs/emotion/`: apply a list of events, fade, panic line, and the damage and rate-of-fire changes.",
+    "Whole numbers and simulation milliseconds only (section 6). Don't add the Gamygdala package: section 1 says why."],
+   "Tests: each event moves the right feeling; values stay within 0 to 1000; the same events in any order give the same result; a bad data file is refused.")
+EM("EM02", "Units feel what happens around them", "M", ["EM01", "C03"],
+   "Every unit in a match has feelings that rise with hits, kills, deaths and being outnumbered, and fade again. They don't change behaviour yet.",
+   ["Add the emotion component and system. Combat reports hits, kills and deaths as events, applied at the end of the turn in unit id order.",
+    "Each unit thinks every 0.5 s, spread over the turns. Find neighbours with the combat map grid, never by looping over every unit. C03 sorts `TargetGrid` by side and only looks up enemies, so add a lookup for friends.",
+    "Put the feelings in `hashSimState`, the component list of `src/core/SaveLoad.js` and replays. Units come from a pool (E05): a new unit must start with fresh feelings, not those of the one before.", "Add a line per selected unit to the debug panel."],
+   "Tests: the same battle run twice gives the same state hash, also after a save and load halfway; with 1,000 fighting units the system stays under 1 ms a turn on average. A watched match shows fear rise and fade.")
+EM("EM03", "Feelings change how units fight", "S", ["EM02", "U15"],
+   "Scared units fire slower, angry ones faster, and proud ones hit harder, within the limits of section 2.",
+   ["One function gives a unit's damage and rate of fire. Rank (U15) and feelings are both added there, 25% each way at most together.",
+    "Each rank raises loyalty and resting pride (section 5)."],
+   "Tests for each feeling, for rank and feeling together at the limit, and for a unit that doesn't feel.")
+EM("EM04", "Panic: run for cover, then obey again", "M", ["EM02", "E03", "U03", "U06", "U13", "EC03"],
+   "A terrified unit runs for cover for 8 seconds at most, then carries out its latest order. It is the only time a unit disobeys.",
+   ["Follow section 3: where it runs, when it ends, 20 seconds without a second panic, and a cornered unit fights on.",
+    "Keep orders given during panic and carry out the latest one afterwards.", "Panic frightens friends within 4 tiles once, by a small amount.",
+    "Commandos and heroes never panic. Aircraft return to their pad (`AirUnitSystem`). A harvester gives up its place in the dock queue (`RefineryDockQueue.release`) if it was loading or waiting, runs to the refinery, and goes back to work afterwards."],
+   "Tests: runs away from the enemy and towards cover; ends in time; the order given in panic is carried out; no second panic within 20 s; angry, proud and loyal units obey at every value; a cornered unit shoots back. GIF of a squad breaking and coming back.")
+EM("EM05", "Loyalty: what makes units steadier or shakier", "M", ["EM04", "C05", "C07", "C08", "EC04"],
+   "How the player treats units changes their loyalty for the whole match, and loyalty decides how soon they panic.",
+   ["Up: repaired, near the headquarters, mission won. Down: hit by their own side, headquarters lost, food at zero. Add each amount to `emotions.json`, small enough that one event never moves loyalty by more than 100.",
+    "Nobody deserts or changes sides.", "Save loyalty with the unit, so a veteran keeps it in the next campaign mission (CM01)."],
+   "Tests for each cause; a unit with full loyalty panics later than one with none under the same fire; loyalty survives a save and load.")
+EM("EM06", "Units without orders act on their feelings", "S", ["EM03", "EM04", "U07"],
+   "When the player has given no order, feelings steer the unit (vision V2): angry units chase further, scared ones move closer to friends.",
+   ["Anger: chase to the edge of what the stance allows, never past it. Hold position never chases.",
+    "Fear below the panic line: step back towards the nearest group of friends while still in weapon range, unless the stance is hold.",
+    "Any order from the player ends this at once."],
+   "Tests per feeling and stance; an ordered unit never does it.")
+
 # ---------------------------------------------------------------- Combat
 C = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Combat", "src/ecs/combat", size, deps, goal=goal, gate=gate, decisions=decisions)
 C("C01", "Weapon data model", "S", ["F08"], "Weapons from data: damage, rate, range, min range, projectile, splash, targets ground/air.", "Schema tests.")
@@ -461,6 +509,14 @@ UI = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Inter
 UI("UI01", "Resource and power bar", "S", ["EC04", "EC11", "EC12", "EC15", "DS27"], "Eight commodities (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`, `plastics`, `helium`), clean and dirty energy, smog, upkeep and the trade drawer per DS09 and DS27 (revealing unlocked tier resources cleanly per Q59). Replaces the first version of the bar in GameScene.", "Screenshot.")
 UI("UI02", "Sidebar / command card with build tabs", "M", ["B04"], "Build and unit tabs, cameos with progress, queue counts, disabled states per DS10.", "GIF.", ["Q11"])
 UI("UI03", "Selection panel", "S", ["U01"], "Selected unit portraits, health, rank; multi-select grid.", "Screenshot.")
+J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", "UI03", "GU-MOOD"], read=[EMO], decisions=["Q65"],
+  goal="Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.",
+  do=["Draw the GU-MOOD ring under every unit the player can see, enemies too, only while a feeling is strong (600 or more) or the unit panics. One ring at a time, the first of: panic, anger, pride, loyalty.",
+      "The ring lies on the ground: above terrain and shadows, below the unit. It moves with the unit and doesn't pulse under Reduced Motion (DS22).",
+      "Loyalty is strong at 900 or more, or it would show on most units.",
+      "In the selection panel: four small bars with names, and one line that says why (`Lost 3 friends`). A panicking unit says it will carry out the last order.",
+      "Shape and colour both tell feelings apart (DS22). Leave the selection ring, rank pips, health bars, group numbers and the learned glow (DS11) clear."],
+  gate="Screenshots at 100% and 50% zoom of a battle with all four feelings; tests for which feeling shows.")
 UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, recipe cost with missing resources marked, build time, role, strong/weak against.", "Screenshot.")
 UI("UI05", "Alerts and announcer messages", "S", ["AU05"], "Base under attack, unit lost, building complete... with minimap ping and sound.", "Tests for alert throttling.")
 UI("UI06", "Main menu", "S", ["F07"], "Skirmish, Campaign (hidden until CM04), Multiplayer, Map editor, Settings, Credits, Quit per DS22.", "Screenshot.")
@@ -534,6 +590,10 @@ A("AI06", "Base defence response", "S", ["AI05"], "Pulls units home when the bas
 A("AI07", "Difficulty levels", "S", ["AI06"], "Levels per Q25 differ in reaction time, efficiency and (Brutal) bonuses.", "Win-rate ladder test.", ["Q25"])
 A("AI08", "Headless AI vs AI harness", "M", ["AI01"], "Runs matches headless at max speed and reports winner, length, stats.", "3 seeds finish within 20 game minutes.")
 A("AI09", "Scripted micro: focus fire, retreat, kiting", "M", ["AI05"], "Unit-level tactics for the AI side.", "Sim test.")
+J("EM09", "Computer players reckon with fear", "AI opponent", "src/ai", "S", ["AI05", "EM05"], read=[EMO, "src/ai/tactics/AttackWavePlanner.js"],
+  goal="Computer players pull a shaken army back to recover and press an attack when the other side starts to run. They feel by the same rules as the player.",
+  do=["`AttackWavePlanner` already retreats on bad odds or heavy losses. Give it the share of its own wave that panics, and of the enemies it can see, as one more reason. Don't write a second planner."],
+  gate="Sim test: an army where a third of the units panic retreats and comes back; no extra knowledge of units it can't see.")
 
 # ---------------------------------------------------------------- ML
 ML = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Unit learning (ML)", "src/ai (TensorFlow)", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -564,6 +624,11 @@ AU("AU04", "Unit voice lines", "M", ["AU01", "DS18"], "Select/move/attack lines 
 AU("AU05", "Announcer voice", "S", ["AU01", "DS18"], "Original announcer lines for alerts.", "Demo.", ["Q38"])
 AU("AU06", "Music system", "M", ["AU01", "DS18"], "Menu, calm, combat states with crossfade.", "Demo.", ["Q37"])
 AU("AU07", "Positional audio and voice limits", "S", ["AU03"], "Pan/attenuate by screen position; cap simultaneous sounds.", "Test.")
+J("AU08", "Voice lines for feelings", "Audio", "src/audio", "S", ["AU04", "EM04"], read=[EMO, "docs/design-system/audio-language.md"], decisions=["Q38"],
+  goal="Units say when they panic, recover, get angry or are proud: 2 lines each for UN Containment Command, Non-Aligned Liberation Front and Geneva Energetics Commission, in the faction's voice (DS18).",
+  do=["Only the nearest unit in view speaks, with the 2.5 s pause of DS18 and at most one feeling line every 10 s.",
+      "An angry or scared unit may answer an order in that tone. It still obeys unless it panics (Q64)."],
+  gate="Demo; test that ten units panicking at once give one line.")
 
 # ---------------------------------------------------------------- Multiplayer
 MP = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Multiplayer", "game-server, src/net", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -585,6 +650,12 @@ J("P03", "Simulation optimisation pass", "Performance", "src/ecs", "M", ["P01", 
 J("P04", "Low-end mode", "Performance", "src/rendering", "S", ["P02"], goal="Reduced effects and resolution option.", gate="Benchmark on throttled CPU.")
 J("QA01", "End-to-end smoke test", "Quality", "tests/e2e", "S", ["GM02", "F06"], goal="Playwright: boot, start skirmish, issue orders, force win via cheat, back to menu.", gate="Runs in CI.")
 J("QA02", "Simulation regression suite", "Quality", "tests/sim", "S", ["AI08"], goal="Fixed-seed AI vs AI matches must match recorded hashes.", gate="Runs in CI.")
+J("EM08", "Emotion balance test", "Quality", "tests/balance", "M", ["EM03", "EM05", "EM06", "AI08"], read=[EMO, "src/ai/headless/HeadlessMatchRunner.js"],
+  goal="Emotions make battles richer without deciding them. Tune the numbers in `emotions.json` in the real game until the targets in section 5 hold.",
+  do=["The headless harness (AI08) works out fights itself instead of using `CombatSystem`. Add a battle mode that runs the real combat and emotion systems.",
+      "Run the battles of section 5 in it, with emotions off and on, at least 200 seeds each, 20 or more for 100 against 100.",
+      "Also run infantry against vehicles and UN Containment Command, Non-Aligned Liberation Front and Geneva Energetics Commission against each other at equal cost."],
+  gate="Equal armies win 45% to 55%; at most a third of a side runs at once in an equal fight; at most 10% of fighting time is lost to panic; table in the PR and the new numbers on the page.")
 J("QA03", "Balance report", "Quality", "tests/balance", "M", ["AI08", "ST-ALL"], goal="Automated matchups: each unit vs each at equal cost; faction win rates across 50 AI matches.", gate="Report in PR; flags outliers.")
 J("QA04", "Browser compatibility", "Quality", "tests", "S", ["QA01"], goal="Chrome, Firefox, Safari, Edge smoke runs.", gate="Results table.")
 J("QA05", "Playtest round", "Quality", "docs", "S", ["R01"], goal="Feedback form and a 5-person playtest; findings become new rows.", gate="Findings doc.")
@@ -1009,6 +1080,7 @@ GSH = [
     ("GV04", "Effects: smoke, fire and building damage", "Loops for damaged buildings.", []),
     ("GV05", "Effects: wrecks and debris", "Vehicle wrecks, infantry deaths, rubble.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the resource, energy and smog icons from DS27.", []),
+    ("GU-MOOD", "Rings for unit feelings", "A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md.", ["Q65"]),
     ("GU-CURSORS", "Cursor set", "Every cursor from DS07 at 1x and 2x.", []),
     ("GU-HUD", "HUD frame art", "Sidebar/command card frame, minimap frame, bars per DS09.", ["Q11", "Q51"]),
     ("GU-LOGO", "Logo and title screen", "Per DS23.", []),
@@ -1145,6 +1217,8 @@ ANSWERS = {
     "Q69": "Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium",
     "Q70": "Organic, variable-shape terraced terrain excavations (minimum 12x12 tiles) holding the seams",
     "Q71": "Start with 1 free Mobile Mine and 1 Metal Truck alongside the MCV, plus 40 concrete and 35 steel",
+    "Q64": "Only when they panic",  # decision card in the project thread "Give units full emotions", 26 Dec 2026
+    "Q65": "Coloured ring on the ground",  # decision card in the same thread, 26 Dec 2026
     "Q60": "Three campaigns of 4 missions",
     "Q59": "Unlock them with the tech tiers",
     "Q55": "Real size: they need wide gaps",
@@ -1318,6 +1392,24 @@ RUN_CHOICES = [
         "chose": "Evolve every original Tiberian Dawn unit into the 2050 expansion roster (U01-U26 + N01-N04, incl. Missile Gunboat Mk.III) with a dedicated 3-airframe Orca Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall) and queue EX01-EX08",
         "instead_of": ["Keep the 2050 docs generic without C&C names or Orca", "Put 2050 units ahead of base-game Engine/Map work"],
         "why": "Markus asked on 26 Dec 2026 to add all original C&C units — especially the Orca — to the 2050 edition; putting EX01-EX08 in the final PRIORITY tier keeps base-game milestones unblocked.",
+    },
+    {
+        "date": "2026-12-26", "job": "EM01", "question": "Does the game use an emotion package?",
+        "chose": "No: our own rules in whole numbers, built on Gamygdala's idea of goals and events",
+        "instead_of": ["Gamygdala", "Yuka"],
+        "why": "Gamygdala fades feelings by the computer's clock, so players' games would drift apart in lockstep, and it loops over every unit for each event. Yuka has no emotions.",
+    },
+    {
+        "date": "2026-12-26", "job": "EM04", "question": "Which units feel, and how long can panic last?",
+        "chose": "Everyone with a crew, harvesters and builders included. Panic lasts 8 seconds at most, then 20 seconds without another. Commandos and heroes never panic",
+        "instead_of": ["Only infantry", "Panic until safe"],
+        "why": "Markus asked for full emotions, and that only panic breaks an order, for a few seconds.",
+    },
+    {
+        "date": "2026-12-26", "job": "EM05", "question": "Can units with no loyalty desert or change sides?",
+        "chose": "No. Low loyalty only makes them panic sooner",
+        "instead_of": ["They leave the battle", "They join the enemy"],
+        "why": "Markus answered that units disobey only when they panic (Q64).",
     },
     {
         "date": "2026-12-26", "job": "C03", "question": "What does a unit shoot first when several enemies are in range?",
