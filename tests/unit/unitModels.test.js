@@ -106,11 +106,20 @@ describe("All 3 factions HD PBR art (48 units + 48 cameos + 48 models)", () => {
         }
     );
 
+    test("art/buildings keeps the 60 buildings of the 2050 set", () => {
+        // Markus, 26 Dec 2026: "dont remove any units or buildings already built"
+        const shared = ["hq", "power", "power-adv", "refinery", "barracks", "factory", "radar", "repair", "tech", "turret", "aa-site", "wall",
+            "airfield", "superweapon", "silo", "farm", "petrochem", "naval-yard", "pier"];
+        const first = [...["a", "b", "c"].flatMap((prefix) => shared.map((role) => `${prefix}-${role}`)), "a-concrete-wall", "b-obelisk", "c-spore-tower"];
+        expect(first).toHaveLength(60);
+        expect(fs.readdirSync(path.join(ROOT, "art/buildings"))).toEqual(expect.arrayContaining(first));
+    });
+
     test("art/units keeps the 48 units of the 2050 set, and only finished art", () => {
         const dirs = fs.readdirSync(path.join(ROOT, "art/units"), { withFileTypes: true })
             .filter((d) => d.isDirectory())
             .map((d) => d.name);
-        // 1950s units (`a-1950-scout`) and roles that came later may be added; these 48 may never go (Markus, 27 Dec 2026).
+        // 1950s units (`a-1950-patrol-car`) and roles that came later may be added; these 48 may never go (Markus, 27 Dec 2026).
         const first = ["a", "b", "c"].flatMap((prefix) => UNIT_ROLES.map((role) => `${prefix}-${role}`));
         expect(first).toHaveLength(48);
         expect(dirs).toEqual(expect.arrayContaining(first));

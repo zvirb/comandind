@@ -6,6 +6,7 @@
  * factions are `factionA` / `factionB` / `factionC`, the harvestable is `resource`, and
  * units and buildings use roster role ids such as `main-tank` or `hq`.
  */
+import { ROSTER_1950 } from "./roster1950.js";
 
 export const FACTION_IDS = Object.freeze(["factionA", "factionB", "factionC"]);
 export const NEUTRAL_FACTION = "neutral";
@@ -76,12 +77,36 @@ export const BASE_GAME_ART = "1950";
 
 /**
  * Sprite id used by the graphics rows: `factionA` + `main-tank` -> `a-main-tank`,
- * and with the 1950s set `a-1950-main-tank` (docs/gameplay/units-1950.md).
+ * and with the 1950s set `a-1950-line-tank` (docs/gameplay/units-1950.md).
  */
 export function spriteIdFor(factionId, entityId, artSet = "") {
     const match = /^faction([A-Z])$/.exec(factionId || "");
     const prefix = match ? match[1].toLowerCase() : "n";
     return artSet ? `${prefix}-${artSet}-${entityId}` : `${prefix}-${entityId}`;
+}
+
+/** 1950s sprite ids that a match draws in place of each shared one: `a-main-tank` -> `a-1950-line-tank` (see roster1950.js). */
+const STAND_INS_1950 = new Map(Object.entries(ROSTER_1950).flatMap(([prefix, kinds]) => Object.values(kinds).flatMap((entries) => Object.entries(entries)
+    .filter(([, entry]) => entry.covers)
+    .map(([id, { covers }]) => [`${prefix}-${covers}`, `${prefix}-${BASE_GAME_ART}-${id}`]))));
+
+/**
+ * The sprites that can stand for a unit or building in a 1950s match, best first: the 1950s drawing that covers it,
+ * a 1950s drawing with its own id, and the 2050 drawing until there is one.
+ */
+export function matchSpriteIds(factionId, entityId) {
+    const shared = spriteIdFor(factionId, entityId);
+    return [...new Set([STAND_INS_1950.get(shared), spriteIdFor(factionId, entityId, BASE_GAME_ART), shared].filter(Boolean))];
+}
+
+/** Sprites and cameos in `ids` that a 1950s match never draws, because a 1950s one in `ids` covers them. */
+export function coveredSpriteIds(ids) {
+    const present = new Set(ids);
+    return new Set(ids.filter((id) => {
+        const cameo = id.startsWith("cameo-") ? "cameo-" : "";
+        const shared = id.slice(cameo.length);
+        return present.has(cameo + STAND_INS_1950.get(shared)) || present.has(`${cameo}${shared.replace("-", `-${BASE_GAME_ART}-`)}`);
+    }));
 }
 
 /**

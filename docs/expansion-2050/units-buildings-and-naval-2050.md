@@ -3,7 +3,7 @@
 **Status: Expansion specification (draft).** Extends the 1950s Command & Conquer (Tiberian Dawn) roster and role framework (`DS20`, `docs/design-system/unit-roles-balance.md`) into a **complete standalone 2050 era ruleset** with **30 unit roles** (16 evolved core roles + 4 new 2050 land/hover/drone roles + 6 additional classic C&C unit lineages + 4 blue-water naval roles anchored by the **Missile Gunboat**) and **18 buildings** per faction.
 
 - **Faction lineage:** The factions follow from the base game (`UNCC` → `NCZM`, `NALF` → `ERF`, `GEC` → `GOS`). GDI, Nod, The Forgotten and mutants are out (Markus, 26 Dec 2026). Every original Tiberian Dawn unit — especially the **Orca** Air Wing — has an explicit 2050 evolution.
-- **Already drawn:** the 48 unit drawings in the repository (`a-*`, `b-*`, `c-*`, 16 per faction) are the start of this 2050 set and stay as they are (Markus, 27 Dec 2026). The 1950s base game has its own list: [`units-1950.md`](../gameplay/units-1950.md).
+- **Already drawn:** the 48 unit drawings in the repository (`a-*`, `b-*`, `c-*`, 16 per faction) are the start of this 2050 set and stay as they are (Markus, 27 Dec 2026). The 1950s base game has its own list: [`units-1950.md`](../gameplay/units-1950.md). So do the 60 building drawings (20 per faction); the 1950s ones are in [`buildings-1950.md`](../gameplay/buildings-1950.md).
 - **No walking machines (`Q54`):** Infantry and creatures walk; vehicles never have legs. All `GOS` (`factionC`) heavy ground units run on narrow raised composite track pods or hover skirts, never walker legs.
 - **Tech tree (`Q17`):** Four tiers (`T1`–`T4`), preserving `DS20` build-time (`~1.0 s / 80 cr`), power brownout (`Q16`), soft upkeep cap (`Q18`), and 5-rank veterancy (`Q27`).
 

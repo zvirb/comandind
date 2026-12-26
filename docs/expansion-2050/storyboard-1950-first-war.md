@@ -45,7 +45,7 @@ flowchart LR
 - **Visual Composition & Lighting:** Oblique view over a cluttered bakelite-and-mahogany lab bench: lead-lined glass bell jar cradling a jagged hand-sized cyan crystal cluster. Brushed copper voltmeter needles are pinned hard right. Shadows fall long and warm across chalkboards crammed with lattice diagrams and crossed-out fission equations.
 - **Audio / SFX:** Steady transformer hum; crisp fountain pen scratching paper; muted chime of glass instruments.
 - **VO / Dialogue:**
-  > **CHIEF PHYSICIST (GEC, voiceover):** *"It produces no thermal fallout, yet a cubic centimetre discharges enough current to run a tramway for a week. We are logging it as Cherenkovite, after its blue glow. The press already calls it Blueglass. Tell the diplomats the atomic age just ended before it began."*
+  > **CHIEF PHYSICIST (GEC, voiceover):** *"It produces no thermal fallout, yet a cubic centimetre discharges enough current to run a tramway for a week. We are logging it as Cherenkovite, after its blue glow. The press already calls it Blueglass. Tell the diplomats the atom bomb is no longer the most dangerous thing on Earth."*
 
 ### Panel 1.3 — *The Quarantine Mandate*
 - **Date & Location:** 08 March 1948 — UN Security Council Emergency Chamber & World Map

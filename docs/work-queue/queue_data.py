@@ -5,6 +5,7 @@ Row kinds:
   question  - one decision for Markus, multiple choice (options + recommended index)
   job       - a paste-ready agent prompt
 """
+from roster_1950 import BUILDINGS_1950, SHARED_1950, UNITS_1950  # noqa: E402
 
 ROWS = []
 
@@ -115,7 +116,9 @@ Q("Q55", "How much room do the bigger vehicles take on the map?",
 Q("Q56", "How big should the HQ, factory and refinery be?",
   ["Grow a lot: HQ and factory 5x5, refinery 4x4", "Keep them at 3x3"], 0,
   "At 3x the builder is longer than the 3x3 headquarters it unpacks into and the 3x3 factory that makes it.",
-  blocks=[f"{k}{f}-{b}" for k in "GS" for f in "ABC" for b in BIG_BUILDINGS])
+  blocks=[f"G{f}-{b}" for f in "ABC" for b in BIG_BUILDINGS]
+         + [f"{k}{f}-W{i:02d}" for k in "GS" for f in "ABC" for i, b in enumerate(BUILDINGS_1950[f], 1)
+            if b and b["covers"] in ("hq", "refinery", "factory", "repair")])
 Q("Q57", "Which side does a campaign map grow on?",
   ["Each mission picks the side", "Always the same side"], 0,
   "The story decides where the front moves, and the map can wind instead of becoming one long strip.", blocks=["CM02"])
@@ -178,7 +181,7 @@ Q("Q66", "Does \"no mutants\" also rule out Visceroids, the blobs that Tiberium 
 Q("Q67", "Who replaces the mutant sniper as Geneva's hero?",
   ["A human sniper with a long-range arc rifle", "A scientist who shuts down enemy vehicles and buildings", "No hero for Geneva"], 0,
   "It keeps the same job on the battlefield without a mutant, so the balance plan stays as it is.",
-  blocks=["GC-U19", "SC-U19"], asked_by="F17")
+  blocks=["GC-V07", "SC-V07"], asked_by="F17")
 
 # ---------------------------------------------------------------- Foundation
 J("F01", "Fix the build and boot to an empty game scene", "Foundation", "index.html, src/index.js", "S",
@@ -276,6 +279,14 @@ J("F18", "Two art sets: 1950s units beside the 2050 ones", "Engine", "scripts/ar
       "`?debug=roster` can show either set, and both side by side.",
       "Keep unit textures under 256 MB per faction: a match loads one set. Rename, move and delete nothing that exists."],
   gate="Test with a stand-in 1950s sprite: it is drawn in a match, and a role without one still shows today's drawing; roster screenshot.")
+J("F19", "Each side builds its own list, not one shared list of roles", "Engine", "src/data, src/ecs, src/ui, public/assets/data", "M", ["F08", "F18"],
+  goal="Markus, 27 Dec 2026: the 1950s units and buildings must match the time, the factions and their philosophy, and not be made to match the existing ones. The data still has one set of 16 roles that all three sides share. Make room for rosters that differ in length and content.",
+  read=["docs/gameplay/units-1950.md", "docs/gameplay/buildings-1950.md", "src/data/roster1950.js", "src/data/gameData.js"],
+  do=["Units and buildings in units.json and buildings.json can belong to one faction (`factions` list), with ids from `src/data/roster1950.js` such as `line-tank` or `command-post`. Build menu, production, computer players and saves read what a faction has from the data.",
+      "Rules ask what something can do (is a headquarters, takes cargo, repairs, builds vehicles), never for a fixed id such as `hq` or `refinery`.",
+      "The shared roles stay as stand-ins until a faction's own stats rows are in, so every faction is playable after every merge. Then the stand-in leaves that faction's build menu. Its 2050 drawing stays.",
+      "Start each match with the faction's own headquarters, builder and first vehicles."],
+  gate="Test: a faction with a data entry of its own builds it and the other two can't; a match with today's data plays exactly as before; an old save loads.")
 J("E01", "Fixed-tick deterministic simulation loop", "Engine", "src/core/GameLoop.js, src/ecs", "L", ["F07"],
   goal="Simulation runs on fixed ticks (e.g. 15 Hz) separated from 60 FPS interpolated rendering, so the same commands always give the same result. Needed early so every later system is written deterministically.",
   do=["Sim tick vs render interpolation.", "Ban Date.now/performance.now in sim code (lint rule).", "Integer or fixed-point positions in sim."],
@@ -421,12 +432,12 @@ U("FU01", "Vehicle fuel and resupply", "L", ["U03", "C03", "EC18"],
   "Ground vehicles burn fuel by driving and shooting, and stand still without it. They fill up at the base, from supply trucks and from air drops, per docs/gameplay/fuel-and-supply.md. A train refuels by carrying a SupplySourceComponent on its wagons.",
   "Tests for each way to run out and to refuel; mining still runs; screenshot.")
 U("U11", "Infantry crushing", "S", ["U06"], "Tracked vehicles crush enemy infantry they drive over.", "Test.", ["Q15"])
-U("U12", "Engineers: capture and repair", "M", ["U03", "C07"], "Engineer enters building: instant/timed capture of enemy or neutral buildings, repair own buildings; GEC engineers also strip vehicle wrecks (EC10).", "Tests.", ["Q46", "Q47"])
-U("U13", "Helicopters, VTOLs and air support", "L", ["U03"], "Aircraft of the 1950s set (UNCC Twin-Boom Gunship, NALF Swept-Wing Jet, GEC Experimental Gyroplane, transport helicopters, bombers) fly over terrain and rearm on their pads; support aircraft (UNCC Dive Bomber napalm strike, NALF Propeller Cargo Plane) fly passes across the map. The rules go by role, so the 2050 set (Orca, Apache, VTOLs) uses the same code.", "Tests.", ["Q12"])
-U("U14", "Stealth and detection", "M", ["FW01"], "Cloaked units (NALF Mirage Raider; the Stealth Tank in 2050) shimmer when firing/damaged and stay hidden unless adjacent to infantry or inside a detector's radius (Guard Tower, Advanced Guard Tower, Obelisk, Comm Center).", "Tests.")
+U("U12", "Engineers: capture and repair", "M", ["U03", "C07"], "The UNCC Field Engineer, the NALF Salvage Mechanic and the GEC Field Physicist enter a building to capture it, or repair their own. Taking wrecks apart is EC10, stealing vehicles U17.", "Tests.", ["Q46", "Q47"])
+U("U13", "Aircraft and air support", "L", ["U03"], "Aircraft of the 1950s fly over terrain, land, refuel and rearm at their own airbase, airstrip or mast. Three ways of flying: planes that must keep moving and need a runway (jets, attack planes, bombers, cargo planes), slow planes that circle over a spot (Spotter Plane, Armed Trainer), and machines that hover (Tandem-Rotor Helicopter, Research Gyroplane, Helium Airship). Read the flight type from data, so that the 2050 VTOLs can use the same code. List: docs/gameplay/units-1950.md.", "Tests.", ["Q12"])
+U("U14", "Hidden units and detection", "M", ["FW01"], "Hidden units and buildings: the NALF Mirage Raider (shimmers when it fires or is hit), Saboteur, Dug-in Gun, Tunnel Entrance and minefields, and the Stealth Tank in 2050. They show when they fire, when an enemy soldier stands next to them, or inside a detector's radius. Detectors: UNCC Searchlight Tower and Field Engineer (mines), GEC Survey Car and Field Physicist, NALF Radio Listening Post.", "Tests.")
 U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
 U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
-U("U17", "Commando C4 demolition, Hijacker vehicle theft and sniper heroes", "M", ["U03", "C03"], "UNCC and NALF Commandos and the GEC Arc Sniper (Q67) snipe infantry, the Arc Sniper from the longest range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.", "Tests per ability.")
+U("U17", "Saboteur, vehicle theft and the Arc Sniper", "M", ["U03", "C03"], "The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it. The GEC Arc Sniper (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC has no hero.", "Tests per ability.")
 U("U18", "Wild Visceroids: spawning, merging and roaming near Cherenkovite", "S", ["EC09"], "Unprotected infantry killed in Cherenkovite or by Chem Troopers can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Cherenkovite and attack every faction; nobody can tame or command them (Q66).", "Tests.")
 
 # Unit emotions. Markus, 26 Dec 2026, picked "Full emotions": "Units feel fear, anger, pride and loyalty, and act on them. Richer,
@@ -480,8 +491,8 @@ C("C06", "Death, wrecks and debris", "S", ["C04", "GV05"], "Units die with effec
 C("C07", "Building damage states and destruction", "S", ["C04", "GV04"], "Buildings show damaged states, burn, explode and leave rubble.", "GIF.")
 C("C08", "Repair", "S", ["C07"], "Repair per Q46: button, engineer, repair bay.", "Tests.", ["Q46"])
 C("C09", "Anti-air rules", "S", ["C03", "U13"], "Air units only hit by AA-capable weapons.", "Tests.", ["Q12"])
-C("C10", "Superweapons", "M", ["C05", "B02"], "Superweapons per faction: UNCC Ion Cannon (from Advanced Communications Center), NALF Nuclear Strike (from Missile Bunker), GEC arc storm (from Resonance Storm Spire, DS02) — charge timer, global EVA warning, targeting cursor, dramatic effect.", "Tests and GIF.", ["Q14"])
-C("C11", "UNCC napalm air strike and support powers", "S", ["C04", "U13"], "Powered Communications Center charges periodic support powers such as the UNCC strike by two Propeller Dive Bombers with napalm along a target line.", "Tests and GIF.", ["Q12"])
+C("C10", "Superweapons", "M", ["C05", "B02", "U13", "C09"], "A different 1950s superweapon per side, chosen by Markus on 27 Dec 2026, each charged at its own tier 4 building with a global warning, a targeting cursor and a dramatic effect. UNCC, Atomic Bomber Field: one bomber flies an atom bomb to the target across the map; shoot it down and the bomb is lost. NALF, Crystal Gas Rocket Site: a rocket spreads crystal gas that hurts soldiers and crews for a while and leaves buildings mostly standing. GEC, Resonance Storm Spire: calls an arc storm that strikes steel and shuts off power, and drains the base's own power to do it.", "Tests, including a bomber shot down on its way; GIF of each.", ["Q14"])
+C("C11", "Napalm, and support powers", "S", ["C04", "U13"], "The UNCC Ground Attack Plane drops napalm along a target line, which burns for a while. Support powers run from the radar building: a UNCC napalm run by two planes, NALF vehicles dropped by cargo plane, and a GEC balloon survey that lifts the fog.", "Tests and GIF.", ["Q12"])
 
 # ---------------------------------------------------------------- Economy
 E = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Economy", "src/ecs/economy", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -494,8 +505,21 @@ E("EC06", "Sell buildings", "S", ["EC04"], "Sell refunds half of the recipe cost
 E("EC07", "Upkeep or population cap", "S", ["EC04"], "Per Q18.", "Tests.", ["Q18"])
 E("EC08", "Cherenkovite storage: Refineries and Cherenkovite Silos", "S", ["EC04"], "Cherenkovite Refineries and Silos set how much Cherenkovite (`crystal`) a faction can store; excess harvested Cherenkovite requires silos; destroying or capturing filled silos spills/transfers stored Cherenkovite as in classic C&C.", "Tests.")
 E("EC09", "Cherenkovite infantry hazard", "S", ["EC01"], "Unprotected infantry taking a path across Cherenkovite take crystal toxin damage (Chem Troopers in their sealed suits and vehicles are immune; nobody heals in it).", "Tests.", ["Q08"])
-E("EC10", "GEC wreck salvage and vehicle recycling", "S", ["EC02", "C06"], "GEC harvesters and engineers strip battlefield vehicle wrecks for bonus steel and copper, and the GEC repair bay recycles captured/stolen enemy vehicles into part of their recipe.", "Tests.")
+E("EC10", "Wrecks: salvage, towing and recycling", "S", ["EC02", "C06"], "Wrecks are worth something, to each side in its own way. The NALF Salvage Mechanic strips them on the spot for steel and copper, and the Breaker's Yard recycles captured vehicles into part of their recipe. The UNCC Recovery Tank tows its own wrecks to a Field Workshop, where they are rebuilt for part of the price. The GEC Magnet Tractor drags wrecks home for study, which speeds up research.", "Tests.")
 
+AB = lambda id, title, size, deps, goal, gate: J(id, title, "Unit behaviour", "src/ecs", size, deps, read=["docs/gameplay/units-1950.md", "docs/gameplay/buildings-1950.md"], goal=goal, gate=gate)
+AB("AB01", "Wall Layer: concrete walls laid while driving", "S", ["B06", "U03"], "The UNCC Wall Layer carries six wall pieces and lowers them behind it along a line the player drags. It reloads at a Tank Works or from a supply truck.", "Tests; GIF.")
+AB("AB02", "Spotting for artillery", "S", ["FW01", "C03"], "Artillery reaches further than it sees. It may fire at anything its own side sees within range, so a UNCC Spotter Plane or a GEC Survey Car lengthens its reach, and shooting the spotter down blinds it.", "Tests with and without a spotter.")
+AB("AB03", "Decoys: canvas tanks and factories", "M", ["FW01", "B02", "C03"], "The NALF Decoy Truck sets up canvas Salvaged Tanks, and the Decoy Site looks like a Desert Workshop. The enemy, computer players included, sees and targets them as real until they are hit once or a detector is near. The owner always sees that they are canvas.", "Tests for what each side is told, also in saves; GIF.")
+AB("AB04", "Smoke screens", "S", ["FW01", "C03"], "The NALF Smoke Truck lays smoke for about 10 seconds. Units can't aim into, out of or through it; shells already in the air still land.", "Tests; GIF.")
+AB("AB05", "Mines: lay, find and clear", "M", ["C05", "U14"], "The NALF Saboteur lays single mines and the Minefield is built like a building. They go off under enemy vehicles, stay hidden from the enemy, and the UNCC Field Engineer and Breaching Tank and the GEC Survey Car find or clear them. Own units drive around them.", "Tests.")
+AB("AB06", "Tunnels for soldiers", "M", ["B02", "U09"], "Soldiers who enter one NALF Tunnel Entrance come out at another of the same owner after a short time. If the last exit is destroyed, those inside come out where they went in.", "Tests, also in saves; GIF.")
+AB("AB07", "Field repair vehicle", "S", ["C08"], "The UNCC Recovery Tank repairs damaged vehicles near it, one at a time, for part of the price, and goes to the next by itself.", "Tests.")
+AB("AB08", "Power in the field", "M", ["EC21", "FU01", "C03"], "GEC coil weapons charge up. Inside the range of a power plant, substation or Relay Carrier with its mast up they recharge fast and use no charge of their own; outside they are slow and run empty. The Relay Carrier stands still while its mast is up, and the Helium Airship can do its job from the air.", "Tests inside and outside power range; GIF.")
+AB("AB09", "Magnet Tractor: hold and drag", "S", ["U03", "C06"], "The GEC Magnet Tractor holds one steel vehicle: it can't drive away, but can still shoot. It can also drag a wreck. It does nothing to soldiers, wooden boats or the Sidecar Motorcycle it can't keep up with.", "Tests; GIF.")
+AB("AB10", "Crystal Mortar and burning crystal", "S", ["C05", "EC02"], "A shell of the GEC Crystal Mortar Carrier leaves a small patch of Cherenkovite that hurts soldiers and can be harvested. The UNCC Crystal Burner destroys patches and holds back growing fields.", "Tests.")
+AB("AB11", "Chain arcs and the Faraday Lancer", "S", ["C04"], "Coil weapons jump from the target to steel vehicles close to it, friends too, and lose strength with every jump. Faraday Lancers take no damage from arcs, so coils may fire through them.", "Tests; GIF.")
+AB("AB12", "Stratospheric Railway Gun", "S", ["C04", "C07", "AB02"], "The UNCC's tier 4 gun shells buildings up to half a map away. Each shot takes long to load, warns the target with a whistle, and needs a unit or spotter of its own side that sees the target. It turns slowly and has a wide dead zone around it. It is a building, not a superweapon: that is the atom bomb (C10).", "Tests for range, dead zone and sight; GIF.")
 E("EC11", "Pollution and smog", "M", ["EC05", "DS27"], "Match-wide smog from 0 to 100, raised by dirty energy and lowered by clean energy, with the four tiers in src/game/resources.js: Clean Skies, Industrial Haze, Acid Smog, Blackout Crisis. Higher tiers cut farm yield, crystal regrowth, building health and dirty plant output.", "Deterministic sim tests for all four tiers.")
 E("EC12", "Trading between resources", "S", ["EC04", "EC15"], "Exchange command for all eight commodities (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`, `plastics`, `helium`): 4:1 at first, 3:1 with a working refinery, 2:1 with a captured trade depot (M13). The trade, hunt and energy buttons on the resource bar change match state directly: send them through the command system (E03) instead.", "Tests for each rate, for refused trades and for replay of a trade.")
 E("EC13", "Mobile mine: unpack on a seam and dig", "M", ["EC01", "U10", "HM05", "HM06", "HM07"], "The mine is a vehicle, a type of harvester, not a building that is placed (Markus, 26 Dec 2026). Unit id `mobile-mine`, 2x size, made in the vehicle factory from tier 1. It drives down a ramp into a strip mine (HM07), unpacks on a free solid seam tile (`steel`, `concrete`, or `copper` — never oil/diesel seeps, which use `oil-rig` in EC16), and digs into its own store until full or the seam is used up. It runs off-grid (0 base power). Once unpacked it stays (Q63): when the seam runs out the mine is spent, and the player builds a new one for the next seam (EC20 takes out the packing up that was built first). Several mobile mines (including rivals) can work separate seam pockets in one pit. Unpacked it replaces the old `mine` building entry: remove `mine` from the build menu and replace the 3-tile linking rule (`miningRadius`, `isDepositWithinMineRange`, MineComponent.linkNearbyNodes) with the seam pocket it occupies.", "Tests: refused off a solid seam, on a taken seam, and on an oil seep; unpacks, digs, fills and stops; refuses to pack up; digging ends when destroyed; saved and loaded while unpacked; GIF.", ["Q63"])
@@ -503,7 +527,7 @@ E("EC14", "Farms, wheat, livestock and hunting", "M", ["EC01", "B02", "HM05"], "
 E("HM03", "Food harvester: wheat and animals", "M", ["EC02", "EC03", "EC14"], "A second harvester for food (Markus, 26 Dec 2026: \"two harvesters, one for crystal mining (1.5x) and one for wheat/animals 1x\"). Unit id `food-harvester`. It reaps ripe wheat fields and collects livestock and wild herds, then unloads food at the refinery. Wheat grows back; a herd grows back slowly while some animals are left. Animals are part of the map, not units a player commands, so the no-walking-machines rule does not touch them. Farms and wild herds (EC14) are where the food stands.", "Tests: goes only to food, never to crystals; switches between wheat and animals when one runs out; wheat regrows; 3-minute sim income within expected range; GIF.")
 E("HM04", "Metal truck: from Mobile Mines and onshore Oil Rigs to the refinery", "M", ["EC03", "EC13"], "Unit id `mine-truck` (2x size). Loads solid commodities (`steel`, `concrete`, `copper`) from unpacked `mobile-mine` units inside strip mines (EC13) AND loads onshore `diesel` (plus co-extracted `helium` once EC17 is active) from unpacked onshore `oil-rig` units (EC16), drives to the nearest friendly refinery, unloads and returns. Several trucks can share one mine or rig. If the mine/rig is destroyed or spent, or the refinery is lost, the truck looks for another or waits at base. The truck never digs or drills, and other harvesters never load at a mine or rig.", "Tests: full round trips from both a mobile mine and an onshore oil rig; two trucks sharing one rig; mine/rig destroyed or spent, and refinery destroyed; stockpile equals extracted minus in-transit; GIF.")
 E("EC15", "Ten-resource schema (plastics & helium) and Tier 1 mining bootstrap", "M", ["EC04", "DS27", "B01"], "Expand the economy from 8 to 10 resources (+ smog) by adding Tier 3 commodities `plastics` (colour `#C084FC`, refined from diesel at the Petrochemical Plant) and `helium` (colour `#67E8F9`, co-extracted at oil rigs with the Helium Separator) across `src/data/gameData.js`, `src/game/resources.js`, JSON schemas, `public/assets/data/rules.json`, and `src/theme` (`DS27` colours & 24x24 icons). Fix the Tier 1 bootstrap soft-lock: raise `startingResources` in `rules.json` to `concrete: 40, steel: 35` (`25 food`, `12 dirty-energy`, `0` for Tier 2+ resources), spawn 1 free `mobile-mine` + 1 free `mine-truck` alongside each player's starting builder/MCV at match start (wired into `GM01`), and audit `units.json`/`buildings.json` so no Tier 1 item costs Tier 2+ resources.", "Schema and resource tests pass for all 10 resources; match start gives 1 mobile-mine + 1 mine-truck + 40 concrete + 35 steel; test confirms zero Tier 1 items cost Tier 2+ resources.", ["Q59", "Q69", "Q71"])
-E("EC16", "Onshore Mobile Drilling Rig, Offshore Hover-Barge Rig, Hover-Tanker Barge and oil-fire hazard", "L", ["EC13", "HM04", "HM08", "EC15", "C05"], "Implement player-built oil extraction vehicles (Q68): (1) Onshore `oil-rig` (2x land vehicle, Tier 2 at Vehicle Factory) drives to a land diesel seep (HM05), unpacks off-grid (0 base power) into a pumping derrick, fills its store for `mine-truck` pickup, and stays there for good (Q63); (2) Offshore `offshore-oil-rig` (2x amphibious hover-barge, Tier 3, unlocked by Deep-Drill & Offshore Platform tech) rolls across land onto water and unpacks over a marine oil seep (HM08), also for good: to tap another seep the player builds another rig; (3) `tanker-barge` (2x amphibious hover-tanker, Tier 3) hauls offshore `diesel` (and `helium`) across water and land directly to the nearest friendly refinery without needing a warship Shipyard. Destroying an active unpacked `oil-rig`, `offshore-oil-rig`, or loaded `tanker-barge` triggers a multi-second burning oil-fire / slick AoE hazard (C05) around the wellhead; once the fire dies out, the underlying seep stays intact to re-tap. Neutral capturable Oil Derricks (M13) remain separate bonus trickle structures.", "Tests: onshore rig unpacks, pumps and refuses to pack up; offshore rig & tanker amphibious land-water-refinery loop; burning oil-fire spawns and expires leaving seep intact; save/load while unpacked; GIF.", ["Q68"])
+E("EC16", "Onshore Mobile Drilling Rig, Offshore Amphibious Rig, Amphibious Tanker and oil-fire hazard", "L", ["EC13", "HM04", "HM08", "EC15", "C05"], "Implement player-built oil extraction vehicles (Q68): (1) Onshore `oil-rig` (2x land vehicle, Tier 2 at Vehicle Factory) drives to a land diesel seep (HM05), unpacks off-grid (0 base power) into a pumping derrick, fills its store for `mine-truck` pickup, and stays there for good (Q63); (2) Offshore `offshore-oil-rig` (2x amphibious barge on wheels or tracks, Tier 3, unlocked by Deep-Drill & Offshore Platform tech) drives over land into the water and unpacks over a marine oil seep (HM08), also for good: to tap another seep the player builds another rig; (3) `tanker-barge` (2x amphibious tanker, Tier 3) hauls offshore `diesel` (and `helium`) across water and land directly to the nearest friendly refinery without needing a warship Shipyard. Destroying an active unpacked `oil-rig`, `offshore-oil-rig`, or loaded `tanker-barge` triggers a multi-second burning oil-fire / slick AoE hazard (C05) around the wellhead; once the fire dies out, the underlying seep stays intact to re-tap. Neutral capturable Oil Derricks (M13) remain separate bonus trickle structures.", "Tests: onshore rig unpacks, pumps and refuses to pack up; offshore rig & tanker amphibious land-water-refinery loop; burning oil-fire spawns and expires leaving seep intact; save/load while unpacked; GIF.", ["Q68"])
 E("EC17", "Petrochemical Plant and the 6 Oil Rig technologies (plastics & helium production)", "L", ["EC15", "EC16", "EC05", "B01"], "Wire the 3x3 Tier 3 `petrochem` base building (requires `refinery` + at least one unpacked `oil-rig` or `offshore-oil-rig`, draws base power and emits smog) that cracks stockpiled `diesel` into `plastics` and hosts all 6 Oil Rig & Petrochemical technologies: (1) Deep-Drill & Offshore Platform (unlocks `offshore-oil-rig` + `tanker-barge`, plus a second deep-core reserve on depleted land seeps); (2) Wellhead Helium Separator (unpacked onshore & offshore oil rigs co-extract `helium` alongside `diesel`, with 2x helium yield on marine & deep-core wells); (3) Polymer Cracking (continuous/batch `diesel -> plastics` synthesis at `petrochem`); (4) High-Octane Refining (+15% speed & acceleration for friendly diesel-powered ground vehicles); (5) Napalm & Chem-Fuel Munitions (damage/burn upgrade and unlock hook for flame, napalm & volatile chemical weapons); (6) Scrubbed Cracking & Pipeline (+50% dirty-energy per diesel burned with -50% smog, halves `petrochem` smog emissions, and adds direct pipeline trickle from nearby onshore rigs within range).", "Deterministic sim tests cover all 6 technologies, `diesel -> plastics` cracking, wellhead `helium` co-extraction (2x offshore/deep), power slowdown at `petrochem`, smog halving, and pipeline trickle.", ["Q69"])
 E("EC18", "Run mining, hauling, harvesting and unpacking in a real match", "M", ["EC02", "EC03", "EC04", "EC13", "HM04", "EC15", "U10"], "The economy systems are built and tested, but the match never runs them: `src/scenes/GameScene.js` adds no `MobileMineSystem`, `MetalTruckSystem`, `ResourceFieldSystem`, `HarvesterAISystem` or `McvDeploySystem`, so nothing digs, hauls, harvests or unpacks when you play. Add them to the match world in a fixed order, with the match's own strip mines, seeps, resource fields and tile map, and point unloading at the same stockpile that the resource bar shows. After the map grows (`growMap` in GameScene) they must use the moved sites, not the old ones. Give the player one order for the selected builder or mobile mine to unpack, sent as a command so that replays and saves keep it, and say why when it is refused. `mobile-mine` and `mine-truck` have no entry in `public/assets/data/units.json`: a match logs that both unit types are not found, the factory can't build more of them, and the free pair at match start comes from `STARTING_UNIT_FALLBACK_SPECS` without a `SpriteComponent`, so it can't be seen. Add both entries with placeholder values like the builder's (the stats rows set the real ones), let `EntityFactory.createUnit` give them their mine and truck components wherever they are made, remove the fallback, and draw a plain placeholder in the right size (2x) until their own art lands.", "Test on the real GameScene, not on a system alone: a match starts without a missing unit warning; a mobile mine and a metal truck made in the factory work like the free pair; a mobile mine unpacks on a seam, a metal truck carries the ore to a refinery and the player's stockpile rises; the same still works after `growMap` and after save and load. Leaving and entering the match 10 times leaves no system behind. GIF from a running match with the mine and truck visible.")
 E("EC20", "Mobile mine stays once unpacked: take packing up out", "S", ["EC13", "HM04"], "Markus decided on 26 Dec 2026 that choosing a seam is final: a mine that runs out is spent, and the player builds a new one for the next seam (Q63). EC13 was built with packing up and moving. Take `packUpMobileMine` out of `src/ecs/economy/MobileMineSystem.js` and its exports, together with its state, events and tests, and the case in `src/ecs/economy/MetalTruckSystem.js` for a mine that packed up. A `deploy` order with `deployed: false` on a mine does nothing and gives a reason. A spent mine stays standing with whatever is left in its store, so that a truck can still fetch it, and it doesn't dig again. Only the packing up goes: the mine itself stays, and the builder still packs up (U10).", "Tests: an unpacked mine refuses to pack up or drive off; when its seam runs out it is spent, and trucks empty its store and then look for another mine; a saved match with an unpacked mine loads; `grep -rn packUpMobileMine src` finds nothing.", ["Q63"])
@@ -554,7 +578,7 @@ NV("NV05", "Landing craft: load, land on a beach and unload", "Unit behaviour", 
 NV("NV06", "Pier: fast loading and a drop-off for tanker barges", "Base building", "src/ecs/building, src/ecs/economy", "M", ["NV03", "NV05", "EC16"],
    "The pier is where land and sea meet: it makes loading much faster and takes in cargo from the water.",
    ["Ships moor on either long side, so two at a time. Units ordered to board drive onto the deck and board there, about 3 times as fast as on a beach.",
-    "A hover-tanker barge may unload diesel and helium at a pier instead of going all the way to the refinery: it goes to whichever is nearer. The cargo goes into the stockpile that the resource bar shows.",
+    "An amphibious tanker may unload diesel and helium at a pier instead of going all the way to the refinery: it goes to whichever is nearer. The cargo goes into the stockpile that the resource bar shows.",
     "A pier belongs to one player, can be captured by engineers, and can't make or repair ships. Units on the deck are lost when it is destroyed."],
    "Tests: two ships load at once and a third waits; the barge picks the nearer drop-off; a captured pier serves its new owner; GIF.", ["Q13", "Q68"])
 NV("NV07", "Ship combat: sea, shore and air", "Combat", "src/ecs", "M", ["NV02", "C03", "C05", "C09"],
@@ -585,10 +609,10 @@ B("B02", "Placement rules and ghost", "M", ["M01", "DS12"], "Footprint ghost gre
 B("B03", "Construction progress and animation", "S", ["B02"], "Buildings build up in stages over build time.", "GIF.")
 B("B04", "Production queues", "M", ["EC04"], "Queue up to 5 per factory; extra factories speed up production.", "Tests.")
 B("B05", "Rally points", "S", ["B04"], "Produced units go to the factory's rally point.", "Test.")
-B("B06", "Walls: Sandbags, Chain-link and Concrete walls", "S", ["B02"], "Place wall segments (Sandbags, Chain-link fence, Concrete wall, GEC wall) that auto-connect to neighbours and block ground fire/movement per C&C rules; optional gates open for own units.", "Tests.")
-B("B07", "Base defences", "S", ["C03", "EC05"], "Base defences target per weapon data and power rules: UNCC Guard Tower & Advanced Guard Tower (ground + AA missiles), NALF Gun Turret, power-hungry Obelisk of Light (charge-up humming capacitor + instant laser beam) & pop-up SAM Site, GEC Arc Turret, Spore Tower & Flak Nest.", "Tests.")
-B("B08", "Communications Center unlocks radar minimap", "S", ["M07", "EC05"], "Minimap display requires an active, powered Communications Center (or GEC Signal Mast); losing power switches the radar offline.", "Test.")
-B("B09", "NALF Airstrip cargo-plane vehicle delivery", "S", ["B04", "U13"], "NALF vehicles ordered from the Airstrip are flown in and dropped off on the runway by a Propeller Cargo Plane instead of rolling out of a factory door.", "Test and GIF.")
+B("B06", "Walls, wire, barricades and the electric fence", "S", ["B02", "EC05"], "Barriers that join their neighbours: UNCC Concrete Blast Wall with a gate (blocks movement and ground fire) and Barbed Wire (stops soldiers, tanks crush it), NALF Rubble Barricade (cheap, weak), GEC Electric Fence with a gate (kills soldiers who touch it, harmless without power, tanks drive through). Gates open for their owner's units.", "Tests.")
+B("B07", "Base defences", "S", ["C03", "EC05"], "Base defences target per weapon data. UNCC Pillbox, Twin Gun Battery and 40 mm Flak Pit and NALF Dug-in Gun and Quad Gun Pit need no power. GEC Coil Tower and Radar Flak Post are stronger and go dead without it. The Dug-in Gun is hidden until it fires (U14).", "Tests.")
+B("B08", "Radar, listening post and telescope unlock the minimap", "S", ["M07", "EC05"], "The minimap needs a working, powered radar building. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Radio Telescope: also sees far around itself. Losing power switches it off.", "Test per faction.")
+B("B09", "Smugglers' Airstrip: vehicles delivered by cargo plane", "S", ["B04", "U13"], "The Front builds its own cars and trucks in the Desert Workshop, but buys tanks, tank hunters and jets abroad: a Propeller Cargo Plane flies them in and drops them off on the Smugglers' Airstrip. Shoot the plane down and the order is lost.", "Test and GIF.")
 
 # ---------------------------------------------------------------- Fog
 FW = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Fog of war", "src/fog", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -676,7 +700,7 @@ for cid, fk, fname, side, cdeps in (("CM05", "A", "UN Containment Command", "qua
 A = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "AI opponent", "src/ai", size, deps, goal=goal, gate=gate, decisions=decisions)
 A("AI01", "AI framework: behaviour trees and blackboard", "M", ["E03"], "Opponent issues the same commands as a player via behaviour trees (src/ai/behaviorTree exists).", "Tests.")
 A("AI02", "Build orders per faction", "S", ["AI01", "B04"], "Data-driven openings per faction.", "AI reaches tier 2 in a target time.")
-A("AI03", "Economy management", "S", ["AI02", "EC02", "HM03", "HM04", "EC11", "EC12", "EC16", "EC17"], "Keeps both kinds of harvester and the metal trucks busy, sends mobile mines to solid seams in strip mines and builds a new one for the next seam when one runs out (Q63), deploys onshore and offshore oil rigs with hover-tanker barges, builds the Petrochemical Plant and researches oil rig technologies for plastics and helium, builds and upgrades Farms, trades what it has too much of, expands to new fields, balances power and moves to clean energy before smog hurts it.", "Sim test.")
+A("AI03", "Economy management", "S", ["AI02", "EC02", "HM03", "HM04", "EC11", "EC12", "EC16", "EC17"], "Keeps both kinds of harvester and the metal trucks busy, sends mobile mines to solid seams in strip mines and builds a new one for the next seam when one runs out (Q63), deploys onshore and offshore oil rigs with amphibious tankers, builds the Petrochemical Plant and researches oil rig technologies for plastics and helium, builds and upgrades Farms, trades what it has too much of, expands to new fields, balances power and moves to clean energy before smog hurts it.", "Sim test.")
 A("AI04", "Army composition and counters", "M", ["AI02"], "Builds counters to what it has seen.", "Sim test.")
 A("AI05", "Attack waves and target choice", "M", ["AI04"], "Gathers, attacks weak points, retreats when losing.", "Sim test.")
 A("AI06", "Base defence response", "S", ["AI05"], "Pulls units home when the base is attacked.", "Sim test.")
@@ -849,10 +873,7 @@ FACTION_UNITS = {
         ("air", "UNCC Orca VTOL Assault Craft", "air", ["Q12"]),
         ("heavy-tank", "UNCC Mammoth Tank", "vehicle", []),
         ("bomber", "UNCC Heavy Orca Tactical Bomber", "air", ["Q12"]),
-        ("grenadier", "UNCC Grenadier", "infantry", []),
-        ("commando", "UNCC Commando", "infantry", []),
-        ("transport-helicopter", "UNCC Tandem-Rotor Transport Helicopter", "air", ["Q12"]),
-        ("dive-bomber", "UNCC Propeller Dive Bomber (napalm air strike support)", "air", ["Q12"]),
+        None, None, None, None,  # U17-U20 were undrawn combat units; the 1950s roster replaced them
     ],
     "B": [
         ("builder", "NALF Mobile Construction Vehicle (MCV)", "vehicle", []),
@@ -871,12 +892,7 @@ FACTION_UNITS = {
         ("air", "NALF Apache Attack Helicopter", "air", ["Q12"]),
         ("heavy-tank", "NALF Devil's Fist Heavy Tank", "vehicle", []),
         ("bomber", "NALF Banshee / Stealth Flying-Wing Bomber", "air", ["Q12"]),
-        ("chem-trooper", "NALF Chem Trooper (gas mask and crystal-dust sprayer)", "infantry", []),
-        ("flamethrower", "NALF Flamethrower Soldier", "infantry", []),
-        ("commando", "NALF Saboteur (commando)", "infantry", []),
-        ("ssm-launcher", "NALF Ballistic Rocket Truck (one big Honest John rocket)", "vehicle", []),
-        ("transport-helicopter", "NALF Light Transport Helicopter", "air", ["Q12"]),
-        ("cargo-plane", "NALF Propeller Cargo Plane (Airstrip vehicle delivery)", "air", ["Q12"]),
+        None, None, None, None, None, None,  # U17-U22, the same
     ],
     "C": [
         ("builder", "GEC Mobile Coil Foundry (MCV)", "vehicle", []),
@@ -895,74 +911,15 @@ FACTION_UNITS = {
         ("air", "GEC Twin-Duct Gyrocopter", "air", ["Q12"]),
         ("heavy-tank", "GEC Dreadnought (tracked twin-coil heavy tank)", "vehicle", []),
         ("bomber", "GEC Rigid Airship Bomber", "air", ["Q12"]),
-        ("shard-thrower", "GEC Shard Thrower (soldier who throws crystal charges)", "infantry", []),
-        ("hijacker", "GEC Hijacker (soldier who steals enemy vehicles)", "infantry", []),
-        ("hero", "GEC Arc Sniper (human hero with a long-range arc rifle, Q67)", "infantry", []),
-        None,  # U20 was a tamed Visceroid; Markus keeps them wild only (Q66). The gap keeps the ids after it.
+        None, None, None, None,  # U17-U20, the same
     ],
 }
 
-# Two eras (Markus, 27 Dec 2026): "The units appear to be appropriate for the 2050 version, but not the 1950s version." and "Please
-# keep the existing units for part two/the expansion but read the story and update the unit list to better reflect the timeline
-# proposed." So the first 16 drawings of each faction above are the 2050 set. Below is what the same role is in the 1950s base
-# game, with a line for the artist: (name, look). GA-V01.. draw them; the SA-U01.. stats rows are for them.
-# The page a person reads is docs/gameplay/units-1950.md.
-UNITS_1950 = {
-    "A": {
-        "builder": ("Construction Crawler", "A steel works on two broad tracks: folded crane boom, boiler-plate cab, twin diesel stacks and concrete forms strapped to its sides."),
-        "harvester": ("Cherenkovite Harvester", "The broad-shouldered heavy harvester of panel 2.2: tracked, thick side plates, a toothed scoop in front and rear bins that glow pale blue."),
-        "rifle": ("Rifleman", "Steel helmet, padded greatcoat and a wooden-stocked battle rifle."),
-        "rocket": ("Bazooka Soldier", "Steel helmet and greatcoat, with a plain steel bazooka tube on the shoulder and two rockets on the back."),
-        "engineer": ("Engineer", "Canvas overalls, flat steel helmet, tool chest and a gas welding bottle on the back."),
-        "scout": ("Armoured Car", "Stubby four-wheeled car with a sloped, riveted nose and a small turning machine-gun cup. No jeep shape."),
-        "apc": ("Tracked Troop Carrier", "A riveted steel box on tracks with firing slits, a rear ramp and one ring-mounted machine gun."),
-        "light-tank": ("Light Escort Tank", "Small cast hull, round turret, thin gun, spare track links bolted to the front."),
-        "main-tank": ("Battle Tank", "Wide slab hull with skirts, a big rounded cast turret, one long thick gun and twin upright exhaust stacks."),
-        "artillery": ("Siege Howitzer", "A long tracked chassis with an open rear deck, a short fat gun at a high angle and two recoil spades that dig in when it fires."),
-        "aa": ("Quad Flak Carrier", "Tracked carrier with an open tub and four flak barrels that swing up. Guns, not missiles."),
-        "special-1": ("Bunker Breaker", "Very thick sloped prow, no turret, a giant mortar in the hull and folding spades at the back (DS02, Heavy Siege Tank). No rail gun."),
-        "special-2": ("Field Bastion", "Armoured workshop on tracks with a crane, a welding rig and machine-gun slits all round (DS02, Repair Cruiser)."),
-        "air": ("Twin-Boom Gunship", "Propeller gunship with two tail booms, thick wings, bare rivets and rocket pods under the wings. No VTOL."),
-        "heavy-tank": ("Fortress Tank", "The biggest land hull of the war: two pairs of tracks, one wide turret with two heavy guns and a smaller gun turret in front."),
-        "bomber": ("Four-Engine Bomber", "High-altitude carpet bomber with four propellers, a glass nose and gun blisters."),
-    },
-    "B": {
-        "builder": ("Camouflaged Builder Truck", "A long eight-wheeled truck under canvas and netting, with a folding crane and a streamlined cab."),
-        "harvester": ("Fast Cherenkovite Harvester", "Low six-wheeled harvester with a teardrop nose, open louvers and a covered bin that glows pale blue at the seams."),
-        "rifle": ("Militia Rifleman", "Lean fighter in a scarf, goggles and chest harness, with a light carbine."),
-        "rocket": ("Recoilless Rifle Soldier", "Lean fighter with a long, thin recoilless rifle and shells across the chest."),
-        "engineer": ("Engineer", "Mechanic in rolled sleeves and goggles, with a satchel of tools and a coil of cable."),
-        "scout": ("Wedge Scout Car", "The fast wedge-shaped car of panel 1.4: pointed nose, open wheels, a tail fin and two small guns behind the driver."),
-        "apc": ("Fast Half-Track", "Wheels in front, short tracks behind, low sloped sides and a canvas roof."),
-        "light-tank": ("Raider Light Tank", "Very low wedge hull with chrome strips, a flat turret and a long thin gun."),
-        "main-tank": ("Wedge Battle Tank", "Low pointed hull with chevron fenders and a swept turret that runs back into a short fin."),
-        "artillery": ("Rocket Rail Truck", "Truck with a sloped rack of unguided rockets angled forward over the cab."),
-        "aa": ("Twin Flak Truck", "Light truck with two long flak barrels and a gunner's seat on the bed."),
-        "special-1": ("Mirage Raider", "The raider of panel 2.2: a low wedge tank with six-sided mirror plates that unfold and make it shimmer out of sight. Bare bolts and hinges, no smooth facets."),
-        "special-2": ("Smoke Raider", "Fast light car with smoke canisters along both sides, a signal-jamming aerial and a short burst gun (DS02, Disruptor)."),
-        "air": ("Swept-Wing Jet", "Early jet fighter: open nose intake, bubble canopy, swept wings and a tall tail fin."),
-        "heavy-tank": ("Twin-Gun Breakthrough Tank", "The Front's heaviest hull, still long and low: two guns side by side in a flat turret and louvers along the engine deck."),
-        "bomber": ("Twin-Jet Fast Bomber", "Slim bare-metal bomber with a jet engine under each wing and a glass nose. No flying wing."),
-    },
-    "C": {
-        "builder": ("Coil Workshop Crawler", "A domed laboratory on narrow raised tracks with a folding lattice crane and hand-wound copper coils in the open."),
-        "harvester": ("Magnet Harvester", "Two copper magnet prongs in front pull crystals into a thick glass vat that glows blue."),
-        "rifle": ("Arc Carbine Guard", "Laboratory guard in a rubber coat and domed helmet, with a backpack of glass batteries wired to a boxy carbine."),
-        "rocket": ("Coil Lance Trooper", "Guard with a long insulated lance: porcelain rings, a copper tip and a cable to a heavy backpack."),
-        "engineer": ("Laboratory Engineer", "White laboratory coat over rubber boots, insulated gloves and a meter case."),
-        "scout": ("Glass-Nose Scout", "Small raised-track car with a glass observation ball in front and a whip aerial."),
-        "apc": ("Laboratory Troop Carrier", "Ivory enamel van body on raised tracks with round portholes and a rear ramp."),
-        "light-tank": ("Spark Tank", "Light raised-track hull with one open spark coil on top and a glass tube glowing beside it."),
-        "main-tank": ("Coil Tank", "The tank of panel 2.3: tall and ringed, narrow raised tracks with copper road wheels, an ivory dome and two copper coils that throw blue arcs."),
-        "artillery": ("Crystal Mortar Carrier", "Tall tracked frame that unfolds two focusing rings and lobs a glowing crystal shell; a bank of capacitors behind."),
-        "aa": ("Arc Flak Track", "Raised-track hull with a tall ringed mast and two horns that throw sparks at the sky."),
-        "special-1": ("Twin-Coil Arc Tank", "Towering laboratory tank with two oversized copper coils; its arcs jump from one steel target to the next (DS02)."),
-        "special-2": ("Crystal Beam Rig", "Fragile carrier with a large crystal lens in a swinging frame and cooling pipes around it (DS02)."),
-        "air": ("Experimental Gyroplane", "Open steel-tube frame with two ringed rotors, a glass cockpit and a copper coil slung below."),
-        "heavy-tank": ("Storm Generator Tank", "A power station on wide tracks: a glass and copper dynamo sphere amidships with two heavy coil barrels in front."),
-        "bomber": ("Helium Airship Bomber", "Rigid airship with a ribbed ivory hull, four propeller pods and a bomb gondola under a copper ring."),
-    },
-}
+# Two eras. Markus, 27 Dec 2026: "Please keep the existing units for part two/the expansion but read the story and update the unit list
+# to better reflect the timeline proposed", then on units and buildings: "please don't try to make the units and buildings match the
+# existing ones, it is more important that they match the time and the factions and their philosophy but leaning also on realism".
+# So U01-U16 and the buildings drawn first are the 2050 set. What each side has in the 1950s base game is in roster_1950.py:
+# rows GA-V01.. and SA-V01.. (units), GA-W01.. and SA-W01.. (buildings).
 NAMES_2050 = {"A": ("UNCC", "NCZM"), "B": ("NALF", "ERF"), "C": ("GEC", "GOS")}
 
 FACTION_BUILDINGS = {
@@ -1081,6 +1038,13 @@ for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
     FACTION_BUILDINGS[_fk] += [("substation", f"{_name} Substation (carries power on)", []),
                                ("pylon", f"{_name} Pylon (holds high voltage wires)", [])]
 # Size against the unit's first 48-unit render (Markus, 26 Dec 2026). The new vehicles are measured against the first harvester.
+ROLE_NOTE = {"food-harvester": "wheat and animals", "mine-truck": "hauls metal from mine to refinery", "mobile-mine": "unpacks on a metal seam",
+             "oil-rig": "unpacks on an oil seep on land", "offshore-oil-rig": "drives into the sea and unpacks on an oil seep",
+             "tanker-barge": "brings offshore oil to the refinery over sea and land", "supply-truck": "refuels vehicles in the field",
+             "gunboat": "smallest warship", "landing-craft": "lands an army on a beach", "frigate": "anti-air ship", "cruiser": "biggest ship",
+             "substation": "carries power on", "pylon": "holds high voltage wires", "farm": "wheat, then livestock",
+             "petrochem": "plastics and the oil rig technologies", "naval-yard": "makes and repairs ships", "pier": "loads and unloads"}
+BARGES = ["offshore-oil-rig", "tanker-barge"]
 UNIT_SCALE = {"builder": 3, "harvester": 1.5, "food-harvester": 1, "supply-truck": 1, "mine-truck": 2, "mobile-mine": 2,
               "oil-rig": 2, "offshore-oil-rig": 2, "tanker-barge": 2}
 NEW_UNIT_ART = {
@@ -1095,13 +1059,18 @@ NEW_UNIT_ART = {
                     "A metal truck must be able to pull up beside it to load."],
     "oil-rig": ["Twice the size of the first harvester (2x): a dieselpunk mobile drilling rig with a folding steel lattice derrick and walking-beam pumpjack.",
                 "Two forms: folded for driving, and unpacked over a land diesel seep with stabiliser legs and pumping beam active. Animations: `deploy` (one way, Q63), `pump`, plus an empty/full tank indicator and optional wellhead helium separator module."],
-    "offshore-oil-rig": ["Twice the size of the first harvester (2x): an amphibious hover-pontoon drilling barge that glides across land and water.",
-                         "Two forms: cruising on hover skirts, and unpacked on jack-up spud legs over a marine oil seep with twin flare/derrick rig and helideck pad. Animations: `deploy` (one way, Q63), `pump`, plus optional helium separator dome."],
-    "tanker-barge": ["Twice the size of the first harvester (2x): an amphibious hover-tanker carrying twin riveted crude-oil pressure tanks and spherical pressurized helium pods on its rear deck.",
-                     "Animations: `move` (hover skirt ripple on water/dust on land), `load`, `unload`, plus empty and full gauge/pod visuals."],
+    "offshore-oil-rig": ["Twice the size of the first harvester (2x): an amphibious drilling barge that drives into the sea and floats. Wheels or tracks and a hull, no hover skirts: nobody had those before 1959.",
+                         "Two forms: travelling with its derrick folded, and unpacked on jack-up legs over a marine oil seep with a derrick and a flare. Animations: `deploy` (one way, Q63), `pump`, plus optional helium separator dome."],
+    "tanker-barge": ["Twice the size of the first harvester (2x): an amphibious tanker on wheels or tracks carrying twin riveted crude-oil pressure tanks and spherical pressurized helium pods on its rear deck.",
+                     "Animations: `move` (bow wave on water, dust on land), `load`, `unload`, plus empty and full gauge/pod visuals."],
 }
 # Footprints Markus set on 26 Dec 2026 (Q56); the repair bay follows, so that a builder fits
 BIG_FOOTPRINTS = {"hq": "5x5", "factory": "5x5", "refinery": "4x4", "repair": "5x5"}
+
+# Buildings every side needs, whose rules are shared: their stats rows stay SA-B18 and so on, and the 1950s drawing is a W row.
+SHARED_BUILDINGS = ["farm", "petrochem", "naval-yard", "pier"]
+ERA_1950 = ("It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, "
+            "guided missiles, lasers, rail guns, VTOL, drones or screens.")
 
 FACTIONS = [("A", "Faction A"), ("B", "Faction B"), ("C", "Faction C")]
 GFX_IDS, STAT_IDS = [], []
@@ -1116,24 +1085,13 @@ for fk, fname in FACTIONS:
         uid, uname, cls, uextra = entry
         extra = list(uextra)
         gid, sid = f"G{fk}-U{i:02d}", f"S{fk}-U{i:02d}"
-        GFX_IDS.append(gid); STAT_IDS.append(sid)
-        gname, v = uname, None
-        if uid in UNITS_1950[fk]:  # the drawing that exists is the 2050 one; the 1950s one has a row of its own
-            now, later = NAMES_2050[fk]
-            name50, look = UNITS_1950[fk][uid]
-            gname, uname, v = f"{uname.replace(now, later)} (2050 set)", f"{now} {name50}", f"G{fk}-V{i:02d}"
-            GFX_IDS.append(v)
-            J(v, f"{fname} 1950s graphics: {uname}", f"Graphics: {fname} units", f"art/units/{fk.lower()}-1950-{uid}", "M",
-              ["DS-OK", "F09", "F18"], decisions=["Q01"] + extra,
-              goal=f"The 1950s base game's {uname} ({cls}, role `{uid}`), graphics only. Look: {look}",
-              read=["docs/gameplay/units-1950.md", "docs/design-system/faction-identity-sheets.md", "docs/design-system/unit-art-spec.md",
-                    "docs/expansion-2050/storyboard-1950-first-war.md"],
-              do=[f"A new model and new sprites under the id `{fk.lower()}-1950-{uid}`. The existing `{fk.lower()}-{uid}` is the 2050 unit: don't change, replace or delete its model, sheets or cameo (Markus, 27 Dec 2026).",
-                  "It must look built between 1947 and 1956: rivets, cast steel, canvas, glass tubes and dials. No smooth composite armour, no guided missiles, no lasers or rail guns, no VTOL, no screens.",
-                  "Facings, frames, team mask, shadow, size and pixel density exactly as the role has now (DS13, SZ01); a cameo per DS10."]
-                 + (["Loaded crystals glow blue (GT09), never green."] if uid == "harvester" else [])
-                 + (["Narrow raised tracks, no legs (Q54)."] if fk == "C" and uid in LEGGED else []),
-              gate="`?debug=roster` shows it at every facing in the 1950s set, beside the 2050 unit of the same role; the two can't be mistaken for each other; silhouette reads at 100% and 50% zoom; a match shows the new one; screenshot in PR.")
+        GFX_IDS.append(gid)
+        set_2050, look = i <= 16, None
+        if set_2050:
+            gname = f"{uname.replace(*NAMES_2050[fk])} (2050 set)"
+        else:
+            name50, look = SHARED_1950[uid][fk]
+            gname = uname = f"{NAMES_2050[fk][0]} {name50} ({ROLE_NOTE[uid]})"
         J(gid, f"{fname} graphics: {gname}", f"Graphics: {fname} units", f"art/{fk.lower()}/units/{uid}", "M",
           ["DS-OK", "F09"] + fdeps + (["SZ01"] + (["NW01"] if fk == "C" else []) if uid in NEW_UNIT_ART else ["SZ01"] if uid in SHIP_ART else []), decisions=extra,
           goal=f"Sprite art for {fname}'s {gname} ({cls}), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the {fname} identity sheet (DS02).",
@@ -1142,19 +1100,21 @@ for fk, fname in FACTIONS:
               "Production cameo icon per DS10.", f"Register frames under sprite id `{fk.lower()}-{uid}` via the F09 pipeline (`npm run atlas`)."]
              + NEW_UNIT_ART.get(uid, [])
              + (SHIP_ART[uid] + ["It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.",
-                                 "1950s hull in the faction's own style (DS02), never the same ship recoloured."] if uid in SHIP_ART else [])
-             + (["It runs on the NW01 track base: no legs (Q54)."] if fk == "C" and uid in NEW_UNIT_ART and "barge" not in uname.lower() else [])
-             + (["It belongs to the 1950s set: see docs/gameplay/units-1950.md. Rivets, cast steel and canvas; no composite armour, guided missiles or VTOL."] if v is None else [])
-             + (["If SZ01 is on master, render at its pixel density and detail."] if i > 16 and uid not in NEW_UNIT_ART and uid not in SHIP_ART else []),
+                                 "A hull of its own per faction, never the same ship recoloured."] if uid in SHIP_ART else [])
+             + (["It runs on the NW01 track base: no legs (Q54)."] if fk == "C" and uid in NEW_UNIT_ART and uid not in BARGES else [])
+             + ([f"1950s look: {look} See docs/gameplay/units-1950.md.", ERA_1950] if look else []),
           gate=f"`?debug=roster` shows it beside the other {fname} units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.")
+        if set_2050:
+            continue  # its numbers come with the 2050 edition (EX05-EX08)
+        STAT_IDS.append(sid)
         J(sid, f"{fname} stats and config: {uname}", f"Stats: {fname} units", "public/assets/data/units.json", "S",
           ["DS20", "F08", "C02", "DS27"] + fdeps + (["NV01"] if uid in SHIP_ART else []), decisions=["Q49", "Q59"] + extra,
-          goal=f"Data entry for {fname}'s {uname}: no art." + (f" These are the 1950s numbers, for the drawing in {v}; the 2050 unit gets its own in the EX rows." if v else ""),
+          goal=f"Data entry for {fname}'s {uname}: no art.",
           do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.", "HP, armour class, speed, turn rate, sight, movement class.",
               "Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).",
               "Veterancy bonuses; voice set id; sprite id.", "One-line role and strong/weak-against text for the tooltip."]
              + (["It runs on tracks (Q54): tracked movement class, no legs, and no walker wording in names or tooltips."]
-                if fk == "C" and (uid in LEGGED or uid in NEW_UNIT_ART) and "barge" not in uname.lower() else [])
+                if fk == "C" and uid in NEW_UNIT_ART and uid not in BARGES else [])
              + ([f"It is drawn at {UNIT_SCALE[uid]}x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data. A bigger vehicle carries more and drives slower."]
                 if uid in UNIT_SCALE else [])
              + (["Movement class and armour `naval`, made in the naval yard; tier, size in tiles, cargo and bands from NV01 (docs/gameplay/ships-and-docks.md)."]
@@ -1166,24 +1126,91 @@ for fk, fname in FACTIONS:
         bid, bname, bextra = entry
         extra = list(bextra)
         gid, sid = f"G{fk}-B{i:02d}", f"S{fk}-B{i:02d}"
-        GFX_IDS.append(gid); STAT_IDS.append(sid)
-        J(gid, f"{fname} graphics: {bname}", f"Graphics: {fname} buildings", f"art/{fk.lower()}/buildings/{bid}", "M",
+        GFX_IDS.append(gid)
+        now = NAMES_2050[fk][0]
+        look = None
+        if bid in POWER_ART:
+            name50, look = SHARED_1950[bid][fk]
+            gname = bname = f"{now} {name50} ({ROLE_NOTE[bid]})"
+        else:
+            gname = f"{bname.replace(*NAMES_2050[fk])} (2050 set)"
+            if bid in SHARED_BUILDINGS:
+                bname = f"{now} {next(b['name'] for b in BUILDINGS_1950[fk] if b and b['covers'] == bid)} ({ROLE_NOTE[bid]})"
+        J(gid, f"{fname} graphics: {gname}", f"Graphics: {fname} buildings", f"art/{fk.lower()}/buildings/{bid}", "M",
           ["DS-OK", "F09"] + fdeps, decisions=extra,
-          goal=f"Building art for {fname}'s {bname}, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.",
+          goal=f"Building art for {fname}'s {gname}, graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) per DS14 and DS02.",
           do=["Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.",
               "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Register frames under sprite id `{fk.lower()}-{bid}` via `npm run atlas`."]
              + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), with a door, dock or pad that visibly fits the biggest vehicle using it."] if bid in BIG_FOOTPRINTS else [])
-             + DOCK_ART.get(bid, []) + POWER_ART.get(bid, []),
+             + DOCK_ART.get(bid, []) + POWER_ART.get(bid, [])
+             + ([f"1950s look: {look} See docs/gameplay/buildings-1950.md.", ERA_1950] if look else []),
           gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
+        if bid not in SHARED_BUILDINGS and bid not in POWER_ART:
+            continue  # its numbers come with the 2050 edition (EX05-EX08)
+        STAT_IDS.append(sid)
         J(sid, f"{fname} stats and config: {bname}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
           ["DS20", "F08", "B01", "DS27"] + fdeps + (["NV01"] if bid in DOCK_ART else []), decisions=["Q49", "Q59"] + extra,
           goal=f"Data entry for {fname}'s {bname}: no art.",
           do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.", "HP, armour, clean or dirty power use/output, emissions, sight.",
-              "Production lists (what it builds), weapons for defences, special effects (radar, repair, silo storage, airstrip delivery by cargo plane, Obelisk charge, superweapon charge).", "Tooltip text."]
-             + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), not the 3x3 in DS20 and buildings.json. Update both."] if bid in BIG_FOOTPRINTS else [])
-             + (["It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Tier 2."] if bid in DOCK_ART else [])
+              "What it builds, stores or unlocks.", "Tooltip text."]
+             + (["It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Naval yard: tier 1 on maps with a sea."] if bid in DOCK_ART else [])
              + (["First numbers are in buildings.json (EC21). Keep `powerRange`, `buildMenu` and the footprint; the price of a line is `lines` in rules.json."] if bid in POWER_ART else []),
           gate="Schema valid; tests check prerequisites and production lists.")
+
+    # The 1950s base game, from roster_1950.py
+    now, pre = NAMES_2050[fk][0], fk.lower()
+    for i, u in enumerate(UNITS_1950[fk], 1):
+        if u is None:
+            continue
+        uid, name, big = u["id"], f"{now} {u['name']}", u["like"] in ("builder", "harvester")
+        gid, sid = f"G{fk}-V{i:02d}", f"S{fk}-V{i:02d}"
+        GFX_IDS.append(gid); STAT_IDS.append(sid)
+        J(gid, f"{fname} 1950s graphics: {name}", f"Graphics: {fname} units", f"art/units/{pre}-1950-{uid}", "M", ["DS-OK", "F09", "F18"] + fdeps,
+          goal=f"The {name} of the 1950s base game ({u['cls']}, tier {u['tier']}), graphics only. {u['job']} Look: {u['look']} Real model: {u['basis']}.",
+          read=["docs/gameplay/units-1950.md", "docs/design-system/faction-identity-sheets.md", "docs/design-system/unit-art-spec.md",
+                "docs/expansion-2050/storyboard-1950-first-war.md"],
+          do=[f"A new model and new sprites under the id `{pre}-1950-{uid}`, with `node scripts/art/hd/render-hd-units.mjs {pre}-1950-{uid}`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `{u['like']}` (`src/data/roster1950.js` says which); a cameo per DS10.",
+              "Design it from the look above and from real machines of the time, not from a 2050 unit. Never change, replace or delete a drawing that exists (`" + pre + "-<role>` is the 2050 set).",
+              ERA_1950]
+             + (["Loaded crystals glow blue (GT09), never green."] if uid == "harvester" else [])
+             + (["Narrow raised tracks, no legs (Q54)."] if fk == "C" and u["cls"] == "vehicle" else []),
+          gate=f"`?debug=roster` shows it at every facing beside the other 1950s {fname} units; silhouette reads at 100% and 50% zoom"
+               + (f"; a match shows it in place of the shared `{u['covers']}`" if u["covers"] else "; it enters matches with its stats row") + "; screenshot in PR.")
+        J(sid, f"{fname} stats and config: {name}", f"Stats: {fname} units", "public/assets/data/units.json", "S",
+          ["F19", "DS20", "F08", "C02", "DS27"] + fdeps, decisions=["Q49", "Q59"],
+          goal=f"Data entry for the {name} (`{uid}`, {u['cls']}, tier {u['tier']}): no art. {u['job']}",
+          read=["docs/gameplay/units-1950.md"],
+          do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.", "HP, armour class, speed, turn rate, sight, movement class, fuel use.",
+              "Weapons (damage, rate, range, projectile, splash, targets) or abilities. An ability that has no code yet goes in as data and is named in the PR; the AB rows build them.",
+              "Veterancy bonuses; voice set id; sprite id.", "One-line role and strong/weak-against text for the tooltip.",
+              f"Balance by what the unit does, not by copying another side's number. {now} is allowed to lack things: see its section in the list."]
+             + ([f"It is drawn at {UNIT_SCALE[uid]}x (SZ01) and takes its real room on the map (Q55): put its length and width in tiles in the data."] if big else []),
+          gate="Schema valid; unit test spawns it for its own faction only and checks its role works; numbers sit inside DS20 cost/DPS targets.")
+    for i, b in enumerate(BUILDINGS_1950[fk], 1):
+        if b is None:
+            continue
+        bid, name, shared = b["id"], f"{now} {b['name']}", b["covers"] in SHARED_BUILDINGS
+        gid, sid = f"G{fk}-W{i:02d}", f"S{fk}-W{i:02d}"
+        GFX_IDS.append(gid)
+        J(gid, f"{fname} 1950s graphics: {name}", f"Graphics: {fname} buildings", f"art/buildings/{pre}-1950-{bid}", "M", ["DS-OK", "F09", "F18"] + fdeps,
+          goal=f"The {name} of the 1950s base game ({b['w']}x{b['h']} tiles, tier {b['tier']}), graphics only. {b['job']} Look: {b['look']} Real model: {b['basis']}.",
+          read=["docs/gameplay/buildings-1950.md", "docs/design-system/faction-identity-sheets.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
+          do=[f"A new model and new sprites under the id `{pre}-1950-{bid}`, with `node scripts/art/hd/render-hd-buildings.mjs {pre}-1950-{bid}`. Footprint and headroom come from `src/data/roster1950.js`.",
+              "Build-up stages, idle and active animation, unpowered, damaged and heavily damaged states, destroyed rubble, team-colour mask, and a cameo per DS10.",
+              "Design it from the look above and from real buildings of the time, not from a 2050 building. Never change, replace or delete a drawing that exists (`" + pre + "-<role>` is the 2050 set).",
+              ERA_1950] + DOCK_ART.get(b["covers"], [])
+             + (["A door, dock or pad must visibly fit the biggest vehicle using it."] if b["covers"] in BIG_FOOTPRINTS else []),
+          gate="`?debug=roster` shows every state; footprint lines up with the grid; it reads as this faction's at 50% zoom; screenshot in PR.")
+        if shared:
+            continue  # stats: the B row of the same building
+        STAT_IDS.append(sid)
+        J(sid, f"{fname} stats and config: {name}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
+          ["F19", "DS20", "F08", "B01", "DS27"] + fdeps, decisions=["Q49", "Q59"],
+          goal=f"Data entry for the {name} (`{bid}`, {b['w']}x{b['h']} tiles, tier {b['tier']}): no art. {b['job']}",
+          read=["docs/gameplay/buildings-1950.md"],
+          do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.", "HP, armour, clean or dirty power use/output, emissions, sight.",
+              "What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.", "Tooltip text."],
+          gate="Schema valid; tests check prerequisites, production lists and that only its own faction can build it.")
 
 for i, (uid, uname, cls, uextra) in enumerate(NEUTRAL_UNITS, 1):
     gid, sid = f"GN-U{i:02d}", f"SN-U{i:02d}"
@@ -1353,22 +1380,22 @@ EX("EX04", "2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and
    gate="Unit tests cover drone rebuild, EW counter aura and reclamation tile transitions.")
 EX("EX05", "2050 edition graphics & stats: NCZM Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)",
    "scripts/art/hd, art/2050/a, public/assets/data", "L", ["EX01", "U13", "DS-OK", "F09"],
-   goal="Flagship 2050 air wing requested by Markus. The Orca and the Orca bomber that exist (`a-air`, `a-bomber`) are its first drawings: start from them and delete nothing. Three.js WebGL HD PBR 3D models, animations, cameos and 2050 stats for the iconic **NCZM ORCA Mk.IV Assault VTOL** (`U14`), **ORCA Strike Bomber** (`U16`), **ORCA Carryall / Chinook Heavy VTOL Transport** (`U24`), and **2050 Orca VTOL Pad** (`B13`).",
+   goal="Flagship 2050 air wing requested by Markus. The Orca and the Orca bomber that exist (`a-air`, `a-bomber`) are its first drawings: start from them and delete nothing. Three.js WebGL HD PBR 3D models, animations, cameos and 2050 stats for the iconic **NCZM ORCA Mk.IV Assault VTOL** (`U14`), **ORCA Strike Bomber** (`U16`), **ORCA Carryall / Chinook Heavy VTOL Transport**, and **2050 Orca VTOL Pad** (`B13`).",
    do=["Model `a-2050-orca`, `a-2050-orca-bomber`, `a-2050-orca-carryall` and `a-2050-orca-pad` in `scripts/art/hd/` with tilting twin/quad ducted turbofans, glowing blue-gold exhaust rings, shark-nose canopy, chin 30mm chain gun and ventral Hellfire-2050 missile pods.",
        "Include idle hover, bank/fly, fire, flare-dodge and Ion Storm emergency landing animations plus DS10 cameos.",
        "Add 2050 `units.json`/`buildings.json` stats inside the `docs/expansion-2050/units-buildings-and-naval-2050.md` envelopes."],
    gate="`?debug=roster` shows all 3 Orca airframes and the pad at every facing, 0 clipped cells; live hover/re-arm/storm-landing test and screenshots in PR.", decisions=["Q12"])
 EX("EX06", "2050 edition graphics & stats: NCZM evolved C&C land & naval roster",
    "scripts/art/hd, art/2050/a, public/assets/data", "L", ["EX03", "EX05"],
-   goal="The drawings that exist for this faction (`a-<role>`, 16 units) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the NCZM (`factionA`) evolved classic C&C units and buildings: MCV, Harvester, Exo-Minigunner, Smart-Rocket Trooper, Engineer, Sonic/EMP Grenadier, Ghost Commando, Hum-vee Mk.IV, Amphibious APC, Light Tank, Medium Tank (X-66 Predator), **Mammoth Tank Mk.IV (X-666)**, MLRS, Juggernaut Rail Tank, Mobile Rig, A-10II Strike Jet, **NCZM Missile Gunboat Mk.III** fleet, Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink, Shipyard and Vulcan-Rail Bastion.",
+   goal="The drawings that exist for this faction (`a-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the NCZM (`factionA`) evolved classic C&C units and buildings: MCV, Harvester, Exo-Minigunner, Smart-Rocket Trooper, Engineer, Sonic/EMP Grenadier, Ghost Commando, Hum-vee Mk.IV, Amphibious APC, Light Tank, Medium Tank (X-66 Predator), **Mammoth Tank Mk.IV (X-666)**, MLRS, Juggernaut Rail Tank, Mobile Rig, A-10II Strike Jet, **NCZM Missile Gunboat Mk.III** fleet, Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink, Shipyard and Vulcan-Rail Bastion.",
    gate="`?debug=roster` shows the full 2050 NCZM roster at every facing; schema valid; PR screenshots.")
 EX("EX07", "2050 edition graphics & stats: ERF evolved C&C land, air & naval roster",
    "scripts/art/hd, art/2050/b, public/assets/data", "L", ["EX03", "EX04"],
-   goal="The drawings that exist for this faction (`b-<role>`, 16 units) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the ERF (`factionB`) evolved classic C&C units and buildings: MCV, Harvester, Militia Rifleman, Rocket Raider, Engineer, Flamethrower & Chem-Warrior, Cyborg Commando, Raider Buggy, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Flame Tank (Devil's Tongue)**, Mobile Artillery, **SSM Launcher Mk.II**, **Apache / Venom Stealth VTOL**, Banshee Bomber, Chinook, C-17 Drop-Jet, Hydrofoil naval fleet, Barracks, Airstrip, SAM Site, Silo, **Obelisk of Light Mk.III**, **Missile Bunker** and Shipyard.",
+   goal="The drawings that exist for this faction (`b-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the ERF (`factionB`) evolved classic C&C units and buildings: MCV, Harvester, Militia Rifleman, Rocket Raider, Engineer, Flamethrower & Chem-Warrior, Cyborg Commando, Raider Buggy, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Flame Tank (Devil's Tongue)**, Mobile Artillery, **SSM Launcher Mk.II**, **Apache / Venom Stealth VTOL**, Banshee Bomber, Chinook, C-17 Drop-Jet, Hydrofoil naval fleet, Barracks, Airstrip, SAM Site, Silo, **Obelisk of Light Mk.III**, **Missile Bunker** and Shipyard.",
    gate="`?debug=roster` shows the full 2050 ERF roster at every facing; schema valid; PR screenshots.")
 EX("EX08", "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster",
    "scripts/art/hd, art/2050/c, public/assets/data", "L", ["EX03", "EX04", "NW01"],
-   goal="The drawings that exist for this faction (`c-<role>`, 16 units) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, Arc Sniper, Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.",
+   goal="The drawings that exist for this faction (`c-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, Arc Sniper, Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.",
    gate="`?debug=roster` shows the full 2050 GOS roster with zero walker legs; schema valid; PR screenshots.", decisions=["Q54"])
 
 # ---------------------------------------------------------------- Markus's answers
@@ -1834,11 +1861,36 @@ RUN_CHOICES = [
         "why": "Markus asked for the storyline's name, and there it is named after its blue glow. Fields that regrow and rich fields stay two different blues, so Q08 still holds.",
     },
     {
-        "date": "2026-12-27", "job": "GB-U17", "question": "Where do the Front's chemical and flame soldiers go?",
-        "chose": "The basic soldiers become a Militia Rifleman and a Recoilless Rifle Soldier; the Chem Trooper and the Flamethrower Soldier are extra units",
-        "instead_of": ["Keep chemical and flame soldiers as the basic infantry"],
-        "why": "In the story the Front is made of militias and raiders.",
+        "date": "2026-12-27", "job": "F19", "question": "What do the three sides have in the 1950s?",
+        "chose": "A list of its own per side, from its philosophy and from real equipment of 1947 to 1956: 20 units for the UNCC, 21 for the NALF, 19 for the GEC, and about 20 buildings each. Each side lacks things on purpose: the UNCC has nothing hidden or fast, the NALF no heavy tank, heavy bomber, concrete wall or radar, the GEC no ordinary tanks or jets",
+        "instead_of": ["A 1950s counterpart for each of the 16 roles", "One shared list with different looks"],
+        "why": "Markus, 27 Dec 2026: don't make them match the existing ones; time, faction, philosophy and realism matter more. Counts, sizes and tiers are easy to change in roster_1950.py.",
     },
+    {
+        "date": "2026-12-27", "job": "AB12", "question": "What happens to the UN's siege guns from the story, now that its superweapon is the atom bomb?",
+        "chose": "Keep both. The railway gun is a tier 4 building that shells half the map, and the story's ending stays (Markus picked this on a card)",
+        "instead_of": ["Rewrite the ending with the atom bomb", "Guns instead of the atom bomb"],
+        "why": "Giant railway guns are real for the time, and the final story panels need them.",
+    },
+    {
+        "date": "2026-12-27", "job": "SB-V01", "question": "Does the Front still get chemical and flame soldiers?",
+        "chose": "No. The UNCC Crystal Burner has the flamethrower, and crystal gas comes only from the Front's rocket",
+        "instead_of": ["Keep both as extra Front infantry"],
+        "why": "The Front fights for its own farmland, so spraying it with crystal dust goes against what it stands for.",
+    },
+    {
+        "date": "2026-12-27", "job": "EC16", "question": "How do the offshore rig and tanker cross land and water in the 1950s?",
+        "chose": "As big amphibious barges on wheels or tracks, like the US Army's 60 ton lighter of 1952. The rules stay as Markus chose them (Q68)",
+        "instead_of": ["Hover skirts"],
+        "why": "The first hovercraft sailed in 1959, after this war, and Markus asked for realism.",
+    },
+    {
+        "date": "2026-12-27", "job": "GA-U21", "question": "Do harvesters, rigs, ships and power lines differ per side?",
+        "chose": "Their rules, ids and sizes are shared; the machine is different, for example a steam shovel, a drill and blast truck and a bucket-wheel digger as the mobile mine",
+        "instead_of": ["One look for all", "Separate rules per side"],
+        "why": "The economy runs in matches already and is balanced as one system.",
+    },
+
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -1858,10 +1910,9 @@ PRIORITY = [
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
-HOLDS = {i: {"reason": "The 1950s unit and building lists are being rewritten (Markus, 27 Dec 2026: they should match the time, the factions "
-                       "and their philosophy, and lean on realism, not match the existing 2050 ones). Draw no unit or building and fill in "
-                       "no stats for them until that is merged. Nothing already drawn is removed.", "until": None}
-         for i in GFX_IDS + STAT_IDS if i[1] in "ABCN" and i[2:4] in ("-U", "-V", "-B")}
+HOLDS = {i: {"reason": "Markus is going through the 1950s lists question by question (27 Dec 2026), and his answers may change them. Draw no unit or "
+                       "building and fill in no stats for them until then. Nothing already drawn is removed.", "until": None}
+         for i in GFX_IDS + STAT_IDS if i[1] in "ABCN" and i[2:4] in ("-U", "-V", "-B", "-W")}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {

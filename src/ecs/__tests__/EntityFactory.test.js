@@ -47,7 +47,7 @@ describe("EntityFactory art sets", () => {
     };
 
     test("a match draws the 1950s unit, and the 2050 drawing until there is one", () => {
-        expect(drawn("a-main-tank", "a-1950-main-tank")).toEqual(["a-1950-main-tank"]);
+        expect(drawn("a-main-tank", "a-1950-line-tank")).toEqual(["a-1950-line-tank"]);
         expect(drawn("a-main-tank")).toEqual(["a-main-tank"]);
         expect(drawn()).toEqual([]);
     });

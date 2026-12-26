@@ -5,6 +5,7 @@
  * Pure ESM so renderers, atlas builders, `draw.js`, and tests can import it.
  */
 import { TILE, buildingFrame } from "../../src/theme/art.js";
+import { ROSTER_1950 } from "../../src/data/roster1950.js";
 import { CAMEO_SPEC, FACTION_PREFIXES, getSheetLayout, spriteJsonForCameo } from "./unitCatalog.js";
 
 export { CAMEO_SPEC, FACTION_PREFIXES, TILE, spriteJsonForCameo };
@@ -46,9 +47,16 @@ export const BUILDING_SPECS = Object.freeze({
 
 export const BUILDING_ROLES = Object.freeze(Object.keys(BUILDING_SPECS));
 
-/** Build the DS14 sprite.json object for a building role. */
+/** Buildings of the 1950s base game by sprite id, such as `a-1950-command-post` (docs/gameplay/buildings-1950.md). */
+export const BUILDING_SPECS_1950 = Object.freeze(Object.fromEntries(Object.entries(ROSTER_1950).flatMap(([prefix, { buildings }]) =>
+    Object.entries(buildings).map(([id, spec]) => [`${prefix}-1950-${id}`, Object.freeze(spec)]))));
+
+/** Spec of a 2050 building role (`hq`) or a 1950s sprite id (`a-1950-command-post`). */
+export const buildingSpec = (role) => BUILDING_SPECS[role] ?? BUILDING_SPECS_1950[role];
+
+/** Build the DS14 sprite.json object for a building role or 1950s sprite id. */
 export function spriteJsonForBuilding(role, { headroomTiles } = {}) {
-    const spec = BUILDING_SPECS[role];
+    const spec = buildingSpec(role);
     if (!spec) throw new Error(`Unknown building role: ${role}`);
     const facings = spec.facings ?? 1;
     const frameW = facings > 1 ? Math.max(spec.width, spec.height) : spec.width;

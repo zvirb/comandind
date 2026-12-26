@@ -1,170 +1,161 @@
 # Units of the 1950s base game
 
-The base game plays in the First Cherenkovite War, 1947 to 1956 ([story](../expansion-2050/storyboard-1950-first-war.md)). Markus, 27 December 2026: "The units appear to be appropriate for the 2050 version, but not the 1950s version. [...] Please keep the existing units for part two/the expansion but read the story and update the unit list to better reflect the timeline proposed."
+Written by `docs/work-queue/roster_1950.py`; change the lists there, then run `python3 docs/work-queue/roster_1950.py`.
 
-- **The 48 units drawn first stay, as the 2050 set** ([2050 list](../expansion-2050/units-buildings-and-naval-2050.md)). Nothing is deleted.
-- **The 1950s units get their own drawings**, with `1950` in the sprite id: `a-1950-scout` beside `a-scout`. A match shows the 2050 drawing until the 1950s one exists.
+The base game plays in the First Cherenkovite War, 1947 to 1956 ([story](../expansion-2050/storyboard-1950-first-war.md)). Markus, 27 December 2026: "please don't try to make the units and buildings match the existing ones, it is more important that they match the time and the factions and their philosophy but leaning also on realism".
+
+- **Each side has its own list.** There is no shared list of roles to fill in, so the sides lack things on purpose.
+- **The 48 units drawn first stay, as the 2050 set** ([2050 list](../expansion-2050/units-buildings-and-naval-2050.md)). Nothing is deleted, and nothing here is a version of them.
+- **New drawings have `1950` in the sprite id**, such as `a-1950-line-tank`. A match shows today's drawing until there is one.
 - **The crystal is Cherenkovite**, which people call Blueglass. It glows blue. Its data id stays `crystal`.
-- **Roles, sizes and numbers stay** as in [DS20](../design-system/unit-roles-balance.md). Only the machine that fills the role changes. In data, roles keep their plain names (Q06).
+- **Row**: `GA-V09` draws the unit, `SA-V09` sets its numbers. Buildings are in [buildings-1950.md](buildings-1950.md).
 
 ## What fits the 1950s
 
 | Yes | No, that is 2050 |
 |---|---|
 | Rivets, cast steel, canvas, wood, brass, enamel | Composite armour, smooth facets |
-| Diesel, propellers, early jets with swept wings | VTOL, ducted fans, drones, flying wings |
+| Diesel, propellers, early jets | VTOL, ducted fans, drones, flying wings, hover skirts |
 | Guns, flak, mortars, unguided rockets, napalm | Guided missiles, lasers, rail guns, ion cannon |
 | Glass tubes, dials, open copper coils | Screens, sealed electronics |
-| Mirror plates that unfold (the Front's raiders) | Radar stealth shapes |
+| One atom bomb under a propeller bomber | Ballistic missiles with warheads |
 
-The hover barges for oil at sea are the one exception: Markus chose them himself (Q68).
+Three things are the story's own invention: crystal weapons, the arcs of the Geneva side, and the mirror plates of the Mirage Raider.
+
+## What each side answers with
+
+|  | UNCC | NALF | GEC |
+|---|---|---|---|
+| Aircraft | Twin Flak Tank, Straight-Wing Jet Fighter, 40 mm Flak Pit | Quad Gun Truck, Swept-Wing Jet, Quad Gun Pit | Radar Flak Track, Radar Flak Post |
+| Tanks | Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery | Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun | Coil Tank, Marx Cannon, Faraday Lancer, Coil Tower |
+| Soldiers | Containment Rifleman, Crystal Burner, Pillbox | Militia Fighter, Mortar Gunner, Wedge Raider Car | Laboratory Guard, Shard Thrower, Arc Sniper |
+| Buildings | Siege Howitzer, Breaching Tank, Four-Engine Bomber | Rocket Truck, Saboteur, Armed Trainer | Crystal Mortar Carrier, Crystal Beam Rig, Helium Airship |
+| Finding hidden things | Searchlight Tower, Field Engineer (mines) | Radio Listening Post | Survey Car, Field Physicist |
+| Seeing far | Spotter Plane, Radar Station | Sidecar Motorcycle, Radio Listening Post | Radio Telescope, Observation Balloon, Survey Car |
+| Taking buildings | Field Engineer | Salvage Mechanic | Field Physicist |
+| Moving soldiers | Tracked Troop Carrier, Tandem-Rotor Helicopter | Troop Truck, Tunnel Entrance | Alpine Carrier |
+| Repairs in the field | Recovery Tank, Field Engineer | Salvage Mechanic | Field Physicist |
+| Its own trick | Wall Layer: the cordon moves with the army | Decoys, smoke, mines and mirror plates | Relay Carrier: power goes where the army goes |
 
 ## UN Containment Command (UNCC)
 
-Post-war heavy industry: riveted plate, cast turrets, tracks, propellers and big guns. In the story it walls in the crystal fields.
+*The crystal is a disease. Wall it in, hold the wall, then move the wall forward.*
 
-### New drawings for the 16 basic roles
+- **Who:** The heavy industry of the northern states, under one blue flag. Many soldiers, much steel, all paid for by taxpayers.
+- **How it fights:** Engineers go first, artillery does the killing, tanks and aircraft hold what was won. Nothing is quick and nothing is thrown away: wrecked tanks are towed home.
+- **What it goes without:** No hidden units, no fast raiders, no crystal weapons. It fears the crystal and only burns it for power.
+- **Real models:** British, American and Commonwealth forces in Korea and Suez: Centurion, Conqueror, Duster, Skyraider, Nissen huts, blue helmets (first worn in 1956).
+- **Look:** Wide, cast and riveted, on broad tracks. Olive drab, raw concrete, pale blue helmets and stencilled white numbers.
 
-| Row | Role | 1950s unit | Look | Drawn unit that moves to 2050 |
-|---|---|---|---|---|
-| GA-V01 | `builder` | **Construction Crawler** | A steel works on two broad tracks: folded crane boom, boiler-plate cab, twin diesel stacks and concrete forms strapped to its sides. | Mobile Construction Vehicle (MCV) |
-| GA-V02 | `harvester` | **Cherenkovite Harvester** | The broad-shouldered heavy harvester of panel 2.2: tracked, thick side plates, a toothed scoop in front and rear bins that glow pale blue. | Cherenkovite Harvester |
-| GA-V03 | `rifle` | **Rifleman** | Steel helmet, padded greatcoat and a wooden-stocked battle rifle. | Minigunner |
-| GA-V04 | `rocket` | **Bazooka Soldier** | Steel helmet and greatcoat, with a plain steel bazooka tube on the shoulder and two rockets on the back. | Rocket Soldier |
-| GA-V05 | `engineer` | **Engineer** | Canvas overalls, flat steel helmet, tool chest and a gas welding bottle on the back. | Engineer |
-| GA-V06 | `scout` | **Armoured Car** | Stubby four-wheeled car with a sloped, riveted nose and a small turning machine-gun cup. No jeep shape. | Hum-vee |
-| GA-V07 | `apc` | **Tracked Troop Carrier** | A riveted steel box on tracks with firing slits, a rear ramp and one ring-mounted machine gun. | Armoured Personnel Carrier (APC) |
-| GA-V08 | `light-tank` | **Light Escort Tank** | Small cast hull, round turret, thin gun, spare track links bolted to the front. | Light Escort Tank |
-| GA-V09 | `main-tank` | **Battle Tank** | Wide slab hull with skirts, a big rounded cast turret, one long thick gun and twin upright exhaust stacks. | Medium Tank |
-| GA-V10 | `artillery` | **Siege Howitzer** | A long tracked chassis with an open rear deck, a short fat gun at a high angle and two recoil spades that dig in when it fires. | Mobile Artillery |
-| GA-V11 | `aa` | **Quad Flak Carrier** | Tracked carrier with an open tub and four flak barrels that swing up. Guns, not missiles. | Mobile Rocket Launch System (MLRS) |
-| GA-V12 | `special-1` | **Bunker Breaker** | Very thick sloped prow, no turret, a giant mortar in the hull and folding spades at the back (DS02, Heavy Siege Tank). No rail gun. | Heavy Siege Rail Tank |
-| GA-V13 | `special-2` | **Field Bastion** | Armoured workshop on tracks with a crane, a welding rig and machine-gun slits all round (DS02, Repair Cruiser). | Mobile Rig / Command Support Vehicle |
-| GA-V14 | `air` | **Twin-Boom Gunship** | Propeller gunship with two tail booms, thick wings, bare rivets and rocket pods under the wings. No VTOL. | Orca VTOL Assault Craft |
-| GA-V15 | `heavy-tank` | **Fortress Tank** | The biggest land hull of the war: two pairs of tracks, one wide turret with two heavy guns and a smaller gun turret in front. | Mammoth Tank |
-| GA-V16 | `bomber` | **Four-Engine Bomber** | High-altitude carpet bomber with four propellers, a glass nose and gun blisters. | Heavy Orca Tactical Bomber |
-
-### Units nobody has drawn yet: all 1950s
-
-| Row | Unit |
-|---|---|
-| GA-U17 | Grenadier |
-| GA-U18 | Commando |
-| GA-U19 | Tandem-Rotor Transport Helicopter |
-| GA-U20 | Propeller Dive Bomber (napalm air strike support) |
-| GA-U21 | Food Harvester (wheat and animals) |
-| GA-U22 | Metal Truck (mine to refinery) |
-| GA-U23 | Mobile Mine (unpacks on a metal seam) |
-| GA-U24 | Mobile Drilling Rig (unpacks on an onshore oil seep) |
-| GA-U25 | Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep) |
-| GA-U26 | Hover-Tanker Barge (amphibious; offshore oil rig to refinery) |
-| GA-U27 | Patrol Gunboat |
-| GA-U28 | Landing Ship |
-| GA-U29 | Flak Frigate |
-| GA-U30 | Battle Cruiser |
-| GA-U31 | Supply Truck (refuels vehicles in the field) |
+| Row | Unit | Tier | What it does | Look | Real model |
+|---|---|---|---|---|---|
+| V01 | **Construction Crawler** | 1 | Unpacks into the headquarters. | A steel works on two broad tracks: folded crane boom, boiler-plate cab, twin diesel stacks and concrete forms strapped to its sides. | Crawler cranes and army engineer plant |
+| V02 | **Armoured Harvester** | 1 | Gathers Cherenkovite. Slow, and very hard to rob. | The broad-shouldered harvester of story panel 2.2: tracked, thick side plates, a toothed scoop in front and lidded steel bins that glow pale blue at the seams. | Mining crawlers with tank armour |
+| V03 | **Containment Rifleman** | 1 | Holds ground and trenches. Better than other soldiers when he stands behind a wall. | Pale blue steel helmet, padded greatcoat, gas mask on the chest and a long battle rifle with a wooden stock. | UN troops in Korea and Suez |
+| V04 | **Bazooka Soldier** | 1 | Stops tanks at short range. | Pale blue helmet and greatcoat, a plain steel bazooka tube on the shoulder and two rockets on the back. | 3.5 inch Super Bazooka, Korea 1950 |
+| V05 | **Field Engineer** | 1 | Repairs and captures buildings and clears mines. | Canvas overalls, pale blue helmet, tool chest and a mine detector with a round plate on a pole. | Royal Engineers and Seabees |
+| V06 | **Crystal Burner** | 2 | Burns back crystal growth and clears bunkers with a flamethrower. | Silver-grey asbestos suit with a square glass visor, two fuel bottles on the back and a long flame pipe. | Army flamethrowers and asbestos fire suits |
+| V07 | **Six-Wheel Patrol Car** | 1 | Patrols the wall and spots raiders. Well armoured for a scout, not fast. | Six equal wheels, a sloped riveted nose, a small round turret with a machine gun and a searchlight beside it. | Alvis Saracen and other six-wheelers of the 1950s |
+| V08 | **Tracked Troop Carrier** | 2 | Brings soldiers to the front line behind steel. | A high steel box on tracks with firing slits, a rear ramp and one ring-mounted machine gun. | M75 and M59 carriers |
+| V09 | **Line Tank** | 2 | The tank everything else is built around. Shoots well standing still. | Wide slab hull with side skirts, a big rounded cast turret, one long gun, a stowage basket and two exhaust boxes at the back. | Centurion |
+| V10 | **Breaching Tank** | 3 | Opens fortifications: a huge short gun against bunkers and walls, and a blade that clears mines and barricades. | Old, slow hull with tall tracks that run all the way round it, a stubby wide-mouthed gun in the turret, a dozer blade in front and a bundle of logs on top. | Churchill tanks of the Royal Engineers |
+| V11 | **Heavy Gun Tank** | 4 | Destroys any tank from far away. The slowest thing on tracks. | The biggest hull of the war: one very long, thick gun with a bulge halfway, a turret like an upturned boat and wide tracks with many wheels. One gun, not two. | Conqueror and M103 |
+| V12 | **Siege Howitzer** | 3 | Shells far targets. Reaches furthest when a Spotter Plane sees for it. | Tracked chassis with a boxy gun house at the back, a short fat barrel at a high angle and a spade that digs in when it fires. | M53 and M44 howitzers |
+| V13 | **Twin Flak Tank** | 2 | Shoots down aircraft and tears up light cars and soldiers. | Light tank hull with an open round tub and two long 40 mm guns side by side. | M42 Duster |
+| V14 | **Wall Layer** | 2 | Lowers ready-made concrete wall pieces while it drives, so the cordon moves with the army. | Tracked crane carrier with a rack of six stepped concrete slabs on its bed and a short jib over the back. | Bridge and block laying vehicles of the engineers |
+| V15 | **Recovery Tank** | 2 | Repairs vehicles in the field and tows wrecks home for steel. | Turretless tank hull with an A-frame crane, a winch, tow bars and a welding set. | Centurion and Sherman recovery vehicles |
+| V16 | **Spotter Plane** | 2 | Unarmed eyes in the sky. Lifts the fog and guides the howitzers. | Small high-winged propeller plane with a big glass cabin, thin tail and fixed wheels. | L-19 Bird Dog, 1950 |
+| V17 | **Ground Attack Plane** | 3 | Slow, tough propeller plane with rockets and napalm. | Big round engine, straight thick wings with rows of rockets and two napalm tanks below, bubble canopy far back. | Skyraider |
+| V18 | **Straight-Wing Jet Fighter** | 3 | Keeps enemy aircraft away. | Two round jet engines set in straight wings, a high tail and a short nose with four guns. | Gloster Meteor |
+| V19 | **Four-Engine Bomber** | 4 | Flies high and lays a carpet of bombs. Needs fighters beside it. | Long bare-metal body, four propellers, a glass nose and gun blisters. | B-29 and Lincoln |
+| V20 | **Tandem-Rotor Helicopter** | 3 | Lifts a squad of soldiers over walls and water. | Bent banana-shaped body with a rotor at each end, round windows and a sliding door. | Piasecki H-21, 1952 |
 
 ## Non-Aligned Liberation Front (NALF)
 
-Militias with fast, light machines: wedges, chrome strips, trucks, early jets. In the story it raids the convoys and vanishes.
+*The land and what falls on it belong to the people who live there. Be everywhere, hold nothing.*
 
-### New drawings for the 16 basic roles
+- **Who:** Militias of the newly independent south, with bought and captured war surplus and their own desert workshops.
+- **How it fights:** Hit, take the cargo, be gone. Every machine is cheap, light or stolen, and what the enemy sees may be made of canvas.
+- **What it goes without:** No heavy tank, no heavy bomber, no concrete walls, no radar. A fair fight in the open is a lost one.
+- **Real models:** Egypt after its 1955 arms deal (T-34, self-propelled guns, MiG-15, Il-28), the Algerian and Indochina wars, jeeps with recoilless rifles, the dummy tanks of the Second World War.
+- **Look:** Long, low and light. Bare aluminium and dark slate, canvas, camouflage nets, chrome strips on what its own workshops build, mismatched parts on what it captured.
 
-| Row | Role | 1950s unit | Look | Drawn unit that moves to 2050 |
-|---|---|---|---|---|
-| GB-V01 | `builder` | **Camouflaged Builder Truck** | A long eight-wheeled truck under canvas and netting, with a folding crane and a streamlined cab. | Mobile Construction Vehicle (MCV) |
-| GB-V02 | `harvester` | **Fast Cherenkovite Harvester** | Low six-wheeled harvester with a teardrop nose, open louvers and a covered bin that glows pale blue at the seams. | Cherenkovite Harvester |
-| GB-V03 | `rifle` | **Militia Rifleman** | Lean fighter in a scarf, goggles and chest harness, with a light carbine. | Chem Warrior |
-| GB-V04 | `rocket` | **Recoilless Rifle Soldier** | Lean fighter with a long, thin recoilless rifle and shells across the chest. | Flamethrower Infantry |
-| GB-V05 | `engineer` | **Engineer** | Mechanic in rolled sleeves and goggles, with a satchel of tools and a coil of cable. | Engineer |
-| GB-V06 | `scout` | **Wedge Scout Car** | The fast wedge-shaped car of panel 1.4: pointed nose, open wheels, a tail fin and two small guns behind the driver. | Buggy |
-| GB-V07 | `apc` | **Fast Half-Track** | Wheels in front, short tracks behind, low sloped sides and a canvas roof. | Armoured Assault Transport |
-| GB-V08 | `light-tank` | **Raider Light Tank** | Very low wedge hull with chrome strips, a flat turret and a long thin gun. | Light Tank |
-| GB-V09 | `main-tank` | **Wedge Battle Tank** | Low pointed hull with chevron fenders and a swept turret that runs back into a short fin. | Raider Medium Tank |
-| GB-V10 | `artillery` | **Rocket Rail Truck** | Truck with a sloped rack of unguided rockets angled forward over the cab. | Mobile Artillery |
-| GB-V11 | `aa` | **Twin Flak Truck** | Light truck with two long flak barrels and a gunner's seat on the bed. | Recon Bike |
-| GB-V12 | `special-1` | **Mirage Raider** | The raider of panel 2.2: a low wedge tank with six-sided mirror plates that unfold and make it shimmer out of sight. Bare bolts and hinges, no smooth facets. | Stealth Tank (Ezekiel's Wheel) |
-| GB-V13 | `special-2` | **Smoke Raider** | Fast light car with smoke canisters along both sides, a signal-jamming aerial and a short burst gun (DS02, Disruptor). | Flame Tank |
-| GB-V14 | `air` | **Swept-Wing Jet** | Early jet fighter: open nose intake, bubble canopy, swept wings and a tall tail fin. | Apache Attack Helicopter |
-| GB-V15 | `heavy-tank` | **Twin-Gun Breakthrough Tank** | The Front's heaviest hull, still long and low: two guns side by side in a flat turret and louvers along the engine deck. | Devil's Fist Heavy Tank |
-| GB-V16 | `bomber` | **Twin-Jet Fast Bomber** | Slim bare-metal bomber with a jet engine under each wing and a glass nose. No flying wing. | Banshee / Stealth Flying-Wing Bomber |
-
-### Units nobody has drawn yet: all 1950s
-
-| Row | Unit |
-|---|---|
-| GB-U17 | Chem Trooper (gas mask and crystal-dust sprayer) |
-| GB-U18 | Flamethrower Soldier |
-| GB-U19 | Saboteur (commando) |
-| GB-U20 | Ballistic Rocket Truck (one big Honest John rocket) |
-| GB-U21 | Light Transport Helicopter |
-| GB-U22 | Propeller Cargo Plane (Airstrip vehicle delivery) |
-| GB-U23 | Food Harvester (wheat and animals) |
-| GB-U24 | Metal Truck (mine to refinery) |
-| GB-U25 | Mobile Mine (unpacks on a metal seam) |
-| GB-U26 | Mobile Drilling Rig (unpacks on an onshore oil seep) |
-| GB-U27 | Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep) |
-| GB-U28 | Hover-Tanker Barge (amphibious; offshore oil rig to refinery) |
-| GB-U29 | Torpedo Boat |
-| GB-U30 | Landing Barge |
-| GB-U31 | Raider Frigate |
-| GB-U32 | Rocket Cruiser |
-| GB-U33 | Supply Truck (refuels vehicles in the field) |
+| Row | Unit | Tier | What it does | Look | Real model |
+|---|---|---|---|---|---|
+| V01 | **Camouflaged Workshop Truck** | 1 | Unpacks into the headquarters. | A long eight-wheeled truck under canvas and netting, with a folding crane, oil drums and a chrome-nosed cab. | Surplus tank transporters |
+| V02 | **Fast Harvester** | 1 | Gathers Cherenkovite and outruns trouble. Carries less. | Low six-wheeled harvester with a teardrop nose, open louvers and a tarpaulin over the bin; blue light leaks out under the edge. | Desert trucks and farm loaders |
+| V03 | **Militia Fighter** | 1 | The cheapest soldier of the war, and quick on foot. | Headscarf, rolled sleeves, chest pouches and an old carbine. No two carry the same bag. | Independence fighters of the 1950s |
+| V04 | **Recoilless Gunner** | 1 | Stops tanks from an ambush, from further away than a bazooka. | Lean fighter with a long, thin recoilless rifle on the shoulder and two shells across the chest. | 57 mm recoilless rifles |
+| V05 | **Salvage Mechanic** | 1 | Repairs, captures buildings, strips wrecks for steel and copper, and drives off with damaged enemy vehicles. | Goggles, oily overalls with rolled sleeves, a cutting torch and a coil of cable. | Desert workshops that ran on captured trucks |
+| V06 | **Saboteur** | 2 | Lays mines on the haul roads and blows up buildings with satchel charges. Hard to see until he acts. | Dark work clothes, flat cap, a satchel with a clockwork timer and a flat round mine under the arm. | Story panel 4.2; railway and pipeline sabotage of the 1950s |
+| V07 | **Mortar Gunner** | 2 | Carries his artillery on his back and shells from behind a hill. | Kneeling fighter with a short mortar tube on a round base plate; carries the tube over the shoulder when he moves. | 82 mm mortars |
+| V08 | **Sidecar Motorcycle** | 1 | The fastest eyes on the map, with one machine gun. | Low motorcycle with a rider in goggles and a gunner in the sidecar. | BMW and Ural sidecar machines |
+| V09 | **Wedge Raider Car** | 1 | Races around the flank and shoots up harvesters. | The wedge-shaped car of story panel 1.4: pointed nose, open wheels, a tail fin and two small guns behind the driver. | Land speed record cars and long range desert patrols |
+| V10 | **Recoilless Gun Jeep** | 2 | One shot into a tank's side, then away. No armour at all. | Open jeep with the windscreen down, a very long recoilless rifle over the bonnet and three crew holding on. | 106 mm recoilless rifle on a jeep |
+| V11 | **Troop Truck** | 1 | Moves a whole squad fast and cheaply. Burns easily. | Bonneted lorry with a patched canvas roof, sandbags on the bed floor and painted stripes on the doors. | Surplus army lorries |
+| V12 | **Salvaged Tank** | 3 | The only real tank the Front has, flown in one by one. Good enough, not great. | A wartime tank with a sloped hull and big road wheels, a longer gun than it was built for, spare tracks and patches of other steel, one skirt missing. | T-34-85, delivered to Egypt from 1955 |
+| V13 | **Ambush Gun** | 3 | Kills heavy tanks from hiding, and has to turn its whole hull to aim. | Very low tracked hull without a turret, one long gun fixed in front, a camouflage net and cut branches over the roof. | SU-100 tank destroyer |
+| V14 | **Mirage Raider** | 3 | Vanishes in shimmering air, strikes convoys from the side and vanishes again. | The raider of story panel 2.2: a low wedge tank with six-sided mirror plates that unfold on visible hinges. | Story; the mirror and light tricks of wartime camouflage units |
+| V15 | **Rocket Truck** | 3 | Fires all its rockets at once over a wide area, then must drive off to reload. | Truck with a sloped rack of sixteen rails over the cab and steel shutters on the windscreen. | Katyusha |
+| V16 | **Quad Gun Truck** | 2 | Four heavy machine guns against aircraft and soldiers. | Light truck with a square of four thin barrels on a turning mount and a gunner's seat on the bed. | Quadruple 14.5 mm guns of 1949 |
+| V17 | **Smoke Truck** | 2 | Lays a wall of smoke that nobody can shoot or see through. | Small truck with a boiler and a fat chimney on the bed, canisters along both sides and a whip aerial. | Wartime smoke generator trucks |
+| V18 | **Decoy Truck** | 2 | Unfolds canvas tanks that the enemy sees as real ones until they are hit. | Truck with rolled canvas and wooden frames on the bed; its dummies are Salvaged Tanks of painted canvas with ropes and creases. | Dummy tanks before El Alamein and D-Day |
+| V19 | **Swept-Wing Jet** | 3 | The best fighter in the sky, but there are never many. | Round open nose, bubble canopy, short barrel body, swept wings and a tall tail fin. | MiG-15, delivered to Egypt from 1955 |
+| V20 | **Armed Trainer** | 2 | A cheap school plane with rockets. Flies from any dirt strip. | Two-seat propeller plane with a long glass canopy, fixed gun pods and four rockets under straight wings. | T-6 trainers in the Algerian war |
+| V21 | **Propeller Cargo Plane** | 3 | Flies in the vehicles bought abroad. In need, the crew rolls bombs out of the side door. | Twin-engine cargo plane with a rounded nose, tail wheel and open side door, patched and repainted. | Dakota |
 
 ## Geneva Energetics Commission (GEC)
 
-Laboratory prototypes: ivory enamel, copper coils, glass and porcelain on narrow raised tracks. In the story its coil tanks appear in March 1951.
+*Only those who understand the crystal may touch it. The armies are children playing with a reactor.*
 
-### New drawings for the 16 basic roles
+- **Who:** A few thousand scientists, engineers and guards with the best laboratories and power stations of Europe. No conscripts.
+- **How it fights:** Few machines, each one a numbered prototype. Everything hangs on electricity: near its own power it wins, away from it it stalls.
+- **What it goes without:** No ordinary tanks, no jets, no cheap soldiers to waste. What is lost takes long to build again.
+- **Real models:** CERN (founded 1954), Swiss flak and fire control radar, Tesla coils, Marx and Van de Graaff generators, airships, gyroplanes, tracked snow vehicles of the 1950s.
+- **Look:** Tall, domed and ringed on narrow raised tracks with copper road wheels. Ivory enamel, copper, porcelain and glass, with a controlled blue glow.
 
-| Row | Role | 1950s unit | Look | Drawn unit that moves to 2050 |
-|---|---|---|---|---|
-| GC-V01 | `builder` | **Coil Workshop Crawler** | A domed laboratory on narrow raised tracks with a folding lattice crane and hand-wound copper coils in the open. | Mobile Coil Foundry (MCV) |
-| GC-V02 | `harvester` | **Magnet Harvester** | Two copper magnet prongs in front pull crystals into a thick glass vat that glows blue. | Crystal-Siphon Harvester (harvests Cherenkovite) |
-| GC-V03 | `rifle` | **Arc Carbine Guard** | Laboratory guard in a rubber coat and domed helmet, with a backpack of glass batteries wired to a boxy carbine. | Shock Trooper (lab-security rifleman with arc carbine) |
-| GC-V04 | `rocket` | **Coil Lance Trooper** | Guard with a long insulated lance: porcelain rings, a copper tip and a cable to a heavy backpack. | Arc-Lance Trooper (anti-armour) |
-| GC-V05 | `engineer` | **Laboratory Engineer** | White laboratory coat over rubber boots, insulated gloves and a meter case. | Engineer (captures, repairs & salvages wrecks) |
-| GC-V06 | `scout` | **Glass-Nose Scout** | Small raised-track car with a glass observation ball in front and a whip aerial. | Tracked Recon Skiff |
-| GC-V07 | `apc` | **Laboratory Troop Carrier** | Ivory enamel van body on raised tracks with round portholes and a rear ramp. | Domed Troop Carrier (firing ports) |
-| GC-V08 | `light-tank` | **Spark Tank** | Light raised-track hull with one open spark coil on top and a glass tube glowing beside it. | Arc Light Tank |
-| GC-V09 | `main-tank` | **Coil Tank** | The tank of panel 2.3: tall and ringed, narrow raised tracks with copper road wheels, an ivory dome and two copper coils that throw blue arcs. | Coil Tank |
-| GC-V10 | `artillery` | **Crystal Mortar Carrier** | Tall tracked frame that unfolds two focusing rings and lobs a glowing crystal shell; a bank of capacitors behind. | Arc-Lobber Artillery (lobs crystal shells) |
-| GC-V11 | `aa` | **Arc Flak Track** | Raised-track hull with a tall ringed mast and two horns that throw sparks at the sky. | Sky-Coil Flak Track |
-| GC-V12 | `special-1` | **Twin-Coil Arc Tank** | Towering laboratory tank with two oversized copper coils; its arcs jump from one steel target to the next (DS02). | Heavy Siege Coil |
-| GC-V13 | `special-2` | **Crystal Beam Rig** | Fragile carrier with a large crystal lens in a swinging frame and cooling pipes around it (DS02). | Mobile Shield & Capacitor Relay |
-| GC-V14 | `air` | **Experimental Gyroplane** | Open steel-tube frame with two ringed rotors, a glass cockpit and a copper coil slung below. | Twin-Duct Gyrocopter |
-| GC-V15 | `heavy-tank` | **Storm Generator Tank** | A power station on wide tracks: a glass and copper dynamo sphere amidships with two heavy coil barrels in front. | Dreadnought (tracked twin-coil heavy tank) |
-| GC-V16 | `bomber` | **Helium Airship Bomber** | Rigid airship with a ribbed ivory hull, four propeller pods and a bomb gondola under a copper ring. | Rigid Airship Bomber |
+| Row | Unit | Tier | What it does | Look | Real model |
+|---|---|---|---|---|---|
+| V01 | **Laboratory Crawler** | 1 | Unpacks into the headquarters. | A domed laboratory on narrow raised tracks with a folding lattice crane and hand-wound copper coils in the open. | Observatory domes on tracked carriers |
+| V02 | **Magnet Harvester** | 1 | Draws crystals loose without breaking them, so more is left of each load. | Two copper magnet prongs in front pull crystals into a thick glass vat that glows blue. | Scrapyard magnets and glass process vessels |
+| V03 | **Laboratory Guard** | 1 | Few and well equipped: his arc carbine stuns soldiers at short range. | Rubber coat and domed helmet, a backpack of glass batteries wired to a boxy carbine. | Story; plant guards in high-voltage rubber gear |
+| V04 | **Faraday Lancer** | 2 | Arcs can't hurt him, so Coil Tanks may fire straight through him. His lance shorts out tanks. | A suit of fine copper mesh from hood to boots and a long insulated lance with porcelain rings. | Faraday suits of high-voltage laboratories |
+| V05 | **Field Physicist** | 1 | Repairs, captures buildings, and finds hidden units and new crystal with his counter. | White laboratory coat over rubber boots, insulated gloves, a clicking counter box on a strap and a pole with a probe. | Field geologists with Geiger counters |
+| V06 | **Shard Thrower** | 2 | Lobs charged crystals that burst over groups of soldiers. | Guard with a compressed-air launcher, a wide glass magazine of blue splinters and a bottle on the back. | Compressed-air line throwers |
+| V07 | **Arc Sniper** | 4 | Geneva's hero: takes out soldiers from very far away. One at a time. | Lone marksman in a long insulated coat, with a two-metre rifle ringed in porcelain and a cable to a case on the ground. | Markus's choice of 26 December (Q67) |
+| V08 | **Survey Car** | 1 | Unarmed. Sees far, and finds mines, hidden raiders and unmapped crystal. | Small raised-track car with a glass observation ball in front, a turning loop aerial and a drum of paper strip. | Geological survey vehicles |
+| V09 | **Alpine Carrier** | 2 | Carries guards and physicists over snow, rock and crystal. | Ivory van body with round portholes on four separate track pods that swing with the ground. | Tucker Sno-Cat |
+| V10 | **Coil Tank** | 2 | Its arcs jump from one steel vehicle to the next. Weak against people and wood. | The tank of story panel 2.3: tall and ringed, narrow raised tracks with copper road wheels, an ivory dome and two copper coils. | Story; Tesla coils |
+| V11 | **Marx Cannon** | 3 | Charges for seconds, then one bolt that no tank survives. Helpless in between. | Open tracked frame carrying a leaning tower of stacked capacitors and spark gaps, with a long bare rod at the end. | Marx generators for lightning tests |
+| V12 | **Crystal Mortar Carrier** | 3 | Lobs glowing shells that leave crystal where they land. | Tall tracked frame that unfolds two focusing rings around a wide mortar; a bank of capacitors behind. | Heavy mortar carriers |
+| V13 | **Radar Flak Track** | 2 | Two Swiss-made guns aimed by radar: the best defence against aircraft in the war. | Raised-track hull with two slim long barrels and a small round radar dish between them. | Oerlikon guns with fire control radar |
+| V14 | **Relay Carrier** | 2 | Brings electricity to the front: machines near it charge up and fire faster. | Tracked carrier with a folding lattice mast that ends in a copper ring, and cable drums on both sides. | Mobile transformer and generator stations |
+| V15 | **Magnet Tractor** | 3 | Holds a steel vehicle in place or drags a wreck home. Does nothing to people. | Squat raised-track tractor with a crane arm and one huge round electromagnet hanging in front. | Scrapyard electromagnets |
+| V16 | **Crystal Beam Rig** | 3 | A steady beam that cuts through armour and bunkers. Overheats. | Fragile carrier with a large crystal lens in a swinging frame, a mirror behind it and cooling pipes around. | Searchlights and solar furnaces (Mont-Louis, 1949) |
+| V17 | **Storm Generator** | 4 | Builds up a charge while it stands, then strikes everything steel around it. | A great polished metal sphere on a porcelain column, on wide raised tracks, with a small cabin at its foot. | Van de Graaff generators |
+| V18 | **Research Gyroplane** | 3 | Hovers almost on the spot and drops arcs on single targets. | Open steel-tube frame, one big free-turning rotor, a pushing propeller behind, a glass cockpit and a copper coil slung below. | Gyroplanes of the 1930s to 1950s |
+| V19 | **Helium Airship** | 4 | Slow giant that relays power and drops charged bombs. Stays up while others refuel. | Ribbed ivory hull, four propeller pods and a long glass gondola under a copper ring. | Navy patrol airships of the 1950s |
 
-### Units nobody has drawn yet: all 1950s
+## Working vehicles and ships
 
-| Row | Unit |
-|---|---|
-| GC-U17 | Shard Thrower (soldier who throws crystal charges) |
-| GC-U18 | Hijacker (soldier who steals enemy vehicles) |
-| GC-U19 | Arc Sniper (human hero with a long-range arc rifle, Q67) |
-| GC-U21 | Food Harvester (wheat and animals) |
-| GC-U22 | Metal Truck (mine to refinery) |
-| GC-U23 | Mobile Mine (unpacks on a metal seam) |
-| GC-U24 | Mobile Drilling Rig (unpacks on an onshore oil seep) |
-| GC-U25 | Offshore Hover-Barge Rig (amphibious; unpacks on a marine oil seep) |
-| GC-U26 | Hover-Tanker Barge (amphibious; offshore oil rig to refinery) |
-| GC-U27 | Arc Launch |
-| GC-U28 | Drop Catamaran |
-| GC-U29 | Coil Frigate |
-| GC-U30 | Storm Cruiser |
-| GC-U31 | Supply Truck (refuels vehicles in the field) |
+Their rules and sizes are the same for all three sides, so their rows keep the ids they had (`GA-U21` and so on). The machines differ.
 
-## Where the story asks for a unit
+The offshore rig and its tanker are amphibious barges on wheels or tracks, like the US Army's 60 ton [BARC lighter of 1952](https://en.wikipedia.org/wiki/LARC-LX). Hover skirts came only in 1959.
 
-| Panel | Date | Unit |
-|---|---|---|
-| 1.4 | June 1949 | The Front's Wedge Scout Car |
-| 2.1 | May 1950 | UN columns of Battle Tanks along the concrete belt |
-| 2.2 | September 1950 | The UN Cherenkovite Harvester, the Front's Mirage Raiders with smoke canisters, and the UN gunships they flee from |
-| 2.3 | March 1951 | Geneva's Coil Tanks |
-| 4.2 | May 1956 | The Front's Saboteur |
+| Job | UNCC | NALF | GEC |
+|---|---|---|---|
+| Food harvester | **Combine Harvester.** A red-brown self-propelled combine with a wide reaper, a high seat and a slatted trailer for animals. | **Farm Tractor and Cart.** An old tractor with a mower at its side and a two-wheeled cart with wooden bars. | **Electric Mower.** A small ivory tractor with a cutter bar in front, a battery box and a glass-sided pen behind. |
+| Metal truck | **Quarry Dump Truck.** A huge riveted dump truck with a short bonnet, tall wheels and a V-shaped tipper. | **Overloaded Lorry.** A long-nosed lorry with raised plank sides, ore heaped above them and a painted cab. | **Tracked Ore Tram.** A low electric ore wagon on narrow raised tracks with a tilting copper-edged tub and a glazed cab. |
+| Mobile mine | **Steam Shovel.** A crawler power shovel with a corrugated cabin, a lattice boom and one big toothed bucket. | **Drill and Blast Truck.** A flatbed with a compressor, two rock drills on arms and a short belt that throws ore over the side. | **Bucket-Wheel Digger.** A slim tracked digger with a small bucket wheel on a counterweighted arm and cable drums. |
+| Oil rig | **Crawler Drilling Rig.** A tracked platform with a folding lattice derrick and a walking-beam pump. | **Wildcat Rig.** A truck with a wooden and steel mast, a cable drum and a nodding pump made of scrap girders. | **Core Drilling Rig.** A raised-track carrier with a closed ivory mast, core samples in racks and a small copper-topped pump. |
+| Offshore oil rig | **Amphibious Drilling Barge.** A giant steel lighter on four man-high wheels that drives into the sea, floats, and lowers four lattice legs. | **Landing Craft Rig.** An old landing craft with truck axles bolted on and a drilling mast in its hold; it stands on four pipes. | **Pontoon Drilling Laboratory.** Two pontoons with tracks along their keels, a round deck laboratory and three legs that jack up. |
+| Offshore tanker | **Amphibious Tanker.** The same four-wheeled lighter with two riveted oil tanks and round helium bottles on its deck. | **Drum Raft.** A flat raft on wheels and floats, stacked with roped oil drums and a few gas bottles, with an outboard engine. | **Pontoon Tanker.** Two tracked pontoons that carry a row of ivory pressure spheres and a glazed bridge. |
+| Supply truck | **Fuel Bowser.** A six-wheeled tank lorry with hose reels at the back and a red stripe. | **Jerrycan Pickup.** A pickup piled with jerrycans and oil drums, with a hand pump and a hose over the side. | **Battery Van.** An ivory raised-track van with a wall of glass batteries behind shutters and cables on arms. |
+| Gunboat (tier 1) | **Patrol Gunboat.** A grey harbour launch with a 40 mm gun in front, depth charge racks and a boxy bridge. | **Torpedo Boat.** A wooden speedboat with a sharp bow, two torpedo tubes and a machine gun. | **Arc Launch.** A white launch with a glass cabin and a small coil on the foredeck. |
+| Landing craft (tier 1) | **Tank Landing Ship.** A flat-bottomed grey ship with a bow ramp, an open deck and a small bridge at the back. | **Coastal Lighter.** An old flat cargo lighter with planks welded into a bow ramp and a tarpaulin over the load. | **Research Catamaran.** Two slim white hulls with an open deck between them and a ramp that swings down. |
+| Frigate (tier 3) | **Flak Frigate.** A slim warship with twin gun turrets, flak tubs and a radar on a lattice mast. | **Armed Freighter.** A rusty little tramp steamer whose deck crates fall open and show flak guns. | **Radar Picket Ship.** A white converted research ship with a large dish amidships and radar-aimed flak fore and aft. |
+| Cruiser (tier 4) | **Gun Cruiser.** A big armoured cruiser with three turrets of three guns, two funnels and a tall bridge. | **Rocket Freighter.** A long cargo ship with its holds open and rows of rocket racks inside. | **Cable Ship.** A tall white cable layer with a bow wheel, huge cable drums and a Marx tower on deck. |
 
-## Buildings that still belong to 2050
+## Sources
 
-This list is about units. These buildings are drawn and named for 2050 too: the UN's Ion Cannon uplink, the Front's Obelisk of Light, Cybernetics Lab and missile bunker for a nuclear strike. In the story the UN has rail-mounted siege guns that fire shells into the stratosphere, and [DS02](../design-system/faction-identity-sheets.md) gives the Front a glider-bomb ramp. Geneva's buildings fit the story.
+Checked: [Egypt's arms deal of 1955](https://en.wikipedia.org/wiki/Egyptian%E2%80%93Czechoslovak_arms_deal) (T-34, MiG-15, Il-28), [tanks of the Royal Engineers](https://en.wikipedia.org/wiki/Armoured_Vehicle_Royal_Engineers), [Tucker Sno-Cat](https://en.wikipedia.org/wiki/Tucker_Sno-Cat), [blue helmets, 1956](https://ask.un.org/faq/209615). The other real models come from general knowledge; look for pictures of them before drawing.

@@ -5,14 +5,18 @@ import { fileURLToPath, pathToFileURL } from "url";
 import { buildAtlases } from "./buildAtlases.js";
 import { formatBytes } from "./pack.js";
 import { BUILDING_ROLES } from "../art/buildingCatalog.js";
+import { ROSTER_1950 } from "../../src/data/roster1950.js";
 import { BASE_GAME_ART, FACTION_IDS, NEUTRAL_FACTION, normalizeDefinitions, spriteIdFor } from "../../src/data/gameData.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-const spriteIds = (name, extraRoles = [], artSets = [""]) => {
+const spriteIds = (name, extraRoles = []) => {
     const raw = JSON.parse(fs.readFileSync(path.join(root, `public/assets/data/${name}.json`), "utf8"));
     const ids = [...new Set([...normalizeDefinitions(raw).keys(), ...extraRoles])];
-    return new Set([...FACTION_IDS, NEUTRAL_FACTION].flatMap((faction) => artSets.flatMap((set) => ids.map((id) => spriteIdFor(faction, id, set)))));
+    return new Set([
+        ...[...FACTION_IDS, NEUTRAL_FACTION].flatMap((faction) => ids.map((id) => spriteIdFor(faction, id))),
+        ...Object.entries(ROSTER_1950).flatMap(([prefix, kinds]) => Object.keys(kinds[name]).map((id) => `${prefix}-${BASE_GAME_ART}-${id}`))
+    ]);
 };
 
 try {
@@ -20,7 +24,7 @@ try {
         artDir: path.join(root, "art"),
         outDir: path.join(root, "public/assets/atlases"),
         importModule: (file) => import(pathToFileURL(file).href),
-        knownIds: { units: spriteIds("units", [], ["", BASE_GAME_ART]), buildings: spriteIds("buildings", BUILDING_ROLES) }
+        knownIds: { units: spriteIds("units"), buildings: spriteIds("buildings", BUILDING_ROLES) }
     });
     for (const { id, group, frames, placeholder } of report.sprites) {
         console.log(`  ${group}/${id}: ${frames} frames${placeholder ? " (placeholder art)" : ""}`);

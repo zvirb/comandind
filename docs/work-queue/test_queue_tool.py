@@ -195,18 +195,31 @@ class Claims(unittest.TestCase):
 class LiveQueue(unittest.TestCase):
     def test_generated_files_match_queue_data(self):
         with tempfile.TemporaryDirectory() as d:
-            for f in ("queue_data.py", "seed.py", "house-rules.md"):
+            for f in ("queue_data.py", "roster_1950.py", "seed.py", "house-rules.md"):
                 shutil.copy(HERE / f, d)
             subprocess.run([sys.executable, "seed.py"], cwd=d, check=True, capture_output=True)
             for f in ("jobs.md", "tasks.json", "decisions.md"):
                 self.assertEqual((pathlib.Path(d) / f).read_text(encoding="utf-8"), (HERE / f).read_text(encoding="utf-8"),
                                  f"{f} is out of date: run python3 docs/work-queue/seed.py")
 
+    def test_roster_files_match_the_roster(self):
+        import roster_1950
+        for path, text in roster_1950.generated_files().items():
+            self.assertEqual((HERE.parents[1] / path).read_text(encoding="utf-8"), text, f"{path} is out of date: run python3 docs/work-queue/roster_1950.py")
+
+    def test_roster_answers_name_things_the_side_has(self):
+        import roster_1950 as r
+        for f, column in zip("ABC", (1, 2, 3)):
+            has = {x["name"] for x in r.UNITS_1950[f] + r.BUILDINGS_1950[f] if x}
+            for row in r.ANSWERS_1950[:-1]:
+                for name in re.sub(r" \([^)]*\)", "", row[column]).split(", "):
+                    self.assertIn(name, has, row[0])
+
     def test_choice_made_by_an_agent_is_listed_and_an_incomplete_one_is_refused(self):
         full = dict(date="2026-12-24", job="E01", question="Tick rate?", chose="15 Hz", instead_of=["30 Hz"], why="cheaper")
         for entry, ok in ((full, True), ({**full, "why": ""}, False)):
             with tempfile.TemporaryDirectory() as d:
-                for f in ("queue_data.py", "seed.py", "house-rules.md"):
+                for f in ("queue_data.py", "roster_1950.py", "seed.py", "house-rules.md"):
                     shutil.copy(HERE / f, d)
                 with open(pathlib.Path(d) / "queue_data.py", "a", encoding="utf-8") as f:
                     f.write(f"\nRUN_CHOICES = [{entry!r}]\n")

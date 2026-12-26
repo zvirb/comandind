@@ -2,6 +2,8 @@
 
 **Status: approved by Markus.** Signed off on 26 December 2026. All stats rows (`SA-*`, `SB-*`, `SC-*`), combat data (`C01`, `C02`) and balance tests (`QA03`) sit inside these targets.
 
+> **For the 1950s base game, the lists win.** Markus, 27 December 2026: units and buildings should match the time, the factions, their philosophy and realism, and not be made to match each other or the existing ones. What each side has is in [units-1950.md](../gameplay/units-1950.md) and [buildings-1950.md](../gameplay/buildings-1950.md). The 16 shared roles below stay as targets for cost, damage and pace, and as stand-ins until job F19 is done; no faction has to fill all of them.
+
 **Decisions this page follows**
 
 | Question | Markus's answer | What it means for balance |

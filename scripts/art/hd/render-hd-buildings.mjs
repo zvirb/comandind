@@ -15,10 +15,11 @@ import { fileURLToPath } from "url";
 import { chromium } from "playwright";
 import {
     BUILDING_ROLES,
-    BUILDING_SPECS,
+    BUILDING_SPECS_1950,
     CAMEO_SPEC,
     FACTION_PREFIXES,
     TILE,
+    buildingSpec,
     getBuildingSheetLayout,
     spriteJsonForBuilding,
     spriteJsonForCameo
@@ -41,39 +42,24 @@ function findChromiumExecutable() {
     return undefined;
 }
 
+/** The buildings of a faction: the 2050 set by role (`a-hq`) and the 1950s base game (`a-1950-command-post`, its own spec). */
+const buildingsOf = (prefix) => [
+    ...BUILDING_ROLES.map((role) => ({ id: `${prefix}-${role}`, role })),
+    ...Object.keys(BUILDING_SPECS_1950).filter((id) => id.startsWith(`${prefix}-`)).map((id) => ({ id, role: id }))
+].map((target) => ({ ...target, prefix, faction: FACTION_PREFIXES[prefix] }));
+
+/** `all`, a faction (`a`), the 1950s set of a faction (`a-1950`) or a building (`a-hq`, `a-1950-command-post`). */
 function resolveTargets(args) {
-    if (args.length === 0 || args[0] === "all") {
-        const targets = [];
-        for (const prefix of Object.keys(FACTION_PREFIXES)) {
-            for (const role of BUILDING_ROLES) {
-                const id = `${prefix}-${role}`;
-                if (fs.existsSync(path.join(BUILDINGS_DIR, `${id}.mjs`))) {
-                    targets.push({ id, prefix, role, faction: FACTION_PREFIXES[prefix] });
-                }
-            }
-        }
-        return targets;
-    }
-    const targets = [];
-    for (const arg of args) {
-        if (arg in FACTION_PREFIXES) {
-            for (const role of BUILDING_ROLES) {
-                const id = `${arg}-${role}`;
-                if (fs.existsSync(path.join(BUILDINGS_DIR, `${id}.mjs`))) {
-                    targets.push({ id, prefix: arg, role, faction: FACTION_PREFIXES[arg] });
-                }
-            }
-        } else {
-            const dash = arg.indexOf("-");
-            const prefix = arg.slice(0, dash);
-            const role = arg.slice(dash + 1);
-            if (!(prefix in FACTION_PREFIXES) || !BUILDING_SPECS[role]) {
-                throw new Error(`Unknown target building or faction: ${arg}`);
-            }
-            targets.push({ id: arg, prefix, role, faction: FACTION_PREFIXES[prefix] });
-        }
-    }
-    return targets;
+    const all = Object.keys(FACTION_PREFIXES).flatMap(buildingsOf);
+    const drawn = all.filter(({ id }) => fs.existsSync(path.join(BUILDINGS_DIR, `${id}.mjs`)));
+    if (args.length === 0 || args[0] === "all") return drawn;
+    return args.flatMap((arg) => {
+        if (arg in FACTION_PREFIXES) return drawn.filter(({ prefix }) => prefix === arg);
+        if (arg.endsWith("-1950")) return drawn.filter(({ id }) => id.startsWith(`${arg}-`));
+        const target = all.find(({ id }) => id === arg);
+        if (!target) throw new Error(`Unknown target building or faction: ${arg}`);
+        return [target];
+    });
 }
 
 function buildHarnessHtml() {
@@ -381,7 +367,7 @@ async function main() {
 
         for (const t of targets) {
             const t0 = Date.now();
-            const spec = BUILDING_SPECS[t.role];
+            const spec = buildingSpec(t.role);
             const spriteJson = spriteJsonForBuilding(t.role);
             const layout = getBuildingSheetLayout(spriteJson);
             const [cw, ch] = CAMEO_SPEC.size;
