@@ -20,6 +20,18 @@ flowchart LR
     A3 -->|"Simultaneous strike on<br/>active harmonic core"| A4
 ```
 
+### What the story is about
+**Who gets to decide for everyone?** (Markus, 27 December 2026.) No side is the villain. In every act somebody is left out of a decision, and the ending is what those decisions add up to.
+
+| Act | Who decides | Who was never asked |
+|---|---|---|
+| I | The Security Council draws the rings | The people who live inside them |
+| II | Three armies draw the front lines | The village that walks out past the wall |
+| III | A board in Geneva sells the light | Everyone whose crystal it burns |
+| IV | Three commanders, each sure of being right, within one minute | The whole world |
+
+**Recurring image: the empty chair.** One chair at every table where something is decided, never explained and never pointed out: in the Council chamber (1.3), at the Cairo table (1.4), in the Geneva boardroom (3.3) and in the control gallery (3.4). The camera passes it each time.
+
 ### What each side believes
 | | UN Containment Command | Non-Aligned Liberation Front | Geneva Energetics Commission |
 |---|---|---|---|
@@ -74,7 +86,7 @@ No side is simply right. Each is right about one thing that the other two refuse
 ### Panel 1.3 — *The Blue Sickness*
 - **Date & Location:** 08 March 1948 — a UN health tent near the Cyrenaica crater, then the Security Council chamber
 - **Framing Type:** Civilian Eyewitness, cutting to Theater World Map
-- **Visual Composition & Lighting:** A long canvas tent under one lamp. Farmers and children lie on cots with fine blue flecks in the skin of their hands, and a cough that rings like glass. On a table: wheat gone stiff and clear, a goat's horn turned to crystal. A UN doctor, sleeves rolled, writes the same word on every chart. Cut to a glass wall map: red rings stamp down over North Africa, the Levant and northern India, and steel-blue chevrons flow south from Europe and across the Atlantic from America. In the chamber hands go up one by one. Nobody from inside the rings has been asked.
+- **Visual Composition & Lighting:** A long canvas tent under one lamp. Farmers and children lie on cots with fine blue flecks in the skin of their hands, and a cough that rings like glass. On a table: wheat gone stiff and clear, a goat's horn turned to crystal. A UN doctor, sleeves rolled, writes the same word on every chart. Cut to a glass wall map: red rings stamp down over North Africa, the Levant and northern India, and steel-blue chevrons flow south from Europe and across the Atlantic from America. In the chamber hands go up one by one. One chair at the table is empty, with a nameplate that was never filled in. Nobody from inside the rings has been asked.
 - **Audio / SFX:** Glassy coughing; rain on canvas; then a gavel, polite applause, and the thud of the map stamp.
 - **VO / Dialogue:**
   > **UN DOCTOR (letter to New York):** *"It changes whatever touches it: wheat, wool, bone, lungs. It does not ask what a man believes or what passport he holds. Neither should we. Get everyone out."*
@@ -84,7 +96,7 @@ No side is simply right. Each is right about one thing that the other two refuse
 ### Panel 1.4 — *The Cairo Walkout*
 - **Date & Location:** 22 June 1949 — conference hall, Cairo
 - **Framing Type:** Archival Newsreel
-- **Visual Composition & Lighting:** Delegates from the lands inside the rings rise from a semicircle table. Among them an imam, a Coptic priest, a Hindu teacher and a Druze elder leave side by side, with farmers and dock workers behind them. Outside, a crowd waits in the sun, and a low, fast car idles beside stacked crates. A UN delegate stands with a prepared speech and nobody left to read it to. At the far end of the table the Geneva Commissioner has not moved, and quietly slides a charter forward to be signed. Two front pages spin up: one says *TERRORISTS*, the other *HEROES*, over the same photograph.
+- **Visual Composition & Lighting:** Delegates from the lands inside the rings rise from a semicircle table. Among them an imam, a Coptic priest, a Hindu teacher and a Druze elder leave side by side, with farmers and dock workers behind them. Outside, a crowd waits in the sun, and a low, fast car idles beside stacked crates. A UN delegate stands with a prepared speech, facing a table of empty chairs. At the far end of the table the Geneva Commissioner has not moved, and quietly slides a charter forward to be signed. Two front pages spin up: one says *TERRORISTS*, the other *HEROES*, over the same photograph.
 - **Audio / SFX:** Chairs scraping back; a church bell and a call to prayer overlapping outside; a pen on heavy paper.
 - **VO / Dialogue:**
   > **UN DELEGATE:** *"We are only trying to protect you."*
@@ -188,13 +200,13 @@ No side is simply right. Each is right about one thing that the other two refuse
 - **Audio / SFX:** Deep smooth turbine drone; steel-cable winches; wind; a distant town alive at midnight.
 - **VO / Dialogue:**
   > **GEC CHAIRMAN (board meeting):** *"One tower lights Switzerland. Twelve will light Europe. And whoever lights Europe need never ask it for anything again."*
-  > **SHAREHOLDER:** *"And what do we tell the public?"*
+  > **SHAREHOLDER (sitting next to an empty chair):** *"And what do we tell the public?"*
   > **GEC CHAIRMAN:** *"Cheap light for every home. And a word about caution. Nobody needs to hear how much crystal it takes."*
 
 ### Panel 3.4 — *Ultimatum Across Three Channels*
 - **Date & Location:** 06 May 1956 — Triple Split Command Desks
 - **Framing Type:** Three-Way Command Desk
-- **Visual Composition & Lighting:** Triptych panel showing three commanders watching synchronized wall clocks tick toward `04:00`. Left: riveted steel UNCC bunker with glowing amber launch-readiness bulbs for its stratospheric railway siege guns. Centre: dim canvas-and-chrome NALF mobile command trailer plotting saboteur routes to the cooling stations of the towers. Right: bright slate-ivory GEC control gallery, quiet and modern, where a wall of small computers counts down to the first full-power run of all twelve towers.
+- **Visual Composition & Lighting:** Triptych panel showing three commanders watching synchronized wall clocks tick toward `04:00`. Left: riveted steel UNCC bunker with glowing amber launch-readiness bulbs for its stratospheric railway siege guns. Centre: dim canvas-and-chrome NALF mobile command trailer plotting saboteur routes to the cooling stations of the towers. Right: bright slate-ivory GEC control gallery, quiet and modern, where a wall of small computers counts down to the first full-power run of all twelve towers. The chair in front of the warning printer is empty.
 - **Audio / SFX:** Three different clock ticks slightly out of sync, snapping into tension beneath a rising brass/turbine alarm tone.
 - **VO / Dialogue:**
   > **UNCC HIGH COMMAND:** *"Twelve towers, and every one of them charging. Nobody needs that much power for street lamps. That is a weapon. The council has voted. We protect everyone, or we protect no one. Fire the stratospheric salvo on my mark."*
@@ -237,4 +249,4 @@ No side is simply right. Each is right about one thing that the other two refuse
 - **Visual Composition & Lighting:** Overhead global map beginning in 1956 with three small glowing subtropical patches. Rapid decades roll across the corner clock (`1965... 1982... 2010... 2049`): translucent cyan spore plumes ride global winds into the Americas, East Asia, central Africa, and Australia. Yellow blooms deepen to Amber corridors and dense Red vitrified zones until **70% of the continents glow muted blue-ochre**, leaving only narrow northern bands above the 50th parallel, fortified coastal archipelagos, and high-altitude Alpine pinpoints in natural earth tones. Fade to black, then white serif stamp: **`2050`**.
 - **Audio / SFX:** Low steady wind crossfading from 1950s radio static into clean modern digital telemetry ping; single resolute sonar pulse over black.
 - **VO / Dialogue:**
-  > **EPILOGUE NARRATOR (calm, grounded):** *"No alien army ever crossed the sky. There was no master voice to bargain with, no fleet to shoot down. Just a blind chemistry hungry for soil — and three factions who shattered the one cage holding it in place. Ninety-four years later, we stopped trying to forget 1956. We started learning how to take the ground back."*
+  > **EPILOGUE NARRATOR (calm, grounded):** *"No alien army ever crossed the sky. There was no one to bargain with and no fleet to shoot down. One side decided to protect everyone. One decided for its own land. One decided for its customers. Each of them was right about something, and none of them asked. The wind carried the answer to people who had never heard the question. Ninety-four years later there is a table again. Look who is sitting at it."*
