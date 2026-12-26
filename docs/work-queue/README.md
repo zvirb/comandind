@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 605 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 606 rows.
 
 | File | What it is |
 |---|---|
@@ -38,7 +38,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Graphics rows (GA-*, GB-*, GC-*, GN-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction (`GA-*` UN Containment Command, `GB-*` Non-Aligned Liberation Front, `GC-*` Geneva Energetics Commission, `GN-*` Neutral), plus terrain, effects and UI art.
 - **No walking machines (NW01-NW14):** rebuild Faction C's 11 legged vehicles on tracks (Q54), one row per unit.
 - **Vehicle sizes (SZ01-SZ05):** builders at 3x, crystal harvester 1.5x, metal truck 2x, and every unit re-rendered sharper.
-- **Harvesting, mining, oil rigs and petrochemicals (DS27, EC11-EC19, HM01-HM08, GT08):** ten resources (incl. `plastics` & `helium`), organic variable-shape strip mines (`>= 12x12`), relocateable mobile mines, onshore & offshore oil rigs, amphibious hover-tanker barges, Petrochemical Plant (6 oil rig techs), metal truck, food harvester, Farms, trading, smog, and Tier 1 bootstrap.
+- **Harvesting, mining, oil rigs and petrochemicals (DS27, EC11-EC20, HM01-HM08, GT08):** ten resources (incl. `plastics` & `helium`), organic variable-shape strip mines (`>= 12x12`), mobile mines that stay where they unpack, onshore & offshore oil rigs, amphibious hover-tanker barges, Petrochemical Plant (6 oil rig techs), metal truck, food harvester, Farms, trading, smog, and Tier 1 bootstrap.
 - **Very large maps and campaign (LM01-LM03, CM01-CM07):** each mission adds one map area and keeps the base.
 - **2050 expansion (EX01-EX08):** selectable 2050 Reclamation War ruleset carrying forward every original C&C Tiberian Dawn unit — headlined by the **Orca 2050 Air Wing** (`EX05`: Orca Mk.IV Assault VTOL, Orca Strike Bomber, Orca Carryall & VTOL Pad) and **Missile Gunboat Mk.III** (`EX03`) — plus the `ERF` and tracked `GOS` rosters.
 - **Stats rows (SA-*, SB-*, SC-*, SN-*):** data only, one row per unit and per building per faction.
