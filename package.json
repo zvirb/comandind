@@ -13,6 +13,7 @@
     "build:production": "vite build --config vite.config.prod.js",
     "preview": "vite preview",
     "atlas": "node scripts/atlas/cli.js",
+    "bench": "node scripts/bench/run-benchmark.mjs",
     "render:units": "node scripts/art/hd/render-hd-units.mjs",
     "predev": "npm run atlas",
     "dev": "vite --host",
