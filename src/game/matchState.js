@@ -1,18 +1,39 @@
 import { FACTION_IDS } from "../data/gameData.js";
+import {
+    createResourcePool,
+    addResource,
+    canAfford,
+    spendResourcesDetailed,
+    tradeResources,
+    burnDieselForDirtyEnergy,
+    synthesizeCleanEnergy,
+    clampPollution,
+    getSmogTier,
+    DEFAULT_TRADE_RATIO
+} from "./resources.js";
 
 /**
  * Match-wide state that is not an entity. Pure logic, no PIXI or DOM.
  *
- * `credits`, `instantBuild` and `revealMap` are only stored for now: economy
- * (EC04), building production and fog of war read them when those jobs land.
+ * Tracks legacy `credits`, the 8-resource dieselpunk + New Energies `resources`
+ * pools per faction (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`,
+ * `dirty-energy`, `clean-energy`), global `pollution` (0..100), per-faction
+ * `emissions`, `instantBuild`, `revealMap` and simulation speed.
  */
 
 export const MIN_SPEED = 0;
 export const MAX_SPEED = 8;
 
-export function createMatchState({ startingCredits = 0, factions = FACTION_IDS } = {}) {
+export function createMatchState({
+    startingCredits = 0,
+    startingResources = null,
+    factions = FACTION_IDS
+} = {}) {
     return {
         credits: Object.fromEntries(factions.map((id) => [id, startingCredits])),
+        resources: Object.fromEntries(factions.map((id) => [id, createResourcePool(startingResources || {})])),
+        pollution: 0,
+        emissions: Object.fromEntries(factions.map((id) => [id, 0])),
         instantBuild: false,
         revealMap: false,
         speed: 1,
@@ -20,11 +41,88 @@ export function createMatchState({ startingCredits = 0, factions = FACTION_IDS }
     };
 }
 
+function assertFactionPool(match, faction) {
+    if (!match?.resources || !(faction in match.resources)) {
+        throw new Error(`Unknown faction: ${faction}`);
+    }
+    return match.resources[faction];
+}
+
 /** Add (or with a negative amount, take) credits; never below zero. Returns the new balance. */
 export function addCredits(match, faction, amount) {
     if (!(faction in match.credits)) throw new Error(`Unknown faction: ${faction}`);
     match.credits[faction] = Math.max(0, match.credits[faction] + amount);
     return match.credits[faction];
+}
+
+/** Get the resource pool for a faction. */
+export function getFactionResources(match, faction) {
+    return assertFactionPool(match, faction);
+}
+
+/** Add (or subtract) a single resource for a faction; clamped at zero. Returns the new amount. */
+export function addFactionResource(match, faction, resourceType, amount) {
+    return addResource(assertFactionPool(match, faction), resourceType, amount);
+}
+
+/** Return true iff `faction` can afford `cost` (with clean-for-dirty substitution). */
+export function canFactionAfford(match, faction, cost) {
+    return canAfford(assertFactionPool(match, faction), cost);
+}
+
+/** Adjust global pollution (0..100) and optionally the faction's cumulative emissions (>=0). */
+export function addPollution(match, faction, amount) {
+    match.pollution = clampPollution((match.pollution || 0) + Number(amount || 0));
+    if (faction && match.emissions && faction in match.emissions) {
+        match.emissions[faction] = Math.max(0, (match.emissions[faction] || 0) + Number(amount || 0));
+    }
+    return match.pollution;
+}
+
+/** Return the active smog tier for the match's current pollution level. */
+export function getMatchSmogTier(match) {
+    return getSmogTier(match?.pollution || 0);
+}
+
+/**
+ * Deduct `cost` from `faction`'s resource pool if affordable.
+ * Spending `dirty-energy` increases global pollution and faction emissions.
+ * Returns true on success.
+ */
+export function spendFactionResources(match, faction, cost) {
+    const result = spendResourcesDetailed(assertFactionPool(match, faction), cost);
+    if (result.ok && result.dirtySpent > 0) {
+        addPollution(match, faction, result.dirtySpent);
+    }
+    return Boolean(result.ok);
+}
+
+/** Burn diesel for dirty-energy, increasing global pollution and faction emissions. */
+export function burnFactionDiesel(match, faction, options) {
+    const result = burnDieselForDirtyEnergy(assertFactionPool(match, faction), options);
+    if (result.ok && result.pollutionDelta !== 0) {
+        addPollution(match, faction, result.pollutionDelta);
+    }
+    return result.ok;
+}
+
+/** Synthesize clean-energy from copper and crystal, scrubbing global pollution. */
+export function synthesizeFactionCleanEnergy(match, faction, options) {
+    const result = synthesizeCleanEnergy(assertFactionPool(match, faction), options);
+    if (result.ok && result.pollutionDelta !== 0) {
+        addPollution(match, faction, result.pollutionDelta);
+    }
+    return result.ok;
+}
+
+/** Gather immediate food from hunting wild game. */
+export function huntFactionFood(match, faction, amount = 4) {
+    return addResource(assertFactionPool(match, faction), "food", Math.max(0, Math.floor(amount)));
+}
+
+/** Execute a Catan-style bank trade for `faction` (default 4:1). Returns true on success. */
+export function tradeFactionResources(match, faction, giveType, receiveType, ratio = DEFAULT_TRADE_RATIO) {
+    return tradeResources(assertFactionPool(match, faction), giveType, receiveType, ratio);
 }
 
 /**

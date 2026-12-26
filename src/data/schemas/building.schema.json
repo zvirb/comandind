@@ -8,6 +8,7 @@
     "width",
     "height",
     "cost",
+    "costs",
     "health",
     "armour",
     "power",
@@ -35,6 +36,20 @@
       "type": "integer",
       "minimum": 0
     },
+    "costs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "food": { "type": "integer", "minimum": 0 },
+        "concrete": { "type": "integer", "minimum": 0 },
+        "steel": { "type": "integer", "minimum": 0 },
+        "diesel": { "type": "integer", "minimum": 0 },
+        "copper": { "type": "integer", "minimum": 0 },
+        "crystal": { "type": "integer", "minimum": 0 },
+        "dirty-energy": { "type": "integer", "minimum": 0 },
+        "clean-energy": { "type": "integer", "minimum": 0 }
+      }
+    },
     "health": {
       "type": "integer",
       "minimum": 1
@@ -57,6 +72,27 @@
     "powerRequired": {
       "type": "integer",
       "minimum": 0
+    },
+    "energyType": {
+      "enum": [
+        "dirty",
+        "clean",
+        "none"
+      ]
+    },
+    "pollutionRate": {
+      "type": "number"
+    },
+    "requiresResourceProximity": {
+      "type": "boolean"
+    },
+    "miningRadius": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "maxUpgradeTier": {
+      "type": "integer",
+      "minimum": 1
     },
     "terrain": {
       "type": "array",
