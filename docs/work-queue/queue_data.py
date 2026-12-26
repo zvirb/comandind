@@ -827,6 +827,30 @@ GM("GM11", "Towns you protect send free soldiers", "M", ["GM05", "U15", "EM05"],
     "A protected town is harder for a hidden cell to enter (GM09). All this works whether or not Win the towns is ticked. Until they have a drawing of their own, volunteers are the side's rifle soldiers with an armband."],
    "Tests: each part of protection missing in turn, the pace and the limit, trust after a raid, loyalty near and far from home, saves; a headless match where a computer player earns a squad. Screenshot.")
 
+# Four more gifts of friendly towns, shown to Markus on the page; he answered "Perfect" (27 Dec 2026). A town is friendly to the
+# side it trusts most, once that trust passes the mark of GM06. All of them work whether or not Win the towns is ticked.
+GM("GM12", "Friendly towns: lookouts", "S", ["GM05", "FW04"],
+   "Townspeople tell the side they trust when an enemy column passes, by day or night.",
+   ["Three or more enemy units within reach of the town put a marker on that side's map, with their direction and a sound. It doesn't show how many or which units, and lifts no fog.",
+    "One report per column, then quiet for a minute. Hidden units and single soldiers aren't noticed."],
+   "Tests: a column, a lone raider and a hidden unit; what each side is told, also in saves.")
+GM("GM13", "Friendly towns: beds and a doctor", "S", ["GM05", "U20"],
+   "Tired troops rest twice as fast in a friendly town, and wounded soldiers recover there.",
+   ["Soldiers without an order inside the town heal slowly, up to six at a time. Vehicles are not repaired.",
+    "A town that is hungry or dark still gives beds but no doctor. Troops that rest there count as its guards (GM11), but tired ones notice less."],
+   "Tests for resting, healing, the limit, a hungry town and saves.")
+GM("GM14", "Friendly towns: local guides", "M", ["GM05", "U03", "FW01"],
+   "A guide from a friendly town leads soldiers along a mountain path that is on nobody's map.",
+   ["The generator gives towns near a ridge one footpath across it, one tile wide, for soldiers only. It must never be the only way to anywhere, and be equally useful to every start.",
+    "Only the side with the guide sees the path and can send soldiers along it. Others see it once they watch somebody use it. When trust is lost, soldiers already on the path get to the end.",
+    "Pathfinding asks who is walking, so keep one shared grid and an extra list of paths per side."],
+   "Tests: soldiers yes, vehicles no; another side can't use it; trust lost halfway; path times on a 512x512 map unchanged; the same number of paths per start on 5 seeds. Screenshot.")
+GM("GM15", "Friendly towns: repair gangs", "S", ["GM05", "EC22"],
+   "Villagers mend cut rails, pipes and power lines near a friendly town by themselves.",
+   ["They mend one break at a time within reach of the town, slower than an engineer, and take the materials from the owner's nearest base.",
+    "They stay at home while enemies are near or shots fall, and mend only the lines of the side they trust."],
+   "Tests for a cut rail, pipe and power line, for enemies near, for missing materials and for saves.")
+
 # ---- Night and day, and lights off against aircraft
 J("M16", "Night and day", "Map", "src/game, src/rendering", "M", ["E01", "FW01", "UI08"],
   goal="Day turns to night and back during a match. At night everyone sees less far, and light decides what can be seen.",
@@ -863,6 +887,31 @@ J("U20", "Guards get tired at night, veterans less so", "Unit behaviour", "src/e
       "No extra clicking: three or more guards at one post take turns by themselves, which halves what they lose. A guard alone can't.",
       "Show it on the circle a selected guard watches, which shrinks, and with a small mark once a unit is very tired. Computer players follow the same rules, and rest their troops by day."],
   gate="Tests: distance and reaction by rank over one night, taking turns, waking up, resting, shots at nothing from the match's own random numbers, saves and replays; a raid at the end of the night against recruits and against veterans. GIF.")
+
+# Four more night ideas, shown to Markus on the page; he answered "Perfect" (27 Dec 2026).
+J("FW05", "Hear engines in the dark before you see them", "Fog of war", "src/fog", "S", ["M16", "FW04"],
+  goal="At night, engines and tracks that nobody can see yet show as a rough direction on the map.",
+  do=["Each unit type has a loudness in data: heavy tanks and trains the most, cars less, soldiers none. Only units that move or fire can be heard. By day hearing reaches less far.",
+      "Show a soft arc at the edge of what the listener sees, wide enough that it gives a direction and not a place. It names no type and no number, and can't be fired at.",
+      "Rain and sandstorms (M15) shorten hearing."],
+  gate="Tests: loud, quiet and halted units, day and night, and that no exact position reaches the other player's screen or save. GIF.")
+J("AB17", "Trip flares", "Unit behaviour", "src/ecs", "S", ["M16", "AB05"], read=[U50],
+  goal="A cheap wire across a path. Whoever walks into it at night lights up the spot for everybody.",
+  do=["Every side's soldiers can lay them, a line of up to three tiles, a set number per player. They do no damage.",
+      "The flare lights the spot for 20 seconds for every side (M16) and warns the owner. It is used up. By day it only warns.",
+      "The units that find and clear mines (AB05) find and clear these too. Own units step over them."],
+  gate="Tests for triggering, light, clearing, the limit and saves; GIF.")
+J("AB18", "Star shells: artillery that fires light", "Unit behaviour", "src/ecs", "S", ["C12", "AB02"], read=[U50],
+  goal="Artillery can fire light instead of explosives at night.",
+  do=["An order on guns that shell: a flare hangs over the target for 30 seconds, lights a wide circle for every side, and does no damage. It uses the same light as the aircraft flare of C12.",
+      "It may be fired at ground that nobody sees. The gun gives away its own place, as with any shot at night."],
+  gate="Tests: guns hit what the light shows and lose it when it goes out, the gun is given away, replays; GIF.")
+J("U21", "Night drops beside three lamps", "Unit behaviour", "src/ecs", "M", ["M16", "U13", "FU01", "U09"], read=[U50, "docs/gameplay/fuel-and-supply.md"],
+  goal="Cargo planes drop supplies or soldiers by night beside three lamps that the player's people set out.",
+  do=["Any soldier can set out three lamps on open ground. At night a drop lands right beside them, and anywhere from close to far off without them. By day drops work as now.",
+      "Lamps can be seen by enemies close by, and from the air. A plane at night is harder to hit (C12).",
+      "An enemy soldier who finds the lamps can put them out or carry them elsewhere, and the owner isn't told. The drop then lands there."],
+  gate="Tests: with lamps, without, put out and moved; what each side is told, also in saves and in online play; GIF.")
 
 # ---------------------------------------------------------------- Campaign
 # Markus, 26 Dec 2026: "campaigns continue by expanding the map by 1 unit (original size added on each time, keeping all
@@ -929,10 +978,10 @@ J("AI11", "Computer players go for the new wins, and stop others", "AI opponent"
   do=["Weigh the ticked wins by side, ground and how the match stands, and look again every few minutes. UN Command leans to the junctions and the ring, the Front to cutting links and the rising, Geneva to the towns and its towers.",
       "When a rival's clock runs, treat the thing that stops it as the first target, more so the less time is left."],
   gate="Headless matches on 5 seeds with all wins ticked: at least three different wins end a match, and every running clock is attacked.")
-J("AI12", "Computer players at night", "AI opponent", "src/ai", "S", ["AI06", "B12", "C12"],
+J("AI12", "Computer players at night", "AI opponent", "src/ai", "S", ["AI06", "B12", "C12", "U20", "AB17", "AB18"],
   goal="Computer players use the lights and the dark by the same rules as the player.",
   do=["They keep lights on while nobody bombs them, and switch to the automatic setting after the first night raid.",
-      "They send bombers at night against lit bases, drop flares first against dark ones, and send raiders and Saboteurs at night. Harder levels do this better, not with extra sight."],
+      "They send bombers at night against lit bases, drop flares first against dark ones, and send raiders and Saboteurs at night. They set trip flares on the paths to their bases and fire star shells when attacked in the dark. Harder levels do this better, not with extra sight."],
   gate="Sim tests for the lights and for choosing lit targets; no use of anything unseen.")
 J("EM09", "Computer players reckon with fear", "AI opponent", "src/ai", "S", ["AI05", "EM05"], read=[EMO, "src/ai/tactics/AttackWavePlanner.js"],
   goal="Computer players pull a shaken army back to recover and press an attack when the other side starts to run. They feel by the same rules as the player.",
