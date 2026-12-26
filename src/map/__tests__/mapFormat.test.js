@@ -40,8 +40,16 @@ describe("saveMapFile / loadMapFile round-trip (M09 gate)", () => {
         const fixture = {
             tileMap,
             resources: [[{ x: 6, y: 6, type: "green", amount: 100 }]],
-            stripMines: [{ id: "steel-p0", resourceType: "steel", x: 1, y: 1, width: 8, height: 8 }],
-            dieselSeeps: [{ id: "diesel-p0", x: 11, y: 2, width: 2, height: 2 }],
+            stripMines: [{
+                id: "steel-p0",
+                resourceType: "steel",
+                x: 1,
+                y: 1,
+                width: 10,
+                height: 10,
+                seamTiles: [{ x: 3, y: 2, resourceType: "steel", band: "bench", amount: 25, maxAmount: 25, depleted: false, surface: "steel" }]
+            }],
+            dieselSeeps: [{ id: "diesel-p0", x: 11, y: 2, width: 1, height: 1, seepTile: { x: 11, y: 2 } }],
             wildHerds: [{ id: "herd-p0", x: 12, y: 8, animalCount: 4, foodAmount: 400 }],
             blossomTrees: [{ id: "blossom-0", x: 6, y: 6, fieldIndex: 0 }],
             startingPositions: [{ playerId: 0, x: 3, y: 3 }, { playerId: 1, x: 12, y: 9 }],
@@ -63,7 +71,9 @@ describe("saveMapFile / loadMapFile round-trip (M09 gate)", () => {
         expect(loaded.tileMap.hasFlag(4, 5, TILE_FLAGS.RAMP)).toBe(true);
         expect(loaded.resources).toEqual(fixture.resources);
         expect(loaded.stripMines).toEqual(fixture.stripMines);
+        expect("minePad" in loaded.stripMines[0]).toBe(false);
         expect(loaded.dieselSeeps).toEqual(fixture.dieselSeeps);
+        expect("minePad" in loaded.dieselSeeps[0]).toBe(false);
         expect(loaded.wildHerds).toEqual(fixture.wildHerds);
         expect(loaded.blossomTrees).toEqual(fixture.blossomTrees);
         expect(loaded.startingPositions).toEqual(fixture.startingPositions);

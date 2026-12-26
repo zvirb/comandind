@@ -16,7 +16,7 @@
  */
 
 import {
-    canPlaceMineAtStripMine,
+    STRIP_MINE_RESOURCES,
     computeStripMineFairness,
     isStripMineReachable
 } from '../map/stripMines.js';
@@ -509,16 +509,34 @@ class MapValidator {
     }
 
     /**
-     * Validate strip mine sites for reachability, 2x2 Mine pad fit, and 5% fairness (HM01).
+     * Validate strip mine sites for seam tiles, reachability, and 5% fairness (HM01, HM06).
      */
     validateStripMines(terrain, stripMines, startingPositions) {
         const issues = [];
         for (const site of stripMines) {
-            if (!canPlaceMineAtStripMine(site, site.minePad.x, site.minePad.y)) {
+            if (!Array.isArray(site.seamTiles) || site.seamTiles.length === 0) {
                 issues.push({
-                    type: 'mine_pad_invalid',
+                    type: 'missing_seams',
                     severity: 'high',
-                    message: `Strip mine ${site.id} has no valid 2x2 Mine pad within 3-tile reach`
+                    message: `Strip mine ${site.id} has no seam tiles`
+                });
+            } else {
+                const invalidSeam = site.seamTiles.some(
+                    (s) => !STRIP_MINE_RESOURCES.includes(s.resourceType)
+                );
+                if (invalidSeam) {
+                    issues.push({
+                        type: 'invalid_seam_resource',
+                        severity: 'high',
+                        message: `Strip mine ${site.id} contains an invalid seam resource type`
+                    });
+                }
+            }
+            if ('minePad' in site) {
+                issues.push({
+                    type: 'legacy_mine_pad',
+                    severity: 'high',
+                    message: `Strip mine ${site.id} still carries removed minePad`
                 });
             }
         }
