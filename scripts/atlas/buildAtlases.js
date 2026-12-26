@@ -169,6 +169,9 @@ export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}
                     size: config.size,
                     anchor: config.anchor,
                     facings: config.facings,
+                    ...(config.density !== undefined ? { density: config.density } : {}),
+                    ...(config.displayScale !== undefined ? { displayScale: config.displayScale } : {}),
+                    ...(config.sizeFactor !== undefined ? { sizeFactor: config.sizeFactor } : {}),
                     ...(config.placeholder ? { placeholder: true } : {}),
                     animations
                 };

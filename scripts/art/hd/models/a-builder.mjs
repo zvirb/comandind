@@ -136,7 +136,7 @@ function buildHeavyWheel(THREE, mats, treadMeshes) {
     wheelGroup.add(lug);
   }
 
-  // Heavy industrial wheel rim ring, recessed dish & planetary hub
+  // Heavy industrial wheel rim ring, recessed dish, lug-bolt ring & planetary hub
   const rimRing = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.58, 14), mats.rimSteel);
   rimRing.rotation.z = Math.PI / 2;
   wheelGroup.add(rimRing);
@@ -144,6 +144,14 @@ function buildHeavyWheel(THREE, mats, treadMeshes) {
   const rimDish = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.60, 14), mats.darkSteel);
   rimDish.rotation.z = Math.PI / 2;
   wheelGroup.add(rimDish);
+
+  for (let b = 0; b < 6; b++) {
+    const ba = (b / 6) * Math.PI * 2;
+    const lugBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.63, 6), mats.rimSteel);
+    lugBolt.rotation.z = Math.PI / 2;
+    lugBolt.position.set(0, Math.cos(ba) * 0.21, Math.sin(ba) * 0.21);
+    wheelGroup.add(lugBolt);
+  }
 
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.64, 10), mats.armorHighlight);
   hub.rotation.z = Math.PI / 2;
@@ -215,6 +223,17 @@ function buildMcvChassis(THREE, mats, coreGlowMat, options = {}) {
   const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(3.24, 0.30, 0.34), mats.darkSteel);
   frontBumper.position.set(0, 0.86, -3.02);
   bodyGroup.add(frontBumper);
+
+  // Twin bolted front tow shackles (visible at 3x builder resolution)
+  for (const side of [-1, 1]) {
+    const shackleMount = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.12), mats.metal);
+    shackleMount.position.set(side * 0.54, 0.86, -3.19);
+    bodyGroup.add(shackleMount);
+    const shackleRing = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.025, 6, 10), mats.rimSteel);
+    shackleRing.position.set(side * 0.54, 0.78, -3.22);
+    shackleRing.rotation.y = Math.PI / 2;
+    bodyGroup.add(shackleRing);
+  }
 
   for (const side of [-1, 1]) {
     const hazardCorner = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.28, 0.36), mats.hazardMat);
@@ -329,10 +348,38 @@ function buildMcvChassis(THREE, mats, coreGlowMat, options = {}) {
     cabGroup.add(exhaustGuard);
   }
 
-  // Cab roof HVAC / comms unit & short whip antenna
+  // Cab roof HVAC / comms unit, bolted inspection hatch, grab rails & whip antenna
   const roofUnit = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.16, 0.62), mats.metal);
   roofUnit.position.set(0, 2.38, -1.62);
   cabGroup.add(roofUnit);
+
+  for (const gx of [-0.36, 0, 0.36]) {
+    const louver = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.44), mats.darkSteel);
+    louver.position.set(gx, 2.47, -1.62);
+    cabGroup.add(louver);
+  }
+
+  const roofHatch = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 0.42), mats.armorMid);
+  roofHatch.position.set(0.68, 2.36, -1.78);
+  cabGroup.add(roofHatch);
+
+  for (const [bx, bz] of [[-0.2, -0.14], [0.2, -0.14], [-0.2, 0.14], [0.2, 0.14]]) {
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.05, 6), mats.rimSteel);
+    bolt.position.set(0.68 + bx, 2.39, -1.78 + bz);
+    cabGroup.add(bolt);
+  }
+
+  for (const side of [-1, 1]) {
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.92, 6), mats.rimSteel);
+    rail.rotation.x = Math.PI / 2;
+    rail.position.set(side * 1.12, 2.42, -1.86);
+    cabGroup.add(rail);
+    for (const pz of [-2.26, -1.46]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 6), mats.darkSteel);
+      post.position.set(side * 1.12, 2.36, pz);
+      cabGroup.add(post);
+    }
+  }
 
   const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.72, 6), mats.darkSteel);
   antenna.position.set(-0.96, 2.66, -1.42);
@@ -394,6 +441,15 @@ function buildMcvChassis(THREE, mats, coreGlowMat, options = {}) {
   const deck = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.18, 3.84), mats.darkSteel);
   deck.position.set(0, 1.32, 1.00);
   bodyGroup.add(deck);
+
+  // Treadplate walkway ribs along flatbed sides
+  for (const side of [-1, 1]) {
+    for (let z = -0.60; z <= 2.40; z += 0.38) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.10), mats.metal);
+      rib.position.set(side * 1.04, 1.42, z);
+      bodyGroup.add(rib);
+    }
+  }
 
   // Central Power Core Housing (revealed during deploy)
   const coreBase = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.96, 0.24, 16), mats.metal);
@@ -493,6 +549,17 @@ function buildMcvChassis(THREE, mats, coreGlowMat, options = {}) {
   winchDrum.rotation.z = Math.PI / 2;
   winchDrum.position.set(0, 0.38, 0.24);
   craneTowerPivot.add(winchDrum);
+
+  // Hydraulic manifold block + hose stubs on lower crane mast
+  const manifold = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.26, 0.22), mats.darkSteel);
+  manifold.position.set(0, 0.88, 0.18);
+  craneTowerPivot.add(manifold);
+  for (const hx of [-0.18, 0, 0.18]) {
+    const fitting = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.12, 6), mats.rimSteel);
+    fitting.rotation.x = Math.PI / 2;
+    fitting.position.set(hx, 0.88, 0.30);
+    craneTowerPivot.add(fitting);
+  }
 
   // Articulated Upper Jib Boom Pivot (at local y = 2.08 of tower mast)
   // When folded (hull): rotation.x = 0 -> continues along -Z over the cab/core.

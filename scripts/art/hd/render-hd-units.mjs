@@ -23,6 +23,7 @@ import {
     UNIT_ROLES,
     UNIT_SPECS,
     getSheetLayout,
+    getUnitRenderSpec,
     spriteJsonForCameo,
     spriteJsonForUnit
 } from "../unitCatalog.js";
@@ -580,8 +581,9 @@ window.renderHdUnit = async function(cfg) {
 
     const fw = cfg.frameWidth;
     const fh = cfg.frameHeight;
-    const ssW = fw * 2;
-    const ssH = fh * 2;
+    const ss = cfg.supersample || 2;
+    const ssW = fw * ss;
+    const ssH = fh * ss;
     const cols = cfg.columns.length;
     const rows = cfg.facings;
 
@@ -735,7 +737,9 @@ function saveDataUrl(dataUrl, destPath) {
 }
 
 async function main() {
-    const args = process.argv.slice(2);
+    const rawArgs = process.argv.slice(2);
+    const applyNewSizes = rawArgs.includes("--new-sizes");
+    const args = rawArgs.filter((a) => !a.startsWith("--"));
     const targets = resolveTargets(args);
     if (targets.length === 0) {
         console.error("No matching model files found under scripts/art/hd/models/ for args:", args);
@@ -762,9 +766,13 @@ async function main() {
         for (const t of targets) {
             const t0 = Date.now();
             const spec = UNIT_SPECS[t.role];
-            const spriteJson = spriteJsonForUnit(t.role, { faction: t.faction });
+            const renderSpec = applyNewSizes ? getUnitRenderSpec(t.role) : null;
+            const spriteJson = spriteJsonForUnit(t.role, { faction: t.faction, applyNewSizes });
             const layout = getSheetLayout(spriteJson);
             const [cw, ch] = CAMEO_SPEC.size;
+            const sheetPixelsBytes = layout.cols * spriteJson.size[0] * layout.rows * spriteJson.size[1] * 4;
+            const supersample = sheetPixelsBytes > 32_000_000 ? 1 : 2;
+            const density = renderSpec ? renderSpec.density : 1;
 
             const result = await page.evaluate((cfg) => window.renderHdUnit(cfg), {
                 id: t.id,
@@ -773,7 +781,8 @@ async function main() {
                 frameWidth: spriteJson.size[0],
                 frameHeight: spriteJson.size[1],
                 anchorY: spriteJson.anchor[1],
-                pixelsPerMeter: spec.pixelsPerMeter,
+                pixelsPerMeter: renderSpec ? renderSpec.pixelsPerMeter : spec.pixelsPerMeter,
+                supersample,
                 cameoZoom: spec.cameoZoom,
                 cameoWidth: cw,
                 cameoHeight: ch,
@@ -805,11 +814,14 @@ async function main() {
             fs.mkdirSync(outCameoDir, { recursive: true });
 
             fs.writeFileSync(path.join(outUnitDir, "sprite.json"), JSON.stringify(spriteJson, null, 2) + "\n");
+            const drawOpts = applyNewSizes
+                ? `{ faction: "${t.faction}", applyNewSizes: true }`
+                : `{ faction: "${t.faction}" }`;
             fs.writeFileSync(
                 path.join(outUnitDir, "draw.js"),
                 `import { createSheetDrawer } from "../../../scripts/art/sliceSheet.js";\n` +
                 `import { spriteJsonForUnit } from "../../../scripts/art/unitCatalog.js";\n\n` +
-                `export const drawFrame = createSheetDrawer("${t.id}", spriteJsonForUnit("${t.role}", { faction: "${t.faction}" }));\n`
+                `export const drawFrame = createSheetDrawer("${t.id}", spriteJsonForUnit("${t.role}", ${drawOpts}));\n`
             );
 
             const legacyCameoDraw = path.join(outCameoDir, "draw.js");
@@ -821,6 +833,8 @@ async function main() {
                 faction: t.faction,
                 frameWidth: spriteJson.size[0],
                 frameHeight: spriteJson.size[1],
+                supersample,
+                density,
                 cols: layout.cols,
                 rows: layout.rows,
                 cameoWidth: cw,

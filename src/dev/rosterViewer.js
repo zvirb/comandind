@@ -213,10 +213,11 @@ export async function openRosterViewer() {
                     cell.className = "rv-compare-cell";
                     const sprite = manifest.sprites[`${f.prefix}-${role}`];
                     if (sprite) {
+                        const ds = sprite.displayScale || 1;
                         const c = document.createElement("canvas");
-                        c.width = sprite.size[0];
-                        c.height = sprite.size[1];
-                        drawCompositeFrame(c.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: state.view === "silhouette" });
+                        c.width = Math.round(sprite.size[0] * ds);
+                        c.height = Math.round(sprite.size[1] * ds);
+                        drawCompositeFrame(c.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: state.view === "silhouette", scale: ds });
                         cell.appendChild(c);
                         const cameo = manifest.sprites[`cameo-${f.prefix}-${role}`];
                         if (cameo && state.view !== "silhouette") {
@@ -281,18 +282,22 @@ export async function openRosterViewer() {
             const box = document.createElement("div");
             box.className = "rv-sprite-box";
 
-            // 100% scale (facing 2 = front-right 3/4 view for strongest silhouette read)
+            const ds = sprite.displayScale || 1;
+            const gw = Math.round(sprite.size[0] * ds);
+            const gh = Math.round(sprite.size[1] * ds);
+
+            // 100% game scale (facing 3 = front-right 3/4 view for strongest silhouette read)
             const c100 = document.createElement("canvas");
-            c100.width = sprite.size[0];
-            c100.height = sprite.size[1];
-            drawCompositeFrame(c100.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil });
+            c100.width = gw;
+            c100.height = gh;
+            drawCompositeFrame(c100.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil, scale: ds });
             box.appendChild(c100);
 
-            // 50% scale
+            // 50% game scale
             const c50 = document.createElement("canvas");
-            c50.width = Math.round(sprite.size[0] * 0.5);
-            c50.height = Math.round(sprite.size[1] * 0.5);
-            drawCompositeFrame(c50.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil, scale: 0.5 });
+            c50.width = Math.round(gw * 0.5);
+            c50.height = Math.round(gh * 0.5);
+            drawCompositeFrame(c50.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil, scale: ds * 0.5 });
             box.appendChild(c50);
 
             row.appendChild(box);
