@@ -716,6 +716,8 @@ C. No hero for Geneva
 
 Why the recommendation: It keeps the same job on the battlefield without a mutant, so the balance plan stays as it is.
 
+**Markus's answer:** A human sniper with a long-range arc rifle
+
 _Queue position 68 · size - · area decision_
 
 ## Q42 | Can I force-push the repo to purge EA files from history?
@@ -1935,7 +1937,7 @@ _Queue position 150 · size S · area src/ecs_
 
 ## U17 | Commando C4 demolition, Hijacker vehicle theft and sniper heroes
 
-**Goal:** UNCC and NALF Commandos, and the GEC hero once Q67 is answered, snipe infantry at range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.
+**Goal:** UNCC and NALF Commandos and the GEC Arc Sniper (Q67) snipe infantry, the Arc Sniper from the longest range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.
 
 **Gate:** Tests per ability.
 
@@ -5263,9 +5265,9 @@ _Queue position 366 · size M · area art/c/units/shard-thrower_
 
 _Queue position 367 · size M · area art/c/units/hijacker_
 
-## GC-U19 | Faction C graphics: GEC hero unit (what it is: Q67)
+## GC-U19 | Faction C graphics: GEC Arc Sniper (human hero with a long-range arc rifle, Q67)
 
-**Goal:** Sprite art for Faction C's GEC hero unit (what it is: Q67) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
+**Goal:** Sprite art for Faction C's GEC Arc Sniper (human hero with a long-range arc rifle, Q67) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).
 
 **Decisions this job follows:** Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5281,7 +5283,7 @@ _Queue position 367 · size M · area art/c/units/hijacker_
 **Starts after:** DS-OK, F09, F12
 
 **Decisions made:**
-- Q67 Who replaces the mutant sniper as Geneva's hero? → NOT ANSWERED: waiting on Markus, do not start
+- Q67 Who replaces the mutant sniper as Geneva's hero? → A human sniper with a long-range arc rifle
 
 _Queue position 368 · size M · area art/c/units/hero_
 
@@ -8644,9 +8646,9 @@ _Queue position 517 · size S · area public/assets/data/units.json_
 
 _Queue position 518 · size S · area public/assets/data/units.json_
 
-## SC-U19 | Faction C stats and config: GEC hero unit (what it is: Q67)
+## SC-U19 | Faction C stats and config: GEC Arc Sniper (human hero with a long-range arc rifle, Q67)
 
-**Goal:** Data entry for Faction C's GEC hero unit (what it is: Q67): no art.
+**Goal:** Data entry for Faction C's GEC Arc Sniper (human hero with a long-range arc rifle, Q67): no art.
 
 **Decisions this job follows:** Q49, Q59, Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8664,7 +8666,7 @@ _Queue position 518 · size S · area public/assets/data/units.json_
 **Decisions made:**
 - Q49 Roster size per faction? → About 16 and 14
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
-- Q67 Who replaces the mutant sniper as Geneva's hero? → NOT ANSWERED: waiting on Markus, do not start
+- Q67 Who replaces the mutant sniper as Geneva's hero? → A human sniper with a long-range arc rifle
 
 _Queue position 519 · size S · area public/assets/data/units.json_
 
@@ -9897,7 +9899,7 @@ _Queue position 594 · size L · area scripts/art/hd, art/2050/b, public/assets/
 
 ## EX08 | 2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster
 
-**Goal:** 2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, the hero from Q67, Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.
+**Goal:** 2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, Arc Sniper, Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.
 
 **Decisions this job follows:** Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 

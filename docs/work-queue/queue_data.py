@@ -397,7 +397,7 @@ U("U13", "Helicopters, VTOLs and air support", "L", ["U03"], "Helicopters and VT
 U("U14", "Stealth and detection", "M", ["FW01"], "Cloaked units (NALF Stealth Tank, stealth raiders) shimmer when firing/damaged and stay hidden unless adjacent to infantry or inside a detector's radius (Guard Tower, Advanced Guard Tower, Obelisk, Comm Center).", "Tests.")
 U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
 U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
-U("U17", "Commando C4 demolition, Hijacker vehicle theft and sniper heroes", "M", ["U03", "C03"], "UNCC and NALF Commandos, and the GEC hero once Q67 is answered, snipe infantry at range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.", "Tests per ability.")
+U("U17", "Commando C4 demolition, Hijacker vehicle theft and sniper heroes", "M", ["U03", "C03"], "UNCC and NALF Commandos and the GEC Arc Sniper (Q67) snipe infantry, the Arc Sniper from the longest range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.", "Tests per ability.")
 U("U18", "Wild Visceroids: spawning, merging and roaming near Tiberium", "S", ["EC09"], "Unprotected infantry killed in Tiberium or by Chem Warriors can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Tiberium and attack every faction; nobody can tame or command them (Q66).", "Tests.")
 
 # ---------------------------------------------------------------- Combat
@@ -732,7 +732,7 @@ FACTION_UNITS = {
         ("bomber", "GEC Rigid Airship Bomber", "air", ["Q12"]),
         ("shard-thrower", "GEC Shard Thrower (soldier who throws crystal charges)", "infantry", []),
         ("hijacker", "GEC Hijacker (soldier who steals enemy vehicles)", "infantry", []),
-        ("hero", "GEC hero unit (what it is: Q67)", "infantry", []),
+        ("hero", "GEC Arc Sniper (human hero with a long-range arc rifle, Q67)", "infantry", []),
         None,  # U20 was a tamed Visceroid; Markus keeps them wild only (Q66). The gap keeps the ids after it.
     ],
 }
@@ -1073,7 +1073,7 @@ EX("EX07", "2050 edition graphics & stats: ERF evolved C&C land, air & naval ros
    gate="`?debug=roster` shows the full 2050 ERF roster at every facing; schema valid; PR screenshots.")
 EX("EX08", "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster",
    "scripts/art/hd, art/2050/c, public/assets/data", "L", ["EX03", "EX04", "NW01"],
-   goal="2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, the hero from Q67, Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.",
+   goal="2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, Arc Sniper, Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.",
    gate="`?debug=roster` shows the full 2050 GOS roster with zero walker legs; schema valid; PR screenshots.", decisions=["Q54"])
 
 # ---------------------------------------------------------------- Markus's answers
@@ -1081,8 +1081,9 @@ EX("EX08", "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & 
 # 26 Dec 2026, when Markus ruled out walking machines. Only Markus changes an answer. The text
 # must match one of the question's options; seed.py checks that.
 ANSWERS = {
-    # Q66: decision card in the project thread "Remove GDI, Nod and mutants", 26 Dec 2026
+    # Q66, Q67: decision cards in the project thread "Remove GDI, Nod and mutants", 26 Dec 2026
     "Q66": "Keep them as wild creatures nobody controls",
+    "Q67": "A human sniper with a long-range arc rifle",
     "Q01": "Alternate-history dieselpunk (1950s tech gone wild)",
     "Q02": "Fully asymmetric rosters and mechanics",
     "Q03": "Three",

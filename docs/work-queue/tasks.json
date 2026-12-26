@@ -1357,7 +1357,8 @@
     "GC-U19",
     "SC-U19"
    ],
-   "askedBy": "F17"
+   "askedBy": "F17",
+   "answer": "A human sniper with a long-range arc rifle"
   },
   {
    "id": "F01",
@@ -2681,7 +2682,7 @@
     "U03",
     "C03"
    ],
-   "prompt": "## U17 | Commando C4 demolition, Hijacker vehicle theft and sniper heroes\n\n**Goal:** UNCC and NALF Commandos, and the GEC hero once Q67 is answered, snipe infantry at range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.\n\n**Gate:** Tests per ability.\n\n**Starts after:** U03, C03",
+   "prompt": "## U17 | Commando C4 demolition, Hijacker vehicle theft and sniper heroes\n\n**Goal:** UNCC and NALF Commandos and the GEC Arc Sniper (Q67) snipe infantry, the Arc Sniper from the longest range; Commandos plant C4 to demolish enemy buildings with classic laugh/explosion; the GEC Hijacker steals enemy vehicles.\n\n**Gate:** Tests per ability.\n\n**Starts after:** U03, C03",
    "decisions": []
   },
   {
@@ -6241,7 +6242,7 @@
    "id": "GC-U19",
    "order": 368,
    "kind": "job",
-   "title": "Faction C graphics: GEC hero unit (what it is: Q67)",
+   "title": "Faction C graphics: GEC Arc Sniper (human hero with a long-range arc rifle, Q67)",
    "group": "Graphics: Faction C units",
    "area": "art/c/units/hero",
    "size": "M",
@@ -6251,7 +6252,7 @@
     "F12",
     "DS-OK"
    ],
-   "prompt": "## GC-U19 | Faction C graphics: GEC hero unit (what it is: Q67)\n\n**Goal:** Sprite art for Faction C's GEC hero unit (what it is: Q67) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).\n\n**Decisions this job follows:** Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-hero` via the F09 pipeline (`npm run atlas`).\n5. If SZ01 is on master, render at its pixel density and detail.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
+   "prompt": "## GC-U19 | Faction C graphics: GEC Arc Sniper (human hero with a long-range arc rifle, Q67)\n\n**Goal:** Sprite art for Faction C's GEC Arc Sniper (human hero with a long-range arc rifle, Q67) (infantry), graphics only, built with the Three.js WebGL HD PBR pipeline (`scripts/art/hd/`) following DS13 and the Faction C identity sheet (DS02).\n\n**Decisions this job follows:** Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Facings per Q52 / HD pipeline (`scripts/art/hd/render-hd-units.mjs`); animations per DS13 (idle, move, fire, death; infantry also prone/die variants).\n2. Team-colour mask layer; shadow; consistent scale vs other units.\n3. Production cameo icon per DS10.\n4. Register frames under sprite id `c-hero` via the F09 pipeline (`npm run atlas`).\n5. If SZ01 is on master, render at its pixel density and detail.\n\n**Gate:** `?debug=roster` shows it beside the other Faction C units at every facing; silhouette reads at 100% and 50% zoom; screenshot in PR.\n\n**Starts after:** DS-OK, F09, F12",
    "decisions": [
     "Q67"
    ]
@@ -9486,7 +9487,7 @@
    "id": "SC-U19",
    "order": 519,
    "kind": "job",
-   "title": "Faction C stats and config: GEC hero unit (what it is: Q67)",
+   "title": "Faction C stats and config: GEC Arc Sniper (human hero with a long-range arc rifle, Q67)",
    "group": "Stats: Faction C units",
    "area": "public/assets/data/units.json",
    "size": "S",
@@ -9500,7 +9501,7 @@
     "DS20",
     "DS27"
    ],
-   "prompt": "## SC-U19 | Faction C stats and config: GEC hero unit (what it is: Q67)\n\n**Goal:** Data entry for Faction C's GEC hero unit (what it is: Q67): no art.\n\n**Decisions this job follows:** Q49, Q59, Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, F12",
+   "prompt": "## SC-U19 | Faction C stats and config: GEC Arc Sniper (human hero with a long-range arc rifle, Q67)\n\n**Goal:** Data entry for Faction C's GEC Arc Sniper (human hero with a long-range arc rifle, Q67): no art.\n\n**Decisions this job follows:** Q49, Q59, Q67 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Do:**\n1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier.\n2. HP, armour class, speed, turn rate, sight, movement class.\n3. Weapons (damage, rate, range, projectile, splash, targets) or abilities (deploy, harvest, capture, transport, stealth, C4, hijack...).\n4. Veterancy bonuses; voice set id; sprite id.\n5. One-line role and strong/weak-against text for the tooltip.\n\n**Gate:** Schema valid; unit test spawns it and checks its role works (e.g. the transport loads, artillery outranges turrets); numbers sit inside DS20 cost/DPS targets.\n\n**Starts after:** DS20, F08, C02, DS27, F12",
    "decisions": [
     "Q49",
     "Q59",
@@ -11041,7 +11042,7 @@
     "EX03",
     "EX04"
    ],
-   "prompt": "## EX08 | 2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster\n\n**Goal:** 2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, the hero from Q67, Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.\n\n**Decisions this job follows:** Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Gate:** `?debug=roster` shows the full 2050 GOS roster with zero walker legs; schema valid; PR screenshots.\n\n**Starts after:** EX03, EX04, NW01",
+   "prompt": "## EX08 | 2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster\n\n**Goal:** 2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54): Coil Foundry Crawler, Siphon Harvester, Shock Trooper, Arc-Lance Trooper, Engineer, Shard Thrower, Hijacker, Arc Sniper, Tracked LIDAR Skiff, Troop Carrier, Arc/Coil Tank, Quad-Coil Heavy Tank, Beam Projector Track, Dual-Lance Tracked Dreadnought, Storm-Ring Gyro VTOL, Dirigible Cruiser, Trimaran naval fleet, Spore-Arc Tower, Orbital Resonance Lance and Shipyard.\n\n**Decisions this job follows:** Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Gate:** `?debug=roster` shows the full 2050 GOS roster with zero walker legs; schema valid; PR screenshots.\n\n**Starts after:** EX03, EX04, NW01",
    "decisions": [
     "Q54"
    ]
