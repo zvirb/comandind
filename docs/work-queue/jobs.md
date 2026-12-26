@@ -5215,7 +5215,7 @@ _Queue position 369 · size M · area art/shared_
 
 ## GV10 | Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays
 
-**Goal:** Illustrated panel art and animated vector theater-map layers for all 16 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.
+**Goal:** Illustrated panel art and animated vector theater-map layers for all 18 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.
 
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/mood-board.md`; `docs/design-system/colour-tokens.md`
 

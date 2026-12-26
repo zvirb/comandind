@@ -12,7 +12,7 @@ This directory defines the lore timeline, narrative storyboards, 2050 faction ev
 
 | Document | Scope |
 |---|---|
-| [storyboard-1950-first-war.md](storyboard-1950-first-war.md) | **Storyboard I (1947–1956):** 4-act, 17-panel war chronicle of the First Cherenkovite War (`UNCC`, `NALF`, `GEC`) culminating in the Alpine Resonance Catastrophe. |
+| [storyboard-1950-first-war.md](storyboard-1950-first-war.md) | **Storyboard I (1947–1956):** 4-act, 18-panel war chronicle of the First Cherenkovite War (`UNCC`, `NALF`, `GEC`) culminating in the Alpine Resonance Catastrophe. |
 | [storyboard-2050-reclamation-war.md](storyboard-2050-reclamation-war.md) | **Storyboard II (2050):** 4-act, 16-panel war chronicle of the Reclamation War (`NCZM`, `ERF`, `GOS`), from the Dead-Lattice breakthrough to the Primary Crater convergence. |
 | [factions-and-xeno-ecology-2050.md](factions-and-xeno-ecology-2050.md) | **2050 Faction Identity Sheets & Hostile Xeno-Ecosystem:** `DS02`-grade silhouette, material, HUD, and superweapon specs for `NCZM`, `ERF`, and `GOS`, plus Tier 1–3 crystal zones, razor-veins, spore-vents, vitrified fauna, and piezoelectric Ion Storms. |
 | [units-buildings-and-naval-2050.md](units-buildings-and-naval-2050.md) | **2050 Unit, Naval & Building Roster (`DS20` extension):** Armour/weapon matrix, **30 unit roles** (`U01`–`U26` + `N01`–`N04`) carrying forward **every original C&C Tiberian Dawn unit** — headlined by the **2050 NCZM Orca Air Wing** (`Orca Mk.IV Assault VTOL`, `Orca Strike Bomber`, `Orca Carryall`) and **NCZM Missile Gunboat Mk.III** — plus **18 building envelopes** (`B01`–`B18`), per-faction asymmetry breakdown, autonomy/veterancy notes, and counter chart. |
@@ -28,7 +28,7 @@ flowchart TD
     A["1947: Subtropical Bolide Fall<br/>Cherenkovite ('Blueglass') deposited across<br/>Mediterranean, North Africa, Levant & S. Asia"]
     B["1948–1949: Institutional Fracture<br/>UNCC formed for quarantine; NALF rejects mandate;<br/>GEC granted autonomous Alpine research charter"]
     C["1950–1955: First Cherenkovite War<br/>Riveted diesel armour, glare-slat ambush cars &<br/>Swiss/French oscillating-turret chemical tanks"]
-    D["1956: Alpine Resonance Catastrophe<br/>Simultaneous pressure discharge, sabotage &<br/>railway-gun barrage seed jet-stream spores"]
+    D["1956: Alpine Resonance Catastrophe<br/>Geneva's power towers at full load, sabotage &<br/>railway-gun barrage seed jet-stream spores"]
     E["1957–1978: Collapse & 1962 Lisbon Truce<br/>Yellow Spore Blooms break mid-latitudes;<br/>bankrupt blocs halt open war for survival"]
     M["1979–2014: Long Peace & Two Grand Mergers<br/>1) UNCC + GEC Grid Dir. -> Railguns & Orbitals<br/>2) NALF + Dissident Basel Chemists -> Dead-Lattice"]
     F["2015–2049: The Great Schism<br/>NCZM (Biosecurity Statism) · ERF (Ecological Commons)<br/>GOS (Corporate Energy Monopoly)"]
@@ -40,10 +40,10 @@ flowchart TD
 | Period | Milestone | Strategic consequence |
 |---|---|---|
 | **1947** | Cyrenaica, Levant & South Asian meteor shower | Cherenkovite discovered; ozone-blue luminescence named in Geneva; atomic R&D budgets diverted into crystal energetics. |
-| **1948–1949** | Quarantine Charter & Three-Way Split | UN Security Council forms **UN Containment Command (`UNCC`)**. Impact-belt nations form the **Non-Aligned Liberation Front (`NALF`)**. Alpine physics consortium wins treaty autonomy as the **Geneva Energetics Commission (`GEC`)**. Without coal or oil, Geneva heats its cities with crystal; when the UN cuts it off in the winter of 1949, it goes to war for its supply. |
+| **1948–1949** | Quarantine Charter & Three-Way Split | UN Security Council forms **UN Containment Command (`UNCC`)**. Impact-belt nations form the **Non-Aligned Liberation Front (`NALF`)**. Alpine physics consortium wins treaty autonomy as the **Geneva Energetics Commission (`GEC`)**. In public it preaches caution. In private it wants all the crystal it can use: clean synthetic fuel, small batteries, and a room-temperature superconductor that puts its computers and electronics years ahead. |
 | **1950–1952** | Cordon & Ambush | Concrete quarantine walls meet glare-slat/oil-smoke ambush cars and Swiss/French oscillating-turret precision tanks. |
 | **1953–1955** | The Energetics Addiction | All three blocs quietly burn raw Blueglass to sustain Tier 3–4 war economies; shallow blooms begin outpacing containment aprons. |
-| **1956** | Alpine Resonance Catastrophe | Simultaneous catalytic phase-inversion, sabotage, and stratospheric railway-gun fire shatter deep meteor cores into stratospheric vapour plumes. |
+| **1956** | Alpine Resonance Catastrophe | Geneva runs its twelve crystal power towers at full load for the first time. Sabotage of their cooling and stratospheric railway-gun fire release all the stored power at once and shatter the deep meteor core into stratospheric vapour plumes. |
 | **1957–1978** | Exhaustion & The 1962 Lisbon Truce | Multi-continent Yellow Spore Blooms consume mid-latitude agriculture; bankrupt states freeze open war under the **1962 Lisbon Truce**, standardising NBC sealing and maritime lanes. |
 | **1979–2014** | The Long Peace & Two Asymmetric Mergers | Former enemies cross-pollinate across old borders: **(1) Northern Grid Pact** (`UNCC` heavy industry + `GEC` high-energy directorate) shares supercapacitors, electromagnetic railguns & orbital uplinks; **(2) Basin Technical Concordat** (`NALF` republics + dissident `GEC` Basel chemists) develops the sonic-catalytic **Dead-Lattice** cure, hovercraft & decentralized workshops. |
 | **2015–2049** | The Great Schism & Ideological Divergence | Frost-tolerant blooms and energy tariffs shatter both coalitions into three *new* ideological blocs: **NCZM** (authoritarian biosecurity statism above 50°N), **ERF** (ecological commons & soil reclamation below the belt), and **GOS** (post-national corporate grid monopoly in Alpine arcologies, sea-platforms & LEO). |
@@ -59,7 +59,7 @@ Internal data IDs (`factionA`, `factionB`, `factionC`) remain identical across b
 |---|---|---|---|
 | `factionA` | **UN Containment Command (`UNCC`)** | **Northern Clean-Zone Mandate (`NCZM`)** | Northern `UNCC` steelworks + northern `NALF` port states, enriched by **Peace-Era Geneva railgun/fire-control tech**; expelled corporate grid operators in the 2026 nationalisations. Doctrine: **authoritarian biosecurity statism**, crewed NBC tanks + loyal-wingman UGVs + hard-kill 35mm C-UAS. |
 | `factionB` | **Non-Aligned Liberation Front (`NALF`)** | **Equatorial Reclamation Front (`ERF`)** | Southern `NALF` republics + **defecting Basel `GEC` catalytic chemists** + stranded southern `UNCC` garrisons. Doctrine: **ecological commons**, asymmetric modern drone warfare (full-size combat quadcopters, fiber-optic FPVs, USV sea-drones), vehicle salvage & **Dead-Lattice** soil reclamation. |
-| `factionC` | **Geneva Energetics Commission (`GEC`)** | **Geneva-Orbital Syndicate (`GOS`)** | Privatised `GEC` Alpine grid & Basel/CERN aerospace labs + northern orbital/shipping capital. Doctrine: **post-national corporate technocracy**, tiny human cadre commanding **unmanned pod-tracked ETC/rail & CERN LINAC particle-beam UGVs**, **HPM C-UAS** arrays & stratospheric relay airships. |
+| `factionC` | **Geneva Energetics Commission (`GEC`)** | **Geneva-Orbital Syndicate (`GOS`)** | The corporations that grew out of `GEC`: scientists who turned businessmen in the 1950s, sold to both sides, and take whichever pays better, war or peace. Privatised Alpine grid & Basel/CERN aerospace labs + northern orbital/shipping capital. Doctrine: **post-national corporate technocracy**, tiny human cadre commanding **unmanned pod-tracked ETC/rail & CERN LINAC particle-beam UGVs**, **HPM C-UAS** arrays & stratospheric relay airships. |
 
 ---
 
