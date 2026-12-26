@@ -4,16 +4,18 @@
     "name": "Headquarters",
     "width": 3,
     "height": 3,
+    "tier": 1,
+    "prerequisites": [],
     "cost": 2500,
     "costs": {
       "food": 3,
-      "concrete": 7,
-      "steel": 6,
-      "diesel": 2,
-      "copper": 3,
-      "crystal": 2,
-      "dirty-energy": 2,
-      "clean-energy": 1
+      "concrete": 10,
+      "steel": 9,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
     },
     "health": 1000,
     "armour": "wood",
@@ -33,13 +35,17 @@
     "name": "Power plant",
     "width": 2,
     "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
     "cost": 300,
     "costs": {
       "food": 0,
-      "concrete": 3,
-      "steel": 2,
-      "diesel": 2,
-      "copper": 1,
+      "concrete": 4,
+      "steel": 4,
+      "diesel": 0,
+      "copper": 0,
       "crystal": 0,
       "dirty-energy": 0,
       "clean-energy": 0
@@ -63,6 +69,10 @@
     "name": "Advanced power plant",
     "width": 2,
     "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "power"
+    ],
     "cost": 700,
     "costs": {
       "food": 0,
@@ -93,15 +103,19 @@
     "name": "Refinery",
     "width": 3,
     "height": 3,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
     "cost": 2000,
     "costs": {
       "food": 2,
-      "concrete": 5,
-      "steel": 5,
-      "diesel": 2,
-      "copper": 2,
-      "crystal": 1,
-      "dirty-energy": 2,
+      "concrete": 6,
+      "steel": 7,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
       "clean-energy": 0
     },
     "health": 900,
@@ -123,13 +137,17 @@
     "name": "Barracks",
     "width": 2,
     "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
     "cost": 300,
     "costs": {
       "food": 2,
       "concrete": 3,
-      "steel": 2,
+      "steel": 3,
       "diesel": 0,
-      "copper": 1,
+      "copper": 0,
       "crystal": 0,
       "dirty-energy": 1,
       "clean-energy": 0
@@ -151,15 +169,19 @@
     "name": "Vehicle factory",
     "width": 3,
     "height": 3,
+    "tier": 1,
+    "prerequisites": [
+      "refinery"
+    ],
     "cost": 2000,
     "costs": {
       "food": 2,
-      "concrete": 5,
-      "steel": 6,
-      "diesel": 2,
-      "copper": 2,
-      "crystal": 1,
-      "dirty-energy": 3,
+      "concrete": 6,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 5,
       "clean-energy": 0
     },
     "health": 1000,
@@ -179,6 +201,10 @@
     "name": "Radar centre",
     "width": 2,
     "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
     "cost": 1000,
     "costs": {
       "food": 1,
@@ -207,6 +233,10 @@
     "name": "Repair bay",
     "width": 3,
     "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
     "cost": 1200,
     "costs": {
       "food": 1,
@@ -235,6 +265,10 @@
     "name": "Tech centre",
     "width": 2,
     "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "radar"
+    ],
     "cost": 1500,
     "costs": {
       "food": 1,
@@ -263,15 +297,19 @@
     "name": "Ground defence turret",
     "width": 1,
     "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
     "cost": 600,
     "costs": {
       "food": 0,
       "concrete": 3,
-      "steel": 3,
-      "diesel": 1,
-      "copper": 1,
+      "steel": 4,
+      "diesel": 0,
+      "copper": 0,
       "crystal": 0,
-      "dirty-energy": 1,
+      "dirty-energy": 2,
       "clean-energy": 0
     },
     "health": 400,
@@ -292,6 +330,10 @@
     "name": "Anti-air defence",
     "width": 1,
     "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "radar"
+    ],
     "cost": 750,
     "costs": {
       "food": 0,
@@ -321,6 +363,10 @@
     "name": "Wall segment",
     "width": 1,
     "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
     "cost": 50,
     "costs": {
       "food": 0,
@@ -349,6 +395,10 @@
     "name": "Airfield",
     "width": 3,
     "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "radar"
+    ],
     "cost": 2000,
     "costs": {
       "food": 2,
@@ -377,6 +427,10 @@
     "name": "Superweapon",
     "width": 3,
     "height": 3,
+    "tier": 4,
+    "prerequisites": [
+      "tech"
+    ],
     "cost": 5000,
     "costs": {
       "food": 4,
@@ -405,15 +459,19 @@
     "name": "Mine",
     "width": 2,
     "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
     "cost": 500,
     "costs": {
       "food": 1,
       "concrete": 3,
       "steel": 3,
-      "diesel": 1,
+      "diesel": 0,
       "copper": 0,
       "crystal": 0,
-      "dirty-energy": 1,
+      "dirty-energy": 2,
       "clean-energy": 0
     },
     "health": 550,
@@ -435,6 +493,10 @@
     "name": "Farmstead",
     "width": 3,
     "height": 3,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
     "cost": 450,
     "costs": {
       "food": 2,

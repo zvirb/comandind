@@ -12,6 +12,7 @@
       "id": "food",
       "name": "Food",
       "kind": "commodity",
+      "tier": 1,
       "color": "#eab308",
       "valuePerLoad": 4,
       "fieldAmount": 200,
@@ -22,6 +23,7 @@
       "id": "concrete",
       "name": "Concrete",
       "kind": "commodity",
+      "tier": 1,
       "color": "#8a929a",
       "valuePerLoad": 5,
       "fieldAmount": 250,
@@ -32,6 +34,7 @@
       "id": "steel",
       "name": "Rolled Steel",
       "kind": "commodity",
+      "tier": 1,
       "color": "#6e8898",
       "valuePerLoad": 5,
       "fieldAmount": 250,
@@ -42,6 +45,7 @@
       "id": "diesel",
       "name": "Crude Diesel",
       "kind": "commodity",
+      "tier": 2,
       "color": "#d97706",
       "valuePerLoad": 5,
       "fieldAmount": 220,
@@ -52,6 +56,7 @@
       "id": "copper",
       "name": "Copper & Tubes",
       "kind": "commodity",
+      "tier": 2,
       "color": "#c87643",
       "valuePerLoad": 4,
       "fieldAmount": 180,
@@ -62,6 +67,7 @@
       "id": "crystal",
       "name": "Resonance Crystal",
       "kind": "commodity",
+      "tier": 2,
       "color": "#2ee6b8",
       "valuePerLoad": 4,
       "fieldAmount": 200,
@@ -72,6 +78,7 @@
       "id": "dirty-energy",
       "name": "Dirty Energy",
       "kind": "energy",
+      "tier": 1,
       "color": "#e67322",
       "valuePerLoad": 4,
       "fieldAmount": 100,
@@ -81,6 +88,7 @@
       "id": "clean-energy",
       "name": "Clean Energy",
       "kind": "energy",
+      "tier": 2,
       "color": "#22c55e",
       "valuePerLoad": 4,
       "fieldAmount": 100,
@@ -91,11 +99,24 @@
     "food": 25,
     "concrete": 30,
     "steel": 25,
-    "diesel": 20,
-    "copper": 12,
-    "crystal": 10,
+    "diesel": 0,
+    "copper": 0,
+    "crystal": 0,
     "dirty-energy": 12,
-    "clean-energy": 6
+    "clean-energy": 0
+  },
+  "techTiers": {
+    "2": [
+      "refinery",
+      "factory"
+    ],
+    "3": [
+      "radar"
+    ],
+    "4": [
+      "tech",
+      "repair"
+    ]
   },
   "startingCredits": 5000,
   "tileSize": 24
