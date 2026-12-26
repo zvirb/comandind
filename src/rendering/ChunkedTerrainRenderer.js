@@ -243,6 +243,9 @@ export class ChunkedTerrainRenderer {
         if (this.grid.stripMines && this.grid.stripMines.length > 0) {
             this.renderer.render(g, { renderTexture: entry.texture, clear: false });
         }
+        if (this._drawMapFeaturesOverlay(g, rect, tileSize)) {
+            this.renderer.render(g, { renderTexture: entry.texture, clear: false });
+        }
         this.dirtyChunks.delete(key);
         this.stats.rebuilds++;
         this.stats.cachedChunks = this.chunks.size;
@@ -341,6 +344,92 @@ export class ChunkedTerrainRenderer {
             g.endFill();
             g.lineStyle(0);
         }
+    }
+
+    /**
+     * Draw diesel seeps (+ 2x2 Mine pad), wild herds, and green-field Blossom
+     * Trees overlapping this chunk (HM05).
+     */
+    _drawMapFeaturesOverlay(g, rect, tileSize) {
+        const seeps = this.grid.dieselSeeps || [];
+        const herds = this.grid.wildHerds || [];
+        const trees = this.grid.blossomTrees || [];
+        if (seeps.length === 0 && herds.length === 0 && trees.length === 0) return false;
+
+        g.clear();
+        let drew = false;
+        const originX = rect.x0 * tileSize;
+        const originY = rect.y0 * tileSize;
+        const inRect = (x, y, w, h) => !(
+            x + w < rect.x0 || x >= rect.x0 + rect.width ||
+            y + h < rect.y0 || y >= rect.y0 + rect.height
+        );
+
+        for (const seep of seeps) {
+            if (!inRect(seep.x, seep.y, seep.width + 2, seep.height)) continue;
+            drew = true;
+            const cx = (seep.x + seep.width * 0.5) * tileSize - originX;
+            const cy = (seep.y + seep.height * 0.5) * tileSize - originY;
+            g.lineStyle(2, 0xd97706, 0.9);
+            g.beginFill(0x1c1917, 0.95);
+            g.drawCircle(cx, cy, tileSize * 0.72);
+            g.endFill();
+            g.lineStyle(0);
+            g.beginFill(0xd97706, 0.45);
+            g.drawCircle(cx - 6, cy - 5, tileSize * 0.28);
+            g.endFill();
+            if (seep.minePad) {
+                const mp = seep.minePad;
+                g.lineStyle(2, 0xd97706, 0.9);
+                g.beginFill(0xd97706, 0.14);
+                g.drawRect(mp.x * tileSize - originX, mp.y * tileSize - originY, mp.width * tileSize, mp.height * tileSize);
+                g.endFill();
+                g.lineStyle(0);
+            }
+        }
+
+        for (const herd of herds) {
+            if (!inRect(herd.x, herd.y, herd.width, herd.height)) continue;
+            drew = true;
+            const baseX = herd.x * tileSize - originX;
+            const baseY = herd.y * tileSize - originY;
+            const offsets = [[0.45, 0.5], [1.2, 0.45], [0.7, 1.35], [1.45, 1.25]];
+            for (const [ox, oy] of offsets.slice(0, herd.animalCount)) {
+                const ax = baseX + ox * tileSize;
+                const ay = baseY + oy * tileSize;
+                g.beginFill(0x141418, 0.3);
+                g.drawCircle(ax + 2, ay + 3, tileSize * 0.16);
+                g.endFill();
+                g.beginFill(0xb88b5a, 0.95);
+                g.drawCircle(ax, ay, tileSize * 0.16);
+                g.endFill();
+                g.beginFill(0xead2b5, 0.9);
+                g.drawCircle(ax + 4, ay - 2, tileSize * 0.08);
+                g.endFill();
+            }
+        }
+
+        for (const tree of trees) {
+            if (!inRect(tree.x, tree.y, 1, 1)) continue;
+            drew = true;
+            const tx = (tree.x + 0.5) * tileSize - originX;
+            const ty = (tree.y + 0.5) * tileSize - originY;
+            g.beginFill(0x2ee6b8, 0.28);
+            g.drawCircle(tx, ty, tileSize * 0.48);
+            g.endFill();
+            g.beginFill(0x3a2a1c, 1);
+            g.drawRect(tx - 4, ty - 2, 8, 12);
+            g.endFill();
+            g.beginFill(0x1f8a63, 0.98);
+            g.drawCircle(tx, ty - 6, tileSize * 0.3);
+            g.endFill();
+            g.beginFill(0x7fffe0, 0.92);
+            g.drawCircle(tx - 4, ty - 10, tileSize * 0.13);
+            g.drawCircle(tx + 6, ty - 4, tileSize * 0.09);
+            g.endFill();
+        }
+
+        return drew;
     }
 
     /**

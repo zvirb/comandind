@@ -20,6 +20,11 @@ import {
     computeStripMineFairness,
     isStripMineReachable
 } from '../map/stripMines.js';
+import {
+    checkFeatureOverlaps,
+    computeMapFeatureFairness,
+    isTileReachableByGround
+} from '../map/mapFeatures.js';
 
 class MapValidator {
     constructor(options = {}) {
@@ -67,7 +72,7 @@ class MapValidator {
      * @returns {Object} - Validation results with scores and suggestions
      */
     validateMap(mapData) {
-        const { terrain, resources, startingPositions, stripMines, metadata } = mapData;
+        const { terrain, resources, startingPositions, stripMines, dieselSeeps, wildHerds, blossomTrees, metadata } = mapData;
         
         this.resetResults();
         
@@ -112,6 +117,20 @@ class MapValidator {
             this.validateStripMines(terrain, stripMines, startingPositions || []);
         } else {
             this.results.stripMines = { valid: true, issues: [] };
+        }
+
+        // Diesel seeps, wild herds, and Blossom Trees validation (HM05)
+        if (Array.isArray(dieselSeeps) || Array.isArray(wildHerds) || Array.isArray(blossomTrees)) {
+            this.validateMapFeatures(terrain, {
+                dieselSeeps: dieselSeeps || [],
+                wildHerds: wildHerds || [],
+                blossomTrees: blossomTrees || [],
+                resources: resources || [],
+                stripMines: stripMines || [],
+                startingPositions: startingPositions || []
+            });
+        } else {
+            this.results.mapFeatures = { valid: true, issues: [] };
         }
         
         // Calculate overall validation score
@@ -534,6 +553,53 @@ class MapValidator {
             }
         }
         this.results.stripMines = {
+            valid: !issues.some((i) => i.severity === 'high'),
+            issues
+        };
+    }
+
+    /**
+     * Validate diesel seeps, wild herds, and Blossom Trees (HM05).
+     */
+    validateMapFeatures(terrain, { dieselSeeps, wildHerds, blossomTrees, resources, stripMines, startingPositions }) {
+        const issues = [];
+        for (const msg of checkFeatureOverlaps({ dieselSeeps, wildHerds, stripMines, resources })) {
+            issues.push({ type: 'feature_overlap', severity: 'high', message: msg });
+        }
+        if (startingPositions.length > 0) {
+            const fairness = computeMapFeatureFairness({ dieselSeeps, wildHerds }, startingPositions, 5);
+            if (!fairness.diesel.ok) {
+                issues.push({ type: 'diesel_imbalance', severity: 'high', message: `Diesel seep imbalance ${fairness.diesel.maxDiffPct.toFixed(1)}%` });
+            }
+            if (!fairness.food.ok) {
+                issues.push({ type: 'herd_imbalance', severity: 'high', message: `Wild herd food imbalance ${fairness.food.maxDiffPct.toFixed(1)}%` });
+            }
+            for (const pos of startingPositions) {
+                const pid = pos.playerId ?? pos.id ?? 0;
+                const seep = dieselSeeps.find((s) => s.ownerPlayerId === pid);
+                const herd = wildHerds.find((h) => h.ownerPlayerId === pid);
+                if (seep && !isTileReachableByGround(terrain, pos, seep)) {
+                    issues.push({ type: 'diesel_unreachable', severity: 'high', message: `${seep.id} unreachable from player ${pid}` });
+                }
+                if (herd && !isTileReachableByGround(terrain, pos, herd)) {
+                    issues.push({ type: 'herd_unreachable', severity: 'high', message: `${herd.id} unreachable from player ${pid}` });
+                }
+            }
+        }
+        for (let i = 0; i < resources.length; i++) {
+            const field = resources[i];
+            if (!Array.isArray(field) || field.length === 0) continue;
+            const isGreen = field.some((t) => t && t.type === 'green');
+            const isBlue = field.some((t) => t && t.type === 'blue');
+            const count = blossomTrees.filter((b) => b.fieldIndex === i).length;
+            if (isGreen && !isBlue && count !== 1) {
+                issues.push({ type: 'missing_blossom_tree', severity: 'high', message: `Green field ${i} should have 1 Blossom Tree, found ${count}` });
+            }
+            if (isBlue && count > 0) {
+                issues.push({ type: 'blue_blossom_tree', severity: 'high', message: `Blue rich field ${i} must not have a Blossom Tree` });
+            }
+        }
+        this.results.mapFeatures = {
             valid: !issues.some((i) => i.severity === 'high'),
             issues
         };

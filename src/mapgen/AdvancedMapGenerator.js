@@ -22,6 +22,7 @@ import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
 import { START_DISTANCE, expansionFields, skirmishTerrain } from './SkirmishTerrain.js';
 import { placeStripMineSites } from '../map/stripMines.js';
+import { placeMapFeatures } from '../map/mapFeatures.js';
 import { tileKind, baseTile, TILE_KINDS } from './TileIds.js';
 
 class AdvancedMapGenerator {
@@ -238,6 +239,16 @@ class AdvancedMapGenerator {
             })
             : [];
         if (config.algorithm === 'skirmish') this.clearAroundMines(finalizedMap, stripMines);
+
+        // Step 5c: Place diesel seeps, wild herds, and green-field Blossom Trees (HM05)
+        const features = config.placeMapFeatures !== false
+            ? placeMapFeatures(finalizedMap, startingPositions, {
+                width: config.width,
+                height: config.height,
+                resources,
+                stripMines
+            })
+            : { dieselSeeps: [], wildHerds: [], blossomTrees: [] };
         this.onProgress(0.8);
         
         // Step 6: Create complete result
@@ -246,6 +257,9 @@ class AdvancedMapGenerator {
             resources: resources,
             startingPositions: startingPositions,
             stripMines: stripMines,
+            dieselSeeps: features.dieselSeeps,
+            wildHerds: features.wildHerds,
+            blossomTrees: features.blossomTrees,
             metadata: {
                 width: config.width,
                 height: config.height,
