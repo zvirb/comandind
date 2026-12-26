@@ -1,0 +1,939 @@
+/**
+ * Deterministic serialisable command system for all player actions (E03).
+ *
+ * Selection remains purely local UI state. Every simulation-mutating player
+ * action (move, attack, stop, guard, patrol, stance, build, cancel build,
+ * place building, sell, repair, rally point, harvest, deploy, superweapon)
+ * is represented as a plain JSON-serialisable command scheduled for a fixed
+ * simulation tick and ordered deterministically by (tick, playerId, seq).
+ *
+ * Pure module with no DOM, PIXI, or wall-clock dependencies.
+ */
+
+import {
+    AIComponent,
+    BuildingComponent,
+    CombatComponent,
+    CommandComponent,
+    HealthComponent,
+    MovementComponent,
+    TransformComponent,
+    UnitComponent
+} from "../ecs/Component.js";
+import { addCredits } from "../game/matchState.js";
+
+/** All simulation command types. Selection is local and intentionally excluded. */
+export const COMMAND_TYPES = Object.freeze({
+    MOVE: "move",
+    ATTACK: "attack",
+    STOP: "stop",
+    GUARD: "guard",
+    PATROL: "patrol",
+    STANCE: "stance",
+    BUILD: "build",
+    CANCEL_BUILD: "cancel_build",
+    PLACE_BUILDING: "place_building",
+    SELL: "sell",
+    REPAIR: "repair",
+    SET_RALLY: "set_rally",
+    HARVEST: "harvest",
+    DEPLOY: "deploy",
+    SUPERWEAPON: "superweapon"
+});
+
+const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
+export const VALID_STANCES = Object.freeze(["aggressive", "guard", "hold"]);
+export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building"]);
+export const DEFAULT_SELL_REFUND_RATE = 0.5;
+
+function isNonNegInt(value) {
+    return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function isPosInt(value) {
+    return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
+function isFiniteNum(value) {
+    return typeof value === "number" && Number.isFinite(value);
+}
+
+function isNonEmptyString(value) {
+    return typeof value === "string" && value.length > 0;
+}
+
+function normalizeEntityIds(ids) {
+    if (!Array.isArray(ids)) return [];
+    const unique = new Set();
+    for (const id of ids) {
+        if (isPosInt(id)) unique.add(id);
+    }
+    return Array.from(unique).sort((a, b) => a - b);
+}
+
+function validateEntityIds(payload, errors) {
+    if (!Array.isArray(payload.entityIds) || payload.entityIds.length === 0) {
+        errors.push("entityIds must be a non-empty array of positive integers");
+        return;
+    }
+    for (const id of payload.entityIds) {
+        if (!isPosInt(id)) {
+            errors.push(`Invalid entityId: ${String(id)}`);
+            return;
+        }
+    }
+}
+
+function canonicalizeValue(value) {
+    if (Array.isArray(value)) {
+        return value.map(canonicalizeValue);
+    }
+    if (value && typeof value === "object") {
+        const out = {};
+        for (const key of Object.keys(value).sort()) {
+            if (value[key] !== undefined) {
+                out[key] = canonicalizeValue(value[key]);
+            }
+        }
+        return out;
+    }
+    return value;
+}
+
+function sanitizePayload(type, rawPayload = {}) {
+    const p = rawPayload && typeof rawPayload === "object" ? rawPayload : {};
+
+    switch (type) {
+    case COMMAND_TYPES.MOVE: {
+        const out = {
+            entityIds: normalizeEntityIds(p.entityIds),
+            x: p.x,
+            y: p.y,
+            queued: Boolean(p.queued)
+        };
+        if (isNonEmptyString(p.formation)) out.formation = p.formation;
+        return out;
+    }
+    case COMMAND_TYPES.ATTACK: {
+        const out = {
+            entityIds: normalizeEntityIds(p.entityIds),
+            queued: Boolean(p.queued)
+        };
+        if (p.targetId !== undefined && p.targetId !== null) out.targetId = p.targetId;
+        if (p.x !== undefined) out.x = p.x;
+        if (p.y !== undefined) out.y = p.y;
+        return out;
+    }
+    case COMMAND_TYPES.STOP:
+        return { entityIds: normalizeEntityIds(p.entityIds) };
+    case COMMAND_TYPES.GUARD: {
+        const out = {
+            entityIds: normalizeEntityIds(p.entityIds),
+            queued: Boolean(p.queued)
+        };
+        if (p.x !== undefined) out.x = p.x;
+        if (p.y !== undefined) out.y = p.y;
+        return out;
+    }
+    case COMMAND_TYPES.PATROL:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            x: p.x,
+            y: p.y,
+            queued: Boolean(p.queued)
+        };
+    case COMMAND_TYPES.STANCE:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            stance: p.stance
+        };
+    case COMMAND_TYPES.BUILD: {
+        const out = {
+            itemId: p.itemId,
+            category: p.category
+        };
+        if (p.count !== undefined) out.count = p.count;
+        if (p.buildingId !== undefined && p.buildingId !== null) out.buildingId = p.buildingId;
+        if (p.cost !== undefined) out.cost = p.cost;
+        return out;
+    }
+    case COMMAND_TYPES.CANCEL_BUILD: {
+        const out = { itemId: p.itemId };
+        if (p.buildingId !== undefined && p.buildingId !== null) out.buildingId = p.buildingId;
+        if (p.count !== undefined) out.count = p.count;
+        return out;
+    }
+    case COMMAND_TYPES.PLACE_BUILDING: {
+        const out = {
+            buildingType: p.buildingType,
+            x: p.x,
+            y: p.y
+        };
+        if (p.tileX !== undefined) out.tileX = p.tileX;
+        if (p.tileY !== undefined) out.tileY = p.tileY;
+        if (p.cost !== undefined) out.cost = p.cost;
+        return out;
+    }
+    case COMMAND_TYPES.SELL:
+        return { entityId: p.entityId };
+    case COMMAND_TYPES.REPAIR: {
+        const out = { entityId: p.entityId };
+        if (p.enabled !== undefined) out.enabled = Boolean(p.enabled);
+        return out;
+    }
+    case COMMAND_TYPES.SET_RALLY:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            x: p.x,
+            y: p.y
+        };
+    case COMMAND_TYPES.HARVEST: {
+        const out = {
+            entityIds: normalizeEntityIds(p.entityIds),
+            queued: Boolean(p.queued)
+        };
+        if (p.targetId !== undefined && p.targetId !== null) out.targetId = p.targetId;
+        if (p.x !== undefined) out.x = p.x;
+        if (p.y !== undefined) out.y = p.y;
+        return out;
+    }
+    case COMMAND_TYPES.DEPLOY:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            deployed: p.deployed === undefined ? true : Boolean(p.deployed)
+        };
+    case COMMAND_TYPES.SUPERWEAPON:
+        return {
+            weaponId: p.weaponId,
+            x: p.x,
+            y: p.y
+        };
+    default:
+        return { ...p };
+    }
+}
+
+/**
+ * Validate a command object without throwing.
+ * Returns `{ valid: boolean, errors: string[] }`.
+ */
+export function validateCommand(cmd) {
+    const errors = [];
+    if (!cmd || typeof cmd !== "object" || Array.isArray(cmd)) {
+        return { valid: false, errors: ["Command must be a plain object"] };
+    }
+    if (!VALID_TYPE_SET.has(cmd.type)) {
+        errors.push(`Unknown command type: ${String(cmd.type)}`);
+    }
+    if (!isNonNegInt(cmd.tick)) {
+        errors.push("tick must be a non-negative integer");
+    }
+    if (!isNonEmptyString(cmd.playerId)) {
+        errors.push("playerId must be a non-empty string");
+    }
+    if (!isNonNegInt(cmd.seq)) {
+        errors.push("seq must be a non-negative integer");
+    }
+    const p = cmd.payload;
+    if (!p || typeof p !== "object" || Array.isArray(p)) {
+        errors.push("payload must be a plain object");
+        return { valid: false, errors };
+    }
+
+    switch (cmd.type) {
+    case COMMAND_TYPES.MOVE:
+    case COMMAND_TYPES.PATROL:
+    case COMMAND_TYPES.SET_RALLY:
+        validateEntityIds(p, errors);
+        if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) {
+            errors.push(`${cmd.type} requires finite numeric x and y`);
+        }
+        break;
+    case COMMAND_TYPES.ATTACK:
+    case COMMAND_TYPES.HARVEST:
+        validateEntityIds(p, errors);
+        if (p.targetId !== undefined && p.targetId !== null) {
+            if (!isPosInt(p.targetId)) errors.push("targetId must be a positive integer");
+        } else if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) {
+            errors.push(`${cmd.type} requires either targetId or finite numeric x and y`);
+        }
+        break;
+    case COMMAND_TYPES.STOP:
+        validateEntityIds(p, errors);
+        break;
+    case COMMAND_TYPES.GUARD:
+        validateEntityIds(p, errors);
+        if ((p.x !== undefined || p.y !== undefined) && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
+            errors.push("guard coordinates must both be finite numbers when provided");
+        }
+        break;
+    case COMMAND_TYPES.STANCE:
+        validateEntityIds(p, errors);
+        if (!VALID_STANCES.includes(p.stance)) {
+            errors.push(`Invalid stance: ${String(p.stance)}`);
+        }
+        break;
+    case COMMAND_TYPES.BUILD:
+        if (!isNonEmptyString(p.itemId)) errors.push("build requires non-empty itemId");
+        if (!VALID_BUILD_CATEGORIES.includes(p.category)) {
+            errors.push(`build category must be one of: ${VALID_BUILD_CATEGORIES.join(", ")}`);
+        }
+        if (p.count !== undefined && !isPosInt(p.count)) errors.push("build count must be a positive integer");
+        if (p.buildingId !== undefined && p.buildingId !== null && !isPosInt(p.buildingId)) {
+            errors.push("buildingId must be a positive integer");
+        }
+        if (p.cost !== undefined && (!isFiniteNum(p.cost) || p.cost < 0)) {
+            errors.push("build cost must be a non-negative finite number");
+        }
+        break;
+    case COMMAND_TYPES.CANCEL_BUILD:
+        if (!isNonEmptyString(p.itemId)) errors.push("cancel_build requires non-empty itemId");
+        if (p.count !== undefined && !isPosInt(p.count)) errors.push("cancel_build count must be a positive integer");
+        if (p.buildingId !== undefined && p.buildingId !== null && !isPosInt(p.buildingId)) {
+            errors.push("buildingId must be a positive integer");
+        }
+        break;
+    case COMMAND_TYPES.PLACE_BUILDING:
+        if (!isNonEmptyString(p.buildingType)) errors.push("place_building requires non-empty buildingType");
+        if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) {
+            errors.push("place_building requires finite numeric x and y");
+        }
+        if (p.tileX !== undefined && !Number.isInteger(p.tileX)) errors.push("tileX must be an integer");
+        if (p.tileY !== undefined && !Number.isInteger(p.tileY)) errors.push("tileY must be an integer");
+        if (p.cost !== undefined && (!isFiniteNum(p.cost) || p.cost < 0)) {
+            errors.push("place_building cost must be a non-negative finite number");
+        }
+        break;
+    case COMMAND_TYPES.SELL:
+    case COMMAND_TYPES.REPAIR:
+        if (!isPosInt(p.entityId)) errors.push(`${cmd.type} requires positive integer entityId`);
+        break;
+    case COMMAND_TYPES.DEPLOY:
+        validateEntityIds(p, errors);
+        break;
+    case COMMAND_TYPES.SUPERWEAPON:
+        if (!isNonEmptyString(p.weaponId)) errors.push("superweapon requires non-empty weaponId");
+        if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) {
+            errors.push("superweapon requires finite numeric x and y");
+        }
+        break;
+    default:
+        break;
+    }
+
+    return { valid: errors.length === 0, errors };
+}
+
+/**
+ * Create a validated, canonical, JSON-serialisable command.
+ */
+export function createCommand(type, payload = {}, meta = {}) {
+    const cmd = {
+        type,
+        tick: meta.tick ?? 0,
+        playerId: meta.playerId,
+        seq: meta.seq ?? 0,
+        payload: sanitizePayload(type, payload)
+    };
+    const result = validateCommand(cmd);
+    if (!result.valid) {
+        throw new Error(`Invalid command (${String(type)}): ${result.errors.join("; ")}`);
+    }
+    return canonicalizeValue(cmd);
+}
+
+/** Deterministic lockstep ordering comparator: (tick, playerId, seq). */
+export function compareCommands(a, b) {
+    if (a.tick !== b.tick) return a.tick - b.tick;
+    if (a.playerId !== b.playerId) return a.playerId < b.playerId ? -1 : 1;
+    return a.seq - b.seq;
+}
+
+/** Serialise one command to canonical JSON. */
+export function serializeCommand(cmd) {
+    const check = validateCommand(cmd);
+    if (!check.valid) {
+        throw new Error(`Cannot serialize invalid command: ${check.errors.join("; ")}`);
+    }
+    const canonical = canonicalizeValue({
+        type: cmd.type,
+        tick: cmd.tick,
+        playerId: cmd.playerId,
+        seq: cmd.seq,
+        payload: sanitizePayload(cmd.type, cmd.payload)
+    });
+    return JSON.stringify(canonical);
+}
+
+/** Parse and validate one command from JSON. */
+export function deserializeCommand(json) {
+    if (typeof json !== "string") {
+        throw new Error("deserializeCommand expects a JSON string");
+    }
+    const parsed = JSON.parse(json);
+    const check = validateCommand(parsed);
+    if (!check.valid) {
+        throw new Error(`Invalid serialized command: ${check.errors.join("; ")}`);
+    }
+    return createCommand(parsed.type, parsed.payload, {
+        tick: parsed.tick,
+        playerId: parsed.playerId,
+        seq: parsed.seq
+    });
+}
+
+/** Serialise a batch of commands in deterministic (tick, playerId, seq) order. */
+export function serializeCommandBatch(commands) {
+    if (!Array.isArray(commands)) {
+        throw new Error("serializeCommandBatch expects an array");
+    }
+    const normalized = commands
+        .map((cmd) => createCommand(cmd.type, cmd.payload, cmd))
+        .sort(compareCommands);
+    return JSON.stringify(normalized);
+}
+
+/** Parse and validate a batch of commands from JSON. */
+export function deserializeCommandBatch(json) {
+    if (typeof json !== "string") {
+        throw new Error("deserializeCommandBatch expects a JSON string");
+    }
+    const parsed = JSON.parse(json);
+    if (!Array.isArray(parsed)) {
+        throw new Error("Serialized command batch must be an array");
+    }
+    return parsed
+        .map((cmd) => createCommand(cmd.type, cmd.payload, cmd))
+        .sort(compareCommands);
+}
+
+function getEntityOwner(entity) {
+    const unit = entity.getComponent(UnitComponent);
+    if (unit && unit.faction) return unit.faction;
+    const building = entity.getComponent(BuildingComponent);
+    if (building && building.faction) return building.faction;
+    return null;
+}
+
+function checkOwnership(entity, playerId, enforceOwnership) {
+    if (!enforceOwnership) return true;
+    const owner = getEntityOwner(entity);
+    return !owner || owner === playerId;
+}
+
+function resolveEntities(world, entityIds, playerId, enforceOwnership) {
+    const matched = [];
+    for (const id of entityIds) {
+        const entity = world.getEntityById(id);
+        if (!entity || !entity.active || entity.destroyed) continue;
+        if (!checkOwnership(entity, playerId, enforceOwnership)) continue;
+        matched.push(entity);
+    }
+    return matched;
+}
+
+/**
+ * Execute a single validated command against the ECS world.
+ * Returns `{ ok, type, tick, playerId, seq, affectedIds, reason?, details? }`.
+ */
+export function executeCommand(command, context = {}) {
+    const check = validateCommand(command);
+    if (!check.valid) {
+        return {
+            ok: false,
+            type: command?.type,
+            tick: command?.tick,
+            playerId: command?.playerId,
+            seq: command?.seq,
+            affectedIds: [],
+            reason: `invalid_command: ${check.errors.join("; ")}`
+        };
+    }
+
+    const {
+        world,
+        match = null,
+        onEvent = null,
+        sellRefundRate = DEFAULT_SELL_REFUND_RATE,
+        enforceOwnership = false,
+        pathfindingSystem = null
+    } = context;
+
+    if (!world) {
+        return {
+            ok: false,
+            type: command.type,
+            tick: command.tick,
+            playerId: command.playerId,
+            seq: command.seq,
+            affectedIds: [],
+            reason: "missing_world"
+        };
+    }
+
+    const emit = (event) => {
+        if (typeof onEvent === "function") onEvent(event);
+    };
+
+    const { type, tick, playerId, seq, payload } = command;
+    const base = { type, tick, playerId, seq };
+
+    switch (type) {
+    case COMMAND_TYPES.MOVE: {
+        const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const affectedIds = [];
+        if (pathfindingSystem && typeof pathfindingSystem.calculateGroupMovement === "function" && entities.length > 1) {
+            pathfindingSystem.calculateGroupMovement(entities, payload.x, payload.y);
+            for (const entity of entities) {
+                const cmdComp = entity.getComponent(CommandComponent);
+                if (cmdComp) cmdComp.issueCommand("move", { x: payload.x, y: payload.y }, payload.queued);
+                affectedIds.push(entity.id);
+            }
+        } else {
+            for (const entity of entities) {
+                const movement = entity.getComponent(MovementComponent);
+                const cmdComp = entity.getComponent(CommandComponent);
+                if (!movement && !cmdComp) continue;
+                if (movement) movement.setTarget(payload.x, payload.y);
+                if (cmdComp) cmdComp.issueCommand("move", { x: payload.x, y: payload.y }, payload.queued);
+                affectedIds.push(entity.id);
+            }
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.ATTACK: {
+        const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const targetEntity = payload.targetId ? world.getEntityById(payload.targetId) : null;
+        const targetValid = targetEntity && targetEntity.active && !targetEntity.destroyed;
+        const affectedIds = [];
+        for (const entity of entities) {
+            const combat = entity.getComponent(CombatComponent);
+            const movement = entity.getComponent(MovementComponent);
+            const cmdComp = entity.getComponent(CommandComponent);
+            const ai = entity.getComponent(AIComponent);
+            if (targetValid) {
+                if (combat) combat.target = targetEntity;
+                if (cmdComp) cmdComp.issueCommand("attack", { targetId: targetEntity.id }, payload.queued);
+                const tPos = targetEntity.getComponent(TransformComponent);
+                if (movement && tPos) movement.setTarget(tPos.x, tPos.y);
+            } else if (isFiniteNum(payload.x) && isFiniteNum(payload.y)) {
+                if (movement) movement.setTarget(payload.x, payload.y);
+                if (cmdComp) cmdComp.issueCommand("attack", { x: payload.x, y: payload.y }, payload.queued);
+            } else {
+                continue;
+            }
+            if (ai) ai.behaviorType = "attack";
+            affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.STOP: {
+        const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const affectedIds = [];
+        for (const entity of entities) {
+            const movement = entity.getComponent(MovementComponent);
+            const cmdComp = entity.getComponent(CommandComponent);
+            const combat = entity.getComponent(CombatComponent);
+            const ai = entity.getComponent(AIComponent);
+            if (movement) movement.stop();
+            if (combat) combat.target = null;
+            if (cmdComp) cmdComp.clearCommands();
+            if (ai) ai.behaviorType = "idle";
+            affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.GUARD: {
+        const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const affectedIds = [];
+        for (const entity of entities) {
+            const ai = entity.getComponent(AIComponent);
+            const cmdComp = entity.getComponent(CommandComponent);
+            const movement = entity.getComponent(MovementComponent);
+            const transform = entity.getComponent(TransformComponent);
+            if (ai) {
+                ai.behaviorType = "guard";
+                if (isFiniteNum(payload.x) && isFiniteNum(payload.y)) {
+                    ai.spawnX = payload.x;
+                    ai.spawnY = payload.y;
+                } else if (transform) {
+                    ai.spawnX = transform.x;
+                    ai.spawnY = transform.y;
+                }
+            }
+            if (movement && isFiniteNum(payload.x) && isFiniteNum(payload.y)) {
+                movement.setTarget(payload.x, payload.y);
+            }
+            if (cmdComp) {
+                const target = isFiniteNum(payload.x) && isFiniteNum(payload.y)
+                    ? { x: payload.x, y: payload.y }
+                    : null;
+                cmdComp.issueCommand("guard", target, payload.queued);
+            }
+            affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.PATROL: {
+        const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const affectedIds = [];
+        for (const entity of entities) {
+            const ai = entity.getComponent(AIComponent);
+            const movement = entity.getComponent(MovementComponent);
+            const cmdComp = entity.getComponent(CommandComponent);
+            const transform = entity.getComponent(TransformComponent);
+            if (ai) {
+                ai.behaviorType = "patrol";
+                if (transform) {
+                    ai.spawnX = transform.x;
+                    ai.spawnY = transform.y;
+                }
+            }
+            if (movement) movement.setTarget(payload.x, payload.y);
+            if (cmdComp) cmdComp.issueCommand("patrol", { x: payload.x, y: payload.y }, payload.queued);
+            affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.STANCE: {
+        const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const affectedIds = [];
+        for (const entity of entities) {
+            const cmdComp = entity.getComponent(CommandComponent);
+            if (!cmdComp) continue;
+            cmdComp.stance = payload.stance;
+            affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.BUILD: {
+        const cost = payload.cost ?? 0;
+        const count = payload.count ?? 1;
+        if (match && match.credits && playerId in match.credits && cost > 0) {
+            const totalCost = cost * count;
+            if (match.credits[playerId] < totalCost) {
+                return { ...base, ok: false, affectedIds: [], reason: "insufficient_credits" };
+            }
+            addCredits(match, playerId, -totalCost);
+        }
+        const event = {
+            type: COMMAND_TYPES.BUILD,
+            tick,
+            playerId,
+            itemId: payload.itemId,
+            category: payload.category,
+            count,
+            buildingId: payload.buildingId ?? null,
+            cost
+        };
+        emit(event);
+        return {
+            ...base,
+            ok: true,
+            affectedIds: payload.buildingId ? [payload.buildingId] : [],
+            details: event
+        };
+    }
+
+    case COMMAND_TYPES.CANCEL_BUILD: {
+        const event = {
+            type: COMMAND_TYPES.CANCEL_BUILD,
+            tick,
+            playerId,
+            itemId: payload.itemId,
+            count: payload.count ?? 1,
+            buildingId: payload.buildingId ?? null
+        };
+        emit(event);
+        return {
+            ...base,
+            ok: true,
+            affectedIds: payload.buildingId ? [payload.buildingId] : [],
+            details: event
+        };
+    }
+
+    case COMMAND_TYPES.PLACE_BUILDING: {
+        const event = {
+            type: COMMAND_TYPES.PLACE_BUILDING,
+            tick,
+            playerId,
+            buildingType: payload.buildingType,
+            x: payload.x,
+            y: payload.y,
+            tileX: payload.tileX ?? null,
+            tileY: payload.tileY ?? null,
+            cost: payload.cost ?? 0
+        };
+        emit(event);
+        return { ...base, ok: true, affectedIds: [], details: event };
+    }
+
+    case COMMAND_TYPES.SELL: {
+        const entity = world.getEntityById(payload.entityId);
+        if (!entity || !entity.active || entity.destroyed) {
+            return { ...base, ok: false, affectedIds: [], reason: "entity_not_found" };
+        }
+        if (!checkOwnership(entity, playerId, enforceOwnership)) {
+            return { ...base, ok: false, affectedIds: [], reason: "not_owner" };
+        }
+        const building = entity.getComponent(BuildingComponent);
+        if (!building || !building.sellable) {
+            return { ...base, ok: false, affectedIds: [], reason: "not_sellable" };
+        }
+        const refund = Math.floor((building.cost || 0) * sellRefundRate);
+        if (match && match.credits && building.faction in match.credits && refund > 0) {
+            addCredits(match, building.faction, refund);
+        }
+        entity.active = false;
+        const event = { type: COMMAND_TYPES.SELL, tick, playerId, entityId: entity.id, refund };
+        emit(event);
+        return { ...base, ok: true, affectedIds: [entity.id], details: { refund } };
+    }
+
+    case COMMAND_TYPES.REPAIR: {
+        const entity = world.getEntityById(payload.entityId);
+        if (!entity || !entity.active || entity.destroyed) {
+            return { ...base, ok: false, affectedIds: [], reason: "entity_not_found" };
+        }
+        if (!checkOwnership(entity, playerId, enforceOwnership)) {
+            return { ...base, ok: false, affectedIds: [], reason: "not_owner" };
+        }
+        const health = entity.getComponent(HealthComponent);
+        if (!health || health.isDead) {
+            return { ...base, ok: false, affectedIds: [], reason: "not_repairable" };
+        }
+        const enabled = payload.enabled === undefined ? true : Boolean(payload.enabled);
+        const building = entity.getComponent(BuildingComponent);
+        if (building) {
+            building.repairing = enabled;
+        }
+        const event = { type: COMMAND_TYPES.REPAIR, tick, playerId, entityId: entity.id, enabled };
+        emit(event);
+        return { ...base, ok: true, affectedIds: [entity.id], details: { enabled } };
+    }
+
+    case COMMAND_TYPES.SET_RALLY: {
+        const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const affectedIds = [];
+        for (const entity of entities) {
+            const cmdComp = entity.getComponent(CommandComponent);
+            if (!cmdComp) continue;
+            cmdComp.rallyPoint = { x: payload.x, y: payload.y };
+            affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.HARVEST: {
+        const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const affectedIds = [];
+        const targetEntity = payload.targetId ? world.getEntityById(payload.targetId) : null;
+        for (const entity of entities) {
+            const ai = entity.getComponent(AIComponent);
+            const movement = entity.getComponent(MovementComponent);
+            const cmdComp = entity.getComponent(CommandComponent);
+            if (ai) ai.behaviorType = "harvest";
+            if (targetEntity && targetEntity.active) {
+                const tPos = targetEntity.getComponent(TransformComponent);
+                if (movement && tPos) movement.setTarget(tPos.x, tPos.y);
+                if (cmdComp) cmdComp.issueCommand("harvest", { targetId: targetEntity.id }, payload.queued);
+            } else if (isFiniteNum(payload.x) && isFiniteNum(payload.y)) {
+                if (movement) movement.setTarget(payload.x, payload.y);
+                if (cmdComp) cmdComp.issueCommand("harvest", { x: payload.x, y: payload.y }, payload.queued);
+            } else {
+                continue;
+            }
+            affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.DEPLOY: {
+        const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const affectedIds = [];
+        for (const entity of entities) {
+            const cmdComp = entity.getComponent(CommandComponent);
+            if (cmdComp) {
+                cmdComp.issueCommand("deploy", { deployed: payload.deployed }, false);
+            }
+            entity.deployed = payload.deployed;
+            affectedIds.push(entity.id);
+        }
+        const event = {
+            type: COMMAND_TYPES.DEPLOY,
+            tick,
+            playerId,
+            entityIds: affectedIds,
+            deployed: payload.deployed
+        };
+        emit(event);
+        return { ...base, ok: affectedIds.length > 0, affectedIds, details: event };
+    }
+
+    case COMMAND_TYPES.SUPERWEAPON: {
+        const event = {
+            type: COMMAND_TYPES.SUPERWEAPON,
+            tick,
+            playerId,
+            weaponId: payload.weaponId,
+            x: payload.x,
+            y: payload.y
+        };
+        emit(event);
+        return { ...base, ok: true, affectedIds: [], details: event };
+    }
+
+    default:
+        return { ...base, ok: false, affectedIds: [], reason: `unhandled_command: ${String(type)}` };
+    }
+}
+
+/**
+ * Deterministic tick-scheduled command queue.
+ */
+export class CommandQueue {
+    constructor() {
+        this.pending = [];
+        this.seqByPlayerTick = new Map();
+    }
+
+    _nextSeq(playerId, tick) {
+        const key = `${playerId}@${tick}`;
+        const next = this.seqByPlayerTick.get(key) ?? 0;
+        this.seqByPlayerTick.set(key, next + 1);
+        return next;
+    }
+
+    /** Schedule an already-formed command object (e.g. received from network). */
+    schedule(command) {
+        const canonical = createCommand(command.type, command.payload, command);
+        this.pending.push(canonical);
+        return canonical;
+    }
+
+    /** Create, auto-sequence, validate and schedule a command for a tick. */
+    enqueue(type, payload, { tick, playerId, seq } = {}) {
+        const resolvedTick = Math.trunc(tick ?? 0);
+        const resolvedPlayer = String(playerId ?? "");
+        const resolvedSeq = seq === undefined ? this._nextSeq(resolvedPlayer, resolvedTick) : seq;
+        return this.schedule({
+            type,
+            tick: resolvedTick,
+            playerId: resolvedPlayer,
+            seq: resolvedSeq,
+            payload
+        });
+    }
+
+    /** Return commands due at or before `tick` in deterministic order without removing them. */
+    peekForTick(tick) {
+        return this.pending
+            .filter((cmd) => cmd.tick <= tick)
+            .sort(compareCommands);
+    }
+
+    /** Remove and return commands due at or before `tick` in deterministic order. */
+    drainForTick(tick) {
+        const due = [];
+        const remaining = [];
+        for (const cmd of this.pending) {
+            if (cmd.tick <= tick) {
+                due.push(cmd);
+            } else {
+                remaining.push(cmd);
+            }
+        }
+        this.pending = remaining;
+        return due.sort(compareCommands);
+    }
+
+    size() {
+        return this.pending.length;
+    }
+
+    clear() {
+        this.pending = [];
+        this.seqByPlayerTick.clear();
+    }
+
+    /** Canonical JSON string of all pending commands. */
+    toJSON() {
+        return serializeCommandBatch(this.pending);
+    }
+
+    /** Restore a CommandQueue from a JSON string produced by `toJSON()`. */
+    static fromJSON(json) {
+        const queue = new CommandQueue();
+        const commands = deserializeCommandBatch(json);
+        for (const cmd of commands) {
+            queue.pending.push(cmd);
+            const key = `${cmd.playerId}@${cmd.tick}`;
+            const current = queue.seqByPlayerTick.get(key) ?? 0;
+            if (cmd.seq >= current) {
+                queue.seqByPlayerTick.set(key, cmd.seq + 1);
+            }
+        }
+        return queue;
+    }
+
+    /** Deterministic 32-bit FNV-1a hex hash of the queued commands. */
+    hash() {
+        const str = this.toJSON();
+        let hash = 0x811c9dc5;
+        for (let i = 0; i < str.length; i++) {
+            hash ^= str.charCodeAt(i);
+            hash = Math.imul(hash, 0x01000193) >>> 0;
+        }
+        return (hash >>> 0).toString(16).padStart(8, "0");
+    }
+}
+
+/**
+ * Coordinates command scheduling and per-tick execution in the game loop.
+ */
+export class CommandSystem {
+    constructor({ defaultPlayerId = "factionA", enforceOwnership = false, recordHistory = false } = {}) {
+        this.defaultPlayerId = defaultPlayerId;
+        this.enforceOwnership = enforceOwnership;
+        this.recordHistory = recordHistory;
+        this.queue = new CommandQueue();
+        this.history = [];
+    }
+
+    enqueue(type, payload, { tick = 0, playerId = this.defaultPlayerId, seq } = {}) {
+        return this.queue.enqueue(type, payload, { tick, playerId, seq });
+    }
+
+    schedule(command) {
+        return this.queue.schedule(command);
+    }
+
+    processTick(tick, context = {}) {
+        const due = this.queue.drainForTick(tick);
+        const results = [];
+        const execContext = {
+            enforceOwnership: this.enforceOwnership,
+            ...context
+        };
+        for (const cmd of due) {
+            const result = executeCommand(cmd, execContext);
+            results.push(result);
+            if (this.recordHistory) {
+                this.history.push(cmd);
+            }
+        }
+        return results;
+    }
+
+    clear() {
+        this.queue.clear();
+        this.history = [];
+    }
+}

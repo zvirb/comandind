@@ -9,6 +9,7 @@ import {
     SelectionSystem
 } from "../ecs/index.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
+import { CommandSystem } from "../core/CommandSystem.js";
 import { SCENES } from "../core/SceneManager.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { keyScroll, edgeScrollVelocity, END_MATCH_KEY } from "./gameInput.js";
@@ -34,6 +35,7 @@ export class GameScene {
         this.entityFactory = null;
         this.pathfindingSystem = null;
         this.selectionSystem = null;
+        this.commandSystem = null;
         this.christmas = null; // only while params.christmas is set
         this.inputBindings = [];
         this.startedAt = 0;
@@ -49,6 +51,7 @@ export class GameScene {
         camera.reset();
 
         this.match = createMatchState({ startingCredits: gameData.rules.startingCredits });
+        this.commandSystem = new CommandSystem({ defaultPlayerId: params.playerFaction || "factionA" });
         this.world = new World();
         this.entityFactory = new EntityFactory(this.world, gameData, textureAtlasManager);
 
@@ -62,7 +65,8 @@ export class GameScene {
             inputHandler,
             camera,
             application.stage,
-            application.view
+            application.view,
+            this.commandSystem
         );
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world));
@@ -161,6 +165,13 @@ export class GameScene {
         const steps = takeWorldSteps(this.match);
         // A step can end the match, which tears the world down
         for (let i = 0; i < steps && this.world; i++) {
+            if (this.commandSystem) {
+                this.commandSystem.processTick(this.world.tick + 1, {
+                    world: this.world,
+                    match: this.match,
+                    pathfindingSystem: this.pathfindingSystem
+                });
+            }
             this.world.update(deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
         }
@@ -222,6 +233,8 @@ export class GameScene {
         // and graphics, RenderingSystem removes sprites) and every entity
         if (this.world) this.world.destroy();
 
+        if (this.commandSystem) this.commandSystem.clear();
+        this.commandSystem = null;
         this.world = null;
         this.match = null;
         this.entityFactory = null;

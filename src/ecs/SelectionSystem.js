@@ -1,6 +1,7 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
 import { SelectableComponent, TransformComponent, SpriteComponent, HealthComponent, CommandComponent, MovementComponent } from "./Component.js";
+import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { log } from "../utils/logger.js";
 
 /**
@@ -8,7 +9,7 @@ import { log } from "../utils/logger.js";
  * This system manages player interaction with selectable entities
  */
 export class SelectionSystem extends System {
-    constructor(world, inputHandler, camera, stage, canvasElement = null) {
+    constructor(world, inputHandler, camera, stage, canvasElement = null, commandSystem = null) {
         super(world); // Call parent constructor
         this.priority = 5; // Priority 5 - runs after movement but before rendering
         this.requiredComponents = [SelectableComponent, TransformComponent];
@@ -16,6 +17,7 @@ export class SelectionSystem extends System {
         this.camera = camera;
         this.stage = stage;
         this.canvasElement = canvasElement;
+        this.commandSystem = commandSystem;
         
         // Selection state
         this.selectedEntities = new Set();
@@ -458,6 +460,24 @@ export class SelectionSystem extends System {
      * Issue command to selected units
      */
     issueCommandToSelected(command, target, queued = false) {
+        // Route player orders through the deterministic command queue when wired (E03)
+        if (this.commandSystem && this.selectedEntities.size > 0) {
+            const entityIds = Array.from(this.selectedEntities).map((entity) => entity.id);
+            const tick = (this.world?.tick ?? 0) + 1;
+            if (command === "move" && target) {
+                this.commandSystem.enqueue(COMMAND_TYPES.MOVE, { entityIds, x: target.x, y: target.y, queued }, { tick });
+                return;
+            }
+            if (command === "attack" && target) {
+                this.commandSystem.enqueue(COMMAND_TYPES.ATTACK, { entityIds, ...target, queued }, { tick });
+                return;
+            }
+            if (command === "stop") {
+                this.commandSystem.enqueue(COMMAND_TYPES.STOP, { entityIds }, { tick });
+                return;
+            }
+        }
+
         // Check if we have a pathfinding system for group movement
         const pathfindingSystem = this.world.systems.find(s => s.constructor.name === "PathfindingSystem");
         
