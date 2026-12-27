@@ -443,10 +443,17 @@ export class AIComponent extends Component {
         this.thinkInterval = 100; // ms between AI updates
         this.alertRadius = 200;
         this.leashRadius = 300; // max distance from spawn point
+        this.isOnOrders = false; // sent somewhere: look for a fight again on arrival, and guard that place
         this.spawnX = 0;
         this.spawnY = 0;
     }
     
+    /** Guard this place from now on, instead of going back to the old one. */
+    setPost({ x, y }) {
+        this.spawnX = x;
+        this.spawnY = y;
+    }
+
     shiftPosition(shift) {
         this.spawnX += shift.x;
         this.spawnY += shift.y;

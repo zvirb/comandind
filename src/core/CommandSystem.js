@@ -533,6 +533,10 @@ export function executeCommand(command, context = {}) {
     case COMMAND_TYPES.MOVE: {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
         const affectedIds = [];
+        for (const entity of entities) {
+            const ai = entity.getComponent(AIComponent);
+            if (ai) ai.isOnOrders = true;
+        }
         if (pathfindingSystem && typeof pathfindingSystem.calculateGroupMovement === "function" && entities.length > 1) {
             pathfindingSystem.calculateGroupMovement(entities, payload.x, payload.y);
             for (const entity of entities) {
@@ -574,7 +578,11 @@ export function executeCommand(command, context = {}) {
             } else {
                 continue;
             }
-            if (ai) ai.behaviorType = "attack";
+            if (ai) {
+                ai.behaviorType = "attack";
+                ai.isOnOrders = false;
+                if (!targetValid) ai.setPost(payload);
+            }
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
@@ -591,7 +599,12 @@ export function executeCommand(command, context = {}) {
             if (movement) movement.stop();
             if (combat) combat.target = null;
             if (cmdComp) cmdComp.clearCommands();
-            if (ai) ai.behaviorType = "idle";
+            if (ai) {
+                ai.behaviorType = "idle";
+                ai.isOnOrders = false;
+                const transform = entity.getComponent(TransformComponent);
+                if (transform) ai.setPost(transform);
+            }
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
@@ -626,13 +639,9 @@ export function executeCommand(command, context = {}) {
             const transform = entity.getComponent(TransformComponent);
             if (ai) {
                 ai.behaviorType = "guard";
-                if (isFiniteNum(payload.x) && isFiniteNum(payload.y)) {
-                    ai.spawnX = payload.x;
-                    ai.spawnY = payload.y;
-                } else if (transform) {
-                    ai.spawnX = transform.x;
-                    ai.spawnY = transform.y;
-                }
+                ai.isOnOrders = false;
+                if (isFiniteNum(payload.x) && isFiniteNum(payload.y)) ai.setPost(payload);
+                else if (transform) ai.setPost(transform);
             }
             if (movement && isFiniteNum(payload.x) && isFiniteNum(payload.y)) {
                 movement.setTarget(payload.x, payload.y);
@@ -658,10 +667,8 @@ export function executeCommand(command, context = {}) {
             const transform = entity.getComponent(TransformComponent);
             if (ai) {
                 ai.behaviorType = "patrol";
-                if (transform) {
-                    ai.spawnX = transform.x;
-                    ai.spawnY = transform.y;
-                }
+                ai.isOnOrders = false;
+                if (transform) ai.setPost(transform);
             }
             if (movement) movement.setTarget(payload.x, payload.y);
             if (cmdComp) cmdComp.issueCommand("patrol", { x: payload.x, y: payload.y }, payload.queued);

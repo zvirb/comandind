@@ -1,7 +1,7 @@
 import * as PIXI from "pixi.js";
 import { World } from "../World.js";
 import { EntityFactory } from "../EntityFactory.js";
-import { SpriteComponent, UnitComponent, BuildingComponent, CombatComponent, AIComponent } from "../Component.js";
+import { SpriteComponent, UnitComponent, BuildingComponent, CombatComponent, AIComponent, MovementComponent } from "../Component.js";
 import { System } from "../System.js";
 
 function stubGameData() {
@@ -24,6 +24,21 @@ function stubGameData() {
         }
     };
 }
+
+describe("EntityFactory speeds", () => {
+    test("each unit travels at the speed in the data, times the scale in the rules", () => {
+        const data = stubGameData();
+        const speedOf = (speed) => {
+            data.getUnitInfo = () => ({ id: "x", class: "vehicle", speed });
+            return new EntityFactory(new World(), data).createUnit("x").getComponent(MovementComponent).speed;
+        };
+        data.rules = { unitSpeedScale: 2 };
+        expect([speedOf(40), speedOf(14)]).toEqual([80, 28]);
+        delete data.rules;
+        expect(speedOf(40)).toBeGreaterThan(speedOf(14));
+        expect(speedOf(undefined)).toBe(50);
+    });
+});
 
 describe("EntityFactory weapons", () => {
     test("weapon ranges go from tiles in the data to pixels in the match", () => {

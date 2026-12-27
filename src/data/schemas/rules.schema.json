@@ -423,6 +423,11 @@
         }
       }
     },
+    "unitSpeedScale": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Pixels a second for each point of a unit's speed in units.json."
+    },
     "startingCredits": {
       "type": "integer",
       "minimum": 0

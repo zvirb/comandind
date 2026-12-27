@@ -519,10 +519,23 @@ export class AISystem extends System {
             if (!hasPower(entity) || entity.getComponent(CommandComponent)?.currentCommand === REFUEL_COMMAND) continue;
             
             ai.think();
+            if (this.followsOrders(entity, ai)) continue;
             this.updateBehavior(entity);
         }
     }
     
+    /**
+     * Someone who was sent somewhere goes there first, then guards that place. After an ordered
+     * attack they stay where it ended. Without this they would walk back to where they were made.
+     */
+    followsOrders(entity, ai) {
+        if (ai.isOnOrders && entity.getComponent(MovementComponent)?.isMoving) return true;
+        const orders = entity.getComponent(CommandComponent);
+        if (ai.isOnOrders || (orders?.currentCommand === "attack" && orders.commandTarget?.targetId)) ai.setPost(entity.getComponent(TransformComponent));
+        ai.isOnOrders = false;
+        return false;
+    }
+
     updateBehavior(entity) {
         const ai = entity.getComponent(AIComponent);
         
