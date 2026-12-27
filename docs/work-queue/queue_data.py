@@ -692,7 +692,7 @@ J("M30", "Roads that read as roads", "Map", "src/rendering, src/map, src/mapgen"
       "Roads lead somewhere: from a start to crossings, mines, towns and bridges. An end in the open runs out into a dirt track over three tiles.",
       "Which tiles are road, and how fast units drive on them, stay as the map says."],
   gate="Screenshots from a match in all three climates with a straight, a bend, a fork, a bridge and an end, beside water, at 50% and 100% zoom. Same seed gives the same map.")
-J("M34", "Sun shadows that fade at night", "Map", "src/rendering, scripts/atlas", "M", ["M16", "M28"],
+J("M35", "Sun shadows that fade at night", "Map", "src/rendering, scripts/atlas", "M", ["M16", "M28"],
   read=["src/rendering/NightLookSystem.js", "src/rendering/AtlasSprite.js", "scripts/atlas/buildAtlases.js", "docs/design-system/unit-art-spec.md"],
   goal="At midnight nothing throws a sharp sun shadow. Today the shadow is part of every picture, so it stays as dark at night as at noon, and where two of them overlap the ground is darkened twice.",
   do=["When the atlases are built, move the see-through dark pixels of the shadow into a picture of their own beside the unit, building or tree. No picture has to be drawn again.",
@@ -1795,7 +1795,7 @@ A("AI07", "Difficulty levels", "S", ["AI06"], "Levels per Q25 differ in reaction
 A("AI08", "Headless AI vs AI harness", "M", ["AI01"], "Runs matches headless at max speed and reports winner, length, stats.", "3 seeds finish within 20 game minutes.")
 A("AI09", "Scripted micro: focus fire, retreat, kiting", "M", ["AI05"], "Unit-level tactics for the AI side.", "Sim test.")
 # From the second review for "please do a further review" (Markus, 27 Dec 2026)
-J("AI17", "Fault: the computer player builds seven buildings, then stands still for the rest of the match", "AI opponent", "src/ai", "M", ["AI02", "B04"],
+J("AI18", "Fault: the computer player builds seven buildings, then stands still for the rest of the match", "AI opponent", "src/ai", "M", ["AI02", "B04"],
   read=["src/ai/SkirmishMatchAI.js", "src/ai/buildOrders/buildOrders.js", "src/ecs/economy/MobileMineSystem.js", "src/ai/headless/HeadlessMatchRunner.js"],
   goal="In a real match the opponent digs, builds, trains and attacks. On 27 Dec 2026 it did nothing more after 90 seconds, for the 15 minutes that were watched: no soldier, no tank, 7 steel left. The other AI rows are done, but only the headless test matches show it, with rules of their own.",
   do=["It builds things twice. `_stepBaseBuilding` counts what is finished, in the line or waiting to be placed, but not what is going up on the map, so it ordered a second power plant, barracks and refinery and could no longer pay for the factory. Count what is going up too.",
@@ -4074,7 +4074,7 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
-        "date": "2026-12-27", "job": "AI17", "question": "Which of the review's findings come first in the queue?",
+        "date": "2026-12-27", "job": "AI18", "question": "Which of the review's findings come first in the queue?",
         "chose": "What makes a match playable (an opponent that fights, cancelling and training units), then what looks wrong most often, then speed and size",
         "instead_of": ["In the order they were found", "Speed and size first"],
         "why": "Markus asked for the changes to be a priority, not for an order. An opponent that stands still spoils a match more than any picture. The list is FIRST in queue_data.py.",
@@ -4086,7 +4086,7 @@ RUN_CHOICES = [
         "why": "Markus wants the game to lean on realism. Even odds and the same length keep a fight fair.",
     },
     {
-        "date": "2026-12-27", "job": "M34", "question": "How do shadows change with the time of day?",
+        "date": "2026-12-27", "job": "M35", "question": "How do shadows change with the time of day?",
         "chose": "They fade out at dusk and come back at dawn, in the same direction",
         "instead_of": ["Leave them as they are", "Turn and stretch them with the sun"],
         "why": "The pictures are lit from one side, so shadows that turn would not match the light on the walls, and every picture would have to be drawn again.",
@@ -5362,8 +5362,8 @@ PRIORITY = [
 # Rows that come before everything else, in this order, each with the open rows it waits for. Markus, 27 Dec 2026, on the
 # reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
 # A row drops out by itself once it is done.
-FIRST = ["AI17", "B15", "B16", "M28", "U27", "C06", "C15", "C22", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
-         "RA10", "FW02", "M34", "GA-U22", "GA-U23"]
+FIRST = ["AI18", "B15", "B16", "M28", "U27", "C06", "C15", "C22", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+         "RA10", "FW02", "M35", "GA-U22", "GA-U23"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
