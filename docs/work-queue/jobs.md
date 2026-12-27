@@ -17300,11 +17300,12 @@ _Queue position 944 · size M · area src/ecs_
 **Read first:** `scripts/atlas/cli.js`; `scripts/atlas/buildAtlases.js`; `src/rendering/TextureAtlasManager.js`; `src/rendering/AtlasSprite.js`
 
 **Do:**
-1. `npm run atlas` makes five sets from the pictures in `art/`: 100%, 75%, 50%, 37.5% and 25% of the width and height. Nothing is drawn or rendered again, and the smaller sets are generated, never committed.
+1. `npm run atlas` makes five sets from the pictures in `art/`, for Ultra / High / Medium / Low / Very low. Units, which are drawn with two picture pixels per screen pixel: 100 / 75 / 50 / 37.5 / 25% of the width and height. Buildings and shared art, which have only one and would blur first: 100 / 100 / 75 / 50 / 37.5%. Nothing is drawn or rendered again, and the smaller sets are generated, never committed.
 2. Scale each frame by itself before packing, with averaging and premultiplied alpha, so that no frame bleeds into the next and team colour masks and shadows stay lined up.
 3. Raise `displayScale` and lower `density` by the same factor, so a unit covers the same ground at every size. Anchors, frame timing, selection size, clicking and the simulation do not change.
-4. A match downloads and holds one set only. Expected for two sides on land, from 363 MB today: about 363, 204, 91, 51 and 23 MB of texture memory. Print the real numbers per set.
-5. Check the size of the published site: five sets take about twice the space of one, and GitHub Pages has a size limit. If they don't fit, leave out the drawings no match shows yet.
+4. A match downloads and holds one set only. Expected for two sides on land, from 447 MB on 27 Dec 2026: about 447, 314, 157, 79 and 39 MB of texture memory. Print the real numbers per set.
+5. Soldiers have 12 running pictures (PR 366) and the game copes with fewer: Low and Very low keep every second one.
+6. Check the size of the published site: five sets take about twice the space of one, and GitHub Pages has a size limit. If they don't fit, leave out the drawings no match shows yet.
 
 **Gate:** Tests: every set holds the same sprites and frames, and the drawn size on the ground is equal in all five. Table of memory and download per set, and the same battle side by side in all five in the PR.
 
@@ -17320,7 +17321,7 @@ _Queue position 945 · size M · area scripts/atlas, src/rendering_
 
 **Do:**
 1. Today's `display.quality` (low, medium, high) is saved but nothing reads it. Replace it with the five levels plus `auto`. Saved `low` and `medium` keep their name; saved `high` was the default, so it becomes `auto`.
-2. One table, `src/rendering/graphicsLevels.js`, holds every difference. Starting values, for Very low / Low / Medium / High / Ultra: picture set 25 / 37.5 / 50 / 75 / 100% (`P06`); drawing resolution 0.75 / 1 / 1 / up to 1.5 / up to 2 times, never above the screen's own; edge smoothing off / off / on / on / on; particles 25 / 50 / 75 / 100 / 100%; ground marks and wreck smoke none / few / normal / all / all; frame limit 30 / 60 / 60 / 60 / 60.
+2. One table, `src/rendering/graphicsLevels.js`, holds every difference. Starting values, for Very low / Low / Medium / High / Ultra: the picture set of that name (`P06`); drawing resolution 0.75 / 1 / 1 / up to 1.5 / up to 2 times, never above the screen's own; edge smoothing off / off / on / on / on; particles 25 / 50 / 75 / 100 / 100%; ground marks and wreck smoke none / few / normal / all / all; frame limit 30 / 60 / 60 / 60 / 60.
 3. The levels never change what a player can know or do: same view distance, zoom, fog, health bars, shots, warnings and superweapon marks on every level. The simulation never reads the level, so players on different levels stay in step online.
 4. Changes apply at once where possible. Those that need new pictures load behind a short progress bar; edge smoothing may wait for a restart, and the setting says so.
 5. Later effects (`M15` weather, `M16` night, `GV11` ground marks) read this table and add a column of their own instead of a new setting.
