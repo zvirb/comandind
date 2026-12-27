@@ -20,11 +20,13 @@ import { chromium } from "playwright";
 import {
     CAMEO_SPEC,
     FACTION_PREFIXES,
+    SPLIT_TURRET_UNITS,
     UNIT_ROLES,
     UNIT_SPECS,
     getSheetLayout,
     getUnitRenderSpec,
     spriteJsonForCameo,
+    spriteJsonForTurret,
     spriteJsonForUnit
 } from "../unitCatalog.js";
 import { ROSTER_1950 } from "../../../src/data/roster1950.js";
@@ -36,6 +38,10 @@ const MODELS_DIR = path.join(__dirname, "models");
 function findChromiumExecutable() {
     const candidates = [
         process.env.CHROMIUM_EXECUTABLE_PATH,
+        "/opt/ms-playwright/chromium-1255/chrome-linux64/chrome",
+        "/opt/pw-browsers/chromium",
+        "/usr/bin/google-chrome",
+        "/usr/bin/chromium",
         "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
         "C:\\Users\\marku\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe",
         "C:\\Users\\marku\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1254\\chrome-headless-shell-win64\\chrome-headless-shell.exe"
@@ -284,6 +290,8 @@ window.renderHdUnit = async function(cfg) {
     }
 
     // Align turret pivot for legacy models whose turret layer is at local origin
+    const turretGroup = layers.turret || unit.turret || null;
+    const hullGroup = layers.hull || null;
     const turretPivotLocal = unit.markers?.turretPivot;
     if (isLegacy && layers.turret && turretPivotLocal) {
         // Check if turret meshes sit near y=0 relative to turret group (separate-layer convention)
@@ -297,6 +305,47 @@ window.renderHdUnit = async function(cfg) {
         layers.fx.position.copy(turretPivotLocal);
     }
 
+    const partMode = cfg.partMode || "full";
+    const turretPivot3d = turretPivotLocal
+        ? turretPivotLocal.clone()
+        : (turretGroup ? turretGroup.position.clone() : new THREE.Vector3(0, 1.0, 0));
+    let deckShadowCatcher = null;
+    if (partMode === "turret") {
+        let deckRadius = 0.9;
+        if (hullGroup) {
+            hullGroup.updateMatrixWorld(true);
+            const hullBox = new THREE.Box3().setFromObject(hullGroup);
+            const hullSize = new THREE.Vector3();
+            if (!hullBox.isEmpty()) {
+                hullBox.getSize(hullSize);
+                deckRadius = Math.max(0.42, Math.min(hullSize.x || 1.8, hullSize.z || 2.4) * 0.46);
+            }
+        }
+        if (turretGroup) {
+            turretGroup.position.set(0, turretPivot3d.y, 0);
+        }
+        if (layers.fx) {
+            layers.fx.position.set(0, turretPivot3d.y, 0);
+        }
+        const deckGeo = new THREE.CircleGeometry(deckRadius, 24);
+        deckGeo.rotateX(-Math.PI / 2);
+        const deckMat = new THREE.ShadowMaterial({ opacity: 0.30, color: 0x000000 });
+        deckShadowCatcher = new THREE.Mesh(deckGeo, deckMat);
+        deckShadowCatcher.position.set(0, Math.max(0.2, turretPivot3d.y - 0.03), 0);
+        deckShadowCatcher.receiveShadow = true;
+        deckShadowCatcher.castShadow = false;
+        deckShadowCatcher.visible = false;
+    }
+
+    const isDescendantOf = (obj, ancestor) => {
+        let cur = obj;
+        while (cur) {
+            if (cur === ancestor) return true;
+            cur = cur.parent;
+        }
+        return false;
+    };
+
     // Tag fallback team panels if model has zero explicit userData.team meshes
     if (isLegacy && !cfg.isInfantry) {
         autoTagLegacyTeamMeshes(unit, cfg.role);
@@ -306,8 +355,12 @@ window.renderHdUnit = async function(cfg) {
     const meshStates = [];
     unit.root.traverse((obj) => {
         if (obj.isMesh && !obj.userData?.isFx) {
+            const isTurretMesh = turretGroup ? isDescendantOf(obj, turretGroup) : false;
             obj.castShadow = true;
             obj.receiveShadow = true;
+            if (partMode === "turret" && !isTurretMesh) {
+                obj.visible = false;
+            }
             const origMat = obj.material;
             const isTeam = !!obj.userData?.team;
             const teamMat = isTeam ? new THREE.MeshStandardMaterial({
@@ -327,7 +380,7 @@ window.renderHdUnit = async function(cfg) {
                 midCharMat.color = midCharMat.color.clone().multiplyScalar(0.58);
                 if (midCharMat.emissiveIntensity) midCharMat.emissiveIntensity *= 0.25;
             }
-            meshStates.push({ mesh: obj, origMat, teamMat, charMat, midCharMat, isTeam });
+            meshStates.push({ mesh: obj, origMat, teamMat, charMat, midCharMat, isTeam, isTurretMesh });
         }
     });
 
@@ -336,6 +389,7 @@ window.renderHdUnit = async function(cfg) {
 
     const pivot = new THREE.Group();
     pivot.add(unit.root);
+    if (deckShadowCatcher) pivot.add(deckShadowCatcher);
     const fxObj = buildFxGroup(THREE, cfg.faction === "factionC");
     pivot.add(fxObj.fx);
     scene.add(pivot);
@@ -560,7 +614,12 @@ window.renderHdUnit = async function(cfg) {
     function setPassMode(mode, charLevel) {
         if (mode === "color") {
             shadowPlane.visible = false;
+            if (deckShadowCatcher) deckShadowCatcher.visible = false;
             for (const st of meshStates) {
+                if (partMode === "turret" && !st.isTurretMesh) {
+                    st.mesh.visible = false;
+                    continue;
+                }
                 if (charLevel === 0) {
                     // Keep dynamic tread material swaps intact when unit isn't charred
                     if (isLegacy || (unit.treadMeshes && unit.treadMeshes.includes(st.mesh))) {
@@ -579,13 +638,30 @@ window.renderHdUnit = async function(cfg) {
         } else if (mode === "shadow") {
             fxObj.fx.visible = false;
             if (layers.fx) layers.fx.visible = false;
-            shadowPlane.visible = true;
-            for (const st of meshStates) st.mesh.material = shadowOnlyMat;
+            if (partMode === "turret" && deckShadowCatcher) {
+                shadowPlane.visible = false;
+                deckShadowCatcher.visible = true;
+            } else {
+                shadowPlane.visible = true;
+                if (deckShadowCatcher) deckShadowCatcher.visible = false;
+            }
+            for (const st of meshStates) {
+                if (partMode === "turret" && !st.isTurretMesh) {
+                    st.mesh.visible = false;
+                    continue;
+                }
+                st.mesh.material = shadowOnlyMat;
+            }
         } else if (mode === "team") {
             fxObj.fx.visible = false;
             if (layers.fx) layers.fx.visible = false;
             shadowPlane.visible = false;
+            if (deckShadowCatcher) deckShadowCatcher.visible = false;
             for (const st of meshStates) {
+                if (partMode === "turret" && !st.isTurretMesh) {
+                    st.mesh.visible = false;
+                    continue;
+                }
                 st.mesh.material = st.isTeam ? st.teamMat : occluderMat;
             }
         }
@@ -627,6 +703,19 @@ window.renderHdUnit = async function(cfg) {
             const charLevel = applyAnimPose(slot.animation, slot.frame, slot.totalFrames);
             const savedLayerFx = layers.fx ? layers.fx.visible : false;
 
+            if (partMode === "hull" && turretGroup) {
+                if (slot.animation !== "death") {
+                    turretGroup.visible = false;
+                    fxObj.fx.visible = false;
+                    if (layers.fx) layers.fx.visible = false;
+                } else {
+                    turretGroup.visible = true;
+                }
+            } else if (partMode === "turret") {
+                if (hullGroup) hullGroup.visible = false;
+                if (turretGroup) turretGroup.visible = true;
+            }
+
             setPassMode("color", charLevel);
             renderer.clear();
             renderer.render(scene, camera);
@@ -648,35 +737,43 @@ window.renderHdUnit = async function(cfg) {
         }
     }
 
-    // DS10 Cameo render (2x = 288x216 -> 144x108), heroic 3/4 facing ESE
-    const cw = cfg.cameoWidth * 2;
-    const ch = cfg.cameoHeight * 2;
-    glCanvas.width = cw;
-    glCanvas.height = ch;
-    renderer.setSize(cw, ch, false);
-    const cameoPpm = cfg.isInfantry
-        ? 25.0
-        : cfg.pixelsPerMeter * (cfg.cameoZoom || 1.6) * (cw / (fw * 2)) * 0.62;
-    const cameoAnchorY = cfg.isInfantry ? 0.85 : 0.62;
-    const cameoPitch = cfg.isInfantry ? 20 : 34;
-    const cameoCam = makeCamera(cfg.cameoWidth, cfg.cameoHeight, cameoPpm, cameoAnchorY, cameoPitch);
-    pivot.rotation.set(0, -(cfg.isInfantry ? 7.2 / 16 : 5.2 / 16) * Math.PI * 2, 0);
-    applyAnimPose("idle", 0, 1);
+    let cameoColor = null;
+    let cameoShadow = null;
+    let cameoTeam = null;
+    if (!cfg.skipCameo) {
+        if (turretGroup) turretGroup.visible = true;
+        if (hullGroup) hullGroup.visible = true;
 
-    setPassMode("color", 0);
-    renderer.clear();
-    renderer.render(scene, cameoCam);
-    const cameoColor = glCanvas.toDataURL("image/png");
+        // DS10 Cameo render (2x = 288x216 -> 144x108), heroic 3/4 facing ESE
+        const cw = cfg.cameoWidth * 2;
+        const ch = cfg.cameoHeight * 2;
+        glCanvas.width = cw;
+        glCanvas.height = ch;
+        renderer.setSize(cw, ch, false);
+        const cameoPpm = cfg.isInfantry
+            ? 25.0
+            : cfg.pixelsPerMeter * (cfg.cameoZoom || 1.6) * (cw / (fw * 2)) * 0.62;
+        const cameoAnchorY = cfg.isInfantry ? 0.85 : 0.62;
+        const cameoPitch = cfg.isInfantry ? 20 : 34;
+        const cameoCam = makeCamera(cfg.cameoWidth, cfg.cameoHeight, cameoPpm, cameoAnchorY, cameoPitch);
+        pivot.rotation.set(0, -(cfg.isInfantry ? 7.2 / 16 : 5.2 / 16) * Math.PI * 2, 0);
+        applyAnimPose("idle", 0, 1);
 
-    setPassMode("shadow", 0);
-    renderer.clear();
-    renderer.render(scene, cameoCam);
-    const cameoShadow = glCanvas.toDataURL("image/png");
+        setPassMode("color", 0);
+        renderer.clear();
+        renderer.render(scene, cameoCam);
+        cameoColor = glCanvas.toDataURL("image/png");
 
-    setPassMode("team", 0);
-    renderer.clear();
-    renderer.render(scene, cameoCam);
-    const cameoTeam = glCanvas.toDataURL("image/png");
+        setPassMode("shadow", 0);
+        renderer.clear();
+        renderer.render(scene, cameoCam);
+        cameoShadow = glCanvas.toDataURL("image/png");
+
+        setPassMode("team", 0);
+        renderer.clear();
+        renderer.render(scene, cameoCam);
+        cameoTeam = glCanvas.toDataURL("image/png");
+    }
 
     renderer.renderLists.dispose();
 
@@ -686,7 +783,8 @@ window.renderHdUnit = async function(cfg) {
         teamSheet: teamSheet.toDataURL("image/png"),
         cameoColor,
         cameoShadow,
-        cameoTeam
+        cameoTeam,
+        turretPivotPx: [turretPivot3d.x * cfg.pixelsPerMeter, turretPivot3d.z * cfg.pixelsPerMeter]
     };
 };
 </script>
@@ -751,6 +849,8 @@ function saveDataUrl(dataUrl, destPath) {
 async function main() {
     const rawArgs = process.argv.slice(2);
     const applyNewSizes = !rawArgs.includes("--old-sizes"); // Markus's sizes (SZ01) unless asked otherwise
+    const forceSplit = rawArgs.includes("--split-turret");
+    const disableSplit = rawArgs.includes("--no-split-turret");
     const args = rawArgs.filter((a) => !a.startsWith("--"));
     const targets = resolveTargets(args);
     if (targets.length === 0) {
@@ -787,6 +887,7 @@ async function main() {
             const sheetPixelsBytes = layout.cols * spriteJson.size[0] * layout.rows * spriteJson.size[1] * 4;
             const supersample = sheetPixelsBytes > 32_000_000 ? 1 : 2;
             const density = renderSpec ? renderSpec.density : 1;
+            const splitTurret = !disableSplit && (forceSplit || SPLIT_TURRET_UNITS.includes(t.id));
 
             const result = await page.evaluate((cfg) => window.renderHdUnit(cfg), {
                 id: t.id,
@@ -803,7 +904,8 @@ async function main() {
                 facings: layout.rows,
                 columns: layout.columns,
                 isAir: spec.isAir,
-                isInfantry: spec.sizeClass === "infantry"
+                isInfantry: spec.sizeClass === "infantry",
+                partMode: splitTurret ? "hull" : "full"
             });
 
             const unitTmp = path.join(tmpDir, t.id);
@@ -833,8 +935,8 @@ async function main() {
                 : `{ faction: "${t.faction}" }`;
             fs.writeFileSync(
                 path.join(outUnitDir, "draw.js"),
-                `import { createSheetDrawer } from "../../../scripts/art/sliceSheet.js";\n` +
-                `import { spriteJsonForUnit } from "../../../scripts/art/unitCatalog.js";\n\n` +
+                "import { createSheetDrawer } from \"../../../scripts/art/sliceSheet.js\";\n" +
+                "import { spriteJsonForUnit } from \"../../../scripts/art/unitCatalog.js\";\n\n" +
                 `export const drawFrame = createSheetDrawer("${t.id}", spriteJsonForUnit("${t.role}", ${drawOpts}));\n`
             );
 
@@ -863,7 +965,79 @@ async function main() {
                 outCameoDir
             });
 
-            console.log(`Rendered ${t.id} (${layout.cols}x${layout.rows}) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+            console.log(`Rendered ${t.id}${splitTurret ? " [hull]" : ""} (${layout.cols}x${layout.rows}) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+
+            if (splitTurret) {
+                const tt0 = Date.now();
+                const turretId = `${t.id}-turret`;
+                const turretJson = spriteJsonForTurret(t.role, {
+                    applyNewSizes,
+                    turretPivot: result.turretPivotPx || [0, 0]
+                });
+                const tLayout = getSheetLayout(turretJson);
+                const tBytes = tLayout.cols * turretJson.size[0] * tLayout.rows * turretJson.size[1] * 4;
+                const tSupersample = tBytes > 32_000_000 ? 1 : 2;
+                const tResult = await page.evaluate((cfg) => window.renderHdUnit(cfg), {
+                    id: t.id,
+                    role: t.role,
+                    faction: t.faction,
+                    frameWidth: turretJson.size[0],
+                    frameHeight: turretJson.size[1],
+                    anchorY: turretJson.anchor[1],
+                    pixelsPerMeter: renderSpec ? renderSpec.pixelsPerMeter : spec.pixelsPerMeter,
+                    supersample: tSupersample,
+                    cameoZoom: spec.cameoZoom,
+                    cameoWidth: cw,
+                    cameoHeight: ch,
+                    facings: tLayout.rows,
+                    columns: tLayout.columns,
+                    isAir: false,
+                    isInfantry: false,
+                    partMode: "turret",
+                    skipCameo: true
+                });
+
+                const tTmp = path.join(tmpDir, turretId);
+                fs.mkdirSync(tTmp, { recursive: true });
+                const tColorSheet = path.join(tTmp, "color.png");
+                const tShadowSheet = path.join(tTmp, "shadow.png");
+                const tTeamSheet = path.join(tTmp, "team.png");
+                saveDataUrl(tResult.colorSheet, tColorSheet);
+                saveDataUrl(tResult.shadowSheet, tShadowSheet);
+                saveDataUrl(tResult.teamSheet, tTeamSheet);
+
+                const outTurretDir = path.join(ROOT, "art/units", turretId);
+                fs.mkdirSync(outTurretDir, { recursive: true });
+                const finalTurretJson = spriteJsonForTurret(t.role, {
+                    applyNewSizes,
+                    turretPivot: tResult.turretPivotPx || result.turretPivotPx || [0, 0]
+                });
+                fs.writeFileSync(path.join(outTurretDir, "sprite.json"), JSON.stringify(finalTurretJson, null, 2) + "\n");
+                fs.writeFileSync(
+                    path.join(outTurretDir, "draw.js"),
+                    "import { createSheetDrawer } from \"../../../scripts/art/sliceSheet.js\";\n" +
+                    "import { spriteJsonForTurret } from \"../../../scripts/art/unitCatalog.js\";\n\n" +
+                    `export const drawFrame = createSheetDrawer("${turretId}", spriteJsonForTurret("${t.role}", { applyNewSizes: ${applyNewSizes} }));\n`
+                );
+
+                manifest.push({
+                    id: turretId,
+                    faction: t.faction,
+                    frameWidth: finalTurretJson.size[0],
+                    frameHeight: finalTurretJson.size[1],
+                    supersample: tSupersample,
+                    density,
+                    cols: tLayout.cols,
+                    rows: tLayout.rows,
+                    colorSheet: tColorSheet,
+                    shadowSheet: tShadowSheet,
+                    teamSheet: tTeamSheet,
+                    outUnitDir: outTurretDir,
+                    skipCameo: true,
+                    softShadowBlur: 1.4
+                });
+                console.log(`Rendered ${turretId} [turret] (${tLayout.cols}x${tLayout.rows}) in ${((Date.now() - tt0) / 1000).toFixed(1)}s`);
+            }
         }
     } finally {
         await browser.close();

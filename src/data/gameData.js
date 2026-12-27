@@ -203,9 +203,10 @@ const HEAVY_SPEED = 14;
 export function handlingOf(unitInfo, faction, rules) {
     const table = rules?.vehicleHandling;
     const movementClass = movementClassOf(unitInfo);
-    if (!table || !["tracked", "wheeled", "air"].includes(movementClass)) return { turnRate: 0, accelTime: 0, brakeTime: 0 };
+    if (!table || !["tracked", "wheeled", "naval", "air"].includes(movementClass)) return { turnRate: 0, accelTime: 0, brakeTime: 0 };
     const usual = unitInfo.speed >= LIGHT_SPEED ? "light" : unitInfo.speed <= HEAVY_SPEED ? "heavy" : "medium";
-    const base = table.weights[unitInfo.weight ?? (movementClass === "air" ? "air" : usual)];
+    const weightKey = unitInfo.weight ?? (movementClass === "air" || movementClass === "naval" ? movementClass : usual);
+    const base = table.weights[weightKey] ?? table.weights[usual];
     const side = table.factions[faction] ?? {};
     return {
         turnRate: unitInfo.turnRate ?? base.turnRate * (side.turnRate ?? 1),
@@ -213,3 +214,67 @@ export function handlingOf(unitInfo, faction, rules) {
         brakeTime: unitInfo.brakeTime ?? base.brakeTime * (side.brakeTime ?? 1)
     };
 }
+
+/**
+ * Turret traverse, casemate arc, multi-turret mount layout, stationary fire
+ * bonus/moving penalty, and per-unit flank armour settings for a unit (C15).
+ */
+export function turretHandlingOf(unitInfo, faction, rules) {
+    const movementClass = movementClassOf(unitInfo);
+    const isArmed = Boolean(unitInfo?.weapon) || (unitInfo?.damage ?? 0) > 0;
+    const stationaryFire = unitInfo?.stationaryFire ? (() => {
+        const { factionOverrides, ...baseSf } = unitInfo.stationaryFire;
+        const override = factionOverrides?.[faction] ?? null;
+        return override ? { ...baseSf, ...override } : { ...baseSf };
+    })() : null;
+    const flankArmour = unitInfo?.flankArmour ? { ...unitInfo.flankArmour } : null;
+
+    if (!isArmed || unitInfo?.class === "infantry" || unitInfo?.class === "air" || movementClass === "air" || movementClass === "infantry") {
+        return {
+            hasTurret: false,
+            turretTraverseRate: 0,
+            fireArcDeg: 360,
+            turrets: null,
+            stationaryFire,
+            flankArmour
+        };
+    }
+
+    const table = rules?.vehicleHandling;
+    const usual = unitInfo.speed >= LIGHT_SPEED ? "light" : unitInfo.speed <= HEAVY_SPEED ? "heavy" : "medium";
+    const weightKey = unitInfo.weight ?? (movementClass === "naval" ? "naval" : usual);
+    const base = table?.weights?.[weightKey] ?? table?.weights?.[usual] ?? {};
+    const side = table?.factions?.[faction] ?? {};
+    const defaultTraverse = (base.turretTraverseRate ?? 200) * (side.turretTraverseRate ?? 1);
+    const turretTraverseRate = unitInfo.turretTraverseRate ?? defaultTraverse;
+
+    const isCasemate = unitInfo.hasTurret === false
+        || (Array.isArray(unitInfo.casemateFactions) && unitInfo.casemateFactions.includes(faction));
+    const hasTurret = !isCasemate;
+    const defaultCasemateArc = rules?.combat?.defaultCasemateArcDeg ?? 28;
+    const fireArcDeg = isCasemate
+        ? (unitInfo.fireArcDeg ?? defaultCasemateArc)
+        : (unitInfo.hasTurret === true ? (unitInfo.fireArcDeg ?? 360) : 360);
+
+    const turrets = hasTurret && Array.isArray(unitInfo.turrets) && unitInfo.turrets.length > 0
+        ? unitInfo.turrets.map((mount, index) => ({
+            id: mount.id || `turret-${index + 1}`,
+            traverseRate: mount.traverseRate ?? turretTraverseRate,
+            fireArcDeg: mount.fireArcDeg ?? 360,
+            restAngleDeg: mount.restAngleDeg ?? 0,
+            offsetX: mount.offsetX ?? 0,
+            offsetY: mount.offsetY ?? 0,
+            spriteId: mount.spriteId ?? null
+        }))
+        : null;
+
+    return {
+        hasTurret,
+        turretTraverseRate: hasTurret ? turretTraverseRate : 0,
+        fireArcDeg,
+        turrets,
+        stationaryFire,
+        flankArmour
+    };
+}
+

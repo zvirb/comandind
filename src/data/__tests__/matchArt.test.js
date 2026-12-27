@@ -14,6 +14,12 @@ describe("the art a match loads", () => {
             .toEqual(["a-1950-patrol-car", "a-naval-yard", "b-scout", "b-1950-gunboat"]);
         expect(["naval-yard", "boat-slip", "research-pier", "hq"].map((id) => needsSea(id))).toEqual([true, true, true, false]);
     });
+
+    test("includes <id>-turret sprite alongside a drawn unit when present", () => {
+        const withTurret = [...drawings, "a-1950-patrol-car-turret", "b-scout-turret", "c-scout-turret"];
+        expect([...matchArtIds(withTurret, { factions: ["factionA", "factionB"], defs, sea: false })])
+            .toEqual(["a-1950-patrol-car", "a-1950-patrol-car-turret", "b-scout", "b-scout-turret"]);
+    });
 });
 
 test("the sides come from the players, a saved match or the player's own side", () => {

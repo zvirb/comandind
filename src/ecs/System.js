@@ -1,6 +1,6 @@
 import { log } from "../utils/logger.js";
 import * as PIXI from "pixi.js";
-import { toFixed, fpMul } from "../core/fixedPoint.js";
+import { toFixed, fromFixed, fpMul } from "../core/fixedPoint.js";
 import { 
     TransformComponent, 
     VelocityComponent, 
@@ -19,6 +19,18 @@ import { AnimalComponent } from "./ResourceComponents.js";
 import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
 import { checkVolatileCookOff, checkVolatileMisfire, detonateVolatile } from "./combat/volatility.js";
 import { isUnitFleeingInPanic, isUnitPanicking } from "./emotion/panic.js";
+import {
+    clampAngleToArc,
+    directionalArmourMultiplier,
+    effectiveCooldownMs,
+    isAngleWithinArc,
+    stationaryRangeBonusPx,
+    stepAngleTowards,
+    turretScreenOffset,
+    turretWorldMount,
+    turnStationaryHullToward,
+    wrapAngleRad
+} from "./combat/turretAndFlank.js";
 
 /**
  * Base System class
@@ -287,6 +299,9 @@ export class RenderingSystem extends System {
                     if (spriteComp.sprite instanceof AtlasSprite) {
                         // Atlas art is drawn per facing, never rotated. People turn at their own pace (InfantryLookSystem)
                         spriteComp.sprite.setHeading(spriteComp.heading ?? transform.rotation);
+                        if (spriteComp.sprite.turretSprites?.length > 0) {
+                            this.renderTurretSprites(entity, spriteComp.sprite, transform);
+                        }
                     } else {
                         spriteComp.sprite.rotation = interpolated.rotation;
                     }
@@ -303,6 +318,58 @@ export class RenderingSystem extends System {
                         this.onEntityRemoved(entity);
                     }
                 }
+            }
+        }
+    }
+
+    renderTurretSprites(entity, hullSprite, transform) {
+        const movement = entity.getComponent(MovementComponent);
+        const combat = entity.getComponent(CombatComponent);
+        const isDeadAnim = hullSprite.animation === "death";
+        if (!isDeadAnim) {
+            const desiredAnim = movement?.isMoving ? "move" : "idle";
+            if (hullSprite.animation !== desiredAnim && hullSprite.frameCount(desiredAnim) > 0) {
+                hullSprite.setAnimation(desiredAnim);
+            }
+        }
+        const simNow = this.world?.simTimeMs ?? 0;
+        const tileSize = this.tileSize ?? this.world?.tileMap?.tileSize ?? 48;
+        const hullScale = hullSprite.displayScale || 1;
+        const hullFacings = hullSprite.spriteDef?.facings ?? 16;
+
+        for (let i = 0; i < hullSprite.turretSprites.length; i++) {
+            const turretSprite = hullSprite.turretSprites[i];
+            if (isDeadAnim) {
+                turretSprite.visible = false;
+                continue;
+            }
+            turretSprite.visible = true;
+            const mount = combat?.turrets?.[i] ?? null;
+            const mountHeading = mount ? fromFixed(mount.fRotation) : (combat?.turretRotation ?? transform.rotation);
+            turretSprite.setHeading(mountHeading);
+
+            const relScale = (turretSprite.displayScale || 1) / hullScale;
+            turretSprite.scale.set(relScale, relScale);
+
+            let rightPx = 0;
+            let backPx = 0;
+            if (turretSprite.turretMountTiles) {
+                rightPx = ((turretSprite.turretMountTiles.offsetY || 0) * tileSize) / hullScale;
+                backPx = (-(turretSprite.turretMountTiles.offsetX || 0) * tileSize) / hullScale;
+            } else if (Array.isArray(turretSprite.spriteDef?.turretPivot)) {
+                [rightPx, backPx] = turretSprite.spriteDef.turretPivot;
+            }
+            const off = turretScreenOffset([rightPx, backPx], hullSprite.facing, hullFacings);
+            turretSprite.position.set(off.x, off.y);
+
+            const lastShot = mount ? (mount.lastAttackTime || 0) : (combat?.lastAttackTime || 0);
+            const age = lastShot > 0 ? simNow - lastShot : Infinity;
+            const fireCount = turretSprite.frameCount("fire");
+            if (age >= 0 && age < 180 && fireCount > 0) {
+                const frameIdx = Math.min(fireCount - 1, Math.floor((age / 180) * fireCount));
+                turretSprite.showFrame("fire", frameIdx);
+            } else {
+                turretSprite.showFrame("idle", 0);
             }
         }
     }
@@ -375,7 +442,7 @@ const CHASE_INTERVAL_MS = 500;
  * Combat System - Handles attacking and damage
  */
 export class CombatSystem extends System {
-    constructor(world, projectileSystem = null, { tileMap = null, rimRangeBonusTiles = 1 } = {}) {
+    constructor(world, projectileSystem = null, { tileMap = null, rimRangeBonusTiles = 1, combatRules = null } = {}) {
         super(world);
         this.requiredComponents = [TransformComponent, CombatComponent];
         this.priority = 3;
@@ -383,6 +450,7 @@ export class CombatSystem extends System {
         this.projectileSystem = projectileSystem;
         this.tileMap = tileMap;
         this.rimRangeBonusTiles = rimRangeBonusTiles;
+        this.combatRules = combatRules;
     }
 
     getProjectileSystem() {
@@ -398,8 +466,9 @@ export class CombatSystem extends System {
         return null;
     }
     
-    update() {
+    update(deltaTime = 0) {
         this.targets = null; // positions changed since the last step
+        const speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2;
         for (const entity of this.entities) {
             if (!entity.active) continue;
             const combat = entity.getComponent(CombatComponent);
@@ -414,12 +483,96 @@ export class CombatSystem extends System {
                 combat.target = null;
                 continue;
             }
-            const ordered = this.followAttackOrder(entity, combat);
-            if (!ordered) combat.target = this.chooseTarget(entity, combat);
+            const ordered = this.followAttackOrder(entity, combat, speedThresholdPx);
+            if (!ordered) combat.target = this.chooseTarget(entity, combat, speedThresholdPx);
 
-            if (combat.target && combat.canAttack() && (!ordered || isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles))) {
+            this.aimAndAttack(entity, combat, ordered, deltaTime);
+        }
+    }
+
+    /**
+     * Slew turret(s) or turn a casemate hull toward `combat.target` (or return to
+     * rest heading when idle) and fire only when bearing, range, ammo and cooldown
+     * conditions are satisfied.
+     */
+    aimAndAttack(entity, combat, ordered, deltaTime) {
+        const transform = entity.getComponent(TransformComponent);
+        if (!transform) return;
+        const speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2;
+        const aimToleranceDeg = this.combatRules?.turretFireToleranceDeg ?? 8;
+        const inRange = Boolean(combat.target?.active) && (!ordered || isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx));
+        const cooldownMs = effectiveCooldownMs(entity, combat, speedThresholdPx);
+        const now = combat.simNow();
+
+        if (Array.isArray(combat.turrets) && combat.turrets.length > 0) {
+            const tileSize = this.getProjectileSystem()?.tileSize ?? this.tileMap?.tileSize ?? 48;
+            for (let i = 0; i < combat.turrets.length; i++) {
+                const mount = combat.turrets[i];
+                const mountPos = turretWorldMount(transform, mount, tileSize);
+                const restCenter = wrapAngleRad(transform.rotation + (mount.restAngleRad || 0));
+                if (combat.target?.active) {
+                    const tPos = combat.target.getComponent(TransformComponent);
+                    const aimRad = Math.atan2(tPos.y - mountPos.y, tPos.x - mountPos.x);
+                    const clamped = clampAngleToArc(aimRad, restCenter, mount.fireArcDeg ?? 360);
+                    const nextRad = stepAngleTowards(fromFixed(mount.fRotation), clamped, mount.traverseRate ?? combat.turretTraverseRate, deltaTime);
+                    mount.fRotation = toFixed(nextRad);
+                    const onBearing = inRange
+                        && isAngleWithinArc(aimRad, restCenter, mount.fireArcDeg ?? 360)
+                        && isAngleWithinArc(aimRad, nextRad, aimToleranceDeg * 2);
+                    if (onBearing && (now - (mount.lastAttackTime || 0)) >= cooldownMs && combat.ammo !== 0) {
+                        mount.lastAttackTime = now;
+                        this.performAttack(entity, combat.target, {
+                            mount,
+                            originX: mountPos.x,
+                            originY: mountPos.y,
+                            damageScale: 1 / combat.turrets.length
+                        });
+                    }
+                } else {
+                    mount.fRotation = toFixed(stepAngleTowards(fromFixed(mount.fRotation), restCenter, mount.traverseRate ?? combat.turretTraverseRate, deltaTime));
+                }
+            }
+            combat.fTurretRotation = combat.turrets[0].fRotation;
+            return;
+        }
+
+        if (combat.hasTurret !== false) {
+            const restCenter = wrapAngleRad(transform.rotation + (combat.restAngleRad || 0));
+            if (combat.target?.active) {
+                const tPos = combat.target.getComponent(TransformComponent);
+                const aimRad = Math.atan2(tPos.y - transform.y, tPos.x - transform.x);
+                const clamped = clampAngleToArc(aimRad, restCenter, combat.fireArcDeg ?? 360);
+                combat.turretRotation = stepAngleTowards(combat.turretRotation, clamped, combat.turretTraverseRate, deltaTime);
+                const onBearing = isAngleWithinArc(aimRad, restCenter, combat.fireArcDeg ?? 360)
+                    && (combat.turretTraverseRate <= 0 || isAngleWithinArc(aimRad, combat.turretRotation, aimToleranceDeg * 2));
+                if (inRange && onBearing && combat.canAttack(now, cooldownMs) && combat.ammo !== 0) {
+                    this.performAttack(entity, combat.target);
+                }
+            } else {
+                combat.turretRotation = stepAngleTowards(combat.turretRotation, restCenter, combat.turretTraverseRate, deltaTime);
+            }
+            return;
+        }
+
+        // Casemate / fixed-gun hull aiming: rotate hull toward target before firing.
+        if (combat.target?.active) {
+            const tPos = combat.target.getComponent(TransformComponent);
+            const aimRad = Math.atan2(tPos.y - transform.y, tPos.x - transform.x);
+            const arcDeg = combat.fireArcDeg ?? 360;
+            let onBearing = isAngleWithinArc(aimRad, transform.rotation, arcDeg);
+            if (!onBearing && inRange) {
+                const movement = entity.getComponent(MovementComponent);
+                if (movement && !movement.isMoving) {
+                    turnStationaryHullToward(movement, transform, aimRad, deltaTime);
+                }
+                onBearing = isAngleWithinArc(aimRad, transform.rotation, arcDeg);
+            }
+            combat.fTurretRotation = transform.fRotation;
+            if (inRange && onBearing && combat.canAttack(now, cooldownMs) && combat.ammo !== 0) {
                 this.performAttack(entity, combat.target);
             }
+        } else {
+            combat.fTurretRotation = transform.fRotation;
         }
     }
 
@@ -429,7 +582,7 @@ export class CombatSystem extends System {
      *
      * @returns {boolean} whether the entity has such an order that still stands
      */
-    followAttackOrder(entity, combat) {
+    followAttackOrder(entity, combat, speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2) {
         const command = entity.getComponent(CommandComponent);
         const targetId = command?.currentCommand === "attack" ? command.commandTarget?.targetId : undefined;
         if (targetId === undefined) return false;
@@ -446,8 +599,8 @@ export class CombatSystem extends System {
         }
 
         const movement = entity.getComponent(MovementComponent);
-        if (!movement) return isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles);
-        if (isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles)) {
+        if (!movement) return isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx);
+        if (isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx)) {
             if (movement.isMoving) movement.stop();
         } else if (combat.simNow() >= combat.nextChaseTime) {
             const { x, y } = target.getComponent(TransformComponent);
@@ -461,43 +614,45 @@ export class CombatSystem extends System {
      * Keep shooting at the current target while it is in range, unless
      * something more dangerous has come up by the time the weapon is ready.
      */
-    chooseTarget(entity, combat) {
+    chooseTarget(entity, combat, speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2) {
         const { target } = combat;
         const canSee = typeof this.world?.canSeeEntity === "function"
             ? this.world.canSeeEntity(sideOf(entity), target)
             : true;
         // Sides first: a dead target's object may already be something else (ObjectPool)
-        const keeps = target?.active && areEnemies(entity, target) && canSee && hitOn(combat, target) > 0 && isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles);
-        if (!keeps) return this.findTarget(entity);
+        const keeps = target?.active && areEnemies(entity, target) && canSee && hitOn(combat, target) > 0 && isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx);
+        if (!keeps) return this.findTarget(entity, speedThresholdPx);
         const threat = threatOf(entity, target);
-        if (threat === THREAT.DANGER || !combat.canAttack()) return target;
-        const other = this.findTarget(entity);
+        if (threat === THREAT.DANGER || !combat.canAttack(combat.simNow(), effectiveCooldownMs(entity, combat, speedThresholdPx))) return target;
+        const other = this.findTarget(entity, speedThresholdPx);
         return other && threatOf(entity, other) > threat ? other : target;
     }
 
     /** The enemy in range that this entity should shoot first, or null (see `targetCost`). */
-    findTarget(entity) {
+    findTarget(entity, speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2) {
         const { x, y } = entity.getComponent(TransformComponent);
         const { range } = entity.getComponent(CombatComponent);
         if (!this.targets) this.targets = new TargetGrid(this.world.entities);
         const side = sideOf(entity);
         const canSee = typeof this.world?.canSeeEntity === "function";
-        let maxBonus = 0;
+        const tileSize = this.tileMap?.tileSize || 48;
+        const statBonus = stationaryRangeBonusPx(entity, tileSize, speedThresholdPx);
+        let elevMaxBonus = 0;
         if (this.tileMap && this.rimRangeBonusTiles > 0 && entity.getComponent(MovementComponent)?.movementClass !== "air") {
-            const tileSize = this.tileMap.tileSize || 48;
             const elev = this.tileMap.getElevation(Math.floor(x / tileSize), Math.floor(y / tileSize));
-            if (elev > 0) maxBonus = elev * this.rimRangeBonusTiles * tileSize;
+            if (elev > 0) elevMaxBonus = elev * this.rimRangeBonusTiles * tileSize;
         }
-        return this.targets.bestEnemy(side, x, y, range + maxBonus, (target, distance) => {
+        const totalMaxBonus = elevMaxBonus + statBonus;
+        return this.targets.bestEnemy(side, x, y, range + totalMaxBonus, (target, distance) => {
             if (canSee && !this.world.canSeeEntity(side, target)) return Infinity;
-            if (maxBonus > 0 && distance > range + elevationRangeBonus(entity, target, this.tileMap, this.rimRangeBonusTiles)) {
+            if (elevMaxBonus > 0 && distance > range + statBonus + elevationRangeBonus(entity, target, this.tileMap, this.rimRangeBonusTiles)) {
                 return Infinity;
             }
             return targetCost(entity, target, distance);
         });
     }
 
-    performAttack(attacker, target) {
+    performAttack(attacker, target, options = {}) {
         const combat = attacker.getComponent(CombatComponent);
         combat.attack();
         attacker.getComponent(FuelComponent)?.burnShot();
@@ -506,11 +661,12 @@ export class CombatSystem extends System {
         checkVolatileMisfire(this.world, attacker, tileSize);
         if (!attacker.active) return;
         if (projectiles) {
-            projectiles.fire(attacker, target, combat);
+            projectiles.fire(attacker, target, combat, options);
             return;
         }
         const health = target.getComponent(HealthComponent);
-        const damage = health.takeDamage(hitOn(combat, target), combat.damageType);
+        const flank = directionalArmourMultiplier({ attacker }, target, this.combatRules);
+        const damage = health.takeDamage(hitOn(combat, target, (options.damageScale ?? 1) * flank.multiplier), combat.damageType);
         log.debug(`Entity ${attacker.id} attacked Entity ${target.id} for ${damage} damage`);
 
         this.world?.emotionSystem?.recordDamage({
