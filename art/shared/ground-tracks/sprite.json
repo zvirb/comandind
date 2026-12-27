@@ -1,0 +1,194 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "mud-tank-straight": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "mud-tank-curved": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "mud-tank-crossing": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "mud-truck-straight": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "mud-truck-curved": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "mud-truck-crossing": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "mud-light-straight": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "mud-light-curved": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "mud-light-crossing": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "mud-footprints-one": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "mud-footprints-few": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "mud-footprints-many": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "snow-tank-straight": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "snow-tank-curved": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "snow-tank-crossing": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "snow-truck-straight": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "snow-truck-curved": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "snow-truck-crossing": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "snow-light-straight": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "snow-light-curved": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "snow-light-crossing": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "snow-footprints-one": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "snow-footprints-few": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "snow-footprints-many": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "sand-tank-straight": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "sand-tank-curved": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "sand-tank-crossing": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "sand-truck-straight": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "sand-truck-curved": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "sand-truck-crossing": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "sand-light-straight": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "sand-light-curved": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "sand-light-crossing": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "sand-footprints-one": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "sand-footprints-few": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "sand-footprints-many": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    }
+  }
+}
