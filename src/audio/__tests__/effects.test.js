@@ -1,7 +1,9 @@
 import { SOUND_EFFECTS, renderEffect } from "../synth/effects.js";
 import { RATE } from "../synth/dsp.js";
 import { SoundMaker } from "../synth/SoundMaker.js";
-import { CEILING, ceilingCurve } from "../synth/webAudio.js";
+import { CEILING, ceilingCurve, hallResponse } from "../synth/webAudio.js";
+import { createMusicDesk } from "../music/MusicPlayer.js";
+import { fakeContext } from "../../../tests/helpers/fakeAudio.js";
 
 jest.mock("../synth/startAudioWorker.js", () => ({ startAudioWorker: jest.fn() }));
 
@@ -44,4 +46,10 @@ describe("sound effects", () => {
         expect(Math.min(...curve)).toBeGreaterThanOrEqual(-CEILING);
         expect(curve[1024 + 512]).toBeCloseTo(0.5, 3);
     });
+});
+
+test.each([44100, 48000, 96000])("the echo of the hall fits a sound device of %i Hz", (sampleRate) => {
+    const context = fakeContext({ sampleRate });
+    expect(() => createMusicDesk(context, context.destination)).not.toThrow();
+    expect(hallResponse(context).length / sampleRate).toBeCloseTo(2.4, 3);
 });

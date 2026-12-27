@@ -1,5 +1,5 @@
 /** A stand-in for Web Audio: it plays nothing, but remembers what was asked of it. */
-export function fakeContext() {
+export function fakeContext({ sampleRate = 48000 } = {}) {
     const param = (value = 0) => ({
         value,
         setValueAtTime(v) { this.value = v; },
@@ -8,14 +8,24 @@ export function fakeContext() {
     });
     const node = (extra = {}) => ({ connect: (to) => to, disconnect: jest.fn(), ...extra });
     const context = {
-        currentTime: 0, state: "running", sources: [], destination: node(),
+        sampleRate, currentTime: 0, state: "running", sources: [], destination: node(),
         resume: jest.fn(() => Promise.resolve()), suspend: jest.fn(() => Promise.resolve()),
         createGain: () => node({ gain: param(1) }),
         createStereoPanner: () => node({ pan: param() }),
-        createConvolver: () => node(),
+        createConvolver: () => {
+            let held = null;
+            return node({
+                get buffer() { return held; },
+                // Browsers throw here too
+                set buffer(buffer) {
+                    if (buffer.sampleRate !== sampleRate) throw new Error(`${buffer.sampleRate} Hz in a context of ${sampleRate} Hz`);
+                    held = buffer;
+                }
+            });
+        },
         createWaveShaper: () => node(),
         createDynamicsCompressor: () => node({ threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() }),
-        createBuffer: (channels, length) => ({ length, copyToChannel() {} }),
+        createBuffer: (channels, length, rate) => ({ length, sampleRate: rate, copyToChannel() {} }),
         createBufferSource() {
             const source = node({ playbackRate: param(1), start: jest.fn(), stop: jest.fn(), onended: null });
             context.sources.push(source);
