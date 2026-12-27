@@ -1,0 +1,39 @@
+# Farms and herds
+
+Animals are creatures that walk, graze, breed and can be hunted. They are never part of the ground.
+
+**Markus, 27 Dec 2026:** "need to make sure that herds of animals are not tiles but are rather moving creatures that can be penned in near farms. They self replicate based on what the farms upgrades are and tend to stay nearby because of the farms feeding them."
+
+```mermaid
+flowchart LR
+  A[Wild herd] -->|within 12 tiles of a working farm with room| B[Fed by the farm:<br>stays and breeds]
+  B -->|farm has no more room| C[The oldest animal<br>is food for the base]
+  B -->|farm destroyed or sold| A
+  A -->|hunted| D[Food for the hunter's<br>nearest base]
+```
+
+## What a farm does
+
+| Tier | Fields | Room | One is born every | Comes with it | Harvest |
+|---|---|---|---|---|---|
+| 1 Grain Fields | Wheat all round, no fence | 5 | 90 s | nothing, wild animals wander in | 4 food a minute |
+| 2 Green Pastures | Fenced pasture on the south and east sides | 10 | 45 s | 2 sheep, 2 pigs, 2 hens | 7 food a minute |
+| 3 Cattle Ranch | A bigger pasture | 18 | 30 s | 3 cattle | 11 food a minute |
+
+- The numbers are `FARM_TIERS` in `src/game/resources.js`; what each animal is worth is `SPECIES` in `src/game/livestock.js`.
+- Select a farm to see its herd and to upgrade it. The base it stands in pays.
+- A farm needs power. In the dark it keeps its animals, but nothing grows, comes or is born.
+- Smog cuts the harvest and slows breeding by the same share.
+- Breeding needs two grown animals of one kind. The young are small and grow up in a minute.
+- The pasture leaves out water, slopes and buildings. Farms that stand close don't share fields.
+
+## In the wild
+
+- A herd grazes together, grows by one every 150 seconds up to 6, and runs from units that come within 2.5 tiles, so it can be driven towards a farm.
+- A herd with fewer than two grown animals never recovers.
+- **Hunt (H)** sends the selected units with guns after the nearest wild herd, one animal after the other. A right click on an animal shoots only that one, also on a rival's farm.
+- Explosions hurt animals too.
+
+## Not here yet
+
+The food harvester (HM03) will collect the wheat and the meat. Until then a farm sends its food to the nearest base by itself.

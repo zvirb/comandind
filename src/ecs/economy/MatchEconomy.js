@@ -1,6 +1,6 @@
 /**
  * Everything that earns resources in a running match: crystal fields, mobile
- * mines, metal trucks, harvesters and the headquarters that takes their cargo.
+ * mines, metal trucks, harvesters, farms and herds, and the headquarters that takes their cargo.
  *
  * GameScene makes one per match. It adds the systems in a fixed order, puts the
  * map's crystals into the world, and keeps the drawn map and the systems on the
@@ -11,6 +11,7 @@ import { TERRAIN } from "../../map/TileMap.js";
 import { getSmogTier } from "../../game/resources.js";
 import { BuildingComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { ResourceNodeComponent } from "../ResourceComponents.js";
+import { HerdSystem } from "./HerdSystem.js";
 import { HarvesterAISystem } from "../HarvesterAISystem.js";
 import { DEPLOY_REASONS, McvDeploySystem, isConstructionYardEntity, isMcvEntity } from "../deploy/McvDeploySystem.js";
 import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./MobileMineSystem.js";
@@ -73,13 +74,15 @@ export class MatchEconomy {
             },
             onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted)
         });
+        this.herds = new HerdSystem(world, { match, tileMap, entityFactory });
         for (const system of [
-            this.deploySystem, this.mineSystem, this.harvesterSystem, this.truckSystem, this.fieldSystem
+            this.deploySystem, this.mineSystem, this.harvesterSystem, this.truckSystem, this.fieldSystem, this.herds
         ]) world.addSystem(system);
     }
 
-    /** Put the map's crystals and Blossom Trees into a new match. `fields` are the map data's lists of nodes. */
-    populate(fields = []) {
+    /** Put the map's crystals, Blossom Trees and wild herds into a new match. `fields` are the map data's lists of nodes. */
+    populate(fields = [], biome = "temperate") {
+        this.herds.populate(this.terrain.grid.wildHerds || [], biome);
         const { tileSize } = this.tileMap;
         const nodes = new Map();
         for (const node of fields.flat()) {

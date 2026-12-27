@@ -8,7 +8,8 @@ import {
     ProjectileSystem,
     BuildingDamageSystem,
     AISystem,
-    SelectionSystem
+    SelectionSystem,
+    TransformComponent
 } from "../ecs/index.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
@@ -22,6 +23,7 @@ import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
+import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
@@ -38,7 +40,7 @@ import { loadSettings } from "../ui/settingsStore.js";
 import { SCENES } from "../core/SceneManager.js";
 import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
-import { keyScroll, edgeScrollVelocity, END_MATCH_KEY, isAirDropKey, isRefuelKey, isUnpackKey } from "./gameInput.js";
+import { keyScroll, edgeScrollVelocity, END_MATCH_KEY, isAirDropKey, isHuntKey, isRefuelKey, isUnpackKey } from "./gameInput.js";
 import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf, navWidthOf } from "../data/gameData.js";
 import {
     createMatchState,
@@ -48,7 +50,6 @@ import {
     tradeFactionResources,
     burnFactionDiesel,
     synthesizeFactionCleanEnergy,
-    huntFactionFood,
     toggleMatchPause,
     takeWorldSteps,
     stepInterpolation
@@ -250,7 +251,8 @@ export class GameScene {
                     if (faction === this.playerFaction) this.showNotice(message);
                 }
             });
-            if (!saved) this.economy.populate(this.mapData.resources);
+            this.base.onFarmUpgraded = (farm) => this.economy.herds.stock(farm);
+            if (!saved) this.economy.populate(this.mapData.resources, this.mapBiome);
             this.supply = new SupplySystem(this.world, {
                 match: this.match,
                 rules: gameData.rules.supply,
@@ -315,6 +317,7 @@ export class GameScene {
                 power: this.power,
                 progress: this.progress,
                 repairs: this.repairs,
+                herds: this.economy.herds,
                 transport: this.transport,
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
@@ -337,6 +340,7 @@ export class GameScene {
         this.world.addSystem(new BuildingLookSystem(this.world, {
             application, textures, tileSize, teamColor: (faction) => gameData.getFactionColor(faction)
         }));
+        if (this.economy) this.world.addSystem(new FarmLookSystem(this.world, { application, textures, herds: this.economy.herds, tileMap: this.tileMap, biome: this.mapBiome }));
         const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
         if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
         const effects = new BattleEffectsSystem(this.world, {
@@ -364,7 +368,7 @@ export class GameScene {
             marineOilSeeps: grid?.marineOilSeeps,
             meta: {
                 params: { playerFaction, winCondition, superweapons: superweaponsEnabled, players: matchPlayers },
-                features: { wildHerds: grid?.wildHerds || [], blossomTrees: grid?.blossomTrees || [] },
+                features: { blossomTrees: grid?.blossomTrees || [] },
                 view: {
                     x: camera.x + camera.screenWidth / camera.scale / 2,
                     y: camera.y + camera.screenHeight / camera.scale / 2
@@ -381,11 +385,11 @@ export class GameScene {
         this.economy?.restore();
     }
 
-    /** What the renderer draws for the match's tile map, with the mines, seeps, herds and trees on it. */
-    tileGridWith({ stripMines, dieselSeeps, marineOilSeeps, wildHerds, blossomTrees }) {
+    /** What the renderer draws for the match's tile map, with the mines, seeps and trees on it. */
+    tileGridWith({ stripMines, dieselSeeps, marineOilSeeps, blossomTrees }) {
         const grid = mapDataToTileGrid(this.tileMap);
         // A copy, because Blossom Trees add crystals to the picture
-        return { ...grid, tiles: grid.tiles.slice(), stripMines, dieselSeeps, marineOilSeeps, wildHerds, blossomTrees };
+        return { ...grid, tiles: grid.tiles.slice(), stripMines, dieselSeeps, marineOilSeeps, blossomTrees };
     }
 
     /**
@@ -429,7 +433,6 @@ export class GameScene {
             stripMines: [...moved(old.stripMines, shiftStripMineSite), ...stripMines],
             dieselSeeps: [...moved(old.dieselSeeps, shiftDieselSeep), ...dieselSeeps],
             marineOilSeeps: [...moved(old.marineOilSeeps, shiftMarineOilSeep), ...marineOilSeeps],
-            wildHerds: moved(old.wildHerds, (herd) => shift.tile(herd)),
             blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree))
         }));
         this.minimap?.setGrid(this.terrainRenderer.grid);
@@ -495,6 +498,8 @@ export class GameScene {
                 this.orderRefuel();
             } else if (isAirDropKey(event)) {
                 this.orderAirDrop();
+            } else if (isHuntKey(event)) {
+                this.orderHunt();
             } else if (event.key === END_MATCH_KEY) {
                 this.endMatch("ended");
             }
@@ -542,6 +547,20 @@ export class GameScene {
             return;
         }
         this.selectionSystem.issueCommandToSelected("refuel");
+    }
+
+    /** Send the selected units with guns after the nearest wild herd. */
+    orderHunt() {
+        if (!this.economy) return;
+        const [hunter] = this.selectionSystem.selectedHunters();
+        if (!hunter) {
+            this.showNotice("Select soldiers or vehicles with guns to hunt.");
+            return;
+        }
+        const { x, y } = hunter.getComponent(TransformComponent);
+        const quarry = this.economy.herds.nearestQuarry(this.playerFaction, x, y, Infinity, ({ farmId }) => farmId === null);
+        if (quarry) this.selectionSystem.orderHunt(quarry, true);
+        else this.showNotice("There are no wild animals left on this map.");
     }
 
     /** Let the player click where a plane drops fuel. */
@@ -834,16 +853,6 @@ export class GameScene {
             this.updateResourceHud();
         });
 
-        const huntBtn = document.createElement("button");
-        huntBtn.type = "button";
-        huntBtn.textContent = "Hunt +Food";
-        huntBtn.style.cssText = btnStyle;
-        huntBtn.addEventListener("click", () => {
-            if (!this.match) return;
-            this.atLocalBase((stock) => huntFactionFood(stock, this.playerFaction, 4));
-            this.updateResourceHud();
-        });
-
         const dirtyBtn = document.createElement("button");
         dirtyBtn.type = "button";
         dirtyBtn.textContent = "Diesel→Dirty⚡";
@@ -882,7 +891,6 @@ export class GameScene {
         bar.appendChild(arrow);
         bar.appendChild(receiveSelect);
         bar.appendChild(tradeBtn);
-        bar.appendChild(huntBtn);
         bar.appendChild(dirtyBtn);
         bar.appendChild(cleanBtn);
         if (this.economy) {
@@ -902,6 +910,15 @@ export class GameScene {
             refuelBtn.style.cssText = btnStyle;
             refuelBtn.addEventListener("click", () => this.orderRefuel());
             bar.appendChild(refuelBtn);
+
+            const huntBtn = document.createElement("button");
+            huntBtn.id = "hunt-btn";
+            huntBtn.type = "button";
+            huntBtn.textContent = "Hunt (H)";
+            huntBtn.title = "Send the selected units with guns to the nearest wild herd. What they shoot is food.";
+            huntBtn.style.cssText = btnStyle;
+            huntBtn.addEventListener("click", () => this.orderHunt());
+            bar.appendChild(huntBtn);
 
             this.airDropButton = document.createElement("button");
             this.airDropButton.id = "air-drop-btn";
@@ -962,7 +979,7 @@ export class GameScene {
         this.updatePauseUi();
     }
 
-    /** Trade, hunt and burn with the goods of the base in view. */
+    /** Trade and burn with the goods of the base in view. */
     atLocalBase(change) {
         return atBase(this.match, this.playerFaction, this.baseControls?.tradingBase() ?? null, change);
     }

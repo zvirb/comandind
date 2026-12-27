@@ -11,7 +11,6 @@ import {
     getMatchSmogTier,
     burnFactionDiesel,
     synthesizeFactionCleanEnergy,
-    huntFactionFood,
     tradeFactionResources,
     takeWorldSteps,
     stepInterpolation
@@ -103,7 +102,6 @@ test("faction resource helpers add, spend (with pollution), burn, synthesize, hu
     expect(synthesizeFactionCleanEnergy(match, "factionA")).toBe(true);
     expect(match.pollution).toBe(3);
 
-    expect(huntFactionFood(match, "factionA", 4)).toBe(14);
     expect(tradeFactionResources(match, "factionA", "concrete", "steel", 4)).toBe(true);
     expect(getFactionResources(match, "factionA").concrete).toBe(8);
     expect(getFactionResources(match, "factionA").steel).toBe(7);

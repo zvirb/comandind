@@ -1,4 +1,5 @@
 import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
+import { AnimalComponent } from "../ResourceComponents.js";
 import { distanceToEdge, halfSize, sideOf } from "./targeting.js";
 
 const CELL = 256; // pixels; a little over five tiles
@@ -7,7 +8,7 @@ const cellOf = (value) => Math.floor(value / CELL);
 const keyOf = (cx, cy) => cy * 65536 + cx;
 
 /**
- * Every unit and building that can be damaged, sorted by faction and then into
+ * Every unit, building and animal that can be damaged, sorted by faction and then into
  * squares of the map, so looking for a target reads only the enemies in the
  * squares in range instead of every entity. Neutral ones (faction null) are
  * nobody's enemy, but an explosion finds them.
@@ -25,7 +26,7 @@ export class TargetGrid {
             const side = sideOf(entity);
             if (!transform) continue;
             // Crystals and other resources have health too, but are not targets
-            if (side === null && !entity.hasComponent(UnitComponent) && !entity.hasComponent(BuildingComponent)) continue;
+            if (side === null && ![UnitComponent, BuildingComponent, AnimalComponent].some((Kind) => entity.hasComponent(Kind))) continue;
             const { x, y } = transform;
             const target = { entity, x, y, order: this.size++, ...halfSize(entity) };
             this.largestHalf = Math.max(this.largestHalf, target.halfW, target.halfH);

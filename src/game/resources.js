@@ -84,6 +84,12 @@ export const SMOG_TIERS = Object.freeze([
     })
 ]);
 
+/**
+ * `foodPerCycle` is the harvest of the fields. `herd`: the farm feeds up to
+ * `room` animals and one is born every `birthSeconds`. `livestock` (see
+ * SPECIES in livestock.js) arrives with the upgrade to that tier, and from
+ * tier 2 on part of the fields is a fenced pasture.
+ */
 export const FARM_TIERS = Object.freeze({
     1: Object.freeze({
         tier: 1,
@@ -91,6 +97,7 @@ export const FARM_TIERS = Object.freeze({
         name: "Grain Fields",
         fieldType: "grain-field",
         livestock: Object.freeze([]),
+        herd: Object.freeze({ room: 5, birthSeconds: 90 }),
         foodPerCycle: 4,
         fieldRadiusTiles: 2,
         upgradeCost: null
@@ -100,7 +107,8 @@ export const FARM_TIERS = Object.freeze({
         id: "pasture",
         name: "Green Pastures & Livestock",
         fieldType: "green-pasture",
-        livestock: Object.freeze(["sheep", "pigs", "poultry"]),
+        livestock: Object.freeze(["sheep", "sheep", "pig", "pig", "hen", "hen"]),
+        herd: Object.freeze({ room: 10, birthSeconds: 45 }),
         foodPerCycle: 7,
         fieldRadiusTiles: 2,
         upgradeCost: Object.freeze({ food: 4, concrete: 2, steel: 1, "clean-energy": 1 })
@@ -110,7 +118,8 @@ export const FARM_TIERS = Object.freeze({
         id: "ranch",
         name: "Cattle Ranch & Grazing Herds",
         fieldType: "cattle-pasture",
-        livestock: Object.freeze(["cattle", "sheep", "horses"]),
+        livestock: Object.freeze(["cow", "cow", "cow"]),
+        herd: Object.freeze({ room: 18, birthSeconds: 30 }),
         foodPerCycle: 11,
         fieldRadiusTiles: 3,
         upgradeCost: Object.freeze({ food: 6, concrete: 3, steel: 2, copper: 1, "clean-energy": 2 })
@@ -372,10 +381,9 @@ export function calculateFarmFoodYield(tier = 1, pollution = 0) {
 }
 
 /**
- * Generate the surrounding agricultural field ring outside a farm's footprint.
- * - Tier 1: grain fields
- * - Tier 2: inner green pastures populated with sheep/pigs/poultry + outer grain
- * - Tier 3: expanded cattle pastures with grazing cattle & farm animals + outer grain
+ * The fields around a farm's footprint: grain on all sides at tier 1. From
+ * tier 2 on the south and east sides are pasture, one piece in the shape of an L,
+ * so that one fence goes round it.
  */
 export function generateFarmFieldRing(
     farmTileX = 0,
@@ -384,43 +392,16 @@ export function generateFarmFieldRing(
     footprintWidth = 3,
     footprintHeight = 3
 ) {
-    const info = getFarmTierInfo(tier);
-    const radius = info.fieldRadiusTiles;
+    const { fieldRadiusTiles: radius, fieldType: pasture, tier: level } = getFarmTierInfo(tier);
     const fields = [];
-    let animalIdx = 0;
-
     for (let dy = -radius; dy < footprintHeight + radius; dy++) {
         for (let dx = -radius; dx < footprintWidth + radius; dx++) {
             const insideFootprint = dx >= 0 && dx < footprintWidth && dy >= 0 && dy < footprintHeight;
             if (insideFootprint) continue;
-
-            const distX = dx < 0 ? -dx : dx >= footprintWidth ? dx - (footprintWidth - 1) : 0;
-            const distY = dy < 0 ? -dy : dy >= footprintHeight ? dy - (footprintHeight - 1) : 0;
-            const ring = Math.max(distX, distY);
-
-            let fieldType = "grain-field";
-            let animalType = null;
-
-            if (info.tier === 2 && ring === 1) {
-                fieldType = "green-pasture";
-                animalType = info.livestock[animalIdx % info.livestock.length];
-                animalIdx++;
-            } else if (info.tier >= 3 && ring <= 2) {
-                fieldType = "cattle-pasture";
-                animalType = info.livestock[animalIdx % info.livestock.length];
-                animalIdx++;
-            }
-
-            fields.push({
-                x: farmTileX + dx,
-                y: farmTileY + dy,
-                ring,
-                fieldType,
-                animalType
-            });
+            const isPasture = level > 1 && dx >= 0 && dy >= 0;
+            fields.push({ x: farmTileX + dx, y: farmTileY + dy, fieldType: isPasture ? pasture : "grain-field" });
         }
     }
-
     return fields;
 }
 
@@ -434,14 +415,13 @@ export function createFarmState(tileX = 0, tileY = 0, footprintWidth = 3, footpr
         footprintWidth,
         footprintHeight,
         fieldType: info.fieldType,
-        livestock: [],
         fields: generateFarmFieldRing(tileX, tileY, 1, footprintWidth, footprintHeight)
     };
 }
 
 /**
  * Upgrade a farm to the next tier (1 -> 2 -> 3), spending resources from `pool`.
- * Updates `fieldType`, `livestock`, and regenerates surrounding `fields`.
+ * Updates `fieldType` and regenerates surrounding `fields`.
  */
 export function upgradeFarmState(farmState, pool) {
     if (!farmState || farmState.tier >= 3) {
@@ -453,7 +433,6 @@ export function upgradeFarmState(farmState, pool) {
     }
     farmState.tier = nextInfo.tier;
     farmState.fieldType = nextInfo.fieldType;
-    farmState.livestock = [...nextInfo.livestock];
     farmState.fields = generateFarmFieldRing(
         farmState.tileX,
         farmState.tileY,
@@ -464,27 +443,8 @@ export function upgradeFarmState(farmState, pool) {
     return {
         ok: true,
         tier: farmState.tier,
-        fields: farmState.fields,
-        livestock: farmState.livestock
+        fields: farmState.fields
     };
-}
-
-/**
- * Harvest immediate food by hunting wild game fauna.
- * Mutates `herd.amount` and marks `herd.depleted` when exhausted.
- */
-export function huntWildGame(herd, { hunterPower = 1, maxTake = 5 } = {}) {
-    if (!herd || herd.depleted || (herd.amount || 0) <= 0) {
-        return 0;
-    }
-    const desired = Math.max(0, Math.floor(maxTake * hunterPower));
-    const taken = Math.min(desired, Math.floor(herd.amount));
-    herd.amount -= taken;
-    if (herd.amount <= 0) {
-        herd.amount = 0;
-        herd.depleted = true;
-    }
-    return taken;
 }
 
 /** Format a cost as a readable string of non-zero entries, or `"Free"`. */

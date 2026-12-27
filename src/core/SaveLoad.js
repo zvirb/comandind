@@ -30,7 +30,7 @@ import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { BlossomTreeComponent } from "../ecs/economy/ResourceFieldSystem.js";
-import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
+import { AnimalComponent, FarmComponent, HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
 import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
 import { VolatileComponent } from "../ecs/combat/volatility.js";
@@ -56,6 +56,8 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     MobileMineComponent,
     MetalTruckComponent,
     HarvesterComponent,
+    FarmComponent,
+    AnimalComponent,
     ResourceNodeComponent,
     BlossomTreeComponent,
     RubbleComponent,

@@ -379,6 +379,7 @@ export class ProjectileSystem extends System {
             const health = target.getComponent(HealthComponent);
             const applied = health.takeDamage(damage, shot.damageType) ?? 0;
             if (health.isDead) {
+                health.killedBy = shot.attackerSide;
                 target.active = false; // the World removes it at the end of this step
                 detonateVolatile(this.world, target, this.tileSize);
             } else {

@@ -10,6 +10,7 @@
  */
 
 import { BuildingComponent, HealthComponent, TransformComponent } from "../Component.js";
+import { FarmComponent } from "../ResourceComponents.js";
 import { System } from "../System.js";
 import { COMMAND_TYPES } from "../../core/CommandSystem.js";
 import { FACTION_IDS } from "../../data/gameData.js";
@@ -197,6 +198,7 @@ export class BaseBuildingSystem extends System {
         if (type === COMMAND_TYPES.CANCEL_BUILD) return this.cancelBuilding(faction, order.itemId);
         if (type === COMMAND_TYPES.PLACE_BUILDING) return this.placeBuilding(faction, order.buildingType, order.tileX, order.tileY);
         if (type === COMMAND_TYPES.BUILD_LINE) return this.buildLine(faction, order);
+        if (type === COMMAND_TYPES.UPGRADE_BUILDING) return this.upgradeFarm(faction, order.entityId);
         if (type === COMMAND_TYPES.SET_LINE) return this.setLine(faction, order);
         return false;
     }
@@ -283,6 +285,19 @@ export class BaseBuildingSystem extends System {
         const [from, to] = [Math.min(fromId, toId), Math.max(fromId, toId)];
         if (!linesOf(this.world, faction).some((line) => line.kind === kind && line.from === from && line.to === to)) return false;
         setLineOrder(this.match, faction, { kind, from, to }, { mode, stopped });
+        return true;
+    }
+
+    /** A farm's next tier, paid by the base it stands in. */
+    upgradeFarm(faction, entityId) {
+        const entity = this.world.getEntityById(entityId);
+        const farm = entity?.getComponent(FarmComponent);
+        const building = entity?.getComponent(BuildingComponent);
+        if (!farm || building?.faction !== faction || building.constructing) return false;
+        const { x, y } = entity.getComponent(TransformComponent);
+        const { ok, reason } = atBase(this.match, faction, baseAt(this.match, faction, x, y), (stock) => farm.upgrade(getFactionResources(stock, faction)));
+        if (!ok) return reason === "insufficient-resources" && this.refuse(faction, "This base doesn't have the materials for that yet.");
+        this.onFarmUpgraded?.(entity);
         return true;
     }
 

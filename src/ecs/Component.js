@@ -255,6 +255,7 @@ export class HealthComponent extends Component {
         this.maxHealth = maxHealth;
         this.currentHealth = maxHealth;
         this.isDead = false;
+        this.killedBy = null; // the side whose shot it was
         this.armor = 0;
         this.armorType = armorType;
     }

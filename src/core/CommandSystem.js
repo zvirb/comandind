@@ -37,6 +37,7 @@ export const COMMAND_TYPES = Object.freeze({
     PLACE_BUILDING: "place_building",
     BUILD_LINE: "build_line",
     SET_LINE: "set_line",
+    UPGRADE_BUILDING: "upgrade_building",
     SELL: "sell",
     REPAIR: "repair",
     SET_RALLY: "set_rally",
@@ -128,6 +129,7 @@ function sanitizePayload(type, rawPayload = {}) {
         if (p.targetId !== undefined && p.targetId !== null) out.targetId = p.targetId;
         if (p.x !== undefined) out.x = p.x;
         if (p.y !== undefined) out.y = p.y;
+        if (p.hunt) out.hunt = true;
         return out;
     }
     case COMMAND_TYPES.STOP:
@@ -197,6 +199,7 @@ function sanitizePayload(type, rawPayload = {}) {
             mode: p.mode,
             stopped: Array.isArray(p.stopped) ? p.stopped : []
         };
+    case COMMAND_TYPES.UPGRADE_BUILDING:
     case COMMAND_TYPES.SELL:
         return { entityId: p.entityId };
     case COMMAND_TYPES.REPAIR: {
@@ -346,6 +349,7 @@ export function validateCommand(cmd) {
             errors.push("set_line stopped must be a list of resource ids");
         }
         break;
+    case COMMAND_TYPES.UPGRADE_BUILDING:
     case COMMAND_TYPES.SELL:
     case COMMAND_TYPES.REPAIR:
         if (!isPosInt(p.entityId)) errors.push(`${cmd.type} requires positive integer entityId`);
@@ -561,7 +565,7 @@ export function executeCommand(command, context = {}) {
             const ai = entity.getComponent(AIComponent);
             if (targetValid) {
                 if (combat) combat.target = targetEntity;
-                if (cmdComp) cmdComp.issueCommand("attack", { targetId: targetEntity.id }, payload.queued);
+                if (cmdComp) cmdComp.issueCommand("attack", { targetId: targetEntity.id, ...(payload.hunt && { hunt: true }) }, payload.queued);
                 const tPos = targetEntity.getComponent(TransformComponent);
                 if (movement && tPos) movement.setTarget(tPos.x, tPos.y);
             } else if (isFiniteNum(payload.x) && isFiniteNum(payload.y)) {
@@ -741,6 +745,7 @@ export function executeCommand(command, context = {}) {
         return { ...base, ok: true, affectedIds: [], details: event };
     }
 
+    case COMMAND_TYPES.UPGRADE_BUILDING:
     case COMMAND_TYPES.BUILD_LINE:
     case COMMAND_TYPES.SET_LINE: {
         const event = { type: command.type, tick, playerId, ...payload };

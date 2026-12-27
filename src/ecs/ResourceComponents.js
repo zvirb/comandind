@@ -10,7 +10,6 @@ import {
     createFarmState,
     upgradeFarmState,
     calculateFarmFoodYield,
-    huntWildGame,
     DEFAULT_TRADE_RATIO
 } from "../game/resources.js";
 
@@ -596,6 +595,8 @@ export class FarmComponent extends Component {
     constructor(tileX = 0, tileY = 0, footprintWidth = 3, footprintHeight = 3) {
         super();
         this.state = createFarmState(tileX, tileY, footprintWidth, footprintHeight);
+        this.ripe = 0; // share of the harvest that has grown, up to 1
+        this.sinceBirth = 0; // seconds
     }
 
     shiftPosition(shift) {
@@ -610,10 +611,6 @@ export class FarmComponent extends Component {
 
     get fieldType() {
         return this.state.fieldType;
-    }
-
-    get livestock() {
-        return this.state.livestock;
     }
 
     get fields() {
@@ -632,19 +629,32 @@ export class FarmComponent extends Component {
 }
 
 /**
- * Wild Game Component - Huntable map wildlife providing immediate food.
+ * One animal, wild or on a farm. HerdSystem walks and breeds it; HealthComponent
+ * says whether it lives. It belongs to no faction: its farm does.
  */
-export class WildGameComponent extends Component {
-    constructor(species = "deer", amount = 40) {
+export class AnimalComponent extends Component {
+    /**
+     * @param {string} species - see SPECIES in livestock.js
+     * @param {object} options
+     * @param {string} options.herd - wild animals with the same herd stay together
+     * @param {number|null} options.farmId - the farm that feeds it, or null in the wild
+     * @param {{x: number, y: number}} options.home - in pixels, where a wild herd grazes
+     * @param {number} options.age - in seconds
+     * @param {number} options.seed - what it does by chance follows from this
+     */
+    constructor(species = "deer", { herd = "", farmId = null, home = { x: 0, y: 0 }, age = 0, seed = 0 } = {}) {
         super();
-        this.species = species;
-        this.maxAmount = amount;
-        this.amount = amount;
-        this.depleted = amount <= 0;
+        Object.assign(this, { species, herd, farmId, age, seed });
+        this.home = { x: home.x, y: home.y };
+        this.path = []; // points still to walk to
+        this.fleeing = false;
+        this.wait = 0; // seconds until it walks on
+        this.rolls = 0;
+        this.sinceBirth = 0; // seconds, counted by the first animal of a wild herd
     }
 
-    /** Hunt this herd for immediate food. */
-    hunt(hunterPower = 1, maxTake = 5) {
-        return huntWildGame(this, { hunterPower, maxTake });
+    shiftPosition(shift) {
+        this.home = shift.point(this.home);
+        this.path = this.path.map((point) => shift.point(point));
     }
 }

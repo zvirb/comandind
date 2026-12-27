@@ -1,0 +1,23 @@
+{
+  "size": [96, 96],
+  "displayScale": 0.5,
+  "anchor": [0.5, 0.6],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "deer-graze": { "frames": 2, "fps": 0.7, "loop": true },
+    "deer-walk": { "frames": 2, "fps": 5, "loop": true },
+    "gazelle-graze": { "frames": 2, "fps": 0.7, "loop": true },
+    "gazelle-walk": { "frames": 2, "fps": 5, "loop": true },
+    "reindeer-graze": { "frames": 2, "fps": 0.7, "loop": true },
+    "reindeer-walk": { "frames": 2, "fps": 5, "loop": true },
+    "sheep-graze": { "frames": 2, "fps": 0.7, "loop": true },
+    "sheep-walk": { "frames": 2, "fps": 5, "loop": true },
+    "pig-graze": { "frames": 2, "fps": 0.7, "loop": true },
+    "pig-walk": { "frames": 2, "fps": 5, "loop": true },
+    "hen-graze": { "frames": 2, "fps": 0.7, "loop": true },
+    "hen-walk": { "frames": 2, "fps": 5, "loop": true },
+    "cow-graze": { "frames": 2, "fps": 0.7, "loop": true },
+    "cow-walk": { "frames": 2, "fps": 5, "loop": true }
+  }
+}

@@ -18,12 +18,13 @@ import {
     ResourceNodeComponent,
     FarmComponent,
     HarvesterComponent,
-    WildGameComponent
+    AnimalComponent
 } from "./ResourceComponents.js";
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
 import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
 import { VolatileComponent } from "./combat/volatility.js";
+import { SPECIES, YOUNG_SIZE, grownShare } from "../game/livestock.js";
 import { log } from "../utils/logger.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 
@@ -77,8 +78,14 @@ export class EntityFactory {
         return new CombatComponent(damage, range * tile, attackSpeed || 1, weaponInfo, (weaponInfo?.minRange ?? 0) * tile);
     }
 
-    /** Give a unit or building that has no picture, such as one from a saved match, its sprite. */
+    /** Give a unit, building or animal that has no picture, such as one from a saved match, its sprite. */
     addSprite(entity) {
+        const animal = entity.getComponent(AnimalComponent);
+        if (animal && !entity.hasComponent(SpriteComponent)) {
+            const picture = this.createAnimalSprite(animal.species);
+            entity.addComponent(new SpriteComponent(picture, this.anchorFor(picture), "units"));
+            return this.world.refreshEntity(entity);
+        }
         const unit = entity.getComponent(UnitComponent);
         const owner = unit || entity.getComponent(BuildingComponent);
         if (!owner || entity.hasComponent(SpriteComponent)) return entity;
@@ -182,13 +189,8 @@ export class EntityFactory {
         }
 
         if (buildingId === "farm") {
-            const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
-            entity.addComponent(new FarmComponent(
-                Math.round(x / tile),
-                Math.round(y / tile),
-                buildingInfo.width || 3,
-                buildingInfo.height || 3
-            ));
+            const { width, height } = buildingInfo;
+            entity.addComponent(new FarmComponent(Math.round(x / tileSize - width / 2), Math.round(y / tileSize - height / 2), width, height));
         }
 
         if (buildingInfo.damage && buildingInfo.damage > 0) {
@@ -235,18 +237,23 @@ export class EntityFactory {
         return this.world.refreshEntity(entity);
     }
 
-    /**
-     * Create a huntable wild game herd providing immediate food.
-     */
-    createWildGame(x = 0, y = 0, species = "deer", amount = 40) {
-        const sprite = new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture("resource", "food"), roundPixels: true });
-        const entity = this.world.createEntity();
+    /** A picture for an animal. It has no side, so no colour of one. */
+    createAnimalSprite(species) {
+        return this.textureAtlasManager?.createAnimatedSprite("livestock", `${species}-graze`)
+            ?? new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture("resource", "food"), roundPixels: true });
+    }
 
-        entity.addComponent(new TransformComponent(x, y));
-        entity.addComponent(new SpriteComponent(sprite, { x: 0.5, y: 0.5 }, "units"));
-        entity.addComponent(new HealthComponent(Math.max(1, amount)));
-        entity.addComponent(new WildGameComponent(species, amount));
-        return this.world.refreshEntity(entity);
+    /** One animal, on a farm or in the wild; `options` are those of AnimalComponent. */
+    createAnimal(species, x, y, options = {}) {
+        const { health } = SPECIES[species];
+        const animal = new AnimalComponent(species, options);
+        const size = YOUNG_SIZE + (1 - YOUNG_SIZE) * grownShare(animal.age);
+        const entity = this.world.createEntity();
+        entity.addComponent(new TransformComponent(x, y, 0, size, size));
+        entity.addComponent(new HealthComponent(health));
+        entity.addComponent(new SelectableComponent(8)); // so that a hunter can be sent after it
+        entity.addComponent(animal);
+        return this.addSprite(entity);
     }
 
     /**
