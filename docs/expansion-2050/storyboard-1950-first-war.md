@@ -1,6 +1,6 @@
 # Storyboard I — The First Cherenkovite War (1947–1956)
 
-**Format:** Unified 5-Act War Chronicle (26 panels: 5, 4, 4, 8 and 5). Designed in classic RTS command-briefing style mixing theater maps, archival newsreels, command-desk scenes, and battlefield cutaways.
+**Format:** Unified 5-Act War Chronicle (28 panels: 5, 4, 4, 10 and 5). Designed in classic RTS command-briefing style mixing theater maps, archival newsreels, command-desk scenes, and battlefield cutaways.
 
 **Canon role:** Backstory and worldbuilding storyboard for the 1950s base game of **Command & Independent Thought**, establishing how the alternate-history divergence of **1947** creates **UN Containment Command (`UNCC`)**, the **Non-Aligned Liberation Front (`NALF`)**, and the **Geneva Energetics Commission (`GEC`)**, and why their 1956 climax triggers the 100-year takeover of Earth by **Cherenkovite** (*Blueglass*).
 
@@ -33,7 +33,7 @@ flowchart LR
 | IV | A board in Geneva decides who has light | Everyone whose crystal it burns, and every city on its switchboard |
 | V | Three commanders, each sure of being right, for the same announced minute | The whole world |
 
-**How the crystal works, in one rule.** Leave it whole and cool, and current runs through it for ever. **Heat it or shatter it, and it turns to dust, and the dust grows.** The first scene in the laboratory shows this (1.2), and everything later follows from it: the cracks in the wall (2.3), the crystal in the holes of the splitting missile (4.5), and the catastrophe, which is the same thing done to the largest core on Earth (5.2, 5.3).
+**How the crystal works, in one rule.** Leave it whole and cool, and current runs through it for ever. **Heat it or shatter it, and it turns to dust, and the dust grows.** The first scene in the laboratory shows this (1.2), and everything later follows from it: the cracks in the wall (2.3), the crystal in the holes of the splitting missile (4.5), the Front's gas rocket (4.5b), and the catastrophe, which is the same thing done to the largest core on Earth (5.2, 5.3).
 
 **Recurring image: the white coat.** In 1.2 the chief chemist gives his young assistant his own coat. She wears it through the whole story, and lays it down over the empty chair in 5.4.
 
@@ -72,9 +72,9 @@ Markus, 27 December 2026: Geneva's tanks came too early. Geneva now begins as th
 
 | Campaign | Before and between the missions | After the last mission |
 |---|---|---|
-| **UN** | 1.1, 1.3, 1.4, 2.1 to 2.4, 3.4, 4.1, 4.2, 4.4, 4.8 | 5.2, 5.3, its own page of 5.4 |
-| **Front** | 1.1, 1.4, 3.1, 2.2, 3.2, 3.3, 3.4, 4.2, 4.8 | 5.2, 5.3, its own page of 5.4 |
-| **Geneva** | 1.2, 1.5, 2.3, 2.4, 3.3, 4.1, 4.3, 4.5 to 4.8, 5.1 | 5.2 to 5.5 |
+| **UN** | 1.1, 1.3, 1.4, 2.1 to 2.4, 3.4, 4.1, 4.2, 4.4, 4.5c, 4.8 | 5.2, 5.3, its own page of 5.4 |
+| **Front** | 1.1, 1.4, 3.1, 2.2, 3.2, 3.3, 3.4, 4.2, 4.5b, 4.8 | 5.2, 5.3, its own page of 5.4 |
+| **Geneva** | 1.2, 1.5, 2.3, 2.4, 3.3, 4.1, 4.3, 4.5, 4.6 to 4.8, 5.1 | 5.2 to 5.5 |
 
 Panel 5.2 shows all three causes, so the UN and the Front see only their own part of it. Panel 4.8 works the same way: each side sees its own channel.
 
@@ -82,9 +82,9 @@ Panel 5.2 shows all three causes, so the UN and the Front see only their own par
 
 | Who | What happens to them | Where |
 |---|---|---|
-| **The child from the roof** | Sees the crystal fall, asks who decides, and nurses the fisherman, who is the child's father, through the blue sickness. He dies when the commanders end the one-day truce and the medicine stops. The child inherits the compass, and three years later a plunger in the Alps. | 1.1, 3.1, 4.2, 4.8, 5.2 |
+| **The child from the roof** | Sees the crystal fall, asks who decides, and nurses the fisherman, who is the child's father, through the blue sickness. He dies when the commanders end the one-day truce and the medicine stops. The child inherits the compass, and three years later a plunger in the Alps. | 1.1, 3.1, 4.2, 4.5b, 4.8, 5.2 |
 | **The young chemist** | Loses her teacher slowly. The careful man who gave her his coat becomes the Commissioner and then the chairman, and he looks at her less each time. | 1.2, 2.4, 3.3, 4.2, 4.3, 4.5, 4.6, 5.1, 5.4 |
-| **The UN commander** | Drinks tea with the people of Marsa Zarqa on the morning he moves them out. He signs with a bad feeling, is betrayed, and at last votes to fire. The tea glass stands on his desk to the end. | 2.1, 2.4, 4.1, 4.8 |
+| **The UN commander** | Drinks tea with the people of Marsa Zarqa on the morning he moves them out. He signs with a bad feeling, is betrayed, and at last votes to fire. The tea glass stands on his desk to the end. | 2.1, 2.4, 4.1, 4.5c, 4.8 |
 | **The clerk at the switchboard** | An ordinary person with a list. A child in the city he has to switch off once sent a thank-you card for the light. | 4.7 |
 
 **The people of Marsa Zarqa.** The town itself appears only in 1.1. Its people come back: the fisherman with the compass and the child from the roof walk out past the wall (2.1, 3.1), and the compass that spun on the first night is what proves that the trucks are full (3.3). The child grows up in the Front. In 1950 the child asks who decides when it is safe (3.1). In 1956, at eighteen, the same child blows up the cooling station in the Alps, sure of being right and without asking anybody (4.8, 5.2). Geneva's Station One is built on the crater behind their town, so the war ends where the story began.
@@ -359,6 +359,39 @@ From here on the child does not ask any more. This is why the hand on the plunge
   > **GEC CHAIRMAN:** *"The most humane weapon ever built. Put that in the brochure."*
   > **WOMAN AT THE TAP:** *"You hit nothing else? Then what is growing in my street?"*
   > **GENEVA SALESMAN:** *"We can clean this up."*
+
+**Each side has one weapon like this** (Markus, 27 December 2026: one short scene for the bomb and one for the rocket). Within five months of 1954 all three use theirs, and each has a good reason. Geneva says that it hits only what it aims at. The Front says that the stone is its own. The UN says that it gave a warning. Each time, somebody who was never asked is standing underneath.
+
+### Panel 4.5b — *Whose Wind?*
+- **Date & Location:** 2 September 1954 — an old stone quarry in the Western Desert, then a village behind it
+- **Framing Type:** Battlefield Cutaway, then Civilian Eyewitness
+- **Visual Composition & Lighting:** Late sun. The Front has built a rocket out of war surplus, and no two of its plates have the same colour. In its nose is ground Blueglass, made into a gas. It takes all afternoon to raise, by winch and by hand, and it stands above the quarry wall like a minaret. Everyone for miles can see it: a UN spotter plane, two shepherds, the whole village. Beside it the child from the roof, sixteen now, reads the wind from a strip of cloth. The raiders wait for the prayer that they say before every raid. The priest of the one-day truce closes his book. The rocket climbs, and far away a pale blue cloud settles over a UN supply base. Tents, tyres and engines grow a skin of crystal. Cut to dusk. The strip of cloth hangs still, lifts, and turns round. A thin blue mist comes back over the ridge, towards the village, where washing hangs on a line.
+- **Audio / SFX:** A hand winch, tooth by tooth; a match; a long rough roar; then wind, and washing that begins to ring like glass.
+- **VO / Dialogue:**
+  > **NALF RAID LEADER:** *"They have the wall, and Geneva has the machine. We have the stone. It is our ground, and our stone."*
+  > **PRIEST:** *"And whose wind?"*
+  > **NALF RAID LEADER:** *"Say the prayer, Father."*
+  > **PRIEST:** *"Not over this one."*
+  > **CHILD FROM THE ROOF (now 16):** *"The wind is good."*
+  > **VILLAGE WOMAN (at dusk, with a blue sleeve in her hand):** *"Who was that for?"*
+
+This is the Front's blind spot (see *What each side believes*). It will not believe that the crystal itself is the danger. The child reads the wind and asks nothing, as at the end of 4.2.
+
+### Panel 4.5c — *One Day's Warning*
+- **Date & Location:** 21 October 1954, a cloudless morning — a Geneva airfield on a salt flat, five hundred kilometres from the nearest crystal
+- **Framing Type:** Civilian Eyewitness, cutting to Command Desk
+- **Visual Composition & Lighting:** A single silver bomber with four propellers crosses an empty blue sky, so slowly that everyone has time to look up. Paper lies all over the salt: the UN dropped leaflets the day before, in three languages. On the road away from the airfield walks a family with goats and a handcart. The Geneva guns fire, and one of the bomber's engines trails smoke, but it flies on. Cut to the UN bunker. The commander from the wall looks at the clock and not at the map. His tea glass begins to shake on the desk, all by itself. Cut back. The airfield is gone. Where it stood the salt has melted into one wide grey sheet of glass, and a leaflet blows across it.
+- **Audio / SFX:** Four propellers, far off and steady; goat bells; guns; then no sound at all; a glass that rattles on wood.
+- **VO / Dialogue:**
+  > **UN RELIEF OFFICER (reading the leaflet aloud):** *"To all persons, without distinction. Leave this place within one day."*
+  > **HERDER:** *"It says that we have to go. It does not say where."*
+  > **BOMBER PILOT (radio):** *"There are people on the road, sir. They are waving."*
+  > **UNCC FIELD COMMANDER (after a silence):** *"They had a day."*
+  > **GEC GUNNER (radio):** *"We hit it once. Now the machine has its height and its speed. The next one will not get through."*
+
+**Why there is a bomb at all.** The crystal fell in 1947, before the great powers began to race each other for atom bombs, and after that nobody had the time or the money for it. America had a handful left from the last war. In 1948 it handed them to the Security Council together with the money for the wall, so that no single country would ever hold one again. The key to them became one more thing that the UN keeps for everybody.
+
+**Why the UN does not bomb Station One in 1956.** The bomber is slow and flies in plain sight, and since that morning Geneva's guns know it. So the council votes for the railway guns, which no gunner can shoot down (4.8, 5.2).
 
 ### Panel 4.6 — *Geneva's Power Towers*
 - **Date & Location:** 14 November 1954 — Valais Pass, Swiss Alps
