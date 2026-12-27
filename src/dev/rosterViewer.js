@@ -184,15 +184,28 @@ export async function openRosterViewer() {
             ...(availablePrefixes.size > 1 ? [["all", "All 3 Factions"]] : [])
         ];
         const hasBuildings = Object.values(manifest.sprites).some((s) => s.group === "buildings");
+        const animalEntries = Object.entries(manifest.sprites)
+            .filter(([id, s]) => s.group === "shared" && id.startsWith("n-animal-"))
+            .sort(([a], [b]) => a.localeCompare(b));
+        const hasAnimals = animalEntries.length > 0;
         const viewItems = [
             ["overview", "Overview"],
             ["facings", "16 Facings"],
             ["silhouette", "Silhouette"],
-            ...(hasBuildings ? [["buildings", "Buildings"]] : [])
+            ...(hasBuildings ? [["buildings", "Buildings"]] : []),
+            ...(hasAnimals ? [["animals", "Animals"]] : [])
         ];
+        const animalAnims = [["graze", "Graze"], ["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["death", "Death"]];
+        const isAnimals = state.view === "animals" && hasAnimals;
+        const animItems = isAnimals
+            ? animalAnims
+            : [["idle", "Idle"], ["move", "Move"], ["fire", "Fire"], ["death", "Death"]];
+        if (isAnimals && !animalAnims.some(([k]) => k === state.anim)) {
+            state.anim = "graze";
+        }
         bar.appendChild(mkGroup("Faction", factionItems, state.faction, (k) => { state.faction = k; render(); }));
         bar.appendChild(mkGroup("View", viewItems, state.view, (k) => { state.view = k; render(); }));
-        bar.appendChild(mkGroup("Anim", [["idle", "Idle"], ["move", "Move"], ["fire", "Fire"], ["death", "Death"]], state.anim, (k) => { state.anim = k; render(); }));
+        bar.appendChild(mkGroup("Anim", animItems, state.anim, (k) => { state.anim = k; render(); }));
 
         bar.appendChild(mkGroup("Set", [["both", "Both"], ["1950", "1950s"], ["2050", "2050"]], state.set, (k) => { state.set = k; render(); }));
 
@@ -212,6 +225,59 @@ export async function openRosterViewer() {
         });
         bar.appendChild(tg);
         root.appendChild(bar);
+
+        if (isAnimals) {
+            const list = document.createElement("div");
+            list.className = "rv-facings-grid";
+            const animName = state.anim;
+            for (const [id, sprite] of animalEntries) {
+                const species = id.slice("n-animal-".length);
+                const row = document.createElement("div");
+                row.className = "rv-facing-row";
+                row.style.gridTemplateColumns = "128px 136px repeat(16, minmax(0, 1fr))";
+                const lbl = document.createElement("div");
+                lbl.className = "rv-facing-label";
+                lbl.textContent = `${species} (${id}, ${sprite.size[0]}×${sprite.size[1]})`;
+                row.appendChild(lbl);
+
+                const preview = document.createElement("div");
+                preview.style.cssText = "display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(11,13,16,0.3);border-radius:2px;padding:3px;";
+                const ds = sprite.displayScale || 1;
+                const gw = Math.round(sprite.size[0] * ds);
+                const gh = Math.round(sprite.size[1] * ds);
+                const c100 = document.createElement("canvas");
+                c100.width = gw;
+                c100.height = gh;
+                drawCompositeFrame(c100.getContext("2d"), manifest, pages, sprite, animName, 3, 0, tintHex, { scale: ds });
+                preview.appendChild(c100);
+                const c50 = document.createElement("canvas");
+                c50.width = Math.max(1, Math.round(gw * 0.5));
+                c50.height = Math.max(1, Math.round(gh * 0.5));
+                drawCompositeFrame(c50.getContext("2d"), manifest, pages, sprite, animName, 3, 0, tintHex, { scale: ds * 0.5 });
+                preview.appendChild(c50);
+                const silWrap = document.createElement("div");
+                silWrap.style.cssText = "background:#8e969e;border-radius:2px;display:flex;align-items:center;justify-content:center;padding:1px;";
+                const cSil = document.createElement("canvas");
+                cSil.width = Math.max(1, Math.round(gw * 0.75));
+                cSil.height = Math.max(1, Math.round(gh * 0.75));
+                drawCompositeFrame(cSil.getContext("2d"), manifest, pages, sprite, animName, 3, 0, tintHex, { silhouette: true, scale: ds * 0.75 });
+                silWrap.appendChild(cSil);
+                preview.appendChild(silWrap);
+                row.appendChild(preview);
+
+                for (let facing = 0; facing < sprite.facings; facing++) {
+                    const c = document.createElement("canvas");
+                    const scale = Math.min(1, 52 / Math.max(sprite.size[0], sprite.size[1]));
+                    c.width = Math.round(sprite.size[0] * scale);
+                    c.height = Math.round(sprite.size[1] * scale);
+                    drawCompositeFrame(c.getContext("2d"), manifest, pages, sprite, animName, facing, 0, tintHex, { scale });
+                    row.appendChild(c);
+                }
+                list.appendChild(row);
+            }
+            root.appendChild(list);
+            return;
+        }
 
         if (state.view === "buildings") {
             const bSprites = Object.entries(manifest.sprites)

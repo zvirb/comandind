@@ -362,7 +362,7 @@ export class HerdSystem extends System {
     grow(at, animal, dt) {
         animal.age = Math.min(GROW_SECONDS, animal.age + dt);
         const size = YOUNG_SIZE + (1 - YOUNG_SIZE) * grownShare(animal.age);
-        at.scaleX = Math.sign(at.scaleX) * size;
+        at.scaleX = size;
         at.scaleY = size;
     }
 
@@ -387,7 +387,7 @@ export class HerdSystem extends System {
         }
         at.x = x;
         at.y = y;
-        if (Math.abs(dx) > 1) at.scaleX = Math.sign(dx) * Math.abs(at.scaleX);
+        if (distance > 0.01) at.rotation = Math.atan2(dy, dx);
         if (distance <= step) animal.path.shift();
     }
 

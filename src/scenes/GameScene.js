@@ -769,6 +769,29 @@ export class GameScene {
         return units;
     }
 
+    /** Place grown wild or farm animals in a cluster at the centre of the view. */
+    spawnAnimals(species, count) {
+        const { camera } = this.services;
+        const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
+        const spacing = 1.2 * this.services.gameData.getTileSize();
+        const columns = Math.ceil(Math.sqrt(count));
+        const rows = Math.ceil(count / columns);
+        const animals = [];
+        for (let i = 0; i < count; i++) {
+            const x = centre.x + ((i % columns) - (columns - 1) / 2) * spacing;
+            const y = centre.y + (Math.floor(i / columns) - (rows - 1) / 2) * spacing;
+            const seed = (this.world.nextEntityId || 1) * 13 + i * 7 + species.length * 31;
+            const animal = this.entityFactory.createAnimal(species, x, y, {
+                herd: `cheat-${species}`,
+                home: { x: centre.x, y: centre.y },
+                age: 60,
+                seed
+            });
+            if (animal) animals.push(animal);
+        }
+        return animals;
+    }
+
     endMatch(outcome) {
         if (this.ending) return;
         this.ending = true;
