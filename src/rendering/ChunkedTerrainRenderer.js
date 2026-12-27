@@ -24,6 +24,8 @@ import {
     tileHash
 } from "./terrainChunkMath.js";
 import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, tileRandom, treesOn } from "./terrainVariety.js";
+import { drawGroundDebugChunk } from "../dev/groundDebug.js";
+import { windTreeSkewX } from "../map/wind.js";
 
 /** How far, in tiles, one tile can change the blended edges around it. */
 const BLEND_REACH = 4;
@@ -43,6 +45,9 @@ export class ChunkedTerrainRenderer {
     constructor(renderer, grid, options = {}) {
         this.renderer = renderer;
         this.grid = grid;
+        this.ground = options.ground || null;
+        this.debugGround = Boolean(options.debugGround);
+        this.wind = options.wind || null;
         this.chunkTiles = options.chunkTiles || DEFAULT_CHUNK_TILES;
         this.maxCachedChunks = Math.max(1, options.maxCachedChunks ?? DEFAULT_MAX_CACHED_CHUNKS);
         this.margin = options.margin ?? 0;
@@ -87,6 +92,18 @@ export class ChunkedTerrainRenderer {
     /** The graphics card dropped its memory and PixiJS has a new context: draw the chunks again. */
     contextChange() {
         for (const key of this.chunks.keys()) this.dirtyChunks.add(key);
+        this.patches = null;
+    }
+
+    /**
+     * Drop stale GPU RenderTexture chunks and patch CanvasSource after a WebGL
+     * context reset so the next `updateViewport` rebuilds visible chunks cleanly (E09).
+     */
+    restoreAfterContextLoss() {
+        if (this.destroyed) return this.stats;
+        this.patches?.texture.destroy(true);
+        this.patches = null;
+        return this.redrawAll(this.grid);
     }
 
     _chunkKey(cx, cy) {
@@ -149,6 +166,49 @@ export class ChunkedTerrainRenderer {
         // A tile's blended edges reach a few tiles around it, so into the next chunk
         const reach = this.tileAtlas ? BLEND_REACH : 0;
         this.autotileGrid = null;
+        for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
+            for (let cx = Math.floor((tx - reach) / this.chunkTiles); cx <= Math.floor((tx + reach) / this.chunkTiles); cx++) {
+                this.invalidateChunk(cx, cy);
+            }
+        }
+    }
+
+    /** Attach a persistent `GroundState` whose dirty tiles invalidate only affected chunks (M19). */
+    setGround(ground) {
+        if (this.ground === ground) return;
+        this.ground = ground || null;
+        for (const key of this.chunks.keys()) {
+            this.dirtyChunks.add(key);
+        }
+    }
+
+    /** Toggle the `?debug=ground` visual overlay and mark cached chunks for redraw. */
+    setDebugGround(enabled) {
+        const next = Boolean(enabled);
+        if (next === this.debugGround) return;
+        this.debugGround = next;
+        for (const key of this.chunks.keys()) {
+            this.dirtyChunks.add(key);
+        }
+    }
+
+    /** Update map wind so trees lean downwind; redraws chunks only when direction or strength changes. */
+    setWind(wind) {
+        const prev = this.wind;
+        const same = prev && wind
+            && prev.directionIndex === wind.directionIndex
+            && prev.strengthIndex === wind.strengthIndex;
+        if (same || (!prev && !wind)) return;
+        this.wind = wind || null;
+        for (const key of this.chunks.keys()) {
+            this.dirtyChunks.add(key);
+        }
+    }
+
+    /** Invalidate only the chunk(s) touching a changed ground-state tile (does not reset autotileGrid). */
+    invalidateGroundTile(tx, ty) {
+        if (!this.grid || tx < 0 || ty < 0 || tx >= this.grid.width || ty >= this.grid.height) return;
+        const reach = this.debugGround ? 0 : 1;
         for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
             for (let cx = Math.floor((tx - reach) / this.chunkTiles); cx <= Math.floor((tx + reach) / this.chunkTiles); cx++) {
                 this.invalidateChunk(cx, cy);
@@ -225,12 +285,16 @@ export class ChunkedTerrainRenderer {
             }
         }
         // What lies on the ground is below all trees
+        const treeSkew = windTreeSkewX(this.wind);
         plants.sort((a, b) => (a.sprite === b.sprite ? a.y - b.y : a.sprite === "n-ground" ? -1 : 1));
         return plants.flatMap(({ sprite, animation, pick, x, y, scale, tint }) => {
             const art = this.tileAtlas.getPlant(sprite, this.biome, animation, pick);
             if (!art) return [];
             const picture = new PIXI.Sprite({ texture: art.texture, tint, scale });
             picture.anchor.set(...art.anchor);
+            if (sprite === "n-trees" && treeSkew !== 0) {
+                picture.skew?.set?.(treeSkew, 0);
+            }
             picture.position.set((x - rect.x0) * tileSize, (y - rect.y0) * tileSize);
             return [picture];
         });
@@ -350,6 +414,9 @@ export class ChunkedTerrainRenderer {
             this._stamp(entry.texture, [...atlasSprites, ...this._createPatches(rect, pxW, pxH), ...cliffSprites]);
             plants = this._createPlants(rect);
         }
+        if (this._drawBolideCratersOverlay(g, rect, tileSize)) {
+            this.renderer.render({ container: g, target: entry.texture, clear: false });
+        }
         if (drawnOver.length > 0) {
             g.clear();
             const hasTrees = this.tileAtlas.hasPlants("n-trees", this.biome);
@@ -373,6 +440,9 @@ export class ChunkedTerrainRenderer {
         if (this._drawMapFeaturesOverlay(g, rect, tileSize)) {
             this.renderer.render({ container: g, target: entry.texture, clear: false });
         }
+        if (this.debugGround && this.ground && drawGroundDebugChunk(g, this.ground, rect, tileSize)) {
+            this.renderer.render({ container: g, target: entry.texture, clear: false });
+        }
         this.dirtyChunks.delete(key);
         this.stats.rebuilds++;
         this.stats.cachedChunks = this.chunks.size;
@@ -388,9 +458,11 @@ export class ChunkedTerrainRenderer {
         if (t === TERRAIN.TREES) {
             const cx0 = px + tileSize * (0.35 + (h % 0.3));
             const cy0 = py + tileSize * (0.38 + ((h * 7) % 0.24));
+            const leanX = (this.wind?.vx ?? 0) * 5;
+            const leanY = (this.wind?.vy ?? 0) * 3;
             g.circle(cx0 + 3, cy0 + 4, tileSize * 0.28).fill({ color: 0x141418, alpha: 0.28 });
-            g.circle(cx0, cy0, tileSize * 0.28).fill(entry.alt);
-            g.circle(cx0 - 3, cy0 - 3, tileSize * 0.16).fill({ color: entry.accent, alpha: 0.85 });
+            g.circle(cx0 + leanX * 0.65, cy0 + leanY * 0.65, tileSize * 0.28).fill(entry.alt);
+            g.circle(cx0 - 3 + leanX, cy0 - 3 + leanY, tileSize * 0.16).fill({ color: entry.accent, alpha: 0.85 });
         } else if (t === TERRAIN.CRYSTAL && !this.grid.depletedCrystals?.has(idx)) {
             const isRich = this.grid.richMask?.[idx] === 1;
             const crystalColor = isRich ? entry.richAccent : entry.accent;
@@ -650,6 +722,102 @@ export class ChunkedTerrainRenderer {
     }
 
     /**
+     * Draw bolide impact basins, glowing deep-blue Cherenkovite core fissures,
+     * raised limestone/basalt rims, graded ramps, and magnetic anomaly boundary ring (M17).
+     */
+    _drawBolideCratersOverlay(g, rect, tileSize) {
+        const craters = this.grid.bolideCraters;
+        if (!Array.isArray(craters) || craters.length === 0) return false;
+        g.clear();
+        let drew = false;
+        const originX = rect.x0 * tileSize;
+        const originY = rect.y0 * tileSize;
+        const pad = 2;
+
+        for (const crater of craters) {
+            if (!crater) continue;
+            if (
+                crater.x + crater.width + pad < rect.x0 || crater.x - pad >= rect.x0 + rect.width ||
+                crater.y + crater.height + pad < rect.y0 || crater.y - pad >= rect.y0 + rect.height
+            ) {
+                continue;
+            }
+            drew = true;
+            const cx = (crater.centerX + 0.5) * tileSize - originX;
+            const cy = (crater.centerY + 0.5) * tileSize - originY;
+            const floorR = (crater.floorRadius ?? 4.5) * tileSize;
+            const anomalyR = (crater.anomalyRadiusTiles ?? 5) * tileSize;
+            const isBasalt = crater.rimMaterial === "basalt";
+            const rimBody = isBasalt ? 0x4b5664 : 0x968b76;
+            const rimCrest = isBasalt ? 0x8291a1 : 0xd6ccb8;
+            const rimShadow = isBasalt ? 0x161b22 : 0x292524;
+
+            // Vitrified dark impact basin floor with concentric shock ring
+            if (Array.isArray(crater.floorTiles)) {
+                for (const ft of crater.floorTiles) {
+                    g.rect(ft.x * tileSize - originX, ft.y * tileSize - originY, tileSize, tileSize)
+                        .fill({ color: 0x162032, alpha: 0.72 });
+                }
+            }
+            g.ellipse(cx, cy, floorR * 0.98, floorR * 0.94)
+                .fill({ color: 0x162032, alpha: 0.58 })
+                .stroke({ width: 3, color: 0x334155, alpha: 0.5 });
+
+            // Luminous blue Cherenkovite core glow + radiating fissures
+            g.circle(cx, cy, floorR * 1.05).fill({ color: 0x1d4ed8, alpha: 0.24 });
+            g.circle(cx, cy, floorR * 0.72).fill({ color: 0x38bdf8, alpha: 0.34 });
+            g.circle(cx, cy, floorR * 0.42).fill({ color: 0x7dd3fc, alpha: 0.32 });
+            for (let i = 0; i < 6; i++) {
+                const angle = (i * Math.PI) / 3 + 0.35;
+                const ex = cx + Math.cos(angle) * floorR * 0.88;
+                const ey = cy + Math.sin(angle) * floorR * 0.84;
+                const mx = cx + Math.cos(angle + 0.14) * floorR * 0.46;
+                const my = cy + Math.sin(angle + 0.14) * floorR * 0.44;
+                g.moveTo(cx, cy).lineTo(mx, my).lineTo(ex, ey).stroke({ width: 4, color: 0x38bdf8, alpha: 0.48 });
+                g.moveTo(cx, cy).lineTo(mx, my).lineTo(ex, ey).stroke({ width: 1.5, color: 0x93c5fd, alpha: 0.75 });
+            }
+
+            // Raised limestone / basalt crater rim plateaus with sunlit crest and inner shadow
+            if (Array.isArray(crater.rimTiles)) {
+                for (const rt of crater.rimTiles) {
+                    const tx = rt.x * tileSize - originX;
+                    const ty = rt.y * tileSize - originY;
+                    g.rect(tx, ty, tileSize, tileSize).fill({ color: rimBody, alpha: 0.94 });
+                    g.rect(tx, ty, tileSize, Math.floor(tileSize * 0.26)).fill({ color: rimCrest, alpha: 0.72 });
+                    g.rect(tx, ty, Math.floor(tileSize * 0.2), tileSize).fill({ color: rimCrest, alpha: 0.4 });
+                    // Inner cliff shadow edge facing the basin center
+                    if (rt.y < crater.centerY) {
+                        g.rect(tx, ty + tileSize - 6, tileSize, 6).fill({ color: rimShadow, alpha: 0.72 });
+                    } else if (rt.y > crater.centerY) {
+                        g.rect(tx, ty, tileSize, 6).fill({ color: rimShadow, alpha: 0.65 });
+                    }
+                    if (rt.x < crater.centerX) {
+                        g.rect(tx + tileSize - 6, ty, 6, tileSize).fill({ color: rimShadow, alpha: 0.65 });
+                    } else if (rt.x > crater.centerX) {
+                        g.rect(tx, ty, 6, tileSize).fill({ color: rimShadow, alpha: 0.62 });
+                    }
+                }
+            }
+
+            // Graded stone approach ramps connecting outer ground to rim crests
+            if (Array.isArray(crater.rampTiles)) {
+                for (const rt of crater.rampTiles) {
+                    const tx = rt.x * tileSize - originX;
+                    const ty = rt.y * tileSize - originY;
+                    g.rect(tx, ty, tileSize, tileSize).fill({ color: rimBody, alpha: 0.65 });
+                    g.rect(tx + 4, ty + tileSize * 0.42, tileSize - 8, 3).fill({ color: rimCrest, alpha: 0.6 });
+                    g.rect(tx + 4, ty + tileSize * 0.62, tileSize - 8, 3).fill({ color: rimShadow, alpha: 0.45 });
+                }
+            }
+
+            // Faint magnetic compass-anomaly boundary ring on the crater floor lip
+            g.circle(cx, cy, anomalyR).stroke({ width: 2, color: 0x38bdf8, alpha: 0.22 });
+        }
+
+        return drew;
+    }
+
+    /**
      * Draw diesel seeps (+ 2x2 Mine pad) and green-field Blossom
      * Trees overlapping this chunk (HM05).
      */
@@ -740,10 +908,13 @@ export class ChunkedTerrainRenderer {
      * non-visible chunks so GPU texture memory stays bounded on 1024x1024 maps.
      */
     updateViewport(viewport) {
-        if (this.destroyed || !this.grid || !viewport) return this.stats;
+        if (this.destroyed || !this.grid || !viewport || this.renderer?.gl?.isContextLost?.()) return this.stats;
 
         const t0 = typeof performance !== "undefined" ? performance.now() : 0;
         this.frameSeq++;
+        if (this.ground && typeof this.ground.hasDirtyTiles === "function" && this.ground.hasDirtyTiles()) {
+            this.ground.consumeDirtyTiles((tx, ty) => this.invalidateGroundTile(tx, ty));
+        }
         const dims = this._getGridDims();
         this.stats.totalChunks = dims.totalChunks;
 

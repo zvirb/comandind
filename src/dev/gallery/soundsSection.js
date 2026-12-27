@@ -21,7 +21,7 @@ function sounds(body) {
     let audio = null;
     let playing = null;
     let heat = 0.6;
-    const status = el("p", { role: "status" }, "Press a button to listen. The game makes these sounds itself: there are no sound files.");
+    const status = el("p", { role: "status" }, "Press a button to listen. Sound effects and written songs are made by the game; recorded music tracks stream from audio files.");
     const wake = async () => {
         if (!audio) {
             audio = new GameAudio();
@@ -39,13 +39,15 @@ function sounds(body) {
             playing = stop ? null : song.id;
             audio.music.stop();
             songButtons.forEach((node, i) => node.setAttribute("aria-pressed", String(SONGS[i].id === playing)));
-            status.textContent = stop ? "Stopped." : `Making ${song.title}...`;
+            status.textContent = stop ? "Stopped." : (song.src ? `Loading ${song.title}...` : `Making ${song.title}...`);
             if (stop) return;
             audio.music.setHeat(heat);
             await audio.music.load(song);
             if (playing !== song.id) return;
             audio.music.request(song);
-            status.textContent = `${song.title}: ${song.bpm} beats per minute, ${MOODS[song.mood].toLowerCase()}.`;
+            status.textContent = song.bpm
+                ? `${song.title}: ${song.bpm} beats per minute, ${MOODS[song.mood].toLowerCase()}.`
+                : `${song.title}: recorded track, ${MOODS[song.mood].toLowerCase()}.`;
         }
     }));
     const effect = (id) => button({

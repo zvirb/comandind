@@ -11,6 +11,7 @@ import { hitOn, halfSize, distanceToEdge, sideOf } from "./targeting.js";
 import { splashHits } from "./splash.js";
 import { TargetGrid } from "./TargetGrid.js";
 import { checkVolatileCookOff, detonateVolatile } from "./volatility.js";
+import { computeGuidanceScatter } from "../../map/magneticAnomaly.js";
 
 /**
  * Pooled projectile simulation for instant, ballistic, and homing weapons (C04).
@@ -48,6 +49,8 @@ export function createProjectileRecord() {
         startY: 0,
         targetX: 0,
         targetY: 0,
+        scatterX: 0,
+        scatterY: 0,
         vx: 0,
         vy: 0,
         rotation: 0,
@@ -81,6 +84,8 @@ export function resetProjectileRecord(p) {
     p.startY = 0;
     p.targetX = 0;
     p.targetY = 0;
+    p.scatterX = 0;
+    p.scatterY = 0;
     p.vx = 0;
     p.vy = 0;
     p.rotation = 0;
@@ -103,11 +108,23 @@ function isTargetAlive(target, targetId) {
  * hits immediately using weapon definitions from `weapons.json`.
  */
 export class ProjectileSystem extends System {
-    constructor(world, { tileSize = DEFAULT_TILE_SIZE, maxPoolSize = DEFAULT_POOL_MAX_SIZE, onImpact = null, onFire = null, friendlyFire = true } = {}) {
+    constructor(world, {
+        tileSize = DEFAULT_TILE_SIZE,
+        maxPoolSize = DEFAULT_POOL_MAX_SIZE,
+        onImpact = null,
+        onFire = null,
+        friendlyFire = true,
+        tileMap = null,
+        getCraters = null,
+        anomalyRules = null
+    } = {}) {
         super(world);
         this.priority = 3.5;
         this.tileSize = tileSize;
         this.friendlyFire = friendlyFire;
+        this.tileMap = tileMap;
+        this.getCraters = typeof getCraters === "function" ? getCraters : null;
+        this.anomalyRules = anomalyRules;
         this.targets = null; // TargetGrid of step `targetsTick`
         this.targetsTick = -1;
         this.onImpact = typeof onImpact === "function" ? onImpact : null;
@@ -193,14 +210,30 @@ export class ProjectileSystem extends System {
             return { type: PROJECTILES.INSTANT, hit: hitEntity !== null, impact };
         }
 
+        const projectileId = this.nextProjectileId++;
+        const craters = this.getCraters ? this.getCraters() : (this.tileMap?.bolideCraters || []);
+        const scatter = computeGuidanceScatter({
+            attacker,
+            targetX: tx,
+            targetY: ty,
+            weapon,
+            projectileType: type,
+            craters,
+            tileSize: this.tileSize,
+            shotSeq: projectileId,
+            rules: this.anomalyRules
+        });
+        const aimX = tx + scatter.dx;
+        const aimY = ty + scatter.dy;
+
         const speedTiles = weapon?.projectile?.speed ?? 12;
         const speedPx = Math.max(1, speedTiles * this.tileSize);
-        const dx = tx - sx;
-        const dy = ty - sy;
+        const dx = aimX - sx;
+        const dy = aimY - sy;
         const dist = Math.hypot(dx, dy);
 
         const p = this.pool.acquire();
-        p.id = this.nextProjectileId++;
+        p.id = projectileId;
         p.type = type;
         p.active = true;
         p.weapon = weapon;
@@ -218,8 +251,10 @@ export class ProjectileSystem extends System {
         p.z = 0;
         p.startX = sx;
         p.startY = sy;
-        p.targetX = tx;
-        p.targetY = ty;
+        p.targetX = aimX;
+        p.targetY = aimY;
+        p.scatterX = scatter.dx;
+        p.scatterY = scatter.dy;
         p.speedPx = speedPx;
         p.totalDistance = dist;
         p.traveled = 0;
@@ -240,8 +275,8 @@ export class ProjectileSystem extends System {
         }
 
         // Zero-distance launch: detonate immediately and recycle cleanly.
-        p.x = tx;
-        p.y = ty;
+        p.x = aimX;
+        p.y = aimY;
         const hitEntity = isTargetAlive(target, target.id) ? target : null;
         const impact = this._resolveImpact(p, hitEntity);
         this._release(p);
@@ -278,8 +313,8 @@ export class ProjectileSystem extends System {
                 if (targetAlive) {
                     const tr = p.target.getComponent(TransformComponent);
                     if (tr) {
-                        p.targetX = tr.x;
-                        p.targetY = tr.y;
+                        p.targetX = tr.x + p.scatterX;
+                        p.targetY = tr.y + p.scatterY;
                         edgeDist = distanceToEdge(p.x, p.y, {
                             x: p.targetX,
                             y: p.targetY,
@@ -378,6 +413,14 @@ export class ProjectileSystem extends System {
             if (!target.active || damage <= 0) continue;
             const health = target.getComponent(HealthComponent);
             const applied = health.takeDamage(damage, shot.damageType) ?? 0;
+            this.world?.emotionSystem?.recordDamage({
+                attackerId: shot.attackerId,
+                attackerSide: shot.attackerSide,
+                target,
+                damage: applied,
+                maxHealth: health.maxHealth,
+                killed: health.isDead
+            });
             if (health.isDead) {
                 health.killedBy = shot.attackerSide;
                 target.active = false; // the World removes it at the end of this step

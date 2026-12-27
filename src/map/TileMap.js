@@ -8,6 +8,7 @@
  */
 
 import { MapShift } from "./MapShift.js";
+import { GroundState } from "./GroundState.js";
 
 export const DEFAULT_TILE_SIZE = 48;
 
@@ -193,6 +194,7 @@ export class TileMap {
             naval: new Map()
         };
         this.unitLocations = new Map();
+        this.ground = new GroundState(this);
     }
 
     inBounds(tx, ty) {
@@ -227,6 +229,7 @@ export class TileMap {
     setTerrain(tx, ty, terrainId) {
         if (!this.inBounds(tx, ty)) return false;
         this.terrain[this.index(tx, ty)] = resolveTerrainId(terrainId);
+        this.ground?.sanitizeTile(tx, ty);
         return true;
     }
 
@@ -286,6 +289,7 @@ export class TileMap {
             }
         }
         this.buildingFootprints.set(entityId, cells);
+        this.ground?.clearRect(tx, ty, footprintW, footprintH);
         return cells;
     }
 
@@ -516,6 +520,7 @@ export class TileMap {
 
         this.width = shift.width;
         this.height = shift.height;
+        this.ground?.grow(shift, ground?.ground || null);
         return shift;
     }
 
@@ -553,8 +558,8 @@ export class TileMap {
         return map;
     }
 
-    /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask, stripMines }). */
-    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask, stripMines }) {
+    /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask, stripMines, bolideCraters }). */
+    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask, stripMines, bolideCraters }) {
         const map = new TileMap({ width, height, tileSize, biome });
         map.terrain.set(tiles);
         if (richMask) {
@@ -590,6 +595,39 @@ export class TileMap {
                 }
             }
         }
+        map.bolideCraters = Array.isArray(bolideCraters) ? bolideCraters : [];
+        for (const crater of map.bolideCraters) {
+            if (!crater) continue;
+            const rimElev = crater.rimElevation ?? 1;
+            if (Array.isArray(crater.floorTiles)) {
+                for (const t of crater.floorTiles) {
+                    if (!map.inBounds(t.x, t.y)) continue;
+                    const idx = map.index(t.x, t.y);
+                    map.flags[idx] |= TILE_FLAGS.UNBUILDABLE;
+                    map.elevation[idx] = 0;
+                }
+            }
+            if (Array.isArray(crater.breachTiles)) {
+                for (const t of crater.breachTiles) {
+                    if (!map.inBounds(t.x, t.y)) continue;
+                    map.elevation[map.index(t.x, t.y)] = 0;
+                }
+            }
+            if (Array.isArray(crater.rimTiles)) {
+                for (const t of crater.rimTiles) {
+                    if (!map.inBounds(t.x, t.y)) continue;
+                    map.elevation[map.index(t.x, t.y)] = t.elevation ?? rimElev;
+                }
+            }
+            if (Array.isArray(crater.rampTiles)) {
+                for (const t of crater.rampTiles) {
+                    if (!map.inBounds(t.x, t.y)) continue;
+                    const idx = map.index(t.x, t.y);
+                    map.elevation[idx] = rimElev;
+                    map.flags[idx] |= TILE_FLAGS.RAMP;
+                }
+            }
+        }
         return map;
     }
 
@@ -612,6 +650,9 @@ export class TileMap {
         const sortedUnits = Array.from(this.unitLocations.entries()).sort((a, b) => a[0] - b[0]);
         for (const [id, loc] of sortedUnits) {
             mixStr(`${id}:${loc.layer}:${loc.idx};`);
+        }
+        if (this.ground && this.ground.blockCount > 0) {
+            mixStr(`ground:${this.ground.hash()};`);
         }
         return (h >>> 0).toString(16).padStart(8, "0");
     }

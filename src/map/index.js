@@ -14,3 +14,24 @@ export {
 
 export { MapShift } from "./MapShift.js";
 export { LARGEST_VEHICLE_WIDTH, growMap } from "./growMap.js";
+export {
+    GROUND_BLOCK_SIZE,
+    GROUND_BLOCK_TILES,
+    GROUND_CHANNELS,
+    GROUND_CHANNEL_INDEX,
+    GroundState,
+    canChannelMarkTerrain
+} from "./GroundState.js";
+export {
+    WIND_DIRECTIONS,
+    WIND_EPOCH_MINUTES,
+    WIND_NOTICE_MINUTES,
+    WIND_STRENGTHS,
+    WIND_STRENGTH_INFO,
+    epochWind,
+    getWind,
+    windAngleDiffDeg,
+    windFlagPoints,
+    windSmokeLean,
+    windTreeSkewX
+} from "./wind.js";

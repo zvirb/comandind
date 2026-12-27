@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1385 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1513 rows.
 
 | File | What it is |
 |---|---|
@@ -27,7 +27,7 @@ Everything needed to take the game from today's repo (7 Dec 2026 review) to a fi
 | Held | Listed in `HOLDS` until its reason is gone |
 | Done | A merged `job/` PR names it in the title, or it is listed in `CLOSED` |
 
-`next` offers the groups in `PRIORITY` first, then the rows that free the most others. Merged `job/` branches stay on GitHub and don't block anything.
+`next` offers the rows in `FIRST` before all others, each with what it waits for, then the groups in `PRIORITY`, then the rows that free the most others. Merged `job/` branches stay on GitHub and don't block anything.
 
 When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every graphics and interface row keeps waiting.
 
@@ -44,8 +44,19 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Story deep dive & passing engine mechanics (M17, EC28-EC29, GV10, AU09, C13-C16, U22-U23, U25, B13):** bolide crater anomalies, convoy haulage crates, crystal encroachment & wall cracking, War Chronicle art/audio, directional cover, suppression/prone, garrisoning & firing slits, turret traverse/casemates/flank armour, elevation/ballistic sight occlusion, wired 1950s aircraft flight modes & interception, air transport/carryall, and per-building power toggle & traits.
 - **Core RTS features & AAA SDLC (U24, B14, M18, UI21-UI22, GM16-GM17, AI13, GV11, AU10, E09-E10, F20, P05, QA07-QA12, QA15-QA16, MP12, R06-R11):** Scatter/Patrol/Escort/Hold Fire & hotkey conflict fix, primary factory/hold/repeat queue, destructible road bridges & clearable props, camera bookmarks/idle cycling/Tab subgroups, diplomacy/tribute, Regicide/Annihilation/Sudden Death win modes, Replay Theatre, tactical AI, persistence decals & ambience, WebGL context recovery, and automated SDLC gates (typecheck/determinism lint, versioned migrations, strict bundle/VRAM budgets, 50k command fuzzing, 4-hour soak, viewport/a11y/campaign/security/netcode-load certification, single-source-of-truth/duplicate-concept SARIF ratchets & metamorphic propagation, staging/offline/ops/docs, Gold Master `release:verify`, and LiveOps).
 - **Graphics levels (P04, P06, P07):** five levels from Very low to Ultra, each with its own size of every picture (downscaled copies), and an automatic choice from the computer's specs and a short drawing test (Markus, 27 Dec 2026).
+- **Built the wrong way round (M28-M30, U27, P08, P09, E11; also C15, RA03, RA10, CM02):** units that go behind buildings and trees, moving water, roads that read as roads, vehicles that turn and brake, no stutter when scrolling, smaller pictures and saves (Markus, 27 Dec 2026).
+- **Second review (AI18, C22, M40; also C06, U07, EC23):** a computer player that trains and attacks, shots that can miss or hit a house in the way, sun shadows that fade at night (Markus, 27 Dec 2026).
 - **Building units and cancelling (B15, B16, UI02, EC31):** a cancel button on every order, soldiers from the barracks and vehicles from the factory in a match, and separate tabs for them. A refinery brings its harvester and a mine its truck (EC31; Markus, 27 Dec 2026).
 - **Menus during a match (UI01, UI10, UI12, UI23-UI27, GU-RES):** a small top bar with resource icons and both power bars, a menu to save and exit, one key map, thumbnails for everything you can build, panels that close, move, resize, snap and hide, a radar that opens into a big map, and more browser windows on one match (Markus, 27 Dec 2026). Keys: [`keyboard-shortcuts.md`](../gameplay/keyboard-shortcuts.md). See [`in-play-menus.md`](../design-system/in-play-menus.md).
+- **Menus: faults and gaps (UI28-UI33, M27, F21):** a map that runs away while the pointer is on a menu, settings that do nothing, an overview of all bases, a guide to each side, a setup screen that matches the game, one look from the first second, a map editor that keeps your work, and unused files gone. From a review that Markus passed on, 27 Dec 2026.
+- **Flares, gas, smog and fires (M31-M33, U28, C18-C21, EC32, AI16, AU13, GV15-GV20):** guards and units in trouble fire flares, gas and smog drift with the wind, grass and woods burn on by themselves, each with full animations and a reason to use it (docs/gameplay/flares-gas-smog-and-fire.md). Asked for by Markus, 27 Dec 2026.
+- **Planes at civilian airports (U29):** military planes refuel and are repaired at the airports of towns and cities. Asked for by Markus, 27 Dec 2026.
+- **Life in towns (TW01-TW12, AI17, AU14, AU15, GV21-GV23):** rules and ratios for how towns are laid out, people with a day of their own, hiding and cheering, a fire brigade, traffic with accidents, weddings, drunks and about 70 more events, pets, and a building and a soldier per side for liaison, propaganda or advertising (docs/gameplay/life-in-towns.md). Asked for by Markus, 27 Dec 2026.
+- **Dangerous animals (M35-M37, GV25, GV26, AU16):** wolves, bears, crocodiles, panthers and more, fitting each region, and a new wetland and jungle region (docs/gameplay/dangerous-animals.md). Birds that fly out of trees are M34. Asked for by Markus, 27 Dec 2026.
+- **War and life (WL01-WL20, C23, AI19, GV27):** pipelines that burn, war dogs, stampedes, radio broadcasts in towns, surrender, soldiers with names, radio silence, a dam that breaks, tides, two people leading one army and more (docs/gameplay/war-and-life.md). Asked for by Markus, 27 Dec 2026.
+- **What people say (VO01-VO06, WL10):** opinions on the radio, on the street and from idle soldiers, with voices made with Gemini by Antigravity (docs/gameplay/what-people-say.md). Asked for by Markus, 27 Dec 2026.
+- **After the battle (EC33, C24, WL06, GV29):** a reclamation vehicle for each side, soldiers who clear rubble and fight fires with hoses (docs/gameplay/war-and-life.md). Asked for by Markus, 27 Dec 2026.
+- **Pollution (PL01-PL12, AI20, AU17, GV28):** dirty air, water and ground, sick towns, soldiers and staff, protest, a council with rules and inspectors, acid rain, oil spills, the great smog, a warming world and cleaning up (docs/gameplay/pollution.md). Asked for by Markus, 27 Dec 2026.
 - **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
 - **Ways to win and a more realistic war (AI10-AI12, GM04-GM15, AB15, AB16, EC24-EC27, M15, U19):** five new wins (Q79), towns, junctions, fuel depots, soldiers and other help from friendly towns, weather, rail bridges, and computer players that lay lines first.
 - **Ground that changes (M19-M25, U26, GT13, GV11, B17, GV14):** tiles get wet, muddy, cracked, burnt, shelled and touched by crystal; vehicles leave tracks, many soldiers leave footprints, busy ways become trails, and soldiers who spot strange tracks are more vigilant, gunfire tears up trees that slowly grow back, trucks crush flowers, and neglected buildings get moss (Markus, 27 Dec 2026).

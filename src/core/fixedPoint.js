@@ -155,7 +155,20 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         if (a) {
             mixStr(`A:${a.behaviorType},${a.state},${Math.trunc(a.lastThinkTime)}|`);
         }
+        const em = entity.getComponent?.("EmotionComponent");
+        if (em) {
+            const orderTag = em.savedOrder ? (em.savedOrder.type ?? String(em.savedOrder)) : "n";
+            mixStr(`E:${Math.trunc(em.fear)},${Math.trunc(em.anger)},${Math.trunc(em.pride)},${Math.trunc(em.loyalty)},${Math.trunc(em.panickingUntilMs || 0)},${Math.trunc(em.panicCooldownUntilMs || 0)},${orderTag}|`);
+        }
         mixStr(";");
+    }
+
+    const ground = world?.ground ?? world?.tileMap?.ground;
+    if (ground && ground.blockCount > 0 && typeof ground.hash === "function") {
+        mixStr(`G:${ground.hash()};`);
+    }
+    if (world?.wind) {
+        mixStr(`W:${world.wind.directionIndex},${world.wind.strengthIndex};`);
     }
 
     return (hash >>> 0).toString(16).padStart(8, "0");

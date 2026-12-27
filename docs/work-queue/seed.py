@@ -7,7 +7,7 @@ import heapq, json, pathlib, sys
 
 here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from queue_data import ANSWERS, CLOSED, HOLDS, MECHANICS, NOT_NEEDED, PRIORITY, ROWS, RUN_CHOICES  # noqa: E402
+from queue_data import ANSWERS, CLOSED, FIRST, HOLDS, MECHANICS, NOT_NEEDED, PRIORITY, ROWS, RUN_CHOICES  # noqa: E402
 
 GROUP_RANK = ["Questions", "Foundation", "Design system", "Engine", "Map", "Unit behaviour", "Combat", "Economy",
               "Base building", "Game modes", "Campaign", "Interface", "Fog of war", "AI opponent", "Graphics: shared",
@@ -53,6 +53,8 @@ for c in RUN_CHOICES:
     assert c.get("job") in ids and all(c.get(k) for k in ("date", "question", "chose", "instead_of", "why")), f"RUN_CHOICES entry is incomplete: {c}"
 for g in MECHANICS:
     assert g in GROUP_RANK, f"MECHANICS names unknown group {g}"
+for i in FIRST:
+    assert i in ids, f"FIRST names unknown {i}"
 for g in sum(PRIORITY, []):
     assert g == "*" or g in GROUP_RANK, f"PRIORITY names unknown group {g}"
 

@@ -213,5 +213,27 @@ export function rasterizeTerrainToRGBA(grid, outWidth, outHeight) {
         }
     }
 
+    // Stamp bolide impact crater rims in pale limestone or basalt slate (M17), keeping crystal cores glowing
+    if (Array.isArray(grid.bolideCraters)) {
+        const limestoneRgb = parseHexStringToRgb("#B8AFA0");
+        const basaltRgb = parseHexStringToRgb("#64748B");
+        for (const crater of grid.bolideCraters) {
+            if (!crater || !Array.isArray(crater.rimTiles)) continue;
+            const rgb = crater.rimMaterial === "basalt" ? basaltRgb : limestoneRgb;
+            for (const rt of crater.rimTiles) {
+                const tx = Math.min(mapW - 1, Math.max(0, Math.trunc(rt.x)));
+                const ty = Math.min(mapH - 1, Math.max(0, Math.trunc(rt.y)));
+                if (tiles[ty * mapW + tx] === TERRAIN.CRYSTAL) continue;
+                const px = Math.min(w - 1, Math.max(0, Math.floor(((tx + 0.5) / mapW) * w)));
+                const py = Math.min(h - 1, Math.max(0, Math.floor(((ty + 0.5) / mapH) * h)));
+                const o = (py * w + px) * 4;
+                rgba[o] = rgb[0];
+                rgba[o + 1] = rgb[1];
+                rgba[o + 2] = rgb[2];
+                rgba[o + 3] = 255;
+            }
+        }
+    }
+
     return rgba;
 }

@@ -78,6 +78,13 @@ export class Minimap {
         this.update();
     }
 
+    /** Re-rasterize offscreen terrain bitmap and redraw minimap after GPU/WebGL context restore (E09). */
+    restoreContext() {
+        if (this.destroyed) return;
+        this.rebuildTerrainCache();
+        this.update();
+    }
+
     resize() {
         if (this.destroyed || typeof window === "undefined") return;
         const layout = hudLayout(window.innerWidth, window.innerHeight, 1);
@@ -199,7 +206,10 @@ export class Minimap {
 
         const place = (x, y) => worldToMinimapPoint(x, y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize);
         if (this.world?.entities) {
-            for (const mark of marksFor(this.world.entities, (entity) => this.contacts?.shows(entity) ?? true)) {
+            const locate = this.contacts
+                ? (entity, at) => this.contacts.blipPosition(entity, at)
+                : null;
+            for (const mark of marksFor(this.world.entities, (entity) => this.contacts?.shows(entity) ?? true, locate)) {
                 const at = place(mark.x, mark.y);
                 drawMark(ctx, mark, at.x, at.y);
             }
