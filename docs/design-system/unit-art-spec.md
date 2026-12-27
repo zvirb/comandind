@@ -2,6 +2,8 @@
 
 **Status: approved by Markus.** Signed off on 26 December 2026. Building art spec (`DS14`), terrain art spec (`DS15`), effects language (`DS16`), and **all 48 unit models (`GA-U01`–`GC-U16`)** follow this specification verbatim.
 
+> **Geneva in the story has no coils, domes, arcs or beams** (Markus, 27 December 2026: the story is the source of truth). The Faction C examples on this page, in sections 5, 6 and 7, describe the first drawings, which are kept as they are. New 1950s Geneva units follow [units-1950.md](../gameplay/units-1950.md), and the Syndicate's follow rows `SY01` to `SY17`. The Front's 1950s vehicles hide under nets, not under a shroud. Sizes, frames, masks and facings below hold for every unit.
+
 **Decisions this page follows**
 
 | Question / Row | Decision | What it means for unit art |

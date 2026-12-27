@@ -1,6 +1,6 @@
 # 2050 Faction Identity Sheets & Hostile Xeno-Ecosystem
 
-**Status: Active 2050 Expansion design specification.** Extends the approved 1950s visual pillars (`DS01`) and faction identity sheets (`DS02`) forward 100 years to **2050 — The Reclamation War**, where **Grounded Hard-SF 2050 Military** engineering meets a blind, non-sentient **Cherenkovite** (*Blueglass*) planetary xeno-ecosystem.
+**Status: Active 2050 Expansion design specification.** It follows [Storyboard II](storyboard-2050-reclamation-war.md), which wins where the two differ (Markus, 27 December 2026). Extends the approved 1950s visual pillars (`DS01`) and faction identity sheets (`DS02`) forward 100 years to **2050 — The Reclamation War**, where **Grounded Hard-SF 2050 Military** engineering meets a blind, non-sentient **Cherenkovite** (*Blueglass*) planetary xeno-ecosystem.
 
 ---
 
@@ -16,10 +16,10 @@
 
 ## 2. 2050 Faction A — Northern Clean-Zone Mandate (`NCZM`, id: `factionA`)
 
-*Fortified high-latitude survival — direct 2050 evolution of the **UN Containment Command (`UNCC`)**: **Mammoth Tank Mk.IV**, **Orca Mk.IV Gunship**, **Orca Strike Bomber**, **Orca Carryall**, **Guard Towers**, **Ion Cannon**, and **Missile Gunboat Mk.III**.*
+*Fortified high-latitude survival — direct 2050 evolution of the **UN Containment Command (`UNCC`)**: **Mammoth Tank Mk.IV**, **Orca Mk.IV Gunship**, **Orca Strike Bomber**, **Orca Carryall**, **Flame Tank** (as a thermobaric purge tank), **Guard Towers**, and **Missile Gunboat Mk.III**.*
 
 ### Lore & doctrine (Post-Peace Schism)
-Forged during the **1979–2014 Euro-Atlantic Grid Directorate** (which merged northern `UNCC` steelworks with `GEC` high-energy/railgun laboratories) and later hardened by the **2026 nationalisations** that expelled corporate grid operators, **NCZM** unites surviving northern states and former northern `NALF` port republics above the 50th parallel. Authoritarian, pragmatic, and ruthless about biosecurity, **NCZM** trusts **crewed NBC composite armour** escorted by **loyal-wingman breaching UGVs**, **thermobaric firebreak purge tanks** (*swapped from ERF!*), **35mm Skyranger hard-kill C-UAS**, and **Peace-Era rail/orbital firepower** over risky reclamation experiments or uncrewed AI armies.
+Forged during the **1979–2014 Euro-Atlantic Grid Directorate** (which merged northern `UNCC` steelworks with `GEC` high-energy/railgun laboratories) and later hardened by the **2026 nationalisations** that expelled corporate grid operators, **NCZM** unites surviving northern states and former northern `NALF` port republics above the 50th parallel. Authoritarian, pragmatic, and ruthless about biosecurity, **NCZM** trusts **crewed NBC composite armour** escorted by **loyal-wingman breaching UGVs**, **thermobaric firebreak purge tanks** (*swapped from ERF!*), **35mm Skyranger hard-kill C-UAS**, and **Peace-Era railguns** over risky reclamation experiments or uncrewed AI armies.
 
 ### Playstyle & asymmetric mechanics
 - **Core fantasy:** An airtight rolling wall. Slow to reposition, punishingly hard to breach, capable of burning hazardous crystal corridors into clean sterile corridors while crushing counter-attacks under heavy armour and artillery.
@@ -39,7 +39,7 @@ Forged during the **1979–2014 Euro-Atlantic Grid Directorate** (which merged n
 
 ## 3. 2050 Faction B — Equatorial Reclamation Front (`ERF`, id: `factionB`)
 
-*Mobile littoral & basin reclamation — direct 2050 evolution of the **Non-Aligned Liberation Front (`NALF`)**: **Stealth Tank Mk.IV**, **Flame Tank**, **Raider Buggy**, **Recon Bike Mk.III**, **Apache / Venom VTOL**, **Airstrip**, **Obelisk of Light Mk.III**, and **Missile Bunker**.*
+*Mobile littoral & basin reclamation — direct 2050 evolution of the **Non-Aligned Liberation Front (`NALF`)**: **Stealth Tank Mk.IV**, **Raider Buggy**, **Hijackers**, **Recon Bike Mk.III**, **Apache / Venom VTOL**, **Airstrip**, **Obelisk of Light Mk.III**, and **Missile Bunker**.*
 
 ### Lore & doctrine (Post-Peace Schism)
 Born from the **Basin Technical Concordat**, where southern `NALF` republics joined forces with **defecting Basel `GEC` catalytic chemists** and stranded southern `UNCC` garrison cities, **ERF** champions an **ecological commons** ideology across river deltas, subtropical highlands, and island chains. Rather than burning soil or paying kilowatt tariffs, **ERF** fights modern **asymmetric drone warfare** — flooding the battlespace with **full-size heavy bombardment quadcopters**, **jam-proof fiber-optic FPV swarms**, **wheeled ATGM UGVs**, **USV sea-drone wolfpacks**, and **sonic-catalytic Dead-Lattice** reclamation rigs (replacing grimdark cyborgs and flame tanks!).
@@ -62,19 +62,19 @@ Born from the **Basin Technical Concordat**, where southern `NALF` republics joi
 
 ## 4. 2050 Faction C — Geneva-Orbital Syndicate (`GOS`, id: `factionC`)
 
-*High-altitude aerospace & directed-energy technocracy — carries forward the crystal research of the **Geneva Energetics Commission (`GEC`)**: uncrewed beam and railgun vehicles on ordinary tracks and wheels, winged drone jets, **Hijackers**, microwave EW, and orbital uplinks.*
+*High-altitude aerospace & directed-energy technocracy — carries forward the crystal research of the **Geneva Energetics Commission (`GEC`)**: uncrewed beam and railgun vehicles on ordinary tracks and wheels, winged drone jets, microwave EW, and orbital uplinks. It is the only side with a weapon in orbit.*
 
 ### Lore & doctrine (Post-Peace Schism)
 When the privatised corporate wing of **GEC** fused with wealthy northern aerospace, shipping, and orbital capital during the 2015–2049 **Great Schism**, **GOS** emerged as a post-national technocratic monopoly ruling from sealed Alpine arcologies, offshore sea-platforms, and LEO stations. Short on human conscripts and rich in kilowatts, **GOS** replaces Tesla-coil cartoons with **real CERN-lineage physics & robotics**: **uncrewed vehicles on ordinary tracks and wheels** armed with **electrothermal-chemical / linear railguns (`Mach 6–7`)**, **compact LINAC neutral particle beams**, **High-Power Microwave (`HPM`) C-UAS** arrays, **winged drone jets**, and a **solar flying-wing bomber**. Its machines are ordinary shapes built with far more money than anyone else has: no pods, domes, hover skirts, rotors or airships (Markus, 27 Dec 2026).
 
 ### Unmanned Autonomy & Panic Rule (`Q64`)
-Across all three factions in 2050, **UGVs, Full-Size Quadcopters, FPV Swarms, and USV Sea-Drones are unmanned**: they **never panic or suffer morale penalties** (`EM04`), making them eerie and relentless under fire — at the cost of **`2.0×` vulnerability to HPM microwave strikes** and degraded lock/response when severed from relay links during piezoelectric Ion Storms.
+Across all three factions in 2050, **UGVs, Full-Size Quadcopters, FPV Swarms, and USV Sea-Drones are unmanned**: they **never panic or suffer morale penalties** (`EM04`), making them eerie and relentless under fire — at the cost of **`2.0×` vulnerability to HPM microwave strikes** (Storyboard II, 2.4: *unhardened* drones fall out of the sky, while the shielded **fiber-optic FPVs** get through, so those take normal damage and are never stunned) and degraded lock/response when severed from relay links during piezoelectric Ion Storms.
 
 ### Playstyle & asymmetric mechanics
 - **Core fantasy:** Surgical technological dominance from orbit, sea, and costly uncrewed vehicles. Devastating Cherenkovite beam DPS, superior microwave C-UAS/EW screening, and seamless Ion Storm capacitor synergy — provided the player defends a fragile, power-hungry network.
 - **Economy & ecology interaction:** Magnetically siphoned high-efficiency harvesters; **Reclamation Rigs** (`U17`) act as **Crystal Resonance Seeders** that *overcharge* Yellow/Amber patches into denser short-term yield seams and accelerate local regrowth for sustained harvesting and power bonuses (never harmful to friendly GOS hulls).
-- **Superweapon (`Q14` toggle, `Q80`):** *Orbital Asteroid Drop* — ground **Orbital Asteroid Uplink** station steering a captured metallic mining asteroid out of parking orbit onto the battlefield after a `6 s` atmospheric re-entry telegraph, obliterating enemy fortifications and armour in the impact zone (and chain-detonating live Red Hyper-Cores) while cracking open a fresh rich `steel`-and-`copper` strip-mine seam pocket where `Mobile Mines` can immediately unpack and extract ore.
-- **Strengths:** Highest burst DPS and anti-armour penetration; steel-tracked vehicles ignore rough terrain and razor-vein penalties (wheeled ones don't); gains **`+25%` capacitor charge / power surplus during Ion Storms**; unmatched EW and precision orbital reach.
+- **Superweapon (`Q14` toggle, `Q80`):** *Orbital Asteroid Drop* — ground **Orbital Asteroid Uplink** station steering a captured metallic mining asteroid out of parking orbit onto the battlefield after a `6 s` atmospheric re-entry telegraph, obliterating enemy fortifications and armour in the impact zone (and chain-detonating live Red Hyper-Cores) while cracking open a fresh rich `steel`-and-`copper` strip-mine seam pocket where `Mobile Mines` can immediately unpack and extract ore. As in the story, it **needs a clear sky and somebody on the ground**: it can't be called into an Ion Storm, and a powered **aiming beacon** must stand near the target until the rock lands. Destroying the beacon stops the call.
+- **Strengths:** Highest burst DPS and anti-armour penetration; steel-tracked vehicles ignore rough terrain and razor-vein penalties (wheeled ones don't); gains **`+25%` capacitor charge / power surplus during Ion Storms** (but can't guide an asteroid through one); unmatched EW and precision orbital reach.
 - **Weaknesses:** Fragile chassis and high unit costs; acute power-grid vulnerability (`Q16` brownouts cripple turrets, beam arrays, and EW domes); high visibility makes tracked crystal rigs and uplink ships prime targets for ERF drone swarms and NCZM railguns.
 
 ### Silhouette, materials & HUD skin (`Q51`)

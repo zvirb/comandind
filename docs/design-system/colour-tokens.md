@@ -106,10 +106,10 @@ Status colours always pair with a shape, icon or text label (`+`, `-`, `LOW`, ba
 | | `signal-waypoint` | `#CBD5E1` | Dashed shift-queue path line |
 | | `signal-place-ok` | `rgba(46, 204, 113, 0.38)` | Valid building placement ghost tint |
 | | `signal-place-bad` | `rgba(231, 76, 60, 0.44)` | Blocked building placement ghost tint |
-| **Crystals (`Q07`/`Q08`)** | `resource-standard` | `#2EE6B8` | Regrowing standard crystal core & ground glow |
-| | `resource-standard-edge` | `#9CFCE6` | Specular crystal facet highlight |
-| | `resource-rich` | `#FFAE2B` | Finite rich crystal core & ground glow |
-| | `resource-rich-edge` | `#FFE08A` | Specular rich crystal facet highlight |
+| **Crystals (`Q07`/`Q08`)** | `resource-standard` | `#4CB8FF` | Regrowing standard crystal core & ground glow |
+| | `resource-standard-edge` | `#C4E8FF` | Specular crystal facet highlight |
+| | `resource-rich` | `#7B61FF` | Finite rich crystal core & ground glow |
+| | `resource-rich-edge` | `#CFC6FF` | Specular rich crystal facet highlight |
 | **Fog of war (`Q41`)** | `fog-shroud` | `#0B0D10` | Unexplored map shroud (100% opaque) |
 | | `fog-dim` | `rgba(14, 18, 24, 0.52)` | Explored, currently out of sight |
 

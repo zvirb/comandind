@@ -2,7 +2,7 @@
  * MCV deploy into 5x5 Construction Yard and pack-up system (U10 / Q56).
  *
  * - Supports all three factions' mobile construction vehicles:
- *   `builder` (UNCC/GDI), `mcv` (NALF/Nod), and `salvage-crawler` (GEC/Forgotten).
+ *   `builder` (UNCC), `mcv` (NALF), and `salvage-crawler` (GEC).
  * - Validates every tile in the 5x5 footprint against bounds, buildable terrain,
  *   blocking flags, uniform elevation, building occupancy, and ground-unit
  *   occupancy (ignoring the deploying MCV itself and any overhead air units).

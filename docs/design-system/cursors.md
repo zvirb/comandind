@@ -38,7 +38,7 @@ There are two families. **Arrow**: a click gives no order. **Centred shape**: a 
 | `guard` | After pressing the guard key | Shield | White |
 | `waypoint` | Shift held while giving a move order | Diamond with a plus | Green |
 | `rally` | Setting a building's rally point | Pointed flag | Green |
-| `harvest` | Harvester selected, over crystals | Crystal | Crystal cyan |
+| `harvest` | Harvester selected, over crystals | Crystal | Crystal blue |
 | `enter` | Infantry over a transport or a building they can enter | Brackets with a down arrow | Green |
 | `capture` | Engineer over a building they can take | Notched flag | Amber |
 | `repair` | Repair mode, over something damaged | Plus in a circle | Health green |

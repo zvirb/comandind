@@ -49,7 +49,7 @@ export const BIOME_PALETTES = Object.freeze({
         [TERRAIN.ROAD]: Object.freeze({ base: 0x6f7378, alt: 0x65696e, accent: 0x9da2a8 }),
         [TERRAIN.CLIFF]: Object.freeze({ base: 0x5a5855, alt: 0x4b4946, accent: 0x807d78 }),
         [TERRAIN.TREES]: Object.freeze({ base: 0x3b5e2b, alt: 0x314f23, accent: 0x5a8342 }),
-        [TERRAIN.CRYSTAL]: Object.freeze({ base: 0x52733b, alt: 0x466332, accent: 0x43e88c, richAccent: 0x4cb8ff }),
+        [TERRAIN.CRYSTAL]: Object.freeze({ base: 0x52733b, alt: 0x466332, accent: 0x4cb8ff, richAccent: 0x7b61ff }),
         [TERRAIN.BRIDGE]: Object.freeze({ base: 0x7f7058, alt: 0x71634d, accent: 0xa69478 })
     }),
     desert: Object.freeze({
@@ -60,7 +60,7 @@ export const BIOME_PALETTES = Object.freeze({
         [TERRAIN.ROAD]: Object.freeze({ base: 0x827b72, alt: 0x766f66, accent: 0xaba399 }),
         [TERRAIN.CLIFF]: Object.freeze({ base: 0x875f40, alt: 0x734f33, accent: 0xb08460 }),
         [TERRAIN.TREES]: Object.freeze({ base: 0x5c6f3e, alt: 0x4d5e33, accent: 0x798f54 }),
-        [TERRAIN.CRYSTAL]: Object.freeze({ base: 0xb99456, alt: 0xa8854b, accent: 0x43e88c, richAccent: 0x4cb8ff }),
+        [TERRAIN.CRYSTAL]: Object.freeze({ base: 0xb99456, alt: 0xa8854b, accent: 0x4cb8ff, richAccent: 0x7b61ff }),
         [TERRAIN.BRIDGE]: Object.freeze({ base: 0x8a7459, alt: 0x7a654c, accent: 0xb59c7c })
     }),
     winter: Object.freeze({
@@ -71,7 +71,7 @@ export const BIOME_PALETTES = Object.freeze({
         [TERRAIN.ROAD]: Object.freeze({ base: 0x6b747d, alt: 0x606972, accent: 0x9ba6b0 }),
         [TERRAIN.CLIFF]: Object.freeze({ base: 0x5d6a75, alt: 0x4c5863, accent: 0x8b9ca8 }),
         [TERRAIN.TREES]: Object.freeze({ base: 0x38574f, alt: 0x2c4740, accent: 0xdcebf2 }),
-        [TERRAIN.CRYSTAL]: Object.freeze({ base: 0xc8d5de, alt: 0xb8c6d1, accent: 0x43e88c, richAccent: 0x4cb8ff }),
+        [TERRAIN.CRYSTAL]: Object.freeze({ base: 0xc8d5de, alt: 0xb8c6d1, accent: 0x4cb8ff, richAccent: 0x7b61ff }),
         [TERRAIN.BRIDGE]: Object.freeze({ base: 0x7c858c, alt: 0x6e777d, accent: 0xaeb7be })
     })
 });
