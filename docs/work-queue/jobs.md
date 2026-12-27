@@ -5880,7 +5880,7 @@ _Queue position 390 · size M · area art/shared_
 
 ## GU-UI-ICONS | Interface icon set
 
-**Goal:** All command and status icons from DS06, and the resource, energy and smog icons from DS27. Graphics only, following the design system.
+**Goal:** All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
