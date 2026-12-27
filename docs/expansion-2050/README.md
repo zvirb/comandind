@@ -1,6 +1,6 @@
 # Cherenkovite Century — 2050 Expansion Master Plan
 
-**Status:** the two storyboards are the source of truth for the whole game (Markus, 27 December 2026). The other pages here follow them, and `docs/VISION.md` stays Markus's own. The work is in the queue: rows `CM01` to `CM10` for the First War, `EX`, `SY`, `CU` and the 2050 lists for the second.
+**Status: Active 2050 Expansion design bible & specification.** The two storyboards are the source of truth for the whole game (Markus, 27 December 2026). The other pages here follow them, and `docs/VISION.md` stays Markus's own. The work is in the queue: rows `CM01`–`CM10` for the First War, and `EX01`–`EX20`, `SY01`–`SY18`, `CU01`–`CU05`, `G*-X/Y*`, `S*-X/Y*`, `QA13`–`QA14`, `R12` for the second.
 
 This directory defines the lore timeline, narrative storyboards, 2050 faction evolution, hostile xeno-ecosystem mechanics, and full standalone 2050 land/air/hover/naval roster for **Command & Independent Thought**.
 
@@ -151,7 +151,7 @@ Unified panel-by-panel timeline linking Storyboard I (26 panels, 1947–1956) an
 
 ## Phased implementation roadmap
 
-The first plan, kept for its order. The queue rows that came out of it (`EX01` to `EX20`, `SY`, `CU` and the 2050 lists) win where they say more.
+These six implementation phases are now scheduled as active work-queue rows (`EX01`–`EX20`, `SY01`–`SY18`, `CU01`–`CU05`, per-unit/building `G*-X/Y*` & `S*-X/Y*` rows, `QA13`–`QA14`, and `R12`), sequenced after the 1950s First War base game; the queue rows win where they say more.
 
 | Phase | Proposed Epic | Core Deliverables | Key Technical Dependencies |
 |---|---|---|---|

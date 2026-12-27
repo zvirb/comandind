@@ -42,7 +42,8 @@ Q("Q05", "What identity should Faction B have?",
    "High-tech precision: fragile, long range, shields"], 0)
 Q("Q06", "How should faction, unit and building names be picked?",
   ["Claude proposes 3 name sets after setting and identities are chosen; I pick", "I'll write the names myself",
-   "Keep role names (e.g. Light Tank) and only name the factions"], 0, deps=["Q01", "Q04", "Q05"])
+   "Keep role names (e.g. Light Tank) and only name the factions",
+   "Named faction units and buildings per era mapped onto stable internal role ids"], 3, deps=["Q01", "Q04", "Q05"])
 Q("Q07", "What is the harvestable resource?",
   ["Glowing crystal fields", "Ore / mineral deposits", "Energy wells (fixed points)", "Salvage scrap fields"], 1,
   "Ore is the clearest read and avoids looking like the classic glowing crystal.")
@@ -97,17 +98,20 @@ Q("Q45", "Tutorial?", ["None", "Short interactive tutorial skirmish", "Tooltips 
 Q("Q46", "How do repairs work?", ["Repair button on buildings", "Engineer unit repairs", "Both, plus a repair bay for vehicles"], 2)
 Q("Q47", "Can engineers capture enemy buildings?", ["Yes", "No"], 0)
 Q("Q48", "Neutral tech buildings on maps (capturable bonuses)?", ["Yes", "No"], 0)
-Q("Q49", "Roster size per faction?", ["About 12 units and 12 buildings", "About 8 and 8", "About 16 and 14"], 0)
+Q("Q49", "Roster size per faction?",
+  ["About 12 units and 12 buildings", "About 8 and 8", "About 16 and 14",
+   "Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)"], 3)
 Q("Q50", "Which agent runs the jobs?", ["Claude Code", "Jules", "Mix: Claude Code for code, Jules for batch jobs"], 0)
 Q("Q51", "Interface colour theme?", ["Dark military console", "Clean light HUD", "Faction-coloured: each faction skins the HUD"], 2, deps=["Q04", "Q05"])
 Q("Q52", "How many facing directions for units?", ["8", "16", "32"], 1, deps=["Q09", "Q10"])
 Q("Q53", "What identity should Faction C have?",
-  ["Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile",
+  ["Precision physics & crystal energetics (no Tesla coils): 1950s GEC early computers/batteries/guided weapons; 2050 GOS uncrewed rail, LINAC particle-beam & HPM machines",
    "Air power: airships, gunships and paratroops; weak on the ground",
    "Massed numbers: cheap infantry and light vehicles in waves", "Two factions at launch, add a third later"],
-  0, "Fits the dieselpunk setting and is clearly different from A and B. The story has since replaced the coils and crystal weapons: Geneva is precise, chemical and first with computers, and has no arcs or beams (Markus, 27 Dec 2026: 'it doesn't work as a big electrical zapping machine that is unrealistic', and 'use the story as the source of truth'). Follow the story and the 1950s lists where this answer says something else.", deps=["Q03"])
-Q("Q54", "What replaces the legs on Faction C's 11 walking machines?", ["Hover", "Tracks", "Wheels"], 0,
-  "Markus ruled out walking machines on 26 Dec 2026. Faction A already has tracks and Faction B wheels.")
+  0, "Fits both eras' realism rules and is clearly different from A and B. The story replaced coils and lightning weapons: Geneva is precise, chemical and first with computers (Markus, 27 Dec 2026: 'it doesn't work as a big electrical zapping machine that is unrealistic', and 'use the story as the source of truth').", deps=["Q03"])
+Q("Q54", "What replaces the legs on Faction C's 11 walking machines?",
+  ["Hover", "Tracks", "Wheels", "Ordinary wheels, tracks and wings (no legs and no pods)"], 3,
+  "Markus ruled out walking machines on 26 Dec 2026 and pods on 27 Dec 2026: ordinary wheels, tracks and wings across the Syndicate roster.")
 
 BIG_BUILDINGS = ["B01", "B04", "B06", "B08"]  # HQ, refinery, vehicle factory, repair bay
 Q("Q55", "How much room do the bigger vehicles take on the map?",
@@ -202,6 +206,39 @@ Q("Q80", "What is the 2050 Syndicate's (GOS) superweapon?",
    "Arc storm"], 0,
   "The Syndicate wants more mining resources, so its Tier 4 Orbital Asteroid Uplink steers a captured mineral asteroid down onto the target, crushing enemy forces in the blast zone and cracking open a fresh steel-and-copper strip-mine seam for Mobile Mines (Markus, 27 Dec 2026).",
   blocks=["SY18", "EX08", "EX11", "AI15"])
+
+# Q81-Q85: Markus in chat, 27 Dec 2026 ("Ask questions to resolve blockers")
+Q("Q81", "Where should MP10 and R08 target for the self-hosted multiplayer server?",
+  ["Ship a self-hosted Docker/Compose server + configurable wss:// server URL in settings (CI tests locally; no paid host needed until you point a domain at it)",
+   "Deploy to Markus's own machine/homelab behind a reverse proxy or Cloudflare Tunnel",
+   "Deploy to a managed cloud container host (Fly.io, Render or Railway)"], 0,
+  "GitHub Pages (Q40) only hosts static HTTPS files; testing the container locally in CI with a configurable wss:// URL unblocks MP10 and R08 without paid cloud hosting.",
+  blocks=["MP10", "R08"])
+Q("Q82", "Where should crash diagnostics (R05) and post-match balance summaries (R11) go?",
+  ["Local export only: remove network crash/telemetry submission from R05 and R11 completely",
+   "Zero-server downloadable JSON + pre-filled GitHub Issue link, plus optional webhook",
+   "Self-hosted collector endpoint / Cloudflare Worker",
+   "Sentry free developer tier (opt-in)"], 0,
+  "Strictest privacy and zero backend dependency: diagnostics and balance summaries stay on the player's machine unless they choose to save and share a file (Markus, 27 Dec 2026).",
+  blocks=["R05", "R11", "QA12"])
+Q("Q83", "Which open-source licence applies to the repository (R03, QA12)?",
+  ["MIT License",
+   "Apache License 2.0",
+   "GNU GPL v3.0"], 0,
+  "Permissive, simple and matches QA12's CI dependency licence check (Markus, 27 Dec 2026).",
+  deps=["Q39"], blocks=["R03", "QA12"])
+Q("Q84", "How should the QA05 playtest round gate R10 (v1.0-rc Gold Master)?",
+  ["Have agents build the in-game feedback/replay export & playtest checklist in QA05, and move human playtest sign-off to Markus's manual v1.0.0 release approval alongside R10",
+   "Keep QA05 as a hard 5-person human gate blocking R10",
+   "Replace the 5-person gate in QA05 with automated AI soak runs plus solo review"], 0,
+  "Lets autonomous agents finish QA05 and run R10's automated verification suite while keeping real human playtest approval with Markus at v1.0.0 tag sign-off.",
+  blocks=["QA05", "R10"])
+Q("Q85", "How should GitHub Pages deploys (R01, R06) and the 2050 era toggle (EX01, R12) work?",
+  ["Auto-deploy every master merge to GitHub Pages (with the 2050 era selectable and badged 'Preview' until R12 passes), and cut semver git tags for v1.0.0 / v2.0.0",
+   "Deploy to live GitHub Pages only on release tags approved by Markus",
+   "Auto-deploy master to GitHub Pages for 1950s, hiding the 2050 era toggle until R12 passes"], 0,
+  "Keeps the live GitHub Pages build always current with master, lets players try 2050 early with a clear Preview badge, and uses semver tags for Gold Master milestones and instant rollback.",
+  deps=["Q40"], blocks=["EX01", "R01", "R06", "R10", "R12"])
 
 Q("Q64", "May units with strong emotions disobey your orders?", ["Only when they panic", "Yes, any strong emotion", "Never"], 0,
   "A terrified unit runs for cover for a few seconds, then obeys again. Angry, proud and loyal units always obey.", blocks=["EM04"])
@@ -1322,7 +1359,7 @@ MP("MP06", "Disconnect and reconnect", "M", ["MP04"], "When a player drops out, 
 MP("MP07", "In-game chat and pings", "S", ["MP04"], "All/team chat and map pings.", "Test.")
 MP("MP08", "Spectator mode", "S", ["MP04"], "Watch live with full vision.", "Test.")
 MP("MP09", "Player identity", "S", ["MP03"], "Per Q35.", "Test.", ["Q35"])
-MP("MP10", "Server deployment", "M", ["MP04"], "Deploy per Q33 with health checks.", "Live test.", ["Q33"])
+MP("MP10", "Server deployment", "M", ["MP04"], "Package self-hosted Node/Colyseus server (`Dockerfile` / `docker-compose.yml` + `/healthz`) and add a player-configurable `wss://` (and local `ws://localhost`) server URL in Multiplayer/Settings (`Q81`); no paid cloud host required.", "CI/headless E2E spins up the containerized server locally, connects two clients via configured server URL and passes health + match smoke test.", ["Q33", "Q81"])
 MP("MP11", "Save an online match and resume it another day", "L", ["MP03", "MP06", "E06"], "Any player can ask to save and stop; when the others agree, all save the same tick. Every player's computer keeps the save, and the same lobby code picks the match up again with each player back on their own side. Before it goes on, the lobby compares the saves by state hash and names the player whose copy differs, who then gets the right one from the others. Players who can't come may be voted out as in MP06.", "Two headless clients save, restart, resume and end with the same hash as an uninterrupted match; test for a save that differs and for a missing player.", ["Q34", "Q35", "Q72", "Q78"])
 J("MP12", "SDLC multiplayer ops: server command authority, rate limiting, fault injection and 50-room load gate", "Multiplayer",
   "game-server, tests/net", "M", ["MP04", "MP06", "MP11"], decisions=["Q32", "Q33"],
@@ -1366,7 +1403,11 @@ J("QA06", "Match length test", "Quality", "tests/balance", "M", ["AI07", "AI08",
   do=["Run at least 20 computer matches at full speed with the real economy on 256x256 maps, and record when each tier opens, when the first fight and the end come, and how many never end.", "AI08's own limit of 20 game minutes was only for proving that the harness works. Give this test a limit of 4 game hours."],
   gate="Median match 2 to 3 hours; tier 2, 3 and 4 at about 30, 60 and 90 minutes; first fight within 15 minutes; no match without an end at 4 hours. Table in the PR.")
 J("QA04", "Browser compatibility", "Quality", "tests", "S", ["QA01"], goal="Chrome, Firefox, Safari, Edge smoke runs.", gate="Results table.")
-J("QA05", "Playtest round", "Quality", "docs", "S", ["R01"], goal="Feedback form and a 5-person playtest; findings become new rows.", gate="Findings doc.")
+J("QA05", "Playtest feedback & replay-bundle export kit and structured playtest checklist", "Quality", "src/ui, docs, scripts", "S", ["R01", "E07"], decisions=["Q82", "Q84"],
+  goal="Build the local in-game playtest feedback + replay export kit and structured playtest protocol so human playtest findings can be gathered cleanly for Markus's v1.0.0 sign-off without blocking autonomous R10 runs (Q84).",
+  do=["Add an in-game 'Export Playtest Feedback' modal on the Results and Pause screens bundling structured ratings/notes, build-stamp provenance and the current match `.replay.json` (`E07`) into one local downloadable `.playtest.json` file (zero network calls per `Q82`).",
+      "Write `docs/playtest-checklist.md` (5-person session script covering onboarding, 2-hour pacing, UI clarity and faction feel) plus a small `scripts/triage-playtest.mjs` CLI summarizing downloaded `.playtest.json` bundles into markdown findings."],
+  gate="Playwright test exports a `.playtest.json` bundle at match end with 0 network requests, and `triage-playtest.mjs` summarizes sample bundles cleanly.")
 J("QA07", "SDLC reliability: deterministic command fuzzer and simulation invariant property suite", "Quality",
   "tests/fuzz", "M", ["E03", "E06", "E07", "EC18"],
   goal="Catch edge-case crashes, state desyncs and resource accounting bugs automatically by fuzzing the deterministic simulation with tens of thousands of seeded random and adversarial command sequences.",
@@ -1406,12 +1447,12 @@ J("QA11", "SDLC content certification: automated playthrough of Tutorial and all
       "Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, the UN's railway guns and the Front's cooling station held until the hour, and Geneva's `RING LOAD ABOVE LIMIT` override, all three winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 26 `CM08` Act I-V panel unlocks."],
   gate="Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.")
 J("QA12", "SDLC security, CSP hardening, untrusted file sanitisation and SBOM supply-chain gate", "Quality",
-  "tests/security, index.html, src", "M", ["F16", "E10", "MP03", "LL01"], decisions=["Q39"],
+  "tests/security, index.html, src", "M", ["F16", "E10", "MP03", "LL01"], decisions=["Q39", "Q82", "Q83"],
   goal="Harden the browser client, untrusted file parsers and open-source dependency chain against XSS, prototype pollution, unsafe CSP directives and vulnerable or incompatible packages.",
   read=["index.html", "package.json", "src/core/SaveLoad.js", "src/map/mapFormat.js"],
-  do=["Enforce a strict production Content-Security-Policy (no `unsafe-eval`, locked `script-src` and `object-src 'none'`, explicit `connect-src` for configured Colyseus & user Ollama origin).",
+  do=["Enforce a strict production Content-Security-Policy (no `unsafe-eval`, locked `script-src` and `object-src 'none'`, explicit `connect-src` allowing only the player-configured Colyseus server (`Q81`) and optional local/configured Ollama origin (`Q31`), with zero crash-reporting, analytics or telemetry endpoints per `Q82`).",
       "Audit and harden every untrusted data boundary (imported `.map.json`, `.save.json`, `.replay.json`, guest player names, lobby chat, Ollama JSON build-order responses) using `textContent` / safe DOM builders and null-prototype/schema-stripped JSON parsing against DOM XSS and `__proto__`/`constructor` pollution.",
-      "Add CI dependency security & licence compliance checks (`MIT`/FOSS compatible per `Q39`) plus CycloneDX SBOM generation on release builds."],
+      "Add CI dependency security & `MIT`-compatible licence compliance checks (`Q39`, `Q83`) plus CycloneDX SBOM generation on release builds."],
   gate="Security test suite passes XSS, prototype-pollution, oversized-payload and CSP violation tests; CI dependency & licence audit passes.")
 J("QA13", "SDLC narrative, canon & two-era certification gate: no-pod/no-coil lint, 45-panel Chronicle sync and 2050 two-ending scenarios", "Quality",
   "tests/story, tests/e2e, scripts", "M", ["CM08", "GV10", "AU09", "NV11", "SY18", "EX08", "EX11", "EX13", "EX18", "CU01", "CU05", "AI15"],
@@ -1423,17 +1464,21 @@ J("QA13", "SDLC narrative, canon & two-era certification gate: no-pod/no-coil li
   gate="`npm run test:canon`, two-era role-size sprite check, 45-panel Chronicle media/subtitle validation and all 4 2050 scenario playthroughs (including both ERF endings and NCZM/GOS profile inheritance) pass in CI with 0 violations or console errors.")
 
 # ---------------------------------------------------------------- Release
-J("R01", "Production build and hosting", "Release", "deployment", "S", ["F06"], decisions=["Q40"], goal="Deploy on merge to master.", gate="Live URL.")
+J("R01", "Production build and hosting", "Release", "deployment", "S", ["F06"], decisions=["Q40", "Q85"], goal="Auto-deploy every merge to master to GitHub Pages (Q40, Q85).", gate="GitHub Actions workflow builds and deploys master to GitHub Pages; live URL.")
 J("R02", "Versioning and changelog", "Release", "repo", "S", ["F06"], goal="Semver tags and a changelog from PR titles.", gate="First tag.")
-J("R03", "Licence and attribution", "Release", "repo", "S", ["F02"], decisions=["Q39"], goal="LICENSE file, third-party notices.", gate="Review.")
+J("R03", "Licence and attribution", "Release", "repo", "S", ["F02"], decisions=["Q39", "Q83"], goal="MIT LICENSE file (Q83) and third-party open-source notices.", gate="MIT LICENSE present at repo root and third-party notices verified.")
 J("R04", "Landing page", "Release", "site", "S", ["R01", "DS26"], goal="Landing page with screenshots, play button, controls.", gate="Live.")
-J("R05", "Crash and error reporting (opt-in)", "Release", "src", "S", ["R01"], goal="Opt-in error reports without personal data.", gate="Test report.")
+J("R05", "Crash and error diagnostics bundle (local export only)", "Release", "src", "S", ["R01"], decisions=["Q82"],
+  goal="Capture uncaught runtime/sim errors and recent ring-buffered diagnostics locally with a one-click JSON download and zero network submission (Q82).",
+  do=["Record uncaught exceptions, WebGL context-loss events, build-stamp provenance and the last N command/tick log entries strictly in local memory/IndexedDB with zero personal data and zero outbound network requests.",
+      "Expose a 'Download Diagnostics JSON' action in Settings and the error-recovery modal so a player can save and share a report file only if they choose."],
+  gate="Unit and Playwright tests trigger a synthetic error, verify 0 outbound network requests and validate the downloaded diagnostics JSON schema.")
 J("R06", "SDLC release pipeline: staging/canary preview deploys, build-stamp provenance and one-click rollback", "Release",
-  ".github/workflows, vite.config.prod.js, src/ui", "S", ["R01", "R02", "F20"], decisions=["Q40"],
+  ".github/workflows, vite.config.prod.js, src/ui", "S", ["R01", "R02", "F20"], decisions=["Q40", "Q85"],
   goal="Separate staging verification from live player traffic with immutable build artifacts, visible build-version provenance and instant tag rollback on GitHub Pages.",
   read=[".github/workflows/ci.yml", "vite.config.prod.js"],
-  do=["Stamp deterministic build provenance (`semver`, short git SHA, build UTC date) at build time into the Main Menu footer, `?debug=1` overlay, `R05` error reports and `E10` save/replay headers.",
-      "Configure GitHub Actions release promotion: PRs/staging deploy to an isolated preview artifact/channel, post-deploy Playwright smoke check (`QA01`) verifies the built artifact, tagged releases promote the exact verified artifact to production GitHub Pages (`Q40`), and a documented `rollback` workflow Dispatch restores any prior release tag in under 2 minutes."],
+  do=["Stamp deterministic build provenance (`semver`, short git SHA, build UTC date) at build time into the Main Menu footer, `?debug=1` overlay, `R05` local diagnostics bundle and `E10` save/replay headers.",
+      "Configure GitHub Actions release promotion (`Q40`, `Q85`): PRs build isolated preview artifacts verified by Playwright smoke check (`QA01`), merges to `master` auto-deploy continuously to production GitHub Pages, semver git tags (`v1.0.0`, `v2.0.0`) archive immutable Gold Master release artifacts, and a documented `rollback` workflow Dispatch redeploys any prior semver tag to GitHub Pages in under 2 minutes."],
   gate="Workflow dry-run produces stamped build artifact, runs post-build smoke check and verifies rollback script.")
 J("R07", "SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt", "Release",
   "public, src, vite.config.prod.js", "M", ["R01", "P05", "UI20"], decisions=["Q36", "Q40"],
@@ -1443,12 +1488,12 @@ J("R07", "SDLC delivery: immutable asset caching, Service Worker offline play an
       "When a new release is deployed while a player is in `GameScene`, stage the update silently in the background and show a non-intrusive *Update ready — apply on Main Menu* banner only outside active combat, triggering an autosave (`UI20`) before reload if accepted."],
   gate="Playwright test loads game once, switches browser context `offline: true`, reloads and plays a skirmish match with 0 network errors; mid-match update deferral test passes.")
 J("R08", "SDLC multiplayer deployment: hardened Colyseus container, TLS reverse-proxy config, /healthz & graceful match drain", "Release",
-  "game-server, .github/workflows", "M", ["MP10", "MP12", "R02"], decisions=["Q33"],
+  "game-server, .github/workflows", "M", ["MP10", "MP12", "R02"], decisions=["Q33", "Q81"],
   goal="Ship a production-hardened self-hosted deployment package and operator runbook for the Node/Colyseus multiplayer server with zero-data-loss restarts.",
   read=["game-server/package.json", "game-server/index.js"],
   do=["Provide a minimal non-root production `game-server/Dockerfile`, `docker-compose.prod.yml` with TLS/WSS reverse-proxy config, strict CORS origin allowlist, `/healthz` liveness/readiness endpoint and `/metrics` observability endpoint (active rooms, connected clients, tick-relay histogram, desync count).",
       "Handle `SIGTERM`/`SIGINT` graceful drain: stop new room creation, broadcast a server-maintenance warning to active matches, trigger coordinated `MP11` client match saves so players can resume after restart, and exit cleanly.",
-      "Document deployment, capacity sizing, TLS renewal and incident recovery in `docs/multiplayer-ops.md`."],
+      "Document deployment, attaching any custom `wss://` domain / reverse proxy / Cloudflare Tunnel (`Q81`), capacity sizing, TLS renewal and incident recovery in `docs/multiplayer-ops.md`; run all container `/healthz`, `/metrics` and `SIGTERM` drain gates locally in CI with no paid cloud secrets."],
   gate="Container healthcheck, `/metrics` output and graceful SIGTERM active-room save-and-drain integration test all pass.")
 J("R09", "SDLC documentation & community launch kit: generated faction encyclopedia, player manual and press kit", "Release",
   "docs, site, scripts", "S", ["R03", "R04", "ST-ALL", "CM08"], decisions=["Q39"],
@@ -1461,25 +1506,27 @@ J("R09", "SDLC documentation & community launch kit: generated faction encyclope
 J("R10", "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist", "Release",
   "scripts/release, docs", "M",
   ["R05", "R06", "R07", "R08", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "P04", "P05"],
-  goal="Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, cross-browser, playtest and multiplayer ops gate into one repeatable v1.0.0 release sign-off.",
+  decisions=["Q84", "Q85"],
+  goal="Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, cross-browser, playtest-export kit and multiplayer ops gate into one repeatable v1.0.0 release sign-off.",
   read=["docs/VISION.md", "docs/work-queue/house-rules.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
-  do=["Create `scripts/release/verify-gold-master.mjs` (`npm run release:verify`) executing and aggregating pass/fail evidence across: lint/typecheck (`F20`), unit/sim/fuzz suites (`QA02`, `QA07`), 1950s role-size sprite & `NV11` carrier `sprite.json` certification (`unitSizes1950`), strict performance & bundle/VRAM budgets (`P05`), 45%-55% faction balance & 2-hour pacing (`QA03`, `QA06`), 4-hour soak (`QA08`), viewport/skin visual matrix (`QA09`), `DS22` accessibility (`QA10`), Tutorial + 12-mission campaign (`QA11`), 1950s canon/no-coil/no-red-cross verification, `GT12` open-dome set-pieces and 26-panel Storyboard I Chronicle (`CM08`/`GV10`/`AU09`) completeness, security/CSP/SBOM (`QA12`), offline Service Worker (`R07`) and multiplayer server load/drain (`MP12`, `R08`).",
-      "Require zero open P0/P1 issues, verify `VISION.md` goals `V1`-`V8` in a clean-room production build across Chrome, Firefox, Safari and Edge (`QA04`), and output a signed `release-manifest.json` ready for Markus's `v1.0.0` tag approval."],
+  do=["Create `scripts/release/verify-gold-master.mjs` (`npm run release:verify`) executing and aggregating pass/fail evidence across: lint/typecheck (`F20`), unit/sim/fuzz suites (`QA02`, `QA07`), 1950s role-size sprite & `NV11` carrier `sprite.json` certification (`unitSizes1950`), strict performance & bundle/VRAM budgets (`P05`), 45%-55% faction balance & 2-hour pacing (`QA03`, `QA06`), 4-hour soak (`QA08`), viewport/skin visual matrix (`QA09`), `DS22` accessibility (`QA10`), Tutorial + 12-mission campaign (`QA11`), 1950s canon/no-coil/no-red-cross verification, `GT12` open-dome set-pieces and 26-panel Storyboard I Chronicle (`CM08`/`GV10`/`AU09`) completeness, security/CSP/SBOM (`QA12`), `QA05` local playtest-export kit, offline Service Worker (`R07`) and multiplayer server load/drain (`MP12`, `R08`).",
+      "Require zero open P0/P1 issues, verify `VISION.md` goals `V1`-`V8` in a clean-room production build across Chrome, Firefox, Safari and Edge (`QA04`), and output a signed `release-manifest.json` ready for Markus's manual human playtest sign-off and `v1.0.0` semver tag approval (`Q84`, `Q85`)."],
   gate="`npm run release:verify` exits 0 on the release candidate commit and produces a complete green certification report.")
-J("R11", "SDLC LiveOps: opt-in anonymised balance telemetry, hotfix branch workflow and save-compatibility regression loop", "Release",
-  "src, scripts/release, docs", "S", ["R10", "E10"], decisions=["Q39"],
-  goal="Sustain post-launch AAA quality across v1.0.x patches and the v2.0 2050 Expansion rollout with opt-in zero-PII balance telemetry, automated save/replay compatibility checks and a fast hotfix workflow.",
+J("R11", "SDLC LiveOps: local post-match balance export, hotfix branch workflow and save-compatibility regression loop", "Release",
+  "src, scripts/release, docs", "S", ["R10", "E10"], decisions=["Q39", "Q82"],
+  goal="Sustain post-launch AAA quality across v1.0.x patches and the v2.0 2050 Expansion rollout with zero-network local balance-summary exports, automated save/replay compatibility checks and a fast hotfix workflow.",
   read=["src/core/SaveLoad.js", "docs/VISION.md"],
-  do=["Extend `R05` opt-in reporting (default **Off**, zero personal identifiers or IP logging) to optionally submit anonymised post-match balance aggregates (`era`: `classic` vs `2050`, active win modes `GM06`-`GM10`/`GM17`, faction matchup, win condition, duration, tier reach timestamps, 2050 scenario/choice aggregates and crash/desync code) and provide an offline aggregation script turning reports into balance-drift tables (`QA03`/`QA06`).",
+  do=["Remove all outbound telemetry/crash network submission (`Q82`). Instead let players and testers export local anonymised post-match / batch balance summary JSON files (`era`: `classic` vs `2050`, active win modes `GM06`-`GM10`/`GM17`, faction matchup, win condition, duration, tier reach timestamps, `2050-A`/`2050-B` scenario summary and crash/desync code) with zero network traffic, and provide an offline aggregation script turning exported JSON files into balance-drift tables (`QA03`/`QA06`).",
       "Define and script the `hotfix/*` patch release workflow: reproduces bug with regression test, runs `E10` golden save/replay compatibility corpus so live players' multi-hour saves never break, verifies `R06` staging smoke test, and publishes patch changelog (`R02`)."],
-  gate="Tests verify telemetry is 100% silent unless opted in, strips any unexpected fields, aggregates matchup stats accurately, and hotfix verification checks E10 save compatibility.")
+  gate="Tests verify 0 outbound telemetry/crash network calls in all modes, validate exported local balance-summary JSON & offline aggregator output, and verify hotfix E10 save compatibility.")
 J("R12", "SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)", "Release",
   "scripts/release, tests/balance, docs", "M",
   ["R10", "QA13", "QA14", "NV11", "SY18", "EX05", "EX06", "EX07", "EX08", "EX10", "CU01", "CU03", "CU05", "EX18", "AI15"],
+  decisions=["Q85"],
   goal="Certify the standalone 2050 Reclamation War expansion (`NCZM`, `ERF` and wheeled/tracked/winged `GOS`) to the same AAA Gold Master standard as v1.0.0 without regressing the 1950s base game.",
   read=["docs/expansion-2050/README.md", "docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/units-buildings-and-naval-2050.md"],
   do=["Create `scripts/release/verify-2050-expansion.mjs` (`npm run release:verify:2050`) aggregating: `QA13` canon/no-pod/45-panel Chronicle, two-era role-size `sprite.json` & two-ending scenario certification, `QA14` automated play-through of all 12 2050 campaign missions (`EX15`-`EX17`), 50-match 2050 AI vs AI balance (`NCZM`, `ERF`, `GOS` within 45%-55% win rate across Land and Coastal/Islands maps exercising `SY06` tracked-vs-wheeled razor-vein rules, `EX02` Ion Storms, `EX05` Orca Air Wing, `NV11`/`N05` aircraft carriers, `CU01`/`CU03` sabotage/bypass-rigs/desalination, `EX18` crystal-dependent towns/blockades, and `Q80`/`EX11` *Orbital Asteroid Drop* mine creation + White Cargo Jet parachute drops), `P05` era-isolated VRAM/bundle budgets (confirming archived `c-*` pod atlases never load in 2050 matches) and `E10` cross-era save/replay forward-migration checks.",
-      "Re-run `npm run release:verify` (`R10`) in the same pipeline to prove zero regressions to the 1950s base game and 12-mission campaign, then emit a signed `release-manifest-2050.json` for Markus's `v2.0.0` tag approval."],
+      "Re-run `npm run release:verify` (`R10`) in the same pipeline to prove zero regressions to the 1950s base game and 12-mission campaign, then emit a signed `release-manifest-2050.json` for Markus's `v2.0.0` tag approval — removing the `'Preview'` badge from the `'2050'` era toggle (`Q85`)."],
   gate="`npm run release:verify:2050` and `npm run release:verify` both exit 0 with green 1950s + 2050 balance, VRAM, save-migration and canon reports.")
 
 # ---------------------------------------------------------------- Design system
@@ -2274,8 +2321,8 @@ EX("EX01", "2050 edition: era selector ('classic' vs '2050') and data schema",
    goal="The base game is the 1950s set and part two is the 2050 set (Markus, 27 Dec 2026; docs/gameplay/units-1950.md). Add an era ruleset selector ('classic' 1950s vs '2050' Reclamation War) to data schemas, loader and Skirmish Setup, mapping faction slots to the Northern Clean-Zone Mandate, NCZM (`factionA`), the Equatorial Reclamation Front, ERF (`factionB`) and the Geneva-Orbital Syndicate, GOS (`factionC`).",
    do=["Add `era: 'classic' | '2050'` filtering in `src/data/gameData.js` and JSON schemas.",
        "Add 2050 faction display names, HUD skins and unit/building overrides in `public/assets/data/`.",
-       "Expose era toggle in Skirmish Setup (`UI08`)."],
-   gate="Schema and loader tests pass for both eras; screenshot of Skirmish Setup era toggle.", decisions=["Q13"])
+       "Expose era toggle in Skirmish Setup (`UI08`) with the `'2050'` option selectable and badged `'Preview'` until `R12` (`v2.0.0`) graduates it (`Q85`)."],
+   gate="Schema and loader tests pass for both eras; screenshot of Skirmish Setup era toggle with 2050 Preview badge.", decisions=["Q13", "Q85"])
 EX("EX02", "2050 edition: tiered Cherenkovite ecology, Ion Storms and 2050 Visceroids",
    "src/ecs, src/mapgen", "L", ["EX01", "EC09", "U18"],
    goal="Implement 2050 Yellow/Amber/Red tiered crystal biomes, razor-vein thickets, seismic spore-vents, piezoelectric Ion Storms (grounding aircraft, boosting GOS power), and wild 2050 Visceroids that nobody controls (Q66).",
@@ -3145,7 +3192,7 @@ ANSWERS = {
     "Q03": "Three",
     "Q04": "Heavy armour and fortification: slow, tough, expensive",
     "Q05": "Speed and stealth: raiders, hit-and-run, cloaking",
-    "Q06": "Keep role names (e.g. Light Tank) and only name the factions",
+    "Q06": "Named faction units and buildings per era mapped onto stable internal role ids",  # updated by Markus, 27 Dec 2026
     "Q07": "Glowing crystal fields",
     "Q08": "Both: some fields regrow, rich ones don't",
     "Q09": "Three-quarter oblique (classic RTS)",
@@ -3189,11 +3236,11 @@ ANSWERS = {
     "Q46": "Both, plus a repair bay for vehicles",
     "Q47": "Yes",
     "Q48": "Yes",
-    "Q49": "About 16 and 14",
+    "Q49": "Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)",  # updated by Markus, 27 Dec 2026
     "Q50": "Claude Code",
     "Q51": "Faction-coloured: each faction skins the HUD",
     "Q52": "16",
-    "Q54": "Tracks",  # decision card in the project thread "Replace all walking units", 26 Dec 2026
+    "Q54": "Ordinary wheels, tracks and wings (no legs and no pods)",  # updated by Markus, 27 Dec 2026
     # Q55-Q61: decision cards in the project thread "Grill me on the game design", 26 Dec 2026
     "Q61": "Very large: 256 x 256 tiles",
     "Q62": "Steel, copper and concrete",
@@ -3221,7 +3268,12 @@ ANSWERS = {
     # Q79: project chat, 27 Dec 2026: "Everything but cut off"
     "Q79": "Everything but Cut off",
     "Q80": "Throw an asteroid down: destroys enemies and creates a new resource mine",
-    "Q53": "Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile",
+    "Q81": "Ship a self-hosted Docker/Compose server + configurable wss:// server URL in settings (CI tests locally; no paid host needed until you point a domain at it)",
+    "Q82": "Local export only: remove network crash/telemetry submission from R05 and R11 completely",
+    "Q83": "MIT License",
+    "Q84": "Have agents build the in-game feedback/replay export & playtest checklist in QA05, and move human playtest sign-off to Markus's manual v1.0.0 release approval alongside R10",
+    "Q85": "Auto-deploy every master merge to GitHub Pages (with the 2050 era selectable and badged 'Preview' until R12 passes), and cut semver git tags for v1.0.0 / v2.0.0",
+    "Q53": "Precision physics & crystal energetics (no Tesla coils): 1950s GEC early computers/batteries/guided weapons; 2050 GOS uncrewed rail, LINAC particle-beam & HPM machines",  # updated by Markus, 27 Dec 2026
 }
 
 # Jobs his answers rule out. They stay listed but must not be picked up.
@@ -4033,7 +4085,7 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "EX18", "question": "How should Storyboard II's crystal-loading towns (Panel 2.5), selective strait blockade (Panel 3.3) and parallel PR seams (`Q80`, `CU01`-`CU05`, `EX14`-`EX17`) fit together?",
-        "chose": "Add `EX18` for `crystalDependent` town reclamation friction and selective sea-lane interdiction, connect `EX14` to `SY18`, share persistent `2050-A`/`2050-B` profile state across `EX13`/`EX14`/`E10`, and script `Station One`'s open-dome chain in `GT12`/`CM09` (leaving the unchosen 1950s draft campaign table untouched)",
+        "chose": "Add `EX18` for `crystalDependent` town reclamation friction and selective sea-lane interdiction, connect `EX14` to `SY18`, share persistent `2050-A`/`2050-B` profile state across `EX13`/`EX14`/`E10`, and script `Station One`'s open-dome chain in `GT12`/`CM09`",
         "instead_of": ["Leave `crystalDependent` towns and selective blockades as prose only"],
         "why": "Honours Markus's `CU01`/`Q80` choices while turning the last two live Storyboard II map rules into playable, testable systems.",
     },
