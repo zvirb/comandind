@@ -2228,9 +2228,9 @@ J("EX14", "2050 campaign rules: a shared choice, sabotage unseen, families to mo
       "Sabotage without open war (panel 2.1): copy data, cut power and leave. Being seen raises an alarm, and too many alarms lose the mission.",
       "Families who leave slowly: every bus sent costs time, and burning ground with people still near it lowers the trust of nearby towns.",
       "Scripted refusal: named batteries stop firing at a set moment, and the player picks one of three ways to go on. It is an event of the mission file. In all other play units disobey only when they panic (Q64; Markus, 26 Dec 2026).",
-      "The Orbital Lance fires once per campaign, needs a clear sky and a powered aiming beacon near the target, and can be stopped by destroying the beacon. Skirmish keeps the EX11 rules.",
+      "The Syndicate's superweapon (EX11) fires once per campaign, needs a clear sky and a powered aiming beacon near the target, and can be stopped by destroying the beacon. Skirmish keeps the EX11 rules.",
       "Rationed supplies: a mission can lower the ammunition and fuel that arrive as time runs."],
-  gate="Deterministic tests for each rule: both answers and no answer reach the last missions, an alarm count loses, a bus arrives late, a battery refuses and each way on works, the lance fires once and only with its beacon.")
+  gate="Deterministic tests for each rule: both answers and no answer reach the last missions, an alarm count loses, a bus arrives late, a battery refuses and each way on works, the superweapon fires once and only with its beacon.")
 _EX_CAMPAIGNS = (
     ("EX15", "A", "Mandate", "The Frozen Line: Crack in the Frost, The Fifty-Kilometre Ash, Chokepoint Gibraltar, Ridge Above the Crater", "holding ground with crewed heavy armour and guns, and moving people out of the way", ["EX14", "EX06"]),
     ("EX16", "C", "Syndicate", "Market Correction: Quiet Audit, White Drop, Helios-4 Blackout, Orbital Override", "sabotage and money first, then few, costly machines without crews on wheels, tracks and wings", ["EX15", "EX08"]),

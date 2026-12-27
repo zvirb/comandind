@@ -17527,10 +17527,10 @@ _Queue position 971 · size M · area src/campaign, src/ui, art/story_
 2. Sabotage without open war (panel 2.1): copy data, cut power and leave. Being seen raises an alarm, and too many alarms lose the mission.
 3. Families who leave slowly: every bus sent costs time, and burning ground with people still near it lowers the trust of nearby towns.
 4. Scripted refusal: named batteries stop firing at a set moment, and the player picks one of three ways to go on. It is an event of the mission file. In all other play units disobey only when they panic (Q64; Markus, 26 Dec 2026).
-5. The Orbital Lance fires once per campaign, needs a clear sky and a powered aiming beacon near the target, and can be stopped by destroying the beacon. Skirmish keeps the EX11 rules.
+5. The Syndicate's superweapon (EX11) fires once per campaign, needs a clear sky and a powered aiming beacon near the target, and can be stopped by destroying the beacon. Skirmish keeps the EX11 rules.
 6. Rationed supplies: a mission can lower the ammunition and fuel that arrive as time runs.
 
-**Gate:** Deterministic tests for each rule: both answers and no answer reach the last missions, an alarm count loses, a bus arrives late, a battery refuses and each way on works, the lance fires once and only with its beacon.
+**Gate:** Deterministic tests for each rule: both answers and no answer reach the last missions, an alarm count loses, a bus arrives late, a battery refuses and each way on works, the superweapon fires once and only with its beacon.
 
 **Starts after:** CM10, EX09, EX11, EX12, EX13, NV11
 
