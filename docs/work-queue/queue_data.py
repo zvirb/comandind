@@ -4711,6 +4711,12 @@ RUN_CHOICES = [
         "why": "A unit moves about 7 px in that time, so nobody sees it, and a new order makes the graphics card's list new each time.",
     },
     {
+        "date": "2026-12-27", "job": "U27", "question": "What happens to steel income now that mining trucks have to turn?",
+        "chose": "Trucks drive a little faster (speed 25 instead of 22), so income stays as it was",
+        "instead_of": ["Keep the speed and accept about 9% less steel", "Bigger loads for each truck"],
+        "why": "The prices were set with the old income. Five trucks on three maps now bring in about as much as before.",
+    },
+    {
         "date": "2026-12-27", "job": "U27", "question": "How fast do vehicles turn and speed up?",
         "chose": "The numbers the design system already gives per class (gameplay-feel.md, section 3)",
         "instead_of": ["Keep turning at once", "New numbers"],
@@ -6107,7 +6113,7 @@ PRIORITY = [
 # Rows that come before everything else, in this order, each with the open rows it waits for. Markus, 27 Dec 2026, on the
 # reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
 # A row drops out by itself once it is done.
-FIRST = ["GM02", "AI30", "B15", "B16", "U27", "C06", "C15", "C22", "U34", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+FIRST = ["GM02", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
          "RA10", "FW02", "M40", "GA-U22", "GA-U23"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
@@ -6171,5 +6177,6 @@ CLOSED = {
     "GV13": "PR \"GV13: Realistic gun flashes, shells and rockets\"",
     "AI18": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "M28": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
+    "U27": "the PR \"U27: Vehicles turn, speed up and brake\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }
