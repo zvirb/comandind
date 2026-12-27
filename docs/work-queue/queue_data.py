@@ -493,8 +493,19 @@ J("M24", "Trees torn up by bullets, shells and blasts", "Map", "src/map, src/ecs
       "Four looks per tree from the drawings of RA02: whole, shot up (torn and hanging branches, thin crown), stripped (bare broken limbs, pale splintered wood) and a shattered stump. Flame and napalm give the burnt ones. The change is seen at once, not after the next redraw of the ground.",
       "At each hit, leaves and twigs fly off, and a big limb falls and stays on the ground beside the tree. In winter snow shakes off, in the desert dry bits and dust. Pooled, and thinned out by the graphics levels (P04).",
       "The tile stays forest and keeps blocking until heavy weapons clear it (M18), so rifle fire never opens a way. M18 uses this same damage value; don't store a second one.",
-      "Trees don't heal in a match. The damage is part of the simulation: saves, replays and map growth keep it, and only changed tiles are stored. Players see a wood as they last saw it, never through the fog. Spore trees keep their own rules."],
-  gate="Tests: damage per weapon, the four looks, blocking unchanged, saves, replays, map growth, fog. 60 FPS in a firefight of 100 units in a wood. GIF of one wood under rifle, tank and artillery fire, and a screenshot before and after in each climate.")
+      "Trees recover (Markus, 27 Dec 2026: \"allow trees to grow back and recover after fire and after being smacked by shells and things\"). Without new hits a shot-up tree is whole again after about 10 minutes and a stripped one after about 25. A stump or burnt tree puts out green shoots, then stands as a young tree, and is full grown after about 45. Rain (M15) speeds it up. Times are in the data.",
+      "Ground cleared by M18 gets young trees too, but they stay small and vehicles drive over them, so a way that was opened stays open and nobody is ever shut in. Nothing grows where something was built.",
+      "The damage is part of the simulation: saves, replays and map growth keep it, and only changed tiles are stored. Players see a wood as they last saw it, never through the fog. Spore trees keep their own rules."],
+  gate="Tests: damage per weapon, the four looks, recovery after gunfire and fire, no recovery while still being hit, a cleared way that stays open, blocking unchanged, saves, replays, map growth, fog. 60 FPS in a firefight of 100 units in a wood. GIF of one wood under rifle, tank and artillery fire, and a screenshot before and after in each climate.")
+# Markus, 27 Dec 2026: "flowers get crushed when trucks drive over them.  unmaintained buildings can get moss on them."
+J("M25", "Flowers and small plants crushed by vehicles", "Map", "src/map, src/rendering", "S", ["M12", "M23"],
+  read=["src/rendering/terrainVariety.js", "src/rendering/ChunkedTerrainRenderer.js"],
+  goal="Where a truck or tank has driven, flowers, grass tufts and small bushes lie flat.",
+  do=["When a vehicle crosses a tile, the small plants under its width are pressed flat and point the way it went. It uses the wear and direction that M23 stores; nothing new is stored.",
+      "Flat plants are drawn darker and lower with a few petals scattered. Tanks also break small bushes. Single soldiers crush nothing; a trail of many does (M23). Stones, trees and crystals are not touched.",
+      "They stand up again as the wear fades, in about 5 minutes. Where a trail has worn the ground bare nothing grows until the trail is gone.",
+      "It changes the look only. The lowest graphics levels (P04) may leave the plants out altogether."],
+  gate="Tests: vehicle, single soldier and many soldiers, standing up again, saves, nothing shown through fog. GIF of a truck driving through a flower field, in all three climates.")
 J("M22", "Ground touched by crystal", "Map", "src/map, src/ecs/economy", "S", ["M19", "EC01"],
   read=["src/ecs/economy/ResourceFieldSystem.js", "docs/expansion-2050/storyboard-1950-first-war.md"],
   goal="Cherenkovite changes the ground it grows in, so that you see where it is, where it was and where it is going.",
@@ -937,6 +948,13 @@ J("B13", "Per-building power toggle, safe vaults, stealthed caches, bomb-resista
   do=["Add `TOGGLE_POWER` to `COMMAND_TYPES` and wire the `DS09` sidebar **Power on/off** tool button so players can switch individual power-consuming buildings offline during brownouts to prioritise radar or defences.",
       "Implement data-driven building traits: `leakProofStorage` (`UNCC Lead-Lined Vault` loses zero spilled Cherenkovite when hit/destroyed), `concealedStorage` (`NALF Buried Cache` hidden until detected and unraidable), `bombResistance` (`NALF Cave Arsenal` takes heavily reduced air-bomb/artillery splash), and `volatileRupture` (`GEC Crystal Ring Power Station`, `Crystal Power Tower` — scaling its heat blast with stored load — and `Pressurized Reagent Silo` detonate violently and spill reactive Cherenkovite when destroyed)."],
   gate="Tests for TOGGLE_POWER brownout recovery and each of the four building traits across deterministic replays.")
+J("B17", "Moss and dirt on buildings that nobody maintains", "Base building", "src/ecs/building, src/rendering", "S", ["C17", "EC21", "GV14"],
+  goal="A building that is left alone looks left alone (Markus, 27 Dec 2026: \"unmaintained buildings can get moss on them\"), so a player sees at a glance which places are neglected or abandoned.",
+  do=["Unmaintained means: damaged and not repaired, without power although it needs some, or neutral with nobody living there. After about 10 minutes growth begins at the foot of the walls, and after about 40 it covers much of them. Times are in the data.",
+      "Draw the pictures of GV14 over the building's own picture, cut to its outline, in three strengths. No building is drawn again. Damage, team colour, doors, lights and moving parts stay visible.",
+      "Repairing it or giving it power back cleans it within a few seconds. A captured building is cleaned by its new owner's first repair.",
+      "It changes the look only: no lost health or output. The age is part of the save. Rubble and wrecks grow over in the same way."],
+  gate="Tests: each cause, both times, cleaning, capture, saves and replays. Screenshot of one building at every strength in all three climates, still easy to recognise at 50% zoom.")
 J("B14", "Production ergonomics: Primary factory designation, build hold/resume, repeat queue and smart rally targets", "Base building",
   "src/ecs/building, src/ui", "S", ["B04", "B05", "EC22"],
   goal="Give multi-base players classic RTS control over which factory spawns units and pays from its local stockpile, pausing builds without losing sunk recipes, repeat-looping queues and contextual rally points.",
@@ -2243,6 +2261,7 @@ GSH = [
     ("GV09", "Effects: light at night", "For M16, B12 and C12: lit windows and yard lamps per building, the glow of a base from afar, shaded headlamps, the beam of the Searchlight Tower, a flare on its parachute, and firelight. Everything must also look right switched off.", []),
     ("GT10", "The five junctions", "For GM07: the rail junction, port, dam, oil terminal and radio station, each neutral or with a side's flag.", []),
     ("GT11", "Fuel depot, rail bridge and tunnel mouths", "For EC25 and EC26: the forward fuel depot empty to full, and the rail bridge and tunnel mouth whole and blown up.", []),
+    ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
     ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand, straight, curved and crossing, and footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the resource, energy and smog icons from DS27.", []),
     ("GU-MOOD", "Rings for unit feelings", "A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md.", ["Q65"]),
@@ -2432,7 +2451,7 @@ RA("RA02", "Draw boulders, ruins, and burnt, felled and shot-up trees in 3D for 
    "M12 gave matches 88 living trees and bushes and 156 small ground details. Large rocks and ruins are still flat outlines that no match shows, and a forest looks the same after a battle.",
    ["For each climate, 10 or more large rocks: single boulders, groups and flat outcrops, none alike.",
     "Burnt and felled versions of the trees in `scripts/art/hd/nature/plants.mjs`, at least 4 of each per climate. Grow them from seeds with the same tools, so that light, size and colours match.",
-    "Trees torn up by gunfire (Markus, 27 Dec 2026: \"im imagining tree branches getting torn up\"), for M24: for at least 6 trees per climate the same tree shot up (branches torn and hanging, thin crown), stripped (bare broken limbs, pale splintered wood) and as a shattered stump, standing in the same place in the picture. Also 6 or more loose torn-off branches per climate to lie on the ground, and small flying leaves, twigs and splinters.",
+    "Trees torn up by gunfire (Markus, 27 Dec 2026: \"im imagining tree branches getting torn up\"), for M24: for at least 6 trees per climate the same tree shot up (branches torn and hanging, thin crown), stripped (bare broken limbs, pale splintered wood) and as a shattered stump, standing in the same place in the picture. For growing back: green shoots on a stump, new leaves on a burnt trunk, and a young tree, at least 3 of each per climate. Also 6 or more loose torn-off branches per climate to lie on the ground, and small flying leaves, twigs and splinters.",
     "Ruins: 3 or more each of a broken wall, a burnt-out car, a collapsed roof and a shell hole with rubble.",
     "Write to new sprite ids (`n-rocks-temperate`, `n-ruins-temperate` and so on). A name that ends in the climate loads only in matches of that climate. Place rocks and ruins through `src/rendering/terrainVariety.js`; what blocks movement must also block it on the map. Keep the files of GT04, and don't draw the living trees again."],
    area="art/shared, scripts/art/hd, src/rendering")
@@ -4623,6 +4642,18 @@ RUN_CHOICES = [
         "chose": "Keep five explicit `intentional-separation` boundaries: (1) `classic` vs `2050` bounded-context tables (`units.json`/`buildings.json` vs `EX20` `*-2050.json`), (2) `E10` hybrid `rulesHash` + immutable `customRulesPatch` snapshots in saves/replays/`CM01` carry-overs/`R05`/`R11` exports rather than live mutable rule joins, (3) client-local `settingsStore.js` preferences vs deterministic lockstep `rules.json`, (4) independent `supply.baseRadius` (5, `FU01`) vs `economy.baseStockRadius` (20, `EC22`) knobs, and (5) `rules.json` simulation mechanics vs `src/theme/colors.js` (`DS03`/`DS27`) WCAG colour tokens",
         "instead_of": ["Collapse `classic` and `2050` into conditional-sprawl records", "Replace historical save/replay rule snapshots with live foreign-key joins to mutable rules"],
         "why": "Prevents over-consolidation (wrong abstractions), protects asymmetric era rosters (`F19`) and determinism, and ensures editing rules later never retroactively rewrites or desyncs historical saves and replays.",
+    },
+    {
+        "date": "2026-12-27", "job": "B17", "question": "When does a building count as unmaintained, and does moss harm it?",
+        "chose": "When it stays damaged, lacks power or stands empty for about 10 minutes. It only changes the look, and a repair cleans it",
+        "instead_of": ["Every old building gets moss", "Neglected buildings also lose health"],
+        "why": "Moss then tells the player something, and matches last two hours or more, so every base would turn green otherwise.",
+    },
+    {
+        "date": "2026-12-27", "job": "M24", "question": "Do trees that grow back close a way that was blown through a forest?",
+        "chose": "No. Only small young trees grow there, and vehicles drive over them",
+        "instead_of": ["The forest closes again", "Nothing grows there"],
+        "why": "A base or an army could otherwise be shut in by a wood that grew around it.",
     },
 ]
 
