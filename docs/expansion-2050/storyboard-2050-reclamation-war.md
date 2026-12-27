@@ -90,7 +90,7 @@ The Front's successors find the copy that the young Geneva chemist hid in Storyb
 - **Visual Composition & Lighting:** Late afternoon haze over coastal salt flats and neat rows of ERF reclamation dishes. Heavy white cargo jets come in low over the sea, one behind the other, with their tail ramps open. White parachutes blossom over the test perimeter. Under them hang **unmanned GOS tracked tanks and eight-wheeled carriers**: low, clean, ordinary shapes, brand-new and very expensive, mounting **supercapacitor ETC/railgun barrels** and **CERN-lineage compact LINAC neutral particle-beam lenses** as alarm sirens strobe red across the rig pads.
 - **Audio / SFX:** Deep roar of jet engines passing low; the snap of opening parachutes; piercing base Klaxon; crisp capacitor bank whine and flat-crack hyper-velocity dart fire.
 - **VO / Dialogue:**
-  > **GOS DROP-GROUP LEAD (remote arcology link):** *"All loads down. Three unmanned rail tanks online and linking to relay quad. Priority target is the acoustic array and lab server block. Clean strike — extract before local USVs close the bay."*
+  > **GOS DROP-GROUP LEAD (remote arcology link):** *"All loads down. Three unmanned rail tanks online and linking to the relay drone. Priority target is the acoustic array and lab server block. Clean strike — extract before local USVs close the bay."*
 
 ### Panel 2.3 — *Swarm Against Microwave*
 - **Date & Location:** 07 March 2050 (+4 min) — Proving Ground Perimeter
@@ -167,7 +167,7 @@ The Front's successors find the copy that the young Geneva chemist hid in Storyb
 ### Panel 4.2 — *Three-Way Storm*
 - **Date & Location:** 18 May 2050 (+4 min) — Crater Approaches (Land, Air & Sea)
 - **Framing Type:** Battlefield Cutaway (Total Combined-Arms Climax)
-- **Visual Composition & Lighting:** Chaotic high-contrast oblique battleframe across the ridge. From the north: crewed **NCZM** composite breakthrough tanks preceded by **tracked breaching & CIWS UGVs** and **thermobaric purge tanks** punch straight through a razor-vein ridge while heavy quad-ducted **Orca** VTOLs peel out of clearing skies. From overhead: **GOS** cargo jets drop their second wave by parachute over the eastern plateau, **unmanned tracked ETC-rail tanks and wheeled LINAC particle-beam carriers** and high-altitude relay quadcopters. Below their boots, a seismic **spore-vent** erupts in caustic yellow-blue vapour, driving panicked crystal-carapace **vitrified fauna** wildly into both attacking flanks.
+- **Visual Composition & Lighting:** Chaotic high-contrast oblique battleframe across the ridge. From the north: crewed **NCZM** composite breakthrough tanks preceded by **tracked breaching & CIWS UGVs** and **thermobaric purge tanks** punch straight through a razor-vein ridge while heavy quad-ducted **Orca** VTOLs peel out of clearing skies. From overhead: **GOS** cargo jets drop their second wave by parachute over the eastern plateau, **unmanned tracked ETC-rail tanks and wheeled LINAC particle-beam carriers** and high-altitude winged relay drones. Below their boots, a seismic **spore-vent** erupts in caustic yellow-blue vapour, driving panicked crystal-carapace **vitrified fauna** wildly into both attacking flanks.
 - **Audio / SFX:** Deafening layered symphony of railguns, VTOL rotors, beam discharge, orbital sonic booms, screeching tectonic vent steam, and guttural chittering crystal-fauna impacts.
 - **VO / Dialogue:**
   > **NCZM COMMANDER:** *"Battery One, drop thermobarics on the headland ridge — stop the broadcast!"*
