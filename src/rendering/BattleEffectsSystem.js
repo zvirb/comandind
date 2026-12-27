@@ -33,10 +33,10 @@ const GLOW = Object.freeze({ id: "fx-explosions", animation: "glow", tint: 0xff8
 const MARGIN = 200;
 
 export class BattleEffectsSystem extends System {
-    constructor(world, { application, textures, camera = null, projectiles, tileSize = 48, reducedMotion = false }) {
+    constructor(world, { application, textures, camera = null, projectiles, tileSize = 48, reducedMotion = false, getWind = () => world?.getWind?.() ?? null }) {
         super(world);
         this.priority = 11;
-        Object.assign(this, { textures, camera, projectiles, tileSize, reducedMotion });
+        Object.assign(this, { textures, camera, projectiles, tileSize, reducedMotion, getWind });
         this.effects = []; // { picture, x, y, start, ms, ... } in match time
         this.puffs = [];
         this.sprites = []; // reused from frame to frame
@@ -130,6 +130,8 @@ export class BattleEffectsSystem extends System {
         sprite.anchor.set(0.5);
         sprite.position.set(x, y);
         sprite.rotation = rotation;
+        sprite.scale?.set?.(1, 1);
+        sprite.skew?.set?.(0, 0);
         sprite.tint = 0xffffff;
         sprite.alpha = 1;
         sprite.blendMode = "normal";
@@ -184,6 +186,9 @@ export class BattleEffectsSystem extends System {
         const stepMs = 1000 * this.stepSeconds;
         // Between two steps the last one is still being shown, as RenderingSystem does for units
         const now = this.world.simTimeMs + (interpolation - 1) * stepMs;
+        const wind = this.getWind?.() ?? null;
+        const vx = wind?.vx ?? 0;
+        const vy = wind?.vy ?? 0;
         this.used = 0;
         this.pieces = 0;
         const running = (effect) => now < effect.start + effect.ms;
@@ -191,7 +196,14 @@ export class BattleEffectsSystem extends System {
         this.puffs = this.puffs.filter(running);
         for (const { picture, x, y, start, ms, rotation } of this.puffs) {
             const count = this.framesOf(picture);
-            const puff = now >= start && this.draw(picture, Math.min(count - 1, Math.floor((now - start) / ms * count)), x, y, rotation);
+            const ageSec = Math.max(0, now - start) / 1000;
+            const puff = now >= start && this.draw(
+                picture,
+                Math.min(count - 1, Math.floor((now - start) / ms * count)),
+                x + vx * ageSec * 22,
+                y + vy * ageSec * 15,
+                rotation
+            );
             if (puff) puff.alpha = 0.65; // they lie over each other
         }
         this.drawShots(now, (interpolation - 1) * this.stepSeconds);
@@ -207,7 +219,18 @@ export class BattleEffectsSystem extends System {
             const count = this.framesOf(picture);
             // The first frame of an explosion is a white flash, which reduced motion leaves out
             const first = this.reducedMotion && picture.id === "fx-explosions" ? 1 : 0;
-            this.draw(picture, Math.max(first, Math.min(count - 1, Math.floor(part * count))), x, y, effect.rotation);
+            const drifts = picture.id === "fx-explosions" || picture.id === "fx-muzzle-flash";
+            const ageSec = drifts ? Math.max(0, now - start) / 1000 : 0;
+            const sprite = this.draw(
+                picture,
+                Math.max(first, Math.min(count - 1, Math.floor(part * count))),
+                x + vx * ageSec * 16,
+                y + vy * ageSec * 11,
+                effect.rotation
+            );
+            if (sprite && drifts) {
+                sprite.skew?.set?.(-vx * 0.25 * part, 0);
+            }
             if (effect.burst) this.drawPieces(effect, now - start);
         }
         for (let i = this.used; i < this.sprites.length; i++) this.sprites[i].visible = false;

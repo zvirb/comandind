@@ -76,7 +76,7 @@ Weapon audio mirrors the weapon class coding from DS16/DS20 so players hear thre
 
 ## 4. Unit voice tone & TTS pipeline (`Q38`, `AU04`)
 
-Generated offline with open/local TTS into short compressed `.ogg`/`.mp3` clips (or pre-baked audio bank) with deterministic radio-filter EQ so no runtime external API is required.
+**Voices are made with Google's Gemini, by Antigravity** (Markus, 27 December 2026: "Please use gemini to generate the voices (i.e. use antigravity)"; rows `VO05` and `VO06`). They are generated offline into short compressed `.ogg`/`.mp3` clips (or pre-baked audio bank) with deterministic radio-filter EQ so no runtime external API is required.
 
 | Faction | Persona & cadence | Radio / EQ filter | Sample line tone |
 |---|---|---|---|
