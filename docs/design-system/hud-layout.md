@@ -1,5 +1,7 @@
 # DS09 HUD layout
 
+> Changed on 27 December 2026 at Markus's request: a smaller top bar, and panels that move, close and hide. [Menus during a match](in-play-menus.md) wins where the two differ.
+
 **Status: approved by Markus.** Signed off on 26 December 2026. Build tiles (`DS10`), screens (`DS21`) and the HUD rows (`UI*`) use these sizes.
 
 **Decisions this page follows**

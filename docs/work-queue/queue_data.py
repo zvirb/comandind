@@ -994,9 +994,18 @@ FW("FW03", "Last-seen enemy buildings", "S", ["FW02"], "Enemy buildings remember
 FW("FW04", "Fog on minimap and hidden enemy units", "S", ["FW02", "M07"], "Minimap and selection respect visibility. Built already: the minimap marks enemies only while the player sees them, and pings a newly spotted one (src/fog/RadarContacts.js). Still to build: the shroud and fog on the minimap's ground, hiding enemies on the battlefield and from selection, and one shared visibility grid for all of it.", "Test.")
 
 # ---------------------------------------------------------------- UI implementation
+MENUS = "docs/design-system/in-play-menus.md"
 UI = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Interface", "src/ui", size, deps + ["DS-OK"], goal=goal, gate=gate, decisions=decisions)
-UI("UI01", "Resource and power bar", "S", ["EC04", "EC11", "EC12", "EC15", "DS27"], "Eight commodities (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`, `plastics`, `helium`), clean and dirty energy, smog, upkeep and the trade drawer per DS09 and DS27 (revealing unlocked tier resources cleanly per Q59). Replaces the first version of the bar in GameScene.", "Screenshot.")
-UI("UI02", "Sidebar / command card with build tabs", "M", ["B04", "B15", "B16"], "Separate tabs for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: \"Seperate tabs\"), in the right-hand sidebar with F1 to F5 as in docs/design-system/hud-layout.md. They replace the one long list on the left of today. A tab without its building is greyed out and says which one is missing. Cancel buttons stay (B15). Cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04).", "GIF.", ["Q11"])
+J("UI01", "Small resource and power bar with icons", "Interface", "src/ui, src/scenes/GameScene.js", "M", ["DS-OK", "EC04", "EC15", "DS27"],
+  read=[MENUS, "docs/design-system/resources-economy.md", "docs/design-system/icons.md", "src/scenes/GameScene.js"],
+  goal="One row 32 px high in place of the text block of today, which is 640 x 154 px in a 1280 x 720 window (Markus, 27 Dec 2026: \"using icons to show resource amounts and make it use up less screen real estate\").",
+  do=["Each resource is its icon of DS27 and a number: the base in view first, all bases smaller behind it when there is more than one. Pointing at it shows the name, both amounts and what comes in per minute.",
+      "Only resources that the player's tier has unlocked (Q59) or that they own. Smog is an icon with four steps, power a small gauge that is split into local and global. Then match time and Menu.",
+      "Clicking a resource opens a small drawer for trading and for turning diesel or crystal into energy. No select boxes in the bar.",
+      "Unpack, Refuel, Hunt and Air drop leave the bar and stand with the orders of the selected units (UI03). Until UI03 is built they show in a small row at the bottom, and only when the selected units can do them. The keys stay.",
+      "Use the kit and the colours of the player's faction (src/ui/kit) and `hudLayout`, not styles written into GameScene. Numbers have equal width and nothing jumps when they change; long numbers are shortened (12.4k). Colour is never the only sign."],
+  gate="Tests: locked resources, one and several bases, big numbers, the drawer. One row without wrapping at 1280 x 720 and 125% with all ten resources. Screenshots before and after at 1280 x 720 and 1920 x 1080 for the three factions.")
+UI("UI02", "Sidebar / command card with build tabs", "M", ["B04", "B15", "B16", "UI23"], "Every tile shows the thumbnail of UI23. Separate tabs for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: \"Seperate tabs\"), in the right-hand sidebar with F1 to F5 as in docs/design-system/hud-layout.md. They replace the one long list on the left of today. A tab without its building is greyed out and says which one is missing. Cancel buttons stay (B15). Cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04).", "GIF.", ["Q11"])
 UI("UI03", "Selection panel", "S", ["U01"], "Selected unit portraits, health, rank; multi-select grid.", "Screenshot.")
 J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", "UI03", "GU-MOOD"], read=[EMO], decisions=["Q65"],
   goal="Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.",
@@ -1021,6 +1030,44 @@ UI("UI14", "Tutorial skirmish", "M", ["GM02"], "Step-by-step scripted tutorial."
 UI("UI15", "Text ready for translation", "S", ["UI06"], "All UI strings from a strings file.", "Lint rule for raw strings.", ["Q44"])
 UI("UI16", "Touch controls", "M", ["U01"], "Tap select, drag box, two-finger pan/zoom.", "Tablet test.", ["Q36"])
 UI("UI17", "Credits and licences screen", "S", ["UI06"], "Credits for code, art, music, fonts.", "Screenshot.", ["Q39"])
+# Markus, 27 Dec 2026: "build options need thumbnails of what each one is"
+J("UI23", "Thumbnails for everything you can build", "Interface", "src/ui, scripts/atlas", "S", ["DS-OK"],
+  read=[MENUS, "docs/design-system/build-tiles.md", "src/ui/BaseControls.js", "src/ui/kit/cameo.js"],
+  goal="Every entry of the build list shows a picture of what it is. The pictures exist already in `art/cameos` for nearly all buildings and units, but the list in a match is text only.",
+  do=["Show the cameo of the player's faction, in the team colour, on every building in the present list, as tiles in columns with name, state and progress on them (DS10). Costs are resource icons with numbers, not words.",
+      "Draw the ones that are missing, such as substation, pylon, power line, railway, pipeline and the two undersea lines, from the pictures of their pieces. A test fails when something that can be built has no thumbnail.",
+      "Locked ones are grey with a line that says what they need. Load them small and all in one sheet, so that opening the list never waits."],
+  gate="Test for missing thumbnails over all factions; screenshots of the list for the three factions at 1280 x 720, before and after.")
+# Markus, 27 Dec 2026: "make it possible to close them and move them around the screen to snap in a way that the user wants"
+J("UI24", "Panels that close, move and snap", "Interface", "src/ui, src/theme/layout.js", "M", ["DS-OK", "UI01"],
+  read=[MENUS, "docs/design-system/hud-layout.md", "src/ui/Minimap.js", "src/ui/BaseControls.js", "src/ui/settingsStore.js"],
+  goal="Players arrange the panels of a match as they like: resource bar, map, build, selection and alerts.",
+  do=["One panel frame in `src/ui/kit` with a title, a pin and a close button. All five panels use it, and panels made later too.",
+      "Drag a panel by its title. It snaps to screen edges, corners, the middle and the sides of other panels, with an outline of where it will land. Panels never overlap: the one in the way moves aside. Build and map can be made larger or smaller in steps.",
+      "A closed panel comes back from the Menu, by its key, and Reset puts everything back. The resource bar can move and shrink but not close, so that the way back is always there. The map still needs a radar building.",
+      "Moving works with the keyboard too. Positions hold on to their nearest edge, so another window size or 125% never leaves a panel off the screen. Stored on the player's computer with the settings, not in the match: replays and other players don't notice.",
+      "Clicks on panels never reach the battlefield. Edge scrolling and the camera use the space that is really free."],
+  gate="Tests: snapping, no overlaps, close and reopen, reset, reload, window sizes from 1280 x 720 to 2560 x 1080 at 100% and 125%, keyboard. GIF.")
+# Markus, 27 Dec 2026: "allow auto hide menus if they want"
+J("UI25", "Auto-hide and three ready-made layouts", "Interface", "src/ui", "S", ["UI24", "UI02", "UI03"],
+  read=[MENUS],
+  goal="More battlefield for those who want it, without arranging every panel by hand.",
+  do=["The pin on a panel turns auto-hide on: it slides to its nearest edge and leaves a small tab. Pointing at the tab, its key or a click opens it; it closes half a second after the pointer has left, never while something is dragged or placed. Off until the player turns it on.",
+      "Hidden panels still tell: the tab blinks once when a building is ready, low power begins or an enemy is spotted.",
+      "Layouts in the settings and the pause menu: Classic right (the default, Q11), Bottom deck and Open field with everything hidden, as in the mock-up. The player's own arrangement can be saved as a fourth.",
+      "Reduced Motion (DS22): panels appear without sliding."],
+  gate="Tests: open, close delay, dragging, placing, blinking, the four layouts after a reload. Screenshots of the three layouts at 1280 x 720 and 1920 x 1080.")
+# Markus, 27 Dec 2026: "Allow the user to open multiple browser windows so that they can see multiple locations at the same time in the same game"
+J("UI26", "More browser windows on the same match", "Interface", "src/ui, src/rendering, src/core", "L", ["UI24", "E03", "U01"],
+  read=[MENUS, "src/core/Camera.js", "src/core/CommandSystem.js", "src/core/GameLoop.js", "src/rendering/ChunkedTerrainRenderer.js"],
+  goal="A player opens extra browser windows, for example on a second screen, and each shows its own part of the same running match.",
+  do=["There is one match and one simulation, in the first window. Each extra window is a view: its own camera, zoom and size, the same units, fog, selection and orders. Orders given there go through the same command system (E03).",
+      "First try two ways for a day and measure them: (a) the first window draws a second camera into the extra window, (b) the extra window draws by itself from the state it is sent. Take the one that keeps 60 FPS with 500 units and two extra windows, and write the numbers in the PR.",
+      "Browsers slow down a window that is covered. The simulation must go on at full speed while any of the windows is visible, and in an online match always.",
+      "Open one from the Menu, or by a click on the map with Ctrl held, which opens it at that place. At most three extra ones. A blocked pop-up gets a plain message, and then the view opens as a panel inside the match (UI24).",
+      "An extra window has only the battlefield, a small title and, if wanted, the map or any other panel. Closing it changes nothing. Closing the first one asks first and closes the others; after a reload they can be opened again.",
+      "Extra windows show only what the player may see. Nothing is sent over the network for them."],
+  gate="Tests with two real browser windows: different places, selecting in one and ordering in the other, fog, pause, closing in every order, first window covered, online match without desync. FPS and memory with one, two and three windows. GIF of two windows.")
 J("UI21", "RTS tactical navigation & selection UX: camera bookmarks, base/idle cycling, alert jump and subgroup Tab focus", "Interface",
   "src/ui, src/core/Camera.js", "M", ["DS-OK", "U01", "U02", "UI03", "UI05", "EC22"],
   goal="Essential RTS navigation and multi-unit micro controls for managing 2-hour multi-base matches on 256x256 to 1024x1024 maps.",
@@ -1739,6 +1786,7 @@ DS("DS23", "Logo and title screen art direction", "S", ["DS02"], "Wordmark direc
 DS("DS24", "Theme tokens in code", "S", ["DS05", "DS17"], "src/theme exports tokens for DOM and PixiJS.")
 DS("DS25", "Component gallery (?debug=ui)", "S", ["DS24", "DS10", "DS11", "DS12"], "Every component and state in one debug page.")
 DS("DS26", "Design system docs site", "S", ["DS25"], "docs/design-system published with the build.")
+# DS28 is taken: the page docs/design-system/in-play-menus.md has that number without a job of its own.
 DS("DS27", "Resources, farms, mines and energy: look and rules", "S", ["DS03", "DS09", "DS15", "DS20"],
    "One page for the resource set in rules.json: six commodities, clean and dirty energy, mobile mines, Farms, trading and smog.",
    do=["Colour-blind-safe colours, shapes and 24x24 icons (DS06) for each resource, energy kind and smog.",
@@ -4680,6 +4728,18 @@ RUN_CHOICES = [
         "chose": "At least 11 each, as many as there are now, so at least 33 in the end",
         "instead_of": ["AU12 doubles whatever AU11 left, so at least 44 in the end"],
         "why": "Markus asked for as many as the current soundtrack has, and it had 11 songs that day.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI25", "question": "How do the panels lie when a player has not changed anything?",
+        "chose": "Classic right: map and build on the right, resources at the top, nothing hides by itself",
+        "instead_of": ["Bottom deck: map, selection and build along the bottom", "Open field: everything hides"],
+        "why": "Follows Q11, and new players see everything. The other two are one click away in the settings.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI26", "question": "Does an extra browser window run the match too?",
+        "chose": "No. The first window runs it and the others only look and give orders",
+        "instead_of": ["Every window runs its own copy in step"],
+        "why": "Copies need several times the memory on very large maps, and one that falls behind would show a different battle.",
     },
 ]
 
