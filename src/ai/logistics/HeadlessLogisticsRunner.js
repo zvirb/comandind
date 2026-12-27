@@ -19,9 +19,7 @@ import { createSeededRng } from "../../core/seededRandom.js";
 import { resolveWeapons } from "../../data/dataValidation.js";
 import { normalizeDefinitions } from "../../data/gameData.js";
 import {
-    BuildingComponent,
     HealthComponent,
-    TransformComponent,
     UnitComponent,
     World
 } from "../../ecs/index.js";

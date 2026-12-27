@@ -750,7 +750,7 @@ export class LineNetworkController {
         return true;
     }
 
-    _tryBuildLineBetween({ world, match, baseSystem, primaryKind, fallbackKind, entityA, entityB, simTimeMs, commands }) {
+    _tryBuildLineBetween({ match, baseSystem, primaryKind, fallbackKind, entityA, entityB, simTimeMs, commands }) {
         const candidates = [primaryKind, fallbackKind].filter(Boolean);
         for (const kind of candidates) {
             const missing = baseSystem.rules.lines?.[kind] ? baseSystem.missingForLine(this.faction, kind) : ["missing"];
