@@ -12,7 +12,6 @@
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import {
     BuildingComponent,
-    CommandComponent,
     HealthComponent,
     MovementComponent,
     TransformComponent,
@@ -27,15 +26,25 @@ import {
 import { sideOf } from "../ecs/combat/targeting.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { sightOf } from "../fog/RadarContacts.js";
-import { atBase, baseAt, basesOf } from "../game/baseStocks.js";
-import { addFactionResource, canFactionAfford } from "../game/matchState.js";
+import { baseAt, basesOf } from "../game/baseStocks.js";
+import { addFactionResource, getFactionResources } from "../game/matchState.js";
+import { roleOf } from "../data/capabilities.js";
 import { ScoutIntel } from "./army/ArmyComposer.js";
+import { BaseEconomist, chooseSeam } from "./economy/BaseEconomist.js";
 import { BuildOrderExecutor, selectBuildOrder } from "./buildOrders/buildOrders.js";
 import { applyDifficultyStartingBonus, getDifficultyProfile } from "./difficulty/AIDifficulty.js";
 import { LineNetworkController, findBuildingPlacementNearBase } from "./logistics/LineNetworkController.js";
-import { AttackWavePlanner } from "./tactics/AttackWavePlanner.js";
+import { AttackWavePlanner, WAVE_STATES } from "./tactics/AttackWavePlanner.js";
 import { BaseDefenceResponder } from "./tactics/BaseDefenceResponder.js";
+import { EnemyFinder } from "./tactics/EnemyFinder.js";
 import { createMicroControllerForDifficulty, extractMicroSnapshot } from "./tactics/UnitMicroController.js";
+
+/** How far from the headquarters new units gather, and how close is close enough for a crowd. */
+const RALLY_TILES = 9;
+const GATHERED_TILES = 6;
+/** Every wave is this much larger than the one before, up to a limit. */
+const WAVE_GROWTH = 2;
+const MAX_WAVE = 14;
 
 function dist(ax, ay, bx, by) {
     return Math.hypot((Number(bx) || 0) - (Number(ax) || 0), (Number(by) || 0) - (Number(ay) || 0));
@@ -82,26 +91,17 @@ function findNearestValidMcvSpot(entity, tileMap) {
     return null;
 }
 
-function findNearestFreeSeamTile(world, stripMines, fromX, fromY, tileSize) {
-    if (!Array.isArray(stripMines) || stripMines.length === 0) return null;
-    let best = null;
-    let bestDist = Infinity;
-    for (const site of stripMines) {
-        if (!site || !Array.isArray(site.seamTiles)) continue;
-        for (const seam of site.seamTiles) {
-            if (!seam || seam.depleted) continue;
-            const pocketId = seam.pocketId ?? site.pocketId ?? `${site.id}:${seam.x},${seam.y}`;
-            if (isSeamPocketOccupied(world, site.id, pocketId)) continue;
-            const px = (seam.x + 0.5) * tileSize;
-            const py = (seam.y + 0.5) * tileSize;
-            const d = dist(fromX, fromY, px, py);
-            if (d < bestDist) {
-                bestDist = d;
-                best = { x: px, y: py, tx: seam.x, ty: seam.y };
-            }
-        }
+/** Where new units wait: open ground in front of the headquarters, on the side of the middle of the map. */
+function findRallyPoint(yard, tileMap) {
+    const { tileSize, width, height } = tileMap;
+    const t = yard.getComponent(TransformComponent);
+    const angle = Math.atan2((height * tileSize) / 2 - t.y, (width * tileSize) / 2 - t.x);
+    for (const turn of [0, 0.5, -0.5, 1, -1, 2, -2, 3]) {
+        const x = t.x + Math.cos(angle + turn) * RALLY_TILES * tileSize;
+        const y = t.y + Math.sin(angle + turn) * RALLY_TILES * tileSize;
+        if (tileMap.isPassable(Math.floor(x / tileSize), Math.floor(y / tileSize), "tracked")) return { x, y };
     }
-    return best;
+    return { x: t.x, y: t.y };
 }
 
 function resolveAiSlots(players, humanPlayerFaction) {
@@ -134,6 +134,7 @@ export class SkirmishMatchAI {
         transportSystem = null,
         tileMap,
         stripMines = [],
+        startingPositions = [],
         players = [],
         humanPlayerFaction = null,
         seed = 1,
@@ -163,6 +164,7 @@ export class SkirmishMatchAI {
                 faction,
                 opening,
                 buildingDefs: baseSystem?.buildingDefs || null,
+                unitDefs: baseSystem?.unitDefs || null,
                 techTiers: baseSystem?.rules?.techTiers
             });
 
@@ -174,7 +176,18 @@ export class SkirmishMatchAI {
                 visibilityGrid: null,
                 logistics: new LineNetworkController({ faction, playerId: faction }),
                 defence: new BaseDefenceResponder(),
-                waves: new AttackWavePlanner({ minWaveSize: difficulty.attackThreshold }),
+                waves: new AttackWavePlanner({
+                    minWaveSize: difficulty.attackThreshold,
+                    retreatArrivalDist: GATHERED_TILES * tileMap.tileSize
+                }),
+                waveAim: null, // { id, direct }: what the wave was sent to, and whether it was in sight then
+                economist: new BaseEconomist({ world, match, baseSystem, powerSystem, faction, executor }),
+                finder: new EnemyFinder({
+                    starts: startingPositions,
+                    tileSize: tileMap.tileSize,
+                    typeOf: (id) => roleOf(id, baseSystem?.buildingDefs, null, "buildings") ?? id
+                }),
+                seamOf: new Map(), // mobile mine -> the seam it drives to
                 micro: createMicroControllerForDifficulty(difficulty.id),
                 elapsedMs: difficulty.decisionIntervalMs,
                 lastCheatTick: 0,
@@ -191,6 +204,26 @@ export class SkirmishMatchAI {
 
     setStripMines(stripMines) {
         this.stripMines = Array.isArray(stripMines) ? stripMines : [];
+    }
+
+    /** The map grew: everything lies `shift` further. */
+    shiftPosition(shift) {
+        for (const ctrl of this.controllers) {
+            ctrl.finder.shiftPosition(shift);
+            ctrl.seamOf.clear();
+        }
+    }
+
+    /** The seam this mine drives to; it keeps its choice until someone else takes it. */
+    _seamFor(ctrl, entity) {
+        const chosen = ctrl.seamOf.get(entity.id);
+        if (chosen && !chosen.seam.depleted && !isSeamPocketOccupied(this.world, chosen.siteId, chosen.pocketId)) return chosen;
+        const taken = new Set([...ctrl.seamOf].filter(([id]) => id !== entity.id && isAlive(this.world.getEntityById(id))).map(([, { pocketId }]) => pocketId));
+        const { x, y } = entity.getComponent(TransformComponent);
+        const seam = chooseSeam(this.world, this.stripMines, getFactionResources(this.match, ctrl.faction), x, y, this.tileMap.tileSize, taken);
+        if (seam) ctrl.seamOf.set(entity.id, seam);
+        else ctrl.seamOf.delete(entity.id);
+        return seam;
     }
 
     _enqueue(ctrl, type, payload, tick) {
@@ -269,7 +302,7 @@ export class SkirmishMatchAI {
                 const prev = ctrl.lastDeployOrderMs.get(entity.id) ?? -Infinity;
                 if (simTimeMs - prev < 2500) continue;
                 const t = entity.getComponent(TransformComponent);
-                const seam = findNearestFreeSeamTile(this.world, this.stripMines, t.x, t.y, tileSize);
+                const seam = this._seamFor(ctrl, entity);
                 if (!seam) continue;
                 const d = dist(t.x, t.y, seam.x, seam.y);
                 if (d <= tileSize * 0.9) {
@@ -312,46 +345,15 @@ export class SkirmishMatchAI {
             }
         }
 
-        // Queue next opening step when HQ production line is idle.
-        if (yardState.queue.length > 0 || simTimeMs - ctrl.lastBuildOrderMs < 1000) return;
-
-        const completedBuildings = new Set();
-        const ownedCounts = {};
-        for (const entity of this.world.entities) {
-            if (!isAlive(entity)) continue;
-            const b = entity.getComponent(BuildingComponent);
-            if (b && b.faction === ctrl.faction && !b.constructing) {
-                completedBuildings.add(b.buildingType);
-                ownedCounts[b.buildingType] = (ownedCounts[b.buildingType] || 0) + 1;
-            }
-            const u = entity.getComponent(UnitComponent);
-            if (u && u.faction === ctrl.faction) {
-                ownedCounts[u.unitType] = (ownedCounts[u.unitType] || 0) + 1;
-            }
-        }
-        const queuedCounts = {};
-        for (const id of yardState.ready) {
-            queuedCounts[id] = (queuedCounts[id] || 0) + 1;
-        }
-        for (const entry of yardState.queue.items) {
-            queuedCounts[entry.itemId] = (queuedCounts[entry.itemId] || 0) + 1;
-        }
-
-        const step = ctrl.executor.getNextStep({ ownedCounts, queuedCounts, completedBuildings });
-        if (!step || step.category !== "building") return;
-        const def = this.baseSystem.buildingDefs.get(step.itemId);
-        if (!def) return;
-        const affordable = atBase(this.match, ctrl.faction, yardBase, (stock) =>
-            canFactionAfford(stock, ctrl.faction, def.costs)
-        );
-        if (!affordable) return;
-
+        if (simTimeMs - ctrl.lastBuildOrderMs < 1000) return;
+        const stock = getFactionResources(this.match, ctrl.faction);
+        const command = ctrl.economist.nextCommand(yard, simTimeMs, {
+            seen: ctrl.scoutIntel.getSeenCounts(simTimeMs),
+            hasSeam: chooseSeam(this.world, this.stripMines, stock, yardPos.x, yardPos.y, this.tileMap.tileSize) !== null
+        });
+        if (!command) return;
         ctrl.lastBuildOrderMs = simTimeMs;
-        this._enqueue(ctrl, COMMAND_TYPES.BUILD, {
-            itemId: step.itemId,
-            category: "building",
-            buildingId: yard.id
-        }, tick);
+        this._enqueue(ctrl, command.type, command.payload, tick);
     }
 
     _stepTactics(ctrl, visibleEnemyIds, simTimeMs, tick) {
@@ -368,9 +370,11 @@ export class SkirmishMatchAI {
                 friendlyBuildings.push({ id: entity.id, type: b.buildingType, x: t.x, y: t.y });
             }
         }
-        const rallyPoint = friendlyBuildings[0]
-            ? { x: friendlyBuildings[0].x, y: friendlyBuildings[0].y }
-            : { x: 0, y: 0 };
+        const yard = this.baseSystem.yardsOf(ctrl.faction)[0];
+        const home = friendlyBuildings[0] ?? snap.friendlyUnits[0] ?? { x: 0, y: 0 };
+        const rallyPoint = yard ? findRallyPoint(yard, this.tileMap) : { x: home.x, y: home.y };
+        const seesTile = (tx, ty) => ctrl.visibilityGrid.isTileVisible(ctrl.faction, tx, ty);
+        ctrl.finder.remember(snap.enemyTargets, seesTile, simTimeMs);
 
         // Base defence response (AI06)
         const defRes = ctrl.defence.update({
@@ -413,26 +417,46 @@ export class SkirmishMatchAI {
             }
         }
 
-        // Attack wave coordination (AI05) on idle non-defending combat units
-        const idleUnits = snap.friendlyUnits.filter((u) => {
-            if (busyDefenderIds.has(u.id)) return false;
-            const e = this.world.getEntityById(u.id);
-            const cmd = e?.getComponent(CommandComponent)?.currentCommand;
-            return !cmd || cmd === "guard" || cmd === "stop";
+        // An order stays with a unit after it has arrived, or after its target has fallen
+        const isIdle = ({ currentCommand, currentTargetId, entity }) => !currentCommand || currentCommand === "guard" || currentCommand === "stop"
+            || (!entity.getComponent(MovementComponent)?.isMoving && !isAlive(this.world.getEntityById(currentTargetId)));
+        const free = snap.friendlyUnits.filter(({ id }) => !busyDefenderIds.has(id));
+        const scout = ctrl.finder.scout({
+            units: free,
+            simTimeMs,
+            isExplored: (tx, ty) => ctrl.visibilityGrid.isTileExplored(ctrl.faction, tx, ty),
+            size: this.tileMap
         });
-        if (idleUnits.length > 0 && snap.enemyTargets.length > 0) {
-            const waveRes = ctrl.waves.update({
-                simTimeMs,
-                availableUnits: idleUnits,
-                enemyTargets: snap.enemyTargets,
-                enemyDefenders: snap.enemyUnits,
-                rallyPoint,
-                retreatPoint: rallyPoint
-            });
-            if (waveRes.command) {
-                this._enqueue(ctrl, waveRes.command.type, waveRes.command.payload, tick);
-            }
+        if (scout) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [scout.id], x: scout.x, y: scout.y }, tick);
+
+        // Attack waves (AI05): who is under way stays in the wave, and only idle units join a new one
+        const { waves } = ctrl;
+        const available = free.filter((unit) => unit.id !== ctrl.finder.scoutId && (waves.waveIds.has(unit.id) || isIdle(unit)));
+        if (available.length === 0 && waves.waveIds.size === 0) return;
+        const targets = ctrl.finder.targets(snap.enemyTargets);
+        const { state, action, target, unitIds, command } = waves.update({
+            simTimeMs,
+            availableUnits: available,
+            enemyTargets: targets,
+            enemyDefenders: snap.enemyUnits,
+            rallyPoint,
+            retreatPoint: rallyPoint
+        });
+        if (action === "attack") waves.minWaveSize = Math.min(MAX_WAVE, waves.minWaveSize + WAVE_GROWTH);
+        if (state !== WAVE_STATES.ATTACKING || !target) {
+            ctrl.waveAim = null;
+            if (command) this._enqueue(ctrl, command.type, command.payload, tick);
+            return;
         }
+        // A building that is only remembered can't be aimed at: go there, and aim once it is in sight
+        const direct = visibleEnemyIds.has(target.id);
+        const aimChanged = ctrl.waveAim?.id !== target.id || ctrl.waveAim.direct !== direct;
+        const hasArrived = ({ x, y }) => !direct && dist(x, y, target.x, target.y) <= GATHERED_TILES * this.tileMap.tileSize;
+        const waiting = snap.friendlyUnits.filter((unit) => unitIds.includes(unit.id) && isIdle(unit) && !hasArrived(unit)).map(({ id }) => id);
+        const entityIds = command || aimChanged ? unitIds : waiting;
+        if (entityIds.length === 0) return;
+        ctrl.waveAim = { id: target.id, direct };
+        this._enqueue(ctrl, COMMAND_TYPES.ATTACK, { entityIds, ...(direct ? { targetId: target.id } : { x: target.x, y: target.y }) }, tick);
     }
 
     /** Advance all computer AI players for one simulation step (`dtSec`). */

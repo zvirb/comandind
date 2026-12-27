@@ -13,6 +13,7 @@ import {
     CommandComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
+import { STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import {
     FACTION_IDS,
     RESOURCE_IDS,
@@ -129,6 +130,12 @@ export class EntityFactory {
         }
     }
 
+    /** What stands up shares a layer with the units (M28); what units stand on (`flat` in buildings.json, and rails and pipes) lies below them. */
+    layerOf(buildingId) {
+        const { flat = false, blocksGround = true } = this.gameData.getBuildingInfo(buildingId) || {};
+        return flat || !blocksGround ? "buildings" : STANDING_LAYER;
+    }
+
     /** Give a unit, building or animal that has no picture, such as one from a saved match, its sprite. */
     addSprite(entity) {
         this.hydrateCapabilities(entity);
@@ -142,8 +149,7 @@ export class EntityFactory {
         const owner = unit || entity.getComponent(BuildingComponent);
         if (!owner || entity.hasComponent(SpriteComponent)) return entity;
         const sprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, owner.faction);
-        // Buildings render beneath units but above terrain
-        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), unit ? "units" : "buildings"));
+        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), unit ? STANDING_LAYER : this.layerOf(owner.buildingType)));
         return this.world.refreshEntity(entity);
     }
 
@@ -246,8 +252,7 @@ export class EntityFactory {
         const entity = this.world.createEntity();
 
         entity.addComponent(new TransformComponent(x, y));
-        // Buildings render beneath units but above terrain.
-        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), "buildings"));
+        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), this.layerOf(buildingId)));
         entity.addComponent(new HealthComponent(buildingInfo.health || 200, buildingInfo.armour));
         const buildingComp = new BuildingComponent(buildingId, faction, buildingInfo.cost || 0);
         if (buildingInfo.costs) buildingComp.costs = { ...buildingInfo.costs };
