@@ -4018,7 +4018,7 @@ _Queue position 228 · size S · area src/ecs/building, src/ui_
 
 ## B04 | Production queues
 
-**Goal:** Queue up to 5 per factory; extra factories speed up production.
+**Goal:** A building makes one thing at a time (Markus, 27 Dec 2026: "buildings can only build one at a time"), with up to 5 in its own line. A second building of the same kind works beside it on its own line, and doesn't make the first one faster.
 
 **Gate:** Tests.
 
@@ -4048,7 +4048,7 @@ _Queue position 234 · size S · area src/ecs/building, src/ui_
 1. Ships get their own tab in the build menu. It is greyed out, with the reason, until the player owns a naval yard.
 2. A finished ship leaves on the water side and sails to the rally point. If its exit is blocked it waits, without losing the build.
 3. A damaged ship sent to a yard docks and is repaired for a price, one ship at a time per yard, others wait in line.
-4. Extra yards speed up production like extra factories do.
+4. Each yard builds one ship at a time, with up to 5 in its own line (B04). A second yard builds beside it.
 
 **Gate:** Tests for building, a blocked exit, rally points, repair and its cost; GIF.
 
@@ -4079,9 +4079,9 @@ _Queue position 236 · size S · area src/ecs/building, src/ui_
 
 _Queue position 239 · size S · area src/ecs/building, src/ui_
 
-## B08 | Radar, listening post and fire-control station unlock the minimap
+## B08 | What each side's radar building does besides the minimap
 
-**Goal:** The minimap needs a working, powered radar building. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches it off.
+**Goal:** Built already: the minimap is only on the screen while the player has a finished radar building with power (`hasWorkingRadar` in src/ecs/building/radar.js; Markus, 27 Dec 2026: radar is only visible when the building exists). Still to build is what each side's own building adds. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches these off too.
 
 **Gate:** Test per faction.
 
@@ -4759,7 +4759,7 @@ _Queue position 250 · size S · area src/ui_
 
 ## UI02 | Sidebar / command card with build tabs
 
-**Goal:** Build and unit tabs, cameos with progress, queue counts, disabled states per DS10.
+**Goal:** Build and unit tabs, cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04).
 
 **Decisions this job follows:** Q11 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 

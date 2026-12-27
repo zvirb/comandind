@@ -4095,7 +4095,7 @@
    "dependsOn": [
     "EC04"
    ],
-   "prompt": "## B04 | Production queues\n\n**Goal:** Queue up to 5 per factory; extra factories speed up production.\n\n**Gate:** Tests.\n\n**Starts after:** EC04",
+   "prompt": "## B04 | Production queues\n\n**Goal:** A building makes one thing at a time (Markus, 27 Dec 2026: \"buildings can only build one at a time\"), with up to 5 in its own line. A second building of the same kind works beside it on its own line, and doesn't make the first one faster.\n\n**Gate:** Tests.\n\n**Starts after:** EC04",
    "decisions": []
   },
   {
@@ -4190,7 +4190,7 @@
     "B04",
     "B05"
    ],
-   "prompt": "## NV04 | Naval yard makes and repairs ships\n\n**Goal:** The naval yard is the factory for ships, and the only place that repairs them.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/ships-and-docks.md`\n\n**Do:**\n1. Ships get their own tab in the build menu. It is greyed out, with the reason, until the player owns a naval yard.\n2. A finished ship leaves on the water side and sails to the rally point. If its exit is blocked it waits, without losing the build.\n3. A damaged ship sent to a yard docks and is repaired for a price, one ship at a time per yard, others wait in line.\n4. Extra yards speed up production like extra factories do.\n\n**Gate:** Tests for building, a blocked exit, rally points, repair and its cost; GIF.\n\n**Starts after:** NV02, NV03, B04, B05",
+   "prompt": "## NV04 | Naval yard makes and repairs ships\n\n**Goal:** The naval yard is the factory for ships, and the only place that repairs them.\n\n**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/gameplay/ships-and-docks.md`\n\n**Do:**\n1. Ships get their own tab in the build menu. It is greyed out, with the reason, until the player owns a naval yard.\n2. A finished ship leaves on the water side and sails to the rally point. If its exit is blocked it waits, without losing the build.\n3. A damaged ship sent to a yard docks and is repaired for a price, one ship at a time per yard, others wait in line.\n4. Each yard builds one ship at a time, with up to 5 in its own line (B04). A second yard builds beside it.\n\n**Gate:** Tests for building, a blocked exit, rally points, repair and its cost; GIF.\n\n**Starts after:** NV02, NV03, B04, B05",
    "decisions": [
     "Q13"
    ]
@@ -4276,7 +4276,7 @@
    "id": "B08",
    "order": 241,
    "kind": "job",
-   "title": "Radar, listening post and fire-control station unlock the minimap",
+   "title": "What each side's radar building does besides the minimap",
    "group": "Base building",
    "area": "src/ecs/building, src/ui",
    "size": "S",
@@ -4284,7 +4284,7 @@
     "M07",
     "EC05"
    ],
-   "prompt": "## B08 | Radar, listening post and fire-control station unlock the minimap\n\n**Goal:** The minimap needs a working, powered radar building. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches it off.\n\n**Gate:** Test per faction.\n\n**Starts after:** M07, EC05",
+   "prompt": "## B08 | What each side's radar building does besides the minimap\n\n**Goal:** Built already: the minimap is only on the screen while the player has a finished radar building with power (`hasWorkingRadar` in src/ecs/building/radar.js; Markus, 27 Dec 2026: radar is only visible when the building exists). Still to build is what each side's own building adds. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches these off too.\n\n**Gate:** Test per faction.\n\n**Starts after:** M07, EC05",
    "decisions": []
   },
   {
@@ -4480,7 +4480,7 @@
     "B04",
     "DS-OK"
    ],
-   "prompt": "## UI02 | Sidebar / command card with build tabs\n\n**Goal:** Build and unit tabs, cameos with progress, queue counts, disabled states per DS10.\n\n**Decisions this job follows:** Q11 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** GIF.\n\n**Starts after:** B04, DS-OK",
+   "prompt": "## UI02 | Sidebar / command card with build tabs\n\n**Goal:** Build and unit tabs, cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04).\n\n**Decisions this job follows:** Q11 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Gate:** GIF.\n\n**Starts after:** B04, DS-OK",
    "decisions": [
     "Q11"
    ]
