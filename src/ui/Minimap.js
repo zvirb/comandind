@@ -78,6 +78,13 @@ export class Minimap {
         this.update();
     }
 
+    /** Re-rasterize offscreen terrain bitmap and redraw minimap after GPU/WebGL context restore (E09). */
+    restoreContext() {
+        if (this.destroyed) return;
+        this.rebuildTerrainCache();
+        this.update();
+    }
+
     resize() {
         if (this.destroyed || typeof window === "undefined") return;
         const layout = hudLayout(window.innerWidth, window.innerHeight, 1);
