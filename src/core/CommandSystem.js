@@ -22,6 +22,8 @@ import {
     UnitComponent
 } from "../ecs/Component.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
+import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
+import { buildSavedUnitOrder, isUnitPanicking } from "../ecs/emotion/panic.js";
 import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { COMMODITY_IDS } from "../data/gameData.js";
 import { atBase, basesOf } from "../game/baseStocks.js";
@@ -578,26 +580,40 @@ export function executeCommand(command, context = {}) {
         if (typeof onEvent === "function") onEvent(event);
     };
 
+    const deferOrderIfPanicking = (entity, cmdType, cmdPayload) => {
+        if (!isUnitPanicking(entity, world?.simTimeMs ?? 0)) return false;
+        const em = entity.getComponent(EmotionComponent);
+        const saved = buildSavedUnitOrder(cmdType, cmdPayload, entity.id);
+        if (em && saved) em.savedOrder = saved;
+        return true;
+    };
+
     const { type, tick, playerId, seq, payload } = command;
     const base = { type, tick, playerId, seq };
 
     switch (type) {
     case COMMAND_TYPES.MOVE: {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const steadyEntities = [];
         const affectedIds = [];
         for (const entity of entities) {
+            if (deferOrderIfPanicking(entity, type, payload)) {
+                affectedIds.push(entity.id);
+                continue;
+            }
             const ai = entity.getComponent(AIComponent);
             if (ai) ai.isOnOrders = true;
+            steadyEntities.push(entity);
         }
-        if (pathfindingSystem && typeof pathfindingSystem.calculateGroupMovement === "function" && entities.length > 1) {
-            pathfindingSystem.calculateGroupMovement(entities, payload.x, payload.y);
-            for (const entity of entities) {
+        if (pathfindingSystem && typeof pathfindingSystem.calculateGroupMovement === "function" && steadyEntities.length > 1) {
+            pathfindingSystem.calculateGroupMovement(steadyEntities, payload.x, payload.y);
+            for (const entity of steadyEntities) {
                 const cmdComp = entity.getComponent(CommandComponent);
                 if (cmdComp) cmdComp.issueCommand("move", { x: payload.x, y: payload.y }, payload.queued);
                 affectedIds.push(entity.id);
             }
         } else {
-            for (const entity of entities) {
+            for (const entity of steadyEntities) {
                 const movement = entity.getComponent(MovementComponent);
                 const cmdComp = entity.getComponent(CommandComponent);
                 if (!movement && !cmdComp) continue;
@@ -606,6 +622,7 @@ export function executeCommand(command, context = {}) {
                 affectedIds.push(entity.id);
             }
         }
+        affectedIds.sort((a, b) => a - b);
         return { ...base, ok: affectedIds.length > 0, affectedIds };
     }
 
@@ -615,6 +632,13 @@ export function executeCommand(command, context = {}) {
         const targetValid = targetEntity && targetEntity.active && !targetEntity.destroyed;
         const affectedIds = [];
         for (const entity of entities) {
+            if (!targetValid && !(isFiniteNum(payload.x) && isFiniteNum(payload.y))) {
+                continue;
+            }
+            if (deferOrderIfPanicking(entity, type, payload)) {
+                affectedIds.push(entity.id);
+                continue;
+            }
             const combat = entity.getComponent(CombatComponent);
             const movement = entity.getComponent(MovementComponent);
             const cmdComp = entity.getComponent(CommandComponent);
@@ -624,11 +648,9 @@ export function executeCommand(command, context = {}) {
                 if (cmdComp) cmdComp.issueCommand("attack", { targetId: targetEntity.id, ...(payload.hunt && { hunt: true }) }, payload.queued);
                 const tPos = targetEntity.getComponent(TransformComponent);
                 if (movement && tPos) movement.setTarget(tPos.x, tPos.y);
-            } else if (isFiniteNum(payload.x) && isFiniteNum(payload.y)) {
+            } else {
                 if (movement) movement.setTarget(payload.x, payload.y);
                 if (cmdComp) cmdComp.issueCommand("attack", { x: payload.x, y: payload.y }, payload.queued);
-            } else {
-                continue;
             }
             if (ai) {
                 ai.behaviorType = "attack";
@@ -644,6 +666,10 @@ export function executeCommand(command, context = {}) {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
         const affectedIds = [];
         for (const entity of entities) {
+            if (deferOrderIfPanicking(entity, type, payload)) {
+                affectedIds.push(entity.id);
+                continue;
+            }
             const movement = entity.getComponent(MovementComponent);
             const cmdComp = entity.getComponent(CommandComponent);
             const combat = entity.getComponent(CombatComponent);
@@ -668,6 +694,10 @@ export function executeCommand(command, context = {}) {
             const fuel = entity.getComponent(FuelComponent);
             const orders = entity.getComponent(CommandComponent);
             if (!fuel || !orders) continue;
+            if (deferOrderIfPanicking(entity, type, payload)) {
+                affectedIds.push(entity.id);
+                continue;
+            }
             entity.getComponent(MovementComponent)?.stop();
             orders.issueCommand("refuel");
             fuel.returnTo = fuel.driveOrder = null; // it stays there: the player says where it goes next
@@ -685,6 +715,10 @@ export function executeCommand(command, context = {}) {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
         const affectedIds = [];
         for (const entity of entities) {
+            if (deferOrderIfPanicking(entity, type, payload)) {
+                affectedIds.push(entity.id);
+                continue;
+            }
             const ai = entity.getComponent(AIComponent);
             const cmdComp = entity.getComponent(CommandComponent);
             const movement = entity.getComponent(MovementComponent);
@@ -713,6 +747,10 @@ export function executeCommand(command, context = {}) {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
         const affectedIds = [];
         for (const entity of entities) {
+            if (deferOrderIfPanicking(entity, type, payload)) {
+                affectedIds.push(entity.id);
+                continue;
+            }
             const ai = entity.getComponent(AIComponent);
             const movement = entity.getComponent(MovementComponent);
             const cmdComp = entity.getComponent(CommandComponent);
@@ -878,7 +916,13 @@ export function executeCommand(command, context = {}) {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
         const affectedIds = [];
         const targetEntity = payload.targetId ? world.getEntityById(payload.targetId) : null;
+        const hasValidTarget = Boolean((targetEntity && targetEntity.active) || (isFiniteNum(payload.x) && isFiniteNum(payload.y)));
         for (const entity of entities) {
+            if (!hasValidTarget) continue;
+            if (deferOrderIfPanicking(entity, type, payload)) {
+                affectedIds.push(entity.id);
+                continue;
+            }
             const ai = entity.getComponent(AIComponent);
             const movement = entity.getComponent(MovementComponent);
             const cmdComp = entity.getComponent(CommandComponent);
@@ -887,11 +931,9 @@ export function executeCommand(command, context = {}) {
                 const tPos = targetEntity.getComponent(TransformComponent);
                 if (movement && tPos) movement.setTarget(tPos.x, tPos.y);
                 if (cmdComp) cmdComp.issueCommand("harvest", { targetId: targetEntity.id }, payload.queued);
-            } else if (isFiniteNum(payload.x) && isFiniteNum(payload.y)) {
+            } else {
                 if (movement) movement.setTarget(payload.x, payload.y);
                 if (cmdComp) cmdComp.issueCommand("harvest", { x: payload.x, y: payload.y }, payload.queued);
-            } else {
-                continue;
             }
             affectedIds.push(entity.id);
         }
@@ -901,22 +943,28 @@ export function executeCommand(command, context = {}) {
     case COMMAND_TYPES.DEPLOY: {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
         const affectedIds = [];
+        const executedIds = [];
         for (const entity of entities) {
+            if (deferOrderIfPanicking(entity, type, payload)) {
+                affectedIds.push(entity.id);
+                continue;
+            }
             const cmdComp = entity.getComponent(CommandComponent);
             if (cmdComp) {
                 cmdComp.issueCommand("deploy", { deployed: payload.deployed }, false);
             }
             entity.deployed = payload.deployed;
             affectedIds.push(entity.id);
+            executedIds.push(entity.id);
         }
         const event = {
             type: COMMAND_TYPES.DEPLOY,
             tick,
             playerId,
-            entityIds: affectedIds,
+            entityIds: executedIds,
             deployed: payload.deployed
         };
-        emit(event);
+        if (executedIds.length > 0) emit(event);
         return { ...base, ok: affectedIds.length > 0, affectedIds, details: event };
     }
 

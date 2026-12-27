@@ -1,19 +1,32 @@
 import { System } from "../System.js";
-import { HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
-import { AnimalComponent } from "../ResourceComponents.js";
+import {
+    CombatComponent,
+    CommandComponent,
+    HealthComponent,
+    MovementComponent,
+    TransformComponent,
+    UnitComponent
+} from "../Component.js";
+import { AnimalComponent, HarvesterComponent } from "../ResourceComponents.js";
+import { AIR_STATES, AircraftComponent } from "../air/AirUnits.js";
 import { TargetGrid } from "../combat/TargetGrid.js";
 import { sideOf } from "../combat/targeting.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { executeCommand } from "../../core/CommandSystem.js";
 import { EmotionComponent } from "./EmotionComponent.js";
 import {
     DEFAULT_EMOTION_RULES,
     applyEmotionEvents,
+    canUnitPanic,
+    computePanicLine,
     doesUnitFeel,
     stepEmotionState
 } from "./emotionRules.js";
+import { choosePanicDestination, snapshotCurrentOrder } from "./panic.js";
 
 /**
- * Simulates per-unit fear, anger, pride, and loyalty deterministically (EM02).
+ * Simulates per-unit fear, anger, pride, loyalty, and panic deterministically
+ * (EM02, EM04).
  *
  * Combat systems call `recordDamage(...)` during combat/projectile/volatility
  * resolution; queued events are expanded and applied once at end of turn sorted
@@ -22,12 +35,13 @@ import {
  * `TargetGrid` friend/enemy lookups (never an O(n^2) entity loop).
  */
 export class EmotionSystem extends System {
-    constructor(world, { rules = DEFAULT_EMOTION_RULES, tileSize = DEFAULT_TILE_SIZE } = {}) {
+    constructor(world, { rules = DEFAULT_EMOTION_RULES, tileSize = DEFAULT_TILE_SIZE, tileMap = null } = {}) {
         super(world);
         this.requiredComponents = [TransformComponent, UnitComponent, HealthComponent, EmotionComponent];
         this.priority = 5;
         this.rules = rules && rules.bounds ? rules : DEFAULT_EMOTION_RULES;
         this.tileSize = tileSize;
+        this.tileMap = tileMap;
         this.pendingEvents = new Map(); // entityId -> event[]
         this.pendingDeaths = []; // { deadId, side, x, y }
         if (world) world.emotionSystem = this;
@@ -80,6 +94,80 @@ export class EmotionSystem extends System {
         emotion.nervePercent = next.nervePercent;
     }
 
+    _findPathfindingSystem() {
+        for (const sys of this.world?.systems || []) {
+            if (sys && typeof sys.calculateGroupMovement === "function") return sys;
+        }
+        return null;
+    }
+
+    _findAirUnitSystem() {
+        for (const sys of this.world?.systems || []) {
+            if (sys && typeof sys.orderMove === "function" && typeof sys.fireWeapon === "function") return sys;
+        }
+        return null;
+    }
+
+    _resolveTileMap() {
+        if (this.tileMap) return this.tileMap;
+        if (this.world?.tileMap) return this.world.tileMap;
+        for (const sys of this.world?.systems || []) {
+            if (sys?.tileMap && typeof sys.tileMap.isPassable === "function") return sys.tileMap;
+        }
+        return null;
+    }
+
+    _recoverFromPanic(entity, emotion, simNow, r) {
+        emotion.panickingUntilMs = 0;
+        emotion.cornered = false;
+        emotion.coverTarget = null;
+        emotion.fear = Math.min(emotion.fear, r.panic.recoveryFear);
+        emotion.panicCooldownUntilMs = simNow + r.panic.cooldownMs;
+
+        const orderToRun = emotion.savedOrder;
+        emotion.savedOrder = null;
+        if (orderToRun) {
+            const pathfindingSystem = this._findPathfindingSystem();
+            executeCommand(
+                {
+                    type: orderToRun.type,
+                    tick: this.world.tick ?? 0,
+                    playerId: sideOf(entity) ?? "",
+                    seq: 0,
+                    payload: orderToRun.payload
+                },
+                { world: this.world, pathfindingSystem }
+            );
+            const ac = entity.getComponent(AircraftComponent);
+            if (ac && ac.kind !== "support-pass") {
+                const p = orderToRun.payload || {};
+                let tx = Number.isFinite(p.x) ? p.x : null;
+                let ty = Number.isFinite(p.y) ? p.y : null;
+                if (tx === null && p.targetId !== undefined) {
+                    const targetEntity = this.world.getEntityById(p.targetId);
+                    const tt = targetEntity?.getComponent?.(TransformComponent);
+                    if (tt) {
+                        tx = tt.x;
+                        ty = tt.y;
+                    }
+                }
+                if (tx !== null && ty !== null && (orderToRun.type === "move" || orderToRun.type === "attack")) {
+                    this._findAirUnitSystem()?.orderMove(entity, tx, ty);
+                }
+            }
+            return;
+        }
+
+        const harvester = entity.getComponent(HarvesterComponent);
+        const movement = entity.getComponent(MovementComponent);
+        if (harvester) {
+            harvester.state = harvester.currentLoad > 0 ? "returning" : "seeking";
+            movement?.stop();
+            return;
+        }
+        if (movement) movement.stop();
+    }
+
     update() {
         super.update();
         if (this.destroyed || !this.world) return;
@@ -88,7 +176,9 @@ export class EmotionSystem extends System {
         const r = this.rules;
         const stepMs = r.stepMs ?? 500;
         const tileSize = this.tileSize || DEFAULT_TILE_SIZE;
+        const tileMap = this._resolveTileMap();
         const friendDiesPx = r.events.friendDiesRadiusTiles * tileSize;
+        const friendPanicsPx = r.events.friendPanicsRadiusTiles * tileSize;
         const outnumberedPx = r.step.outnumberedRadiusTiles * tileSize;
         const calmFriendsPx = r.step.calmFriendsRadiusTiles * tileSize;
         const enemyNearPx = r.step.enemyNearRadiusTiles * tileSize;
@@ -109,7 +199,36 @@ export class EmotionSystem extends System {
             }
         }
 
-        const grid = needsGrid ? new TargetGrid(this.world.entities) : null;
+        feeling.sort((a, b) => a.id - b.id);
+
+        // 1. Check panic recovery (time limit, reached cover, or aircraft docked).
+        for (let i = 0; i < feeling.length; i++) {
+            const entity = feeling[i];
+            const emotion = entity.getComponent(EmotionComponent);
+            if (emotion.panickingUntilMs <= 0) continue;
+
+            const tr = entity.getComponent(TransformComponent);
+            const movement = entity.getComponent(MovementComponent);
+            const ac = entity.getComponent(AircraftComponent);
+            let recovered = simNow >= emotion.panickingUntilMs;
+
+            if (!recovered && ac && ac.kind !== "support-pass") {
+                recovered = ac.state === AIR_STATES.REARMING || ac.state === AIR_STATES.PARKED;
+            } else if (!recovered && !emotion.cornered && emotion.coverTarget && tr) {
+                const arriveDist = Math.max(24, (movement?.arrivalDistance ?? 16) + tileSize * 0.5);
+                if (Math.hypot(tr.x - emotion.coverTarget.x, tr.y - emotion.coverTarget.y) <= arriveDist) {
+                    recovered = true;
+                }
+            }
+
+            if (recovered) {
+                this._recoverFromPanic(entity, emotion, simNow, r);
+            } else if (!emotion.cornered && emotion.coverTarget && movement && !movement.isMoving) {
+                movement.setTarget(emotion.coverTarget.x, emotion.coverTarget.y);
+            }
+        }
+
+        let grid = needsGrid ? new TargetGrid(this.world.entities) : null;
 
         if (grid && this.pendingDeaths.length > 0) {
             for (let i = 0; i < this.pendingDeaths.length; i++) {
@@ -125,8 +244,7 @@ export class EmotionSystem extends System {
             }
         }
 
-        feeling.sort((a, b) => a.id - b.id);
-
+        // 2. Apply queued events and 0.5 s ambient feeling updates.
         for (let i = 0; i < feeling.length; i++) {
             const entity = feeling[i];
             const emotion = entity.getComponent(EmotionComponent);
@@ -187,6 +305,78 @@ export class EmotionSystem extends System {
                     enemiesNear,
                     inTransport: emotion.inTransport
                 }, r));
+            }
+        }
+
+        // 3. Trigger panic for eligible units above their loyalty panic line.
+        const newlyPanicked = [];
+        for (let i = 0; i < feeling.length; i++) {
+            const entity = feeling[i];
+            const emotion = entity.getComponent(EmotionComponent);
+            if (emotion.panickingUntilMs > simNow) continue;
+            if (simNow < emotion.panicCooldownUntilMs) continue;
+            if (emotion.inTransport) continue;
+            if (emotion.fear <= computePanicLine(emotion.loyalty, r)) continue;
+            if (!canUnitPanic(entity, r)) continue;
+
+            const ac = entity.getComponent(AircraftComponent);
+            if (ac && ac.kind === "support-pass") continue;
+
+            if (!grid) grid = new TargetGrid(this.world.entities);
+            if (!emotion.savedOrder) {
+                emotion.savedOrder = snapshotCurrentOrder(entity);
+            }
+
+            const dest = choosePanicDestination(entity, {
+                world: this.world,
+                grid,
+                tileMap,
+                rules: r,
+                tileSize,
+                simNow
+            });
+            if (dest.ignore) continue;
+
+            emotion.panickingUntilMs = simNow + r.panic.maxDurationMs;
+
+            if (dest.aircraft && ac) {
+                ac.state = AIR_STATES.RETURNING_TO_PAD;
+                ac.targetX = null;
+                ac.targetY = null;
+                emotion.cornered = false;
+                emotion.coverTarget = null;
+            } else if (dest.cornered) {
+                emotion.cornered = true;
+                emotion.coverTarget = null;
+                entity.getComponent(MovementComponent)?.stop();
+            } else {
+                emotion.cornered = false;
+                emotion.coverTarget = { x: dest.x, y: dest.y };
+                const combat = entity.getComponent(CombatComponent);
+                if (combat) combat.target = null;
+                entity.getComponent(CommandComponent)?.clearCommands();
+                entity.getComponent(MovementComponent)?.setTarget(dest.x, dest.y);
+            }
+
+            const tr = entity.getComponent(TransformComponent);
+            const side = sideOf(entity);
+            if (tr && side !== null) {
+                newlyPanicked.push({ id: entity.id, side, x: tr.x, y: tr.y });
+            }
+        }
+
+        // 4. Newly panicked units frighten friends within 4 tiles once.
+        if (newlyPanicked.length > 0 && grid) {
+            for (let i = 0; i < newlyPanicked.length; i++) {
+                const panicked = newlyPanicked[i];
+                grid.forEachFriend(panicked.side, panicked.x, panicked.y, friendPanicsPx, (target) => {
+                    const other = target.entity;
+                    if (other.id === panicked.id || !other.active || other.destroyed) return;
+                    const otherEmotion = other.getComponent(EmotionComponent);
+                    if (!otherEmotion || otherEmotion.inTransport) return;
+                    if (!doesUnitFeel(other, r)) return;
+                    this._applyState(otherEmotion, applyEmotionEvents(otherEmotion, [{ type: "friend_panicked" }], r));
+                });
             }
         }
 

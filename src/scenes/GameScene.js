@@ -12,7 +12,8 @@ import {
     TransformComponent,
     UnitComponent,
     EmotionComponent,
-    EmotionSystem
+    EmotionSystem,
+    formatUnitPanicStatus
 } from "../ecs/index.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
@@ -281,7 +282,8 @@ export class GameScene {
         this.world.addSystem(new AISystem(this.world));
         this.emotionSystem = new EmotionSystem(this.world, {
             rules: gameData.emotions,
-            tileSize: gameData.getTileSize()
+            tileSize: gameData.getTileSize(),
+            tileMap: this.tileMap
         });
         this.world.addSystem(this.emotionSystem);
         if (this.terrainRenderer) {
@@ -1009,7 +1011,8 @@ export class GameScene {
             for (const entity of selected) {
                 const em = entity.getComponent(EmotionComponent);
                 const unit = entity.getComponent(UnitComponent);
-                emotionLines.push(`#${entity.id} ${unit?.unitType || "unit"}: F:${em.fear} A:${em.anger} P:${em.pride} L:${em.loyalty}`);
+                const panicNote = formatUnitPanicStatus(entity, this.world.simTimeMs);
+                emotionLines.push(`#${entity.id} ${unit?.unitType || "unit"}: F:${em.fear} A:${em.anger} P:${em.pride} L:${em.loyalty}${panicNote ? ` [${panicNote}]` : ""}`);
             }
         }
         uiUpdateManager.updatePerformanceStats({
