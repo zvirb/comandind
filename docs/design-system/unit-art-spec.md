@@ -54,7 +54,7 @@ Logical/render tile size is **`48 × 48 px`** at `1.0×` default zoom. *(Note: t
   - `8` = South (`+Y` / down)
   - `12` = West (`-X` / left)
   - Step = **`22.5°`** clockwise (`angle = (facing / 16) * 2π`).
-- **Optional independent turret layer:** Vehicles with rotating turrets (`main-tank`, `light-tank`, `aa`, `special-1`, `special-2`, `heavy-tank`) may split into base hull (`<id>`) + turret (`<id>-turret`), both 16-facing, sharing the same frame canvas and aligned pivot anchor.
+- **Independent turret layer:** Vehicles with rotating turrets (`main-tank`, `light-tank`, `aa`, `special-1`, `special-2`, `heavy-tank`) are drawn as base hull (`<id>`) + turret (`<id>-turret`), both 16-facing, sharing the same frame canvas and aligned pivot anchor. C15 uses it in matches; vehicles without a turret picture turn as a whole until they have one.
 
 ---
 
@@ -134,7 +134,7 @@ Frame counts are shared across all three factions so timing and atlas budgets st
 
 **People in a match** (`src/rendering/infantryMotion.js`) don't use these speeds. Steps are timed by the distance covered, `STRIDE_PX` per cycle, so that feet don't slide; a new figure with longer legs needs a new `STRIDE` in `infantry-rig.mjs` and the same in the game. They turn through the facings in between, look at what they shoot, stand still when they stop and lie where they fell for a while. Older sheets with fewer pictures keep working.
 
-*Total static-base frames per standard 16-facing vehicle (excluding optional turret): `1 + 4 + 3 + 4 = 12 frames × 16 facings = 192 frames` (+ `.team.png` masks).*
+*Total static-base frames per standard 16-facing vehicle (excluding the turret layer): `1 + 4 + 3 + 4 = 12 frames × 16 facings = 192 frames` (+ `.team.png` masks).*
 
 ---
 
