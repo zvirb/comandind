@@ -461,6 +461,7 @@ export class GameScene {
                 baseSystem: this.base,
                 powerSystem: this.power,
                 transportSystem: this.transport,
+                supplySystem: this.supply,
                 tileMap: this.tileMap,
                 stripMines: this.terrainRenderer?.grid?.stripMines || [],
                 startingPositions: this.mapData?.startingPositions || [],
