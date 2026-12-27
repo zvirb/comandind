@@ -35,6 +35,7 @@ The top bar has its own font and blue colours in `GameScene.createResourceHud`. 
 - A corner resizes them. The map stays square, from 140 px to 60% of the window height. The build panel gets more columns, not larger tiles. Double click for the normal size.
 - No overlaps, and never off the screen. Place and size are kept per player, not per match.
 - Only the resource bar can't be closed.
+- A resource stands in the bar only when the player's tier can use it and it comes in or is in stock. The power bars always show (`UI01`).
 
 ## 4. Layouts and auto-hide
 
