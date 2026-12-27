@@ -65,7 +65,9 @@ export class ProductionQueue {
         costs = null,
         buildTimeMs = 5000,
         totalSteps = null,
-        payer = null
+        payer = null,
+        payerX = null,
+        payerY = null
     }) {
         if (!itemId) {
             return { ok: false, reason: "invalid-item", entry: null };
@@ -92,8 +94,11 @@ export class ProductionQueue {
             category,
             buildTimeMs: duration,
             payer, // the building that makes it, whose base also pays (see baseStocks.js)
+            payerX: Number.isFinite(payerX) ? payerX : null,
+            payerY: Number.isFinite(payerY) ? payerY : null,
             progressMs: 0,
             build,
+            waitingForExit: false,
             paused: false,
             missingResource: null,
             missingLabel: null,
@@ -157,17 +162,24 @@ export class ProductionQueue {
      * Advance production by `dtMs` in each of the `producers`: every building
      * makes the first item in its own line, and only that one.
      * `payFrom(match, entry, pay)` calls `pay` with the stock that pays for an entry.
+     * `options.speedOf(producerId, line)` scales (or pauses at `0`) that producer.
+     * `options.canComplete(entry, producerId)` holds the finished item at 100% when false.
      */
-    update(dtMs, match, producers, payFrom = PAY_FROM_TOTAL) {
+    update(dtMs, match, producers, payFrom = PAY_FROM_TOTAL, options = {}) {
         const completed = [];
         if (dtMs <= 0) return { completed };
-        for (const line of this.linesOf(producers).values()) completed.push(...this.advanceLine(line, dtMs, match, payFrom));
+        const { speedOf = null, canComplete = null } = options || {};
+        for (const [producerId, line] of this.linesOf(producers).entries()) {
+            const speed = typeof speedOf === "function" ? speedOf(producerId, line) : 1;
+            if (speed <= 0) continue;
+            completed.push(...this.advanceLine(line, dtMs * speed, match, payFrom, canComplete, producerId));
+        }
         if (completed.length > 0) this.items = this.items.filter((entry) => !completed.includes(entry));
         return { completed };
     }
 
     /** @returns {object[]} the entries of this line that were finished */
-    advanceLine(line, dtMs, match, payFrom) {
+    advanceLine(line, dtMs, match, payFrom, canComplete = null, producerId = null) {
         const completed = [];
         let remainingMs = dtMs;
         while (line.length > 0 && remainingMs > 0) {
@@ -196,6 +208,7 @@ export class ProductionQueue {
                 }
 
                 entry.paused = false;
+                entry.waitingForExit = false;
                 entry.missingResource = null;
                 entry.missingLabel = null;
                 entry.pausedMessage = null;
@@ -206,8 +219,18 @@ export class ProductionQueue {
             if (entry.build.completed) {
                 const finishRemain = Math.max(0, entry.buildTimeMs - entry.progressMs);
                 if (remainingMs + 1e-6 >= finishRemain) {
+                    if (typeof canComplete === "function" && !canComplete(entry, producerId)) {
+                        entry.progressMs = entry.buildTimeMs;
+                        entry.waitingForExit = true;
+                        entry.paused = true;
+                        entry.pausedMessage = "Exit blocked";
+                        break;
+                    }
                     remainingMs = Math.max(0, remainingMs - finishRemain);
                     entry.progressMs = entry.buildTimeMs;
+                    entry.waitingForExit = false;
+                    entry.paused = false;
+                    entry.pausedMessage = null;
                     line.shift();
                     completed.push(entry);
                 } else {
