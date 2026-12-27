@@ -2,13 +2,20 @@
 export const TILE = 48;
 
 /** Selection ring, health bar and overlay sizes per size class, in px at 1.0x zoom (DS11). */
+/** How strongly the selection ring and its dark edge show, from 0 to 1. */
+export const RING_ALPHA = 0.75;
+export const RING_HALO_ALPHA = 0.5;
+
+/** A nearly full bar says little, so it steps back; anything less shows at full strength. */
+export const barAlpha = (fraction) => (fraction >= 0.95 ? 0.6 : 1);
+
 export const SIZE_CLASSES = Object.freeze({
-    infantry: Object.freeze({ rx: 10, ry: 6, stroke: 1.5, barWidth: 18, barHeight: 3, barOffset: 26 }),
-    light: Object.freeze({ rx: 22, ry: 14, stroke: 2, barWidth: 30, barHeight: 3, barOffset: 28 }),
-    medium: Object.freeze({ rx: 28, ry: 17, stroke: 2, barWidth: 38, barHeight: 4, barOffset: 34 }),
-    heavy: Object.freeze({ rx: 36, ry: 22, stroke: 2.5, barWidth: 48, barHeight: 4, barOffset: 44 }),
-    air: Object.freeze({ rx: 24, ry: 15, stroke: 1.5, barWidth: 36, barHeight: 3, barOffset: 34 }),
-    bomber: Object.freeze({ rx: 34, ry: 21, stroke: 1.5, barWidth: 48, barHeight: 3, barOffset: 44 })
+    infantry: Object.freeze({ rx: 12, ry: 7, stroke: 1.25, barWidth: 14, barHeight: 2, barOffset: 26 }),
+    light: Object.freeze({ rx: 27, ry: 17, stroke: 1.25, barWidth: 22, barHeight: 3, barOffset: 28 }),
+    medium: Object.freeze({ rx: 34, ry: 21, stroke: 1.25, barWidth: 28, barHeight: 3, barOffset: 34 }),
+    heavy: Object.freeze({ rx: 44, ry: 27, stroke: 1.25, barWidth: 36, barHeight: 3, barOffset: 44 }),
+    air: Object.freeze({ rx: 24, ry: 15, stroke: 1.25, barWidth: 26, barHeight: 3, barOffset: 34 }),
+    bomber: Object.freeze({ rx: 34, ry: 21, stroke: 1.25, barWidth: 36, barHeight: 3, barOffset: 44 })
 });
 
 /** Health colour token for a 0-1 health fraction (DS03). */

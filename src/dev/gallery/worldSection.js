@@ -77,9 +77,9 @@ function selection(body, view) {
                 text(labels, `rank ${i + 1}`, cx, 396);
             }
             overlay.drawBuildingBrackets(g, 560, 230, 2, 2);
-            overlay.drawBar(g, 608, 190, 69, 5, 0.7);
+            overlay.drawBar(g, 608, 190, 48, 4, 0.7);
             overlay.drawBuildingBrackets(g, 720, 260, 1, 1, "enemy");
-            overlay.drawBar(g, 744, 234, 35, 5, 0.2);
+            overlay.drawBar(g, 744, 234, 24, 4, 0.2);
         }, false, stops, (ctx) => {
             UNITS.forEach(([role], i) => { drawUnit(ctx, x(i), 90, role, view.faction); });
             ["main-tank", "main-tank", "main-tank"].forEach((role, i) => drawUnit(ctx, x(i), 220, role, view.faction, { team: i }));
