@@ -660,6 +660,7 @@ J("C16", "High-ground sight advantage, cliff occlusion and direct vs indirect ba
   do=["In `VisibilityGrid`, block low-ground sight rays at higher cliff edges (unless spotted by aircraft, `Tethered Rangefinder Balloon` or a high-ground friendly unit) and grant `+1` tile sight/range bonus to elevated ground units firing downhill.",
       "Distinguish direct-fire weapons (`trajectory: 'direct'`, occluded by higher cliffs and solid concrete blast walls) from indirect arcing weapons (`trajectory: 'ballistic'` on `Mortar Gunner`, `Siege Howitzer`, `Rocket Truck`, `Chemical Mortar`, firing cleanly over hills and walls)."],
   gate="Tests for low-to-high cliff sight occlusion, high-ground downhill bonus, direct-fire cliff/wall blocking and mortar/howitzer indirect fire over ridges.")
+C("C17", "Show shots, explosions and building damage in a match", "M", ["C04", "C07", "GV01", "GV02", "GV03", "GV04"], "The pictures (`art/shared/fx-*`, the `damaged`, `critical` and `destroyed` frames of every building) and the rules (`ProjectileSystem`, `BuildingDamageSystem`) are finished, but a match draws none of it. Show muzzle flashes, shots in flight, impacts, scorched and burning buildings, their explosion and rubble, within the limits of `docs/design-system/effects.md`.", "Tests, and a GIF from a running match.")
 
 # ---------------------------------------------------------------- Economy
 E = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Economy", "src/ecs/economy", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -4107,7 +4108,8 @@ DRAW_TIER.update(_TIER_2050)
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
-HOLDS = {}
+_ANIMATIONS = 'Being built in the project thread "Review building, damage and explosion animations", from a claude/ branch'
+HOLDS = {row: {"reason": _ANIMATIONS, "until": None} for row in ("C17", "B03", "EC06", "C08")}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
