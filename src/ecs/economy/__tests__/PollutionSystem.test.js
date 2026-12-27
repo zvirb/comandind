@@ -1,3 +1,4 @@
+import { readFileSync } from "fs";
 import { Entity } from "../../Entity.js";
 import { World } from "../../World.js";
 import { BuildingComponent, HealthComponent, TransformComponent } from "../../Component.js";
@@ -157,5 +158,67 @@ describe("EC11 PollutionSystem and four smog tiers", () => {
         }
 
         expect(runOnce()).toEqual(runOnce());
+    });
+
+    describe("with the rules of the game", () => {
+        const { smog } = JSON.parse(readFileSync("public/assets/data/rules.json", "utf8"));
+        const CYCLES_PER_MINUTE = 12;
+        /** Smog after two hours next to `bases` like the one a player has in the first ten minutes. */
+        function afterTwoHours({ bases, tiles = 256, minutes = 120, clean = 0 }) {
+            Entity.nextId = 1;
+            const world = new World();
+            const match = createMatchState();
+            world.addSystem(new PollutionSystem(world, {
+                match, buildingDefs: BUILDING_DEFS, rules: smog, getMap: () => ({ width: tiles, height: tiles })
+            }));
+            const built = [];
+            for (let i = 0; i < bases; i++) {
+                for (const type of ["power", "power", "power", "refinery"]) built.push(addBuilding(world, "factionA", type, { hp: 1000 }));
+            }
+            for (let i = 0; i < clean; i++) built.push(addBuilding(world, "factionA", "power-adv", { hp: 1000 }));
+            advanceCycles(world, minutes * CYCLES_PER_MINUTE);
+            return { match, world, lowest: Math.min(...built.map((e) => e.getComponent(HealthComponent).currentHealth)) };
+        }
+        const tierOf = ({ match }) => getSmogTier(match.pollution).id;
+
+        test("one or two bases never rot, many dirty ones do", () => {
+            const one = afterTwoHours({ bases: 1 });
+            expect(tierOf(one)).toBe("clean-skies");
+            expect(one.lowest).toBe(1000);
+            const two = afterTwoHours({ bases: 2 });
+            expect(tierOf(two)).toBe("clean-skies");
+            expect(tierOf(afterTwoHours({ bases: 3 }))).toBe("industrial-haze");
+            expect(two.lowest).toBe(1000);
+            expect(tierOf(afterTwoHours({ bases: 5 }))).toBe("acid-smog");
+            expect(tierOf(afterTwoHours({ bases: 7 }))).toBe("blackout-crisis");
+        });
+
+        test("smog between two tiers still belongs to the lower one", () => {
+            expect(getSmogTier(29.5).id).toBe("clean-skies");
+            expect(getSmogTier(84.9).id).toBe("acid-smog");
+        });
+
+        test("smog builds up over minutes, not seconds", () => {
+            expect(afterTwoHours({ bases: 7, minutes: 2 }).match.pollution).toBeLessThan(30);
+        });
+
+        test("a map four times as big takes four times the dirt", () => {
+            const small = afterTwoHours({ bases: 1 }).match.pollution;
+            expect(afterTwoHours({ bases: 4, tiles: 512 }).match.pollution).toBeCloseTo(small, 6);
+        });
+
+        test("clean power plants, and time without dirt, clear the air", () => {
+            expect(afterTwoHours({ bases: 2, clean: 9 }).match.pollution).toBeLessThan(5);
+            const { match, world } = afterTwoHours({ bases: 7 });
+            for (const e of [...world.entities]) e.active = false;
+            world.cleanupEntities();
+            advanceCycles(world, 25 * CYCLES_PER_MINUTE);
+            expect(getSmogTier(match.pollution).id).toBe("clean-skies");
+        });
+
+        test("corrosion leaves a building looking whole and never wears it down further", () => {
+            const { lowest } = afterTwoHours({ bases: 7, minutes: 240 });
+            expect(lowest).toBe(650);
+        });
     });
 });

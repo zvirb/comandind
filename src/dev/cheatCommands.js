@@ -117,7 +117,7 @@ export const COMMANDS = {
         run(scene, [amount, faction]) {
             const value = parseNumber(amount, { name: "amount", min: -100, max: 100, integer: true });
             const side = parseFaction(faction);
-            const next = addPollution(scene.match, side, value);
+            const next = addPollution(scene.match, side, value, 1);
             const tier = getMatchSmogTier(scene.match);
             return `Pollution is now ${next}/100 (${tier.label})`;
         }

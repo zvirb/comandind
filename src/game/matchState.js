@@ -133,9 +133,12 @@ export function canFactionAfford(match, faction, cost) {
     return canAfford(assertFactionPool(match, faction), cost);
 }
 
-/** Adjust global pollution (0..100) and optionally the faction's cumulative emissions (>=0). */
-export function addPollution(match, faction, amount) {
-    match.pollution = clampPollution((match.pollution || 0) + Number(amount || 0));
+/**
+ * Adjust global pollution (0..100) and optionally the faction's cumulative emissions (>=0).
+ * `match.airShare` is how much of it one unit of dirt fills: little on a big map (see PollutionSystem).
+ */
+export function addPollution(match, faction, amount, airShare = match.airShare ?? 1) {
+    match.pollution = clampPollution((match.pollution || 0) + Number(amount || 0) * airShare);
     if (faction && match.emissions && faction in match.emissions) {
         match.emissions[faction] = Math.max(0, (match.emissions[faction] || 0) + Number(amount || 0));
     }

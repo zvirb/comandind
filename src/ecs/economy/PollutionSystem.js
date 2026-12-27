@@ -16,20 +16,38 @@ export const DEFAULT_POLLUTION_CYCLE_MS = 5000;
  *  2. During `Acid Smog` (`1` HP/cycle) and `Blackout Crisis` (`2` HP/cycle),
  *     buildings corrode down to a minimum of `1` HP so smog degrades bases
  *     without spontaneously detonating them.
+ *
+ * With `rules` (`smog` in rules.json) the air also cleans itself: every cycle it
+ * loses the same share of its smog. Smog therefore settles where what the bases
+ * put out equals what the wind takes away, and a map with more air takes more
+ * bases to fill. `getMap` gives the map's size, which can grow.
  */
 export class PollutionSystem extends System {
-    constructor(world, { match = null, buildingDefs = null, cycleMs = DEFAULT_POLLUTION_CYCLE_MS } = {}) {
+    constructor(world, { match = null, buildingDefs = null, cycleMs = DEFAULT_POLLUTION_CYCLE_MS, rules = null, getMap = null } = {}) {
         super(world);
         this.requiredComponents = [BuildingComponent, HealthComponent, TransformComponent];
         this.priority = 2.8;
         this.match = match;
         this.buildingDefs = buildingDefs;
+        this.rules = rules;
+        this.getMap = getMap;
         this.cycleMs = Math.max(100, Math.trunc(Number(cycleMs) || DEFAULT_POLLUTION_CYCLE_MS));
         this.lastCycle = Math.floor(Math.max(0, Math.trunc(world?.simTimeMs ?? 0)) / this.cycleMs);
+        this.clearShare = rules ? Math.min(1, this.cycleMs / (rules.clearMinutes * 60000)) : 0;
+        this._measureAir();
+    }
+
+    /** How much smog one unit of dirt makes on a map of this size. */
+    _measureAir() {
+        if (!this.rules || !this.match) return;
+        const { width, height } = this.getMap?.() ?? {};
+        const tiles = width * height || this.rules.airTiles;
+        this.match.airShare = this.rules.smogPerDirt * this.clearShare * this.rules.airTiles / tiles;
     }
 
     _runCycle() {
         if (!this.match) return;
+        this._measureAir();
 
         const buildings = [];
         for (const entity of this.entities) {
@@ -53,13 +71,16 @@ export class PollutionSystem extends System {
             addPollution(this.match, building.faction, rate);
         }
 
+        this.match.pollution = (this.match.pollution || 0) * (1 - this.clearShare);
+
         const tier = getSmogTier(this.match.pollution || 0);
         if (tier.corrosionPerTick > 0) {
             for (let i = 0; i < buildings.length; i++) {
                 const health = buildings[i].getComponent(HealthComponent);
                 const hp = Math.trunc(health.currentHealth);
-                if (hp <= 1) continue;
-                const dmg = Math.min(tier.corrosionPerTick, hp - 1);
+                const least = Math.max(1, Math.ceil(health.maxHealth * (this.rules?.corrosionStopsAt ?? 0)));
+                if (hp <= least) continue;
+                const dmg = Math.min(tier.corrosionPerTick, hp - least);
                 if (dmg > 0) health.takeDamage(dmg, "corrosion");
             }
         }
