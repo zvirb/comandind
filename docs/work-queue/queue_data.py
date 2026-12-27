@@ -3392,6 +3392,15 @@ RA("RA11", "Western Australia terrain set for bonus missions", "L", ["M12", "RA0
    area="art/shared, scripts/art, src/rendering, src/map, src/mapgen", read=("docs/design-system/terrain-art-spec.md", "src/rendering/terrainVariety.js"),
    gate="A match on a generated map in this climate, with coast, salt lake, bush and base; units of all player colours still stand out; `npm run atlas` stays inside the texture budget; screenshots in the PR.")
 GFX_IDS += ["RA11"]
+RA("RA12", "Draw all wild, farm and village animals in 3D", "M", ["GT07", "EC14"],
+   "Moving herds still use the flat 2D oval/stick drawings from `art/shared/livestock`, mirrored horizontally so the sun flips, and ranches had no horse sprite.",
+   ["Build 12 organic 3D HD PBR species (`deer`, `gazelle`, `reindeer`, `kangaroo`, `sheep`, `pig`, `hen`, `goat`, `cow`, `horse`, `camel`, `dog`) in `scripts/art/hd/animals/` under the shared 50 deg orthographic camera and sun rig.",
+    "Render each species under `art/shared/n-animal-<species>` in 16 clockwise facings (`density: 2`, `displayScale: 0.5`, `team: false`) with `graze`, `idle`, `walk`, `run` and `death` animations, keeping `art/shared/livestock` and `art/shared/farm-resources` untouched.",
+    "Wire `n-animal-<species>` into matches with smooth 16-facing turning, distance-paced stepping, graze/idle cycling, and non-graphic fall fadeout; add `horse` (2 horses beside 3 cattle) to Tier 3 ranches; add `?debug=roster&view=animals` and the `herd` cheat command."],
+   area="art/shared, scripts/art/hd/animals, src/game, src/ecs, src/rendering, src/dev",
+   read=("docs/gameplay/farms-and-herds.md", "docs/design-system/unit-art-spec.md"),
+   gate="All 12 species show in `?debug=roster&view=animals` (graze & walk) with 0 clipped cells; temperate, desert and winter match screenshots beside a 1950s tank/building; `npm run atlas` stays within budget; Jest and CI green.")
+GFX_IDS += ["RA12"]
 # Markus, 27 Dec 2026: "a comprehensive building roster broken down by settlement scale" (villages, big towns, major cities, and buildings of
 # the story), with the tip to build modular kits. CV21 to CV28 hold what the rows above did not have yet; the list page maps every item.
 CV("CV21", "1950s villages: small trades, faith, water and the edge of the village", "M", ["CV01"],
@@ -5477,6 +5486,18 @@ RUN_CHOICES = [
         "chose": "Cattle only, beside the sheep, pigs and hens of tier 2",
         "instead_of": ["Horses too"],
         "why": "There is no drawing of a horse yet.",
+    },
+    {
+        "date": "2026-12-27", "job": "RA12", "question": "Which animal species are drawn in 3D, and how do they face?",
+        "chose": "12 species (`deer`, `gazelle`, `reindeer`, `kangaroo`, `sheep`, `pig`, `hen`, `goat`, `cow`, `horse`, `camel`, `dog`) in 16 clockwise facings with `graze`, `idle`, `walk`, `run` and `death` animations under `art/shared/n-animal-<species>`, keeping old `art/shared/livestock` untouched",
+        "instead_of": ["7 species mirrored horizontally from 1 facing"],
+        "why": "Mirroring inverted the global sunlight and shadow direction; 16-facing 3D PBR sheets match vehicles and trees and cover all biomes, farm tiers, Western Australia (`RA11`) and storyboard village animals.",
+    },
+    {
+        "date": "2026-12-27", "job": "RA12", "question": "Do Tier 3 ranches bring horses now that a horse sprite exists?",
+        "chose": "Yes: 3 cattle and 2 horses on Tier 3 ranches (`FARM_TIERS[3].livestock`)",
+        "instead_of": ["Cattle only"],
+        "why": "The EC14 entry only held horses back because no horse drawing existed yet, and 6 + 5 = 11 animals still sits comfortably inside the Tier 3 room of 18.",
     },
     {
         "date": "2026-12-27", "job": "GV12", "question": "Which look do the new explosions, fires and smoke have?",

@@ -14,6 +14,7 @@ function fakeScene() {
         }),
         services: { gameData: { getAvailableUnits: () => [{ id: "main-tank" }, { id: "scout" }] } },
         spawnUnits: jest.fn((id, count) => new Array(count).fill({})),
+        spawnAnimals: jest.fn((id, count) => new Array(count).fill({})),
         endMatch: jest.fn()
     };
 }
@@ -41,6 +42,22 @@ describe("spawn", () => {
         "rejects %s", (line) => {
             expect(runCheat(line, scene).ok).toBe(false);
             expect(scene.spawnUnits).not.toHaveBeenCalled();
+        }
+    );
+});
+
+describe("herd", () => {
+    test("defaults to one animal and supports count", () => {
+        expect(runCheat("herd cow", scene)).toEqual({ ok: true, text: "Spawned 1 x cow" });
+        expect(scene.spawnAnimals).toHaveBeenCalledWith("cow", 1);
+        expect(runCheat("herd horse 3", scene)).toEqual({ ok: true, text: "Spawned 3 x horse" });
+        expect(scene.spawnAnimals).toHaveBeenCalledWith("horse", 3);
+    });
+
+    test.each(["herd", "herd unicorn", "herd cow 0", "herd cow 1.5", `herd cow ${MAX_SPAWN + 1}`])(
+        "rejects %s", (line) => {
+            expect(runCheat(line, scene).ok).toBe(false);
+            expect(scene.spawnAnimals).not.toHaveBeenCalled();
         }
     );
 });

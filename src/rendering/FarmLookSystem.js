@@ -1,13 +1,17 @@
 /**
  * Shows what HerdSystem runs: the wheat round each farm as it ripens, the
- * pasture with its fence and gate, and the animals as they walk and graze.
+ * pasture with its fence and gate, and the animals as they walk, run, graze,
+ * look around, and fall when hunted (EC14 / RA12).
  * It only reads the simulation.
  */
 
 import * as PIXI from "pixi.js";
-import { SpriteComponent } from "../ecs/Component.js";
+import { HealthComponent, SpriteComponent, TransformComponent } from "../ecs/Component.js";
 import { AnimalComponent } from "../ecs/ResourceComponents.js";
 import { System } from "../ecs/System.js";
+import { SPECIES } from "../game/livestock.js";
+import { AtlasSprite } from "./AtlasSprite.js";
+import { ANIMAL_FALL_MS, advanceAnimalMotion, animalMotionPicture, startAnimalMotion } from "./animalMotion.js";
 
 /** Under the lines and rubble on the ground (-1 and -0.5). */
 const FIELD_Z = -2;
@@ -17,6 +21,11 @@ const CUT_SHARE = 0.12;
 const TURF = { temperate: [0x5d8641, 0x7eb34d], desert: [0xae9563, 0x9c9b4d], winter: [0xcfd9df, 0x8da18f] };
 const [POST, RAIL, OUTLINE] = [0x7a5230, 0xa4784b, 0x141418];
 const RAIL_HEIGHTS = [-10, -5];
+/** Fallen hunted animals lie briefly then fade out cleanly. */
+const LIE_MS = 7000;
+const FADE_MS = 2000;
+const MAX_FALLEN = 60;
+const FALLEN_Z = -0.4;
 
 export class FarmLookSystem extends System {
     constructor(world, { application, textures, herds, tileMap, biome }) {
@@ -25,21 +34,105 @@ export class FarmLookSystem extends System {
         this.priority = 9.5; // before RenderingSystem
         Object.assign(this, { application, textures, herds, tileMap, turf: TURF[biome] ?? TURF.temperate });
         this.fields = new Map(); // farm id -> { key, container, wheat, frame }
+        this.motions = new Map(); // entity -> { sprite, motion, scaleY }
+        this.fallen = []; // { sprite, start }
+        this.stepMs = 0;
     }
 
-    render() {
-        super.render();
+    update(deltaTime) {
+        this.stepMs = deltaTime * 1000;
+    }
+
+    onEntityRemoved(entity) {
+        const entry = this.motions.get(entity);
+        this.motions.delete(entity);
+        if (entry && entity.getComponent(HealthComponent)?.isDead) this.fall(entry);
+    }
+
+    render(interpolation = 1) {
+        super.render(interpolation);
         if (this.destroyed) return;
-        for (const entity of this.entities) this.showAnimal(entity);
+        const now = (this.world?.simTimeMs ?? 0) + (interpolation - 1) * this.stepMs;
+        for (const entity of this.entities) this.showAnimal(entity, interpolation, now);
+        this.showFallen(now);
         for (const id of [...this.fields.keys()]) if (!this.herds.farms.has(id)) this.clear(id);
         for (const [id, laid] of this.herds.farms) this.showFields(id, laid);
     }
 
-    showAnimal(entity) {
-        const { sprite } = entity.getComponent(SpriteComponent);
-        const { species, path } = entity.getComponent(AnimalComponent);
-        const animation = `${species}-${path.length > 0 ? "walk" : "graze"}`;
+    showAnimal(entity, interpolation, now) {
+        const spriteComponent = entity.getComponent(SpriteComponent);
+        const { sprite } = spriteComponent;
+        const animal = entity.getComponent(AnimalComponent);
+        if (sprite instanceof AtlasSprite && sprite.spriteDef.facings > 1) {
+            const transform = entity.getComponent(TransformComponent);
+            const { x, y } = transform.getInterpolated(interpolation);
+            const scaleY = Math.abs(transform.scaleY || 1);
+            let entry = this.motions.get(entity);
+            if (entry?.sprite !== sprite) {
+                sprite.setSmooth();
+                entry = {
+                    sprite,
+                    scaleY,
+                    motion: startAnimalMotion({ x, y, heading: transform.rotation, now, seed: animal.seed || entity.id })
+                };
+                this.motions.set(entity, entry);
+            }
+            entry.scaleY = scaleY;
+            const stridePx = (SPECIES[animal.species]?.stridePx ?? 18) * Math.max(0.55, scaleY);
+            advanceAnimalMotion(entry.motion, {
+                x, y, now,
+                course: transform.rotation,
+                moving: animal.path.length > 0,
+                fleeing: Boolean(animal.fleeing),
+                stridePx
+            });
+            const { animation, frame } = animalMotionPicture(entry.motion, (name) => sprite.frameCount(name));
+            sprite.showFrame(animation, frame);
+            spriteComponent.heading = entry.motion.heading;
+            return;
+        }
+        // Fallback for legacy 1-facing `livestock` sheet
+        const animation = `${animal.species}-${animal.path.length > 0 ? "walk" : "graze"}`;
         if (sprite?.setAnimation && sprite.animation !== animation) sprite.setAnimation(animation);
+    }
+
+    fall({ motion, sprite, scaleY }) {
+        if (sprite.frameCount("death") === 0) return;
+        const body = new AtlasSprite(sprite.spriteDef, sprite.frameTextures, { animation: "death", teamColor: sprite.teamColor });
+        body.setSmooth();
+        body.setHeading(motion.heading);
+        body.showFrame("death", 0);
+        body.position.set(motion.x, motion.y);
+        const artScale = sprite.displayScale ?? 1;
+        body.scale.set(scaleY * artScale, scaleY * artScale);
+        body.zIndex = FALLEN_Z;
+        body.eventMode = "none";
+        this.application.addToLayer(body, "buildings");
+        this.fallen.push({ sprite: body, start: motion.now });
+        if (this.fallen.length > MAX_FALLEN) this.fallen.shift().sprite.destroy({ children: true });
+    }
+
+    showFallen(now) {
+        this.fallen = this.fallen.filter(({ sprite, start }) => {
+            const age = now - start;
+            if (age >= LIE_MS + FADE_MS) {
+                sprite.destroy({ children: true });
+                return false;
+            }
+            const count = sprite.frameCount("death");
+            sprite.showFrame("death", Math.min(count - 1, Math.floor((Math.max(0, age) / ANIMAL_FALL_MS) * count)));
+            sprite.alpha = Math.min(1, (LIE_MS + FADE_MS - age) / FADE_MS);
+            return true;
+        });
+    }
+
+    /** The map grew on its north or west side (LM02). */
+    shiftPosition({ x = 0, y = 0 }) {
+        for (const { motion } of this.motions.values()) {
+            motion.x += x;
+            motion.y += y;
+        }
+        for (const { sprite } of this.fallen) sprite.position.set(sprite.x + x, sprite.y + y);
     }
 
     clear(id) {
@@ -119,6 +212,9 @@ export class FarmLookSystem extends System {
     }
 
     destroy() {
+        for (const { sprite } of this.fallen) sprite.destroy({ children: true });
+        this.fallen.length = 0;
+        this.motions.clear();
         for (const id of [...this.fields.keys()]) this.clear(id);
         super.destroy();
     }

@@ -38,9 +38,17 @@ export function hasSea({ tiles, width }) {
     return false;
 }
 
+/** Climate-specific animal sheets so matches load only the wild and desert species of their climate. */
+const ANIMAL_CLIMATES = Object.freeze({
+    "n-animal-deer": "temperate",
+    "n-animal-gazelle": "desert",
+    "n-animal-camel": "desert",
+    "n-animal-reindeer": "winter"
+});
+
 /** The climate a shared drawing belongs to (`n-trees-winter`), or null for one that every map can show. */
 export function climateOf(spriteId) {
-    return BIOMES.find((biome) => spriteId.endsWith(`-${biome}`)) ?? null;
+    return ANIMAL_CLIMATES[spriteId] ?? BIOMES.find((biome) => spriteId.endsWith(`-${biome}`)) ?? null;
 }
 
 /** Whether a map of this climate can show a shared drawing. Without a climate the answer is always yes. */

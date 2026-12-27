@@ -18,26 +18,118 @@
 
 The buildings themselves are in [civilian-buildings.md](civilian-buildings.md).
 
-## First draft of the ratios
+## Real 1950s places behind the numbers
 
-These are starting guesses for the 1950s, not researched yet. `TW01` checks them against real places and replaces them. The numbers of buildings are those of `CV09` and `CV18`.
+All base ratios for `TW01` come from four real post-war benchmarks spanning our three climates plus urban European retail and motorization records, encoded in [`public/assets/data/town-rules.json`](../../public/assets/data/town-rules.json) and checked by [`src/mapgen/townRules.js`](../../src/mapgen/townRules.js).
+
+| Benchmark | Real place (year) | Key figures used | Source |
+|---|---|---|---|
+| Desert coast port (`Marsa Zarqa` model) | Coastal & canal Egypt (1947) | Suez 108,250; Damietta 124,104; Frontiers & Red Sea ports 216,872; ~5.0–5.2 persons per household (courtyard homes); ~2.6–3.0 private cars per 1,000 nationwide (~8–15 per 1,000 in port towns), with donkeys, handcarts and buses carrying daily trade | Kingdom of Egypt, *Population Census of Egypt, 1947* (Dept. of Statistics and Census, Cairo); UN *Statistical Yearbook 1952/1953* |
+| Alpine pass village | Andermatt, Canton Uri, 1,447 m (1950) | 1,231 inhabitants along Gotthardstrasse and the Furka-Oberalp station; ~4.4–4.8 persons per household, 1 parish church, 1 village hall (*Talamt*), 1 primary school, volunteer hand/trailer fire pump (*Feuerwehrspritze*) | Swiss Federal Statistical Office (BFS), *Eidgenössische Volkszählung 1950*; *Historical Dictionary of Switzerland (HLS/DSS, "Andermatt")* |
+| Small European town & shops | Altdorf, Canton Uri (1950) & Great Britain retail census (1950) | 6,576 inhabitants in 701 buildings, 1,471 apartments and 1,498 households (**4.39 persons per household**, **2.14 households per building**); **551,214 shops** for 48.85M people (**11.3 shops per 1,000 inhabitants**, ~1 shop per 20 households) | BFS *1950 Census*; *HLS/DSS ("Altdorf (UR)")*; UK Board of Trade, *Census of Distribution and Other Services, 1950* (Hansard, HL Deb 12 Feb 1957 vol 201 col 668) |
+| European city centre & cars | Bern (1950) & Western Europe motorization (1950) | 146,499 inhabitants in Bern; urban household size ~3.1–3.4 with 8–12 flats per multi-storey block (**~28–36 residents per building**); **147,000 private cars** in Switzerland (**31.2 cars per 1,000 inhabitants**; UK ~46, France ~36, West Germany ~11). First European parking meters installed in Basel (1952) | BFS *1950 Census* ("Bern"); Swiss National Museum (*"Black Maria – the world's first parking meter"*, 2023); UN *Statistical Yearbook* |
+
+## Rules of place and street layout
+
+| Zone | What belongs there | Placement rules |
+|---|---|---|
+| Square | Town or village hall, main church/mosque, well/street tap/fountain, market stalls, corner café, monument | Hall within `3` tiles and main faith building (plus village/small-town water tap) within `4` tiles of the square |
+| Main street | Shops (baker, grocer, chemist), inn/hotel, bank, post office, fire station, police station, cinema | Fire station sits on or within `2` tiles of a `3`-tile main road (`CV09`/`CV18`) so engines always reach every street |
+| Residential | Homes, primary school, clinic (pale-blue lamp emblem, never a red cross or crescent), hospital, park, gardens | School within `6` tiles of homes; homes make up at least half of buildings in villages, small towns and big towns (`CV09`) |
+| Edge | Farms, livestock barns, windmill, water tower, cemetery, sports ground, airfield, camp site, warehouse | Cemetery at least `6` tiles from water supply; airfield at least `12` tiles from the square |
+| Downwind | Coal plant, gasworks, waste plant, factory, steelworks, chemical works, scrapyard, fuel/repair depot, rail yard | Within `6` tiles of railway or town edge, downwind of prevailing wind, at least `8` tiles from homes and square and `10` tiles from schools and hospitals |
+| Waterfront (`coastal: true`) | Quay/pier, boat shed/net loft, customs house, ferry or industrial port, lighthouse | Minimum `1` / `2` / `3` / `4` waterfront buildings by size (`village` to `major-city`) |
+
+- **How streets grow:** Villages and small towns grow along one main road or crossroads around a central square (`organic-radial`). Big towns and major cities keep an older core square and add a `planned-grid` extension toward the railway or harbour (`hybrid-core-and-grid`).
+- **Street widths:** Main roads are at least **`3` tiles wide** (fits 3-tile builder rigs and two-way lorries). Side streets are at least **`2` tiles wide** (fits tanks and fire engines). Footpaths and shaded souk alleys are **`1` tile wide** (people on foot only; never the sole access to a block).
+- **Parking, gardens and street furniture:** Kerbside bays (`1` tile long) carry `55%` of parked cars in towns and cities (at most `4` parked cars on a square edge); city car parks carry `45%`. Rear gardens sit behind `80%` of village homes, `65%` in small towns, `40%` in big towns and `15%` in major cities. Street lamps stand every `4` tiles along main roads and `6` tiles along side streets, avenue trees every `3` tiles, and benches at roughly one per `6` square tiles.
+- **Unique large landmarks:** No town or city repeats the same large landmark (`town-hall`, `cathedral`, `grand-mosque`, `hospital`, `university`, `stadium`, `opera`, `parliament`, `zoo`, `amusement-park`, `airport`, `main-station`).
+
+## Three example town plans
+
+All three plans below pass `checkTown(plan, townRules)` with zero missing buildings, excess civic buildings, narrow streets or placement violations.
+
+![1950s desert coast small town plan (Marsa Zarqa model)](town-plan-desert-port.png)
+
+*Plan A — Desert coast small town (16 buildings, 8 homes = 50%):* seaward quay with boat shed and customs house, 3-tile main road into an arcaded square (town hall, Friday mosque, street tap), shaded 1-tile souk alley, school beside the northern homes, and a dashed downwind reserve (`NW → SE`) kept at least 8 tiles from homes for a future fuel/repair yard.
+
+![1950s Alpine pass village plan (Andermatt model)](town-plan-alpine-village.png)
+
+*Plan B — Alpine pass village (11 buildings, 6 homes = 54.5%):* linear 3-tile mountain pass road crossing a stream bridge to a compact square (village hall, parish church, covered well), pass inn on the main road, livestock barn at the meadow edge, and a narrow-gauge rail siding with a downwind coal/timber reserve (`SW → NE`).
+
+![1950s European big town plan (Altdorf model)](town-plan-big-town.png)
+
+*Plan C — European big town (30 buildings, 15 homes = 50%):* old market square transitioning into a planned grid of 3-tile main avenue and 2-tile side streets, fire station (2 engines) on the avenue, school and clinic (pale-blue lamp emblem) near homes and town park, kerb parking bays, and railway station with factory and gasworks grouped downwind along the eastern rail edge (`W → E`, ≥10 tiles from homes, school and clinic).
+
+## Ratios by town size, climate, era and condition
+
+### Four town sizes (1950s temperate baseline)
+
+Building counts match `CV09` and `CV18`; category shares sum to exactly `100%` for every size.
 
 | | Village | Small town | Big town | Major city |
 |---|---|---|---|---|
-| Buildings | 8 to 11 | 12 to 16 | 20 to 35 | 60 to 90 |
+| Buildings (min / typical / max) | 8 / 10 / 11 | 12 / 14 / 16 | 20 / 28 / 35 | 60 / 75 / 90 |
+| Street growth | Organic radial | Organic radial | Hybrid core + grid | Hybrid core + grid |
 | Homes | 65% | 55% | 50% | 45% |
 | Shops and inns | 10% | 15% | 20% | 22% |
 | Work, farms and stores | 15% | 15% | 14% | 16% |
 | Public and faith | 10% | 15% | 12% | 10% |
-| Days out | none | none | 4% | 7% |
-| Residents in the story, per home | 5 | 5 | 12 | 30 |
-| People outside at noon | 10 | 20 | 40 | 100 |
-| People outside at midnight | 0 to 1 | 1 to 2 | 3 to 5 | 8 to 12 |
-| Cars, parked and driving, per 10 homes | 1 | 2 | 4 | 6 |
-| Share of cars that drive at noon | 20% | 25% | 30% | 35% |
-| Carts, tractors and bicycles | 4 | 5 | 6 | 8 |
-| Churches, mosques and temples | 1 | 1 | 2 | 4 |
+| Days out | 0% | 0% | 4% | 7% |
+| Churches, mosques and temples (min–max) | 1–1 | 1–1 | 1–2 | 2–4 |
+| Schools (min–max) | 0–1 | 1–1 | 1–2 | 2–4 |
 | Fire brigade | Hand pump | Hand pump | 1 station, 2 engines | 2 stations, 4 engines |
+| Residents in the story, per home | 5 | 5 | 12 | 30 |
+| People outside at noon (cap to draw) | 10 (14) | 20 (24) | 40 (45) | 90 (95) |
+| People outside at midnight | 0–1 | 1–2 | 3–5 | 8–12 |
+| Cars per 10 homes (`1950s`) | 1 | 2 | 4 | 6 |
+| Share of cars driving at noon | 20% | 25% | 30% | 35% |
+| Bicycles / carts & tractors / buses (`1950s`) | 2 / 2 / 0 | 3 / 2 / 1 | 4 / 2 / 1 | 5 / 3 / 3 |
+| Drawn vehicle cap (per town) | 5 | 8 | 16 | 30 |
+| Dogs & cats / pigeons / hens / goats & donkeys | 3 / 1 / 4 / 2 | 4 / 2 / 2 / 1 | 6 / 5 / 1 / 0 | 9 / 10 / 0 / 0 |
+| Drawn animal cap (per town) | 10 | 10 | 14 | 22 |
+
+### Climate and coastal adjustments
+
+| Climate | Household size | Cars | Bicycles | Carts & pack animals | Midday outside | Evening outside | Gardens | Local animals |
+|---|---|---|---|---|---|---|---|---|
+| Temperate | 100% | 100% | 100% | 100% | 100% | 100% | 100% | Hens on village edge, dogs in yards, pigeons on civic roofs |
+| Desert | 115% | 60% | 75% | 150% | 65% | 130% | 45% | Harbour/alley cats, goats and donkeys on lanes, coastal gulls |
+| Winter | 95% | 75% | 40% | 110% | 85% | 60% | 55% | Barn cattle and sheep indoors in snow, mountain dogs, fewer birds |
+
+Coastal towns (`coastal: true`) reserve at least `1` / `2` / `3` / `4` waterfront buildings (`village` to `major-city`) inside `workFarmsAndStores` and add `+3` gulls and harbour cats before weather and condition scaling.
+
+### Era comparison (`1950s` vs `2050`)
+
+| Era | Household size | Cars | Bicycles | Carts | Buses | Electric / autonomous | Dirty share of work |
+|---|---|---|---|---|---|---|---|
+| `1950` | 100% | 100% | 100% | 100% | 100% | 0% | 50% |
+| `2050` | 85% | 220% | 125% | 25% | 160% | 80% | 30% |
+
+### Outdoor activity by hour and weather
+
+| Hour phase | Midnight | Dawn | Morning | Noon | Afternoon | Evening | Night |
+|---|---|---|---|---|---|---|---|
+| Share of noon target outside | 10% | 35% | 85% | 100% | 90% | 75% | 25% |
+
+| Weather | Sunny | Cloudy | Rain | Snow | Heatwave | Storm |
+|---|---|---|---|---|---|---|
+| Outdoor multiplier | 100% | 90% | 35% | 45% | 55% | 10% |
+
+### When a town is hungry, dark, shot at or abandoned
+
+| Condition | People outside | Driving vehicles | Parked cars | Open shops | Animals outside | Extra night drop | Special behaviour |
+|---|---|---|---|---|---|---|---|
+| Normal (fed and lit) | 100% | 100% | 100% | 100% | 100% | 0% | Full daily chores and street lamps lit |
+| Hungry | 75% | 60% | 95% | 45% | 60% | 0% | Queues form at bakery and town hall; fewer deliveries |
+| Dark | 80% | 70% | 100% | 55% | 90% | 60% | Street lamps off; steep outdoor drop after dusk |
+| Shot at | 5% | 0% | 90% | 0% | 15% | 100% | Civilians shelter indoors/behind corners (`TW03`); fire brigade holds back from combat (`TW04`) |
+| Abandoned | 0% | 0% | 25% | 0% | 35% | 100% | Zero residents, lamps off, only left-behind cars and strays |
+
+## Story scale, frame-rate budget and town checker
+
+A 12-building town represents **hundreds of residents in the story**, never 500 drawn sprites on screen. `computeTownTargets(options, rules)` keeps both numbers separate and clamps drawn counts to per-town caps **and** global 60 FPS caps (`120` people, `48` vehicles, `40` animals on screen at `High` quality; scaled to `75%` at `Medium` and `50%` at `Low`). `checkTown(town, rules)` verifies total counts, homes share, civic min/max (catching a town with no homes or a village/town with four churches), duplicate landmarks, street widths, proximity rules and downwind placement.
+
 
 ## Rules that hold for all of it
 
