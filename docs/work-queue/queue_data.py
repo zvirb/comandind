@@ -4434,6 +4434,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-27", "job": "VO05", "question": "Which voice engine split does the offline voice pipeline use?",
+        "chose": "Hybrid: Google Gemini 3.8 TTS (gemini-3.8-flash-tts, fallback gemini-3.8-flash-lite-tts on 429) for radio broadcasts, HQ announcer, and featured commanders, plus local Kokoro-82M ONNX for bulk soldiers, tank crews, engineers, and townspeople",
+        "instead_of": ["Gemini 3.8 TTS for every line", "Local Kokoro-82M for every line"],
+        "why": "Markus chose Hybrid on 27 Dec 2026 after auditioning both engines: Gemini delivers expressive multi-speaker 1950s radio shows within Free Tier quota, while Kokoro-82M provides unlimited, $0, Apache-2.0 bulk unit and civilian lines.",
+    },
+    {
         "date": "2026-12-27", "job": "AI18", "question": "Which of the review's findings come first in the queue?",
         "chose": "What makes a match playable (an opponent that fights, cancelling and training units), then what looks wrong most often, then speed and size",
         "instead_of": ["In the order they were found", "Speed and size first"],
