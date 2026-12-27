@@ -36,6 +36,8 @@ Every victory shows side-by-side 2050 news dispatches (*NCZM Northern Civic Wire
 
 ### 1.4 Recurring 2050 Cast & Media Voices
 
+For the full **23-character** 2050 cast (telemetry portraits, on-map mission presences, and `2050-A`/`2050-B` bio states) plus the 2050 extensions of the **24 civilian archetypes**, see [characters-and-civilians.md](../gameplay/characters-and-civilians.md) (`EX21`, `TW13`, `GV30`, `VO07`).
+
 | Side | Character | Voice & Tone (`AU09`) | Role |
 |---|---|---|---|
 | **NCZM** | **Captain Aigerim Sadyk** | Tired, steady steppe-officer timbre; clean digital headset | Commands Battery One at Sector 12 (her parents' wheat farm), evacuates her hometown (2.2), lets the unflagged boat pass under Gibraltar (3.3), leads Battery One's refusal in `2050-A` (4.2/4.4). |
