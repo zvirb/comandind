@@ -1103,6 +1103,16 @@ J("EC24", "Geneva's power contracts", "Economy", "src/ecs/economy", "S", ["GM05"
       "The Geneva player can switch a town off and on again at any time. A town that was switched off stops paying and likes Geneva less, and another side that lights it can win it over.",
       "It works whether or not Win the towns is ticked."],
   gate="Tests for the free period, pay, switching off and on, the town's opinion, dirty power, a cut line and saves.")
+# Markus, 27 Dec 2026, playing: "refineries dont start with their harvestor, mines should do the same"
+J("EC31", "Every refinery comes with a harvester, every mine with a truck", "Economy", "src/ecs/economy, src/ecs/building, src/scenes/GameScene.js", "S", ["B04", "EC18"],
+  read=["src/ecs/economy/MatchEconomy.js", "src/ecs/economy/MobileMineSystem.js", "src/ecs/building/BaseBuildingSystem.js", "src/scenes/GameScene.js"],
+  goal="A new refinery or mine starts working by itself, because the vehicle that serves it comes with it at no extra cost.",
+  do=["When a refinery is finished, one crystal harvester (`harvester`) appears at its dock and drives to the nearest crystal by itself. It counts from the moment the building stands complete, not when it is placed.",
+      "When a mobile mine has unpacked on a seam, one metal truck (`mine-truck`) appears beside it and starts hauling. The first mine of a match already has its truck: the free one at the start. It gets no second one.",
+      "Once per building: not again after repair, power loss, capture, loading a save or map growth. The vehicle belongs to whoever owns the building at that moment.",
+      "It comes out on the nearest free ground that its size fits, and waits if there is none. Selling the refinery pays back nothing for the vehicle.",
+      "Put which building brings which vehicle in the data, not in the code. Computer players and headless matches follow the same rule."],
+  gate="Tests: one vehicle per refinery and mine for all three sides, the first mine's truck, a blocked exit, a refinery lost while it goes up, saves and replays. Played in the real game: build a refinery and unpack a second mine, and see crystal and steel rise without any order; GIF.")
 J("EC30", "A little crystal in the fuel tank", "Economy", "src/ecs/supply, public/assets/data", "S", ["FU01", "EC15"], read=["docs/gameplay/fuel-and-supply.md"],
   goal="UN Command and the Front stir a little Cherenkovite into their diesel, so that it burns longer. They don't know why it works.",
   do=["A tier 2 upgrade for these two sides, beside Geneva's own fuel rules: filling a vehicle also takes a little crystal, and it then drives further. The player can switch it off to save crystal, and without crystal vehicles fill up with plain diesel as before.",
@@ -4574,6 +4584,12 @@ RUN_CHOICES = [
         "chose": "Only fresh tracks that neither their own side nor an ally made",
         "instead_of": ["Any tracks, their own side's too"],
         "why": "Troops near their own base would be on alert all the time, and tiredness at night would mean nothing.",
+    },
+    {
+        "date": "2026-12-27", "job": "EC31", "question": "Which vehicle comes with a refinery and a mine, and does the first mine get a second truck?",
+        "chose": "A crystal harvester with each refinery and a metal truck with each mine. The free truck at the start of a match is the first mine's",
+        "instead_of": ["A food harvester with the refinery", "A second truck for the first mine"],
+        "why": "The crystal harvester is the refinery's own vehicle, and food harvesters belong to farms. The start already gives a mine and its truck as a pair.",
     },
 ]
 
