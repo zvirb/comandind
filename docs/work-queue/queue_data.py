@@ -1273,6 +1273,12 @@ J("UI32", "Setup screen that matches the game", "Interface", "src/ui/SkirmishSet
       "A dropdown near the bottom opens upwards, and none is cut off.",
       "Leave room for what other jobs add here: sea (NV08), ways to win (GM17 and its group), era (EX01)."],
   gate="Tests that materials, start and speed reach the match. Screenshots with 2 and 8 players, a square and a long map, at 1280 x 720 and 125%.")
+J("UI39", "Panel of a town: mayor, needs, plans and requests", "Interface", "src/ui", "M", ["DS-OK", "TW22"], read=["docs/gameplay/civilian-side.md", "docs/design-system/in-play-menus.md"],
+  goal="The player understands a town at a glance and can answer it.",
+  do=["Click on a town: name, mayor with portrait and temper, people, food, light and trust as icons, what it builds now and next, and why ('No clinic within reach').",
+      "Its open request with Accept and Refuse, and a short list of what you can ask for, greyed out with the reason when trust is too low. A small sign over a town that asks something, and one line in the alerts.",
+      "By the menu rules of the game: can be moved, closed and hidden. No question ever stops the match."],
+  gate="Tests: every state, answers, trust too low, several towns asking; colour-blind safe; screenshots at 1280 x 720 and 2560 x 1080.")
 J("UI38", "Idle workers: a sign over them, a button that finds them", "Interface", "src/ui", "S", ["DS-OK", "U33"], read=["docs/gameplay/work-vehicles.md", "docs/design-system/in-play-menus.md", "docs/gameplay/keyboard-shortcuts.md"],
   goal="The player sees at a glance that a harvester, truck or engineer has nothing to do, and why.",
   do=["A small sign over a waiting work vehicle with an icon for the reason (U33); its panel says it in words with what would help, such as 'No crystal in reach. Build a refinery nearer to a field.'",
@@ -2132,6 +2138,58 @@ J("EX22", "2050 civil services: scrubs, electric ambulances, drones and quiet ai
       "Electric ambulance and patrol car, delivery and spray drones, air taxi, wide quiet airliner, rescue helicopter with winch, by the table of the page. Wheels, tracks and wings only, no walking machines.",
       "Same ids and animations as the 1950s ones, so that TW14 to TW17 work without a change."],
   gate="Everything of the page's 2050 column in `?debug=roster`; the tests of TW14 to TW17 pass in the 2050 era; screenshots.")
+
+# ---- The civilian side (Markus, 28 Dec 2026: "Add a civilian "player" that can build new buildings and direct the civilians in general")
+MAYOR = "docs/gameplay/civilian-side.md"
+J("TW18", "The civilian side: a player of its own that leads the towns", "Game modes", "src/game, src/ai, src/core/CommandSystem.js", "M", ["GM05", "CV09", "E03"], read=[MAYOR, "docs/gameplay/life-in-towns.md", "src/game/matchState.js"],
+  goal="Somebody decides for the towns. The computer runs one civilian side, which looks at every town, chooses what matters most and gives orders for it.",
+  do=["Add the side to a match beside the players: it owns the towns and their people, has a white and pale grey colour, no headquarters, no army and no part in winning, losing, scores or the count of players.",
+      "Each town has a mayor: purse, stock, needs, promises and a temper from the match seed (careful, busy, proud, stubborn). Every 10 seconds it goes through the decisions of the page in their order and picks one thing to do. Towns take turns, so that the work is spread.",
+      "Its orders are commands like those of any player, so replays, saves and online matches hold them and a person can take the seat later (GM18). Online it runs in step on every computer.",
+      "Setup choice: civilians grow, only repair, or stay as they are. Matches meant for under an hour start with 'only repair'.",
+      "Keep a short diary per town: what it decided and why, for tests and for the panel (UI39)."],
+  gate="Tests: order of needs, tempers, setup choices, no effect on winning and losing, same seed giving the same decisions, saves, replays, two clients in step; under 0.2 ms per game step on average with 7 towns and a city. Diary of a headless match of an hour in the PR.")
+J("TW19", "Towns build new buildings", "Base building", "src/ecs/building, src/game, src/mapgen", "L", ["TW18", "TW20", "TW01", "CV01", "GV47"], read=[MAYOR, "src/mapgen/townRules.js", "docs/gameplay/civilian-buildings.md"],
+  goal="Towns grow, heal and change while the war goes on.",
+  do=["Choose what the town lacks most by the table of the page and the ratios of town-rules.json, and a place by its layout rules, checked with `checkTown`. New streets join old ones and keep their width.",
+      "Never within 12 tiles of a player's base, on seams, seeps, crystal fields or main roads, and never where the way of a 3x builder would close. If a player builds near, the player's site comes first.",
+      "People build it: a cart brings the materials, scaffolding rises, workers hammer. It stops in danger or when materials run out, and goes on afterwards. Ruins are cleared and built again before new ground is used.",
+      "Tents become homes, a village becomes a small town and a town a big one, up to the size limits of TW01. Refugees may found a new village at a fair place, at most two in a match.",
+      "At most one site per town and three on the map. What was built counts for supply, trust and the panel like the rest, and units find their way around it at once."],
+  gate="Tests: right choice for each need, layout rules hold after 20 buildings on 5 seeds, every distance and closed way, danger, no materials, ruins, growth, a new village, saves and replays. Headless match of two hours: towns at start and end as pictures. GIF of a house from cart to roof.")
+J("TW20", "What towns live on: stock, work and trade", "Economy", "src/game, src/ecs/economy", "M", ["TW18", "EC14", "EC22"], read=[MAYOR, "docs/gameplay/power-and-transport.md", "docs/gameplay/farms-and-herds.md"],
+  goal="A town pays for what it builds, and a war around it can be felt in its purse.",
+  do=["Stock of food, materials and money per town. Fields, workshops, markets, stations and visitors (TW16) fill it, people and buildings use it. No free buildings.",
+      "Towns send each other carts with what the other lacks. Carts go by road, can be guarded, held up or robbed, which costs trust.",
+      "Trade with every side at the market: a truck that brings steel takes food home, at prices that follow what the town has. A town that distrusts a side doesn't trade with it.",
+      "It earns less than a player's own economy: a town never becomes the best source of anything."],
+  gate="Tests: income and use, carts, robbery, prices, distrust, empty stock, saves; 5 headless matches: trade gives at most 10% of a side's income, and a town in peace grows by 4 to 8 buildings in an hour.")
+J("TW21", "The mayor gives orders: shelter, leave, return, curfew, all hands", "Map", "src/game", "M", ["TW18", "TW02", "TW03", "TW09"], read=[MAYOR, "docs/gameplay/life-in-towns.md"],
+  goal="People in a town act together instead of each for himself.",
+  do=["The orders of the page, each with a cause, a sign for the player (bell, siren, flag, crowd at the hall) and an end. While it lasts it changes the daily routine of TW02 and the hiding of TW03, then the day goes on.",
+      "Leaving: families gather, take carts, cars, a bus or a train and go to the safest town by the safest road, by the rules for refugees of CM10. The next town makes room, or says it is full. They come back when it has been quiet for 5 minutes.",
+      "All hands: harvest, buckets (WL06), sandbags, rubble (C24), snow. Services of TW04 and TW14 to TW17 get their priorities from the mayor.",
+      "Closed gates, strike and protest against a side that treats the town badly (TW10). Barriers slow an army for a moment and never stop it.",
+      "Never an order to fight, and none to a player's soldiers."],
+  gate="Tests: each order with cause and end, two orders at once, leaving with every kind of transport and with none, full neighbour, return, gates, saves and replays; 60 FPS while a city leaves. GIF of an evacuation.")
+J("TW22", "Towns ask players, and players ask towns", "Game modes", "src/game", "M", ["TW19", "TW20", "TW11"], read=[MAYOR, "docs/gameplay/life-in-towns.md"],
+  goal="The civilian side is somebody to deal with.",
+  do=["Requests of a town with a cause, an amount and a time, such as concrete for six homes, an escort, a doctor, less smoke. At most one open per town and side. Accept, refuse or ignore; a kept promise raises trust, a broken one lowers it more than a refusal.",
+      "Requests of a player, by how much the town trusts that side: room near the town for a base, a road, a clinic, a warehouse, shelter for wounded, no trade with a rival. The mayor answers by need, temper and trust, and gives the reason.",
+      "A player may pay for a certain building. It belongs to the town and serves the one who paid, as long as trust lasts.",
+      "All of it are commands, with texts in the language files. Troubles of TW09 use the same way of asking."],
+  gate="Tests: each request both ways, kept and broken, time over, two sides asking for opposite things, town lost meanwhile, saves, replays, online. Texts checked for length.")
+J("AI32", "Computer players deal with the civilian side", "AI opponent", "src/ai", "S", ["AI17", "TW22"], read=[MAYOR],
+  goal="Computer players keep promises, ask for things and make use of towns, each in the way of its side.",
+  do=["The UN accepts most requests and keeps them, the Front helps where a rival is trusted, Geneva pays for buildings that need its power. They refuse what they can't afford, and guard carts and evacuations of towns that trust them.",
+      "By level: easy ones answer late, hard ones plan a town as a stop for supply."],
+  gate="Tests per side; 5 headless matches with at least five kept promises each and no side ruined by them.")
+J("GM18", "A person in the mayor's chair", "Game modes", "src/game, src/ui", "M", ["TW22", "UI39", "MP03", "GM02"], read=[MAYOR, "docs/design-system/screen-flows.md"],
+  goal="Play a match as the civilians: no army, only towns, people and talk.",
+  do=["A seat in skirmish and online setup, besides the armies. The player places buildings from the town's list, sets priorities, gives the orders of TW21 and answers requests. What isn't decided, the mayor's rules decide.",
+      "Sees what the towns see. Own goal: how many people live at the end, with three medals. Armies win and lose by their own rules as before.",
+      "Can send no attack and place nothing on a player's ground. A player who leaves is replaced by the computer at once."],
+  gate="Tests: every order by hand, limits, leaving and coming back, medals, online with two armies and a mayor; screenshots and one recorded match of 20 minutes.")
 
 # ---- Night and day, and lights off against aircraft
 J("M16", "Night and day", "Map", "src/game, src/rendering", "M", ["E01", "FW01", "UI08"],
@@ -3304,6 +3362,7 @@ GSH = [
     ("GV44", "Doctors, nurses, ambulance crews and patients", "Doctor in a white coat, surgeon and theatre nurse in plain green cotton scrubs with cap and mask, ward nurse, matron, midwife, driver, two bearers with a stretcher, chemist, porter, patients in pyjamas, on crutches and in a wheelchair, men and women in every role and of every region. Walk, run, kneel and bandage, carry, push, comfort, wash hands, rest. On the rig of GV30 where it fits. Look of 1947 to 1956, light and camera angle of the HD art, lists and dates in docs/gameplay/civil-services-and-flights.md: check each type against real ones of its year first. No red cross or red crescent, no real airline, badge or maker.", []),
     ("GV45", "People at work: police, pilots, cabin crew, railway, port and trades", "The other people of the page: police, court, airport with pilots, cabin crew, marshaller with bats and passengers with suitcases, railway, port, town works, trades, learning and news, days out. Each with walk, stand, one or two activities of the trade and sitting. On the rig of GV30 with new clothes and tools, for its four regions. Look of 1947 to 1956, light and camera angle of the HD art, lists and dates in docs/gameplay/civil-services-and-flights.md: check each type against real ones of its year first. No red cross or red crescent, no real airline, badge or maker.", []),
     ("GV46", "Service vehicles: airport, town works, deliveries and buses", "Airport: fuel lorry, stairs, luggage cart, tug, fire tender, follow-me car. Town: dust cart, sweeper, water cart, tower wagon, roller, snow plough, telephone, gas and post vans. Others: milk float, coal and livestock lorry, school bus, coach, hearse, library bus, radio van. In 8 directions with parked, driving, working, crashed and burnt pictures. Look of 1947 to 1956, light and camera angle of the HD art, lists and dates in docs/gameplay/civil-services-and-flights.md: check each type against real ones of its year first. No red cross or red crescent, no real airline, badge or maker.", []),
+    ("GV47", "Towns under construction: scaffolding, carts, tents and shelters", "For TW19 to TW21 (docs/gameplay/civilian-side.md): four building stages that fit every civilian house by size and kit (marked plot, foundation, walls with scaffolding, roof), cleared ruin plot, pile of bricks and timber, hand cart, horse cart and lorry with materials, masons, carpenters and roofers at work, tents for the homeless, cellar entrance, sandbagged door, siren mast, gate and barrier, sign boards, families leaving with bundles, carts and a full bus. Look of 1947 to 1956 in the four regions.", []),
     ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
     ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23 and M26, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail, and for M26 a trail half grown over, tracks half filled with snow or blown sand, ruts full of water, and burns and craters dusted with snow. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES.", []),
@@ -6093,6 +6152,18 @@ RUN_CHOICES = [
         "chose": "Yes, but only on purpose, after a warning, and it costs trust in every town",
         "instead_of": ["They can't be hit at all", "Guns shoot at them like at any other aircraft"],
         "why": "It is the rule that fire engines and towns already have.",
+    },
+    {
+        "date": "2026-12-28", "job": "TW18", "question": "Who plays the civilian side?",
+        "chose": "The computer, in every match; a person can take the seat once GM18 is built",
+        "instead_of": ["Only a person", "Only the computer"],
+        "why": "Markus wrote \"player\" in quotation marks. Orders go through the same commands as a player's, so both work.",
+    },
+    {
+        "date": "2026-12-28", "job": "TW18", "question": "Can the civilian side fight or win?",
+        "chose": "No. It builds, protects its people and bargains",
+        "instead_of": ["It raises a militia and can win by survival"],
+        "why": "Towns are neutral in the story and in the rules so far, and volunteers for a trusted side exist already (GM11).",
     },
 ]
 
