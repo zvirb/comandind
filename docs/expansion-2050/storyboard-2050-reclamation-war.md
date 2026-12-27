@@ -2,6 +2,51 @@
 
 **Cover tagline:** *Ninety-four years after the Station One catastrophe.*
 
+**Format:** Unified 4-Act War Chronicle (19 panels; the war runs from February to November 2050). Mixes global satellite contamination telemetry, live combat-drone HUD feeds, command-desk briefings across all three realigned 2050 blocs, and multi-domain land/sea/air/storm set-pieces.
+
+**Tone & aesthetic:** Grounded Hard-SF 2050 military informed by modern 2020s warfare — utilitarian NBC-sealed composite armour, active protection systems (APS), tracked & wheeled **UGVs** (unmanned ground vehicles), **full-size tactical quadcopters/octocopters**, **fiber-optic FPV loitering swarms**, **USV sea-drones**, electrothermal-chemical **railguns**, **CERN-lineage neutral particle beams**, and **High-Power Microwave (`HPM`)** C-UAS arrays fighting across a planet whose **Cherenkovite** (*Blueglass*) xeno-ecology is blind, non-sentient, and violently territorial. No cartoon Tesla lightning tanks.
+
+---
+
+## Planetary theater & act progression (2050)
+
+```mermaid
+flowchart LR
+    B1["Act I — Breach & Proof<br/>50th Parallel breached;<br/>ERF Dead-Lattice soil recovery"]
+    B2["Act II — Quiet pressure, then open war<br/>GOS courts, blackouts and hired guards;<br/>NCZM firebreak; GOS tank drop"]
+    B3["Act III — Ion Storm & Sea Lanes<br/>Continental storms ground air;<br/>Maritime raid on GOS sea-platform"]
+    B4["Act IV — Primary Crater<br/>Land/Sea/Air convergence at<br/>Continental Catalyst Array"]
+
+    B1 -->|"Vaulted 1956 baseline<br/>needed for global scale"| B2
+    B2 -->|"Interior air grounded;<br/>war pivots to oceans"| B3
+    B3 -->|"1956 archive captured;<br/>array deploys to crater"| B4
+```
+
+### 2050 Global Strategic Zones
+- **Clean-Zone North (above 50°N):** Temperate & sub-polar grain belts defended by **Northern Clean-Zone Mandate (`NCZM`)** continental NBC walls, heavy composite armour, and thermobaric firebreaks.
+- **Equatorial & Subtropical Basins (Amber/Red Bands):** Billions surviving in walled coastal deltas, island chains, and cleared highland valleys led by the **Equatorial Reclamation Front (`ERF`)**.
+- **Alpine Arcologies, Offshore Platforms & Low-Earth Orbit:** **Geneva-Orbital Syndicate (`GOS`)** controls sealed high-altitude power relays, sea-based launch/uplink rigs, and orbital beam/mining assets.
+- **What the Syndicate drives:** Wheels, tracks and wings, like everybody else, and no pods. Its machines are newer, cleaner and far more expensive, because it has far more money (Markus, 27 December 2026).
+- **Who depends on whom:** Almost everyone runs on Syndicate parts. The Mandate threw the operators out in 2026 but kept their machines, so its northern heating still runs on Syndicate hardware and firmware. The Front's desalination plants do too. When war comes, both armies fight blackouts, cancelled repair contracts and home-made **bypass rigs** as well as white ships.
+- **Blue-Water Ocean Lifelines:** The only remaining large-scale contamination-free bulk freight corridors linking continents.
+
+---
+
+## The people we follow
+
+One face for each side comes back in every act, so that each big event happens to somebody (from Markus's notes of 27 December 2026).
+
+| Side | Who | What they stand to lose | Where we meet them |
+|---|---|---|---|
+| **Mandate** | **Captain Aigerim Sadyk**, a tired border officer who commands Battery One. Her family farms just behind the wall. | Her orders burn her own home town. | 1.1, 2.2, 3.3, 4.2, 4.4 |
+| **Syndicate** | **Jonas Weller**, a grid operator. He switches regions on and off from a desk in the Alps, and is good at it. | His two children go to school below a crystal line that nobody repairs any more, because the money went to the war. | 2.1, 2.3, 2.5, 4.2, 4.4 |
+| **Front** | **Dr. Alvarez**, who found the cure, and **Nour**, the young chemist from the Basel laboratory. They trust each other more than anyone. | Alvarez can lose the cure. Nour loses the story that her family lived by. | 1.2, 1.3, 2.1, 3.2, 3.5, 4.1, 4.4 |
+
+**Nour's family.** Nour's grandparent is the child from the roof of Marsa Zarqa, who at eighteen blew up the cooling station in the Alps in 1956 (Storyboard I, 1.1, 4.8 and 5.2). Nour wears the same fisherman's compass. At home they always told it one way: *"We only turned off a light."* The tin shows her that it was the third cause of the disaster. The people of the Front believed that their hands were clean, and so did she.
+
+**The white coat.** Nour hangs her coat over the back of the chair beside Alvarez whenever she works late. We see it in 1.2, 2.1 and 3.2, and then in the last picture of one of the two endings. It rhymes with 1956, when the young Geneva chemist laid her own white coat over an empty chair, walked out and hid the tin (Storyboard I, 5.4). She taught in the Basel laboratory afterwards, and her students taught Alvarez. They kept a custom of hers without knowing where it came from: *you leave your coat on the chair if you mean to come back.*
+
+**What comes back from the first war.** Four things link the two stories: the **tin**, the **white coat**, the fisherman's **compass**, and the words **"It's morning." "No."** (Storyboard I, 1.1 and 5.2), answered in 2050 with **"Look. It's morning." "For real this time."** (4.4). Each of them gets its answer in Act IV.
 
 ## Why the Syndicate does not simply win
 

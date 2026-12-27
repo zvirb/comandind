@@ -87,28 +87,6 @@ Panel 5.2 shows all three causes, so the UN and the Front see only their own par
 | **The UN commander** | Drinks tea with the people of Marsa Zarqa on the morning he moves them out. He signs with a bad feeling, is betrayed, and at last votes to fire. The tea glass stands on his desk to the end. | 2.1, 2.4, 4.1, 4.8 |
 | **The clerk at the switchboard** | An ordinary person with a list. A child in the city he has to switch off once sent a thank-you card for the light. | 4.7 |
 
-### Draft: three campaigns that each cover the whole war
-**Not chosen yet.** This comes from Markus's notes of 27 December 2026 and differs from the order above, which he chose earlier the same day. He has been asked which one to build. Until he answers, the table above holds, and so do the queue rows CM05 to CM10. Both versions have twelve missions, and both add one area of 256 x 256 tiles per mission. The kilometres are what the story says.
-
-| Mission | UN: *The Red Ring* | Front: *Our Ground* | Geneva: *The Clean-Up* |
-|---|---|---|---|
-| **Theme** | Protection slowly turns into panic | Improvisation turns into defiance, and then tragedy | Careful science turns into an empire |
-| **1** | **Marsa Zarqa Perimeter** (6 x 6 km): close off the impact zone, move the people out and treat the first sick (1.3, 2.1) | **Outside the Gate** (6 x 6 km): smuggle medicine, lead families away from the crystal, bring the four faiths together (1.4, 3.1) | **Four Months Left** (4 x 4 km): test the first batteries and tanks in secret, and make a small stock of crystal last (1.5) |
-| **2** | **The Concrete Belt** (25 x 20 km): guard the harvesters, patch the wall in the rain, sign with Geneva (2.2 to 2.4) | **Dust and Smoke** (20 x 15 km): ambush convoys, until the first white tank shoots back from twice as far away (2.2, 3.2) | **Blue Bands** (25 x 25 km): be seen burning crystal by day, and bring the night trucks to the ship (2.4, 3.3) |
-| **3** | **Broken Flag** (45 x 35 km): the photographs are out; drive Geneva from the crater, and fail (3.4, 4.1) | **Long Lens** (35 x 30 km): get the photographer and the fisherman close enough, then the film to Cairo (3.3, 3.4) | **Zurich and the Crater**: use the splitting missile, then clear the crystal it leaves before it blocks your own roads (4.1, 4.3, 4.5) |
-| **4** | **Hour Four**: bring the railway guns into range of Station One and wait for the dome to open (4.8, 5.2) | **The Alpine Switch**: reach the cooling station as the child from the roof, and hold it until the hour (4.2, 4.8, 5.2) | **Twelve Towers**: join up Europe, switch off who does not pay, and go to full load against the machine's advice (4.6 to 5.2) |
-
-Each of these campaigns ends at 4:01 with a victory, and with the same blue sky. Only a player who has finished all three has seen every cause.
-
-**The people we follow** (from Markus's notes of 27 December 2026).
-
-| Who | What happens to them | Where |
-|---|---|---|
-| **The child from the roof** | Sees the crystal fall, asks who decides, and nurses the fisherman, who is the child's father, through the blue sickness. He dies when the commanders end the one-day truce and the medicine stops. The child inherits the compass, and three years later a plunger in the Alps. | 1.1, 3.1, 4.2, 4.8, 5.2 |
-| **The young chemist** | Loses her teacher slowly. The careful man who gave her his coat becomes the Commissioner and then the chairman, and he looks at her less each time. | 1.2, 2.4, 3.3, 4.2, 4.3, 4.5, 4.6, 5.1, 5.4 |
-| **The UN commander** | Drinks tea with the people of Marsa Zarqa on the morning he moves them out. He signs with a bad feeling, is betrayed, and at last votes to fire. The tea glass stands on his desk to the end. | 2.1, 2.4, 4.1, 4.8 |
-| **The clerk at the switchboard** | An ordinary person with a list. A child in the city he has to switch off once sent a thank-you card for the light. | 4.7 |
-
 **The people of Marsa Zarqa.** The town itself appears only in 1.1. Its people come back: the fisherman with the compass and the child from the roof walk out past the wall (2.1, 3.1), and the compass that spun on the first night is what proves that the trucks are full (3.3). The child grows up in the Front. In 1950 the child asks who decides when it is safe (3.1). In 1956, at eighteen, the same child blows up the cooling station in the Alps, sure of being right and without asking anybody (4.8, 5.2). Geneva's Station One is built on the crater behind their town, so the war ends where the story began.
 
 ### What each side believes
