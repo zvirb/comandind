@@ -97,7 +97,9 @@ export {
     getLandExtractorInfo,
     canTruckLoadFromExtractor,
     transferFromExtractorToTruck,
-    MetalTruckSystem
+    MetalTruckSystem,
+    DEFAULT_POLLUTION_CYCLE_MS,
+    PollutionSystem
 } from "./economy/index.js";
 export {
     AIR_STATES,
