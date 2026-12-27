@@ -1007,7 +1007,7 @@ J("UI01", "Small resource and power bar with icons", "Interface", "src/ui, src/s
       "Unpack, Refuel, Hunt and Air drop leave the bar and stand with the orders of the selected units (UI03). Until UI03 is built they show in a small row at the bottom, and only when the selected units can do them. The keys stay.",
       "Use the kit and the colours of the player's faction (src/ui/kit) and `hudLayout`, not styles written into GameScene. Numbers have equal width and nothing jumps when they change; long numbers are shortened (12.4k). Colour is never the only sign."],
   gate="Tests: locked resources, one and several bases, big numbers, the drawer. One row without wrapping at 1280 x 720 and 125% with all ten resources. Screenshots before and after at 1280 x 720 and 1920 x 1080 for the three factions.")
-UI("UI02", "Sidebar / command card with build tabs", "M", ["B04", "B15", "B16", "UI23"], "Every tile shows the thumbnail of UI23. Separate tabs for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: \"Seperate tabs\"), in one Build panel, on the right by default, with the keys Q, W, E, R and T (docs/design-system/in-play-menus.md; UI24 makes it movable). They replace the one long list on the left of today. What the list holds besides buildings gets a place too: a row of tools under the title with repair, sell, power range (O) and rally point, and power lines, sea cables, pipelines and railways as tiles in the Base tab. The power bars are in the resource bar (UI01), not here. A tab without its building is greyed out and says which one is missing. Cancel buttons stay (B15). Cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04).", "GIF.", ["Q11"])
+UI("UI02", "Sidebar / command card with build tabs", "M", ["B04", "B15", "B16", "UI23"], "Every tile shows the thumbnail of UI23. Separate tabs for buildings, defences, infantry, vehicles, aircraft and naval (Markus, 27 Dec 2026: \"Seperate tabs\"), in one Build panel, on the right by default, with the keys Q, W, E, R and T plus Z for Naval (free in docs/gameplay/keyboard-shortcuts.md, recorded there when built; shown/enabled when naval buildings exist or on maps with a sea per Q13, Q75 and NV01; docs/design-system/in-play-menus.md; UI24 makes it movable). They replace the one long list on the left of today. What the list holds besides buildings gets a place too: a row of tools under the title with repair, sell, power range (O) and rally point, and power lines, sea cables, pipelines and railways as tiles in the Base tab. The power bars are in the resource bar (UI01), not here. A tab without its building is greyed out and says which one is missing. Cancel buttons stay (B15). When the player owns more than one headquarters, barracks, factory, airfield or naval yard (B04, EC22), show numbered facility pips (1, 2, 3..., marking the B14 Primary building first) beneath the tab so players can inspect and queue at any base's facility without moving the camera (double-clicking a pip centres the camera on that building) and pay from that facility's local base stockpile. Support Shift+Click (x5 batch queue) and right-click Hold/Cancel (DS10), and update src/ui/kit/cameo.js from legacy single-number credits to compact multi-resource recipe affordability and missing-resource pips (EC01). Cameos with progress, queue counts, disabled states per DS10. Every barracks, factory, airfield, yard and headquarters makes one thing at a time (B04).", "GIF.", ["Q11"])
 UI("UI03", "Selection panel with the orders", "M", ["U01"], "Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01). An order that the selection can't follow leaves its place empty. A selected building shows its health, its line, its rally point, sell and repair. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
 J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", "UI03", "GU-MOOD"], read=[EMO], decisions=["Q65"],
   goal="Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.",
@@ -1017,10 +1017,24 @@ J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", 
       "In the selection panel: four small bars with names, and one line that says why (`Lost 3 friends`). A panicking unit says it will carry out the last order.",
       "Shape and colour both tell feelings apart (DS22). Leave the selection ring, rank pips, health bars, group numbers and the learned glow (DS11) clear."],
   gate="Screenshots at 100% and 50% zoom of a battle with all four feelings; tests for which feeling shows.")
-UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, recipe cost with missing resources marked, build time, role, strong/weak against.", "Screenshot.")
+J("UI04", "Instant recipe, local-stockpile and counter flyout tooltips", "Interface", "src/ui", "S", ["DS-OK", "UI02"],
+  read=[MENUS, "docs/design-system/typography.md", "docs/design-system/build-tiles.md", "docs/design-system/resources-economy.md", "src/ui/kit/cameo.js"],
+  goal="Hovering or focusing any build tile, order button, base tool or top-bar gauge opens an instant (< 80 ms) anchored flyout with multi-resource local-base affordability and combat counter stats.",
+  do=["Anchor the build-tile flyout beside the Build panel so it never covers the tile grid and never clips at 1280x720 and 125% UI scale (DS22).",
+      "Show item name, tech tier badge (`T1`-`T4`), live rebound hotkey (UI12), multi-resource recipe using GU-RES/DS27 icons with owned vs required amounts at the active facility's local base (EC22; missing resources marked by both colour and a warning sign per DS22), build time adjusted for low-power/clean-grid speed, power output/load, role summary, and data-driven `Strong vs` / `Weak vs` armour counter tags.",
+      "Provide concise single-line + hotkey tooltips on base tools, selection orders, power bars and smog/resource gauges."],
+  gate="Tests for local-base missing-resource calculation, low-power build-time display and viewport clamping at 1280x720 (125% scale); screenshots across all 3 faction skins.")
 UI("UI05", "Alerts and announcer messages", "S", ["AU05"], "Base under attack, unit lost, building complete... with minimap ping and sound.", "Tests for alert throttling.")
 UI("UI06", "Main menu", "S", ["F07"], "Skirmish, Campaign (hidden until CM04), Multiplayer, Map editor, Settings, Credits, Quit per DS22.", "Screenshot.")
-UI("UI07", "Loading screen with real progress", "S", ["F07"], "Shows asset and map generation progress and a tip.", "Screenshot.")
+J("UI07", "Loading screen with real combined progress, tips and Esc cancel", "Interface",
+  "src/ui, src/scenes/menuScenes.js, src/core/SceneManager.js", "S", ["DS-OK", "F07"],
+  read=["docs/design-system/screen-flows.md", "docs/design-system/logo-title-screen.md", "src/scenes/menuScenes.js", "src/core/SceneManager.js", "src/rendering/TextureAtlasManager.js"],
+  goal="Replace the legacy PixiJS Arial Black placeholder in LoadingScene with a faction-skinned DS21 loading screen tracking both map generation and sprite-atlas loading, with clean Esc cancellation back to Setup.",
+  do=["Build a DS08/DS21 DOM loading panel over the DS23 dusk backdrop showing map name, biome, map dimensions, player count and active win/time rules, plus one rotating tactical or 1950s world tip.",
+      "Drive a smooth DS09 progress gauge + percentage combining worker map generation progress and `TextureAtlasManager` sprite-sheet loading (including coastal/sea art when applicable).",
+      "Add `SCENES.SETUP` to `DEFAULT_TRANSITIONS[SCENES.LOADING]` in `src/core/SceneManager.js` so pressing `Esc` or clicking `Cancel` returns cleanly to Skirmish Setup (preserving setup state per DS21 and ignoring stale in-flight worker/art completions).",
+      "Implement DS21 section 4 failure recovery: if map generation or required data fails, display what failed with `Try again` and `Main menu` buttons."],
+  gate="Tests for combined map+atlas progress calculation, Esc cancel transition back to Setup without late GameScene entry, and failure retry state; screenshot at 1280x720.")
 UI("UI08", "Skirmish setup screen", "M", ["F07"], "Players, factions, colours, teams, AI difficulty, map, start credits, speed, win condition.", "Screenshot.")
 UI("UI09", "Settings: graphics, audio, controls", "M", ["F07"], "Volume sliders, scroll speed, UI scale, key rebinding saved locally.", "Tests for persistence.")
 UI("UI20", "Save, load and autosave in a skirmish", "M", ["E06", "UI10"], "Matches last two hours or more and are played over several sittings (Q72): named save slots with date, map and playing time, loading from the main menu and the pause menu, and an autosave every 5 minutes and when the page closes. Keep the last 3 autosaves. Say so plainly when the browser has no room left.", "Tests; save, reload the page and go on in the real game; screenshot.", ["Q72"])
@@ -1033,7 +1047,14 @@ J("UI10", "Menu in a match: resume, save, settings, surrender and exit", "Interf
       "Save into one slot in the browser (IndexedDB, since a big map is too much for localStorage), and show Continue with date, map and playing time in the main menu. UI20 adds named slots and autosaves to the same store. Say plainly when saving fails, and never leave the match then.",
       "Take the End key out."],
   gate="In the real game: save and exit, reload the page, Continue, same state hash. Tests for the order of Esc and for a failed save. Screenshots.")
-UI("UI11", "Victory/defeat and match stats", "S", ["GM02"], "Outcome, time, units built/lost, income graph.", "Screenshot.")
+J("UI11", "Post-match Victory/Defeat results, scoreboard, timeline chart and battlefield inspect", "Interface",
+  "src/ui, src/scenes/menuScenes.js, src/scenes/GameScene.js, src/game", "M", ["DS-OK", "GM02"], decisions=["Q82"],
+  read=["docs/design-system/screen-flows.md", "src/scenes/menuScenes.js", "src/ui/MenuScreen.js", "src/scenes/GameScene.js"],
+  goal="Replace the legacy PixiJS Arial Black ResultsScene placeholder with a DS21 post-match carnage scoreboard, army/economy timeline graph, free-camera battlefield inspection and local JSON summary export.",
+  do=["Record deterministic per-player match telemetry in match state (`unitsBuilt`, `unitsLost`, `unitsKilled`, `buildingsRazed`, `resourcesGathered` across commodities, `peakTier`, and periodic `armyValue` / `economyValue` timeline samples).",
+      "Render the DS08/DS21 Results screen (`Victory`, `Defeat`, `Draw`, or `You left the match` with victory/defeat music mood), match header (map, seed, `MM:SS` / `H:MM:SS` duration, win condition triggered), per-player table with team colour + DS22 shape badges, and a solid/dashed canvas line chart of Army Value over time.",
+      "Provide `Inspect battlefield` (returns to frozen post-match map camera with a floating `Back to results` button), `Play again` (rematch / Skirmish Setup), `Export summary JSON` (local download only, zero network calls per Q82), and `Main menu`. Remove `src/ui/MenuScreen.js` once `UI07` and `UI11` no longer reference it."],
+  gate="Tests for match stat accumulation, draw/early-exit states, local JSON export with 0 network calls, and Inspect Battlefield toggle; screenshots of Victory and Defeat screens.")
 # Markus, 27 Dec 2026: "please consider all keyboard shortcuts in game"
 J("UI12", "One key map for the whole match, without clashes", "Interface", "src/scenes/gameInput.js, src/ui, src/ecs/SelectionSystem.js", "M", ["DS-OK"],
   read=[KEYS, "docs/design-system/accessibility.md", "src/scenes/gameInput.js", "src/ui/settingsStore.js", "src/ui/SettingsScreen.js", "src/ui/BaseControls.js", "src/ecs/SelectionSystem.js", "src/core/InputHandler.js"],
@@ -1044,7 +1065,13 @@ J("UI12", "One key map for the whole match, without clashes", "Interface", "src/
       "`?` opens the list of keys, in groups, with the player's own keys. A new key set replaces keys that are stored under the old names; changes a player made stay.",
       "Ask before the page closes during a match. Close no browser tab by accident: no action uses Ctrl with W, T, N, R or Tab."],
   gate="Test that no two actions share a key at the same moment, in all three sets. Real browser test: change a key, reload, use it in a match; F5 to F12 do nothing in the game. Screenshot of the list.")
-UI("UI13", "Cursors in the game", "S", ["GU-CURSORS"], "Context cursors (move, attack, cannot, sell, repair, deploy, capture).", "GIF.")
+J("UI13", "Dynamic DS07 context cursors in matches", "Interface",
+  "src/ui, src/theme/cursors.js, src/ecs/SelectionSystem.js, src/scenes/GameScene.js, index.html", "S", ["DS-OK", "GU-CURSORS"],
+  read=["docs/design-system/cursors.md", "src/theme/cursors.js", "src/ecs/SelectionSystem.js", "src/ui/BaseControls.js", "index.html"],
+  goal="Replace the hardcoded `#game-canvas { cursor: crosshair; }` with live DS07 context cursors (`cursorCss`) reflecting every hovered target, modifier key, tool mode and active edge-scroll direction.",
+  do=["Resolve the active cursor priority deterministically each pointer move / modifier change: `scroll-n..nw` while actively edge-scrolling, `pan` while middle-dragging, `target` during air-drop or superweapon aiming, `repair` / `sell` / `rally` / `deploy` during tool modes or over deployable builder/mine/rig units, `blocked` on invalid placement or impassable move ground, `waypoint` while `Shift` is held for queued orders, `attack` / `attack-move` on enemies or huntable quarry, `harvest` on Cherenkovite/seeps/farms with a collector selected, `capture` / `enter` on capturable or transport targets, `select` on selectable units/buildings, `move` for valid move ground, and `default` otherwise and over DOM HUD panels.",
+      "Cache generated `cursorCss(id)` strings so pointer moves never allocate or re-encode SVGs."],
+  gate="Unit tests covering the full cursor priority matrix across selection/tool/modifier states; Playwright check verifying canvas cursor updates with 0 console errors; GIF.")
 UI("UI14", "Tutorial skirmish", "M", ["GM02"], "Step-by-step scripted tutorial.", "Play-through GIF.", ["Q45"])
 UI("UI15", "Text ready for translation", "S", ["UI06"], "All UI strings from a strings file.", "Lint rule for raw strings.", ["Q44"])
 UI("UI16", "Touch controls", "M", ["U01"], "Tap select, drag box, two-finger pan/zoom.", "Tablet test.", ["Q36"])
@@ -1101,7 +1128,7 @@ J("UI26", "More browser windows on the same match", "Interface", "src/ui, src/re
 J("UI21", "RTS tactical navigation & selection UX: camera bookmarks, base/idle cycling, alert jump and subgroup Tab focus", "Interface",
   "src/ui, src/core/Camera.js", "M", ["DS-OK", "U01", "U02", "UI03", "UI05", "EC22"],
   goal="Essential RTS navigation and multi-unit micro controls for managing 2-hour multi-base matches on 256x256 to 1024x1024 maps.",
-  read=["docs/design-system/hud-layout.md", "docs/design-system/gameplay-feel.md", "src/ui/UIManager.js", "src/ecs/SelectionSystem.js"],
+  read=["docs/design-system/hud-layout.md", "docs/design-system/gameplay-feel.md", MENUS, KEYS, "src/ecs/SelectionSystem.js"],
   do=["Implement 4+ camera location bookmarks (`Shift+F1..F4` save, `F1..F4` jump; F5 would reload the page), **Cycle Bases / Jump to HQ** (`Backspace` / `Home`), and **Jump to Last Alert** (`Space`, `DS19` §4 `180 ms` eased glide or instant per setting).",
       "Add an **Idle Economy / Builder Finder** button & hotkey (`.`) cycling idle builders, harvesters, metal trucks, supply trucks and undeployed mobile mines/oil rigs.",
       "Add **Subgroup `Tab` / `Shift+Tab` Cycling** and portrait `Click` (isolate) / `Shift+Click` (remove) / `Ctrl+Click` (filter type) in the `UI03` selection panel so mixed armies can trigger specialist abilities without losing their group selection."],
@@ -1113,9 +1140,53 @@ J("UI22", "Replay Theatre browser, timeline scrubber, observer HUD and multi-tab
   do=["Add **Replays** access from Main Menu and Results (`Save Replay` / `Watch Replay` / import `.replay.json`), periodic deterministic state checkpoints for fast timeline scrubbing, playback controls (`0.5x`-`8x`, pause, step), and an Observer perspective dropdown (`Player 1..8` fog or `All Vision`) with live 10-resource, power, army-value and emotion meters.",
       "Expand `UI11` Results into multi-tab post-match analytics: *Summary Table*, *10-Resource & Smog Graphs*, *Army Value & Casualties*, and *Tech Tier, Upgrade & Panic Timeline*."],
   gate="Tests for replay export/import, checkpoint scrubbing accuracy and Results graph data aggregation; screenshots of Observer Theatre and Results tabs.")
+J("UI28", "Wire Settings to the live match, stop HUD-hover camera drift and remove dead UI classes", "Interface",
+  "src/ui, src/scenes/GameScene.js, src/core/Camera.js, src/ecs/SelectionSystem.js", "M", ["DS-OK", "UI09", "M08", "E08"], decisions=["Q81"],
+  read=["src/ui/SettingsScreen.js", "src/ui/settingsStore.js", "src/scenes/GameScene.js", "src/scenes/gameInput.js", "src/core/Camera.js", "src/ui/Minimap.js", "src/ui/BaseControls.js"],
+  goal="Make every SettingsScreen control affect the running game, stop hovering over HUD panels from drifting the camera away from the active base, and remove dead unreferenced legacy UI classes.",
+  do=["Reset `camera.velocity` on `mouseenter` / pointer-over-HUD and guard `edgeScrollVelocity` so hovering the Build panel, Resource bar, Minimap or any modal never drifts the camera or switches `BaseControls.localBase()`; change `EDGE_THRESHOLD` to DS19's `16 px` (`EDGE_SCROLL_MARGIN_PX`) and call `camera.setSidebarWidth(...)` on enter and resize.",
+      "Wire every `settingsStore` field live into `GameScene`, `Camera`, `Minimap` and `SelectionSystem`: `scrollSpeed` (`camera.setScrollSpeedMultiplier`), `edgeScroll` (`camera.setEdgeScrollEnabled`), `invertZoom` (wheel zoom direction), `reducedMotion` (`camera.setReducedMotion`), `showFps` (performance counter outside `?debug=1`), `uiScale` (passed to `Minimap.resize()` and HUD layout), `healthBars` (`smart`/`always`/`damaged`), `shapeCues` (toggle redundant team-colour shapes), `colorVision` (DOM + PixiJS colour-matrix filter for `deuteranopia`/`protanopia`/`tritanopia`/`grey`), an audition sample click on releasing sound sliders, and a configurable `wss://` multiplayer server URL field (Q81).",
+      "Add the DS21 section 5 confirmation modal before `Reset this page` wipes settings.",
+      "Delete dead unreferenced legacy UI files `src/ui/UIManager.js`, `src/ui/ResourceEconomyUI.js` and `src/ui/BuildingPlacementUI.js` (QA16 cleanup)."],
+  gate="Unit tests confirming every settingsStore knob reaches its runtime consumer and HUD hover zeros camera velocity; live game-check run verifying 0 console errors and no drift when hovering panels.")
+J("UI29", "AAA front-end polish: enamel boot splash, living HiDPI Main Menu, modal focus stack, dropdown flip and screen transitions", "Interface",
+  "index.html, src/index.js, src/ui/MainMenu.js, src/ui/kit, src/core/SceneManager.js, src/audio", "M", ["DS-OK", "UI06", "GU-LOGO"], decisions=["Q36", "Q51"],
+  read=["docs/design-system/logo-title-screen.md", "docs/design-system/screen-flows.md", "docs/design-system/motion.md", "index.html", "src/index.js", "src/ui/MainMenu.js", "src/ui/kit/controls.js", "src/ui/kit/kit.css", "src/core/SceneManager.js"],
+  goal="Give the game a cohesive AAA presentation from frame 1 through the Main Menu, shared modal/dropdown ergonomics, 320 ms transitions and tactile mechanical menu foley.",
+  do=["Replace the `#0f0` `Courier New` `#loading-screen` in `index.html` with a DS23 enamel-charcoal splash featuring a brass rule, the cog-and-compass emblem and a progress gauge; remove the artificial `500 ms` boot `setTimeout` in `src/index.js`.",
+      "Upgrade `MainMenu` to a DPR-aware HiDPI 3/4 dusk diorama backdrop with subtle ambient motion (gentle exhaust drift, slow searchlight sweep, soft Cherenkovite shimmer; static under Reduced Motion DS22), the `GU-LOGO` riveted nameplate wordmark, last-played faction skin (DS21 section 3), corner licence and version footer, and entries `Continue` (when a save exists), `Skirmish`, `Campaign` (when enabled), `Multiplayer`, `Tutorial`, `Replays`, `Map editor`, `Settings` and `Credits and licences`. Remove the non-functional browser `Quit` button (`window.close()`), and wrap disabled buttons so explanatory tooltips still show (fixing `pointer-events: none` tooltip suppression in `kit.css`).",
+      "Add a shared modal manager in `src/ui/kit` handling `Tab` focus trapping, backdrop-click close and layered `Escape` dismissal; fix `dropdown()` in `src/ui/kit/controls.js` so clicking an overflowing menu scrollbar does not blur-close it and lower rows flip upward inside viewport bounds.",
+      "Add `320 ms` DS17 fade/crossfade transitions in `SceneManager` (`0 ms` under Reduced Motion) and subtle DS18 hover/tab-detent/modal-latch foley in `GameAudio`."],
+  gate="Unit tests for modal focus trapping/Esc stack, dropdown scrollbar blur and upward viewport flip, and reduced-motion transitions; before/after screenshots of boot splash and Main Menu at 1280x720 and 1920x1080 across all 3 faction skins.")
+J("UI30", "Skirmish Setup AAA upgrade: recipe stockpile presets, faction doctrine cards, clickable 1:1 spawn-picker preview and DS19 speeds", "Interface",
+  "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js, src/core/gameSpeed.js", "M", ["DS-OK", "UI08", "GM01", "EC15", "F19"], decisions=["Q26", "Q71", "Q85"],
+  read=["docs/design-system/gameplay-feel.md", "docs/design-system/screen-flows.md", "src/ui/SkirmishSetupScreen.js", "src/ui/skirmishSetupModel.js", "src/core/gameSpeed.js"],
+  goal="Bring Skirmish Setup in line with the 10-resource economy, asymmetric 1950s rosters, era/geography options and DS19 speed presets, with a visual faction doctrine briefing and interactive map preview.",
+  do=["Replace the legacy `Credits` dropdown with recipe **Starting Stockpile** presets (`Lean`, `Standard` Q71, `Rich`, `Abundant`) and **Starting Tech Tier** (`Tier 1`-`Tier 4`), plus selector slots ready for `EX01` Era (`1950s First War` vs `2050 Reclamation War [Preview]`, Q85) and `NV08` Geography (`Land` / `Coast` / `Islands`).",
+      "Add a **Faction Doctrine & Asymmetry Card** (F19) for the player's selected faction showing emblem, fuel/power doctrine, signature machines/superweapon and intentional roster gaps (e.g. NALF lacks radar, heavy tank, heavy bomber and concrete walls; GEC uses precision chemical and guided systems without ordinary tanks or jets) so asymmetry reads as deliberate design.",
+      "Replace the squashed `260x104` preview with a `1:1` aspect-accurate battlefield preview where players can click numbered spawn nodes (`1..8`) to choose starting positions, and align `SPEED_PRESETS` in `src/core/gameSpeed.js` to DS19 section 2 (`0.75x`, `1.0x`, `1.25x`, `1.5x`).",
+      "Add a desktop Fullscreen toggle and ensure top-down keyboard `Tab` flow with zero clipped dropdowns at 1280x720 and 125% UI scale."],
+  gate="Unit tests for stockpile/tier launch params, clickable spawn slot swaps, faction doctrine summaries and DS19 speed presets; screenshots across 1280x720 (100% & 125% scale) and all 3 faction skins.")
+J("UI31", "Multi-base Logistics Ledger and in-match Tech-Tree & Faction Reference drawer", "Interface",
+  "src/ui, src/scenes/GameScene.js", "M", ["DS-OK", "UI01", "UI02", "EC21", "EC22", "F19"], decisions=["Q59", "Q76"],
+  read=[MENUS, KEYS, "docs/design-system/resources-economy.md", "docs/gameplay/power-and-transport.md", "src/game/baseStocks.js", "src/scenes/GameScene.js"],
+  goal="Give players commanding 2+ hour multi-base matches on large maps a single strategic drawer to audit every base, local stockpile, standing order and supply line alongside a live data-driven tech tree.",
+  do=["Build a two-tab DS08/UI24-compatible drawer opened from the top bar or free hotkey `I` (recorded in `docs/gameplay/keyboard-shortcuts.md` and `UI12`).",
+      "Tab 1 **Bases & Supply Lines**: list every owned base (`Base 1..N`, click to centre camera) with its local 8-commodity stockpile, local power balance, active production queues, `B11` Standing Order selector (when available), and connected power lines, sea cables, pipelines and railways with one-click camera jump to any torn or unpowered line.",
+      "Tab 2 **Tech Tree & Faction Reference**: generate the active faction's 4-tier tree live from the active era's `units.json`, `buildings.json` and `rules.json`, showing prerequisites, Q59 resource unlocks, recipes, and `Strong vs` / `Weak vs` matchups so players never have to leave a match to understand builds or asymmetry."],
+  gate="Tests for base aggregation, severed-line detection and live tech-tree rendering across all 3 factions; screenshots of both tabs at 1280x720.")
+J("UI32", "Map Editor DS08 controls, real skirmish map sizes, strip-mine/seep tools, symmetry brushes and unsaved-exit guard", "Interface",
+  "src/editor", "S", ["DS-OK", "M10", "HM07"], decisions=["Q19", "Q20", "Q70"],
+  read=["docs/design-system/controls.md", "docs/design-system/screen-flows.md", "src/editor/MapEditorScreen.js", "src/editor/MapEditorModel.js"],
+  goal="Bring the in-browser Map Editor up to DS08/DS22 UI standards and real match map scales with strip-mine/symmetry tools and protection against losing edits.",
+  do=["Restyle `MapEditorScreen` with `src/ui/kit` DS08 controls and `rem` tokens so it honours faction skins and `100%`-`125%` UI scaling cleanly.",
+      "Add real skirmish map-size presets (`128x128`, `256x256`, `384x384`, `512x512`) with canvas pan/zoom and an editor minimap.",
+      "Add `HM07` Strip-Mine Pit placement brush plus `LM01` 2-, 4- and 8-way rotational mirror symmetry toggles.",
+      "Add the DS21 section 5 unsaved-changes confirmation dialog before `Escape` or `Back` leaves the editor, wired to `window.navigationUtils.setUnsavedChanges`."],
+  gate="Tests for symmetry brush mirroring, strip-mine pit validation and unsaved-exit confirmation cancel/confirm paths; screenshot at 1280x720.")
 
 # ---------------------------------------------------------------- Game modes
-J("GM01", "Skirmish rules: start credits, tech level, units", "Game modes", "src/game", "S", ["UI08"], goal="Setup options applied at match start.", gate="Tests.")
+J("GM01", "Skirmish rules: starting stockpile presets, tech tier, spawn slots and Q71 units", "Game modes", "src/game", "S", ["UI08"], decisions=["Q71"], goal="Apply setup options deterministically at match start: recipe starting-stockpile presets (EC01, Q71), starting tech tier (1-4), player-chosen spawn slots, and Q71 starting units (1 builder + 1 mobile-mine + 1 mine-truck) instead of legacy single-number credits.", gate="Tests.")
 J("GM02", "Win and lose conditions", "Game modes", "src/game", "S", ["C07"], decisions=["Q24"], goal="Detect defeat per chosen condition; surrender.", gate="Tests.")
 J("GM03", "Free-for-all and teams", "Game modes", "src/game", "S", ["GM02"], decisions=["Q22", "Q23"], goal="Team colours, shared vision for allies, team victory.", gate="Tests.")
 J("GM16", "In-game diplomacy, dynamic alliances, shared vision toggles and resource tribute", "Game modes",
@@ -1663,14 +1734,14 @@ J("QA08", "SDLC endurance: 4-hour 8-player and growing-map campaign soak, memory
       "Enforce `< 5%` post-warmup heap growth, zero leaked listeners/textures on scene exit, and p99 sim tick within budget."],
   gate="Soak report in PR shows flat post-warmup memory curve across 4 game hours and 25 scene transitions with all thresholds green.")
 J("QA09", "SDLC visual regression & viewport matrix suite (1280x720 to ultrawide, 100%-125% UI scale, 1950s & 2050 skins)", "Quality",
-  "tests/e2e, .github/workflows", "M", ["QA01", "UI01", "UI02", "UI03", "UI10", "UI11"],
+  "tests/e2e, .github/workflows", "M", ["QA01", "UI01", "UI02", "UI03", "UI10", "UI11", "UI29", "UI30", "UI31", "UI32"],
   goal="Prevent UI clipping, overlapping HUD blocks, broken faction skins or missing sprite placeholders across supported desktop viewports and UI scales.",
   read=["docs/design-system/hud-layout.md", "docs/design-system/screen-flows.md", "docs/design-system/accessibility.md"],
   do=["Build a Playwright E2E visual & layout assertion suite covering every `DS21` screen (`Main Menu`, `Skirmish Setup` in both `1950` & `2050` eras, `Campaign`, `Chronicle & Codex` player `CM08`, `Lobby`, `Settings`, `Loading`, `Match HUD`, `Pause`, `Results`, `?debug=ui`, `?debug=roster`) across `1280x720`, `1920x1080` and `2560x1080`, at `100%`, `112.5%` and `125%` UI scale across all faction HUD skins (`UNCC`/`NALF`/`GEC` and 2050 `NCZM`/`ERF`/`GOS`).",
       "Assert zero bounding-box overlaps or viewport clipping, >= 70% playable battlefield area at `1280x720` (`DS09`), zero fallback error textures, and zero console/page/WebGL errors."],
   gate="Playwright matrix suite runs green in headless Chromium and uploads diff artifacts on failure.")
 J("QA10", "SDLC accessibility & colour-blind certification gate (DS22 compliance)", "Quality",
-  "tests/a11y", "S", ["QA09", "UI09", "UI12", "AU07"],
+  "tests/a11y", "S", ["QA09", "UI09", "UI12", "UI28", "AU07"],
   goal="Automate verification of every DS22 accessibility guarantee: WCAG AA contrast, keyboard-only navigation, colour-blind modes, reduced motion and audio peak limiting.",
   read=["docs/design-system/accessibility.md", "docs/design-system/colour-tokens.md", "docs/design-system/audio-language.md"],
   do=["Run automated contrast & ARIA/focus checks across all DOM screens and all 3 faction skins (`>= 4.5:1` body text, `>= 3.0:1` controls/icons, visible `2px` focus rings).",
@@ -4802,6 +4873,24 @@ RUN_CHOICES = [
         "chose": "B, solid: small flat pictures of the thing itself",
         "instead_of": ["A, lines, as in the design system now", "C, painted: with shading and a dark outline"],
         "why": "The easiest to recognise at the 20 px of the top bar. Shown side by side in the mock-up, and Markus can still change it.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI02", "question": "How does the build panel choose which barracks, factory, airfield, naval yard or headquarters builds an order when the player owns several bases?",
+        "chose": "Numbered facility pips under each build tab (marking the B14 Primary building first), defaulting to the base in view or the Primary facility, so the player can queue at any base without moving the camera and double-click a pip to jump there",
+        "instead_of": ["Only whichever base happens to sit near the middle of the camera", "One merged global queue across all bases"],
+        "why": "B04 gives each building its own queue and EC22 gives each base its own stockpile; facility pips stop camera drift or distant combat from switching the active base under the pointer.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI04", "question": "How do 69 x 52 px DS10 build tiles show multi-resource recipe costs now that credits are gone (EC01)?",
+        "chose": "Compact affordability state and missing-resource colour/shape pips on the tile itself, paired with an instant (< 80 ms) anchored UI04 flyout card showing exact owned vs required local-base amounts per resource",
+        "instead_of": ["Fit all 3 to 5 recipe numbers onto the 69 x 52 px tile corner", "Keep showing a legacy single credit number"],
+        "why": "Five numbers break the DS04 11 px legibility floor on a 69 x 52 px tile, and credits no longer buy buildings or units.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI29", "question": "What happens to the Main Menu Quit button in a desktop browser build?",
+        "chose": "Remove Quit (browsers block window.close() on player-opened tabs, and DS21 omits it) and expose Continue, Skirmish, Campaign, Multiplayer, Tutorial, Replays, Map editor, Settings and Credits & licences, with explanatory tooltips on any mode not yet unlocked",
+        "instead_of": ["Keep a Quit button calling window.close()", "Navigate the tab to about:blank"],
+        "why": "A button that silently does nothing breaks AAA polish, and Q36 targets desktop browsers where closing the tab belongs to the browser.",
     },
 ]
 
