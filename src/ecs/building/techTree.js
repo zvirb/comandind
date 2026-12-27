@@ -10,13 +10,22 @@
 
 export const TIERS = Object.freeze([1, 2, 3, 4]);
 
-/** Ids of the finished buildings a faction owns. */
-export function ownedBuildings(entities, faction) {
+import { coveredIdOf, roleOf } from "../../data/capabilities.js";
+
+/** Ids (and covered role ids, when provided) of the finished buildings a faction owns. */
+export function ownedBuildings(entities, faction, buildingDefs = null) {
     const owned = new Set();
     for (const entity of entities) {
         if (!entity.active) continue;
         const building = entity.getComponent("BuildingComponent");
-        if (building && building.faction === faction && !building.constructing) owned.add(building.buildingType);
+        if (!building || building.faction !== faction || building.constructing) continue;
+        const id = building.buildingType;
+        owned.add(id);
+        const def = buildingDefs instanceof Map ? buildingDefs.get(id) : buildingDefs?.[id];
+        const role = roleOf(def ?? id, buildingDefs, faction, "buildings");
+        if (role) owned.add(role);
+        const covers = coveredIdOf(def, faction, "buildings");
+        if (covers) owned.add(covers);
     }
     return owned;
 }

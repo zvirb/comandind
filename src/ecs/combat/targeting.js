@@ -84,7 +84,8 @@ export function targetCost(attacker, target, distance) {
     const combat = attacker.getComponent(CombatComponent);
     if (distance < combat.minRange) return Infinity;
     // Walls are only shot on orders
-    if (target.getComponent(BuildingComponent)?.buildingType === "wall") return Infinity;
+    const targetBuilding = target.getComponent(BuildingComponent);
+    if (targetBuilding && (targetBuilding.isWall ?? (targetBuilding.buildingType === "wall"))) return Infinity;
     const hit = hitOn(combat, target);
     if (hit <= 0) return Infinity;
     // The second part is at most 2, as a hit takes at least 1 health

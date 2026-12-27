@@ -10,6 +10,7 @@
  */
 
 import { BuildingComponent, Component, TransformComponent } from "../Component.js";
+import { canEndLine } from "../../data/capabilities.js";
 import { PLACEMENT_REASONS, evaluateTileBuildability } from "../building/placementRules.js";
 import { TERRAIN } from "../../map/TileMap.js";
 
@@ -283,7 +284,7 @@ function thin(points, start, end, every, walled) {
  * @returns {{ok: boolean, reason: string, from?: number, to?: number, tiles?: [number, number][], posts?: object[],
  *   costs?: object, points: {x: number, y: number}[]}} `points` is the whole path in tiles, also of a refused line, so that it can be drawn
  */
-export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], manual = false, length = 1 }) {
+export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], manual = false, length = 1, buildingDefs = null }) {
     const { tileSize } = tileMap;
     const middle = (end) => {
         const { x, y } = end.getComponent(TransformComponent);
@@ -293,7 +294,7 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
     if (!a || !b || a.id === b.id) return fail(LINE_REASONS.SAME_END);
     for (const end of [a, b]) {
         const building = isAlive(end) && end.getComponent(BuildingComponent);
-        if (!building || building.faction !== faction || building.constructing || !rule.ends.includes(building.buildingType)) {
+        if (!building || building.faction !== faction || building.constructing || !canEndLine(building, rule.ends, buildingDefs, faction)) {
             return fail(LINE_REASONS.WRONG_END);
         }
     }

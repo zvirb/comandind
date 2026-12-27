@@ -724,6 +724,7 @@
     },
     "armour": "heavy",
     "weapon": null,
+    "buildMenu": false,
     "factions": [
       "factionA",
       "factionB",

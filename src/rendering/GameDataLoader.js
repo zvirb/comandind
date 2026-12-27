@@ -5,12 +5,12 @@ import {
     NEUTRAL_FACTION,
     RESOURCE_ID,
     colorToHex,
-    definitionsForFaction,
     normalizeDefinitions,
     parseColor,
     placeholderKey,
     placeholderLayout,
-    placeholderShape
+    placeholderShape,
+    rosterForFaction
 } from "../data/gameData.js";
 import { DataValidationError, resolveWeapons, validateGameData } from "../data/dataValidation.js";
 import { resolveWarheads } from "../ecs/combat/damage.js";
@@ -139,11 +139,11 @@ export class GameDataLoader {
     }
 
     getUnitsByFaction(factionId) {
-        return definitionsForFaction(this.units, factionId);
+        return rosterForFaction(this.units, factionId, "units");
     }
 
     getBuildingsByFaction(factionId) {
-        return definitionsForFaction(this.buildings, factionId);
+        return rosterForFaction(this.buildings, factionId, "buildings");
     }
 
     getFactionColor(factionId) {

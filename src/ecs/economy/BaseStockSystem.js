@@ -3,8 +3,8 @@
  * headquarters and refineries that stand. The rules are in baseStocks.js.
  */
 
-import { FACTION_IDS } from "../../data/gameData.js";
-import { BASE_REACH_TILES, DEPOT_TYPES, updateBases } from "../../game/baseStocks.js";
+import { FACTION_IDS, hasBuildingCapability } from "../../data/gameData.js";
+import { BASE_REACH_TILES, updateBases } from "../../game/baseStocks.js";
 import { BuildingComponent, HealthComponent, TransformComponent } from "../Component.js";
 import { System } from "../System.js";
 
@@ -12,17 +12,20 @@ import { System } from "../System.js";
 const CHECK_STEPS = 5;
 
 export class BaseStockSystem extends System {
-    constructor(world, { match, tileSize = 48 }) {
+    constructor(world, { match, tileSize = 48, buildingDefs = null }) {
         super(world);
         this.requiredComponents = [BuildingComponent, TransformComponent];
         this.priority = 2.4; // before anything that spends
-        Object.assign(this, { match, tileSize });
+        Object.assign(this, { match, tileSize, buildingDefs });
         this.shotDown = new Set(); // depots that were shot down since the last look
         this.dirty = true;
     }
 
     matchesEntity(entity) {
-        return super.matchesEntity(entity) && DEPOT_TYPES.includes(entity.getComponent(BuildingComponent).buildingType);
+        if (!super.matchesEntity(entity)) return false;
+        const building = entity.getComponent(BuildingComponent);
+        if (building.isDropoff !== undefined) return Boolean(building.isDropoff);
+        return hasBuildingCapability(building.buildingType, "dropoff", this.buildingDefs);
     }
 
     onEntityAdded() {

@@ -7,6 +7,8 @@
  * units and buildings use roster role ids such as `main-tank` or `hq`.
  */
 import { ROSTER_1950 } from "./roster1950.js";
+import { coveredIdOf } from "./capabilities.js";
+export * from "./capabilities.js";
 
 export const FACTION_IDS = Object.freeze(["factionA", "factionB", "factionC"]);
 export const NEUTRAL_FACTION = "neutral";
@@ -91,12 +93,25 @@ const STAND_INS_1950 = new Map(Object.entries(ROSTER_1950).flatMap(([prefix, kin
     .map(([id, { covers }]) => [`${prefix}-${covers}`, `${prefix}-${BASE_GAME_ART}-${id}`]))));
 
 /**
- * The sprites that can stand for a unit or building in a 1950s match, best first: the 1950s drawing that covers it,
- * a 1950s drawing with its own id, and the 2050 drawing until there is one.
+ * The sprites that can stand for a unit or building in a 1950s match, best first:
+ * explicit `def.spriteId`, the 1950s drawing that covers it, a 1950s drawing with
+ * its own id, the 2050 drawing with its own id, and the 2050 drawing for its
+ * covered/like role until its own 1950s drawing exists.
  */
-export function matchSpriteIds(factionId, entityId) {
+export function matchSpriteIds(factionId, entityId, def = null) {
     const shared = spriteIdFor(factionId, entityId);
-    return [...new Set([STAND_INS_1950.get(shared), spriteIdFor(factionId, entityId, BASE_GAME_ART), shared].filter(Boolean))];
+    const match = /^faction([A-Z])$/.exec(factionId || "");
+    const prefix = match ? match[1].toLowerCase() : null;
+    const fallbackRole = coveredIdOf({ ...(def || {}), id: entityId }, factionId)
+        || (prefix ? ROSTER_1950[prefix]?.units?.[entityId]?.like : null);
+    const fallbackSprite = fallbackRole && fallbackRole !== entityId ? spriteIdFor(factionId, fallbackRole) : null;
+    return [...new Set([
+        def?.spriteId,
+        STAND_INS_1950.get(shared),
+        spriteIdFor(factionId, entityId, BASE_GAME_ART),
+        shared,
+        fallbackSprite
+    ].filter(Boolean))];
 }
 
 /**
