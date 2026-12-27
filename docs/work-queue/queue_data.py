@@ -496,7 +496,7 @@ J("M22", "Ground touched by crystal", "Map", "src/map, src/ecs/economy", "S", ["
 J("M23", "Vehicle tracks, footprints and worn trails", "Map", "src/map, src/ecs", "M", ["M19", "M20", "U03"],
   read=["src/ecs/PathfindingSystem.js", "src/ecs/selectionMath.js", "docs/design-system/effects.md"],
   goal="Where vehicles and many soldiers go, it shows. In mud a vehicle leaves its tracks at once; soldiers leave footprints when a lot of them pass, and a way that is used again and again becomes a trail.",
-  do=["When a unit enters a tile, add wear by its weight and remember the direction it went. Count per tile crossed, not per step of the simulation.",
+  do=["When a unit enters a tile, add wear by its weight and remember the direction it went, when, and which side it belongs to (U26 needs that). Count per tile crossed, not per step of the simulation.",
       "Mud: every vehicle leaves ruts, tracked ones two ribbed bands and wheeled ones two narrow lines, as far apart as that vehicle is wide. One soldier leaves nothing that lasts there; from about 10 soldiers in a short time there are footprints.",
       "Snow takes marks all the time (Markus, 27 Dec 2026: \"snow should also leave tracks all the time\"): it need not be wet or muddy, every vehicle leaves tracks and even a single soldier leaves footprints. They fade like other tracks, and falling snow (M15) covers them sooner.",
       "Sand works like mud but lighter. On normal ground only heavy vehicles press the grass flat for a while.",
@@ -1210,6 +1210,15 @@ J("AB18", "Star shells: artillery that fires light", "Unit behaviour", "src/ecs"
   do=["An order on guns that shell: a flare hangs over the target for 30 seconds, lights a wide circle for every side, and does no damage. It uses the same light as the aircraft flare of C12.",
       "It may be fired at ground that nobody sees. The gun gives away its own place, as with any shot at night."],
   gate="Tests: guns hit what the light shows and lose it when it goes out, the gun is given away, replays; GIF.")
+# Markus, 27 Dec 2026: "soldiers who can see tracks become more vigilent when they spot them"
+J("U26", "Soldiers who spot strange tracks become more vigilant", "Unit behaviour", "src/ecs", "S", ["M23", "U20", "U14", "FW01"], read=["docs/gameplay/unit-emotions.md"],
+  goal="Fresh tracks or footprints that their own side didn't make tell soldiers that somebody is near, so they pay more attention.",
+  do=["Only soldiers on foot, and only marks that they can see now: inside their own sight, not under fog, and less than about 5 minutes old. Tracks of their own side and of allies don't count, or troops near their base would always be on alert.",
+      "First guess: for one minute they shake off the tiredness of U20, fire the first shot sooner, and notice hidden units from a quarter further away. Seeing the same tracks again doesn't start it over; new ones do. Higher ranks spot tracks from further off and stay vigilant for longer.",
+      "It works by day too. Vigilance is not a feeling and changes no orders: nobody walks off to follow the tracks.",
+      "Show a small mark over the squad and a quiet sound once, for the owner only. It doesn't say who made the tracks or how many there were. Computer players follow the same rules.",
+      "Check a few squads per step through the changed tiles near them, never every squad against the whole map."],
+  gate="Tests: own, allied and enemy tracks, old and fresh ones, fog, rank, wearing off, no endless alert beside one track, saves and replays; a hidden raider noticed earlier because of his tracks in snow. GIF.")
 J("U21", "Night drops beside three lamps", "Unit behaviour", "src/ecs", "M", ["M16", "U13", "FU01", "U09"], read=[U50, "docs/gameplay/fuel-and-supply.md"],
   goal="Cargo planes drop supplies or soldiers by night beside three lamps that the player's people set out.",
   do=["Any soldier can set out three lamps on open ground. At night a drop lands right beside them, and anywhere from close to far off without them. By day drops work as now.",
@@ -4510,6 +4519,12 @@ RUN_CHOICES = [
         "chose": "Tracks about 5 minutes, trails and crystal-touched ground about 10, mud about 3 after the rain, craters until something is built there",
         "instead_of": ["Everything fades within a minute", "Everything stays for the whole match"],
         "why": "Matches last two hours or more, so the ground should tell what happened lately without turning brown everywhere.",
+    },
+    {
+        "date": "2026-12-27", "job": "U26", "question": "Whose tracks make soldiers more vigilant?",
+        "chose": "Only fresh tracks that neither their own side nor an ally made",
+        "instead_of": ["Any tracks, their own side's too"],
+        "why": "Troops near their own base would be on alert all the time, and tiredness at night would mean nothing.",
     },
 ]
 
