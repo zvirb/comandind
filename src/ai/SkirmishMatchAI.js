@@ -240,7 +240,9 @@ export class SkirmishMatchAI {
     _syncIntel(ctrl, simTimeMs) {
         const { width, height, tileSize } = this.tileMap;
         if (!ctrl.visibilityGrid || ctrl.visibilityGrid.width !== width || ctrl.visibilityGrid.height !== height) {
-            ctrl.visibilityGrid = new VisibilityGrid(width, height);
+            ctrl.visibilityGrid = new VisibilityGrid(width, height, { tileMap: this.tileMap });
+        } else if (ctrl.visibilityGrid.tileMap !== this.tileMap) {
+            ctrl.visibilityGrid.setTileMap(this.tileMap);
         }
         const own = [];
         const candidates = [];

@@ -62,7 +62,12 @@ export class DayNightSystem extends System {
         this.moon = moon;
         this.extraLights = [];
 
-        this.visibilityGrid = tileMap ? new VisibilityGrid(tileMap.width, tileMap.height) : null;
+        this.visibilityGrid = tileMap
+            ? new VisibilityGrid(tileMap.width, tileMap.height, {
+                tileMap,
+                highGroundBonusTiles: this.rules?.highGroundBonusTiles ?? 1
+            })
+            : null;
         this.lightBytes = null;
         this.lastLightSig = null;
         this.observersByFaction = new Map();

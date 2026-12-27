@@ -13,7 +13,8 @@ import {
     BuildingComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { THREAT, areEnemies, elevationRangeBonus, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
+import { THREAT, areEnemies, elevationRangeBonus, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
+import { buildWallLookup } from "./combat/lineOfFire.js";
 import { TargetGrid } from "./combat/TargetGrid.js";
 import { AnimalComponent } from "./ResourceComponents.js";
 import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
@@ -451,6 +452,25 @@ export class CombatSystem extends System {
         this.tileMap = tileMap;
         this.rimRangeBonusTiles = rimRangeBonusTiles;
         this.combatRules = combatRules;
+        this.wallLookup = null;
+    }
+
+    getWallLookup() {
+        if (!this.wallLookup) {
+            const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+            this.wallLookup = buildWallLookup(this.world, this.tileMap, tileSize);
+        }
+        return this.wallLookup;
+    }
+
+    canFireAt(attacker, target) {
+        const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+        return hasDirectLineOfFire(attacker, target, {
+            tileMap: this.tileMap,
+            world: this.world,
+            wallLookup: this.getWallLookup(),
+            tileSize
+        });
     }
 
     getProjectileSystem() {
@@ -468,6 +488,7 @@ export class CombatSystem extends System {
     
     update(deltaTime = 0) {
         this.targets = null; // positions changed since the last step
+        this.wallLookup = null;
         const speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2;
         for (const entity of this.entities) {
             if (!entity.active) continue;
@@ -500,7 +521,7 @@ export class CombatSystem extends System {
         if (!transform) return;
         const speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2;
         const aimToleranceDeg = this.combatRules?.turretFireToleranceDeg ?? 8;
-        const inRange = Boolean(combat.target?.active) && (!ordered || isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx));
+        const inRange = Boolean(combat.target?.active) && (!ordered || (isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx) && this.canFireAt(entity, combat.target)));
         const cooldownMs = effectiveCooldownMs(entity, combat, speedThresholdPx);
         const now = combat.simNow();
 
@@ -598,9 +619,10 @@ export class CombatSystem extends System {
             return false;
         }
 
+        const inClearRange = isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx) && this.canFireAt(entity, target);
         const movement = entity.getComponent(MovementComponent);
-        if (!movement) return isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx);
-        if (isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx)) {
+        if (!movement) return inClearRange;
+        if (inClearRange) {
             if (movement.isMoving) movement.stop();
         } else if (combat.simNow() >= combat.nextChaseTime) {
             const { x, y } = target.getComponent(TransformComponent);
@@ -620,7 +642,12 @@ export class CombatSystem extends System {
             ? this.world.canSeeEntity(sideOf(entity), target)
             : true;
         // Sides first: a dead target's object may already be something else (ObjectPool)
-        const keeps = target?.active && areEnemies(entity, target) && canSee && hitOn(combat, target) > 0 && isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx);
+        const keeps = target?.active
+            && areEnemies(entity, target)
+            && canSee
+            && hitOn(combat, target) > 0
+            && isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx)
+            && this.canFireAt(entity, target);
         if (!keeps) return this.findTarget(entity, speedThresholdPx);
         const threat = threatOf(entity, target);
         if (threat === THREAT.DANGER || !combat.canAttack(combat.simNow(), effectiveCooldownMs(entity, combat, speedThresholdPx))) return target;
@@ -640,7 +667,7 @@ export class CombatSystem extends System {
         let elevMaxBonus = 0;
         if (this.tileMap && this.rimRangeBonusTiles > 0 && entity.getComponent(MovementComponent)?.movementClass !== "air") {
             const elev = this.tileMap.getElevation(Math.floor(x / tileSize), Math.floor(y / tileSize));
-            if (elev > 0) elevMaxBonus = elev * this.rimRangeBonusTiles * tileSize;
+            if (elev > 0) elevMaxBonus = this.rimRangeBonusTiles * tileSize;
         }
         const totalMaxBonus = elevMaxBonus + statBonus;
         return this.targets.bestEnemy(side, x, y, range + totalMaxBonus, (target, distance) => {
@@ -648,6 +675,7 @@ export class CombatSystem extends System {
             if (elevMaxBonus > 0 && distance > range + statBonus + elevationRangeBonus(entity, target, this.tileMap, this.rimRangeBonusTiles)) {
                 return Infinity;
             }
+            if (!this.canFireAt(entity, target)) return Infinity;
             return targetCost(entity, target, distance);
         });
     }

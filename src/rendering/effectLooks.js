@@ -7,7 +7,11 @@ const EXPLOSION = "fx-explosions";
 const BY_PROJECTILE = Object.freeze({ instant: "machine-gun", ballistic: "main-cannon", homing: "rocket" });
 
 export function weaponLook(weapon) {
-    return WEAPON_EFFECTS[weapon?.id] ?? WEAPON_EFFECTS[BY_PROJECTILE[weapon?.projectile?.type] ?? "rifle"];
+    if (WEAPON_EFFECTS[weapon?.id]) return WEAPON_EFFECTS[weapon.id];
+    if (weapon?.trajectory === "ballistic" && weapon?.projectile?.type === "ballistic") {
+        return WEAPON_EFFECTS["artillery-shell"];
+    }
+    return WEAPON_EFFECTS[BY_PROJECTILE[weapon?.projectile?.type] ?? "rifle"];
 }
 
 /** Shells and flashes are drawn larger than they are shown, so they stay sharp when a player zooms in. */

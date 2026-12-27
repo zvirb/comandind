@@ -38,7 +38,7 @@ export function sightOf(entity, tileSize, map = null, rimRangeBonusTiles = 1) {
                 : (map.elevation && tx >= 0 && ty >= 0 && tx < map.width && ty < map.height
                     ? map.elevation[ty * map.width + tx]
                     : 0);
-            bonus = Math.max(0, elev) * rimRangeBonusTiles;
+            bonus = elev > 0 ? rimRangeBonusTiles : 0;
         }
     }
     return Math.max(unit ? unit.sight ?? DEFAULT_SIGHT : BUILDING_SIGHT, Math.ceil(range)) + bonus;
@@ -116,8 +116,16 @@ export class RadarContacts {
         if (this.dayNight) {
             this.visible = new Set(others.filter((entity) => this.dayNight.canSeeEntity(this.faction, entity)).map((entity) => entity.id));
         } else {
-            if (this.grid?.width !== width || this.grid?.height !== height) this.grid = new VisibilityGrid(width, height);
-            this.grid.syncEntities(ours, { tileSize, getSightRadius: (entity) => sightOf(entity, tileSize, map, rimBonus) });
+            const hasElev = Boolean(map && (typeof map.getElevation === "function" || map.elevation));
+            if (this.grid?.width !== width || this.grid?.height !== height) {
+                this.grid = new VisibilityGrid(width, height, { tileMap: map, highGroundBonusTiles: rimBonus });
+            } else if (this.grid.tileMap !== map) {
+                this.grid.setTileMap(map);
+            }
+            this.grid.syncEntities(ours, {
+                tileSize,
+                getSightRadius: (entity) => (hasElev ? sightOf(entity, tileSize) : sightOf(entity, tileSize, map, rimBonus))
+            });
             this.visible = new Set(others.filter((entity) => this.isInSight(entity, tileSize)).map((entity) => entity.id));
         }
 

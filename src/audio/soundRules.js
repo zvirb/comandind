@@ -26,7 +26,11 @@ const BY_PROJECTILE = Object.freeze({ instant: "weapon-machine-gun", ballistic: 
 
 /** A weapon that has no sound of its own yet sounds like the common one of its kind. */
 export function weaponSound(weapon) {
-    return WEAPON_SOUNDS[weapon?.id] ?? BY_PROJECTILE[weapon?.projectile?.type] ?? "weapon-rifle";
+    if (WEAPON_SOUNDS[weapon?.id]) return WEAPON_SOUNDS[weapon.id];
+    if (weapon?.trajectory === "ballistic") {
+        return weapon?.id === "rocket-salvo" ? "weapon-rocket" : "weapon-artillery";
+    }
+    return BY_PROJECTILE[weapon?.projectile?.type] ?? "weapon-rifle";
 }
 
 /** What a hit sounds like: as large as the explosion that is drawn for it. */

@@ -20,6 +20,7 @@ import { distanceToEdge, halfSize } from "../ecs/combat/targeting.js";
 import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { DEFAULT_SIM_TICK_HZ } from "../core/GameLoop.js";
 import { FACTION_IDS, NEUTRAL_FACTION } from "../data/gameData.js";
+import { isAerialSpotter } from "../fog/VisibilityGrid.js";
 import { TERRAIN } from "../map/TileMap.js";
 
 export const TIME_OF_DAY_MODES = Object.freeze(["cycle", "day", "night"]);
@@ -647,11 +648,12 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
             litRange: litViewRangeOf(entity, tileSize, cfg)
         });
 
+        const aerial = isAerialSpotter(entity);
         const existing = visibilityGrid.sources.get(entity.id);
         if (!existing || existing.playerId !== String(owner)) {
-            visibilityGrid.addSource(entity.id, owner, tx, ty, radius);
+            visibilityGrid.addSource(entity.id, owner, tx, ty, radius, { aerial });
             updatedCount++;
-        } else if (visibilityGrid.updateSource(entity.id, tx, ty, radius)) {
+        } else if (visibilityGrid.updateSource(entity.id, tx, ty, radius, { aerial })) {
             updatedCount++;
         }
     }
@@ -684,9 +686,9 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
                 const r = Math.max(1, Math.round(src.radius));
                 const existing = visibilityGrid.sources.get(virtualId);
                 if (!existing || existing.playerId !== String(faction)) {
-                    visibilityGrid.addSource(virtualId, faction, src.tx, src.ty, r);
+                    visibilityGrid.addSource(virtualId, faction, src.tx, src.ty, r, { aerial: true });
                     updatedCount++;
-                } else if (visibilityGrid.updateSource(virtualId, src.tx, src.ty, r)) {
+                } else if (visibilityGrid.updateSource(virtualId, src.tx, src.ty, r, { aerial: true })) {
                     updatedCount++;
                 }
             }
