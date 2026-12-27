@@ -497,9 +497,15 @@ const defeat = {
     order: ["end"]
 };
 
-export const SONGS = Object.freeze([
+import { RECORDED_TRACKS } from "./recordedTracks.js";
+
+export const WRITTEN_SONGS = Object.freeze([
     redRing, concreteBelt, nightTrucks, twelveTowers, longLens, dustAndSmoke, brokenFlag, hourFour, blueMorning, victory, defeat
 ]);
+
+export { RECORDED_TRACKS };
+
+export const SONGS = Object.freeze([...WRITTEN_SONGS, ...RECORDED_TRACKS]);
 
 export const MOODS = Object.freeze(["menu", "calm", "skirmish", "climax", "victory", "defeat"]);
 

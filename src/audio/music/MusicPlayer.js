@@ -135,6 +135,10 @@ export class Deck {
         return this.phrase >= this.song.order.length;
     }
 
+    nearEnd() {
+        return this.song.order.length - this.phrase <= PHRASES_TO_LOAD;
+    }
+
     /** Hand the next phrase to Web Audio. */
     schedulePhrase() {
         const step = secondsPerStep(this.song);
@@ -172,6 +176,11 @@ export class Deck {
         return this.startedAt + Math.ceil(Math.max(0, time - this.startedAt) / bar - 1e-6) * bar;
     }
 
+    /** Wait until the end of the current phrase before dropping down in mood. */
+    crossDownAt() {
+        return this.nextAt;
+    }
+
     /** Get quiet over `seconds` from `at` on, then go. */
     fadeOut(at, seconds) {
         this.endsAt = at + seconds;
@@ -187,10 +196,81 @@ export class Deck {
     }
 }
 
+/** A recorded audio file on the music bus, bypassing synth mastering and hall reverb. */
+export class RecordedDeck {
+    constructor(context, destination, song, buffer) {
+        Object.assign(this, { context, song, buffer });
+        this.out = context.createGain();
+        this.out.gain.value = song.level ?? 0.85;
+        this.out.connect(destination);
+        this.startedAt = 0;
+        this.nextAt = 0;
+        this.endsAt = Infinity;
+        this.source = null;
+    }
+
+    start(at) {
+        this.source = this.context.createBufferSource();
+        this.source.buffer = this.buffer;
+        this.source.connect(this.out);
+        this.source.start(at);
+        this.startedAt = at;
+        this.nextAt = at + (this.buffer.duration || 0);
+    }
+
+    get finished() {
+        return true;
+    }
+
+    nearEnd(now) {
+        return this.nextAt - now <= 15;
+    }
+
+    schedulePhrase() {
+        this.start(this.nextAt);
+    }
+
+    setHeat() {}
+
+    barAfter(time) {
+        return Math.max(this.startedAt, time);
+    }
+
+    crossDownAt(time) {
+        return Math.max(this.startedAt, time);
+    }
+
+    fadeOut(at, seconds) {
+        this.endsAt = at + seconds;
+        this.out.gain.setValueAtTime(this.out.gain.value, at);
+        this.out.gain.linearRampToValueAtTime(0, this.endsAt);
+        try {
+            this.source?.stop(this.endsAt + 0.05);
+        } catch {
+            // Source may not have started or may already have stopped
+        }
+    }
+
+    destroy() {
+        try {
+            this.source?.stop();
+        } catch {
+            // Safe cleanup if source already stopped
+        }
+        this.source?.disconnect();
+        this.out.disconnect();
+    }
+}
+
 export class MusicPlayer {
     /** `make` renders jobs, see SoundMaker. `destination` is the music bus. */
-    constructor({ context, destination, make, seed = 1 }) {
-        Object.assign(this, { context, make });
+    constructor({ context, destination, make, seed = 1, loadAudio = null }) {
+        Object.assign(this, { context, destination, make });
+        this.loadAudio = loadAudio ?? (async (src) => {
+            const response = await fetch(src);
+            if (!response.ok) throw new Error(`HTTP ${response.status} loading ${src}`);
+            return this.context.decodeAudioData(await response.arrayBuffer());
+        });
         this.desk = createMusicDesk(context, destination);
         this.rng = createSeededRng(seed);
         this.loaded = new Map(); // song id -> Promise of its buffers
@@ -204,14 +284,20 @@ export class MusicPlayer {
         this.timer = null;
     }
 
-    /** Have a song rendered. Songs that are not due any more are forgotten. */
+    /** Have a song rendered or loaded. Songs that are not due any more are forgotten. */
     load(song) {
         if (!this.loaded.has(song.id)) {
-            this.loaded.set(song.id, this.make(voicesOf(song)).then((sounds) => {
-                const buffers = new Map([...sounds].map(([key, channels]) => [key, toAudioBuffer(this.context, channels)]));
-                if (this.loaded.has(song.id)) this.ready.set(song.id, buffers);
-                return buffers;
-            }).catch((error) => {
+            const promise = song.src
+                ? this.loadAudio(song.src).then((buffer) => {
+                    if (this.loaded.has(song.id)) this.ready.set(song.id, buffer);
+                    return buffer;
+                })
+                : this.make(voicesOf(song)).then((sounds) => {
+                    const buffers = new Map([...sounds].map(([key, channels]) => [key, toAudioBuffer(this.context, channels)]));
+                    if (this.loaded.has(song.id)) this.ready.set(song.id, buffers);
+                    return buffers;
+                });
+            this.loaded.set(song.id, promise.catch((error) => {
                 log.error(`The song ${song.id} could not be made:`, error);
                 this.loaded.delete(song.id);
                 throw error;
@@ -290,7 +376,9 @@ export class MusicPlayer {
 
     /** Put a song on, at a moment. */
     play(song, at) {
-        const deck = new Deck(this.context, this.desk, song, this.ready.get(song.id), { seed: this.rng.nextUint32(), heat: this.heat });
+        const deck = song.src
+            ? new RecordedDeck(this.context, this.destination, song, this.ready.get(song.id))
+            : new Deck(this.context, this.desk, song, this.ready.get(song.id), { seed: this.rng.nextUint32(), heat: this.heat });
         deck.start(at);
         deck.mood = song.mood;
         this.deck = deck;
@@ -312,12 +400,12 @@ export class MusicPlayer {
             const song = this.mood && this.nextFor(this.mood);
             if (song && this.ready.has(song.id)) {
                 this.play(song, now + 0.1);
-                this.deck.schedulePhrase();
+                if (!this.deck.song.src) this.deck.schedulePhrase();
             }
             return;
         }
         if (deck.mood !== this.mood && this.crossOver(deck, now)) return;
-        if (!deck.song.once && deck.mood === this.mood && deck.song.order.length - deck.phrase <= PHRASES_TO_LOAD) {
+        if (!deck.song.once && deck.mood === this.mood && deck.nearEnd(now)) {
             this.load(this.nextFor(this.mood)).catch(() => {});
         }
         while (deck.nextAt < now + AHEAD_SECONDS && this.deck === deck) {
@@ -328,7 +416,7 @@ export class MusicPlayer {
                 deck.endsAt = deck.nextAt + 4;
                 this.leaving.push(deck);
                 this.play(this.nextFor(this.mood), deck.nextAt);
-                this.deck.schedulePhrase();
+                if (!this.deck.song.src) this.deck.schedulePhrase();
             } else deck.schedulePhrase(); // not ready yet: round again
         }
     }
@@ -347,12 +435,12 @@ export class MusicPlayer {
         const song = this.nextFor(this.mood);
         if (!this.ready.has(song.id)) return false;
         const up = RANK[this.mood] > RANK[deck.mood];
-        const at = up ? deck.barAfter(now + 0.15) : deck.nextAt;
+        const at = up ? deck.barAfter(now + 0.15) : deck.crossDownAt(now + 0.15);
         if (at > now + AHEAD_SECONDS) return false; // up to a bar or a phrase later
         deck.fadeOut(at, up ? UP_FADE : DOWN_FADE);
         this.leaving.push(deck);
         this.play(song, at);
-        this.deck.schedulePhrase();
+        if (!this.deck.song.src) this.deck.schedulePhrase();
         return true;
     }
 
