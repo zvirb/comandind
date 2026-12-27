@@ -123,9 +123,9 @@ Q("Q56", "How big should the HQ, factory and refinery be?",
   blocks=[f"G{f}-{b}" for f in "ABC" for b in BIG_BUILDINGS]
          + [f"{k}{f}-W{i:02d}" for k in "GS" for f in "ABC" for i, b in enumerate(BUILDINGS_1950[f], 1)
             if b and b["covers"] in ("hq", "refinery", "factory", "repair")])
-Q("Q57", "Which side does a campaign map grow on?",
-  ["Each mission picks the side", "Always the same side"], 0,
-  "The story decides where the front moves, and the map can wind instead of becoming one long strip.", blocks=["CM02"])
+Q("Q57", "Which way does a campaign map grow?",
+  ["Each mission picks the direction, and the map doubles", "Always the same direction"], 0,
+  "The story decides where the front moves. Width and height both double, so a square map stays square (Markus, 27 Dec 2026; before that each mission added one area to one side).", blocks=["CM02"])
 Q("Q58", "What carries over to the next campaign mission besides buildings?",
   ["Only buildings", "Veterans and part of the stockpile", "Everything that survived"], 0, "", blocks=["CM01"])
 
@@ -135,8 +135,8 @@ Q("Q59", "How do players meet the eight resources in a match?", ["Unlock them wi
 Q("Q60", "How big should the first campaign be?", ["Three campaigns of 4 missions", "One campaign, one faction"], 0,
   "Each faction tells its side of the 1950s war: 12 missions.")
 
-Q("Q61", "How large is one map area?", ["128 x 128 tiles", "Very large: 256 x 256 tiles", "512 x 512 tiles"], 1,
-  "A main tank takes about 6 minutes to cross it, and four areas are as big as one 512 x 512 map.")
+Q("Q61", "How large is one map area, and the first campaign mission?", ["128 x 128 tiles", "Very large: 256 x 256 tiles", "512 x 512 tiles"], 1,
+  "A main tank takes about 6 minutes to cross 256 tiles. Campaign maps double from here (Q57): 256, 512, 1024 and 2048 tiles a side.")
 
 Q("Q62", "Which resources should always lie in strip mines?",
   ["Steel, copper and concrete", "Those three plus diesel", "Everything except food"], 0,
@@ -400,7 +400,7 @@ J("E10", "SDLC data durability: versioned save, map and replay schemas with forw
   read=["src/core/SaveLoad.js", "src/core/ReplaySystem.js", "src/map/mapFormat.js"],
   do=["Stamp every `.save.json`, `.replay.json` and `.map.json` envelope with `formatVersion`, `gameVersion`, `era` (`classic` vs `2050`), campaign chapter/mission metadata (including `CM10` squad/evacuee/courier/truce state, `EC24` town free-period/billing state, `CM08` Codex unlocks, `NV11`/`N05` carrier embarked-aircraft deck bindings, `EX11` (`Q80`) dynamically spawned asteroid `steel`+`copper` strip-mine seams, `CU01`/`CU03` building 60 s switch-off timers & `bypass rig` attachments, `EX18` `crystalDependent` town & sea-lane blockade state, and the shared `EX13`/`EX14` ERF truth-or-silence choice recorded as distinct ending IDs `2050-A` *Tell the World*, `2050-B` *Keep it Quiet*, or undecided in persistent profile storage so `NCZM`/`GOS` runs inherit the player's latest Front choice) and payload checksum/stateHash.",
       "Build a pure migration runner (`migrateSave`, `migrateReplay`, `migrateMap`) stepping older versions forward sequentially across both eras without cross-contaminating `1950` and `2050` unit/sprite defs, plus graceful error codes and readable UI refusal messages for truncated, corrupted or unsupported future-version files.",
-      "Commit a golden compatibility fixture corpus (1950 skirmish, 4-area campaign carry-over, online lockstep save and 2050 scenario save) under `tests/fixtures/migrations/` enforced in CI."],
+      "Commit a golden compatibility fixture corpus (1950 skirmish, growing-map campaign carry-over, online lockstep save and 2050 scenario save) under `tests/fixtures/migrations/` enforced in CI."],
   gate="Tests verify v1->current forward migration across 1950 and 2050 fixtures, campaign/choice state preservation, checksum mismatch detection, corrupt-JSON graceful rejection and golden fixture loading in CI.")
 
 # ---------------------------------------------------------------- Map
@@ -493,19 +493,19 @@ J("BR04", "Drawings: steel truss, pontoon and lifting bridges", "Graphics: share
   gate="All pieces and states join without gaps in both directions in `?debug=roster`, with a tank and a gunboat for size; GIF of the lift; screenshots in the PR.")
 J("LM01", "Very large maps: sizes and limits", "Map", "public/assets/data/rules.json, src/mapgen", "M", ["M04"], decisions=["Q19", "Q61"],
   goal="Maps are very large (Markus, 26 Dec 2026: \"Maps will be very large\"). One size per player count (Q19), from data.",
-  do=["Put the sizes in rules.json: 256x256 tiles for 1 to 2 players, 384x384 for 3 to 4, 512x512 for 5 to 8. 256x256 is also the size of one campaign area (CM02). The engine must hold 1024x1024.",
+  do=["Put the sizes in rules.json: 256x256 tiles for 1 to 2 players, 384x384 for 3 to 4, 512x512 for 5 to 8. 256x256 is also the size of the first campaign mission (CM02). The engine must hold 1024x1024.",
       "Make the generator reach those sizes: build in blocks where wave function collapse is too slow, off the main thread, with real progress for the loading screen (UI07).",
       "`grep -rnE \"2000|worldBounds\" src` finds sizes fixed at 2000 px (pathfinding, harvesters, selection, GameScene). Take every one from the map instead.",
       "Space start positions and resource fields by travel time, so a bigger map doesn't mean minutes of driving to the first field."],
   gate="10 seeds per size pass MapValidator; a 512x512 map is ready in under 15 s with the page still responding; a unit can be sent from one corner to the other; screenshot of a whole 512x512 map.")
-J("LM02", "Grow a map: add an area to any side", "Map", "src/map", "M", ["M01"],
+J("LM02", "Grow a map: double it in any direction", "Map", "src/map", "M", ["M01"],
   goal="A finished map can get bigger without losing anything on it. The campaign uses this between missions (CM02).",
   read=["src/map/TileMap.js"],
-  do=["Add a function that adds columns or rows on the north, south, east or west side. Tiles are stored as y * width + x, so re-index terrain, elevation, flags, building ids and footprints, and unit positions.",
-      "Growing north or west moves every tile. Return the shift, and apply it to everything that stores a position: buildings, units, orders, rally points, camera, seen areas.",
+  do=["Add a function that doubles width and height in one of eight directions: the old map ends up in a corner, or at the middle of an edge. Tiles are stored as y * width + x, so re-index terrain, elevation, flags, building ids and footprints, and unit positions.",
+      "Growing moves the old tiles unless it goes southeast. Return the shift, and apply it to everything that stores a position: buildings, units, orders, rally points, camera, seen areas.",
       "`toJSON` saves terrain, elevation and flags only. Leave buildings and units to CM01.",
       "A cliff or water edge must not wall off the new area: check that a tracked vehicle of the largest width can cross the seam."],
-  gate="Tests: grow on each side, and twice in a row; every building stays on the same ground and every order still points at the same place.")
+  gate="Tests: grow in each direction, and twice in a row; every building stays on the same ground and every order still points at the same place.")
 J("LM03", "Terrain renderer for very large, growing maps", "Map", "src/rendering, src/scenes/GameScene.js", "M", ["M02"],
   goal="The terrain renderer from M02 was tested at 160x160. Maps are now 256x256 to 512x512, campaign maps grow to 1024x1024 (Q61), and they grow between missions.",
   read=["src/rendering/ChunkedTerrainRenderer.js", "src/rendering/terrainChunkMath.js"],
@@ -1184,14 +1184,15 @@ CM("CM01", "Carry the base over to the next mission", "M", ["E06", "LM02", "U15"
     "A share of each resource comes along: 25%, up to a cap. Keep both numbers in rules.json.", "Timers, orders and unfinished production start fresh."],
    "Test: win, save, load, start the next mission: every building is on the same ground with the same health; a ranked unit is there, an unranked one is not; the stockpile share and cap hold.", ["Q58"])
 CM("CM02", "Grow the map for each mission", "M", ["CM01", "LM01", "LM03", "HM01"],
-   "Each mission adds one more area of the original size (256x256 tiles, LM01) to the map of the mission before: mission 1 is one area, mission 2 is two, mission 3 is three.",
-   ["The new area joins on the side the mission names (Q57), through LM02. It is generated from a seed or read from a map file, and always brings its own crystal fields, food and a strip mine site.",
+   "Mission 1 is a square map (its size is Q61). From then on every mission doubles the width and the height, so the map keeps its shape and holds four times the ground: 256, 512, 1024 and 2048 tiles a side.",
+   ["The mission names the direction the new ground lies in (Q57), one of eight, and `growMap(map, direction, ground)` in src/map/growMap.js does it. If the player started bottom left, `northeast` leaves the old map in the bottom left corner. If the enemy comes from behind a player who started at the bottom, `south` leaves the old map at the middle of the top edge.",
+    "`ground` is a whole map of the new size, generated from a seed or read from a map file; its tiles under the old map are not used. Leave out its strip mines, seeps, herds and crystals that touch the old ground, and give the scene the rest. The new ground always brings its own crystal fields, food and strip mine sites.",
     "Blend the seam: ground, water, cliffs and roads run on, and the largest vehicle can cross in at least two places.",
-    "A mission can only add an area where none is yet. Areas that are not used stay solid shroud, so the map need not be a rectangle.",
-    "The new area starts unexplored; the old one stays explored."],
-   "Tests: three missions in a row on different sides, with all buildings unmoved; screenshots of the map after missions 1, 2 and 3.", ["Q57"])
+    "Growing to 2048x2048 took 20 to 30 s in a test browser on 27 Dec 2026, nearly all of it route planning data (NavMap). Show the loading screen and keep the page responding, or build that data off the main thread.",
+    "The new ground starts unexplored; the old one stays explored."],
+   "Tests: four missions in a row in different directions, corner and edge, with all buildings unmoved; a 2048x2048 map keeps 60 FPS and a unit can be sent from corner to corner; screenshots of the map after each mission.", ["Q57"])
 CM("CM03", "Mission files: goals, events and damage to the old base", "M", ["CM02", "GM02"],
-   "A mission is data: briefing, new area, goals, events and what happened to the player's base in between.",
+   "A mission is data: briefing, direction and ground the map grows by, goals, events and what happened to the player's base in between.",
    ["Goals: destroy, hold for a time, capture, gather an amount, bring a unit somewhere. Events: on a timer, on entering an area, on a goal done.",
     "Buildings stay as they were unless the mission file names them: `destroyed` leaves rubble, `damaged` sets a share of health and shows the matching damage look (C07). It can name a type, an area or a number picked by seed.",
     "Never leave the player unable to go on: unless the mission file sets `allowNoBase: true` for a squad-only or evacuation phase (CM10, such as the Front's missions 1 and 3), if the HQ or the last refinery is destroyed the mission file must give a builder or a replacement. Check that when the file loads.",
@@ -1199,7 +1200,7 @@ CM("CM03", "Mission files: goals, events and damage to the old base", "M", ["CM0
    "Schema and tests per goal and event; a test mission destroys one named building and damages two; a file that leaves no way to build is refused.")
 CM("CM04", "Campaign screens and saved progress", "S", ["CM03", "UI06", "UI11"],
    "Main menu gets Campaign: play the First Cherenkovite War three times, once per side, each time from its first scene to 4:01 on the last night (UN Command, then the Liberation Front, then Geneva; Markus, 27 Dec 2026), see the growing map, continue, or replay any unlocked mission from its saved start.",
-   ["Show three campaigns of 4 missions: The Red Ring (UN), Our Ground (Front) and The Clean-Up (Geneva). Finishing one unlocks the next, and each keeps its own save with a base that grows to 4 areas. Losing restarts the current mission from its saved start.", "Follow the screen flows in DS21."],
+   ["Show three campaigns of 4 missions: The Red Ring (UN), Our Ground (Front) and The Clean-Up (Geneva). Finishing one unlocks the next, and each keeps its own save on a map that doubles before each new mission. Losing restarts the current mission from its saved start.", "Follow the screen flows in DS21."],
    "Tests for saving and continuing; screenshots of each screen.")
 J("CM08", "War Chronicle briefing player and in-game Lore Codex", "Campaign",
   "src/campaign, src/ui", "M", ["CM04", "GV10", "AU09"],
@@ -1233,13 +1234,13 @@ for cid, fk, fname, side, part, cdeps in (("CM05", "A", "UN Containment Command"
                                     ("CM06", "B", "Non-Aligned Liberation Front", "raids and stealth, by people of many faiths who want their land back", "Our Ground: Outside the Gate, Dust and Smoke, Long Lens, The Alpine Switch", ["CM05", "AB21"]),
                                     ("CM07", "C", "Geneva Energetics Commission", "few, exact machines with early computers, batteries and clean fuel, a cautious face in public and a greedy one in private", "The Clean-Up: Four Months Left, Blue Bands, Zurich and the Crater, Twelve Towers", ["CM06", "NW14", "AB13", "AB19", "AB22", "EC24"])):
     CM(cid, f"Faction {fk} campaign: 4 missions", "L", cdeps,
-       f"{fname}'s side of the 1950s war in 4 missions on one map that grows to four areas. {part}. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).",
-       ["Read docs/expansion-2050/storyboard-1950-first-war.md, with its section 'How the campaigns follow the story'. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.",
+       f"{fname}'s side of the 1950s war in 4 missions on one map that doubles before each new mission (CM02). {part}. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).",
+       ["Read docs/expansion-2050/storyboard-1950-first-war.md, with its section 'How the campaigns follow the story'. Each mission needs a briefing from it, goals of its own and new ground in the direction that fits the story.",
         f"Let the missions suit how the faction plays: {side}.",
         "Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).",
         "The base stays between missions; at least one mission opens with part of it destroyed or badly damaged."]
        + (["This is the first campaign: fix what it shows to be wrong in CM01 to CM04 here."] if fk == "A" else []),
-       "All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.", ["Q60"])
+       "All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.", ["Q60"])
 
 # ---------------------------------------------------------------- AI opponent
 A = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "AI opponent", "src/ai", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -1416,11 +1417,11 @@ J("QA07", "SDLC reliability: deterministic command fuzzer and simulation invaria
       "Assert world invariants every N ticks: zero uncaught exceptions, zero `NaN`/`Infinity` entity coordinates or velocities, zero negative stockpiles or NaN smog/emotions/sickness caps (`AB20`), deterministic Splinter dart, asteroid-seam & parachute target ordering, no orphaned dock/pad/carrier-deck/line reservations, and exact `hashSimState` equality across uninterrupted run vs mid-run save/reload vs replay playback.",
       "Add a fast seeded fuzz smoke pass to CI and a deep nightly/local mode (`npm run test:fuzz`)."],
   gate="50,000-command fuzz run passes with 0 invariant violations and 100% save/load/replay hash equivalence; reproducible seed reporter tested.")
-J("QA08", "SDLC endurance: 4-hour 8-player and 4-area campaign soak, memory-leak and frame-pacing gate", "Quality",
+J("QA08", "SDLC endurance: 4-hour 8-player and growing-map campaign soak, memory-leak and frame-pacing gate", "Quality",
   "tests/soak, scripts/bench", "M", ["P03", "QA06", "CM02"], decisions=["Q72"],
-  goal="Certify that 2-to-4-hour 8-player matches (512x512) and 4-mission growing-map campaigns (1024x1024) suffer zero memory leaks, pool exhaustion or late-game tick-time collapse.",
+  goal="Certify that 2-to-4-hour 8-player matches (512x512) and 4-mission growing-map campaigns (up to 2048x2048) suffer zero memory leaks, pool exhaustion or late-game tick-time collapse.",
   read=["src/dev/benchmarkRunner.js", "src/ecs/ObjectPool.js", "src/scenes/GameScene.js"],
-  do=["Build an automated soak harness (`npm run test:soak`) running accelerated 4-game-hour 8-AI matches on `512x512` maps, 4 sequential `growMap` campaign transitions up to `1024x1024`, and 25 repeated `MainMenu -> GameScene -> Results` scene cycles.",
+  do=["Build an automated soak harness (`npm run test:soak`) running accelerated 4-game-hour 8-AI matches on `512x512` maps, 4 sequential `growMap` campaign transitions up to `2048x2048`, and 25 repeated `MainMenu -> GameScene -> Results` scene cycles.",
       "Measure heap retention post-GC warmup, active ECS entity/projectile/decal pool high-water marks, DOM event listener count (`EventListenerManager`), GPU texture count and p50/p95/p99 tick ms.",
       "Enforce `< 5%` post-warmup heap growth, zero leaked listeners/textures on scene exit, and p99 sim tick within budget."],
   gate="Soak report in PR shows flat post-warmup memory curve across 4 game hours and 25 scene transitions with all thresholds green.")
@@ -1443,7 +1444,7 @@ J("QA11", "SDLC content certification: automated playthrough of Tutorial and all
   "tests/campaign", "M", ["CM05", "CM06", "CM07", "UI14"], decisions=["Q45", "Q60"],
   goal="Guarantee that the interactive Tutorial and every mission across all three 4-mission campaigns can be completed from start to finish without soft-locks, broken triggers or impassable map seams.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/work-queue/decisions.md"],
-  do=["Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions, campaign by campaign (`CM05` UNCC *The Red Ring* -> `CM06` NALF *Our Ground* -> `CM07` GEC *The Clean-Up*, each into the same zero-hour finale), carrying each campaign's saved base state, ranked veterans and 25% capped stockpiles across its 4 growing map areas (`1024x1024`).",
+  do=["Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions, campaign by campaign (`CM05` UNCC *The Red Ring* -> `CM06` NALF *Our Ground* -> `CM07` GEC *The Clean-Up*, each into the same zero-hour finale), carrying each campaign's saved base state, ranked veterans and 25% capped stockpiles across its map, which doubles three times (up to `2048x2048`).",
       "Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, the UN's railway guns and the Front's cooling station held until the hour, and Geneva's `RING LOAD ABOVE LIMIT` override, all three winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 26 `CM08` Act I-V panel unlocks."],
   gate="Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.")
 J("QA12", "SDLC security, CSP hardening, untrusted file sanitisation and SBOM supply-chain gate", "Quality",
@@ -3155,13 +3156,13 @@ _EX_CAMPAIGNS = (
     ("EX17", "B", "Reclamation Front", "Soil and Signal: First Frequency, Glass Thread, Ninety Seconds, Eight Minutes to Dust", "cheap drones, hovercraft and landing craft, on borrowed power", ["EX16", "EX07"]))
 for cid, fk, fname, part, side, cdeps in _EX_CAMPAIGNS:
     J(cid, f"2050 campaign of Faction {fk}, the {fname}: 4 missions", "2050 expansion", "src/campaign", "L", cdeps,
-      goal=f"{part}. Four missions on one map that grows to four areas, as told at the end of Storyboard II.",
+      goal=f"{part}. Four missions on one map that doubles before each new mission (CM02), as told at the end of Storyboard II.",
       read=EX_STORY,
-      do=["Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and a new area on the side that fits the story.",
+      do=["Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and new ground in the direction that fits the story.",
           f"Let the missions suit how the side plays: {side}.",
           "The base, ranked units and part of the stockpile carry over by the same rules as in the First War campaigns (CM01, CM02).",
           "Give the last mission both versions, for a truth that was told and one that was kept quiet."],
-      gate="All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.",
+      gate="All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.",
       decisions=["Q57", "Q58"])
 
 J("EX18", "2050 crystal-dependent towns and selective maritime strait blockades", "2050 expansion",
@@ -3255,7 +3256,7 @@ ANSWERS = {
     "Q59": "Unlock them with the tech tiers",
     "Q55": "Real size: they need wide gaps",
     "Q56": "Grow a lot: HQ and factory 5x5, refinery 4x4",
-    "Q57": "Each mission picks the side",
+    "Q57": "Each mission picks the direction, and the map doubles",
     "Q58": "Veterans and part of the stockpile",
     # Q72-Q78: decision cards in the project thread "Grill me on the game plan", 27 Dec 2026
     "Q72": "Two hours or more",

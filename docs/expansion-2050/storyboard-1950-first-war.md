@@ -64,7 +64,7 @@ Markus, 27 December 2026: Geneva's tanks came too early. Geneva now begins as th
 
 - **"Broken Flag" is won without taking the crater.** The mission's goal is to get the column home. The player learns there that the wall was the easy part.
 - **The same places come back from another side.** The furnaces that the UN guards in its second mission are the ones that the Front photographs, and the trucks that Geneva brings to the ship are the ones that the Front follows.
-- **The map grows by one area of 256 x 256 tiles per mission**, as everywhere in the game. Places that lie far apart in the story, such as the crater and the Alps, join edge to edge, and the briefing covers the journey.
+- **The map doubles in width and height before each new mission**, as everywhere in the game (Markus, 27 December 2026). It starts as a square and stays one, and the new ground lies in the direction that the story needs: north-east of a base in the bottom left corner, or south of one that is attacked from behind. Places that lie far apart in the story, such as the crater and the Alps, share one map, and the briefing covers the journey.
 
 **One ending, seen three times.** Every campaign ends at 4:01 with a victory, and with the same blue sky (5.3). After that, the UN's and the Front's campaigns each show only their own front page from 5.4, which blames somebody else. Geneva's campaign comes last and shows the warning (5.1), all three front pages and the wind (5.5). Only a player who has finished all three has seen every cause.
 

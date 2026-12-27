@@ -15,7 +15,7 @@ Command & Independent Thought is a classic base-building RTS in the browser, whe
 | V5 | **Skirmish and multiplayer.** | A match can be played against AI opponents and against other people. |
 | V6 | **Modern comfort.** Sharp 2D graphics, zoom, fog of war, smooth with large armies. | Zooming stays sharp, hidden areas stay hidden, and big battles stay responsive. |
 | V7 | **Cohesive classic RTS world.** Distinct factions, readable high-detail 3D-to-sprite art, and consistent audio. | All three factions read cleanly at gameplay zoom with cohesive military-industrial art and sound. |
-| V8 | **A campaign on one growing map** (Markus, 26 Dec 2026). | Each mission adds an area to the map, and the base built before is still there. |
+| V8 | **A campaign on one growing map** (Markus, 26 Dec 2026). | Each mission doubles the map in the direction the story needs, and the base built before is still there. |
 
 ## What it must never become
 

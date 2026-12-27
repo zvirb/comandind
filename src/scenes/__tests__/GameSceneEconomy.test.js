@@ -169,8 +169,9 @@ test("mining goes on after the map grows to the west", () => {
     run(3);
     const { seamTileX, stripMineId } = mine;
     const crystals = scene.world.getEntitiesWith(ResourceNodeComponent).length;
-    scene.growMap("west", 32);
-    expect(mine.seamTileX).toBe(seamTileX + 32);
+    const { oldWidth } = scene.growMap("west");
+    expect(scene.minimap.grid).toBe(scene.terrainRenderer.grid);
+    expect(mine.seamTileX).toBe(seamTileX + oldWidth);
     const moved = scene.terrainRenderer.grid.stripMines.find((s) => s.id === stripMineId);
     expect(moved.seamTiles.some((seam) => seam.x === mine.seamTileX && seam.y === mine.seamTileY)).toBe(true);
     expect(scene.world.getEntitiesWith(ResourceNodeComponent)).toHaveLength(crystals);

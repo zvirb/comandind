@@ -212,10 +212,10 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
         expect(loadedMap.stripMines).toEqual([site]);
         expect("minePad" in loadedMap.stripMines[0]).toBe(false);
 
-        const shift = tileMap.grow("north", 8);
+        const shift = tileMap.grow("northeast");
         const shifted = shiftStripMineSite(site, shift);
         expect(shifted.seamTiles[0].x).toBe(site.seamTiles[0].x);
-        expect(shifted.seamTiles[0].y).toBe(site.seamTiles[0].y + 8);
+        expect(shifted.seamTiles[0].y).toBe(site.seamTiles[0].y + 32);
         expect(shifted.seamTiles[0].surface).toBe("rock");
     });
 

@@ -298,12 +298,12 @@ The crystal dies in both endings. What changes is the last picture before the ca
 
 Each side has a campaign of four missions (from Markus's notes of 27 December 2026). They tell the same nine months from three desks, and each starts small and ends at the crater. **They will be built after the First War campaigns can be played** (Markus, 27 December 2026). The queue rows are EX14 to EX17 and QA14.
 
-**How the maps grow.** Markus's rule from the 1950s campaigns holds here too: every mission adds one area of 256 x 256 tiles to the same map, on the side that the story picks, and buildings, veterans and part of the stockpile stay. The sizes in kilometres are what the story *says*. On the map, far places lie next to each other, as they do on a storyboard map: the wall, the strait and the crater of one campaign are neighbouring areas.
+**How the maps grow.** Markus's rule from the 1950s campaigns holds here too: the same map doubles in width and height before each new mission, in the direction that the story picks, and buildings, veterans and part of the stockpile stay. The sizes in kilometres are what the story *says*. On the map, far places lie next to each other, as they do on a storyboard map: the wall, the strait and the crater of one campaign lie on one map.
 
 ### A. The Mandate: *The Frozen Line*
 *Holding back what can't be held, until the orders stop making sense. You are Captain Sadyk's commander.*
 
-| Mission | New area (story size) | What you do | Scene |
+| Mission | New ground (story size) | What you do | Scene |
 |---|---|---|---|
 | **1. Crack in the Frost** | A snowed-in piece of the wall, radar masts and one small town (10 x 10 km) | Contain the bloom nine kilometres inside your own land, get the families out, and keep the wall's sensors running. Infantry, light armour and engineers. | 1.1 |
 | **2. The Fifty-Kilometre Ash** | South: farmland, a rail junction and the Front's lookouts (50 x 30 km) | Burn the firebreak before the crystal crosses it. Your own towns refuse to leave. Every bus you send costs time, and every house you burn with people still near it costs trust. | 2.2 |
@@ -315,7 +315,7 @@ Guns that refuse an order are a scripted event of this one mission. Markus's rul
 ### B. The Syndicate: *Market Correction*
 *Keeping an empire with money, machines and silence. You give the orders that Jonas Weller carries out.*
 
-| Mission | New area (story size) | What you do | Scene |
+| Mission | New ground (story size) | What you do | Scene |
 |---|---|---|---|
 | **1. Quiet Audit** | Alvarez's shed, a fishing harbour and dirt roads (5 x 5 km) | No open war. Sabotage teams, hired guards, small drones and the power switch. Copy the data and stop the test before the results go out. Being seen is how you lose. | 2.1 |
 | **2. White Drop** | The bay, the coast road and the Front's hidden coves (25 x 25 km) | Drop the unmanned tanks, knock the drone swarms down with microwaves, and hold the landing zone until the jets are out of the bay. | 2.3, 2.4 |
@@ -325,7 +325,7 @@ Guns that refuse an order are a scripted event of this one mission. Markus's rul
 ### C. The Reclamation Front: *Soil and Signal*
 *A war on borrowed power, to prove that the earth can heal. You decide for Alvarez and Nour.*
 
-| Mission | New area (story size) | What you do | Scene |
+| Mission | New ground (story size) | What you do | Scene |
 |---|---|---|---|
 | **1. First Frequency** | The shed, tidal creeks and barricades (8 x 8 km) | Keep the first dish running through cut power and night visitors. It ends with a green sprout in grey dust. | 1.2, 2.1 |
 | **2. Glass Thread** | The delta, substations and open beaches (30 x 20 km) | Hovercraft and drones on glass threads against the microwave dishes. Cut the white tanks off from their relay before they reach the proving ground. | 2.3, 2.4 |

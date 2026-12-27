@@ -1,6 +1,6 @@
 /**
- * What moved when a map grew (LM02). Adding tiles on the north or west side
- * gives every old tile a new number, so everything that stores a position has
+ * What moved when a map grew (LM02). A wider map, or new ground north or west
+ * of the old one, gives every old tile a new number, so everything that stores a position has
  * to move along: buildings, units, orders, rally points, the camera, seen areas.
  *
  * Whatever stores a position has a `shiftPosition(shift)` method that puts its
@@ -8,8 +8,7 @@
  * every component and system.
  */
 export class MapShift {
-    constructor({ side, dx, dy, tileSize, oldWidth, oldHeight, width, height }) {
-        this.side = side;
+    constructor({ dx, dy, tileSize, oldWidth, oldHeight, width, height }) {
         /** Tiles the old ground moved by. */
         this.dx = dx;
         this.dy = dy;
@@ -46,10 +45,11 @@ export class MapShift {
         return this.copy(tile, () => ({ ...tile, x: tile.x + this.dx, y: tile.y + this.dy }));
     }
 
-    /** Re-index an array with one entry per tile, such as terrain or seen areas. New tiles get `fill`. */
+    /** Re-index an array with one entry per tile, such as terrain or seen areas. New tiles get `fill`, a value or an array of the new size. */
     tiles(old, fill = 0) {
         const grown = new old.constructor(this.width * this.height);
-        if (fill !== 0) grown.fill(fill);
+        if (typeof fill !== "number") grown.set(fill);
+        else if (fill !== 0) grown.fill(fill);
         for (let y = 0; y < this.oldHeight; y++) {
             const row = y * this.oldWidth;
             grown.set(old.subarray(row, row + this.oldWidth), this.index(row));
