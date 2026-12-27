@@ -2347,6 +2347,7 @@ J("P04", "Five graphics levels the player can choose, from Very low to Ultra", "
   goal="Settings > Display offers Auto, Very low, Low, Medium, High and Ultra, and each level really changes how much the graphics card has to do. Markus, 27 Dec 2026: \"5 levels of detail so that users can select the level of graphics accelleration their computer is capable of\".",
   do=["Today's `display.quality` (low, medium, high) is saved but nothing reads it. Replace it with the five levels plus `auto`. Saved `low` and `medium` keep their name; saved `high` was the default, so it becomes `auto`.",
       "One table, `src/rendering/graphicsLevels.js`, holds every difference. Starting values, for Very low / Low / Medium / High / Ultra: the picture set of that name (`P06`); drawing resolution 0.75 / 1 / 1 / up to 1.5 / up to 2 times, never above the screen's own; edge smoothing off / off / on / on / on; particles 25 / 50 / 75 / 100 / 100%; ground marks and wreck smoke none / few / normal / all / all; frame limit 30 / 60 / 60 / 60 / 60.",
+      "On Very low, trees are painted into the ground again (`treesStand: false` for `ChunkedTerrainRenderer`): standing trees (`M28`) cost no processor time worth naming, but a screen full of wood takes about three times as long to paint without a graphics card.",
       "The levels never change what a player can know or do: same view distance, zoom, fog, health bars, shots, warnings and superweapon marks on every level. The simulation never reads the level, so players on different levels stay in step online.",
       "Changes apply at once where possible. Those that need new pictures load behind a short progress bar; edge smoothing may wait for a restart, and the setting says so.",
       "Later effects (`M15` weather, `M16` night, `GV11` ground marks) read this table and add a column of their own instead of a new setting."],
@@ -4528,6 +4529,12 @@ RUN_CHOICES = [
         "why": "Units stay easy to find and command, and the buildings keep their look. Tried in a running match before it was queued.",
     },
     {
+        "date": "2026-12-27", "job": "M28", "question": "How often are units, buildings and trees put in order?",
+        "chose": "Every second step of the game, about 7 times a second",
+        "instead_of": ["Every step", "Every frame"],
+        "why": "A unit moves about 7 px in that time, so nobody sees it, and a new order makes the graphics card's list new each time.",
+    },
+    {
         "date": "2026-12-27", "job": "U27", "question": "How fast do vehicles turn and speed up?",
         "chose": "The numbers the design system already gives per class (gameplay-feel.md, section 3)",
         "instead_of": ["Keep turning at once", "New numbers"],
@@ -5888,7 +5895,7 @@ PRIORITY = [
 # Rows that come before everything else, in this order, each with the open rows it waits for. Markus, 27 Dec 2026, on the
 # reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
 # A row drops out by itself once it is done.
-FIRST = ["GM02", "AI30", "B15", "B16", "M28", "U27", "C06", "C15", "C22", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+FIRST = ["GM02", "AI30", "B15", "B16", "U27", "C06", "C15", "C22", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
          "RA10", "FW02", "M40", "GA-U22", "GA-U23"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
@@ -5951,5 +5958,6 @@ CLOSED = {
     "GV12": "PR \"GV12: Realistic explosions, fire and smoke, in many versions\"",
     "GV13": "PR \"GV13: Realistic gun flashes, shells and rockets\"",
     "AI18": "PR \"AI18: The computer player trains and attacks\"",
+    "M28": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }

@@ -34,6 +34,7 @@ import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
+import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
 import { NightLookSystem } from "../rendering/NightLookSystem.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
 import { GroundSystem } from "../ecs/GroundSystem.js";
@@ -205,7 +206,8 @@ export class GameScene {
                 biome: this.mapBiome,
                 tileAtlas: new TerrainTileAtlas(textureAtlasManager),
                 ground: this.tileMap.ground,
-                debugGround: isGroundDebug()
+                debugGround: isGroundDebug(),
+                treesStand: true
             });
             application.layers.terrain.addChild(this.terrainRenderer.container);
             const worldW = tileGrid.width * tileGrid.tileSize;
@@ -493,6 +495,12 @@ export class GameScene {
             });
             this.world.addSystem(this.nightLook);
         }
+        this.world.addSystem(new StandingLayerSystem(this.world, {
+            application, camera, tileSize,
+            terrainRenderer: this.terrainRenderer,
+            teamColor: (faction) => gameData.getFactionColor(faction),
+            isSeen: (entity) => this.contacts?.shows(entity) ?? entity.getComponent(UnitComponent)?.faction === this.playerFaction
+        }));
         if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
         const effects = new BattleEffectsSystem(this.world, {
             application, textures, camera, tileSize, projectiles: this.projectileSystem, reducedMotion, getWind

@@ -1,0 +1,216 @@
+/**
+ * Puts everything that stands up in the right order (M28): units, buildings and
+ * trees share one layer, and what touches the ground further down the screen
+ * lies in front. What a unit is hidden by shows a faint shape of it, so that it
+ * can still be found and commanded.
+ *
+ * It only reads the simulation. Nothing here is saved.
+ */
+
+import * as PIXI from "pixi.js";
+import { BuildingComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { AnimalComponent } from "../ecs/ResourceComponents.js";
+import { System } from "../ecs/System.js";
+
+/** The layer of all that stands. Flat buildings, rubble, fields and tracks lie in "buildings" below it. */
+export const STANDING_LAYER = "units";
+/** How far under its middle a unit touches the ground, for each tile of its width, in px. */
+const UNIT_FOOT = 8;
+/** Aircraft and shots fly above all that stands. */
+const FLYING = 1e7;
+/** Trees reach this many tiles out of their own tile. */
+const TREE_REACH = 3;
+/** The outer part of a tree's picture is thin: this much of each side hides nothing. */
+const TREE_EDGE = 0.2;
+/** Sorting makes the graphics card's list new, so it is done every second step: a unit moves about 7 px meanwhile. */
+const SORT_STEPS = 2;
+const SHAPE_ALPHA = 0.7;
+
+/** The height on the map at which something touches the ground: the larger, the further in front. */
+export function footOf(entity) {
+    const { y } = entity.getComponent(TransformComponent);
+    const building = entity.getComponent(BuildingComponent);
+    if (building) return y + (building.footprintHeight || 0) / 2;
+    const movement = entity.getComponent(MovementComponent);
+    const isShot = !movement && !entity.hasComponent(AnimalComponent);
+    if (isShot || movement?.movementClass === "air") return FLYING + y;
+    return y + UNIT_FOOT * (movement?.navWidth || 1);
+}
+
+/** Where a sprite's picture lies on the map, without its empty border, as [left, top, right, bottom]. */
+export function pictureOf({ texture, anchor, scale, x, y }) {
+    const { width, height } = texture.orig;
+    const { trim } = texture;
+    const left = x + ((trim?.x ?? 0) - anchor.x * width) * scale.x;
+    const top = y + ((trim?.y ?? 0) - anchor.y * height) * scale.y;
+    return [left, top, left + (trim?.width ?? width) * scale.x, top + (trim?.height ?? height) * scale.y];
+}
+
+const covers = ([left, top, right, bottom], x, y) => x > left && x < right && y > top && y < bottom;
+
+export class StandingLayerSystem extends System {
+    /**
+     * @param {object} options
+     * @param {object|null} options.terrainRenderer - gives the trees (`treesOnTile`) and their night colour
+     * @param {(faction: string) => number} options.teamColor
+     * @param {(entity: Entity) => boolean} options.isSeen - whether the player may know where this is
+     */
+    constructor(world, { application, camera, terrainRenderer = null, tileSize = 48, teamColor = () => 0xffffff, isSeen = () => true }) {
+        super(world);
+        this.priority = 10.5; // after RenderingSystem, which places the sprites
+        this.requiredComponents = [TransformComponent, SpriteComponent];
+        Object.assign(this, { application, camera, terrainRenderer, tileSize, teamColor, isSeen });
+        this.sortedTick = null;
+        this.trees = new Map(); // tile index -> sprites
+        this.spareTrees = [];
+        this.treeView = "";
+        this.shapes = new PIXI.Container({ label: "hidden-units", eventMode: "none" });
+        this.usedShapes = 0;
+        this.hidden = [];
+        this.hiddenView = null;
+        application.addToLayer(this.shapes, "effects");
+    }
+
+    render(interpolation = 1) {
+        super.render(interpolation);
+        if (this.destroyed) return;
+        const { camera } = this;
+        const width = camera.screenWidth / camera.scale;
+        const height = camera.screenHeight / camera.scale;
+        const view = { left: camera.x, top: camera.y, right: camera.x + width, bottom: camera.y + height };
+        this.showTrees(view);
+        const isDue = this.sortedTick === null || Math.abs(this.world.tick - this.sortedTick) >= SORT_STEPS;
+        if (isDue) {
+            this.sortedTick = this.world.tick;
+            this.sort();
+        }
+        if (isDue || this.hiddenView !== this.treeView) {
+            this.hiddenView = this.treeView;
+            this.findHidden(view);
+        }
+        this.showHidden();
+    }
+
+    onEntityAdded() {
+        this.sortedTick = null;
+    }
+
+    sort() {
+        for (const entity of this.entities) {
+            const { sprite, layer } = entity.getComponent(SpriteComponent);
+            if (sprite && layer === STANDING_LAYER) sprite.zIndex = Math.round(footOf(entity));
+        }
+    }
+
+    /** Only the trees on the screen have a sprite, and it is used again for the next tree. */
+    showTrees({ left, top, right, bottom }) {
+        const { terrainRenderer: terrain, tileSize } = this;
+        if (!terrain?.treesStand || !terrain.grid) return;
+        const { width, height } = terrain.grid;
+        const x0 = Math.max(0, Math.floor(left / tileSize) - TREE_REACH);
+        const y0 = Math.max(0, Math.floor(top / tileSize) - TREE_REACH);
+        const x1 = Math.min(width - 1, Math.floor(right / tileSize) + TREE_REACH);
+        const y1 = Math.min(height - 1, Math.floor(bottom / tileSize) + TREE_REACH);
+        const view = [x0, y0, x1, y1, terrain.treeVersion, terrain.tint].join();
+        if (view === this.treeView) return;
+        const content = `${terrain.treeVersion},${terrain.tint}`;
+        const isSame = this.treeContent === content;
+        this.treeView = view;
+        this.treeContent = content;
+        for (const [tile, sprites] of this.trees) {
+            const [tx, ty] = [tile % width, Math.floor(tile / width)];
+            if (isSame && tx >= x0 && tx <= x1 && ty >= y0 && ty <= y1) continue;
+            for (const sprite of sprites) sprite.visible = false;
+            this.spareTrees.push(...sprites);
+            this.trees.delete(tile);
+        }
+        for (let ty = y0; ty <= y1; ty++) {
+            for (let tx = x0; tx <= x1; tx++) {
+                if (this.trees.has(ty * width + tx)) continue;
+                const trees = terrain.treesOnTile(tx, ty);
+                if (trees.length > 0) this.trees.set(ty * width + tx, trees.map((tree) => this.placeTree(tree)));
+            }
+        }
+    }
+
+    placeTree({ texture, anchor, x, y, scale, skew = 0, tint }) {
+        let sprite = this.spareTrees.pop();
+        if (!sprite) {
+            sprite = new PIXI.Sprite({ eventMode: "none" });
+            this.application.addToLayer(sprite, STANDING_LAYER);
+        }
+        sprite.texture = texture;
+        sprite.anchor.set(...anchor);
+        sprite.scale.set(scale);
+        sprite.skew.set(skew, 0);
+        sprite.position.set(x, y);
+        sprite.tint = tint;
+        sprite.zIndex = Math.round(y);
+        sprite.visible = true;
+        const [left, top, right, bottom] = pictureOf(sprite);
+        const [dx, dy] = [(right - left) * TREE_EDGE, (bottom - top) * TREE_EDGE];
+        sprite.crown = [left + dx, top + dy, right - dx, bottom - dy];
+        return sprite;
+    }
+
+    /** The units on the screen that something stands in front of. */
+    findHidden({ left, top, right, bottom }) {
+        const buildings = [];
+        const units = [];
+        for (const entity of this.entities) {
+            const { sprite, layer, visible } = entity.getComponent(SpriteComponent);
+            if (!sprite || !visible || layer !== STANDING_LAYER || sprite.x < left - 300 || sprite.x > right + 300 || sprite.y < top - 300 || sprite.y > bottom + 300) continue;
+            if (entity.hasComponent(BuildingComponent)) buildings.push({ zIndex: sprite.zIndex, picture: pictureOf(sprite) });
+            else if (entity.hasComponent(UnitComponent) && sprite.zIndex < FLYING) units.push({ entity, sprite });
+        }
+        this.hidden = units.filter(({ entity, sprite }) => (
+            (buildings.some(({ zIndex, picture }) => zIndex > sprite.zIndex && covers(picture, sprite.x, sprite.y)) || this.isInWood(sprite))
+            && this.isSeen(entity)
+        ));
+    }
+
+    /** A faint shape in the owner's colour over each hidden unit, which it follows between two steps. */
+    showHidden() {
+        this.usedShapes = 0;
+        for (const { entity, sprite } of this.hidden) {
+            if (entity.active && !sprite.destroyed) this.showShape(sprite, this.teamColor(entity.getComponent(UnitComponent).faction));
+        }
+        for (let i = this.usedShapes; i < this.shapes.children.length; i++) this.shapes.children[i].visible = false;
+    }
+
+    isInWood(sprite) {
+        const { terrainRenderer: terrain, tileSize } = this;
+        if (this.trees.size === 0) return false;
+        const { width } = terrain.grid;
+        const [tx, ty] = [Math.floor(sprite.x / tileSize), Math.floor(sprite.y / tileSize)];
+        for (let y = ty; y <= ty + TREE_REACH; y++) {
+            for (let x = tx - 1; x <= tx + 1; x++) {
+                for (const tree of this.trees.get(y * width + x) ?? []) {
+                    if (tree.zIndex > sprite.zIndex && covers(tree.crown, sprite.x, sprite.y)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    showShape(sprite, color) {
+        const shape = this.shapes.children[this.usedShapes] ?? this.shapes.addChild(new PIXI.Sprite());
+        this.usedShapes++;
+        shape.texture = sprite.texture;
+        shape.anchor.copyFrom(sprite.anchor);
+        shape.position.copyFrom(sprite.position);
+        shape.scale.copyFrom(sprite.scale);
+        shape.rotation = sprite.rotation;
+        shape.tint = color;
+        shape.alpha = SHAPE_ALPHA;
+        shape.visible = true;
+    }
+
+    destroy() {
+        for (const sprite of [...this.spareTrees, ...[...this.trees.values()].flat()]) sprite.destroy();
+        this.trees.clear();
+        this.spareTrees.length = 0;
+        this.shapes.destroy({ children: true });
+        super.destroy();
+    }
+}
