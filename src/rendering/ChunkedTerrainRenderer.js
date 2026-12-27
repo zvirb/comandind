@@ -24,6 +24,7 @@ import {
     tileHash
 } from "./terrainChunkMath.js";
 import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, treesOn } from "./terrainVariety.js";
+import { drawGroundDebugChunk } from "../dev/groundDebug.js";
 
 /** How far, in tiles, one tile can change the blended edges around it. */
 const BLEND_REACH = 4;
@@ -37,6 +38,8 @@ export class ChunkedTerrainRenderer {
     constructor(renderer, grid, options = {}) {
         this.renderer = renderer;
         this.grid = grid;
+        this.ground = options.ground || null;
+        this.debugGround = Boolean(options.debugGround);
         this.chunkTiles = options.chunkTiles || DEFAULT_CHUNK_TILES;
         this.maxCachedChunks = Math.max(1, options.maxCachedChunks ?? DEFAULT_MAX_CACHED_CHUNKS);
         this.margin = options.margin ?? 0;
@@ -143,6 +146,36 @@ export class ChunkedTerrainRenderer {
         // A tile's blended edges reach a few tiles around it, so into the next chunk
         const reach = this.tileAtlas ? BLEND_REACH : 0;
         this.autotileGrid = null;
+        for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
+            for (let cx = Math.floor((tx - reach) / this.chunkTiles); cx <= Math.floor((tx + reach) / this.chunkTiles); cx++) {
+                this.invalidateChunk(cx, cy);
+            }
+        }
+    }
+
+    /** Attach a persistent `GroundState` whose dirty tiles invalidate only affected chunks (M19). */
+    setGround(ground) {
+        if (this.ground === ground) return;
+        this.ground = ground || null;
+        for (const key of this.chunks.keys()) {
+            this.dirtyChunks.add(key);
+        }
+    }
+
+    /** Toggle the `?debug=ground` visual overlay and mark cached chunks for redraw. */
+    setDebugGround(enabled) {
+        const next = Boolean(enabled);
+        if (next === this.debugGround) return;
+        this.debugGround = next;
+        for (const key of this.chunks.keys()) {
+            this.dirtyChunks.add(key);
+        }
+    }
+
+    /** Invalidate only the chunk(s) touching a changed ground-state tile (does not reset autotileGrid). */
+    invalidateGroundTile(tx, ty) {
+        if (!this.grid || tx < 0 || ty < 0 || tx >= this.grid.width || ty >= this.grid.height) return;
+        const reach = this.debugGround ? 0 : 1;
         for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
             for (let cx = Math.floor((tx - reach) / this.chunkTiles); cx <= Math.floor((tx + reach) / this.chunkTiles); cx++) {
                 this.invalidateChunk(cx, cy);
@@ -337,6 +370,9 @@ export class ChunkedTerrainRenderer {
             this.renderer.render({ container: g, target: entry.texture, clear: false });
         }
         if (this._drawMapFeaturesOverlay(g, rect, tileSize)) {
+            this.renderer.render({ container: g, target: entry.texture, clear: false });
+        }
+        if (this.debugGround && this.ground && drawGroundDebugChunk(g, this.ground, rect, tileSize)) {
             this.renderer.render({ container: g, target: entry.texture, clear: false });
         }
         this.dirtyChunks.delete(key);
@@ -694,6 +730,9 @@ export class ChunkedTerrainRenderer {
 
         const t0 = typeof performance !== "undefined" ? performance.now() : 0;
         this.frameSeq++;
+        if (this.ground && typeof this.ground.hasDirtyTiles === "function" && this.ground.hasDirtyTiles()) {
+            this.ground.consumeDirtyTiles((tx, ty) => this.invalidateGroundTile(tx, ty));
+        }
         const dims = this._getGridDims();
         this.stats.totalChunks = dims.totalChunks;
 

@@ -17,6 +17,9 @@ export const LARGEST_VEHICLE_WIDTH = 3;
 export function growMap(map, direction, ground = null, features = null) {
     const shift = map.grow(direction, ground);
     shift.seam = openSeam(map, shift, LARGEST_VEHICLE_WIDTH);
+    for (const { tx, ty } of shift.seam.changed) {
+        map.ground?.sanitizeTile(tx, ty);
+    }
     if (features && Array.isArray(features.marineOilSeeps)) {
         shift.marineOilSeeps = features.marineOilSeeps.map((seep) => shiftMarineOilSeep(seep, shift));
     }

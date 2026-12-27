@@ -389,6 +389,7 @@ export class BaseBuildingSystem extends System {
 
     putUp(buildingType, faction, { tx, ty, width, height }) {
         const { tileSize } = this.tileMap;
+        this.tileMap?.ground?.clearRect(tx, ty, width, height);
         return this.entityFactory.createBuilding(
             buildingType, (tx + width / 2) * tileSize, (ty + height / 2) * tileSize, faction
         );
