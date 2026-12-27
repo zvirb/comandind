@@ -449,12 +449,12 @@ J("M17", "Bolide impact craters and magnetic compass-anomaly zones", "Map",
       "Persist bolide craters in `mapFormat.js`, `SaveLoad.js`, `growMap.js` and `ChunkedTerrainRenderer.js`, and validate reachability and fairness in `MapValidator.js`."],
   gate="10 seeds across 2, 4, 6 and 8 players pass MapValidator with equal crater-core value within 5%; deterministic tests for radar/guidance anomaly vs optical immunity; screenshot of a glowing crater basin.")
 J("M18", "Destructible and engineer-repairable road bridges and clearable forest/brush props", "Map",
-  "src/map, src/ecs, src/rendering", "M", ["M03", "M12", "U12", "C05"],
+  "src/map, src/ecs, src/rendering", "M", ["M03", "M12", "U12", "C05", "M24"],
   goal="Make map road/river vehicle bridges, trees and destructible props tactical terrain: artillery or saboteurs can blow road bridges to sever ground crossings and engineers can rebuild them. Rail bridges and tunnels are handled separately.",
   read=["src/map/TileMap.js", "src/pathfinding/NavMap.js", "src/rendering/ChunkedTerrainRenderer.js"],
   do=["Give road/river vehicle bridge spans (`LM02`, `NV02`) structural HP and a shore bridge-repair hut: heavy explosive damage (`C05` / `Saboteur` charge) collapses the span, destroying ground units on the collapsed tiles, switching `TileMap`/`NavMap` tiles back to water (opening boat passage if continuous water, blocking vehicles) and triggering repathing.",
       "Ordering a `Field Engineer`, `Salvage Mechanic` or `Chemical Survey Engineer` (`U12`) into the bridge repair hut restores the span.",
-      "Allow heavy shells, napalm and dozer/breaching blades to clear destructible tree/brush props (`M12`)."],
+      "Allow heavy shells, napalm and dozer/breaching blades to clear destructible tree/brush props (`M12`), with the damage that M24 stores per forest tile."],
   gate="Tests for road bridge demolition, NavMap dynamic rerouting, vehicle loss on collapse, engineer bridge restoration and prop clearing across save/load; GIF.")
 
 
@@ -485,6 +485,16 @@ J("M21", "Shelled and burnt ground", "Map", "src/map, src/ecs/combat", "S", ["M1
       "Burnt grass grows back slowly, first grey, then patchy green; rain speeds that up. Craters stay until something is built on them, and fill with water when it rains.",
       "Marks change the look only. Craters don't block or slow anybody, and you can build on them."],
   gate="Tests: marks per weapon size, adding up, burning per kind of ground and wetness, growing back, saves. Screenshot of one place before, during and 5 minutes after a battle.")
+# Markus, 27 Dec 2026: "we need crators and also damage on trees from bullets and things... im imagining tree branches getting torn up"
+J("M24", "Trees torn up by bullets, shells and blasts", "Map", "src/map, src/ecs/combat, src/rendering", "M", ["M12", "C05", "C17", "RA02"],
+  read=["src/rendering/terrainVariety.js", "src/rendering/ChunkedTerrainRenderer.js", "src/ecs/combat/ProjectileSystem.js", "src/ecs/combat/splash.js", "docs/design-system/effects.md"],
+  goal="A wood that was fought through looks it: leaves shot off, branches torn away, trunks splintered. Craters in the ground are M21.",
+  do=["Every forest tile holds damage from 0 to 255. Shots that pass through or miss into it add a little, by weapon: rifles pluck leaves and twigs, machine guns strip branches after a few bursts, tank shells tear off a big limb at once, artillery and bombs splinter the whole tile.",
+      "Four looks per tree from the drawings of RA02: whole, shot up (torn and hanging branches, thin crown), stripped (bare broken limbs, pale splintered wood) and a shattered stump. Flame and napalm give the burnt ones. The change is seen at once, not after the next redraw of the ground.",
+      "At each hit, leaves and twigs fly off, and a big limb falls and stays on the ground beside the tree. In winter snow shakes off, in the desert dry bits and dust. Pooled, and thinned out by the graphics levels (P04).",
+      "The tile stays forest and keeps blocking until heavy weapons clear it (M18), so rifle fire never opens a way. M18 uses this same damage value; don't store a second one.",
+      "Trees don't heal in a match. The damage is part of the simulation: saves, replays and map growth keep it, and only changed tiles are stored. Players see a wood as they last saw it, never through the fog. Spore trees keep their own rules."],
+  gate="Tests: damage per weapon, the four looks, blocking unchanged, saves, replays, map growth, fog. 60 FPS in a firefight of 100 units in a wood. GIF of one wood under rifle, tank and artillery fire, and a screenshot before and after in each climate.")
 J("M22", "Ground touched by crystal", "Map", "src/map, src/ecs/economy", "S", ["M19", "EC01"],
   read=["src/ecs/economy/ResourceFieldSystem.js", "docs/expansion-2050/storyboard-1950-first-war.md"],
   goal="Cherenkovite changes the ground it grows in, so that you see where it is, where it was and where it is going.",
@@ -2408,10 +2418,11 @@ RA("RA01", "Redraw all soldiers with real human shapes", "L", ["F09"],
     "Move the 1950s soldiers over first (`ls scripts/art/hd/models/*-1950-*`), then the 2050 ones that are still in use. The Front's headscarf hangs as cloth instead of two red triangles on the cheeks.",
     "Keep the old figure as `infantry-rig-blocks.mjs`; no model file is deleted."],
    area="scripts/art/hd, art/units", read=("docs/design-system/unit-art-spec.md", "docs/gameplay/units-1950.md"))
-RA("RA02", "Draw boulders, ruins, and burnt and felled trees in 3D for all three climates", "M", ["GT04", "M12"],
+RA("RA02", "Draw boulders, ruins, and burnt, felled and shot-up trees in 3D for all three climates", "M", ["GT04", "M12"],
    "M12 gave matches 88 living trees and bushes and 156 small ground details. Large rocks and ruins are still flat outlines that no match shows, and a forest looks the same after a battle.",
    ["For each climate, 10 or more large rocks: single boulders, groups and flat outcrops, none alike.",
     "Burnt and felled versions of the trees in `scripts/art/hd/nature/plants.mjs`, at least 4 of each per climate. Grow them from seeds with the same tools, so that light, size and colours match.",
+    "Trees torn up by gunfire (Markus, 27 Dec 2026: \"im imagining tree branches getting torn up\"), for M24: for at least 6 trees per climate the same tree shot up (branches torn and hanging, thin crown), stripped (bare broken limbs, pale splintered wood) and as a shattered stump, standing in the same place in the picture. Also 6 or more loose torn-off branches per climate to lie on the ground, and small flying leaves, twigs and splinters.",
     "Ruins: 3 or more each of a broken wall, a burnt-out car, a collapsed roof and a shell hole with rubble.",
     "Write to new sprite ids (`n-rocks-temperate`, `n-ruins-temperate` and so on). A name that ends in the climate loads only in matches of that climate. Place rocks and ruins through `src/rendering/terrainVariety.js`; what blocks movement must also block it on the map. Keep the files of GT04, and don't draw the living trees again."],
    area="art/shared, scripts/art/hd, src/rendering")
