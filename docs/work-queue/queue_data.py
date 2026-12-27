@@ -595,7 +595,7 @@ J("C19", "Gas leaks from damaged buildings that roll out like a wall", "Combat",
       "Two steps. Badly damaged (the `critical` picture): it hisses, warns with a siren for 10 seconds, then leaks a steady stream until it is repaired (C08) or empty. Destroyed: everything that is left comes out at once as a wall. The 10 seconds are the chance to get people out or to repair.",
       "The wall: a front up to 9 tiles wide and 2 deep that moves with the wind, about as fast as a soldier walks in a breeze and faster in a strong wind. It is thickest at its front, stays on the ground, flows round buildings and down streets, fills craters and pits, and doesn't climb ridges. Behind it hangs the thinner cloud of C18, which does the drifting and thinning; don't build a second one. In calm air it spreads to all sides, slowly. It has thinned out after about 25 tiles.",
       "People: in the front an unprotected soldier is badly hurt after 3 seconds and dead after about 8. Whoever gets out alive has lasting damage: up to half his health doesn't come back by itself, he walks and shoots slower, and a doctor or field hospital cures it (AB20). With a mask it takes three times as long. Running out sideways, across the wind, always saves a soldier who starts at once, and units without orders do that. Closed vehicles protect their crew, open ones don't.",
-      "Townspeople flee ahead of it and shut themselves in upper floors. A town that is hit loses people, sends no food, beds or volunteers for a while (GM11, GM13), and blames whoever shot the building. Bringing doctors or evacuating people by truck earns trust.",
+      "Townspeople flee ahead of it (TW03) and shut themselves in upper floors. A town that is hit loses people, sends no food, beds or volunteers for a while (GM11, GM13), and blames whoever shot the building. Bringing doctors or evacuating people by truck earns trust.",
       "Town gas is the other danger: it is light, spreads less far and hurts little, but any fire, shot or flare in it sets it off in one blast (C05), which can start other fires (M32). A gas refinery or gasworks that is destroyed while it burns explodes and throws burning rubble (C21) instead of leaking.",
       "Warn in time: an alert with a ping, a siren, and on the map an arrow that shows where the wall will go in the next 20 seconds, for every player who sees the building. While placing a building that can leak, the build tool shows its reach downwind."],
   gate="Tests: the table, leak and burst, repair stops it, amount by stock, wind and calm, streets, pits and ridges, times to injury and death with and without mask, escape sideways, lasting damage and its cure, vehicles, towns, town gas with and without a spark, no leak from the vault, saves and replays; 60 FPS with 4 walls. GIF of a chemical works that bursts and a squad that gets out sideways while another doesn't.")
@@ -607,7 +607,7 @@ J("C20", "Buildings and other things that catch fire", "Combat", "src/ecs/combat
       "It catches fire from flame weapons, napalm, burning rubble (C21), a grass or bush fire beside it (M32, M33), or a burning neighbour. A burning building loses about 1% of its health each second. Brick and wood can burn down; concrete and steel only stop working until the fire is out.",
       "Fire jumps to a neighbour within one tile, and within two downwind (M31), by how easily that burns. A gap of three tiles or a road stops it, so how closely a player builds matters.",
       "Something with fuel burns for 10 seconds with an alarm and then blows up (C21), unless the fire is put out.",
-      "Putting it out: the repair button (C08) puts the fire out first and then repairs; the Foam Tender (AB14), rain (M15) and a town's fire station do it by themselves for what is near. Soldiers inside get out. A burning building lights the night, and its smoke leans with the wind."],
+      "Putting it out: the repair button (C08) puts the fire out first and then repairs; the Foam Tender (AB14), rain (M15) and a town's fire brigade (TW04) do it by themselves for what is near. Soldiers inside get out. A burning building lights the night, and its smoke leans with the wind."],
   gate="Tests: each cause and kind, spreading with and against the wind, gaps, burning down against going out, fuel, putting out in each way, saves and replays; under 0.3 ms per game step with 60 burning buildings. GIF of a timber yard fire that reaches the house downwind but not the one across the road.")
 J("C21", "Big explosions throw burning rubble", "Combat", "src/ecs/combat, src/rendering", "M", ["C20", "C05", "GV12", "GV20"], read=[FGL, "docs/design-system/effects.md"],
   goal="When a gas refinery goes up, burning pieces rain down around it and set light to what they hit.",
@@ -1517,6 +1517,100 @@ GM("GM15", "Friendly towns: repair gangs", "S", ["GM05", "EC22"],
     "They stay at home while enemies are near or shots fall, and mend only the lines of the side they trust."],
    "Tests for a cut rail, pipe and power line, for enemies near, for missing materials and for saves.")
 
+# ---- Life in towns (Markus, 27 Dec 2026: "working out logic of how towns should be layed out and what people, cars and other things need
+# to be in a town as ratios", then weddings, a fire brigade, hiding around corners, cheering, mowing the lawn, drunks at night, car accidents)
+TOWN = "docs/gameplay/life-in-towns.md"
+J("TW01", "Work out how towns are laid out, and how many people, cars and other things belong in one", "Map", "docs/gameplay, public/assets/data", "M", ["DS-OK"], read=[TOWN, "docs/gameplay/civilian-buildings.md"],
+  goal="One table of rules and ratios that every town follows, so that a village, a town and a city each look right, and nobody guesses numbers in code. CV09 and CV18 build towns from it.",
+  do=["Study real places of the 1950s for each climate: a desert port, an Alpine village, a small European town and a city centre. Use maps, street plans and statistics with their sources: people per household, cars per 1,000 people, shops, churches, schools and fire stations per head.",
+      "Rules of place: what stands on the square, on the main street, at the edge and downwind; what must be near what (the church by the square, the school near homes, a fire station on a main road, dirty work near the railway) and what must not. How streets grow in an old town and in a planned one, how wide they are, where cars park, and where gardens, lamps, benches and trees go.",
+      "Ratios for the four sizes, by climate and by era (1950s and 2050), starting from the draft in the page: buildings by kind, people, how many are outside by hour and weather, cars, bicycles, carts, buses, pets and animals. Say how the ratio changes when a town is hungry, dark, shot at or abandoned.",
+      "Scale it to the game: a town of 12 buildings can't have 500 people in view. Give the number of the story (residents) and the number to draw, with a limit for the frame rate.",
+      "Write the result in the page and as `town-rules.json`, with a small checker that says for a given town what is missing or too much. Draw three example plans as pictures."],
+  gate="The page with sources and three plans; tests that the data adds up for each size and that the checker finds a town without homes or with four churches.")
+J("TW02", "Townspeople with a day of their own", "Map", "src/game, src/rendering", "L", ["TW01", "CV09", "M16", "TW07"], read=[TOWN, "docs/gameplay/farms-and-herds.md"],
+  goal="A town looks lived in: people get up, work, shop, do chores and go home, and it depends on the hour and the weather.",
+  do=["Each town has a number of residents. Those outside walk between real places: home, work, shop, school, square, church or mosque. In the morning bakers and milk carts, by day shops, school and market, in the evening the inn, at night nearly nobody.",
+      "Chores (Markus: \"mowing the lawn on sunny days\"): on sunny days people mow the lawn, hang out washing, wash the car, paint a fence and water plants. In rain they put up umbrellas or stay in, in snow they clear the path and children build a snowman. Until the weather is in (M15) every day is sunny.",
+      "They are no units: nobody selects or commands them, they block no one and automatic fire ignores them. They step aside for vehicles. Where they are follows from the match seed and step, so all players see the same. Only towns in view are worked out in full; for the others the town keeps its numbers.",
+      "Fire that hits a street costs the town residents, and trust in the side that fired (GM05). Fallen people are carried away; no blood. A town with few residents looks empty, and fills up again slowly when it is safe and fed.",
+      "One setting for how many people are shown, tied to the graphics levels (P04), which never changes the match."],
+  gate="Tests: hours and weather, numbers against TW01, same seed giving the same people, no effect of the graphics level on the match, trust and residents after shelling, saves and replays; 60 FPS with 7 towns and one city. GIFs of one street in the morning, at noon with a mower, in rain and at night.")
+J("TW03", "People run for cover, hide around corners, and cheer when they are saved", "Map", "src/game, src/rendering", "M", ["TW02", "GM05", "EM05"], read=[TOWN, "docs/gameplay/unit-emotions.md"],
+  goal="Townspeople react to the war around them, so that a player feels what happens to a town.",
+  do=["Danger near: they drop what they carry and run to the nearest door, or behind a corner or wall that covers them from where the shots come. Some look round the corner and pull back. Parents take children along. Windows go dark and shutters close.",
+      "Tanks that only pass: people stop and stare, children run along, and in a town that distrusts that side they turn away and close the door.",
+      "Danger over for 20 seconds: a few come out first and look, then the rest. If troops of a side drove the attackers off, the town cheers: people wave, throw hats and flowers, hang out that side's flag, ring the bells and bring bread to the soldiers.",
+      "It counts: cheered soldiers feel pride and are steadier for a few minutes (EM05), and the town trusts that side more. A town that was shot up by its rescuers doesn't cheer.",
+      "Gas and fires (C19, C20) use the same running away, across the wind or away from the flames."],
+  gate="Tests: the hiding place really covers from the shooter, coming out again, cheering only for the side that helped and only once per attack, pride and trust, saves and replays. GIF of a raid: running, hiding, peeking round a corner, and cheering.")
+J("TW04", "Fire brigade that drives out to fires and keeps away from fighting", "Map", "src/game, src/ecs", "M", ["C20", "CV13", "TW07", "GM05"], read=[TOWN, "docs/gameplay/flares-gas-smog-and-fire.md"],
+  goal="A town looks after its own fires, and a player who protects its fire engines saves buildings.",
+  do=["A big town has one fire station with two engines, a city two stations. A village has a hand pump that people push. When something burns within reach, an engine drives there by road with its bell ringing, and the crew runs out hoses and puts it out: buildings, vehicles, grass and the edge of a bush fire. The worst fire that threatens homes comes first. It refills at a hydrant, a river or the station.",
+      "They stay away from fighting (Markus): engines wait three streets away while shots fall within about 10 tiles of the fire, turn back when shot at, and go on once it has been quiet for 15 seconds. They never drive through gas.",
+      "They are neutral and nobody commands them. Automatic fire ignores them; whoever destroys an engine on purpose loses trust in every town. Vehicles give way to the bell.",
+      "They also help a base within reach, if the town trusts that side most. A lost engine is replaced after about 5 minutes, if the town is fed."],
+  gate="Tests: finding the worst fire, driving, putting out, refilling, waiting during a fight and going on after it, turning back under fire, helping a trusted base, trust when shot, saves and replays. GIF of an engine that waits for a fight to end and then saves a house.")
+J("TW05", "Cars, buses and carts in towns, and accidents", "Map", "src/game, src/rendering", "M", ["TW02", "TW07", "M30"], read=[TOWN],
+  goal="Streets have traffic that fits the place and the hour, and now and then two cars run into each other.",
+  do=["Cars park at homes and shops, and some drive: to work in the morning, to the shops by day, home in the evening. Buses stop at stops, delivery vans at shops, tractors and carts in villages, bicycles everywhere. Numbers come from TW01.",
+      "They keep to the right side of the road, give way at crossings, stop for people, and pull over for military vehicles, so that they never block an army. Tanks can drive over parked cars, which costs a little trust.",
+      "Accidents: now and then, at most one per town in about 10 minutes, and more often at night, in rain, on ice and with a drunk in the road (TW06). Tyres squeal, two cars stand crooked with steam and a broken lamp, drivers get out and argue with their hands, a small crowd looks on, and a tow truck clears the road after a minute. Rarely one catches fire, which calls the fire brigade (TW04). Nobody dies in it.",
+      "Traffic only slows near an accident. Military vehicles push past. A player's own vehicles never have such accidents by chance.",
+      "When shots fall, drivers stop and run, or turn round and leave town."],
+  gate="Tests: rules of the road, giving way to an army, numbers by hour, frequency of accidents by weather and night, clearing up, no accident of player vehicles, same seed giving the same traffic, saves; 60 FPS over a city. GIF of an accident from the squeal to the tow truck.")
+J("TW06", "Weddings, drunks at night and other small events", "Map", "src/game, src/rendering", "S", ["TW02", "TW07"], read=[TOWN],
+  goal="Small stories that happen by themselves, make a town feel alive, and sometimes matter for the match.",
+  do=["Weddings (Markus: \"possible weddings at churches sometimes\"): sometimes, by day in a safe town, at a church, mosque, temple or town hall, as fits the place. Guests gather, bells or drums, the couple comes out under thrown rice or petals, a decorated car or cart drives off with cans behind it, and there is dancing on the square. A town that holds one while a side protects it trusts that side a little more; shelling it costs twice the usual trust. Danger stops it, and it goes on later.",
+      "Drunks (Markus: \"stumbling around and being a neuscence\"): at night, after the inn closes, one to three stagger home, sing, sit down on the kerb, hug a lamp post, knock over dustbins and make dogs bark. A nuisance for the player too: they hold up a truck for a few seconds, set off a trip flare (AB17), and guards who aren't veterans turn to look (U20).",
+      "Build the event engine so that TW08 to TW10 only add data to it.",
+      "One event at a time per town, none during fighting or hunger, and about one every 5 to 10 minutes. New ones are data: place, hour, weather, people, props and what it changes. At setup: town events on or off."],
+  gate="Tests: when each may and may not happen, stopping and going on, trust, trip flare, how often, off switch, same seed giving the same events, saves. GIFs of a wedding and of a drunk who stops a truck.")
+# Markus, 27 Dec 2026: "Think of many more events that might occur in a town and add those to the plan"
+J("TW08", "Everyday events and feast days in towns", "Map", "public/assets/data, src/rendering", "M", ["TW06", "GV23"], read=[TOWN],
+  goal="Enough small events that a player rarely sees the same one twice in a match. They are only there to be looked at.",
+  do=["Add the events of the lists Every day and Feast days in the page as data for the engine of TW06: place, size of town, hour, weather, season, climate, people, props, how long and how often. No event has code of its own unless the engine can't do it.",
+      "Feast days of several faiths and of none, as fits the place, shown with respect: lanterns, food, music and processions, no real sacred texts or images.",
+      "No event repeats in one town before at least five others were seen there."],
+  gate="Every event can be started by name in a debug page and is shown there as a GIF; tests for conditions, repeats and saves; 60 FPS with an event in 7 towns.")
+J("TW09", "Town troubles that a player can help with", "Map", "src/game, public/assets/data", "M", ["TW06", "TW04", "GM05", "GV23"], read=[TOWN],
+  goal="A town sometimes needs help, and a player who sends a doctor, a truck or a few soldiers earns its trust.",
+  do=["Add the events of the list Troubles in the page. Each has a small mark over the town, one sentence that says what would help, a time limit and a reward in trust. Helping needs units the player already has.",
+      "Ignoring one costs nothing or little, so that towns never become a duty. At most one at a time per player, about one in 10 minutes, and none while that player's base is under attack. The same number for all players.",
+      "Any side may help, and the first one there gets the thanks. Computer players help when a fitting unit is near."],
+  gate="Tests: each trouble solved, ignored and solved by a rival; the limits; equal chances on 5 seeds; computer players; saves. Screenshot of one mark and its sentence.")
+J("TW10", "Events that the war brings to towns", "Map", "src/game, public/assets/data", "M", ["TW03", "TW06", "TW09", "CM10", "GV23"], read=[TOWN, STORY],
+  goal="The longer the war goes on, the more it shows in the towns, and it follows from what the players really did.",
+  do=["Add the events of the list The war in the page. Each has a cause in the match: hunger brings queues and a black market, a lost town sends families to the next one, a shelled street brings a protest.",
+      "Refugees use the evacuee rules of CM10. A town that takes them in needs more food, and later sends more volunteers (GM11).",
+      "Nothing cruel is shown: no executions, no harm to children, no looting of the dead."],
+  gate="Tests: each cause and its event, no event without its cause, refugees arriving, saves; one headless match of two hours with a list of what happened and why.")
+# Markus, 27 Dec 2026: "can you add buildings and soldiers who do civilian liason, or civilian propoganda, or civilian advertising"
+J("TW11", "Winning over towns: liaison, propaganda and advertising", "Map", "src/game, src/ui", "M", ["GM05", "EC24", "TW03", "SA-V23", "SA-W25", "SB-V23", "SB-W24", "SC-V24", "SC-W23", "GV22"], read=[TOWN, "docs/gameplay/units-1950.md", STORY],
+  goal="Each side has its own building and its own unarmed soldier for talking to townspeople. It is a second way to a town's trust, beside feeding, lighting and guarding it.",
+  do=["UN, liaison: a Liaison Officer in a town finds out what it lacks and shows it to the player, calms people after shelling, and turns deliveries into more trust. Slow, but it lasts. The Civil Affairs Office trains them and sends a small relief parcel now and then.",
+      "Front, propaganda: a Street Speaker gathers a crowd, puts up posters and makes a town doubt the side it trusts most. Fast, and it wears off. The Hidden Print Shop trains them, prints leaflets for planes to drop, and speeds up the hiding of cells (GM09).",
+      "Geneva, advertising: a Sales Representative shows electric light, a cooker and a radio on the square. The town then wants Geneva's power, and its free period (EC24) is longer. Trust climbs quickly while the lights are on and falls twice as fast when they go out. The Exhibition Pavilion trains them and draws visitors from towns nearby.",
+      "Deeds beat words: words alone never lift trust above half, and a side that shells a town loses what words won there. If two sides talk in the same town, people listen to the one whose deeds fit better, and boo the other.",
+      "They are unarmed soldiers whom the player commands, and enemies may shoot at them. In a town that hates their side they are pelted with vegetables and leave. One of a side counts per town.",
+      "The town panel shows who talks there, what trust they add and why. Posters on the walls show it on the map without a panel."],
+  gate="Tests: each side's way, the limit, wearing off, lights out, shelling, two sides in one town, leaflets, cells, saves and replays; 5 headless matches in which no side wins the towns by words alone. Screenshots of all three at work.")
+# Markus, 27 Dec 2026: "can we have birds fly out of trees when soldiers walk through them"
+J("M34", "Birds fly out of trees when somebody walks through", "Map", "src/game, src/rendering", "S", ["FW04", "GV24"], read=["docs/gameplay/farms-and-herds.md"],
+  goal="Woods feel alive, and birds can give away an army that moves through them.",
+  do=["Some trees and bushes have birds in them: 3 to 12 small dark birds, crows in winter, and now and then one big one. When a soldier or vehicle comes within 2 tiles, or a shot or blast goes off within 8, they burst out, circle for a few seconds and settle in trees further away. That wood is then empty for about 90 seconds.",
+      "Birds rise above the trees, so that they are seen from 6 tiles further than the troops below. They show that something moves, not what or whose. Computer players notice it by the same rule, and guards who see it look that way (U20).",
+      "Hidden soldiers who creep or stand still don't disturb them. At night most birds sleep, and only shots wake them. Burnt trees have none until they are green again (M24).",
+      "Which trees have birds follows from the match seed, so that all players see the same. No sound or flock may tell a player more than the picture does. Only the number of birds in a flock depends on the graphics level."],
+  gate="Tests: soldiers, vehicles, shots, creeping, night, the rest of 90 seconds, sight and fog for both sides, guards, same seed giving the same birds, saves and replays; 60 FPS with 20 flocks in the air. GIF of a squad walking into a wood.")
+# Markus, 27 Dec 2026: "do we have pets, do we have chickens?"
+J("TW12", "Pets, stray animals and village chickens", "Map", "src/game, src/rendering", "S", ["TW02", "GV21"], read=[TOWN, "docs/gameplay/farms-and-herds.md"],
+  goal="Animals live in towns too, not only on farms.",
+  do=["Dogs on a lead and strays that follow soldiers, sleep in the shade and bark at strangers. Cats on walls and roofs. Pigeons that fly up from the square when a tank or a shot comes. Birds in cages by windows. In villages chickens, ducks, a goat and a donkey between the houses.",
+      "They are creatures that walk, as on the farms, but belong to the town: they breed little, nobody hunts them by accident, and automatic fire ignores them. Chickens scatter in front of vehicles with loud clucking and always get away.",
+      "They notice things before people do: dogs that bark at night warn the town, and soldiers on guard there wake up (U20). Birds that fly up show that somebody is coming.",
+      "When people flee, dogs run along and cats hide. A stray that a squad feeds may stay with it and lifts its mood a little (EM05). Numbers come from TW01."],
+  gate="Tests: hours, scattering, barking and guards, fleeing, a stray that joins a squad, no effect on the frame rate or on farms, saves. GIF of a truck driving through chickens.")
 # ---- Night and day, and lights off against aircraft
 J("M16", "Night and day", "Map", "src/game, src/rendering", "M", ["E01", "FW01", "UI08"],
   goal="Day turns to night and back during a match. At night everyone sees less far, and light decides what can be seen.",
@@ -2622,6 +2716,10 @@ GSH = [
     ("GV18", "Effects: grass fires", "Markus, 27 Dec 2026: \"We need full animations\". For M32. The first spark and smoulder, a small fire, a running front of low flames that leans with the wind in 8 directions, corners and ends of the front, single tufts that flare up, dying embers, and the last thin smoke. Separate for grass, dry brush and ripe wheat, 4 versions each, joining without a seam. White-grey smoke that drifts low, glowing bits in the air, and firelight at night. Soldiers beating it out, foam on it, and rain putting it out with steam.", []),
     ("GV19", "Effects: bush fires", "Markus, 27 Dec 2026: \"We need full animations\". For M33. Brush burning below a tree, flames climbing the trunk, a crown that goes up at once, a wall of fire over several trees, burning branches that fall, a trunk that breaks, glowing trunks and ash afterwards. For broad-leaved, pine and dry desert trees, 3 versions each, over the tree pictures of RA02 without drawing the trees again. A tall leaning column of brown-black smoke that can be seen from far away, leaves that fly ahead burning, and an orange glow from below at night. Foam and rain put it out with steam.", []),
     ("GV20", "Effects: burning rubble and buildings on fire", "Markus, 27 Dec 2026: \"have burning rubble fly\". For C20 and C21. Burning pieces as 3D models that turn in the air, at least 8 kinds: pipes, sheet metal, beams, a barrel, bricks, a valve wheel, a tank lid, a tyre; each with a tail of flame and black smoke that leans with the wind, a small burst of sparks where it lands, and then a small fire that burns down to a glowing piece and ash. Fires on buildings in four steps that lie over any building picture: smoke from a window or roof, flames at one corner, the whole roof alight, burnt out with a black frame. Firelight, falling sparks, and steam when water or foam reaches it. The first blast of a gas refinery is a rolling orange ball with a dark cap, larger than `huge` of GV12. At least 3 versions each.", []),
+    ("GV21", "Pets, stray animals and village poultry", "For TW12: four kinds of dog, three cats, pigeons, sparrows, a cage bird, chickens with chicks and a cockerel, ducks, a goat and a donkey, in the manner of the farm animals. Walk, run, sleep, eat; dogs bark and wag, cats sit and jump, birds fly up, chickens flutter out of the way.", []),
+    ("GV22", "Posters, leaflets, banners and shop signs of the three sides", "For TW11: at least 8 posters per side in the style of the time, whole, torn and pasted over by another side; falling and lying leaflets; banners across a street; painted slogans; Geneva's enamel signs and a lit advertisement on a roof. Pale blue and plain for the UN, rough red-brown print for the Front, clean Swiss layout for Geneva. No real party, emblem or brand. Words come from the language files.", []),
+    ("GV23", "Props and people for the town events", "For TW08 to TW10: market stalls, football, brass band, carousel, circus tent, stage, lanterns, wedding and funeral things, snow figures, kites, ballot box, bread queue, protest signs, handcarts of refugees, white flag, barricade, flood boat, sandbags, broken water main, well and bucket.", []),
+    ("GV24", "Birds that fly up from trees", "For M34: small birds, crows, a pigeon, a gull for the coast and an owl for the night, each with take-off, flapping, gliding and landing from every side, a shadow on the ground, and a few leaves and feathers that fall as they burst out.", []),
     ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
     ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23 and M26, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail, and for M26 a trail half grown over, tracks half filled with snow or blown sand, ruts full of water, and burns and craters dusted with snow. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES.", []),
@@ -2637,6 +2735,30 @@ for gid, title, goal, dec in GSH:
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
 GFX_IDS += ["GV10", "GV11", "GV12", "GV13", "GT12", "BR04"]
+J("TW07", "Townspeople and civilian vehicles with full animations", "Graphics: shared", "art/shared", "L", ["DS-OK", "F09"], read=["docs/gameplay/life-in-towns.md", "docs/design-system/unit-art-spec.md"],
+  goal="Everybody and everything that moves in a town, for TW02 to TW06, in the look of the 1950s and in the light and camera angle of the HD art.",
+  do=["People: at least 12 kinds per climate (desert, temperate, Alpine and winter), men, women, children and old people, in clothes of the time and place and of several faiths. Each: walk, run, stand and talk, sit, carry, crouch behind a corner and look round it, cheer and wave, throw a hat, fall.",
+      "Chores and work: push a hand mower, hang out washing, wash a car, sweep, paint a fence, shovel snow, umbrella, market seller, baker, postman, milk cart.",
+      "Events: bride and groom in the dress of each place, guests, thrown petals, dancers, a band, a drunk who staggers, sings, sits and hugs a lamp post, a funeral group, children with a ball.",
+      "Fire brigade: engine with ladder and bell, hand pump, firemen who run out a hose, spray, chop a door and roll it up again. The water jet and its steam come from GV20.",
+      "Vehicles in 8 directions with parked, driving, crashed and burnt pictures: four small cars, a taxi, a bus, a delivery van, a farm truck, a tractor, a tow truck, a wedding car, a police car, bicycles, a motor scooter, a horse or donkey cart. No brand of a real maker.",
+      "Then the same list for 2050 in a second folder, which nobody starts before the First War can be played (QA11)."],
+  gate="Shown in `?debug=roster` beside a rifle soldier and a tank for size; every animation as a sheet in the PR.")
+J("AU14", "Sounds of life in towns", "Audio", "src/audio", "S", ["AU10", "TW03", "TW04", "TW05", "TW06"], read=["docs/gameplay/life-in-towns.md", "docs/design-system/audio-language.md"],
+  goal="A town can be heard before it is seen, and falls silent when danger comes.",
+  do=["By hour: birds and milk bottles, market voices, school bell, church bell and call to prayer, inn piano, night crickets and a dog. A flock that bursts out of a tree (M34). A hand mower, a wedding with bells or drums, a drunk's song, tyres, a crash and horns, the bell of the fire engine, screams and running, and cheering.",
+      "Voices are sounds without words, so nothing needs translating. No more than six town sounds at once, quieter than any order or shot, with captions for the ones that matter."],
+  gate="Loudness measured beside gunfire and music; tests for the limit, for silence in danger and for captions.")
+J("AI17", "Computer players talk to towns and help them", "AI opponent", "src/ai", "S", ["AI12", "TW09", "TW11"], read=["docs/gameplay/life-in-towns.md"],
+  goal="Computer players use liaison, propaganda and advertising the way their side would.",
+  do=["The UN sends an officer to towns it already feeds, the Front speaks where a rival is trusted and guards are few, Geneva goes where its power lines will reach soon. They pull them out before a fight, guard them on the way, and never shell a town where their own is talking.",
+      "Harder levels answer a rival's speaker with deeds. Easy levels send one now and then."],
+  gate="Tests per side; 5 headless matches in which each side sends some and loses fewer than half to gunfire.")
+J("AU15", "Voices, loudspeakers and radio for liaison, propaganda and advertising", "Audio", "src/audio", "S", ["AU14", "TW11"], read=["docs/gameplay/life-in-towns.md", "docs/design-system/audio-language.md"],
+  goal="You hear which side is talking to a town.",
+  do=["A calm voice with an interpreter for the UN, a crackling loudspeaker and an answering crowd for the Front, a cheerful jingle and a radio announcer for Geneva. Made without words, so nothing needs translating. Applause, booing, a hand press, leaflets fluttering down.",
+      "Their own tunes, not real ones. Quieter than orders and shots, with captions."],
+  gate="The three can be told apart with eyes closed; loudness measured beside gunfire; tests for captions.")
 J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays", "Graphics: shared",
   "art/story, scripts/art", "M", ["DS-OK", "F09", "GT09"],
   goal="Illustrated panel art and animated vector theater-map layers for all 28 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.",
@@ -2724,9 +2846,9 @@ CV("CV08", "1950s civilian buildings: hospital, laboratory, derrick, silo and de
    "The neutral buildings that engineers capture (M13) look like the rest of the 1950s game. GT06 drew three of them as flat pictures, and the hospital shows a red cross, which the lists rule out.",
    ["Draw `n-1950-town-hospital` (2x2, pale blue flag), `n-1950-university-lab` (2x2, brick with tall windows, no green dome), `n-1950-oil-derrick` (1x1, wooden and steel lattice), `n-1950-grain-silo` (1x1) and `n-1950-trade-depot` (2x2).",
     "These are the only civilian buildings with a capture flag in the owner's colour. Point M13 at the new sprites, and keep the files of GT06.", ERA_1950])
-CV("CV09", "Towns laid out from civilian buildings: streets, a square and a set per climate", "M", ["GM05", "CV02", "CV03", "CV04", "CV06"],
+CV("CV09", "Towns laid out from civilian buildings: streets, a square and a set per climate", "M", ["GM05", "CV02", "CV03", "CV04", "CV06", "TW01"],
    "Towns on generated maps and in missions look like places where people live, not like houses thrown on the ground.",
-   ["A town has 8 to 16 buildings along one or two streets, with the town hall and a tap on a square in the middle. Homes make up at least half. The climate of the map picks the set, and a town by the sea gets the harbour (CV05).",
+   ["A town has 8 to 16 buildings along one or two streets, with the town hall and a tap on a square in the middle. Homes make up at least half. Kinds, places and numbers follow the table of TW01. The climate of the map picks the set, and a town by the sea gets the harbour (CV05).",
     "Every town of a match has the same helpers of CV04, so no start is better off. All layouts follow the map's seed. A village also gets some of the small things of CV21 at its edge: a cemetery wall, a windmill, a bridge, poles along the road.",
     "Each building has its health, size and room for soldiers (U25) as data. A town's supply (GM05) sets `lit` or `dark` for all of its houses; damage counts per house.",
     "Leave streets wide enough for a builder (3x). Units find their way through, and trucks reach the square.",
@@ -5150,6 +5272,30 @@ RUN_CHOICES = [
         "chose": "It fuels and repairs them at half speed, but loads no weapons and builds no planes",
         "instead_of": ["Everything that an own airfield does"],
         "why": "Markus asked for fuel and repairs. Without a difference nobody would build an airfield of his own.",
+    },
+    {
+        "date": "2026-12-27", "job": "TW02", "question": "Are townspeople units, or only decoration?",
+        "chose": "Between the two: nobody commands them and they block nobody, but shelling a street costs the town residents and trust",
+        "instead_of": ["Full units", "Only decoration without any effect"],
+        "why": "Hundreds of full units would slow a match, and people who don't matter would make protecting a town pointless.",
+    },
+    {
+        "date": "2026-12-27", "job": "TW05", "question": "Can a player's own vehicles have car accidents?",
+        "chose": "No, only civilian cars",
+        "instead_of": ["Yes, rarely"],
+        "why": "Losing a truck to chance in a long match feels unfair, and players would take it for a fault.",
+    },
+    {
+        "date": "2026-12-27", "job": "TW11", "question": "Does every side do liaison, propaganda and advertising, or one each?",
+        "chose": "One each: the UN liaison, the Front propaganda, Geneva advertising, each with a building and an unarmed soldier",
+        "instead_of": ["All three for every side", "One shared unit for all sides"],
+        "why": "It fits the story: the UN's 'Everyone is important', the Front that is heroes to its own people, and Geneva's 'Free power for all'. Markus also chose big gaps between the sides on purpose.",
+    },
+    {
+        "date": "2026-12-27", "job": "TW09", "question": "What happens when a player ignores a town that asks for help?",
+        "chose": "Little or nothing: helping earns trust, ignoring hardly costs any",
+        "instead_of": ["Losing a lot of trust"],
+        "why": "In a match of two hours, requests that punish would pull the player away from the war all the time.",
     },
 ]
 
