@@ -1222,11 +1222,26 @@ J("UI12", "One key map for the whole match, without clashes", "Interface", "src/
       "`?` opens the list of keys, in groups, with the player's own keys. A new key set replaces keys that are stored under the old names; changes a player made stay.",
       "Ask before the page closes during a match. Close no browser tab by accident: no action uses Ctrl with W, T, N, R or Tab."],
   gate="Test that no two actions share a key at the same moment, in all three sets. Real browser test: change a key, reload, use it in a match; F5 to F12 do nothing in the game. Screenshot of the list.")
-UI("UI13", "Cursors in the game", "S", ["GU-CURSORS"], "Context cursors (move, attack, cannot, sell, repair, deploy, capture). The canvas shows a crosshair all the time today, although src/theme/cursors.js has the set.", "GIF.")
-UI("UI14", "Tutorial skirmish", "M", ["GM02"], "Step-by-step scripted tutorial.", "Play-through GIF.", ["Q45"])
+J("UI13", "Cursors in the game", "Interface", "src/ui, src/theme/cursors.js, src/ecs/SelectionSystem.js, src/scenes/GameScene.js, index.html", "S", ["DS-OK", "GU-CURSORS"],
+  read=["docs/design-system/cursors.md", "src/theme/cursors.js", "src/ecs/SelectionSystem.js", "src/ui/BaseControls.js", "index.html"],
+  goal="Replace the hardcoded `#game-canvas { cursor: crosshair; }` with live DS07 context cursors (`cursorCss`) reflecting every hovered target, modifier key, tool mode and active edge-scroll direction.",
+  do=["Remove hardcoded `#game-canvas { cursor: crosshair; }` from `index.html` and resolve active cursor priority deterministically on pointer move and modifier change: `scroll-n..nw` while edge-scrolling, `pan` while middle-dragging, `target` during air-drop or superweapon aiming, `repair` / `sell` / `rally` / `deploy` during tool modes or over deployable builder/mine/rig units, `blocked` on invalid placement or impassable move ground, `waypoint` while `Shift` is held, `attack` / `attack-move` on enemies or huntable quarry, `harvest` on Cherenkovite/seeps/farms with a collector selected, `capture` / `enter` on capturable or transport targets, `select` on selectable units/buildings, `move` on valid ground, and `default` over DOM HUD panels.",
+      "Cache generated `cursorCss(id)` strings so pointer moves never allocate or re-encode SVGs."],
+  gate="Unit tests covering the full DS07 cursor priority matrix; browser check verifying canvas cursor updates with 0 console errors; GIF.")
+J("UI14", "Tutorial skirmish and Main Menu onboarding entry", "Interface", "src/ui, src/scenes, src/game", "M", ["DS-OK", "GM02", "UI33"], decisions=["Q45"],
+  read=["docs/design-system/screen-flows.md", "src/ui/MainMenu.js", "docs/gameplay/units-1950.md"],
+  goal="Add the DS21 Tutorial entry on Main Menu launching a step-by-step interactive 1950s onboarding skirmish.",
+  do=["Expose `Tutorial` on `MainMenu` per DS21 section 2 (and allow launching it directly on first visit without forcing it).",
+      "Guide the player step by step with non-blocking callouts and objective checks through the real Q71 1950s multi-resource loop: camera pan/zoom, unpacking the builder into a Headquarters, deploying the starting mobile mine on a seam, building a power plant and power line, harvesting Cherenkovite, training soldiers and vehicles at a barracks/factory, and opening the Esc Pause/Save menu."],
+  gate="Automated tutorial step progression test from boot to victory; play-through GIF.")
 UI("UI15", "Text ready for translation", "S", ["UI06"], "All UI strings from a strings file.", "Lint rule for raw strings.", ["Q44"])
 UI("UI16", "Touch controls", "M", ["U01"], "Tap select, drag box, two-finger pan/zoom.", "Tablet test.", ["Q36"])
-UI("UI17", "Credits and licences screen", "S", ["UI06"], "Credits for code, art, music, fonts.", "Screenshot.", ["Q39"])
+J("UI17", "Credits and open-source licences dialog", "Interface", "src/ui/MainMenu.js, src/ui/kit", "S", ["DS-OK", "UI06", "UI33"], decisions=["Q39"],
+  read=["docs/design-system/screen-flows.md", "docs/design-system/accessibility.md", "src/ui/MainMenu.js", "package.json"],
+  goal="Replace the inline placeholder credits overlay in `MainMenu` with a complete, keyboard-scrollable DS21 Credits and licences dialog built on the shared UI33 modal kit.",
+  do=["Use the shared `src/ui/kit` focus-trapped dialog (UI33) with keyboard scrolling (`Up`/`Down`/`PageDown`), `Esc` close and focus restoration to the `Credits and licences` trigger.",
+      "Credit project design & code, the Three.js HD PBR sprite pipeline, recorded and procedural music tracks, typography (`Barlow Condensed`, `IBM Plex Sans`, `IBM Plex Mono`), and open-source runtime package licences (`PixiJS`, `Vite`, `Three.js` and third-party notices per Q39)."],
+  gate="Keyboard focus-trap and scroll/dismiss tests; screenshot at 1280 x 720.")
 # From a review of all menus that Markus passed on, 27 Dec 2026 ("please consider what parts of the following to integrate
 # and add to the queue"). Every claim below was checked in the code first.
 J("UI28", "Fault: the map runs away while the pointer is on a menu", "Interface", "src/scenes/GameScene.js, src/scenes/gameInput.js, src/core/Camera.js", "S", ["DS-OK"],
@@ -1242,7 +1257,7 @@ J("UI29", "Settings that do what they say", "Interface", "src/ui/SettingsScreen.
   goal="Every setting works at once, also in the middle of a match. Today these are stored and never read: scroll speed, edge scrolling, wheel direction, FPS, colour vision, health bars and shape cues. Reduced motion doesn't reach the camera, and the interface size doesn't reach the map or the top bar.",
   do=["One place hands changes to whoever uses them. `Camera` already has the functions for speed, edge scrolling and reduced motion; nobody calls them.",
       "Colour vision: change team, resource and warning colours to sets that stay apart (DS22), in the match and in the menus. Never a filter over the whole picture.",
-      "Health bars: smart, always or damaged only. FPS as a small figure without the debug tools.",
+      "Health bars: smart, always or damaged only. Shape cues (`accessibility.shapeCues`): show or hide the DS22 team-shape badges beside unit health/selection plates, radar/big-map pips and player tables (kept on whenever a colour-vision mode needs them). FPS as a small figure without the debug tools.",
       "Interface size also scales the map, the top bar and the map editor. Add full screen, and a short sample when a volume slider is let go.",
       "Reset this page asks first (DS21).",
       "Not here: keys are UI12, graphics levels P04 and P07, and the address and test of the advisor LL01. Until P04 is in, hide the quality choice, since it does nothing."],
@@ -1295,6 +1310,37 @@ J("F21", "Delete five interface files that nothing uses", "Foundation", "src/ui"
   do=["Check again that nothing loads them, dynamic imports and tests included, then delete them with tests that only cover them. Keep `UIUpdateManager.js`, which src/index.js uses.",
       "Change rows and pages that name them to the files that do the work now (`BaseControls.js`, `GameScene.js`, `src/ecs/SelectionSystem.js`), such as QA16."],
   gate="Build, tests and `npm run game-check` pass; the size of the build before and after.")
+J("UI34", "Kit controls: hoverable disabled reasons, scrollbar-safe upward dropdowns and multi-resource recipe cameos", "Interface",
+  "src/ui/kit/controls.js, src/ui/kit/kit.css, src/ui/kit/cameo.js", "S", ["DS-OK"],
+  read=["docs/design-system/controls.md", "docs/design-system/build-tiles.md", "docs/design-system/accessibility.md", "src/ui/kit/controls.js", "src/ui/kit/kit.css", "src/ui/kit/cameo.js"],
+  goal="Fix the three shared `src/ui/kit` faults that break disabled-button tooltips, overflowing dropdown scrollbars and multi-resource build tiles across every menu and HUD panel.",
+  do=["Remove `pointer-events: none` from disabled controls in `src/ui/kit/kit.css` and support `disabledReason` in `button()`, `tabs()`, `toggle()` and `dropdown()` via `aria-disabled=\"true\"` plus click/Enter suppression so greyed-out buttons and tabs (`Multiplayer`, missing-building tabs in UI02, invalid `Start match`) stay keyboard-focusable and show their hover/focus explanation (DS22).",
+      "Fix `dropdown()` in `src/ui/kit/controls.js` so `pointerdown` / `mousedown` on `.ui-dropdown__list` or its scrollbar does not blur-close the open menu, and automatically flip `.ui-dropdown__list` upward (clamped within viewport margins) when opened near the bottom of any screen.",
+      "Upgrade `cameoState()` and `cameo()` in `src/ui/kit/cameo.js` from legacy single-number `credits` / `cost` (`\"not enough credits\"`) to multi-resource recipes against local base stock (EC01, EC22), rendering missing-material icon/shape pips (DS22, UI04), accurate screen-reader shortage labels, B14 `PRIMARY` / `On hold` states and the B15 cancel button slot."],
+  gate="Unit tests for `aria-disabled` hover/focus reason tooltips, dropdown scrollbar drag without premature close + upward viewport flip at 1280 x 720 (125% scale), and multi-resource `cameoState`/`cameo` affordability & ARIA labels; screenshot in `?debug=ui`.")
+J("UI35", "Skirmish Setup starting tech tier, persistent setup memory and match-start application", "Interface",
+  "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js, src/scenes/menuScenes.js, src/game", "S", ["DS-OK", "UI32", "GM01", "B01"], decisions=["Q59", "Q71"],
+  read=["docs/design-system/screen-flows.md", "src/ui/SkirmishSetupScreen.js", "src/ui/skirmishSetupModel.js", "src/scenes/menuScenes.js"],
+  goal="Add the missing Starting Tech Tier selector and cross-session setup persistence (DS21 section 1) to Skirmish Setup and wire every setup rule deterministically into match start.",
+  do=["Add a **Tech Tier** selector (`Tier 1` to `Tier 4`) in `SkirmishSetupScreen` and `skirmishSetupModel.js` alongside UI32's `Few / Normal / Plenty` starting materials, indicating which Q59 resources and tier buildings are enabled.",
+      "Wire `buildMatchLaunchParams` and match-start setup (`GM01`, `B01`) so starting materials, tech tier ceiling/start, player-chosen spawn slots and the Q71 starting unit loadout (`1 builder + 1 mobile-mine + 1 mine-truck`) apply deterministically in live skirmishes, saves and replays.",
+      "Persist and schema-sanitize the player's last skirmish setup in local storage (DS21 section 1: 'The last skirmish setup is there next time') so browser reloads preserve slots, factions, colours, teams, map, seed, starting materials, tech tier, speed, time of day and superweapons, falling back cleanly if a custom map is missing."],
+  gate="Unit tests for tech-tier & stockpile application at match start, save/replay determinism and local-storage setup restoration across reloads; screenshot of Skirmish Setup at 1280 x 720.")
+J("UI36", "DS21 failure-recovery states, cancelled-load race protection and setup spawn-count validation", "Interface",
+  "src/scenes/menuScenes.js, src/core/SceneManager.js, src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js", "S", ["DS-OK", "UI07", "UI32", "UI34"],
+  read=["docs/design-system/screen-flows.md", "src/scenes/menuScenes.js", "src/core/SceneManager.js", "src/ui/SkirmishSetupScreen.js"],
+  goal="Implement every DS21 section 4 recovery and validation state across Skirmish Setup and Loading so failed loads never enter a broken match and cancelled loads never race.",
+  do=["Stop `LoadingScene.load()` in `src/scenes/menuScenes.js` from calling `this.go(SCENES.GAME, nextParams)` with `mapData: null` when handmade-map loading, worker map generation or required atlas/data loading fails; display the DS21 section 4 recovery state naming what failed with `Try again` and `Main menu` buttons.",
+      "Guard `LoadingScene` with a monotonic load-generation token so cancelling via `Esc` (`LOADING -> SETUP`, plus `LOADING -> EDITOR` in `SceneManager.js` when `fromEditor: true`) discards late in-flight worker/atlas promises even if a new load starts immediately.",
+      "Complete DS21 section 4 Skirmish Setup pre-flight validation: disable `Start match` (with an inline message and UI34 `disabledReason`) when fewer than 2 slots are active, all active slots share one team, or active players exceed the selected handmade/custom map's spawn count."],
+  gate="Unit tests for failed-mapgen recovery (`Try again` / `Main menu` without entering `GameScene`), cancelled-load token race protection (`LOADING -> SETUP` and `LOADING -> EDITOR`), and spawn-count / single-team validation; screenshot of the DS21 failure recovery panel.")
+J("UI37", "Sync `?debug=ui` design gallery with `in-play-menus.md`, clash-free shortcuts and the 10-resource economy", "Interface",
+  "src/dev/gallery/hudSection.js, src/dev/gallery/screensSection.js", "S", ["DS-OK", "UI34", "GU-RES"],
+  read=[MENUS, KEYS, "docs/design-system/screen-flows.md", "src/dev/gallery/hudSection.js", "src/dev/gallery/screensSection.js"],
+  goal="Bring the `?debug=ui` live design-system gallery (`hudSection.js`, `screensSection.js`) back in step with `in-play-menus.md`, the 10-resource economy and the clash-free keymap so visual checks and agents never build from obsolete single-credit wireframes.",
+  do=["Update `src/dev/gallery/hudSection.js` from legacy `Credits: 4,250`, single power gauge, fixed full-height sidebar and credit-priced tiles to the 32 px `GU-RES` icon bar with stacked `Local` and `Global` power bars and 4-step smog (UI01), movable/resizable panel frames (UI24), solid tab icons including `Ships (Z)` and facility pips (UI02), multi-resource recipe cameos (UI34), and bottom selection deck with 4 feeling bars (UI03, EM07) and clash-free keys (`keyboard-shortcuts.md`).",
+      "Update `src/dev/gallery/screensSection.js` wireframes for `Main menu` (`Continue`, `Campaign`, `Replays`, version stamp, no `Quit`), `Skirmish setup` (starting materials, tech tier, faction doctrine card, aspect-accurate clickable spawn preview), `Loading` (`Esc` back hint), `Paused` (`Save game`, `Load game`, `Save and exit`, `Exit without saving`) and `Results` (multi-material breakdown and `Inspect battlefield`)."],
+  gate="`game-check --path \"/?debug=ui\"` passes with 0 console/page errors and zero horizontal overflow across all 3 faction skins at 100% and 125% scale; before/after screenshots of `?debug=ui` HUD and Screens sections.")
 # Markus, 27 Dec 2026: "build options need thumbnails of what each one is"
 J("UI23", "Thumbnails for everything you can build", "Interface", "src/ui, scripts/atlas", "S", ["DS-OK"],
   read=[MENUS, "docs/design-system/build-tiles.md", "src/ui/BaseControls.js", "src/ui/kit/cameo.js"],
@@ -2383,14 +2429,14 @@ J("QA08", "SDLC endurance: 4-hour 8-player and growing-map campaign soak, memory
       "Enforce `< 5%` post-warmup heap growth, zero leaked listeners/textures on scene exit, and p99 sim tick within budget."],
   gate="Soak report in PR shows flat post-warmup memory curve across 4 game hours and 25 scene transitions with all thresholds green.")
 J("QA09", "SDLC visual regression & viewport matrix suite (1280x720 to ultrawide, 100%-125% UI scale, 1950s & 2050 skins)", "Quality",
-  "tests/e2e, .github/workflows", "M", ["QA01", "UI01", "UI02", "UI03", "UI10", "UI11"],
+  "tests/e2e, .github/workflows", "M", ["QA01", "UI01", "UI02", "UI03", "UI10", "UI11", "UI30", "UI31", "UI32", "UI33", "UI35", "UI36", "UI37", "M27"],
   goal="Prevent UI clipping, overlapping HUD blocks, broken faction skins or missing sprite placeholders across supported desktop viewports and UI scales.",
   read=["docs/design-system/hud-layout.md", "docs/design-system/screen-flows.md", "docs/design-system/accessibility.md"],
   do=["Build a Playwright E2E visual & layout assertion suite covering every `DS21` screen (`Main Menu`, `Skirmish Setup` in both `1950` & `2050` eras, `Campaign`, `Chronicle & Codex` player `CM08`, `Lobby`, `Settings`, `Loading`, `Match HUD`, `Pause`, `Results`, `?debug=ui`, `?debug=roster`) across `1280x720`, `1920x1080` and `2560x1080`, at `100%`, `112.5%` and `125%` UI scale across all faction HUD skins (`UNCC`/`NALF`/`GEC` and 2050 `NCZM`/`ERF`/`GOS`).",
       "Assert zero bounding-box overlaps or viewport clipping, >= 70% playable battlefield area at `1280x720` (`DS09`), zero fallback error textures, and zero console/page/WebGL errors."],
   gate="Playwright matrix suite runs green in headless Chromium and uploads diff artifacts on failure.")
 J("QA10", "SDLC accessibility & colour-blind certification gate (DS22 compliance)", "Quality",
-  "tests/a11y", "S", ["QA09", "UI09", "UI12", "AU07"],
+  "tests/a11y", "S", ["QA09", "UI09", "UI12", "UI29", "UI33", "UI34", "AU07"],
   goal="Automate verification of every DS22 accessibility guarantee: WCAG AA contrast, keyboard-only navigation, colour-blind modes, reduced motion and audio peak limiting.",
   read=["docs/design-system/accessibility.md", "docs/design-system/colour-tokens.md", "docs/design-system/audio-language.md"],
   do=["Run automated contrast & ARIA/focus checks across all DOM screens and all 3 faction skins (`>= 4.5:1` body text, `>= 3.0:1` controls/icons, visible `2px` focus rings).",
@@ -4434,6 +4480,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-27", "job": "UI34", "question": "Which remaining AAA menu-review items go in alongside PR #421's UI28-UI33, M27 and F21?",
+        "chose": "Add UI34-UI37 (shared kit control fixes & multi-resource cameos, Skirmish Setup tech tier & persistence, DS21 failure recovery & load-race protection, and `?debug=ui` gallery sync), expand UI13/UI14/UI17/UI29/QA09/QA10, and prioritise UI28, UI29 and UI34 in FIRST",
+        "instead_of": ["Re-open or duplicate PR #423's UI28-UI32 rows", "Leave disabled-tooltip, dropdown-scrollbar, tech-tier and `?debug=ui` gaps unqueued"],
+        "why": "PR #421 and PR #426 already landed UI28-UI33, M27, F21 and the Ships tab on master; adding only the missing rows keeps zero duplication while closing every remaining gap from the menu review.",
+    },
+    {
         "date": "2026-12-27", "job": "AI18", "question": "Which of the review's findings come first in the queue?",
         "chose": "What makes a match playable (an opponent that fights, cancelling and training units), then what looks wrong most often, then speed and size",
         "instead_of": ["In the order they were found", "Speed and size first"],
@@ -5807,7 +5859,7 @@ PRIORITY = [
 # reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
 # A row drops out by itself once it is done.
 FIRST = ["AI18", "B15", "B16", "M28", "U27", "C06", "C15", "C22", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
-         "RA10", "FW02", "M40", "GA-U22", "GA-U23"]
+         "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
