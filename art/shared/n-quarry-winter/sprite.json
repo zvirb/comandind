@@ -1,0 +1,159 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0,
+    0
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "bench-n": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-s": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-e": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-w": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-nw": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-ne": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-sw": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-se": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-flat": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-n": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-s": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-e": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-w": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-nw": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-ne": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-sw": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-se": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-floor": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "haul-road": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "ramp-north": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "ramp-south": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "ramp-east": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "ramp-west": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "seam-steel-wall": {
+      "frames": 6,
+      "fps": 1,
+      "loop": false
+    },
+    "seam-steel-floor": {
+      "frames": 6,
+      "fps": 1,
+      "loop": false
+    },
+    "seam-copper-wall": {
+      "frames": 6,
+      "fps": 1,
+      "loop": false
+    },
+    "seam-copper-floor": {
+      "frames": 6,
+      "fps": 1,
+      "loop": false
+    },
+    "seam-concrete-wall": {
+      "frames": 6,
+      "fps": 1,
+      "loop": false
+    },
+    "seam-concrete-floor": {
+      "frames": 6,
+      "fps": 1,
+      "loop": false
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { FACTION_IDS, RESOURCE_IDS } from "../data/gameData.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { BuildingComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
+import { SPECIES } from "../game/livestock.js";
 import { addCredits, addFactionResource, addPollution, getMatchSmogTier, MIN_SPEED, MAX_SPEED } from "../game/matchState.js";
 import { getDayNightClock, getRoundSteps } from "../game/dayNight.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
@@ -56,6 +57,19 @@ export const COMMANDS = {
             const side = parseFaction(faction);
             const spawned = scene.spawnUnits(unitId, n, side);
             return `Spawned ${spawned.length} x ${unitId} for ${side}`;
+        }
+    },
+    herd: {
+        usage: "herd <species> [count]",
+        help: "Spawn wild or farm animals in the middle of the screen",
+        run(scene, [species, count = "1"]) {
+            const ids = Object.keys(SPECIES);
+            if (!ids.includes(species)) {
+                throw new CheatError(`${species ? `Unknown species "${species}"` : "Which species?"}. Species: ${ids.join(", ")}`);
+            }
+            const n = parseNumber(count, { name: "count", min: 1, max: MAX_SPAWN, integer: true });
+            const spawned = scene.spawnAnimals(species, n);
+            return `Spawned ${spawned.length} x ${species}`;
         }
     },
     credits: {

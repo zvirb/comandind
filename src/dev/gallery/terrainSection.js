@@ -635,6 +635,152 @@ function buildGt13Showcase() {
     return wrap;
 }
 
+function buildRa04Showcase() {
+    const wrap = el("div", {
+        id: "ra04-quarry-cliffs",
+        style: "scroll-margin-top:64px;display:flex;flex-direction:column;gap:14px;padding:14px;background:#15191f;border:1px solid #353e4a;border-radius:4px;"
+    });
+    const status = el("p", { style: "margin:0;color:#b7c2d0;font-size:12px;" }, "Loading packed RA04 3D cliffs, strip mines, mineral seams, and 1950s reference units...");
+    wrap.append(
+        el("h3", { class: "font-heading", style: "margin:0;" }, "3D strip mines, mineral seams & cliffs (RA04)"),
+        status
+    );
+
+    (async () => {
+        try {
+            const manifest = await (await fetch("/assets/atlases/manifest.json", { cache: "no-cache" })).json();
+            const tankId = manifest.sprites["a-1950-line-tank"] ? "a-1950-line-tank" : "a-main-tank";
+            const bldId = manifest.sprites["a-1950-field-workshop"] ? "a-1950-field-workshop"
+                : manifest.sprites["a-1950-radar-station"] ? "a-1950-radar-station"
+                    : "a-refinery";
+            const wantedIds = [
+                ...BIOMES.map((c) => `terrain-${c}`),
+                ...BIOMES.map((c) => `n-cliffs-${c}`),
+                ...BIOMES.map((c) => `n-quarry-${c}`),
+                tankId,
+                bldId
+            ];
+            const usedPages = new Set();
+            for (const id of wantedIds) {
+                const sprite = manifest.sprites[id];
+                if (!sprite) throw new Error(`${id} not found in atlas manifest`);
+                for (const anim of Object.values(sprite.animations)) {
+                    for (const fList of anim.frames || []) {
+                        for (const fi of fList || []) usedPages.add(manifest.frames[fi][0]);
+                    }
+                }
+            }
+            const pages = [];
+            for (const pi of usedPages) {
+                pages[pi] = await loadAtlasImage(`/assets/atlases/${manifest.pages[pi].image}`);
+            }
+
+            const drawEntity = (ctx, sprite, animName, facing, dx, dy, scale = 1) => {
+                const anim = sprite.animations[animName] || sprite.animations.idle;
+                if (!anim) return;
+                const list = anim.frames[facing] || anim.frames[0];
+                const [page, x, y, w, h, ox, oy] = manifest.frames[list[0]];
+                const [sw, sh] = sprite.size;
+                const [ax, ay] = sprite.anchor || [0.5, 0.5];
+                ctx.drawImage(pages[page], x, y, w, h, dx + (ox - sw * ax) * scale, dy + (oy - sh * ay) * scale, w * scale, h * scale);
+            };
+
+            const drawScene = (climate) => {
+                const cols = 8;
+                const rows = 5;
+                const c = document.createElement("canvas");
+                c.width = cols * TILE;
+                c.height = rows * TILE;
+                const ctx = c.getContext("2d");
+                const base = manifest.sprites[`terrain-${climate}`];
+                const cliffs = manifest.sprites[`n-cliffs-${climate}`];
+                const quarry = manifest.sprites[`n-quarry-${climate}`];
+                for (let y = 0; y < rows; y++) {
+                    for (let x = 0; x < cols; x++) {
+                        drawPackedTile(ctx, manifest, pages, base, "ground", (x * 3 + y * 5) & 15, x * TILE, y * TILE);
+                    }
+                }
+                // Top row: 3D cliff ridge with ramp
+                drawPackedTile(ctx, manifest, pages, cliffs, "corner-sw", 0, 0 * TILE, 0);
+                drawPackedTile(ctx, manifest, pages, cliffs, "south", 0, 1 * TILE, 0);
+                drawPackedTile(ctx, manifest, pages, cliffs, "ramp-south", 0, 2 * TILE, 0);
+                drawPackedTile(ctx, manifest, pages, cliffs, "south", 1, 3 * TILE, 0);
+                drawPackedTile(ctx, manifest, pages, cliffs, "corner-se", 0, 4 * TILE, 0);
+
+                // Stepped 3D strip mine (rows 2..4, cols 0..4) with 4-tile ramp north -> floor + seams
+                const layout = [
+                    [0, 2, "bench-nw", 0], [1, 2, "ramp-north", 0], [2, 2, "ramp-north", 1], [3, 2, "ramp-north", 2], [4, 2, "bench-ne", 0],
+                    [0, 3, "bench-w", 0], [1, 3, "deep-nw", 0], [2, 3, "haul-road", 0], [3, 3, "deep-ne", 0], [4, 3, "bench-e", 0],
+                    [0, 4, "bench-sw", 0], [1, 4, "deep-sw", 0], [2, 4, "deep-floor", 0], [3, 4, "deep-se", 0], [4, 4, "bench-se", 0]
+                ];
+                layout.forEach(([x, y, anim, f]) => drawPackedTile(ctx, manifest, pages, quarry, anim, f, x * TILE, y * TILE));
+                // Embedded steel / copper / concrete seams (full, half-dug, empty)
+                drawPackedTile(ctx, manifest, pages, quarry, "seam-steel-wall", 0, 0 * TILE, 3 * TILE);
+                drawPackedTile(ctx, manifest, pages, quarry, "seam-copper-floor", 2, 2 * TILE, 4 * TILE);
+                drawPackedTile(ctx, manifest, pages, quarry, "seam-concrete-floor", 4, 3 * TILE, 4 * TILE);
+
+                // Reference 1950s tank & building on adjacent ground
+                drawEntity(ctx, manifest.sprites[tankId], "idle", 4, 5.7 * TILE, 1.55 * TILE, 1);
+                drawEntity(ctx, manifest.sprites[bldId], "idle", 0, 6.45 * TILE, 4.15 * TILE, 1);
+                return c;
+            };
+
+            const grid = el("div", { style: "display:flex;flex-direction:column;gap:14px;" });
+            for (const climate of BIOMES) {
+                const scene1x = drawScene(climate);
+                const scene4x = document.createElement("canvas");
+                const cropX = 0;
+                const cropY = 2 * TILE;
+                const cropW = 3 * TILE;
+                const cropH = 2.5 * TILE;
+                scene4x.width = Math.round(cropW * 4);
+                scene4x.height = Math.round(cropH * 4);
+                const zCtx = scene4x.getContext("2d");
+                zCtx.imageSmoothingEnabled = false;
+                zCtx.drawImage(scene1x, cropX, cropY, cropW, cropH, 0, 0, scene4x.width, scene4x.height);
+
+                const rowWrap = el("div", { style: "display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;" });
+                rowWrap.append(
+                    figure(scene1x, `${climate} — 1× game size (cliff ridge, stepped quarry, seams, ${tankId}, ${bldId})`),
+                    figure(scene4x, `${climate} — 4× close-up of 3D bench wall, ramp, steel seam & shadow`)
+                );
+                grid.append(rowWrap);
+            }
+
+            // Full seam state strip (steel, copper, concrete: full / half-dug / empty)
+            const seamRow = document.createElement("canvas");
+            seamRow.width = 9 * (TILE + 6) + 20;
+            seamRow.height = TILE + 18;
+            const sCtx = seamRow.getContext("2d");
+            const quarryTemp = manifest.sprites["n-quarry-temperate"];
+            let sx = 0;
+            for (const res of ["steel", "copper", "concrete"]) {
+                for (const [state, lbl] of [[0, "full"], [1, "half"], [2, "empty"]]) {
+                    drawPackedTile(sCtx, manifest, pages, quarryTemp, "deep-floor", 0, sx, 0);
+                    drawPackedTile(sCtx, manifest, pages, quarryTemp, `seam-${res}-floor`, state * 2, sx, 0);
+                    sCtx.fillStyle = "#d9e1eb";
+                    sCtx.font = "600 9px 'IBM Plex Mono',monospace";
+                    sCtx.fillText(`${res}:${lbl}`, sx + 1, TILE + 12);
+                    sx += TILE + 6;
+                }
+                sx += 6;
+            }
+
+            status.textContent = `Live packed RA04 3D cliffs (3 × 32) and strip-mine quarries/seams (3 × 96) beside ${tankId} and ${bldId}.`;
+            wrap.append(
+                figure(seamRow, "Mineral seam states embedded in pit floor: full / half-dug / empty (steel, copper, concrete)"),
+                grid
+            );
+            wrap.dataset.ra04Ready = "true";
+        } catch (err) {
+            status.textContent = `RA04 atlas failed to load: ${err.message}`;
+            wrap.dataset.ra04Error = String(err);
+        }
+    })();
+
+    return wrap;
+}
+
 function terrain(body) {
     const heading = (text) => el("h3", { class: "font-heading" }, text);
     const field = (rich, label) => figure(art(4 * 84, 92, (ctx) => {
@@ -642,7 +788,8 @@ function terrain(body) {
         [1, 0.6, 0.3, 0.1].forEach((amount, i) => drawCrystals(ctx, 42 + i * 84, 58, rich, amount, 9));
     }), label);
     body.append(
-        el("p", {}, "Block-outs that show the rules. Live packed temperate tiles (GT01), changed ground (GT13), and the M03 autotiling test map are shown below."),
+        el("p", {}, "Block-outs that show the rules. Live packed temperate tiles (GT01), changed ground (GT13), 3D cliffs/quarries (RA04), and the M03 autotiling test map are shown below."),
+        buildRa04Showcase(),
         buildGt13Showcase(),
         buildM03Showcase(),
         buildGt01Showcase(),
@@ -654,5 +801,6 @@ function terrain(body) {
 
 export const sections = {
     terrain: { title: "Terrain", row: "DS15", render: terrain },
-    "changed-ground": { title: "Changed ground & tracks", row: "GT13", render: (body) => body.append(buildGt13Showcase()) }
+    "changed-ground": { title: "Changed ground & tracks", row: "GT13", render: (body) => body.append(buildGt13Showcase()) },
+    "quarry-cliffs": { title: "3D strip mines, seams & cliffs", row: "RA04", render: (body) => body.append(buildRa04Showcase()) }
 };

@@ -17,7 +17,7 @@ Usage: node .agents/skills/game-check/scripts/game-check.mjs [options] [page ...
 Pages (default: menu game). Add a query string for options, quoted in the shell:
   menu, setup, game     clicks through the real menus; game waits for the sprites to load
   roster                unit viewer   "roster?faction=factionC&view=facings&team=2"
-                        view: overview, facings, silhouette; anim: idle, move, fire, death; team: 0-7
+                        view: overview, facings, silhouette, buildings, animals; anim: idle, move, fire, death (animals: graze, idle, walk, run, death); team: 0-7
   ui                    design gallery "ui?section=hud"
   Example with sample units: "game?debug=sprites"
 
@@ -25,7 +25,7 @@ Options:
   --out <folder>        save one PNG per page here (without it, nothing is written)
   --overwrite           allow replacing PNGs that already exist
   --name <file>         PNG name without .png, once per page in order (default: from the page)
-  --cheat <command>     run in the game page only, repeatable: "spawn <unit> <count> <a|b|c>"
+  --cheat <command>     run in the game page only, repeatable: "spawn <unit> <count> <a|b|c>" or "herd <species> [count]"
                         (a wrong unit name fails and lists the right ones)
   --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
   --seed <number>       map seed for setup and game, so pictures can be compared (default 1)
