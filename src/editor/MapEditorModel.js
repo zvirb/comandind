@@ -91,6 +91,7 @@ export class MapEditorModel {
         this.props = [];
         this.dieselSeeps = [];
         this.marineOilSeeps = [];
+        this.bolideCraters = [];
         this.undoStack = [];
         this.redoStack = [];
         this.revision = 0;
@@ -164,6 +165,7 @@ export class MapEditorModel {
         this.props = loaded.props;
         this.dieselSeeps = loaded.dieselSeeps;
         this.marineOilSeeps = loaded.marineOilSeeps;
+        this.bolideCraters = loaded.bolideCraters;
         this.revision++;
     }
 
@@ -196,6 +198,7 @@ export class MapEditorModel {
         this.props = this.props.filter((p) => p.x < w && p.y < h);
         this.dieselSeeps = this.dieselSeeps.filter((s) => s.x < w && s.y < h);
         this.marineOilSeeps = this.marineOilSeeps.filter((s) => s.x + s.width <= w && s.y + s.height <= h);
+        this.bolideCraters = this.bolideCraters.filter((c) => c.x + c.width <= w && c.y + c.height <= h);
         this.revision++;
         return true;
     }
@@ -210,6 +213,7 @@ export class MapEditorModel {
         this.props = [];
         this.dieselSeeps = [];
         this.marineOilSeeps = [];
+        this.bolideCraters = [];
         this.revision++;
     }
 
@@ -398,6 +402,7 @@ export class MapEditorModel {
             resources: resourceList.length > 0 ? [resourceList] : [],
             dieselSeeps: this.dieselSeeps,
             marineOilSeeps: this.marineOilSeeps,
+            bolideCraters: this.bolideCraters,
             startingPositions: this.startingPositions,
             props: this.props,
             meta: {
@@ -432,6 +437,7 @@ export class MapEditorModel {
         model.props = cloneObj(loaded.props);
         model.dieselSeeps = cloneObj(loaded.dieselSeeps);
         model.marineOilSeeps = cloneObj(loaded.marineOilSeeps);
+        model.bolideCraters = cloneObj(loaded.bolideCraters);
         return model;
     }
 
@@ -452,6 +458,7 @@ export class MapEditorModel {
             stripMines: [],
             dieselSeeps: cloneObj(this.dieselSeeps),
             marineOilSeeps: cloneObj(this.marineOilSeeps),
+            bolideCraters: cloneObj(this.bolideCraters),
             props: cloneObj(this.props),
             metadata: {
                 name: this.name,

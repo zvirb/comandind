@@ -146,7 +146,8 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
             tileSize: mapData.tileSize || tileSize,
             biome: normalizeBiome(mapData.biome),
             tiles: mapData.terrain,
-            richMask
+            richMask,
+            bolideCraters: Array.isArray(mapData.bolideCraters) ? mapData.bolideCraters : []
         };
     }
 
@@ -196,7 +197,8 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
         dieselSeeps: Array.isArray(mapData.dieselSeeps) ? mapData.dieselSeeps : [],
         marineOilSeeps: Array.isArray(mapData.marineOilSeeps) ? mapData.marineOilSeeps : [],
         wildHerds: Array.isArray(mapData.wildHerds) ? mapData.wildHerds : [],
-        blossomTrees: Array.isArray(mapData.blossomTrees) ? mapData.blossomTrees : []
+        blossomTrees: Array.isArray(mapData.blossomTrees) ? mapData.blossomTrees : [],
+        bolideCraters: Array.isArray(mapData.bolideCraters) ? mapData.bolideCraters : []
     };
 }
 

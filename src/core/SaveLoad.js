@@ -168,6 +168,7 @@ export function serializeMatch({
     stripMines = null,
     dieselSeeps = null,
     marineOilSeeps = null,
+    bolideCraters = null,
     meta = null
 } = {}) {
     if (!world) {
@@ -196,6 +197,7 @@ export function serializeMatch({
         stripMines: Array.isArray(stripMines) ? clonePlain(stripMines) : [],
         dieselSeeps: Array.isArray(dieselSeeps) ? clonePlain(dieselSeeps) : [],
         marineOilSeeps: Array.isArray(marineOilSeeps) ? clonePlain(marineOilSeeps) : [],
+        bolideCraters: Array.isArray(bolideCraters) ? clonePlain(bolideCraters) : [],
         meta: meta ? clonePlain(meta) : null
     };
 
@@ -307,6 +309,7 @@ export function deserializeMatch(json, { world, commandSystem = null } = {}) {
         stripMines: Array.isArray(data.stripMines) ? clonePlain(data.stripMines) : [],
         dieselSeeps: Array.isArray(data.dieselSeeps) ? clonePlain(data.dieselSeeps) : [],
         marineOilSeeps: Array.isArray(data.marineOilSeeps) ? clonePlain(data.marineOilSeeps) : [],
+        bolideCraters: Array.isArray(data.bolideCraters) ? clonePlain(data.bolideCraters) : [],
         meta: data.meta ? clonePlain(data.meta) : null
     };
 }

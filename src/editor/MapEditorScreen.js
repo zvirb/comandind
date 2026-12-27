@@ -622,6 +622,7 @@ export class MapEditorScreen {
         this.model.props = loaded.props;
         this.model.dieselSeeps = loaded.dieselSeeps;
         this.model.marineOilSeeps = loaded.marineOilSeeps;
+        this.model.bolideCraters = loaded.bolideCraters;
         this.syncInputsFromModel();
         this.fitZoom();
         this.setStatus(`Loaded "${this.model.name}" from ${sourceName}.`);

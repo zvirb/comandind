@@ -73,7 +73,7 @@ class MapValidator {
      * @returns {Object} - Validation results with scores and suggestions
      */
     validateMap(mapData) {
-        const { terrain, resources, startingPositions, stripMines, dieselSeeps, marineOilSeeps, wildHerds, blossomTrees, metadata } = mapData;
+        const { terrain, resources, startingPositions, stripMines, dieselSeeps, marineOilSeeps, wildHerds, blossomTrees, bolideCraters, metadata } = mapData;
         
         this.resetResults();
         
@@ -120,13 +120,14 @@ class MapValidator {
             this.results.stripMines = { valid: true, issues: [] };
         }
 
-        // Diesel seeps, marine oil seeps, wild herds, and Blossom Trees validation (HM05 / HM08)
-        if (Array.isArray(dieselSeeps) || Array.isArray(marineOilSeeps) || Array.isArray(wildHerds) || Array.isArray(blossomTrees)) {
+        // Diesel seeps, marine oil seeps, wild herds, Blossom Trees, and bolide craters validation (HM05 / HM08 / M17)
+        if (Array.isArray(dieselSeeps) || Array.isArray(marineOilSeeps) || Array.isArray(wildHerds) || Array.isArray(blossomTrees) || Array.isArray(bolideCraters)) {
             this.validateMapFeatures(terrain, {
                 dieselSeeps: dieselSeeps || [],
                 marineOilSeeps: marineOilSeeps || [],
                 wildHerds: wildHerds || [],
                 blossomTrees: blossomTrees || [],
+                bolideCraters: bolideCraters || [],
                 resources: resources || [],
                 stripMines: stripMines || [],
                 startingPositions: startingPositions || []
@@ -600,15 +601,15 @@ class MapValidator {
     }
 
     /**
-     * Validate diesel seeps, wild herds, and Blossom Trees (HM05).
+     * Validate diesel seeps, wild herds, Blossom Trees, and bolide craters (HM05 / HM08 / M17).
      */
-    validateMapFeatures(terrain, { dieselSeeps, marineOilSeeps = [], wildHerds, blossomTrees, resources, stripMines, startingPositions }) {
+    validateMapFeatures(terrain, { dieselSeeps, marineOilSeeps = [], wildHerds, blossomTrees, bolideCraters = [], resources, stripMines, startingPositions }) {
         const issues = [];
-        for (const msg of checkFeatureOverlaps({ dieselSeeps, marineOilSeeps, wildHerds, stripMines, resources })) {
+        for (const msg of checkFeatureOverlaps({ dieselSeeps, marineOilSeeps, wildHerds, bolideCraters, stripMines, resources })) {
             issues.push({ type: 'feature_overlap', severity: 'high', message: msg });
         }
         if (startingPositions.length > 0) {
-            const fairness = computeMapFeatureFairness({ dieselSeeps, marineOilSeeps, wildHerds }, startingPositions, 5);
+            const fairness = computeMapFeatureFairness({ dieselSeeps, marineOilSeeps, wildHerds, bolideCraters }, startingPositions, 5);
             if (!fairness.diesel.ok) {
                 issues.push({ type: 'diesel_imbalance', severity: 'high', message: `Diesel seep imbalance ${fairness.diesel.maxDiffPct.toFixed(1)}%` });
             }
@@ -617,6 +618,9 @@ class MapValidator {
             }
             if (!fairness.food.ok) {
                 issues.push({ type: 'herd_imbalance', severity: 'high', message: `Wild herd food imbalance ${fairness.food.maxDiffPct.toFixed(1)}%` });
+            }
+            if (!fairness.craters.ok) {
+                issues.push({ type: 'bolide_crater_imbalance', severity: 'high', message: `Bolide crater core imbalance ${fairness.craters.maxDiffPct.toFixed(1)}%` });
             }
             for (const pos of startingPositions) {
                 const pid = pos.playerId ?? pos.id ?? 0;
@@ -635,6 +639,23 @@ class MapValidator {
                 }
                 if (herd && !isTileReachableByGround(terrain, pos, herd)) {
                     issues.push({ type: 'herd_unreachable', severity: 'high', message: `${herd.id} unreachable from player ${pid}` });
+                }
+            }
+            for (const crater of bolideCraters) {
+                if (crater.regrows !== false || (crater.coreValue || 0) <= 0) {
+                    issues.push({ type: 'bolide_crater_invalid_core', severity: 'high', message: `${crater.id} must hold a non-regrowing positive-value core` });
+                }
+                if (!Array.isArray(crater.rimTiles) || crater.rimTiles.length === 0) {
+                    issues.push({ type: 'bolide_crater_missing_rim', severity: 'high', message: `${crater.id} is missing raised rim tiles` });
+                }
+                if ((crater.anomalyRadiusTiles || 0) <= 0) {
+                    issues.push({ type: 'bolide_crater_missing_anomaly', severity: 'high', message: `${crater.id} is missing magnetic anomaly radius` });
+                }
+                const refStart = crater.contested || crater.ownerPlayerId === null
+                    ? startingPositions[0]
+                    : (startingPositions.find((p) => (p.playerId ?? p.id ?? 0) === crater.ownerPlayerId) ?? startingPositions[0]);
+                if (refStart && !isTileReachableByGround(terrain, refStart, { x: crater.centerX, y: crater.centerY }, 96)) {
+                    issues.push({ type: 'bolide_crater_unreachable', severity: 'high', message: `${crater.id} core unreachable by ground` });
                 }
             }
         }
