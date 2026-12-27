@@ -15,12 +15,14 @@ import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
+import { RepairSystem } from "../ecs/combat/RepairSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
+import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
@@ -218,6 +220,8 @@ export class GameScene {
             this.world.addSystem(this.power);
             this.progress = new BuildingProgressSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs });
             this.world.addSystem(this.progress);
+            this.repairs = new RepairSystem(this.world, { match: this.match, rules: rules.repair, tileSize: this.tileMap.tileSize });
+            this.world.addSystem(this.repairs);
             this.base = new BaseBuildingSystem(this.world, {
                 match: this.match,
                 tileMap: this.tileMap,
@@ -310,6 +314,7 @@ export class GameScene {
                 base: this.base,
                 power: this.power,
                 progress: this.progress,
+                repairs: this.repairs,
                 transport: this.transport,
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
@@ -332,9 +337,10 @@ export class GameScene {
         this.world.addSystem(new BuildingLookSystem(this.world, {
             application, textures, tileSize, teamColor: (faction) => gameData.getFactionColor(faction)
         }));
+        const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
+        if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
         const effects = new BattleEffectsSystem(this.world, {
-            application, textures, camera, tileSize, projectiles: this.projectileSystem,
-            reducedMotion: loadSettings().accessibility.reducedMotion || prefersReducedMotion()
+            application, textures, camera, tileSize, projectiles: this.projectileSystem, reducedMotion
         });
         this.world.addSystem(effects);
         this.battleEffects = effects;
@@ -1068,6 +1074,7 @@ export class GameScene {
         this.base = null;
         this.power = null;
         this.progress = null;
+        this.repairs = null;
         this.battleEffects = null;
         this.transport = null;
 

@@ -2960,7 +2960,7 @@ _Queue position 298 · size M · area src/ecs_
 
 ## U12 | Engineers: capture and repair
 
-**Goal:** The UNCC Field Engineer, the NALF Salvage Mechanic and the GEC Chemical Survey Engineer enter a building to capture it, or repair their own. Taking wrecks apart is EC10, stealing vehicles U17.
+**Goal:** The UNCC Field Engineer, the NALF Salvage Mechanic and the GEC Chemical Survey Engineer enter a building to capture it. Repairing their own works since C08: an engineer who stands beside a damaged building mends it. Taking wrecks apart is EC10, stealing vehicles U17.
 
 **Decisions this job follows:** Q46, Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -3372,7 +3372,7 @@ _Queue position 330 · size S · area src/ecs/combat_
 
 ## C08 | Repair
 
-**Goal:** Repair per Q46: button, engineer, repair bay.
+**Goal:** Repair per Q46: button, engineer, repair bay. Done; numbers are in `repair` of rules.json.
 
 **Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 

@@ -4,7 +4,7 @@ import fs from "fs";
 import * as PIXI from "pixi.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
 import { Camera } from "../../core/Camera.js";
-import { BuildingComponent, SpriteComponent } from "../../ecs/index.js";
+import { BuildingComponent, HealthComponent, SpriteComponent } from "../../ecs/index.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
 import { addFactionResource } from "../../game/matchState.js";
 import { GameScene } from "../GameScene.js";
@@ -75,12 +75,29 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     emit("keydown", { key: "o" });
     expect(scene.baseControls.rangeShown).toBe(true);
 
+    // Repair the barracks with the button, for part of its price
+    const health = barracks.getComponent(HealthComponent);
+    const concrete = scene.match.resources.factionA.concrete;
+    health.takeDamage(health.maxHealth * 0.9);
+    scene.selectionSystem.selectedEntities.add(barracks);
+    run(10);
+    find("#repair-btn").click();
+    run(10);
+    expect(find("#repair-btn").textContent).toBe("Stop repairing");
+    expect(health.getHealthPercentage()).toBeGreaterThan(0.1);
+    run(30 * 15);
+    expect(health.getHealthPercentage()).toBe(1);
+    expect(find("#repair-btn")).toBeNull();
+    expect(scene.match.resources.factionA.concrete).toBeLessThan(concrete);
+    scene.selectionSystem.selectedEntities.clear();
+    run(10);
+
     // Sell the barracks: it takes two clicks, and half of the materials come back once it is down
-    expect(find("#sell-box").hidden).toBe(true);
+    expect(find("#building-box").hidden).toBe(true);
     scene.selectionSystem.selectedEntities.add(barracks);
     run(10);
     const before = { ...scene.match.resources.factionA };
-    const sell = () => find("#sell-box .ui-button");
+    const sell = () => find("#sell-btn");
     expect(sell().textContent).toBe("Sell");
     sell().click();
     run(5);
@@ -93,7 +110,7 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     expect(barracks.active).toBe(false);
     const { costs } = scene.base.itemOf("barracks");
     expect(scene.match.resources.factionA.concrete).toBe(before.concrete + Math.floor(costs.concrete / 2));
-    expect(find("#sell-box").hidden).toBe(true);
+    expect(find("#building-box").hidden).toBe(true);
 
     // The stock of the base in view, and of all bases
     const steel = () => [find("[data-local-value=steel]").textContent, find("[data-resource-value=steel]").textContent];
