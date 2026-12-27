@@ -40,7 +40,7 @@ One face for each side comes back in every act, so that each big event happens t
 |---|---|---|---|
 | **Mandate** | **Captain Aigerim Sadyk**, a tired border officer who commands Battery One. Her family farms just behind the wall. | Her orders burn her own home town. | 1.1, 2.2, 3.3, 4.2, 4.4 |
 | **Syndicate** | **Jonas Weller**, a grid operator. He switches regions on and off from a desk in the Alps, and is good at it. | His two children go to school below a crystal line that nobody repairs any more, because the money went to the war. | 2.1, 2.3, 2.5, 4.2, 4.4 |
-| **Front** | **Dr. Alvarez**, who found the cure, and **Nour**, the young chemist from the Basel laboratory. They trust each other more than anyone. | Alvarez can lose the cure. Nour loses the story that her family lived by. | 1.2, 1.3, 2.1, 3.2, 3.5, 4.1, 4.4 |
+| **Front** | **Dr. Alvarez**, who found the cure, and **Nour**, the young chemist from the Basel laboratory. They trust each other more than anyone. | Alvarez can lose the cure. Nour loses the story that her family lived by. | 1.2, 1.3, 2.1, 2.5, 3.2, 3.5, 4.1, 4.4 |
 
 **Nour's family.** Nour's grandparent is the child from the roof of Marsa Zarqa, who at eighteen blew up the cooling station in the Alps in 1956 (Storyboard I, 1.1, 4.8 and 5.2). Nour wears the same fisherman's compass. At home they always told it one way: *"We only turned off a light."* The tin shows her that it was the third cause of the disaster. The people of the Front believed that their hands were clean, and so did she.
 
@@ -62,7 +62,7 @@ It is by far the richest side, and it owns a weapon in orbit. These limits hold 
 
 ## Act I — The 50th Parallel & The Dead-Lattice Proof
 
-*Focus: Two simultaneous events break a 40-year cold standoff — cold-adapted crystal growth and the first proven cure.*
+*Focus: Two simultaneous events break a 35-year cold standoff — cold-adapted crystal growth and the first proven cure.*
 
 ### Panel 1.1 — *The Breach at 50° North*
 - **Date & Location:** 09 February 2050, 06:14 UTC — Northern Wall Sector 12 (Central Eurasian Steppe)
@@ -255,13 +255,13 @@ An ERF player now decides, for everyone: **tell the world** or **keep it quiet**
   > **DR. ALVAREZ (ERF Array Control):** *"Calibration from the 1956 Geneva archives checks clean. The storm over us is breaking up. That helps us, and it helps them. Charge time to planetary cascade: eight minutes. Hold this headland — if the harmonic drops halfway, the crater rings out again."*
 
 ### Panel 4.2 — *Three-Way Storm*
-- **Date & Location:** 23 November 2050 (+4 min) — Crater Approaches (Land, Air & Sea)
+- **Date & Location:** 23 November 2050 (+6 min) — Crater Approaches (Land, Air & Sea)
 - **Framing Type:** Battlefield Cutaway (Total Combined-Arms Climax)
 - **Visual Composition & Lighting:** Chaotic high-contrast oblique battleframe across the ridge. From the north: crewed **NCZM** composite breakthrough tanks preceded by **tracked breaching & CIWS UGVs** and **thermobaric purge tanks** punch straight through a razor-vein ridge while heavy quad-ducted **Orca** VTOLs peel out of clearing skies. From overhead: **GOS** cargo jets drop their second wave by parachute over the eastern plateau, **unmanned tracked ETC-rail tanks and wheeled LINAC particle-beam carriers** and high-altitude winged relay drones. One crate holds the **transponder beacon** for the orbital asteroid drop. Below their boots, a seismic **spore-vent** erupts in caustic yellow-blue vapour, driving panicked crystal-carapace **vitrified fauna** wildly into both attacking flanks.
 - **Audio / SFX:** Deafening layered symphony of railguns, VTOL rotors, beam discharge, orbital sonic booms, screeching tectonic vent steam, and guttural chittering crystal-fauna impacts.
 - **VO / Dialogue:**
   > **NCZM MARSHAL:** *"Battery One, drop thermobarics on the headland ridge — stop the broadcast!"*
-  > **GOS ORBITAL LINK:** *"Beacon is up. Asteroid de-orbit burn locked — impact in sixty seconds. Target the central acoustic mast."*
+  > **GOS ORBITAL LINK:** *"Beacon is up. Asteroid de-orbit burn locked — impact in two minutes. Target the central acoustic mast."*
   > **WELLER (at his desk):** *"You're drawing it from the valley lines. The valley has a school."*
   > **ERF COMMANDER:** *"EW rigs forward! Screen the array, rally every veteran hull on the seawall — two minutes left!"*
 
