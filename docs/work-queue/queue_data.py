@@ -692,7 +692,7 @@ J("M30", "Roads that read as roads", "Map", "src/rendering, src/map, src/mapgen"
       "Roads lead somewhere: from a start to crossings, mines, towns and bridges. An end in the open runs out into a dirt track over three tiles.",
       "Which tiles are road, and how fast units drive on them, stay as the map says."],
   gate="Screenshots from a match in all three climates with a straight, a bend, a fork, a bridge and an end, beside water, at 50% and 100% zoom. Same seed gives the same map.")
-J("M35", "Sun shadows that fade at night", "Map", "src/rendering, scripts/atlas", "M", ["M16", "M28"],
+J("M40", "Sun shadows that fade at night", "Map", "src/rendering, scripts/atlas", "M", ["M16", "M28"],
   read=["src/rendering/NightLookSystem.js", "src/rendering/AtlasSprite.js", "scripts/atlas/buildAtlases.js", "docs/design-system/unit-art-spec.md"],
   goal="At midnight nothing throws a sharp sun shadow. Today the shadow is part of every picture, so it stays as dark at night as at noon, and where two of them overlap the ground is darkened twice.",
   do=["When the atlases are built, move the see-through dark pixels of the shadow into a picture of their own beside the unit, building or tree. No picture has to be drawn again.",
@@ -1621,6 +1621,31 @@ J("M34", "Birds fly out of trees when somebody walks through", "Map", "src/game,
       "Hidden soldiers who creep or stand still don't disturb them. At night most birds sleep, and only shots wake them. Burnt trees have none until they are green again (M24).",
       "Which trees have birds follows from the match seed, so that all players see the same. No sound or flock may tell a player more than the picture does. Only the number of birds in a flock depends on the graphics level."],
   gate="Tests: soldiers, vehicles, shots, creeping, night, the rest of 90 seconds, sight and fog for both sides, guards, same seed giving the same birds, saves and replays; 60 FPS with 20 flocks in the air. GIF of a squad walking into a wood.")
+# Markus, 27 Dec 2026: "please add dangerous animals as well, whatever is appropriate for each region... wolves, aligators, crocodiles,
+# panthas, bears, polar bears, and anything else you can think of"
+BEASTS = "docs/gameplay/dangerous-animals.md"
+J("M35", "Dangerous animals: how they hunt, attack and flee", "Map", "src/game, src/ecs/combat", "M", ["EC14", "M16", "EM05", "GV25"], read=[BEASTS, "docs/gameplay/farms-and-herds.md", "src/game/livestock.js"],
+  goal="Wild country is dangerous for a lone soldier, and hardly at all for an army.",
+  do=["Build them on the creatures of `livestock.js`, with the five ways of living from the page: pack, ambusher, guard of its ground, charger and small biter. Everything else is data per kind: health, bite, speed, sight, hours, food, how many, where.",
+      "They are animals, not monsters. They live from the wild herds and a farm's animals, mostly at night and at dusk. They go for soldiers only when hungry, surprised or with young, and then for one or two on their own. Four soldiers together, engines, fire, flares and shots drive them off for a while.",
+      "Vehicles are safe, except that a charger can damage a car or truck. Nobody dies at once: a soldier who is attacked has time to fight back, and friends nearby help by themselves. A bitten one can be healed (U20, UN Doctor).",
+      "Soldiers under attack defend themselves, but don't leave their post to hunt. Hunt (H) works on them too and brings some food. Fear and relief follow EM05, and guards hear them coming.",
+      "They belong to nobody, take no side and attack all players alike. Computer players keep single soldiers away from dens and guard their farms.",
+      "None near a start in the first five minutes. At setup: dangerous animals normal, few or off. Few enough that no match is decided by them."],
+  gate="Tests: each of the five ways, one soldier and a squad, night, hunger, engines and fire, farm raids, healing, the setup choice, computer players, equal danger for all starts on 5 seeds, saves and replays; 60 FPS. GIFs: wolves that circle a camp and flee from a flare, and a crocodile at a ford.")
+J("M36", "The right dangerous animals for each region", "Map", "src/mapgen, public/assets/data", "S", ["M35", "TW09"], read=[BEASTS],
+  goal="Every region has its own animals, in places where they would really live.",
+  do=["Write the table of the page as data, and check each kind against its real range and numbers in the 1950s. Dens, rivers, pack ice, reeds, cliffs and old ruins decide where they are, and the seed decides which. A map gets three to five kinds, not all of them.",
+      "Signs warn a player who looks: tracks in snow and mud (M23), bones by a den, birds that circle, a howl at night. A crossing with crocodiles shows ripples and eyes, and the pointer over it says so.",
+      "Towns there know them: fences, a warning sign, and the trouble 'Wolves near the village' of TW09 with the animal that fits.",
+      "Later, for 2050: the same animals, fewer, and further from the crystal, which never changes them."],
+  gate="Tests: each region gets only its own kinds, places fit, equal distances from the starts; a picture of one map per region with all dens marked.")
+J("M37", "A wetland and jungle region", "Map", "src/mapgen, src/map, public/assets/data", "M", ["M20", "GV26"], read=[BEASTS],
+  goal="A fourth region beside temperate, desert and winter: slow brown rivers, reeds, mangroves and thick woods. Alligators, black panthers and hippos have no home without it.",
+  do=["Ground: swamp that slows wheels most and tracks less, and lets soldiers wade; islands of firm ground for bases; rivers with fords; thick jungle that hides soldiers and that tanks push through slowly. Enough firm ground and roads between the starts for a 3x builder.",
+      "It rains more, mist lies over the water in the morning, and fires hardly spread (M32). Boats of the smallest kind reach far inland.",
+      "It joins the climates of the map generator, the map setup, the editor and the towns: until houses of its own exist it uses the Coastal Stone kit."],
+  gate="Tests: builder route between all starts on 5 seeds, wading, sinking wheels, boats, climate chosen in setup and editor; screenshots by day and in mist; a headless match on it.")
 # Markus, 27 Dec 2026: "do we have pets, do we have chickens?"
 J("TW12", "Pets, stray animals and village chickens", "Map", "src/game, src/rendering", "S", ["TW02", "GV21"], read=[TOWN, "docs/gameplay/farms-and-herds.md"],
   goal="Animals live in towns too, not only on farms.",
@@ -2748,6 +2773,8 @@ GSH = [
     ("GV22", "Posters, leaflets, banners and shop signs of the three sides", "For TW11: at least 8 posters per side in the style of the time, whole, torn and pasted over by another side; falling and lying leaflets; banners across a street; painted slogans; Geneva's enamel signs and a lit advertisement on a roof. Pale blue and plain for the UN, rough red-brown print for the Front, clean Swiss layout for Geneva. No real party, emblem or brand. Words come from the language files.", []),
     ("GV23", "Props and people for the town events", "For TW08 to TW10: market stalls, football, brass band, carousel, circus tent, stage, lanterns, wedding and funeral things, snow figures, kites, ballot box, bread queue, protest signs, handcarts of refugees, white flag, barricade, flood boat, sandbags, broken water main, well and bucket.", []),
     ("GV24", "Birds that fly up from trees", "For M34: small birds, crows, a pigeon, a gull for the coast and an owl for the night, each with take-off, flapping, gliding and landing from every side, a shadow on the ground, and a few leaves and feathers that fall as they burst out.", []),
+    ("GV25", "Dangerous animals of every region", "For M35 and M36, in the order of the table in docs/gameplay/dangerous-animals.md, first those Markus named: wolf, alligator, crocodile, black panther, brown bear, polar bear. In the manner and size of the farm animals: walk, run, creep, eat, sleep, threaten, attack, flee, fall. In the water only back and eyes show. Young ones for bears, wolves, hippos and boars. Dens, tracks and bones. No blood.", []),
+    ("GV26", "Wetland and jungle ground, water and plants", "For M37: mud, reeds, moss, roots, brown still water, firm islands, fords and wooden walkways, blending like the other climates; mangroves, palms, giant trees, ferns, vines, lily pads and dead trunks, at least 8 versions of each tree.", []),
     ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
     ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23 and M26, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail, and for M26 a trail half grown over, tracks half filled with snow or blown sand, ruts full of water, and burns and craters dusted with snow. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES.", []),
@@ -2782,6 +2809,11 @@ J("AI17", "Computer players talk to towns and help them", "AI opponent", "src/ai
   do=["The UN sends an officer to towns it already feeds, the Front speaks where a rival is trusted and guards are few, Geneva goes where its power lines will reach soon. They pull them out before a fight, guard them on the way, and never shell a town where their own is talking.",
       "Harder levels answer a rival's speaker with deeds. Easy levels send one now and then."],
   gate="Tests per side; 5 headless matches in which each side sends some and loses fewer than half to gunfire.")
+J("AU16", "Sounds of dangerous animals", "Audio", "src/audio", "S", ["AU14", "M35"], read=["docs/gameplay/dangerous-animals.md", "docs/design-system/audio-language.md"],
+  goal="You hear them before you see them.",
+  do=["A far howl answered by a second one, a growl in the reeds, a splash and snapping jaws, a bear's huff, a panther's cough at night, a rattle, a hippo's grunt, a trumpeting elephant. The bush falls silent just before an ambush.",
+      "Made by code like the other effects, with captions for the warnings."],
+  gate="Each one is recognised from a list by its sound; tests for the silence, the limit of voices and the captions.")
 J("AU15", "Voices, loudspeakers and radio for liaison, propaganda and advertising", "Audio", "src/audio", "S", ["AU14", "TW11"], read=["docs/gameplay/life-in-towns.md", "docs/design-system/audio-language.md"],
   goal="You hear which side is talking to a town.",
   do=["A calm voice with an interpreter for the UN, a crackling loudspeaker and an answering crowd for the Front, a cheerful jingle and a radio announcer for Geneva. Made without words, so nothing needs translating. Applause, booing, a hand press, leaflets fluttering down.",
@@ -4086,7 +4118,7 @@ RUN_CHOICES = [
         "why": "Markus wants the game to lean on realism. Even odds and the same length keep a fight fair.",
     },
     {
-        "date": "2026-12-27", "job": "M35", "question": "How do shadows change with the time of day?",
+        "date": "2026-12-27", "job": "M40", "question": "How do shadows change with the time of day?",
         "chose": "They fade out at dusk and come back at dawn, in the same direction",
         "instead_of": ["Leave them as they are", "Turn and stretch them with the sun"],
         "why": "The pictures are lit from one side, so shadows that turn would not match the light on the walls, and every picture would have to be drawn again.",
@@ -5343,6 +5375,18 @@ RUN_CHOICES = [
         "instead_of": ["Losing a lot of trust"],
         "why": "In a match of two hours, requests that punish would pull the player away from the war all the time.",
     },
+    {
+        "date": "2026-12-27", "job": "M35", "question": "How dangerous are wild animals to an army?",
+        "chose": "Dangerous for one or two soldiers alone, driven off by four together, by engines, fire and shots; off or few can be chosen at setup",
+        "instead_of": ["As strong as units of an army", "Only for show"],
+        "why": "Realistic, and scouts and lone guards get a reason to be careful, without animals deciding a match.",
+    },
+    {
+        "date": "2026-12-27", "job": "M37", "question": "Where do alligators and panthers live, when maps are temperate, desert or winter?",
+        "chose": "A new wetland and jungle region",
+        "instead_of": ["Leave them out", "Put them on temperate maps"],
+        "why": "Markus asked for the animals and for what is appropriate to each region.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -5363,7 +5407,7 @@ PRIORITY = [
 # reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
 # A row drops out by itself once it is done.
 FIRST = ["AI18", "B15", "B16", "M28", "U27", "C06", "C15", "C22", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
-         "RA10", "FW02", "M35", "GA-U22", "GA-U23"]
+         "RA10", "FW02", "M40", "GA-U22", "GA-U23"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
