@@ -106,8 +106,9 @@ export function getSelectionShapeSpec(entity) {
         };
     }
 
+    const unit = entity?.getComponent(UnitComponent);
     const typeKey = getEntityTypeKey(entity) || "";
-    if (INFANTRY_TYPES.has(typeKey)) {
+    if (unit?.unitClass === "infantry" || INFANTRY_TYPES.has(typeKey)) {
         return {
             kind: "ellipse",
             rx: 10,
@@ -119,7 +120,7 @@ export function getSelectionShapeSpec(entity) {
             hp: { width: 18, height: 3, offsetY: -26 }
         };
     }
-    if (AIR_TYPES.has(typeKey)) {
+    if (unit?.unitClass === "air" || AIR_TYPES.has(typeKey)) {
         const isBomber = typeKey === "bomber";
         return {
             kind: "ellipse",
@@ -132,7 +133,7 @@ export function getSelectionShapeSpec(entity) {
             hp: { width: isBomber ? 48 : 36, height: 3, offsetY: -34 }
         };
     }
-    if (HEAVY_VEHICLE_TYPES.has(typeKey)) {
+    if (unit?.isHeavy || HEAVY_VEHICLE_TYPES.has(typeKey)) {
         return {
             kind: "ellipse",
             rx: 36,

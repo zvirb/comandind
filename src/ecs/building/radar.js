@@ -13,7 +13,7 @@ export function hasWorkingRadar(entities, faction) {
     for (const entity of entities) {
         if (!entity.active || entity.destroyed) continue;
         const building = entity.getComponent(BuildingComponent);
-        if (building?.faction === faction && RADAR_BUILDINGS.has(building.buildingType) && !building.constructing && building.powered !== false) return true;
+        if (building?.faction === faction && (building.isRadar ?? RADAR_BUILDINGS.has(building.buildingType)) && !building.constructing && building.powered !== false) return true;
     }
     return false;
 }

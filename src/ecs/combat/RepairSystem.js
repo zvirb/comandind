@@ -66,10 +66,13 @@ export class RepairSystem extends System {
                 else if (!building.constructing) building.repairing = false;
             }
             if (damaged.length === 0) continue;
-            if (building && bays.includes(building.buildingType) && !building.constructing && building.powered !== false) {
+            if (building && (building.isRepairBay ?? bays.includes(building.buildingType)) && !building.constructing && building.powered !== false) {
                 this.runBay(entity, building.faction, damaged, deltaTime);
-            } else if (engineers.includes(entity.getComponent(UnitComponent)?.unitType)) {
-                this.runEngineer(entity, damaged, deltaTime);
+            } else {
+                const unit = entity.getComponent(UnitComponent);
+                if (unit && (unit.isEngineer ?? engineers.includes(unit.unitType))) {
+                    this.runEngineer(entity, damaged, deltaTime);
+                }
             }
         }
     }

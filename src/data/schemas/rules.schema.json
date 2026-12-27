@@ -440,6 +440,29 @@
       "type": "integer",
       "minimum": 8,
       "maximum": 128
+    },
+    "dayNight": {
+      "type": "object",
+      "description": "Deterministic day/night cycle and lighting rules (M16).",
+      "additionalProperties": false,
+      "properties": {
+        "dayMinutes": { "type": "number", "exclusiveMinimum": 0 },
+        "duskMinutes": { "type": "number", "exclusiveMinimum": 0 },
+        "nightMinutes": { "type": "number", "exclusiveMinimum": 0 },
+        "dawnMinutes": { "type": "number", "exclusiveMinimum": 0 },
+        "nightSightShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "clearMoonSightShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "litThreshold": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "litViewTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "airLitViewTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "shadedLampSpotTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "clearMoonVehicleSpotTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "offRoadNightSpeedShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "baseLightMarginTiles": { "type": "number", "minimum": 0 },
+        "townLightMarginTiles": { "type": "number", "minimum": 0 },
+        "fireLightTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "searchlightTiles": { "type": "number", "exclusiveMinimum": 0 }
+      }
     }
   }
 }

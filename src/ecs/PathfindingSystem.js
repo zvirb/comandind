@@ -38,7 +38,12 @@ export class PathfindingSystem extends System {
 
         this.crowdRules = {
             rankOf: (entity) => this.plans.get(entity.id)?.rank ?? 0,
-            onReroute: (entity, points) => this.reroute(entity, points)
+            onReroute: (entity, points) => this.reroute(entity, points),
+            speedOf: (entity, movement, transform) => (
+                typeof this.world?.getSpeedMultiplier === "function"
+                    ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
+                    : movement.speed
+            )
         };
 
         // Group movement
@@ -334,7 +339,10 @@ export class PathfindingSystem extends System {
         }
 
         // Never overshoot the waypoint: past it could be a wall
-        const step = Math.min(movement.speed * deltaTime, distance);
+        const effectiveSpeed = typeof this.world?.getSpeedMultiplier === "function"
+            ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
+            : movement.speed;
+        const step = Math.min(effectiveSpeed * deltaTime, distance);
         if (velocity) {
             velocity.vx = (dx / distance) * (step / deltaTime);
             velocity.vy = (dy / distance) * (step / deltaTime);

@@ -2,6 +2,7 @@ import { FACTION_IDS, RESOURCE_IDS } from "../data/gameData.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { UnitComponent } from "../ecs/Component.js";
 import { addCredits, addFactionResource, addPollution, getMatchSmogTier, MIN_SPEED, MAX_SPEED } from "../game/matchState.js";
+import { getDayNightClock, getRoundSteps } from "../game/dayNight.js";
 
 /**
  * Commands for the developer cheat console. Pure logic, no DOM.
@@ -127,6 +128,49 @@ export const COMMANDS = {
         run(scene, [speed]) {
             scene.match.speed = parseNumber(speed, { name: "speed", min: MIN_SPEED, max: MAX_SPEED });
             return `Game speed: ${scene.match.speed}x`;
+        }
+    },
+    time: {
+        usage: "time <noon|dusk|midnight|dawn|always-day|always-night|cycle|minutes>",
+        help: "Set time of day or jump to a round minute (0-240)",
+        run(scene, [value]) {
+            if (!value) throw new CheatError("Use noon, dusk, midnight, dawn, always-day, always-night, cycle, or minutes (0-240)");
+            const lower = value.toLowerCase();
+            const rules = scene.services?.gameData?.rules?.dayNight;
+            const timing = getRoundSteps(rules);
+            const tick = Math.trunc(scene.world?.tick ?? 0);
+
+            if (lower === "always-day" || lower === "day") {
+                scene.match.timeOfDay = "day";
+                scene.match.timeOffsetSteps = 0;
+            } else if (lower === "always-night" || lower === "night") {
+                scene.match.timeOfDay = "night";
+                scene.match.timeOffsetSteps = 0;
+            } else if (lower === "cycle") {
+                scene.match.timeOfDay = "cycle";
+                scene.match.timeOffsetSteps = 0;
+            } else if (lower === "noon" || lower === "dusk" || lower === "midnight" || lower === "dawn") {
+                const target = {
+                    noon: timing.noonStep,
+                    dusk: timing.duskStep,
+                    midnight: timing.midnightStep,
+                    dawn: timing.dawnStep
+                }[lower];
+                scene.match.timeOfDay = "cycle";
+                scene.match.timeOffsetSteps = target - (tick % timing.roundSteps);
+            } else {
+                const minutes = parseNumber(value, { name: "minutes", min: 0, max: 240 });
+                scene.match.timeOfDay = "cycle";
+                scene.match.timeOffsetSteps = Math.round(minutes * 60 * timing.stepsPerSecond) - tick;
+            }
+
+            scene.dayNight?.refreshNow?.();
+            scene.updateResourceHud?.();
+            const clock = scene.dayNight?.getClock?.() ?? getDayNightClock(
+                Math.max(0, tick + (scene.match.timeOffsetSteps || 0)),
+                { mode: scene.match.timeOfDay, rules }
+            );
+            return `Time: ${clock.hudText}`;
         }
     },
     win: {

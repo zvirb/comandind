@@ -20,8 +20,8 @@ export function markKind(entity) {
     if (entity.hasComponent(UnitComponent)) return "unit";
     const building = entity.getComponent(BuildingComponent);
     if (!building) return null;
-    if (building.buildingType === "hq") return "hq";
-    return SMALL_BUILDINGS.has(building.buildingType) ? "small" : "building";
+    if (building.isHeadquarters ?? (building.buildingType === "hq")) return "hq";
+    return (building.isWall || SMALL_BUILDINGS.has(building.buildingType)) ? "small" : "building";
 }
 
 /**
