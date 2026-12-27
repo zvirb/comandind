@@ -87,6 +87,67 @@ export class TargetGrid {
         return found.sort((a, b) => a.order - b.order);
     }
 
+    /**
+     * Visit every active entity on `side` within `range` pixels with zero array allocation.
+     */
+    forEachFriend(side, x, y, range, visit) {
+        if (side === null) return;
+        const cells = this.sides.get(side);
+        if (!cells) return;
+        this.lookAround(cells, x, y, range, (cell) => {
+            for (let i = 0; i < cell.length; i++) {
+                const target = cell[i];
+                if (!target.entity.active) continue;
+                const distance = distanceToEdge(x, y, target);
+                if (distance <= range) visit(target, distance);
+            }
+        });
+    }
+
+    /**
+     * Visit every active enemy entity of `side` within `range` pixels with zero array allocation.
+     */
+    forEachEnemy(side, x, y, range, visit) {
+        if (side === null) return;
+        for (const [other, cells] of this.sides) {
+            if (other === null || other === side) continue;
+            this.lookAround(cells, x, y, range, (cell) => {
+                for (let i = 0; i < cell.length; i++) {
+                    const target = cell[i];
+                    if (!target.entity.active) continue;
+                    const distance = distanceToEdge(x, y, target);
+                    if (distance <= range) visit(target, distance);
+                }
+            });
+        }
+    }
+
+    /**
+     * Every active entity on `side` whose edge is within `range`, oldest first.
+     */
+    friendsWithin(side, x, y, range) {
+        const found = [];
+        this.forEachFriend(side, x, y, range, (target) => found.push(target));
+        return found.sort((a, b) => a.order - b.order);
+    }
+
+    /**
+     * The friend on `side` within `range` with the lowest cost, or null.
+     * On a tie the newest one wins (matching `bestEnemy`).
+     */
+    bestFriend(side, x, y, range, costOf = (entity, distance) => distance) {
+        let best = null;
+        let bestCost = Infinity;
+        this.forEachFriend(side, x, y, range, (target, distance) => {
+            const cost = costOf(target.entity, distance);
+            if (cost === Infinity || cost > bestCost) return;
+            if (cost === bestCost && target.order < best.order) return;
+            best = target;
+            bestCost = cost;
+        });
+        return best ? best.entity : null;
+    }
+
     /** Call `look` with each square of `cells` that can hold something in range. */
     lookAround(cells, x, y, range, look) {
         const reach = range + this.largestHalf;
