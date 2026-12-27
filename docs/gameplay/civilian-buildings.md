@@ -71,7 +71,7 @@ From Markus's building roster of 27 December 2026. **New** marks what the lists 
 | **Big town** (2 to 4 floors, 20 to 35 buildings) | Homes | Row houses, flats; **new:** dormitory, villa, roadside inn | `CV12`, `CV22` |
 | | Public | Town hall, police, fire station, courthouse, library, school, hospital; **new:** clinic | `CV03`, `CV08`, `CV13`, `CV22` |
 | | Shops | Shop fronts, bank, hotel, cinema, petrol station; **new:** hardware shop, bookshop, market hall | `CV12` to `CV15`, `CV22` |
-| | Transport | Railway station, bus station, weighbridge; **new:** goods platform, siding, signal box, lorry warehouse, concrete bridge | `CV05`, `CV14`, `CV22` |
+| | Transport | Railway station, bus station, weighbridge; **new:** goods platform, siding, signal box, lorry warehouse, concrete bridge, steel truss bridge, lifting bridge | `CV05`, `CV14`, `CV22`, `BR04` |
 | | Work and supply | Factory, waterworks; **new:** cannery, textile mill, timber yard, gasworks with a gas holder, substation, fuel depot, radio mast, reservoir | `CV16`, `CV22` |
 | | Faith and leisure | Mosque, church, park, sports ground, pool; **new:** bandstand, bath house | `CV03`, `CV15`, `CV22` |
 | **Major city** (4 floors and up, 60 to 90 buildings) | Homes | **New:** courtyard block, tenement, apartment tower, grand residence, student hostel | `CV23` |

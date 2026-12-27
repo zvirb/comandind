@@ -420,6 +420,40 @@ J("M18", "Destructible and engineer-repairable road bridges, clearable forest/br
       "Allow heavy shells, napalm and dozer/breaching blades to clear destructible tree/brush props (`M12`)."],
   gate="Tests for road bridge demolition, NavMap dynamic rerouting, vehicle loss on collapse, engineer bridge restoration and prop clearing across save/load; GIF.")
 
+
+# Markus, 27 Dec 2026, "Yes" to adding the steel truss, pontoon and lifting bridges
+J("BR01", "Steel truss bridge: long, strong and lost one span at a time", "Map", "src/map, src/mapgen", "M", ["M18", "LM02"],
+  goal="The wide river crossing of the 1950s: the way across for whole armies, and the first thing both sides want to hold.",
+  do=["The generator puts truss bridges over rivers too wide for a plain bridge, on main roads only, 2 vehicle lanes wide so that builders (3x) fit. Small stone bridges carry nothing larger than a tank.",
+      "It has several spans of steel girders between stone piers. Each span has its own health and falls alone, with whatever stands on it; the piers stay.",
+      "Engineers mend it from either bank, one span after the other (M18). It has more health than a plain bridge: a few shells don't cut it, a bomb or a saboteur's charge under a span does.",
+      "Every start is as far from a bridge as the next, and there is always a second way across somewhere, a ford or another bridge."],
+  gate="Tests: spans fall and are mended singly, units on a falling span are lost, builders cross, equal distances on 5 seeds, saves; GIF.")
+J("BR02", "Pontoon bridge: engineers lay a crossing where there is none", "Unit behaviour", "src/ecs, src/map", "M", ["M18", "U12", "EC04"],
+  goal="An army can make its own way over a river. It is quick to lay, easy to break, and gives away where the attack comes.",
+  do=["Engineers of any side lay it from the bank they stand on to the bank opposite, up to 8 tiles, one floating piece about every 4 seconds, for steel and a little diesel. The player sees the line, the cost and the time before the order is given.",
+      "All land units can use it, one vehicle wide and at half speed. The very largest (builders, tier 4 tanks) can't; the cursor says so.",
+      "It is weak: any shell breaks a piece, and what is on that piece is lost. Engineers replace pieces, or take the bridge up again and get half of the steel back.",
+      "Ships can't pass a pontoon bridge. It can't be laid on the open sea, only on rivers and narrow channels.",
+      "Computer players lay one when every other way over is gone or guarded."],
+  gate="Tests: laying, a broken piece, taking it up, refused units and places, blocked ships, routes over it, saves; a headless match in which a computer player lays one; GIF.")
+J("BR03", "Lifting bridge: opens for ships, closes for trucks", "Map", "src/map, src/ecs", "M", ["M18", "NV02"],
+  goal="One place where the road and the ship channel cross. Whoever holds the control house decides who gets through.",
+  do=["Two steel towers with a road span between them that rises straight up. It takes 8 seconds each way and never moves while something is on it; a bell and a red lamp warn first.",
+      "Nobody's bridge works by itself: down for vehicles, up when a ship waits, and down again after it. Whoever comes first goes first.",
+      "An engineer captures the control house. The owner can leave it to work by itself for friends only, or lock it up or down. The order is a command (E03).",
+      "It is the one exception to the rule that bridges stop ships (NV02): routes of ships and vehicles may lead through it and count the wait.",
+      "Without power or with its control house destroyed it stays as it is. An engineer cranks it by hand, much slower.",
+      "Only maps with a channel or harbour mouth get one, at most two per map and as far from one player as from the next."],
+  gate="Tests: a ship and a convoy arriving together, friend and foe, locked up and down, no power, a fall with units on it, saves and replays; GIF.")
+J("BR04", "Drawings: steel truss, pontoon and lifting bridges", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09"],
+  read=["docs/design-system/building-art-spec.md", "docs/design-system/terrain-art-spec.md"],
+  goal="Three bridges of the 1950s in the realistic style, each told from the others by its outline.",
+  do=["`br-1950-truss`: grey riveted girders in triangles, stone piers, timber road. Ends, spans and piers join to any length, in both directions. States: whole, damaged, span fallen.",
+      "`br-1950-pontoon`: flat boats side by side with steel tracks across them, ropes to the banks. Pieces: bank ramp, boat, broken boat. They bob slightly.",
+      "`br-1950-lift`: two lattice towers with counterweights, a road span between them, a small control house with a side's flag. Animation up and down, red and green lamp, plus damaged and fallen.",
+      "Units on a bridge stay clearly visible: girders are thin, and the ones in front of a unit fade."],
+  gate="All pieces and states join without gaps in both directions in `?debug=roster`, with a tank and a gunboat for size; GIF of the lift; screenshots in the PR.")
 J("LM01", "Very large maps: sizes and limits", "Map", "public/assets/data/rules.json, src/mapgen", "M", ["M04"], decisions=["Q19", "Q61"],
   goal="Maps are very large (Markus, 26 Dec 2026: \"Maps will be very large\"). One size per player count (Q19), from data.",
   do=["Put the sizes in rules.json: 256x256 tiles for 1 to 2 players, 384x384 for 3 to 4, 512x512 for 5 to 8. 256x256 is also the size of one campaign area (CM02). The engine must hold 1024x1024.",
@@ -695,7 +729,7 @@ NV("NV02", "Ships sail: water routes, turning and collisions", "Unit behaviour",
    "Ships move by water only, on the `naval` movement class that TileMap and NavMap already have.",
    ["Routes by ship width, so that a cruiser never enters a channel narrower than itself. Long routes are planned in sectors, like land routes.",
     "Ships turn in an arc instead of on the spot, keep clear of each other, piers, naval yards and offshore oil rigs, and never overlap the shore.",
-    "Bridges stop ships. An order onto land sends the ship to the nearest water it can reach; an order to another sea with no way through is refused, with the reason."],
+    "Bridges stop ships, except a lifting bridge (BR03) that is up. An order onto land sends the ship to the nearest water it can reach; an order to another sea with no way through is refused, with the reason."],
    "Tests: each ship size takes a channel that fits and refuses one that is too narrow; 30 ships cross a 512x512 map without a jam; GIF.")
 NV("NV03", "Build on the coast: naval yard and pier placement", "Base building", "src/ecs/building, src/ui", "M", ["NV01", "B02"],
    "The naval yard and the pier can only stand on a coast, turned to face the water.",
@@ -2029,7 +2063,7 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
-GFX_IDS += ["GV10", "GV11", "GT12"]
+GFX_IDS += ["GV10", "GV11", "GT12", "BR04"]
 J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays", "Graphics: shared",
   "art/story, scripts/art", "M", ["DS-OK", "F09", "GT09"],
   goal="Illustrated panel art and animated vector theater-map layers for all 26 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.",
@@ -3887,6 +3921,18 @@ RUN_CHOICES = [
         "chose": "Only its tracked machines do; its wheeled ones are hurt like everyone's",
         "instead_of": ["All of them stay immune"],
         "why": "The rule came from the raised tracks, which are gone. Steel tracks can still take it, tyres can't.",
+    },
+    {
+        "date": "2026-12-27", "job": "BR03", "question": "May ships pass a lifting bridge, although bridges stop ships?",
+        "chose": "Yes, it is the one exception. It opens by itself for whoever comes first, and its owner can lock it",
+        "instead_of": ["It is only a drawing and never opens", "Small ships pass under every bridge"],
+        "why": "Markus said yes to a lifting bridge (27 Dec 2026), and opening for ships is what it is for. All other bridges keep the rule of NV02.",
+    },
+    {
+        "date": "2026-12-27", "job": "BR02", "question": "Who lays a pontoon bridge?",
+        "chose": "The engineers that every side already has",
+        "instead_of": ["A new bridge-laying truck for each side"],
+        "why": "No new unit to draw and balance, and every side can cross a river. A truck can be added later.",
     },
     {
         "date": "2026-12-27", "job": "CV21", "question": "How are about 170 civilian buildings made without modelling each one?",
