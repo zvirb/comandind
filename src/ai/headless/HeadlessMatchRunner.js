@@ -22,6 +22,7 @@ import {
 } from "../../ecs/index.js";
 import { addFactionResource, createMatchState } from "../../game/matchState.js";
 import { applyDifficultyStartingBonus, getDifficultyProfile } from "../difficulty/AIDifficulty.js";
+import { createMicroControllerForDifficulty } from "../tactics/UnitMicroController.js";
 import {
     AIOpponent,
     BuildOrderExecutor,
@@ -177,7 +178,8 @@ export function runHeadlessMatch({
     buildingDefs = null,
     unitDefs = null,
     rules = null,
-    difficulties = null
+    difficulties = null,
+    enableMicro = true
 } = {}) {
     const rng = createSeededRng(seed);
     const maxMs = Math.max(1, Number(maxGameMinutes) || 20) * 60 * 1000;
@@ -194,7 +196,7 @@ export function runHeadlessMatch({
 
     const states = new Map();
     const entityById = new Map();
-    const orders = new Map(); // entityId -> { targetId, cooldownMs, damage, range, speed, fireCooldownMs }
+    const orders = new Map(); // entityId -> { targetId, moveTarget, cooldownMs, damage, range, speed, fireCooldownMs }
 
     const spawnBuilding = (faction, buildingType, x, y) => {
         const def = resolveBuildingDef(buildingDefs, buildingType);
@@ -215,6 +217,7 @@ export function runHeadlessMatch({
         entityById.set(entity.id, entity);
         orders.set(entity.id, {
             targetId: null,
+            moveTarget: null,
             damage: def.damage,
             range: def.range,
             speed: def.speed,
@@ -278,6 +281,9 @@ export function runHeadlessMatch({
             opening,
             executor,
             ai,
+            micro: enableMicro
+                ? createMicroControllerForDifficulty(difficulty?.id || "normal", { enableKiting: false })
+                : null,
             difficulty,
             productionSpeedMultiplier,
             incomeMultiplier,
@@ -436,6 +442,49 @@ export function runHeadlessMatch({
             if (res?.commands?.length) {
                 st.stats.commandsIssued += res.commands.length;
             }
+
+            if (st.micro && myUnits.length > 0 && (enemyUnits.length > 0 || enemyBuildings.length > 0)) {
+                const toSnap = (e, isBuilding) => {
+                    const tr = e.getComponent(TransformComponent);
+                    const hp = e.getComponent(HealthComponent);
+                    const ord = !isBuilding ? orders.get(e.id) : null;
+                    return {
+                        id: e.id,
+                        itemId: isBuilding
+                            ? e.getComponent(BuildingComponent).buildingType
+                            : e.getComponent(UnitComponent).unitType,
+                        isBuilding,
+                        x: tr.x,
+                        y: tr.y,
+                        health: hp.currentHealth,
+                        maxHealth: hp.maxHealth,
+                        speed: ord?.speed || 0,
+                        range: ord?.range || 0,
+                        minRange: 0,
+                        damage: ord?.damage || 0,
+                        canAttack: !isBuilding,
+                        weaponReady: (ord?.cooldownMs || 0) <= 0,
+                        cooldownRemainingMs: ord?.cooldownMs || 0,
+                        currentTargetId: ord?.targetId ?? null,
+                        currentCommand: ord?.moveTarget ? "move" : (ord?.targetId ? "attack" : null)
+                    };
+                };
+                const microRes = st.micro.update({
+                    simTimeMs: elapsedMs,
+                    friendlyUnits: myUnits.map((e) => toSnap(e, false)),
+                    enemyUnits: enemyUnits.map((e) => toSnap(e, false)),
+                    enemyTargets: [
+                        ...enemyUnits.map((e) => toSnap(e, false)),
+                        ...enemyBuildings.map((e) => toSnap(e, true))
+                    ],
+                    retreatPoint: { x: st.baseX, y: st.baseY },
+                    mapBounds: { minX: 16, minY: 16, maxX: mapSize - 16, maxY: mapSize - 16 }
+                });
+                for (const cmd of microRes.commands) {
+                    commandSystem.enqueue(cmd.type, cmd.payload, { tick, playerId: f });
+                    st.stats.commandsIssued++;
+                }
+            }
         }
 
         // Execute drained player-identical commands
@@ -469,6 +518,15 @@ export function runHeadlessMatch({
                     const ord = orders.get(entityId);
                     if (ord && cmd.payload.targetId) {
                         ord.targetId = cmd.payload.targetId;
+                        ord.moveTarget = null;
+                    }
+                }
+            } else if (cmd.type === COMMAND_TYPES.MOVE) {
+                for (const entityId of cmd.payload.entityIds || []) {
+                    const ord = orders.get(entityId);
+                    if (ord && Number.isFinite(cmd.payload.x) && Number.isFinite(cmd.payload.y)) {
+                        ord.moveTarget = { x: cmd.payload.x, y: cmd.payload.y };
+                        ord.targetId = null;
                     }
                 }
             }
@@ -517,6 +575,18 @@ export function runHeadlessMatch({
             ord.cooldownMs = Math.max(0, ord.cooldownMs - SIM_TICK_MS);
 
             const transform = entity.getComponent(TransformComponent);
+            if (ord.moveTarget) {
+                const md = distance(transform.x, transform.y, ord.moveTarget.x, ord.moveTarget.y);
+                if (md <= 12) {
+                    ord.moveTarget = null;
+                } else {
+                    const step = Math.min(md, ord.speed * SIM_DT_SEC);
+                    transform.x += ((ord.moveTarget.x - transform.x) / md) * step;
+                    transform.y += ((ord.moveTarget.y - transform.y) / md) * step;
+                    continue;
+                }
+            }
+
             let target = ord.targetId ? (entityById.get(ord.targetId) || null) : null;
             if (!target || !target.active || target.destroyed || target.getComponent(HealthComponent)?.isDead) {
                 ord.targetId = null;
