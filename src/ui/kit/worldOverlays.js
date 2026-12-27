@@ -56,6 +56,14 @@ export function drawSelectionRing(g, x, y, sizeClass, mode = "selected") {
     }
 }
 
+/** The sign over something that is being repaired: the plus of the repair cursor, or two bars while materials are missing. */
+export function drawRepairBadge(g, x, y, waiting = false) {
+    const color = token(waiting ? "status-power-warn" : "status-hp-high");
+    g.circle(x, y, 11).fill({ color: HALO, alpha: 0.85 }).stroke({ width: 2, color });
+    if (waiting) g.rect(x - 4, y - 5, 3, 10).rect(x + 1, y - 5, 3, 10).fill(color);
+    else g.rect(x - 6, y - 1.5, 12, 3).rect(x - 1.5, y - 6, 3, 12).fill(color);
+}
+
 /** Corner brackets round a building footprint; x, y is its top left corner. */
 export function drawBuildingBrackets(g, x, y, tilesWide, tilesHigh, mode = "selected") {
     const w = tilesWide * TILE;

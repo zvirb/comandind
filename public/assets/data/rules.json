@@ -195,6 +195,26 @@
       "lastsSeconds": 180
     }
   },
+  "repair": {
+    "costShare": 0.5,
+    "paidIn": [
+      "concrete",
+      "steel",
+      "copper",
+      "plastics"
+    ],
+    "buildingSeconds": 30,
+    "vehicleSeconds": 20,
+    "engineerSeconds": 90,
+    "bays": [
+      "repair"
+    ],
+    "bayReach": 2,
+    "engineers": [
+      "engineer"
+    ],
+    "engineerReach": 1.5
+  },
   "startingCredits": 5000,
   "friendlyFire": true,
   "tileSize": 48,

@@ -578,7 +578,7 @@ U("FU01", "Vehicle fuel and resupply", "L", ["U03", "C03", "EC18"],
   "Ground vehicles burn fuel by driving and shooting, and stand still without it. They fill up at the base, from supply trucks and from air drops, per docs/gameplay/fuel-and-supply.md. Trains refuel too, see EC22.",
   "Tests for each way to run out and to refuel; mining still runs; screenshot.")
 U("U11", "Infantry crushing", "S", ["U06"], "Tracked vehicles crush enemy infantry they drive over.", "Test.", ["Q15"])
-U("U12", "Engineers: capture and repair", "M", ["U03", "C07"], "The UNCC Field Engineer, the NALF Salvage Mechanic and the GEC Chemical Survey Engineer enter a building to capture it, or repair their own. Taking wrecks apart is EC10, stealing vehicles U17.", "Tests.", ["Q46", "Q47"])
+U("U12", "Engineers: capture and repair", "M", ["U03", "C07"], "The UNCC Field Engineer, the NALF Salvage Mechanic and the GEC Chemical Survey Engineer enter a building to capture it. Repairing their own works since C08: an engineer who stands beside a damaged building mends it. Taking wrecks apart is EC10, stealing vehicles U17.", "Tests.", ["Q46", "Q47"])
 U("U13", "Aircraft and air support", "L", ["U03"], "Aircraft of the 1950s fly over terrain, land, refuel and rearm at their own airbase, airstrip or mooring mast. Three ways of flying: planes that must keep moving and need a runway (jets, attack planes, bombers, turboprop strike planes, cargo planes), slow planes that circle over a spot (Spotter Plane, Armed Trainer), and machines that hover (Tandem-Rotor Helicopter, Rigid Helium Airship Bomber). Read the flight type from data, so that the 2050 quadcopters and VTOLs can use the same code. List: docs/gameplay/units-1950.md.", "Tests.", ["Q12"])
 U("U14", "Hidden units and detection", "M", ["FW01"], "Hidden units and buildings: the NALF Mirage Ambush Car (uses glare slats, disruptive nets and oil-smoke baffles; revealed when it fires or is hit), Saboteur, Dug-in Gun, Tunnel Entrance and minefields, and the Stealth Tank in 2050. They show when they fire, when an enemy soldier stands next to them, or inside a detector's radius. Detectors: UNCC Searchlight Tower and Field Engineer (mines), GEC Rangefinder Recon Car and Chemical Survey Engineer, NALF Radio Listening Post.", "Tests.")
 U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
@@ -666,7 +666,7 @@ C("C04", "Projectiles: instant, ballistic, homing", "M", ["C03"], "Projectile ty
 C("C05", "Splash damage and friendly fire rules", "S", ["C04"], "Area damage with falloff; friendly fire per rules.", "Tests.")
 C("C06", "Death, wrecks and debris", "S", ["C04", "GV05"], "Units die with effect, vehicles leave timed wrecks.", "GIF.")
 C("C07", "Building damage states and destruction", "S", ["C04", "GV04"], "Buildings show damaged states, burn, explode and leave rubble.", "GIF.")
-C("C08", "Repair", "S", ["C07"], "Repair per Q46: button, engineer, repair bay.", "Tests.", ["Q46"])
+C("C08", "Repair", "S", ["C07"], "Repair per Q46: button, engineer, repair bay. Done; numbers are in `repair` of rules.json.", "Tests.", ["Q46"])
 C("C09", "Anti-air rules", "S", ["C03", "U13"], "Air units only hit by AA-capable weapons.", "Tests.", ["Q12"])
 C("C10", "Superweapons", "M", ["C05", "B02", "U13", "C09"], "A different 1950s superweapon per side, chosen by Markus on 27 Dec 2026, each charged at its own tier 4 building with a global warning, a targeting cursor and a dramatic effect. UNCC, Atomic Bomber Field: one bomber flies an atom bomb to the target across the map; shoot it down and the bomb is lost. NALF, Crystal Gas Rocket Site: a rocket spreads crystal gas that hurts soldiers and crews for a while and leaves buildings mostly standing. GEC, Splinter Missile Site: one missile splits high above the target circle into a set number of steel darts (start with 24). Each dart gets one target of its own among the enemy buildings, vehicles and soldiers that Geneva can see in the circle at that moment, in a fixed order: up to 6 darts for buildings, then vehicles, then soldiers. A dart kills a soldier or a vehicle and badly damages a building; it misses nothing it was given and hits nothing else, friends included. Darts left over fall on empty ground. Canvas decoys draw darts too (AB03), and soldiers in tunnels or carriers are not targets. The missile can't be shot down, so the answer is the warning, decoys and spreading out. The crystal that it leaves is AB22.", "Tests, including a bomber shot down on its way and the same dart targets in every replay; GIF of each.", ["Q14"])
 C("C11", "Napalm, and support powers", "S", ["C04", "U13"], "The UNCC Ground Attack Plane drops napalm along a target line, which burns for a while. Support powers run from the radar building: a UNCC napalm run by two planes, NALF vehicles dropped by cargo plane, and a GEC balloon survey that lifts the fog.", "Tests and GIF.", ["Q12"])
@@ -4156,6 +4156,24 @@ RUN_CHOICES = [
         "instead_of": ["Sell on the first click", "Pay the refund at once"],
         "why": "Selling can't be undone, and paying at once would let a player save half of a building that is already lost.",
     },
+    {
+        "date": "2026-12-27", "job": "C08", "question": "What does a repair cost, and how long does it take?",
+        "chose": "Half of the concrete, steel, copper and plastics in the recipe for a full repair, in 30 seconds for a building and 20 for a vehicle in a repair bay. It waits while something is missing",
+        "instead_of": ["Free", "The full recipe, with food, fuel and energy"],
+        "why": "Cheaper than building again, so saving something hurt pays off, but not for nothing. With fuel in the price, a side without oil could not mend a tank.",
+    },
+    {
+        "date": "2026-12-27", "job": "C08", "question": "How does an engineer repair, when the repair button does the same?",
+        "chose": "Free, but three times as slow (90 seconds), by standing beside the building. The engineer is not used up",
+        "instead_of": ["Full health at once, and the engineer is gone"],
+        "why": "The engineer is worth taking along when materials are short, and nobody loses one by a wrong click. Both work at the same time.",
+    },
+    {
+        "date": "2026-12-27", "job": "C08", "question": "What does a repair look like? Nothing was drawn or designed for it.",
+        "chose": "Welding sparks on it, and the green plus of the repair cursor above it, which turns into an amber pause sign while materials are missing",
+        "instead_of": ["Scaffolding, which needs a drawing for every building"],
+        "why": "It uses signs the design system already has, and it works for every building and vehicle at once.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -4185,8 +4203,7 @@ DRAW_TIER.update(_TIER_2050)
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
-_ANIMATIONS = 'Being built in the project thread "Review building, damage and explosion animations", from a claude/ branch'
-HOLDS = {row: {"reason": _ANIMATIONS, "until": None} for row in ("C08",)}
+HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
@@ -4226,4 +4243,5 @@ CLOSED = {
     "C17": "PR \"C17, B03, EC06: Shots, explosions, building stages, damage and selling in a match\"",
     "B03": "PR \"C17, B03, EC06: Shots, explosions, building stages, damage and selling in a match\"",
     "EC06": "PR \"C17, B03, EC06: Shots, explosions, building stages, damage and selling in a match\"",
+    "C08": "PR \"C08: Repair buildings and vehicles\"",
 }
