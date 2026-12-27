@@ -1786,6 +1786,7 @@ DS("DS23", "Logo and title screen art direction", "S", ["DS02"], "Wordmark direc
 DS("DS24", "Theme tokens in code", "S", ["DS05", "DS17"], "src/theme exports tokens for DOM and PixiJS.")
 DS("DS25", "Component gallery (?debug=ui)", "S", ["DS24", "DS10", "DS11", "DS12"], "Every component and state in one debug page.")
 DS("DS26", "Design system docs site", "S", ["DS25"], "docs/design-system published with the build.")
+# DS28 is taken: the page docs/design-system/in-play-menus.md has that number without a job of its own.
 DS("DS27", "Resources, farms, mines and energy: look and rules", "S", ["DS03", "DS09", "DS15", "DS20"],
    "One page for the resource set in rules.json: six commodities, clean and dirty energy, mobile mines, Farms, trading and smog.",
    do=["Colour-blind-safe colours, shapes and 24x24 icons (DS06) for each resource, energy kind and smog.",
