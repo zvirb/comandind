@@ -363,8 +363,7 @@ export class UnitMovementSystem extends System {
             velocity.vy = (dy / distance) * speed;
             
             // Update facing direction
-            const angle = Math.atan2(dy, dx);
-            transform.rotation = angle;
+            if (!(movement.turnRate > 0)) transform.rotation = Math.atan2(dy, dx); // else see Handling
         }
     }
 }

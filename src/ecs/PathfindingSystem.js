@@ -4,6 +4,7 @@ import { MovementComponent, TransformComponent, UnitComponent, BuildingComponent
 import { NavMap } from "../pathfinding/NavMap.js";
 import { RoutePlanner, STEPS_PER_TICK } from "../pathfinding/RoutePlanner.js";
 import { Crowd, onTile } from "../pathfinding/Crowd.js";
+import { hasHandling, steer, turnHull } from "../pathfinding/Handling.js";
 
 /** Waypoints count as reached this close, so a wide vehicle keeps clear of the walls beside its route. */
 const WAYPOINT_DISTANCE = 1;
@@ -225,6 +226,11 @@ export class PathfindingSystem extends System {
             this.followPath(entity, deltaTime);
         }
         this.crowd.update(this.entities, deltaTime, this.crowdRules);
+        for (const entity of this.entities) {
+            const movement = entity.getComponent(MovementComponent);
+            const velocity = entity.getComponent(VelocityComponent);
+            if (velocity && movement && hasHandling(movement)) turnHull(movement, entity.getComponent(TransformComponent), velocity, deltaTime);
+        }
         for (const [id, plan] of this.plans) {
             const movement = this.world.getEntityById(id)?.getComponent(MovementComponent);
             if (movement) plan.index = movement.pathIndex;
@@ -342,6 +348,26 @@ export class PathfindingSystem extends System {
         const effectiveSpeed = typeof this.world?.getSpeedMultiplier === "function"
             ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
             : movement.speed;
+        if (velocity && hasHandling(movement)) {
+            const next = movement.path[movement.pathIndex + 1];
+            const point = movement.path[movement.pathIndex];
+            const wanted = steer(movement, transform, {
+                dx, dy, distance, deltaTime,
+                speed: effectiveSpeed,
+                next: next ? { x: next.x - point.x, y: next.y - point.y } : null,
+                isClear: (x, y) => {
+                    if (!this.nav || movement.movementClass === "air") return true;
+                    const there = { x: transform.x + x, y: transform.y + y };
+                    return this.canDrive(movement, transform, there) && this.canDrive(movement, there, point);
+                }
+            });
+            velocity.vx = wanted.vx;
+            velocity.vy = wanted.vy;
+            const length = Math.sqrt(wanted.vx * wanted.vx + wanted.vy * wanted.vy) || 1;
+            movement.askedX = wanted.vx / length;
+            movement.askedY = wanted.vy / length;
+            return;
+        }
         const step = Math.min(effectiveSpeed * deltaTime, distance);
         if (velocity) {
             velocity.vx = (dx / distance) * (step / deltaTime);
