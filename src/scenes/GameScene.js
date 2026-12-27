@@ -103,6 +103,8 @@ export class GameScene {
         this.mapBiome = "temperate";
         this.tileMap = null; // the ground units drive on
         this.terrainRenderer = null;
+        this.terrainHost = null;
+        this.headless = false;
         this.minimap = null;
         this.contacts = null; // which enemies the radar map may show
         this.dayNight = null; // deterministic day/night cycle and tile lighting (M16)
@@ -149,17 +151,19 @@ export class GameScene {
         const { application, camera, inputHandler, gameData, textureAtlasManager } = this.services;
         const saved = params.savedMatch ? JSON.parse(params.savedMatch) : null;
         if (saved) params = { ...params, ...saved.meta.params, seed: saved.seed };
+        const headless = Boolean(params.headless);
+        this.headless = headless;
         this.params = params;
         this.startedAt = Date.now();
         this.ending = false;
         this.contextLost = Boolean(application?.isContextLost?.());
         this.autoPausedForContextLoss = false;
-        if (textureAtlasManager && typeof application?.setTextureAtlasManager === "function") {
+        if (!headless && textureAtlasManager && typeof application?.setTextureAtlasManager === "function") {
             application.setTextureAtlasManager(textureAtlasManager);
         }
-        this.bindContextLifecycle();
+        if (!headless) this.bindContextLifecycle();
 
-        camera.reset();
+        camera?.reset();
 
         const initialSpeed = Number.isFinite(params.speed)
             ? params.speed
@@ -173,16 +177,18 @@ export class GameScene {
         this.winCondition = params.winCondition || "destroy-buildings";
         this.superweaponsEnabled = params.superweapons !== false;
         this.matchPlayers = Array.isArray(params.players) ? params.players : null;
-        this.playerFaction = params.playerFaction || params.faction || FACTION_IDS[0];
-        this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerFaction });
+        this.playerFaction = params.playerFaction === null
+            ? null
+            : (params.playerFaction || params.faction || FACTION_IDS[0]);
+        this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerFaction ?? this.matchPlayers?.[0]?.faction ?? FACTION_IDS[0] });
         this.mapData = params.mapData || null;
         this.mapSeed = params.seed ?? this.mapData?.metadata?.seed ?? null;
         this.mapBiome = params.biome ?? this.mapData?.metadata?.climate ?? "temperate";
         this.world = new World();
-        this.entityFactory = new EntityFactory(this.world, gameData, textureAtlasManager);
+        this.entityFactory = new EntityFactory(this.world, gameData, textureAtlasManager, { headless });
 
-        // Render generated terrain in cached chunks on the terrain layer (M02)
-        if ((this.mapData || saved?.tileMap) && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
+        // Build tile map always in headless mode, and render terrain in cached chunks when drawing (M02)
+        if ((this.mapData || saved?.tileMap) && !params.christmas && !isSpriteTest() && (headless || application?.layers?.terrain)) {
             let tileGrid;
             if (saved) {
                 this.tileMap = TileMap.fromJSON(saved.tileMap);
@@ -197,30 +203,38 @@ export class GameScene {
                 tileGrid.stripMines = JSON.parse(JSON.stringify(tileGrid.stripMines || []));
                 this.tileMap = TileMap.fromTileGrid(tileGrid);
             }
-            this.terrainRenderer = new ChunkedTerrainRenderer(application.renderer, tileGrid, {
-                biome: this.mapBiome,
-                tileAtlas: new TerrainTileAtlas(textureAtlasManager),
-                ground: this.tileMap.ground,
-                debugGround: isGroundDebug()
-            });
-            application.layers.terrain.addChild(this.terrainRenderer.container);
-            const worldW = tileGrid.width * tileGrid.tileSize;
-            const worldH = tileGrid.height * tileGrid.tileSize;
-            camera.bounds = { x: 0, y: 0, width: worldW, height: worldH };
-            const start = this.mapData?.startingPositions?.[0];
-            const view = saved ? saved.meta.view : start && { x: start.x * tileGrid.tileSize, y: start.y * tileGrid.tileSize };
-            if (view) {
-                camera.centerOn(view.x, view.y);
-                camera.setPosition(camera.targetX, camera.targetY);
-                if (camera.bounds) camera.applyBounds();
-                camera.updateStagePosition();
+            if (!headless && application?.layers?.terrain) {
+                this.terrainRenderer = new ChunkedTerrainRenderer(application.renderer, tileGrid, {
+                    biome: this.mapBiome,
+                    tileAtlas: new TerrainTileAtlas(textureAtlasManager),
+                    ground: this.tileMap.ground,
+                    debugGround: isGroundDebug()
+                });
+                this.terrainHost = this.terrainRenderer;
+                application.layers.terrain.addChild(this.terrainRenderer.container);
+                const worldW = tileGrid.width * tileGrid.tileSize;
+                const worldH = tileGrid.height * tileGrid.tileSize;
+                if (camera) {
+                    camera.bounds = { x: 0, y: 0, width: worldW, height: worldH };
+                    const start = this.mapData?.startingPositions?.[0];
+                    const view = saved ? saved.meta.view : start && { x: start.x * tileGrid.tileSize, y: start.y * tileGrid.tileSize };
+                    if (view) {
+                        camera.centerOn(view.x, view.y);
+                        camera.setPosition(camera.targetX, camera.targetY);
+                        if (camera.bounds) camera.applyBounds();
+                        camera.updateStagePosition();
+                    }
+                    this.terrainRenderer.updateViewport({
+                        x: camera.x,
+                        y: camera.y,
+                        width: camera.screenWidth / camera.scale,
+                        height: camera.screenHeight / camera.scale
+                    });
+                }
+            } else {
+                this.terrainRenderer = null;
+                this.terrainHost = { grid: tileGrid, invalidateTile() {}, setWind() {}, updateViewport() {}, destroy() {} };
             }
-            this.terrainRenderer.updateViewport({
-                x: camera.x,
-                y: camera.y,
-                width: camera.screenWidth / camera.scale,
-                height: camera.screenHeight / camera.scale
-            });
         }
 
         // Systems in priority order
@@ -248,16 +262,18 @@ export class GameScene {
         })));
         this.world.addSystem(this.pathfindingSystem);
         this.world.addSystem(new UnitMovementSystem(this.world));
-        this.selectionSystem = new SelectionSystem(
-            this.world,
-            inputHandler,
-            camera,
-            application.stage,
-            application.view,
-            this.commandSystem,
-            { playerFaction: this.playerFaction }
-        );
-        this.world.addSystem(this.selectionSystem);
+        if (!headless && application && inputHandler) {
+            this.selectionSystem = new SelectionSystem(
+                this.world,
+                inputHandler,
+                camera,
+                application.stage,
+                application.view,
+                this.commandSystem,
+                { playerFaction: this.playerFaction }
+            );
+            this.world.addSystem(this.selectionSystem);
+        }
         this.world.addSystem(new CombatSystem(this.world, null, {
             tileMap: this.tileMap,
             rimRangeBonusTiles: gameData.rules.bolideAnomaly?.rimRangeBonusTiles ?? 1
@@ -266,7 +282,7 @@ export class GameScene {
             tileSize: gameData.getTileSize(),
             friendlyFire: gameData.rules.friendlyFire,
             tileMap: this.tileMap,
-            getCraters: () => this.terrainRenderer?.grid?.bolideCraters || this.tileMap?.bolideCraters || [],
+            getCraters: () => this.terrainHost?.grid?.bolideCraters || this.tileMap?.bolideCraters || [],
             anomalyRules: gameData.rules.bolideAnomaly
         });
         this.world.addSystem(this.projectileSystem);
@@ -278,9 +294,9 @@ export class GameScene {
             tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.emotionSystem);
-        if (this.terrainRenderer) {
+        if (this.terrainHost) {
             const toPlayer = (message) => (faction, detail) => {
-                if (faction === this.playerFaction) this.showNotice(message(detail));
+                if (!headless && faction === this.playerFaction) this.showNotice(message(detail));
             };
             const { buildings: buildingDefs, rules } = gameData;
             this.power = new PowerSystem(this.world, { buildingDefs, tileSize: this.tileMap.tileSize, match: this.match, rules });
@@ -324,10 +340,10 @@ export class GameScene {
                 world: this.world,
                 match: this.match,
                 tileMap: this.tileMap,
-                terrain: this.terrainRenderer,
+                terrain: this.terrainHost,
                 entityFactory: this.entityFactory,
                 onRefused: (faction, message) => {
-                    if (faction !== this.playerFaction) return;
+                    if (headless || faction !== this.playerFaction) return;
                     this.services.audio?.play("ui-blocked");
                     this.showNotice(message);
                 },
@@ -343,16 +359,20 @@ export class GameScene {
                 onEvent: (event) => this.onSupplyEvent(event)
             });
             this.world.addSystem(this.supply);
-            this.supplyOverlay = new SupplyOverlay(application, {
-                supply: this.supply, selection: this.selectionSystem, playerFaction: this.playerFaction
-            });
+            if (!headless && application) {
+                this.supplyOverlay = new SupplyOverlay(application, {
+                    supply: this.supply, selection: this.selectionSystem, playerFaction: this.playerFaction
+                });
+            }
         }
-        // Sprites go into the Application's layers for correct z-order
-        this.world.addSystem(new RenderingSystem(this.world, application));
-        this.showBattle(application, camera);
-        this.startSounds(camera);
+        if (!headless && application) {
+            // Sprites go into the Application's layers for correct z-order
+            this.world.addSystem(new RenderingSystem(this.world, application));
+            this.showBattle(application, camera);
+            this.startSounds(camera);
+        }
 
-        if (this.terrainRenderer && this.terrainRenderer.grid && typeof document !== "undefined") {
+        if (!headless && this.terrainRenderer && this.terrainRenderer.grid && typeof document !== "undefined") {
             const hasRadar = () => hasWorkingRadar(this.power.entities, this.playerFaction);
             this.contacts = new RadarContacts({
                 world: this.world,
@@ -402,9 +422,9 @@ export class GameScene {
         }
         this.dayNight?.refreshNow();
 
-        if (params.christmas) this.christmas = new ChristmasMode(this);
+        if (!headless && params.christmas) this.christmas = new ChristmasMode(this);
 
-        if (this.base && typeof document !== "undefined") {
+        if (!headless && this.base && typeof document !== "undefined") {
             this.baseControls = new BaseControls({
                 application,
                 camera,
@@ -432,32 +452,36 @@ export class GameScene {
                 powerSystem: this.power,
                 transportSystem: this.transport,
                 tileMap: this.tileMap,
-                stripMines: this.terrainRenderer?.grid?.stripMines || [],
+                stripMines: this.terrainHost?.grid?.stripMines || [],
                 players: this.matchPlayers,
                 humanPlayerFaction: this.playerFaction,
                 seed: this.mapSeed ?? 1,
-                buildOrders: gameData.buildOrders || null
+                buildOrders: gameData.buildOrders || null,
+                openingIds: params.openingIds || null,
+                attackThreshold: params.attackThreshold ?? null
             });
             if (skirmishAI.activeCount > 0) this.skirmishAI = skirmishAI;
         }
-        this.bindInput();
-        if (isGroundDebug() && this.tileMap && this.terrainRenderer) {
-            if (!saved) {
-                const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
-                const tile = this.tileMap.worldToTile(centre.x, centre.y);
-                seedGroundDebugSample(this.tileMap, tile.tx, tile.ty);
+        if (!headless) {
+            this.bindInput();
+            if (isGroundDebug() && this.tileMap && this.terrainRenderer) {
+                if (!saved) {
+                    const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
+                    const tile = this.tileMap.worldToTile(centre.x, centre.y);
+                    seedGroundDebugSample(this.tileMap, tile.tx, tile.ty);
+                }
+                this.groundDebug = new GroundDebugController({
+                    tileMap: this.tileMap,
+                    terrainRenderer: this.terrainRenderer,
+                    camera,
+                    application,
+                    selectionSystem: this.selectionSystem
+                });
             }
-            this.groundDebug = new GroundDebugController({
-                tileMap: this.tileMap,
-                terrainRenderer: this.terrainRenderer,
-                camera,
-                application,
-                selectionSystem: this.selectionSystem
-            });
+            this.createResourceHud();
+            this.focusGame();
+            this.setPerformanceMonitorVisible(this.services.debug);
         }
-        this.createResourceHud();
-        this.focusGame();
-        this.setPerformanceMonitorVisible(this.services.debug);
     }
 
     /** The whole match as JSON, to go on with later through `enter({ savedMatch })`. */
@@ -873,7 +897,7 @@ export class GameScene {
 
     update(deltaTime) {
         const { camera, performanceMonitor } = this.services;
-        camera.update(deltaTime);
+        camera?.update(deltaTime);
         const steps = takeWorldSteps(this.match);
         // A step can end the match, which tears the world down
         for (let i = 0; i < steps && this.world; i++) {
@@ -891,7 +915,7 @@ export class GameScene {
                     onEvent: (event) => this.base?.handleCommand(event)
                 });
                 for (const res of results) {
-                    if (!res.ok && res.playerId === this.playerFaction && res.reason === "insufficient_resources") {
+                    if (!this.headless && !res.ok && res.playerId === this.playerFaction && res.reason === "insufficient_resources") {
                         if (res.type === COMMAND_TYPES.TRADE_RESOURCES) {
                             this.showNotice(`Need ${res.details.required} ${res.details.giveType} to trade (${res.details.ratio}:1).`);
                         } else if (res.type === COMMAND_TYPES.CONVERT_ENERGY) {
@@ -906,11 +930,11 @@ export class GameScene {
             if (this.christmas) this.christmas.update(deltaTime);
         }
         if (!this.world) return;
-        this.updateResourceHud();
+        if (!this.headless) this.updateResourceHud();
         if (this.baseControls) this.baseControls.update();
         if (!this.match.paused) this.contacts?.update(deltaTime);
         this.sounds?.update(Boolean(this.match.paused));
-        if (this.services.debug) {
+        if (!this.headless && this.services.debug) {
             if (performanceMonitor) performanceMonitor.update();
             this.updatePerformanceUI();
         }
@@ -1517,7 +1541,7 @@ export class GameScene {
         this.autoPausedForContextLoss = false;
 
         for (const [event, handler] of this.inputBindings) {
-            inputHandler.off(event, handler);
+            inputHandler?.off(event, handler);
         }
         this.inputBindings = [];
 
@@ -1569,7 +1593,8 @@ export class GameScene {
             this.terrainRenderer.destroy();
             this.terrainRenderer = null;
         }
-        camera.bounds = null;
+        this.terrainHost = null;
+        if (camera) camera.bounds = null;
         if (this.commandSystem) this.commandSystem.clear();
         this.commandSystem = null;
         this.mapData = null;
@@ -1585,7 +1610,8 @@ export class GameScene {
         this.removeNotice();
 
         // The menus are drawn on the same stage, so a moved camera would shift them
-        camera.reset();
+        camera?.reset();
+        this.headless = false;
         this.setPerformanceMonitorVisible(false);
     }
 }

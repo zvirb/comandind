@@ -336,6 +336,43 @@ export function chooseNextCounterUnit({
         }
     }
 
+    if (!best && typeof canAffordUnit === "function") {
+        const fallbackCandidates = ["rocket", "scout", "rifle", "light-tank", "main-tank"];
+        for (const baseId of fallbackCandidates) {
+            const resolved = unitDefs ? resolveForFaction(baseId, "units", faction, unitDefs) : baseId;
+            if (!resolved || desiredIds.includes(resolved)) continue;
+            const def = lookupDef(unitDefs, resolved);
+            if (unitDefs && (!def || !isAvailableToFaction(def, faction) || !def.weapon)) continue;
+            const producer = getProducerForUnit(resolved, unitDefs, buildingDefs, faction);
+            if (completedBuildings) {
+                const producerRole = buildingDefs ? roleOf(producer, buildingDefs, faction, "buildings") : producer;
+                const ownedIds = completedBuildings instanceof Set
+                    ? [...completedBuildings]
+                    : Array.isArray(completedBuildings)
+                        ? completedBuildings
+                        : Object.entries(completedBuildings).filter(([, qty]) => Number(qty) > 0).map(([k]) => k);
+                const hasProducer = ownedIds.some((ownedId) => {
+                    if (ownedId === producer) return true;
+                    if (!buildingDefs) return false;
+                    const ownedDef = lookupDef(buildingDefs, ownedId);
+                    return roleOf(ownedDef ?? ownedId, buildingDefs, faction, "buildings") === producerRole;
+                });
+                if (!hasProducer) continue;
+                if (!arePrerequisitesMet(resolved, completedBuildings, buildingDefs, unitDefs, techTiers, faction)) continue;
+            }
+            if (!canAffordUnit(resolved)) continue;
+            const currentCount = readCount(ownedUnits, resolved) + readCount(queuedUnits, resolved);
+            best = {
+                itemId: resolved,
+                producer,
+                targetShare: 0,
+                currentShare: totalArmy > 0 ? currentCount / totalArmy : 0,
+                deficit: 0
+            };
+            break;
+        }
+    }
+
     if (!best) return null;
 
     const dominantBucket = THREAT_BUCKETS.reduce((top, b) => (

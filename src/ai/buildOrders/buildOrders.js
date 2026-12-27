@@ -238,13 +238,17 @@ export class BuildOrderExecutor {
         buildingDefs = null,
         unitDefs = null,
         techTiers = DEFAULT_TECH_TIERS,
-        seed = 1
+        seed = 1,
+        unpayableTimeoutMs = 60000
     } = {}) {
         this.faction = String(faction);
         this.opening = opening || selectBuildOrder(this.faction, { seed });
         this.buildingDefs = buildingDefs;
         this.unitDefs = unitDefs;
         this.techTiers = techTiers || DEFAULT_TECH_TIERS;
+        this.unpayableTimeoutMs = Math.max(1000, Number(unpayableTimeoutMs) || 60000);
+        this.skippedIndices = new Set();
+        this.waitStartByIndex = new Map();
     }
 
     resolveStep(step) {
@@ -258,36 +262,117 @@ export class BuildOrderExecutor {
         return { ...step, itemId, producer };
     }
 
+    _prereqsMissingBecauseSkipped(step, completed, queuedCounts) {
+        if (this.skippedIndices.size === 0) return false;
+        const missingIds = new Set();
+        if (!hasCompleted(completed, step.producer, this.buildingDefs, this.faction)) {
+            missingIds.add(step.producer);
+        }
+        const def = lookupDef(this.buildingDefs, step.itemId) || lookupDef(this.unitDefs, step.itemId);
+        if (def && Array.isArray(def.prerequisites)) {
+            for (const req of def.prerequisites) {
+                if (!hasCompleted(completed, req, this.buildingDefs, this.faction)) {
+                    missingIds.add(req);
+                }
+            }
+        }
+        if (def && Number.isInteger(def.tier) && def.tier >= 2) {
+            for (let t = 2; t <= def.tier; t++) {
+                const reqList = this.techTiers?.[String(t)] ?? this.techTiers?.[t] ?? DEFAULT_TECH_TIERS[t] ?? [];
+                for (const req of reqList) {
+                    if (!hasCompleted(completed, req, this.buildingDefs, this.faction)) {
+                        missingIds.add(req);
+                    }
+                }
+            }
+        }
+        for (const id of missingIds) {
+            const resolved = this.buildingDefs ? (resolveForFaction(id, "buildings", this.faction, this.buildingDefs) || id) : id;
+            const inQueue = readCount(queuedCounts, id) > 0 || readCount(queuedCounts, resolved) > 0;
+            if (inQueue) return false;
+        }
+        return missingIds.size > 0;
+    }
+
     /**
      * Return the next build-order step ready to enqueue, or `null` when either
      * the opening is complete or the next step is waiting on its producer/prerequisites.
+     * When `canPay` is supplied and a step stays unaffordable with no incoming
+     * resource for `maxWaitMs` (default 60s), skip it for the next payable step.
      */
-    getNextStep({ ownedCounts = {}, queuedCounts = {}, completedBuildings = null } = {}) {
+    getNextStep({
+        ownedCounts = {},
+        queuedCounts = {},
+        completedBuildings = null,
+        canPay = null,
+        hasIncomeFor = null,
+        simTimeMs = null,
+        maxWaitMs = this.unpayableTimeoutMs
+    } = {}) {
         if (!this.opening || !Array.isArray(this.opening.steps)) return null;
         const completed = completedBuildings || ownedCounts;
 
-        for (const rawStep of this.opening.steps) {
-            const step = this.resolveStep(rawStep);
+        for (let i = 0; i < this.opening.steps.length; i++) {
+            if (this.skippedIndices.has(i)) continue;
+            const step = this.resolveStep(this.opening.steps[i]);
             if (!step) continue;
             const total = readCount(ownedCounts, step.itemId) + readCount(queuedCounts, step.itemId);
             if (total >= step.targetCount) {
+                this.waitStartByIndex.delete(i);
                 continue;
             }
-            if (!hasCompleted(completed, step.producer, this.buildingDefs, this.faction)) {
+            const producerReady = hasCompleted(completed, step.producer, this.buildingDefs, this.faction);
+            const prereqsReady = arePrerequisitesMet(step.itemId, completed, this.buildingDefs, this.unitDefs, this.techTiers, this.faction);
+            if (!producerReady || !prereqsReady) {
+                if (this._prereqsMissingBecauseSkipped(step, completed, queuedCounts)) {
+                    continue;
+                }
                 return null;
             }
-            if (!arePrerequisitesMet(step.itemId, completed, this.buildingDefs, this.unitDefs, this.techTiers, this.faction)) {
+            if (typeof canPay === "function" && !canPay(step)) {
+                const incoming = typeof hasIncomeFor === "function" ? Boolean(hasIncomeFor(step)) : false;
+                if (incoming) {
+                    this.waitStartByIndex.delete(i);
+                    return null;
+                }
+                if (Number.isFinite(simTimeMs)) {
+                    if (!this.waitStartByIndex.has(i)) {
+                        this.waitStartByIndex.set(i, simTimeMs);
+                        return null;
+                    }
+                    if (simTimeMs - this.waitStartByIndex.get(i) >= maxWaitMs) {
+                        this.skippedIndices.add(i);
+                        this.waitStartByIndex.delete(i);
+                        continue;
+                    }
+                }
                 return null;
             }
+            this.waitStartByIndex.delete(i);
             return step;
         }
         return null;
     }
 
-    /** True once every step in the opening meets its target owned count. */
+    /** Return resolved non-skipped opening steps whose target count has not yet been met. */
+    getRemainingSteps({ ownedCounts = {}, queuedCounts = {} } = {}) {
+        if (!this.opening || !Array.isArray(this.opening.steps)) return [];
+        const remaining = [];
+        for (let i = 0; i < this.opening.steps.length; i++) {
+            if (this.skippedIndices.has(i)) continue;
+            const step = this.resolveStep(this.opening.steps[i]);
+            if (!step) continue;
+            const total = readCount(ownedCounts, step.itemId) + readCount(queuedCounts, step.itemId);
+            if (total < step.targetCount) remaining.push(step);
+        }
+        return remaining;
+    }
+
+    /** True once every non-skipped step in the opening meets its target owned count. */
     isComplete(ownedCounts = {}) {
         if (!this.opening || !Array.isArray(this.opening.steps)) return true;
-        return this.opening.steps.every((rawStep) => {
+        return this.opening.steps.every((rawStep, i) => {
+            if (this.skippedIndices.has(i)) return true;
             const step = this.resolveStep(rawStep);
             if (!step) return true;
             return readCount(ownedCounts, step.itemId) >= step.targetCount;

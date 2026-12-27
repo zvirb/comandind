@@ -102,10 +102,13 @@ export function selectWeakPointTarget(candidates, options = {}) {
     for (const cand of candidates) {
         if (!cand || cand.id === undefined || cand.id === null) continue;
         const score = scoreTargetCandidate(cand, options);
+        const idLess = (typeof cand.id === "number" && typeof best?.id === "number")
+            ? cand.id < best.id
+            : String(cand.id) < String(best?.id);
         if (
             !best ||
             score > bestScore + 1e-9 ||
-            (Math.abs(score - bestScore) <= 1e-9 && String(cand.id) < String(best.id))
+            (Math.abs(score - bestScore) <= 1e-9 && idLess)
         ) {
             best = cand;
             bestScore = score;
@@ -304,11 +307,12 @@ export class AttackWavePlanner {
             };
         }
 
-        // RETREATING: once surviving units reach retreatPoint, switch back to GATHERING.
+        // RETREATING: once surviving units reach retreatPoint (or retreat timer expires), switch back to GATHERING.
         const survivorsAway = waveUnits.some(
             (u) => distance(u.x, u.y, retreatPoint.x, retreatPoint.y) > this.retreatArrivalDist
         );
-        if (waveUnits.length === 0 || !survivorsAway) {
+        const retreatTimedOut = simTimeMs - this.lastRetreatMs >= Math.max(this.regroupCooldownMs, 10000);
+        if (waveUnits.length === 0 || !survivorsAway || retreatTimedOut) {
             this.state = WAVE_STATES.GATHERING;
             this.waveIds.clear();
             this.initialWaveStrength = 0;

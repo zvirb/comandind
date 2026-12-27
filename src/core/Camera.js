@@ -185,6 +185,7 @@ export class Camera {
     }
 
     updateStagePosition() {
+        if (!this.stage) return;
         // Apply camera transform to stage
         this.stage.x = -this.x * this.scale;
         this.stage.y = -this.y * this.scale;

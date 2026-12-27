@@ -49,6 +49,14 @@ This is a dry run. Look at every picture first, because the branch is public: no
 
 It works in a temporary repository, so your branch and files are untouched, and it tries again when someone else pushes first. It refuses to replace a different picture of the same name: choose another name, or use `--replace` when the old one is yours and out of date.
 
+## Making an animated GIF from PNG frames
+
+```
+node .agents/skills/game-check/scripts/make-gif.mjs --out <file.gif> --delay 120 <frame1.png frame2.png ...>
+```
+
+Encodes PNG frames into a looping GIF89a with median-cut 256-colour quantization and LZW compression using the repo's `canvas` devDependency (no `ffmpeg` or ImageMagick required). Pass `--width <px>` to downscale wide captures before publishing. Publish the resulting GIF with `publish-shots.mjs`.
+
 ## What this replaces
 
 `publish-shots` replaces cloning or switching to the `pr-screenshots` branch, committing, and rebasing by hand after a refused push.
