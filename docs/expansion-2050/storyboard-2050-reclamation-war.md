@@ -23,7 +23,7 @@ flowchart LR
 ### 2050 Global Strategic Zones
 - **Clean-Zone North (above 50°N):** Temperate & sub-polar grain belts defended by **Northern Clean-Zone Mandate (`NCZM`)** continental NBC walls, heavy composite armour, and thermobaric firebreaks.
 - **Equatorial & Subtropical Basins (Amber/Red Bands):** Billions surviving in walled coastal deltas, island chains, and cleared highland valleys led by the **Equatorial Reclamation Front (`ERF`)**.
-- **Alpine Arcologies, Offshore Platforms & Low-Earth Orbit:** **Geneva-Orbital Syndicate (`GOS`)** controls sealed high-altitude power relays, sea-based launch/uplink rigs, and orbital beam/mining assets.
+- **Alpine Arcologies, Offshore Platforms & Low-Earth Orbit:** **Geneva-Orbital Syndicate (`GOS`)** controls sealed high-altitude power relays, sea-based launch/uplink rigs, and orbital tug & asteroid-mining assets.
 - **What the Syndicate drives:** Wheels, tracks and wings, like everybody else, and no pods. Its machines are newer, cleaner and far more expensive, because it has far more money (Markus, 27 December 2026).
 - **Who depends on whom:** Almost everyone runs on Syndicate parts. The Mandate threw the operators out in 2026 but kept their machines, so its northern heating still runs on Syndicate hardware and firmware. The Front's desalination plants do too. When war comes, both armies fight blackouts, cancelled repair contracts and home-made **bypass rigs** as well as white ships.
 - **Blue-Water Ocean Lifelines:** The only remaining large-scale contamination-free bulk freight corridors linking continents.
@@ -51,10 +51,10 @@ One face for each side comes back in every act, so that each big event happens t
 It is by far the richest side, and it owns a weapon in orbit. These limits hold for the whole story, and for the game rules that come from it.
 
 1. **War is its last choice.** Two billion people are its customers, and a war frightens customers. It starts with courts, hired experts, blackouts and guards with no name on their jackets (2.1). The white jets fly only when all that has failed (2.3), and everybody in the boardroom knows that it is a desperate step.
-2. **The lance is officially a power station.** The *Orbital Resonance Lance* is registered as a mirror that sends sunlight down as power, because the Lisbon Truce forbids weapons in orbit. The first shot ends that lie and with it every contract. It aims with the great-grandchild of the guidance that steered Geneva's splitting missile in 1954 (Storyboard I, 4.5): one shot, one exact target, nothing else touched.
-3. **It fires once.** Its capacitors take about six weeks to fill, and filling them darkens whole regions.
-4. **It needs a clear sky and somebody on the ground.** Crystal storms scatter the beam. An **aiming beacon** must stand near the target. At the crater the Front's array itself clears the sky, and that opens the window for the shot.
-5. **A miss is worse than no shot.** On live crystal the beam can start another 1956. So it was never used on a shed on a crowded coast (1.2), nor on the Syndicate's own platform (3.4).
+2. **The weapon is officially a mining drop.** Registered under the Lisbon Truce as an orbital mass-tug system that lowers captured mineral asteroids onto uninhabited recovery ranges for strip-mining (leaving a fresh ore mine where it lands); dropping one on a contested coast ends that pretext and every customer contract. It steers with the great-grandchild of Geneva's 1954 computer guidance (Storyboard I, 4.5).
+3. **Moving a rock takes weeks.** Nudging a captured asteroid out of parking orbit into an exact de-orbit window takes weeks of tug propellant burns, so in the story they get one drop.
+4. **It needs a clear sky and somebody on the ground.** Piezoelectric crystal storms blind terminal transponder guidance, and an **aiming/transponder beacon** must stand near the target. At the crater the Front's array clears the sky and opens the de-orbit window.
+5. **A bad hit risks another 1956.** Slamming thousands of tons of nickel-iron rock directly into a live Red Hyper-Core can trigger a continental shock, so it was never dropped on a crowded coast (1.2) or on the Syndicate's own platform (3.4).
 
 ---
 
@@ -99,8 +99,8 @@ The Front's successors find the copy that the young Geneva chemist hid in Storyb
 - **Audio / SFX:** Whisper-quiet environmental HVAC; chime of an executive privacy lock; faint whine of jet turbines on the live link.
 - **VO / Dialogue:**
   > **GOS EXECUTIVE DIRECTOR:** *"Two billion people pay us because the basins cannot farm or burn fossil fuels. A working cure writes off ninety percent of what we own. Shut down the proving ground before the data spreads."*
-  > **YOUNGEST DIRECTOR:** *"We have the mirror in orbit. Why not use it today?"*
-  > **GOS EXECUTIVE DIRECTOR:** *"Because the day it fires is the last day anyone buys from us. And it fires once. Courts first. Then the switch. The jets if we must."*
+  > **YOUNGEST DIRECTOR:** *"We have captured mining rocks in parking orbit. Why not drop one on the coast today — wipe the shed and mine the crater?"*
+  > **GOS EXECUTIVE DIRECTOR:** *"Because the day we drop an asteroid outside a registered mining range is the last day anyone buys from us. And moving a rock takes weeks. Courts first. Then the switch. The jets if we must."*
 
 ---
 
@@ -165,7 +165,7 @@ The cure costs ordinary people something too, and the Front has no good answer. 
 ### Panel 2.6 — *Three-Way Map Fracture*
 - **Date & Location:** 19 August 2050 — Global Strategic Projection
 - **Framing Type:** Theater World Map
-- **Visual Composition & Lighting:** Clean tactical overlay showing Earth's seas now alive with blinking maritime convoy vectors while landward interiors darken beneath pulsing magenta-and-cyan **Ion Storm Fronts**. NCZM pushes solid steel wedges south into Europe and Central Asia; ERF widens coastal and riverine hover pockets; GOS locks a tight ring of satellite beams around its North Atlantic and Mediterranean sea-platforms.
+- **Visual Composition & Lighting:** Clean tactical overlay showing Earth's seas now alive with blinking maritime convoy vectors while landward interiors darken beneath pulsing magenta-and-cyan **Ion Storm Fronts**. NCZM pushes solid steel wedges south into Europe and Central Asia; ERF widens coastal and riverine hover pockets; GOS locks a tight ring of orbital telemetry and mining-tug tracks around its North Atlantic and Mediterranean sea-platforms.
 - **Audio / SFX:** Soft electronic map ticks; rolling distant thunder echoing inside the atmospheric weather forecast audio track.
 - **VO / Dialogue:**
   > **SITUATION REPORT:** *"In three months, Operation Scorched Border has cut the overland corridors across Europe. Now the autumn storms are building over the Red Zones — and nobody owns the sky inside a piezoelectric storm."*
@@ -223,13 +223,13 @@ The sky over the strait is clear that day, so all three sides bring their aircra
 ### Panel 3.5 — *The Vault Opens*
 - **Date & Location:** 14 October 2050 (+3 min) — Platform Data Vault & Orbit
 - **Framing Type:** Split Screen (Interior Vault / Low-Earth Orbit)
-- **Visual Composition & Lighting:** Left: rain-slick ERF engineer plugging a heavy ruggedized fibre cable into an untouched century-old **brass-and-bakelite 1956 GEC magnetic-tape vault** encased behind modern glass; progress bar races green across a wrist pad. Beside the reels stand twelve steel gauges, each with a stamped serial number, and a tray of cut rock marked with fine dark rings. Right: inside orbit, GOS directors watch the vault-tamper warning bloom crimson as massive kinetic/beam launch doors slide open along the station belly.
+- **Visual Composition & Lighting:** Left: rain-slick ERF engineer plugging a heavy ruggedized fibre cable into an untouched century-old **brass-and-bakelite 1956 GEC magnetic-tape vault** encased behind modern glass; progress bar races green across a wrist pad. Beside the reels stand twelve steel gauges, each with a stamped serial number, and a tray of cut rock marked with fine dark rings. Right: inside orbit, GOS directors watch the vault-tamper warning bloom crimson as heavy orbital mass-tug clamps release a captured dark-iron mining asteroid into a de-orbit burn track.
 - **Audio / SFX:** High-speed tape-reel spin blended with solid-state drive hum; crisp completion beep; cold orbital hydraulic slide.
 - **VO / Dialogue:**
   > **ERF ENGINEER:** *"Archive verified — full 1956 deep-core harmonics downloaded. Transmit to the fleet!"*
   > **NOUR (holding the strip from the tin against the screen):** *"It matches, to the second. All three of us did it. We have to tell them."*
   > **ALVAREZ (over the radio):** *"After the crater, Nour. Please. Let me heal it first."*
-  > **GOS ORBITAL COMMAND:** *"We lost Helios-4. Start filling the mirror. Forty days. When their array clears the sky over the crater, we get one shot."*
+  > **GOS ORBITAL COMMAND:** *"We lost Helios-4. Fire the orbital tugs — move Rock Seven into a de-orbit pass over the Mediterranean crater. Forty days. When their array clears the sky, we drop it on the mast and mine what's left."*
 
 **The player's choice.** The vault proves that the strip from the tin (1.3) is real, and in a way that anyone can check. In 2050 a recording proves nothing, because anybody can fake one. But the strip names twelve gauges by serial number, and the twelve steel gauges are here. The shocks of that afternoon also left dark rings in the rock of the crater, one for each cause and in the same order. Any engineer with a drill can count them. The Syndicate can call it a forgery for about a week.
 
@@ -255,19 +255,19 @@ An ERF player now decides, for everyone: **tell the world** or **keep it quiet**
 ### Panel 4.2 — *Three-Way Storm*
 - **Date & Location:** 23 November 2050 (+4 min) — Crater Approaches (Land, Air & Sea)
 - **Framing Type:** Battlefield Cutaway (Total Combined-Arms Climax)
-- **Visual Composition & Lighting:** Chaotic high-contrast oblique battleframe across the ridge. From the north: crewed **NCZM** composite breakthrough tanks preceded by **tracked breaching & CIWS UGVs** and **thermobaric purge tanks** punch straight through a razor-vein ridge while heavy quad-ducted **Orca** VTOLs peel out of clearing skies. From overhead: **GOS** cargo jets drop their second wave by parachute over the eastern plateau, **unmanned tracked ETC-rail tanks and wheeled LINAC particle-beam carriers** and high-altitude winged relay drones. One crate holds the **aiming beacon** for the beam. Below their boots, a seismic **spore-vent** erupts in caustic yellow-blue vapour, driving panicked crystal-carapace **vitrified fauna** wildly into both attacking flanks.
+- **Visual Composition & Lighting:** Chaotic high-contrast oblique battleframe across the ridge. From the north: crewed **NCZM** composite breakthrough tanks preceded by **tracked breaching & CIWS UGVs** and **thermobaric purge tanks** punch straight through a razor-vein ridge while heavy quad-ducted **Orca** VTOLs peel out of clearing skies. From overhead: **GOS** cargo jets drop their second wave by parachute over the eastern plateau, **unmanned tracked ETC-rail tanks and wheeled LINAC particle-beam carriers** and high-altitude winged relay drones. One crate holds the **transponder beacon** for the orbital asteroid drop. Below their boots, a seismic **spore-vent** erupts in caustic yellow-blue vapour, driving panicked crystal-carapace **vitrified fauna** wildly into both attacking flanks.
 - **Audio / SFX:** Deafening layered symphony of railguns, VTOL rotors, beam discharge, orbital sonic booms, screeching tectonic vent steam, and guttural chittering crystal-fauna impacts.
 - **VO / Dialogue:**
   > **NCZM MARSHAL:** *"Battery One, drop thermobarics on the headland ridge — stop the broadcast!"*
-  > **GOS ORBITAL LINK:** *"Beacon is up. Lance lock in sixty seconds. Target the central acoustic mast."*
+  > **GOS ORBITAL LINK:** *"Beacon is up. Asteroid de-orbit burn locked — impact in sixty seconds. Target the central acoustic mast."*
   > **WELLER (at his desk):** *"You're drawing it from the valley lines. The valley has a school."*
   > **ERF COMMANDER:** *"EW rigs forward! Screen the array, rally every veteran hull on the seawall — two minutes left!"*
 
-### Panel 4.3 — *Lance vs. Pulse*
+### Panel 4.3 — *Falling Rock, Rising Pulse*
 - **Date & Location:** 23 November 2050 (+7 min 55 sec) — Primary Crater Rim
 - **Framing Type:** Dramatic Hero Keyframe
-- **Visual Composition & Lighting:** Razor-thin split second at maximum visual tension. A blinding needle-sharp **GOS Orbital Resonance Lance** pierces down from zenith toward the glowing orange-white rim of the ERF Catalyst Array — just as ERF's coastal cruisers, EW domes, and veteran drone carriers throw every interceptor and chaff/microwave burst skyward to bend the terminal phase away by metres. The array dish flares blinding amber-white; the shockwave meets the orbital beam mid-air in a towering dome of steam and shattered cyan shards. For a few frames we see only the compass on the control desk: the needle spins, slows, and stops at north.
-- **Audio / SFX:** Rising harmonic whine cutting straight to a crisp deafening pressure clap, followed by cascading silence as thousands of tons of brittle crystal crack in chain reaction.
+- **Visual Composition & Lighting:** Razor-thin split second at maximum visual tension. A white-hot captured **GOS mining asteroid** streaks down out of zenith trailing ablative fire, plasma wake, and twin sonic cones toward the glowing orange-white rim of the ERF Catalyst Array — just as ERF's coastal cruisers, EW domes, and veteran drone carriers throw every rail-interceptor and microwave burst skyward to spoof its terminal trim fins and shave its entry path by metres. The array dish flares blinding amber-white; its upward harmonic shockwave meets the falling nickel-iron rock above the headland, deflecting the main mass into the basalt shelf beside the seawall in a towering dome of steam, freshly exposed metallic ore seams, and shattered cyan shards. For a few frames we see only the compass on the control desk: the needle spins, slows, and stops at north.
+- **Audio / SFX:** Screaming Mach-20 atmospheric re-entry roar meeting a rising harmonic whine, cutting straight to a deafening bedrock impact clap, followed by cascading silence as thousands of tons of brittle crystal crack in chain reaction.
 - **VO / Dialogue:**
   > **NO DIALOGUE — Pure visual & audio peak (3 seconds).**
 
@@ -318,7 +318,7 @@ Guns that refuse an order are a scripted event of this one mission. Markus's rul
 | **1. Quiet Audit** | Alvarez's shed, a fishing harbour and dirt roads (5 x 5 km) | No open war. Sabotage teams, hired guards, small drones and the power switch. Copy the data and stop the test before the results go out. Being seen is how you lose. | 2.1 |
 | **2. White Drop** | The bay, the coast road and the Front's hidden coves (25 x 25 km) | Drop the unmanned tanks, knock the drone swarms down with microwaves, and hold the landing zone until the jets are out of the bay. | 2.3, 2.4 |
 | **3. Helios-4 Blackout** | The platform, stormy sea and patrol rings (60 x 40 km) | Hold the sea walls at night against the Front's landing craft and the Mandate's raiders, while you wipe or move the tapes of 1956. You can't win it all: whatever you save, the vault is opened. | 3.4, 3.5 |
-| **4. Orbital Override** | The whole crater, with the beam's windows and the storms drawn over it | Drop a second wave, set up the aiming beacon and keep it powered until the beam locks. At home the grids rebel, so your own supply system starts to ration your ammunition. | 4.2, 4.3 |
+| **4. Falling Rock** | The whole crater, with the de-orbit windows and the storms drawn over it | Drop a second wave, set up the aiming beacon and keep it powered until the mining asteroid locks on — and tap the ore crater if the siege drags on. At home the grids rebel, so your own supply system starts to ration your ammunition. | 4.2, 4.3 |
 
 ### C. The Reclamation Front: *Soil and Signal*
 *A war on borrowed power, to prove that the earth can heal. You decide for Alvarez and Nour.*
