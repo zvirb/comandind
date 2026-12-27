@@ -4,7 +4,7 @@
 
 This directory defines the lore timeline, narrative storyboards, 2050 faction evolution, hostile xeno-ecosystem mechanics, and full standalone 2050 land/air/hover/naval roster for **Command & Independent Thought**.
 
-> **Canon anchor:** History diverges in **1947** when fragmented extraterrestrial bolides strike the subtropical belt from the Mediterranean and North Africa across the Levant and southern Asia, depositing **Cherenkovite** (colloquially **Blueglass**). The mineral's extreme energy density derails the nuclear Cold War and sparks the **First Cherenkovite War (1947–1956)** — the setting of the 1950s base game. One century later, runaway non-sentient crystal ecology covers roughly **70% of Earth's landmass**, setting the stage for **The Reclamation War (2050)**.
+> **Canon anchor:** History diverges in **1947** when fragmented extraterrestrial bolides strike the subtropical belt from the Mediterranean and North Africa across the Levant and southern Asia, depositing **Cherenkovite** (colloquially **Blueglass**). The mineral's extreme energy density derails the nuclear Cold War and sparks the **First Cherenkovite War (1947–1956)** — the setting of the 1950s base game. Ninety-four years after the 1956 Station One catastrophe (and just over a century after the 1947 fall), runaway non-sentient crystal ecology covers roughly **70% of Earth's landmass**, setting the stage for **The Reclamation War (2050)**.
 
 ---
 
@@ -42,7 +42,7 @@ flowchart TD
 | **1947** | Cyrenaica, Levant & South Asian meteor shower | Cherenkovite discovered; ozone-blue luminescence named in Geneva; atomic R&D budgets diverted into crystal energetics. |
 | **1948–1949** | Quarantine Charter & Three-Way Split | UN doctors find that the crystal makes people sick. To protect everyone equally, and with American money, the Security Council forms **UN Containment Command (`UNCC`)**. The people it moves off their land, of many faiths, walk out and form the **Non-Aligned Liberation Front (`NALF`)**. Alpine physics consortium wins treaty autonomy as the **Geneva Energetics Commission (`GEC`)**. In public it preaches caution. In private it wants all the crystal it can use: clean synthetic fuel, small batteries, and a room-temperature superconductor that puts its computers and electronics years ahead. |
 | **1950–1951** | The Wall | The UN walls off the Cyrenaica crater and moves a town out. The Front raids its convoys. Crystal cracks the wall, and the UN invites Geneva in to clean up, on the promise that everything is destroyed. |
-| **1951–1952** | The Night Trucks | Geneva's precision tanks guard the clean-up under the UN flag, while trucks carry the crystal to its laboratories. The Front photographs them, and a Cairo newspaper prints it. |
+| **1951–1952** | The Night Trucks | Geneva's precision tanks guard the clean-up under the UN flag, while trucks carry the crystal to its laboratories. The Front photographs them, and Cairo's *The Cairo Lantern* prints the 300-truckload story. |
 | **1952–1955** | Three-Way War | The UN throws Geneva out in March 1952. Geneva keeps the crater, and all three fight each other. A one-day medical truce in December 1952 (*One Day of Peace*) reveals the crystal has doubled, before commanders shut it down. In 1954 Geneva fires a missile that splits and hits dozens of exact targets, and leaves crystal growing in each. All quietly burn Blueglass to sustain Tier 3–4 war economies; shallow blooms begin outpacing containment aprons. |
 | **1956** | Alpine Resonance Catastrophe | After a year of free light Geneva starts to charge for it, and switches off a capital that votes against it. In May it runs its twelve crystal power towers at full load for the first time. The hour is public, and it is the towers' weakest minute. Sabotage cuts the cooling, Station One opens its dome to let out the heat, and stratospheric railway-gun fire falls through it. That releases all the stored power at once and shatter the deep meteor core into stratospheric vapour plumes. |
 | **1957–1978** | Exhaustion & The 1962 Lisbon Truce | Each side blames another for 1956, and nobody learns that it took all three. Geneva locks the unread full-load printout in vault `1956-B`, while a young Basel chemist hides a duplicate rolled inside the two truce maps behind a brick wall—unfound until 2050. Multi-continent Yellow Spore Blooms consume mid-latitude agriculture; bankrupt states freeze open war under the **1962 Lisbon Truce**, standardising NBC sealing and maritime lanes. |
@@ -76,17 +76,74 @@ Internal data IDs (`factionA`, `factionB`, `factionC`) remain identical across b
 | **V6 Modern comfort** | Grounded Hard-SF 2050 readability: crisp high-contrast composite silhouettes, clear Yellow/Amber/Red zone shading, grounded aircraft telegraphing during Ion Storms, and clean coastal/amphibious pathing. |
 | **V7 Classic C&C lineage** | Carries forward classic Command & Conquer (Tiberian Dawn) units and buildings, under our own factions — especially the **Orca Air Wing**, **Mammoth Tank Mk.IV**, **Stealth Tank Mk.IV**, **Obelisk of Light Mk.III**, and **Missile Gunboat Mk.III** — evolved into the 2050 Reclamation War era (tracks, wheels and wings, plus the ERF's hovercraft; zero walking machines per `Q54`). |
 
+### Master chronology (1947–2050)
+
+Unified panel-by-panel timeline linking Storyboard I (26 panels, 1947–1956) and Storyboard II (19 panels plus distinct **`2050-A`** / **`2050-B`** ending cards, Feb–Nov 2050).
+
+| Date | Scene / Ref | Location | Key Event | Factions Involved |
+|---|---|---|---|---|
+| 14 Oct 1947 | I · 1.1 | Marsa Zarqa, Libya | Burning crystal rocks fall before dawn; compasses spin; glow lingers behind the ridge. | Civilians (fisherman & child) |
+| 19 Nov 1947 | I · 1.2 | Geneva Lab | Magnet levitates over crystal; chief publishes warning and locks up the rest; young chemist disagrees. | Geneva |
+| 8 Mar 1948 | I · 1.3 | Impact zones | Blue sickness identified; UN draws red rings and relocates residents without asking. | UN (US-funded) |
+| 22 Jun 1949 | I · 1.4 | Cairo | Four-faith walkout forms the Liberation Front to reclaim land and self-determination. | Liberation Front |
+| 21 Dec 1949 | I · 1.5 | Geneva | Publicly urges restraint; secretly builds fuel, batteries, and cabinet computer with 4 months of crystal left. | Geneva |
+| 11 May 1950 | I · 2.1 / 3.1 | Marsa Zarqa | UN seals the crater with a concrete wall; families evacuated; compass points at the wall. | UN, Front, civilians |
+| 4 Sep 1950 | I · 2.2 | Crater perimeter | Front raiders rob a UN crystal harvester under smoke cover. | Front vs. UN |
+| 19 Feb 1951 | I · 2.3 | Crater wall | Rain accelerates crystal growth, splitting the wall from the inside. | UN, Geneva observing |
+| 17 Apr 1951 | I · 2.4 | Crater gate | Clean-up pact signed; Geneva enters under painted blue UN turret bands. | UN, Geneva |
+| 23 Sep 1951 | I · 3.2 | Convoy road | Front raids a convoy and discovers long-range slim white tanks under UN blue bands. | Front vs. UN/Geneva |
+| 14 Jan 1952 | I · 3.3 | Furnace complex / Port | Cold furnaces; night trucks (marked *contaminated ash*) secretly ship crystal by sea; fisherman and photographer document it. | Front vs. Geneva |
+| 3 Mar 1952 | I · 3.4 | *The Cairo Lantern* / Global | *The Cairo Lantern* publishes the photos (300 truckloads to Geneva). | All three |
+| 17 Mar 1952 | I · 4.1 | Crater | UN expels Geneva; Geneva wipes blue bands, keeps the crater, defeats UN column. | Geneva vs. UN |
+| 2 Dec 1952 | I · 4.2 | Field truce tent | UN doctor, Front priest, and young Geneva chemist share maps; see crystal has doubled. | All three (unauthorized) |
+| 29 Dec 1952 | I · 4.3 | Zurich hotel | Geneva salesman sells identical crates to both UN and Front; young chemist watches from the corridor. | Geneva, UN, Front |
+| 19 Aug 1953 | I · 4.4 | UN intel | Intercepted manifest shows Geneva uses more crystal (`400 t`) than UN and Front combined. | UN |
+| 8 Jun 1954 | I · 4.5 | Urban corridor | Precision splitting missile hits 60 targets; crystal sprouts from every crater hole. | Geneva |
+| 14 Nov 1954 | I · 4.6 | Station One / Europe | Power towers built on the crater; one year of free power leads Europe to close old plants. | Geneva |
+| 12 Jan 1956 | I · 4.7 | Geneva Switching Hall | Free period ends; clerks cut power to non-paying or dissenting cities. | Geneva |
+| 6 May 1956 | I · 4.8 | Global capitals | Geneva prepares to switch on all 12 towers; UN and Front independently plan strikes. | All three |
+| 7 May 1956, 4:00 AM | I · 5.1 | Europe / Alps | Towers ignite; computer prints `RING LOAD ABOVE LIMIT`; chemist's warning ignored. | Geneva |
+| 7 May 1956, 4:01 AM | I · 5.2 | Alps & Station One | 18-year-old Marsa Zarqa youth blows Alpine cooling; Station One dome opens; UN shells hit through it. | Front, UN, Geneva |
+| 7 May 1956, 4:04 AM | I · 5.3 | Station One crater | Stored energy vents into a silent blue column; crystal spores enter high winds. | Global |
+| 9 May 1956 | I · 5.4 | London / Cairo / Geneva / Basel | Three front pages blame different culprits; chairman locks warning in vault `1956-B`; chemist hides tin copy behind a Basel brick. | All three |
+| 1956–2049 | I · 5.5 | Global | Spores spread across 70% of land; the Basel tin waits behind the brick. | Global |
+| 9 Feb 2050 | II · 1.1 | 50° North wall | Crystal breaches frost barrier, growing in snow 9 km inside Mandate territory on Sadyk's family farm. | Mandate |
+| 14 Feb 2050 | II · 1.2 | Gulf of Guinea | Dr. Alvarez's dish turns crystal to grey dust; green sprout emerges; Nour hangs white coat on chair. | Reclamation Front |
+| 18 Feb 2050 | II · 1.3 | Basel lab | Front chemists (incl. Nour) recover the 1956 tin naming all three causes. | Reclamation Front |
+| 21 Feb 2050 | II · 1.4 | Syndicate HQ | Serving 2 billion power customers, directors order proving grounds shut down (courts first, then switch, then jets). | Syndicate |
+| Mar–Apr 2050 | II · 2.1 | Gulf of Guinea / Alps | *The Quiet Audit*: injunctions, hired guards and Jonas Weller cutting regional grid power. | Syndicate vs. Front |
+| 3 May 2050 | II · 2.2 | Southern border / Sector 12 | Mandate tanks burn a 50 km firebreak, evacuating Captain Sadyk's home town. | Mandate |
+| 7 Jun 2050 | II · 2.3 / 2.4 | Gulf of Guinea bay | White cargo jets parachute unmanned tanks; Front counters microwave jamming with fibre-optic drones. | Syndicate vs. Front |
+| Jul 2050 | II · 2.5 | Gulf harbour town | Town dependent on crystal income pushes back against reclamation; bypass rigs appear on both sides. | Front, civilians |
+| 19 Aug 2050 | II · 2.6 | Multi-front | Three-way war breaks out; autumn crystal storms form overhead. | All three |
+| 4 Sep 2050 | II · 3.1 | Storm zones | Crystal lightning grounds all aircraft; war shifts to surface and sea. | All three |
+| 9 Sep 2050 | II · 3.2 | ERF floating lab | Alvarez and Nour argue over releasing the Basel strip; Nour leaves her white coat on the chair. | Reclamation Front |
+| 22 Sep 2050 | II · 3.3 | Strait of Gibraltar | Mandate cruisers fight Syndicate white ships and sea drones for the last clean trade route; Sadyk lets an unmarked boat pass. | Mandate vs. Syndicate |
+| 14 Oct 2050 | II · 3.4 / 3.5 | *Helios-4* platform | Night boarding captures vault tape `1956-B` + gauges matching the Basel tin; choice to Tell the World or Keep it Quiet. | Front vs. Syndicate |
+| 23 Nov 2050 | II · 4.1–4.4 | First Crater (Marsa Zarqa) | Dawn dish array charges for 8 minutes amid a three-way battle; Syndicate asteroid drop hits 3 sec before completion (`+7:57`); compass settles due north; crystal dies around the crater. | All three |
+| Epilogue | `2050-A` | Crater truce table | **Tell the World:** truce table in grey dust, Sadyk & Nour seated with compass settled north, third chair open as Weller walks in. | All three |
+| Epilogue | `2050-B` | Victory rally / Locker | **Keep it Quiet:** victory rally; tin locked in steel locker `2050-B` (matching `1956-B`); Nour's white coat draped over empty chair, Nour gone. | All three |
+
 ### What links the two stories
 
-| Thread | First war | 2050 |
+**Character threading (1947 → 2050)**
+
+- **The Young Chemist (1947–1956) → Basel Chemist / Nour & Dr. Alvarez (2050):** The 1956 chemist removes her white coat and hides the tin in Basel (`5.4`). In 2050, mirroring her with Nour's white coat left draped over an empty chair in `Ending 2050-B` (*Keep it Quiet*) turns an anonymous tragedy into a direct generational echo.
+- **The Fisherman & Child (1947–1956) → Front Fighters & Nour (2050):** The child watches the fall in 1947 (`1.1`), stands at the closed gate in 1950 (`3.1`), and triggers the Alpine cooling charges at age 18 in 1956 (`5.2`). In 2050, Nour stands on Marsa Zarqa's ruins acknowledging her grandparent's role (`1.3`, `4.1`), connecting both wars' grievances.
+- **The UN Commander (1950–1956) → Mandate Battery Officer / Captain Sadyk (2050):** In 1951 the UN commander signs the clean-up pact with a bad feeling (`2.4`); in `Ending 2050-A`, Captain Sadyk's Mandate gunners who read `STATION ONE HIT` stop firing and finally break that cycle of blind compliance.
+- **Geneva Chairman / Clerk (1947–1956) → Syndicate Boardroom (2050):** Both prioritize customers over warnings (*"The machine advises waiting. The machine has no customers."* → *"Shut down the proving ground before the data spreads."*).
+
+**Recurring visual & dialogue motifs**
+
+| Thread | First war (1947–1956) | 2050 (*Reclamation War*) |
 |---|---|---|
-| **Marsa Zarqa** | The fall, seen from its roofs (Storyboard I, 1.1) | The array stands on its ruins (Storyboard II, 4.1) |
-| **The compass** | Spins on the first night (1.1), proves the trucks are full (3.3), passes to the child (4.2), spins again at the end (5.2) | Nour wears it (1.3); it spins at the crater (4.1) and stops at north (4.3, 4.4) |
-| **The white coat** | A gift from teacher to assistant (1.2), left on an empty chair (5.4) | Left on the chair by Nour every night (1.2, 2.1, 3.2), and for good in the silent ending (4.4) |
-| **The tin** | Held the powder for the sick (4.2), then the warning (5.4) | Found (1.3), tested against the vault (3.5), shown to the world or locked away (4.4) |
-| **"It's morning."** | *"No."* (1.1, 5.2) | *"Yes. This time it is."* (4.4) |
-| **The machine's advice** | *"The machine has no customers."* (4.8) | The same voice on tape in the vault (3.5) |
-| **Falling rock & exact guidance** | The 1947 meteor (1.1), and the splitting missile of 1954 (4.5) | The Syndicate steers a captured mining asteroid down with the grandchild of that guidance — crushing a target and leaving a new ore mine (1.4, 4.3) |
+| **Marsa Zarqa** | The fall, seen from its roofs (Storyboard I, `1.1`) | The array stands on its ruins (Storyboard II, `4.1`) |
+| **The compass** | Spins during the 1947 fall (`1.1`), points at the wall (`3.1`), swings past the night trucks (`3.3`), passes to the child (`4.2`), spins again in 1956 (`5.2`) | Nour wears it (`1.3`); it spins at the crater (`4.1`) and settles due north when the array turns the crystal to dust (`4.3`, `4.4`) |
+| **The white coat & empty chair** | A gift from teacher to assistant (`1.2`), left on an empty chair in 1956 (`5.4`) | Draped over the chair by Nour every night (`1.2`, `2.1`, `3.2`), and left behind over an empty chair in **`Ending 2050-B`** (*Keep it Quiet*, `4.4`) |
+| **The Basel tin, tape `1956-B` & locker `2050-B`** | Unread strip (`RING LOAD ABOVE LIMIT` / `COOLING STATIONS LOST` / `STATION ONE HIT`) + truce maps sealed in the Basel tin (`5.4`); chairman locks tape in vault `1956-B` | Tin recovered (`1.3`), matched to *Helios-4* reel `1956-B` (`3.5`), broadcast in **`2050-A`** (*Tell the World*) or locked in steel locker **`2050-B`** (*Keep it Quiet*) |
+| **The "Morning" line** | *"It's morning." / "No. Look at the compass."* (`1.1`) → *"Look. It's morning." / "No."* (`5.2`) | *"Look. It's morning." / "For real this time."* (`4.4`) |
+| **The machine's advice** | *"The machine advises waiting. The machine has no customers."* (`4.8`) | The same voice on tape in the *Helios-4* vault (`3.5`) |
+| **Falling rock & exact guidance** | The 1947 meteor (`1.1`), and the splitting missile of 1954 (`4.5`) | The Syndicate steers a captured mining asteroid down with the grandchild of that guidance — crushing a target and leaving a new ore mine (`1.4`, `4.3`) |
 
 > **Scope note on campaign:** on 26 December 2026 Markus asked for a campaign on one growing map (work-queue rows CM01-CM07). The 1950s storyboard is its story source. On 27 December 2026 he also approved the three 2050 campaigns at the end of Storyboard II (rows EX14 to EX17, tested by QA14). They start only when the First War campaigns can be played, which QA11 has to prove first.
 

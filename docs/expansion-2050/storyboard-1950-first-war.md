@@ -283,9 +283,9 @@ The machines stay hand-built and dangerous until 1952. What makes Geneva's quiet
 **Why the UN has not noticed.** Everything has a form. Ash is a good reason for sealed trucks and for a ship, and nobody wants to open a load marked *contaminated*. The UN has one inspector for the whole site, who works days, and by day two furnaces do burn. The clerk at the harbour is paid to copy the weights without reading them. The UN's own soldiers guard the road and salute.
 
 ### Panel 3.4 — *The Front Page*
-- **Date & Location:** 3 March 1952 — a newspaper in Cairo, then breakfast tables, then the UN in New York
+- **Date & Location:** 3 March 1952 — *The Cairo Lantern* newsroom in Cairo, then breakfast tables, then the UN in New York
 - **Framing Type:** Archival Newsreel / Spinning Front Page
-- **Visual Composition & Lighting:** Hands pass a roll of film across a counter, and presses start to run. The front page fills the frame: the photograph of the open truck, the row of cold furnaces, and the headline *WHERE DOES IT GO?* It turns up on a café table, on a tram in London, on a kitchen table in Ohio. At the UN a delegate holds it up in a chamber that is shouting. For once the picture came from the people in the camp. The Geneva seat is empty: the Commissioner has already left for the airport.
+- **Visual Composition & Lighting:** Hands pass a roll of film across a counter, and presses start to run. The front page of *The Cairo Lantern* fills the frame: the masthead above the photograph of the open truck, the row of cold furnaces, and the headline *WHERE DOES IT GO?* (`300 truckloads` to Geneva). It turns up on a café table, on a tram in London, on a kitchen table in Ohio. At the UN a delegate holds it up in a chamber that is shouting. For once the picture came from the people in the camp. The Geneva seat is empty: the Commissioner has already left for the airport.
 - **Audio / SFX:** Rotary presses; newsboys in Arabic, English and French; a gavel nobody listens to.
 - **VO / Dialogue:**
   > **NEWSREEL ANNOUNCER (1952):** *"Three hundred truckloads, signed for as ash. Ash that weighed eleven tonnes a load. The harvesters load by night, the ships sail north, and every road ends at the Geneva laboratories."*
@@ -344,10 +344,10 @@ From here on the child does not ask any more. This is why the hand on the plunge
 ### Panel 4.4 — *Intercepted Manifest*
 - **Date & Location:** 19 August 1953 — UNCC Intelligence Vault / Teletype Feed
 - **Framing Type:** Command Desk / Teletype Intercept
-- **Visual Composition & Lighting:** Tight macro shot of yellow pin-fed teletype paper spilling from an olive steel receiver beside a half-empty brass mug and a stamp reading *RESTRICTED — ENERGY ALLOCATION*. Red grease-pencil circles mark Blueglass tonnage climbing in all three blocs. The longest column, circled twice, belongs to Geneva.
+- **Visual Composition & Lighting:** Tight macro shot of yellow pin-fed teletype paper spilling from an olive steel receiver beside a half-empty brass mug and a stamp reading *RESTRICTED — ENERGY ALLOCATION*. Red grease-pencil circles mark Blueglass tonnage climbing in all three blocs. The longest column, circled twice, belongs to Geneva: **`400 t`**.
 - **Audio / SFX:** Relentless mechanical teletype clatter; slow ceiling-fan thump; heavy exhale of a clerk.
 - **VO / Dialogue:**
-  > **INTELLIGENCE ANALYST (tape log):** *"We told the public we were containing the mineral, and we put a spoonful in every fuel tank we own. So does the Front. Neither of us knows why it works. Then look at Geneva. Since the front page we know where the trucks went. We never asked what for. They use more than both armies together. What are they building?"*
+  > **INTELLIGENCE ANALYST (tape log):** *"We told the public we were containing the mineral, and we put a spoonful in every fuel tank we own. So does the Front. Neither of us knows why it works. Then look at Geneva. Since the front page we know where the trucks went. We never asked what for. Four hundred tons to Geneva alone — more than both armies together. What are they building?"*
 
 ### Panel 4.5 — *The Exact Weapon*
 - **Date & Location:** 8 June 1954, first light — the Suez–Levant Corridor, then the same ground three days later
