@@ -32,6 +32,9 @@ import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 const GUARD_ALERT_TILES = 8;
 const GUARD_LEASH_TILES = 12;
 
+/** Pixels a second for each point of `speed` in units.json, when rules.json has no `unitSpeedScale`. */
+const DEFAULT_SPEED_SCALE = 2.8;
+
 /** What makes an economy vehicle do its work, wherever it is made. */
 const ECONOMY_COMPONENTS = {
     "harvester": HarvesterComponent,
@@ -107,18 +110,19 @@ export class EntityFactory {
 
         const sprite = this.createDisplayObject("unit", unitId, faction);
         const entity = this.world.createEntity();
+        const movement = new MovementComponent();
+        movement.movementClass = movementClassOf(unitInfo);
+        movement.navWidth = navWidthOf(unitInfo);
+        if (unitInfo.speed !== undefined) movement.speed = unitInfo.speed * (this.gameData.rules?.unitSpeedScale ?? DEFAULT_SPEED_SCALE);
 
         entity.addComponent(new TransformComponent(x, y));
-        entity.addComponent(new VelocityComponent(0, 0, unitInfo.speed || 50));
+        entity.addComponent(new VelocityComponent(0, 0, movement.speed));
         // Units render above terrain but below UI.
         entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), "units"));
         entity.addComponent(new HealthComponent(unitInfo.health || 100, unitInfo.armour));
         const unitComp = new UnitComponent(unitId, faction, unitInfo.cost || 0);
         if (unitInfo.costs) unitComp.costs = { ...unitInfo.costs };
         entity.addComponent(unitComp);
-        const movement = new MovementComponent();
-        movement.movementClass = movementClassOf(unitInfo);
-        movement.navWidth = navWidthOf(unitInfo);
         entity.addComponent(movement);
         const selectable = new SelectableComponent(10); // Units have higher selection priority
         if (unitInfo.size) selectable.setSize(unitInfo.size.length * DEFAULT_TILE_SIZE, unitInfo.size.width * DEFAULT_TILE_SIZE);

@@ -215,6 +215,7 @@
     ],
     "engineerReach": 1.5
   },
+  "unitSpeedScale": 2.8,
   "startingCredits": 5000,
   "friendlyFire": true,
   "tileSize": 48,
