@@ -557,6 +557,17 @@ J("M31", "Wind", "Map", "src/map", "S", ["E01"], read=[FGL],
       "One function that everybody asks. EC29 (drifting spores) and M15 (weather) use this wind and make none of their own.",
       "A small arrow beside the clock shows it, and where it turns next one minute ahead. Trees, flags and smoke lean with it."],
   gate="Tests: same seed gives the same wind, slow turning, the notice comes true, saves and replays. Screenshot of the arrow with smoke leaning the same way.")
+# Markus, 27 Dec 2026: "make sure that military planes can also land at civilian airports to refuel and repair"
+J("U29", "Military planes land at civilian airports to refuel and repair", "Unit behaviour", "src/ecs/air, src/game", "M", ["U13", "GM05", "FU01", "CV14"], read=["src/ecs/air/AirUnits.js", "docs/gameplay/civilian-buildings.md", "docs/gameplay/fuel-and-supply.md"],
+  goal="An airport of a town or city works as a stop for aircraft, so that planes reach further, a damaged one can be saved, and airports are worth holding.",
+  do=["Order aircraft to an airport by right click, as to an own airfield. A plane that is low on fuel or badly damaged picks the nearest free place by itself, own airfields first, then carriers (NV11), then airports.",
+      "There a plane fills up and is repaired at half the speed of an own airbase, and pays the usual materials from its owner's nearest base in reach. It can't load bombs, shells or rockets there and can't be built there: that stays the reason for an own airfield.",
+      "Which planes: the small airfield with its gravel runway (CV14) takes light planes, cargo planes and helicopters, 2 at a time. The large airport with a concrete runway (CV24) takes all, jets and bombers too, 6 at a time. The rest circle, or turn to another place if their fuel gets short.",
+      "Who may land: a neutral airport takes every side that its town doesn't distrust (GM05), so rivals can meet there. Once the town trusts one side most, only that side and its allies land. A side that holds the airport with soldiers can use it against the town's will, and loses trust all the time.",
+      "The airport has its own fuel tank, which fills slowly and faster by truck, train or pipeline. When it is empty, planes wait. The panel shows places, fuel and who may land.",
+      "Planes on the ground can be hit and burn (C20). Shell holes on the runway close it until engineers or the town mend it (GM15); helicopters land all the same. Firing at an airport costs the town's trust.",
+      "Computer players use airports by the same rules, and send damaged planes there."],
+  gate="Tests: order and choice by itself, light and heavy planes, places full, no weapons loaded, trust of each kind, held by force, empty tank, runway closed, planes destroyed on the ground, saves and replays. GIF of a damaged bomber that lands at a city airport, is repaired and starts again.")
 J("U28", "Soldiers and crews fire flares when in trouble or when they spot an enemy at night", "Unit behaviour", "src/ecs, src/rendering", "M", ["M16", "U07", "U14", "GV15"], read=[FGL, "docs/gameplay/unit-emotions.md"],
   goal="Units help each other in the dark without being told: a guard lights up what he sees, and a unit in trouble calls for help (Markus, 27 Dec 2026: \"units should have flares to use if they are in trouble at night and if they are guarding and see an enemy\").",
   do=["White flare, by a guard who notices an enemy at night: it hangs on a small parachute over the enemy for 20 seconds, drifts with the wind (M31) and lights about 5 tiles for every side (M16). Friends in range shoot at what it shows as by day, tired guards nearby wake (U20), and the radar shows a ping.",
@@ -5133,6 +5144,12 @@ RUN_CHOICES = [
         "chose": "Wood and brick yes, if nobody puts it out. Concrete and steel only stop working until the fire is out",
         "instead_of": ["Every building burns down", "Fire is only a picture"],
         "why": "A base of concrete doesn't vanish because of one fire, but towns, timber yards and fuel depots are really in danger.",
+    },
+    {
+        "date": "2026-12-27", "job": "U29", "question": "What can a civilian airport not do for military planes?",
+        "chose": "It fuels and repairs them at half speed, but loads no weapons and builds no planes",
+        "instead_of": ["Everything that an own airfield does"],
+        "why": "Markus asked for fuel and repairs. Without a difference nobody would build an airfield of his own.",
     },
 ]
 

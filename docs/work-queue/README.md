@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1418 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1419 rows.
 
 | File | What it is |
 |---|---|
@@ -49,6 +49,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Menus during a match (UI01, UI10, UI12, UI23-UI27, GU-RES):** a small top bar with resource icons and both power bars, a menu to save and exit, one key map, thumbnails for everything you can build, panels that close, move, resize, snap and hide, a radar that opens into a big map, and more browser windows on one match (Markus, 27 Dec 2026). Keys: [`keyboard-shortcuts.md`](../gameplay/keyboard-shortcuts.md). See [`in-play-menus.md`](../design-system/in-play-menus.md).
 - **Menus: faults and gaps (UI28-UI33, M27, F21):** a map that runs away while the pointer is on a menu, settings that do nothing, an overview of all bases, a guide to each side, a setup screen that matches the game, one look from the first second, a map editor that keeps your work, and unused files gone. From a review that Markus passed on, 27 Dec 2026.
 - **Flares, gas, smog and fires (M31-M33, U28, C18-C21, EC32, AI16, AU13, GV15-GV20):** guards and units in trouble fire flares, gas and smog drift with the wind, grass and woods burn on by themselves, each with full animations and a reason to use it (docs/gameplay/flares-gas-smog-and-fire.md). Asked for by Markus, 27 Dec 2026.
+- **Planes at civilian airports (U29):** military planes refuel and are repaired at the airports of towns and cities. Asked for by Markus, 27 Dec 2026.
 - **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
 - **Ways to win and a more realistic war (AI10-AI12, GM04-GM15, AB15, AB16, EC24-EC27, M15, U19):** five new wins (Q79), towns, junctions, fuel depots, soldiers and other help from friendly towns, weather, rail bridges, and computer players that lay lines first.
 - **Ground that changes (M19-M25, U26, GT13, GV11, B17, GV14):** tiles get wet, muddy, cracked, burnt, shelled and touched by crystal; vehicles leave tracks, many soldiers leave footprints, busy ways become trails, and soldiers who spot strange tracks are more vigilant, gunfire tears up trees that slowly grow back, trucks crush flowers, and neglected buildings get moss (Markus, 27 Dec 2026).
