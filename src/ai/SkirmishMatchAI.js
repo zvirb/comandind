@@ -278,10 +278,13 @@ export class SkirmishMatchAI {
             }
         }
         if (sharedGrid) {
+            if (sharedGrid.tileMap !== this.tileMap) sharedGrid.setTileMap?.(this.tileMap);
             ctrl.visibilityGrid = sharedGrid;
         } else {
             if (!ctrl.ownVisibilityGrid || ctrl.ownVisibilityGrid.width !== width || ctrl.ownVisibilityGrid.height !== height) {
-                ctrl.ownVisibilityGrid = new VisibilityGrid(width, height);
+                ctrl.ownVisibilityGrid = new VisibilityGrid(width, height, { tileMap: this.tileMap });
+            } else if (ctrl.ownVisibilityGrid.tileMap !== this.tileMap) {
+                ctrl.ownVisibilityGrid.setTileMap(this.tileMap);
             }
             ctrl.ownVisibilityGrid.syncEntities(own, {
                 tileSize,

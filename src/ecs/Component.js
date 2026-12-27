@@ -427,13 +427,28 @@ export class CombatComponent extends Component {
         this.canAttackAir = weapon ? canTarget(weapon, LAYERS.AIR) : false;
         this.ammo = -1; // -1 = unlimited
         this.damageType = "normal";
+        this.hasTurret = true;
+        this.turretTraverseRate = 0; // degrees per second; 0 = instant snap
+        this.fireArcDeg = 360;
+        this.restAngleRad = 0;
+        this.fTurretRotation = 0;
+        this.turrets = null;
+        this.stationaryFire = null;
+    }
+
+    get turretRotation() {
+        return fromFixed(this.fTurretRotation);
+    }
+
+    set turretRotation(value) {
+        this.fTurretRotation = toFixed(value);
     }
     
     /**
      * Check if can attack now
      */
-    canAttack(now = this.simNow()) {
-        const cooldown = 1000 / this.attackSpeed;
+    canAttack(now = this.simNow(), cooldownMs = null) {
+        const cooldown = cooldownMs !== null ? cooldownMs : (1000 / this.attackSpeed);
         return (now - this.lastAttackTime) >= cooldown;
     }
     

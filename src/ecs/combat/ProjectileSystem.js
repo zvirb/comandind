@@ -4,14 +4,23 @@ import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import {
     TransformComponent,
     HealthComponent,
-    CombatComponent
+    CombatComponent,
+    UnitComponent
 } from "../Component.js";
-import { PROJECTILES, canTarget, LAYERS } from "./weapons.js";
+import { PROJECTILES, TRAJECTORIES, canTarget, LAYERS, weaponTrajectory } from "./weapons.js";
 import { hitOn, halfSize, distanceToEdge, sideOf } from "./targeting.js";
 import { splashHits } from "./splash.js";
 import { TargetGrid } from "./TargetGrid.js";
 import { checkVolatileCookOff, detonateVolatile } from "./volatility.js";
 import { computeGuidanceScatter } from "../../map/magneticAnomaly.js";
+import {
+    buildWallLookup,
+    hasElevationData,
+    isAirEntity,
+    tileElevationOf,
+    traceDirectFireObstacle
+} from "./lineOfFire.js";
+import { computeMovementDispersion, directionalArmourMultiplier } from "./turretAndFlank.js";
 
 /**
  * Pooled projectile simulation for instant, ballistic, and homing weapons (C04).
@@ -31,6 +40,10 @@ export function createProjectileRecord() {
     return {
         id: 0,
         type: PROJECTILES.INSTANT,
+        trajectory: TRAJECTORIES.DIRECT,
+        startElevation: 0,
+        blockedBy: null,
+        blocker: null,
         active: false,
         weapon: null,
         attacker: null,
@@ -39,6 +52,7 @@ export function createProjectileRecord() {
         target: null,
         targetId: null,
         damage: 0,
+        damageScale: 1,
         damageType: "normal",
         canAttackGround: true,
         canAttackAir: false,
@@ -66,6 +80,10 @@ export function createProjectileRecord() {
 export function resetProjectileRecord(p) {
     p.id = 0;
     p.type = PROJECTILES.INSTANT;
+    p.trajectory = TRAJECTORIES.DIRECT;
+    p.startElevation = 0;
+    p.blockedBy = null;
+    p.blocker = null;
     p.active = false;
     p.weapon = null;
     p.attacker = null;
@@ -74,6 +92,7 @@ export function resetProjectileRecord(p) {
     p.target = null;
     p.targetId = null;
     p.damage = 0;
+    p.damageScale = 1;
     p.damageType = "normal";
     p.canAttackGround = true;
     p.canAttackAir = false;
@@ -116,7 +135,8 @@ export class ProjectileSystem extends System {
         friendlyFire = true,
         tileMap = null,
         getCraters = null,
-        anomalyRules = null
+        anomalyRules = null,
+        combatRules = null
     } = {}) {
         super(world);
         this.priority = 3.5;
@@ -125,8 +145,12 @@ export class ProjectileSystem extends System {
         this.tileMap = tileMap;
         this.getCraters = typeof getCraters === "function" ? getCraters : null;
         this.anomalyRules = anomalyRules;
+        this.combatRules = combatRules;
         this.targets = null; // TargetGrid of step `targetsTick`
         this.targetsTick = -1;
+        this.wallLookup = null;
+        this.wallLookupTick = -1;
+        this.wallLookupEntityCount = -1;
         this.onImpact = typeof onImpact === "function" ? onImpact : null;
         this.onFire = typeof onFire === "function" ? onFire : null; // called before the shot flies or hits
         this.activeProjectiles = [];
@@ -143,6 +167,17 @@ export class ProjectileSystem extends System {
                 maxSize: maxPoolSize
             });
         }
+    }
+
+    _wallLookup() {
+        const tick = this.world?.tick ?? -1;
+        const count = this.world?.entities?.size ?? 0;
+        if (!this.wallLookup || this.wallLookupTick !== tick || this.wallLookupEntityCount !== count) {
+            this.wallLookup = buildWallLookup(this.world, this.tileMap, this.tileSize);
+            this.wallLookupTick = tick;
+            this.wallLookupEntityCount = count;
+        }
+        return this.wallLookup;
     }
 
     /** Active in-flight ballistic and homing projectiles. */
@@ -176,7 +211,7 @@ export class ProjectileSystem extends System {
      * Instant weapons deal damage immediately; ballistic and homing weapons
      * acquire a pooled projectile that travels and detonates on arrival.
      */
-    fire(attacker, target, combat = attacker?.getComponent(CombatComponent)) {
+    fire(attacker, target, combat = attacker?.getComponent(CombatComponent), options = {}) {
         if (!attacker || !target || !combat) return null;
         const startTransform = attacker.getComponent(TransformComponent);
         const targetTransform = target.getComponent(TransformComponent);
@@ -184,33 +219,121 @@ export class ProjectileSystem extends System {
 
         const weapon = combat.weapon || null;
         const type = weapon?.projectile?.type ?? PROJECTILES.INSTANT;
-        const sx = startTransform.x;
-        const sy = startTransform.y;
+        const unitType = attacker.getComponent(UnitComponent)?.unitType ?? null;
+        const trajectory = weaponTrajectory(weapon, unitType);
+        const sx = options.originX ?? startTransform.x;
+        const sy = options.originY ?? startTransform.y;
+        const damageScale = options.damageScale ?? 1;
         const tx = targetTransform.x;
         const ty = targetTransform.y;
-        this.onFire?.({ type, weapon, attacker, x: sx, y: sy, targetX: tx, targetY: ty });
+        const startElevation = hasElevationData(this.tileMap)
+            ? tileElevationOf(this.tileMap, Math.floor(sx / this.tileSize), Math.floor(sy / this.tileSize))
+            : 0;
+
+        const projectileId = this.nextProjectileId++;
+        const moveScatter = computeMovementDispersion({
+            attacker,
+            targetX: tx,
+            targetY: ty,
+            combat,
+            tileSize: this.tileSize,
+            shotSeq: projectileId,
+            speedThresholdPx: this.combatRules?.movingSpeedThresholdPx ?? 2
+        });
 
         if (type === PROJECTILES.INSTANT) {
+            const aimX = tx + moveScatter.dx;
+            const aimY = ty + moveScatter.dy;
+            const obs = trajectory === TRAJECTORIES.DIRECT
+                ? traceDirectFireObstacle({
+                    startX: sx,
+                    startY: sy,
+                    endX: aimX,
+                    endY: aimY,
+                    startElevation,
+                    attacker,
+                    target,
+                    tileMap: this.tileMap,
+                    world: this.world,
+                    wallLookup: this._wallLookup(),
+                    tileSize: this.tileSize
+                })
+                : null;
+            if (obs) {
+                this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: obs.x, targetY: obs.y });
+                const attackerSide = sideOf(attacker);
+                const snapshot = {
+                    id: projectileId,
+                    type: PROJECTILES.INSTANT,
+                    trajectory,
+                    blockedBy: obs.kind,
+                    blocker: obs.blocker ?? null,
+                    weapon,
+                    attacker,
+                    attackerId: attacker.id,
+                    attackerSide,
+                    damage: combat.damage,
+                    damageScale,
+                    damageType: combat.damageType,
+                    canAttackGround: weapon ? canTarget(weapon, LAYERS.GROUND) : combat.canAttackGround,
+                    canAttackAir: weapon ? canTarget(weapon, LAYERS.AIR) : combat.canAttackAir,
+                    startX: sx,
+                    startY: sy,
+                    x: obs.x,
+                    y: obs.y
+                };
+                const wallHit = obs.kind === "wall"
+                    && obs.blocker
+                    && isTargetAlive(obs.blocker, obs.blocker.id)
+                    && sideOf(obs.blocker) !== attackerSide
+                    ? obs.blocker
+                    : null;
+                const impact = this._resolveImpact(snapshot, wallHit);
+                return {
+                    type: PROJECTILES.INSTANT,
+                    trajectory,
+                    hit: false,
+                    blocked: true,
+                    blockedBy: obs.kind,
+                    impact
+                };
+            }
+
+            this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: tx, targetY: ty });
             const snapshot = {
-                id: this.nextProjectileId++,
+                id: projectileId,
                 type: PROJECTILES.INSTANT,
+                trajectory,
+                blockedBy: null,
+                blocker: null,
                 weapon,
                 attacker,
                 attackerId: attacker.id,
                 attackerSide: sideOf(attacker),
                 damage: combat.damage,
+                damageScale,
                 damageType: combat.damageType,
                 canAttackGround: weapon ? canTarget(weapon, LAYERS.GROUND) : combat.canAttackGround,
                 canAttackAir: weapon ? canTarget(weapon, LAYERS.AIR) : combat.canAttackAir,
-                x: tx,
-                y: ty
+                startX: sx,
+                startY: sy,
+                x: aimX,
+                y: aimY
             };
-            const hitEntity = isTargetAlive(target, target.id) ? target : null;
+            let hitEntity = isTargetAlive(target, target.id) ? target : null;
+            if (hitEntity && moveScatter.dispersed) {
+                const edgeDist = distanceToEdge(aimX, aimY, {
+                    x: tx,
+                    y: ty,
+                    ...halfSize(target)
+                });
+                if (edgeDist > BALLISTIC_HIT_RADIUS) hitEntity = null;
+            }
             const impact = this._resolveImpact(snapshot, hitEntity);
-            return { type: PROJECTILES.INSTANT, hit: hitEntity !== null, impact };
+            return { type: PROJECTILES.INSTANT, trajectory, hit: hitEntity !== null, impact };
         }
 
-        const projectileId = this.nextProjectileId++;
+        this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: tx, targetY: ty });
         const craters = this.getCraters ? this.getCraters() : (this.tileMap?.bolideCraters || []);
         const scatter = computeGuidanceScatter({
             attacker,
@@ -223,8 +346,10 @@ export class ProjectileSystem extends System {
             shotSeq: projectileId,
             rules: this.anomalyRules
         });
-        const aimX = tx + scatter.dx;
-        const aimY = ty + scatter.dy;
+        const scatterX = scatter.dx + moveScatter.dx;
+        const scatterY = scatter.dy + moveScatter.dy;
+        const aimX = tx + scatterX;
+        const aimY = ty + scatterY;
 
         const speedTiles = weapon?.projectile?.speed ?? 12;
         const speedPx = Math.max(1, speedTiles * this.tileSize);
@@ -235,6 +360,10 @@ export class ProjectileSystem extends System {
         const p = this.pool.acquire();
         p.id = projectileId;
         p.type = type;
+        p.trajectory = trajectory;
+        p.startElevation = startElevation;
+        p.blockedBy = null;
+        p.blocker = null;
         p.active = true;
         p.weapon = weapon;
         p.attacker = attacker;
@@ -243,6 +372,7 @@ export class ProjectileSystem extends System {
         p.target = target;
         p.targetId = target.id;
         p.damage = combat.damage;
+        p.damageScale = damageScale;
         p.damageType = combat.damageType;
         p.canAttackGround = weapon ? canTarget(weapon, LAYERS.GROUND) : combat.canAttackGround;
         p.canAttackAir = weapon ? canTarget(weapon, LAYERS.AIR) : combat.canAttackAir;
@@ -253,14 +383,14 @@ export class ProjectileSystem extends System {
         p.startY = sy;
         p.targetX = aimX;
         p.targetY = aimY;
-        p.scatterX = scatter.dx;
-        p.scatterY = scatter.dy;
+        p.scatterX = scatterX;
+        p.scatterY = scatterY;
         p.speedPx = speedPx;
         p.totalDistance = dist;
         p.traveled = 0;
         p.elapsed = 0;
-        p.peakHeight = type === PROJECTILES.BALLISTIC
-            ? Math.min(MAX_BALLISTIC_PEAK_HEIGHT, dist * BALLISTIC_ARC_FACTOR)
+        p.peakHeight = trajectory === TRAJECTORIES.BALLISTIC
+            ? Math.min(MAX_BALLISTIC_PEAK_HEIGHT, Math.max(36, dist * BALLISTIC_ARC_FACTOR))
             : 0;
         p.maxFlightSeconds = Math.max(2, (dist / speedPx) * 4 + 2);
 
@@ -280,12 +410,13 @@ export class ProjectileSystem extends System {
         const hitEntity = isTargetAlive(target, target.id) ? target : null;
         const impact = this._resolveImpact(p, hitEntity);
         this._release(p);
-        return { type, hit: hitEntity !== null, impact };
+        return { type, trajectory, hit: hitEntity !== null, impact };
     }
 
     /** Advance every active projectile deterministically in firing order. */
     update(deltaTime = 0) {
         if (this.destroyed) return;
+        this.wallLookup = null;
         this._advance(deltaTime);
         this.targets = null; // things move before the next shot
     }
@@ -305,6 +436,9 @@ export class ProjectileSystem extends System {
             const step = p.speedPx * deltaTime;
             let impacted = false;
             let hitEntity = null;
+            const checkDirectObstacle = p.trajectory === TRAJECTORIES.DIRECT
+                && !isAirEntity(p.attacker)
+                && !isAirEntity(p.target);
 
             if (p.type === PROJECTILES.HOMING) {
                 const targetAlive = isTargetAlive(p.target, p.targetId);
@@ -332,60 +466,172 @@ export class ProjectileSystem extends System {
                     dist <= step ||
                     p.elapsed >= p.maxFlightSeconds
                 ) {
-                    p.x = p.targetX;
-                    p.y = p.targetY;
-                    p.z = 0;
-                    hitEntity = targetAlive ? p.target : null;
-                    impacted = true;
+                    const obs = checkDirectObstacle
+                        ? traceDirectFireObstacle({
+                            startX: p.x,
+                            startY: p.y,
+                            endX: p.targetX,
+                            endY: p.targetY,
+                            startElevation: p.startElevation,
+                            attacker: p.attacker,
+                            target: p.target,
+                            tileMap: this.tileMap,
+                            world: this.world,
+                            wallLookup: this._wallLookup(),
+                            tileSize: this.tileSize
+                        })
+                        : null;
+                    if (obs) {
+                        p.x = obs.x;
+                        p.y = obs.y;
+                        p.z = 0;
+                        p.blockedBy = obs.kind;
+                        p.blocker = obs.blocker ?? null;
+                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
+                            ? obs.blocker
+                            : null;
+                        impacted = true;
+                    } else {
+                        p.x = p.targetX;
+                        p.y = p.targetY;
+                        p.z = 0;
+                        hitEntity = targetAlive ? p.target : null;
+                        impacted = true;
+                    }
                 } else if (dist > 0) {
                     const nx = dx / dist;
                     const ny = dy / dist;
-                    p.x += nx * step;
-                    p.y += ny * step;
-                    p.vx = nx * p.speedPx;
-                    p.vy = ny * p.speedPx;
-                    p.rotation = Math.atan2(ny, nx);
-                    p.traveled += step;
+                    const nextX = p.x + nx * step;
+                    const nextY = p.y + ny * step;
+                    const obs = checkDirectObstacle
+                        ? traceDirectFireObstacle({
+                            startX: p.x,
+                            startY: p.y,
+                            endX: nextX,
+                            endY: nextY,
+                            startElevation: p.startElevation,
+                            attacker: p.attacker,
+                            target: p.target,
+                            tileMap: this.tileMap,
+                            world: this.world,
+                            wallLookup: this._wallLookup(),
+                            tileSize: this.tileSize
+                        })
+                        : null;
+                    if (obs) {
+                        p.x = obs.x;
+                        p.y = obs.y;
+                        p.z = 0;
+                        p.blockedBy = obs.kind;
+                        p.blocker = obs.blocker ?? null;
+                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
+                            ? obs.blocker
+                            : null;
+                        impacted = true;
+                    } else {
+                        p.x = nextX;
+                        p.y = nextY;
+                        p.vx = nx * p.speedPx;
+                        p.vy = ny * p.speedPx;
+                        p.rotation = Math.atan2(ny, nx);
+                        p.traveled += step;
+                    }
                 }
             } else {
-                // Ballistic: flies along a fixed parabolic arc to launch coordinates.
+                // Ballistic projectile: direct flat shells check cliffs/walls; indirect arcing shells clear them.
                 const dx = p.targetX - p.x;
                 const dy = p.targetY - p.y;
                 const dist = Math.hypot(dx, dy);
 
                 if (dist <= step || p.elapsed >= p.maxFlightSeconds) {
-                    p.x = p.targetX;
-                    p.y = p.targetY;
-                    p.z = 0;
-                    p.traveled = p.totalDistance;
-                    impacted = true;
+                    const obs = checkDirectObstacle
+                        ? traceDirectFireObstacle({
+                            startX: p.x,
+                            startY: p.y,
+                            endX: p.targetX,
+                            endY: p.targetY,
+                            startElevation: p.startElevation,
+                            attacker: p.attacker,
+                            target: p.target,
+                            tileMap: this.tileMap,
+                            world: this.world,
+                            wallLookup: this._wallLookup(),
+                            tileSize: this.tileSize
+                        })
+                        : null;
+                    if (obs) {
+                        p.x = obs.x;
+                        p.y = obs.y;
+                        p.z = 0;
+                        p.blockedBy = obs.kind;
+                        p.blocker = obs.blocker ?? null;
+                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
+                            ? obs.blocker
+                            : null;
+                        impacted = true;
+                    } else {
+                        p.x = p.targetX;
+                        p.y = p.targetY;
+                        p.z = 0;
+                        p.traveled = p.totalDistance;
+                        impacted = true;
 
-                    if (isTargetAlive(p.target, p.targetId)) {
-                        const tr = p.target.getComponent(TransformComponent);
-                        if (tr) {
-                            const edgeDist = distanceToEdge(p.targetX, p.targetY, {
-                                x: tr.x,
-                                y: tr.y,
-                                ...halfSize(p.target)
-                            });
-                            if (edgeDist <= BALLISTIC_HIT_RADIUS) {
-                                hitEntity = p.target;
+                        if (isTargetAlive(p.target, p.targetId)) {
+                            const tr = p.target.getComponent(TransformComponent);
+                            if (tr) {
+                                const edgeDist = distanceToEdge(p.targetX, p.targetY, {
+                                    x: tr.x,
+                                    y: tr.y,
+                                    ...halfSize(p.target)
+                                });
+                                if (edgeDist <= BALLISTIC_HIT_RADIUS) {
+                                    hitEntity = p.target;
+                                }
                             }
                         }
                     }
                 } else if (dist > 0) {
                     const nx = dx / dist;
                     const ny = dy / dist;
-                    p.x += nx * step;
-                    p.y += ny * step;
-                    p.vx = nx * p.speedPx;
-                    p.vy = ny * p.speedPx;
-                    p.rotation = Math.atan2(ny, nx);
-                    p.traveled += step;
-                    const progress = p.totalDistance > 0
-                        ? Math.min(1, p.traveled / p.totalDistance)
-                        : 1;
-                    p.z = 4 * progress * (1 - progress) * p.peakHeight;
+                    const nextX = p.x + nx * step;
+                    const nextY = p.y + ny * step;
+                    const obs = checkDirectObstacle
+                        ? traceDirectFireObstacle({
+                            startX: p.x,
+                            startY: p.y,
+                            endX: nextX,
+                            endY: nextY,
+                            startElevation: p.startElevation,
+                            attacker: p.attacker,
+                            target: p.target,
+                            tileMap: this.tileMap,
+                            world: this.world,
+                            wallLookup: this._wallLookup(),
+                            tileSize: this.tileSize
+                        })
+                        : null;
+                    if (obs) {
+                        p.x = obs.x;
+                        p.y = obs.y;
+                        p.z = 0;
+                        p.blockedBy = obs.kind;
+                        p.blocker = obs.blocker ?? null;
+                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
+                            ? obs.blocker
+                            : null;
+                        impacted = true;
+                    } else {
+                        p.x = nextX;
+                        p.y = nextY;
+                        p.vx = nx * p.speedPx;
+                        p.vy = ny * p.speedPx;
+                        p.rotation = Math.atan2(ny, nx);
+                        p.traveled += step;
+                        const progress = p.totalDistance > 0
+                            ? Math.min(1, p.traveled / p.totalDistance)
+                            : 1;
+                        p.z = 4 * progress * (1 - progress) * p.peakHeight;
+                    }
                 }
             }
 
@@ -402,12 +648,27 @@ export class ProjectileSystem extends System {
 
     /**
      * Damage what a shot hits: everything around it for a weapon with area
-     * damage, else only the target. `hits` in the result lists all of them.
+     * damage, else only the target. Blocked direct shots never splash across
+     * the obstacle. `hits` in the result lists all of them.
      */
     _resolveImpact(shot, hitEntity) {
-        const found = shot.weapon?.splash
-            ? splashHits(shot, this._targetGrid(), { tileSize: this.tileSize, friendlyFire: this.friendlyFire })
-            : hitEntity ? [{ target: hitEntity, damage: hitOn(shot, hitEntity) }] : [];
+        const damageScale = shot.damageScale ?? 1;
+        let found;
+        let flankZone = "front";
+        let flankMultiplier = 1;
+        if (shot.weapon?.splash && !shot.blockedBy) {
+            found = splashHits(shot, this._targetGrid(), { tileSize: this.tileSize, friendlyFire: this.friendlyFire });
+            if (damageScale !== 1) {
+                found = found.map(({ target, damage }) => ({ target, damage: damage > 0 ? Math.max(1, Math.round(damage * damageScale)) : 0 }));
+            }
+        } else if (hitEntity) {
+            const flank = directionalArmourMultiplier(shot, hitEntity, this.combatRules);
+            flankZone = flank.zone;
+            flankMultiplier = flank.multiplier;
+            found = [{ target: hitEntity, damage: hitOn(shot, hitEntity, damageScale * flankMultiplier) }];
+        } else {
+            found = [];
+        }
         const hits = [];
         for (const { target, damage } of found) {
             if (!target.active || damage <= 0) continue;
@@ -435,6 +696,10 @@ export class ProjectileSystem extends System {
         const impact = {
             projectileId: shot.id ?? null,
             type: shot.type,
+            trajectory: shot.trajectory ?? TRAJECTORIES.DIRECT,
+            blocked: Boolean(shot.blockedBy),
+            blockedBy: shot.blockedBy ?? null,
+            blocker: shot.blocker ?? null,
             x: shot.x,
             y: shot.y,
             attacker: shot.attacker,
@@ -444,6 +709,8 @@ export class ProjectileSystem extends System {
             weapon: shot.weapon,
             damage: direct?.damage ?? 0,
             killed: direct?.killed ?? false,
+            flankZone,
+            flankMultiplier,
             hits
         };
 

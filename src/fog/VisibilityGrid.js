@@ -11,6 +11,15 @@
  */
 
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import {
+    effectiveCliffElevation,
+    hasElevationData,
+    hasSightLineToTile,
+    isAerialSpotter,
+    tileElevationOf
+} from "../ecs/combat/lineOfFire.js";
+
+export { isAerialSpotter };
 
 export const VISIBILITY_STATE = Object.freeze({
     UNEXPLORED: 0,
@@ -68,9 +77,8 @@ export class PlayerVisibilityLayer {
         return ty * this.width + tx;
     }
 
-    /** Stamp a circle of sight (`delta = +1` add, `delta = -1` remove). Returns true if any tile changed state. */
-    stampCircle(cx, cy, radius, delta) {
-        const offsets = circleOffsets(radius);
+    /** Stamp an explicit flat offset list `[dx0, dy0, ...]` (`delta = +1` add, `delta = -1` remove). Returns true if any tile changed state. */
+    stampOffsets(cx, cy, offsets, delta) {
         const w = this.width;
         const h = this.height;
         const refs = this.refCounts;
@@ -103,6 +111,11 @@ export class PlayerVisibilityLayer {
 
         if (stateChanged) this.version++;
         return stateChanged;
+    }
+
+    /** Stamp a circle of sight (`delta = +1` add, `delta = -1` remove). Returns true if any tile changed state. */
+    stampCircle(cx, cy, radius, delta) {
+        return this.stampOffsets(cx, cy, circleOffsets(radius), delta);
     }
 
     getRefCount(tx, ty) {
@@ -182,14 +195,49 @@ export class PlayerVisibilityLayer {
  * units cross tile boundaries or change sight radius.
  */
 export class VisibilityGrid {
-    constructor(width, height) {
+    constructor(width, height, { tileMap = null, highGroundBonusTiles = 1 } = {}) {
         if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) {
             throw new Error(`Invalid VisibilityGrid dimensions: ${String(width)}x${String(height)}`);
         }
         this.width = width;
         this.height = height;
+        this.tileMap = tileMap;
+        this.highGroundBonusTiles = Math.max(0, Math.floor(Number(highGroundBonusTiles) || 0));
         this.layers = new Map(); // playerId -> PlayerVisibilityLayer
-        this.sources = new Map(); // entityId -> { playerId, tx, ty, radius }
+        this.sources = new Map(); // entityId -> { playerId, tx, ty, radius, aerial, offsets }
+    }
+
+    setTileMap(tileMap) {
+        this.tileMap = tileMap;
+    }
+
+    _offsetsForSource(cx, cy, r, aerial) {
+        if (!hasElevationData(this.tileMap) || aerial) {
+            return { offsets: circleOffsets(r), custom: false };
+        }
+        const obsElev = tileElevationOf(this.tileMap, cx, cy);
+        const bonus = (r > 0 && obsElev > 0) ? this.highGroundBonusTiles : 0;
+        const maxR = r + bonus;
+        const baseRSq = r * r;
+        const maxRSq = maxR * maxR;
+        const raw = circleOffsets(maxR);
+        const coords = [];
+
+        for (let i = 0; i < raw.length; i += 2) {
+            const dx = raw[i];
+            const dy = raw[i + 1];
+            const tx = cx + dx;
+            const ty = cy + dy;
+            if (tx < 0 || tx >= this.width || ty < 0 || ty >= this.height) continue;
+            const distSq = dx * dx + dy * dy;
+            if (distSq > baseRSq) {
+                if (distSq > maxRSq || obsElev <= effectiveCliffElevation(this.tileMap, tx, ty)) continue;
+            }
+            if (!hasSightLineToTile(this.tileMap, cx, cy, obsElev, tx, ty)) continue;
+            coords.push(dx, dy);
+        }
+
+        return { offsets: new Int16Array(coords), custom: true };
     }
 
     getPlayerLayer(playerId) {
@@ -202,40 +250,47 @@ export class VisibilityGrid {
         return layer;
     }
 
-    /** Add (or replace) a vision source and stamp its sight circle. */
-    addSource(entityId, playerId, tx, ty, radius) {
+    /** Add (or replace) a vision source and stamp its sight area. */
+    addSource(entityId, playerId, tx, ty, radius, options = null) {
         if (this.sources.has(entityId)) {
             this.removeSource(entityId);
         }
         const cx = Math.trunc(Number(tx) || 0);
         const cy = Math.trunc(Number(ty) || 0);
         const r = Math.max(0, Math.floor(Number(radius) || 0));
+        const aerial = Boolean(options?.aerial);
         const pid = String(playerId);
-        this.sources.set(entityId, { playerId: pid, tx: cx, ty: cy, radius: r });
-        this.getPlayerLayer(pid).stampCircle(cx, cy, r, 1);
+        const { offsets, custom } = this._offsetsForSource(cx, cy, r, aerial);
+        this.sources.set(entityId, { playerId: pid, tx: cx, ty: cy, radius: r, aerial, offsets: custom ? offsets : null });
+        this.getPlayerLayer(pid).stampOffsets(cx, cy, offsets, 1);
     }
 
     /**
-     * Update a source's tile coordinates / radius.
-     * Exact no-op (returns `false`) when the source has not crossed a tile.
-     * Stamps new circle BEFORE removing old circle so overlapping tiles never
+     * Update a source's tile coordinates / radius / aerial flag.
+     * Exact no-op (returns `false`) when nothing changed.
+     * Stamps new area BEFORE removing old area so overlapping tiles never
      * momentarily dip to zero.
      */
-    updateSource(entityId, tx, ty, radius = undefined) {
+    updateSource(entityId, tx, ty, radius = undefined, options = undefined) {
         const src = this.sources.get(entityId);
         if (!src) return false;
         const cx = Math.trunc(Number(tx) || 0);
         const cy = Math.trunc(Number(ty) || 0);
         const r = radius === undefined ? src.radius : Math.max(0, Math.floor(Number(radius) || 0));
-        if (cx === src.tx && cy === src.ty && r === src.radius) {
+        const aerial = options?.aerial === undefined ? Boolean(src.aerial) : Boolean(options.aerial);
+        if (cx === src.tx && cy === src.ty && r === src.radius && aerial === Boolean(src.aerial)) {
             return false;
         }
         const layer = this.getPlayerLayer(src.playerId);
-        layer.stampCircle(cx, cy, r, 1);
-        layer.stampCircle(src.tx, src.ty, src.radius, -1);
+        const { offsets: nextOffsets, custom } = this._offsetsForSource(cx, cy, r, aerial);
+        const oldOffsets = src.offsets ?? circleOffsets(src.radius);
+        layer.stampOffsets(cx, cy, nextOffsets, 1);
+        layer.stampOffsets(src.tx, src.ty, oldOffsets, -1);
         src.tx = cx;
         src.ty = cy;
         src.radius = r;
+        src.aerial = aerial;
+        src.offsets = custom ? nextOffsets : null;
         return true;
     }
 
@@ -243,7 +298,8 @@ export class VisibilityGrid {
     removeSource(entityId) {
         const src = this.sources.get(entityId);
         if (!src) return false;
-        this.getPlayerLayer(src.playerId).stampCircle(src.tx, src.ty, src.radius, -1);
+        const oldOffsets = src.offsets ?? circleOffsets(src.radius);
+        this.getPlayerLayer(src.playerId).stampOffsets(src.tx, src.ty, oldOffsets, -1);
         this.sources.delete(entityId);
         return true;
     }
@@ -256,8 +312,10 @@ export class VisibilityGrid {
         tileSize = 48,
         defaultUnitSight = 5,
         defaultBuildingSight = 6,
-        getSightRadius = null
+        getSightRadius = null,
+        tileMap = undefined
     } = {}) {
+        if (tileMap !== undefined) this.tileMap = tileMap;
         const entities = worldOrEntities?.entities ?? worldOrEntities ?? [];
         const alive = new Set();
         let updatedCount = 0;
@@ -277,13 +335,14 @@ export class VisibilityGrid {
             const radius = typeof getSightRadius === "function"
                 ? getSightRadius(entity)
                 : (unit ? (unit.sight ?? defaultUnitSight) : defaultBuildingSight);
+            const aerial = isAerialSpotter(entity);
 
             alive.add(entity.id);
             const existing = this.sources.get(entity.id);
             if (!existing || existing.playerId !== String(owner)) {
-                this.addSource(entity.id, owner, tx, ty, radius);
+                this.addSource(entity.id, owner, tx, ty, radius, { aerial });
                 updatedCount++;
-            } else if (this.updateSource(entity.id, tx, ty, radius)) {
+            } else if (this.updateSource(entity.id, tx, ty, radius, { aerial })) {
                 updatedCount++;
             }
         }
@@ -339,17 +398,39 @@ export class VisibilityGrid {
         for (const [playerId, layer] of this.layers.entries()) {
             layers[playerId] = layer.serialize();
         }
-        const sources = Array.from(this.sources.entries()).map(([id, src]) => [id, { ...src }]);
-        return { width: this.width, height: this.height, layers, sources };
+        const sources = Array.from(this.sources.entries()).map(([id, src]) => [id, {
+            playerId: src.playerId,
+            tx: src.tx,
+            ty: src.ty,
+            radius: src.radius,
+            aerial: Boolean(src.aerial),
+            offsets: src.offsets ? Array.from(src.offsets) : null
+        }]);
+        return {
+            width: this.width,
+            height: this.height,
+            highGroundBonusTiles: this.highGroundBonusTiles,
+            layers,
+            sources
+        };
     }
 
     static deserialize(data) {
-        const grid = new VisibilityGrid(data.width, data.height);
+        const grid = new VisibilityGrid(data.width, data.height, {
+            highGroundBonusTiles: data.highGroundBonusTiles ?? 1
+        });
         for (const [playerId, layerData] of Object.entries(data.layers || {})) {
             grid.layers.set(playerId, PlayerVisibilityLayer.deserialize(layerData));
         }
         for (const [id, src] of data.sources || []) {
-            grid.sources.set(id, { ...src });
+            grid.sources.set(id, {
+                playerId: src.playerId,
+                tx: src.tx,
+                ty: src.ty,
+                radius: src.radius,
+                aerial: Boolean(src.aerial),
+                offsets: Array.isArray(src.offsets) ? new Int16Array(src.offsets) : null
+            });
         }
         return grid;
     }

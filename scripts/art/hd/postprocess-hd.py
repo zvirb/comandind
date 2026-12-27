@@ -56,6 +56,7 @@ def polish_frame(
     fw: int,
     fh: int,
     contour_px: int = 1,
+    shadow_blur: float = 0.0,
 ) -> Image.Image:
     color = color_crop.convert("RGBA")
     if color.size != (fw, fh):
@@ -67,6 +68,8 @@ def polish_frame(
         shadow = shadow_crop.convert("RGBA")
         if shadow.size != (fw, fh):
             shadow = shadow.resize((fw, fh), Image.Resampling.LANCZOS)
+        if shadow_blur > 0:
+            shadow = shadow.filter(ImageFilter.GaussianBlur(radius=shadow_blur))
         canvas = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
         canvas = Image.alpha_composite(canvas, shadow)
         canvas = Image.alpha_composite(canvas, color)
@@ -137,6 +140,8 @@ def process_unit(entry: dict) -> dict:
     faction = entry["faction"]
     ss = max(1, int(entry.get("supersample", 2)))
     density = max(1, int(entry.get("density", 1)))
+    shadow_blur = float(entry.get("softShadowBlur", 0.0))
+    skip_cameo = bool(entry.get("skipCameo", False))
 
     color_2x = Image.open(entry["colorSheet"]).convert("RGBA")
     shadow_2x = Image.open(entry["shadowSheet"]).convert("RGBA")
@@ -155,7 +160,7 @@ def process_unit(entry: dict) -> dict:
             s_crop = shadow_2x.crop(box)
             t_crop = team_2x.crop(box)
 
-            frame = polish_frame(c_crop, s_crop, fw, fh, contour_px=density)
+            frame = polish_frame(c_crop, s_crop, fw, fh, contour_px=density, shadow_blur=shadow_blur)
             out_sheet.paste(frame, (c * fw, r * fh))
 
             team_frame = t_crop if t_crop.size == (fw, fh) else t_crop.resize((fw, fh), Image.Resampling.LANCZOS)
@@ -171,35 +176,36 @@ def process_unit(entry: dict) -> dict:
     out_sheet.save(os.path.join(entry["outUnitDir"], "sheet.png"), format="PNG", optimize=True)
     out_team.save(os.path.join(entry["outUnitDir"], "sheet.team.png"), format="PNG", optimize=True)
 
-    # Cameo 144x108
-    cw, ch = int(entry["cameoWidth"]), int(entry["cameoHeight"])
-    c_color = Image.open(entry["cameoColor"]).convert("RGBA").resize((cw, ch), Image.Resampling.LANCZOS)
-    c_shadow = Image.open(entry["cameoShadow"]).convert("RGBA").resize((cw, ch), Image.Resampling.LANCZOS)
-    c_team = Image.open(entry["cameoTeam"]).convert("RGBA").resize((cw, ch), Image.Resampling.LANCZOS)
+    if not skip_cameo:
+        # Cameo 144x108
+        cw, ch = int(entry["cameoWidth"]), int(entry["cameoHeight"])
+        c_color = Image.open(entry["cameoColor"]).convert("RGBA").resize((cw, ch), Image.Resampling.LANCZOS)
+        c_shadow = Image.open(entry["cameoShadow"]).convert("RGBA").resize((cw, ch), Image.Resampling.LANCZOS)
+        c_team = Image.open(entry["cameoTeam"]).convert("RGBA").resize((cw, ch), Image.Resampling.LANCZOS)
 
-    c_color = apply_1px_contour(sharpen_rgba(c_color))
-    backdrop = build_cameo_backdrop(cw, ch, faction)
-    cameo_base = Image.alpha_composite(backdrop, c_shadow)
-    cameo_base = Image.alpha_composite(cameo_base, c_color)
+        c_color = apply_1px_contour(sharpen_rgba(c_color))
+        backdrop = build_cameo_backdrop(cw, ch, faction)
+        cameo_base = Image.alpha_composite(backdrop, c_shadow)
+        cameo_base = Image.alpha_composite(cameo_base, c_color)
 
-    # Re-stamp crisp outer 2px border on top of unit edge
-    draw = ImageDraw.Draw(cameo_base)
-    draw.rectangle([0, 0, cw - 1, ch - 1], outline=(20, 22, 26, 255), width=2)
-    draw.line([1, 1, cw - 2, 1], fill=(130, 138, 148, 200), width=1)
-    draw.line([1, 1, 1, ch - 2], fill=(130, 138, 148, 200), width=1)
+        # Re-stamp crisp outer 2px border on top of unit edge
+        draw = ImageDraw.Draw(cameo_base)
+        draw.rectangle([0, 0, cw - 1, ch - 1], outline=(20, 22, 26, 255), width=2)
+        draw.line([1, 1, cw - 2, 1], fill=(130, 138, 148, 200), width=1)
+        draw.line([1, 1, 1, ch - 2], fill=(130, 138, 148, 200), width=1)
 
-    # Keep cameo team mask strictly inside the inner frame
-    team_arr = np.array(c_team, dtype=np.uint8)
-    team_arr[0:2, :, 3] = 0
-    team_arr[-2:, :, 3] = 0
-    team_arr[:, 0:2, 3] = 0
-    team_arr[:, -2:, 3] = 0
-    cameo_team = Image.fromarray(team_arr, mode="RGBA")
+        # Keep cameo team mask strictly inside the inner frame
+        team_arr = np.array(c_team, dtype=np.uint8)
+        team_arr[0:2, :, 3] = 0
+        team_arr[-2:, :, 3] = 0
+        team_arr[:, 0:2, 3] = 0
+        team_arr[:, -2:, 3] = 0
+        cameo_team = Image.fromarray(team_arr, mode="RGBA")
 
-    cameo_idle_dir = os.path.join(entry["outCameoDir"], "idle")
-    os.makedirs(cameo_idle_dir, exist_ok=True)
-    cameo_base.save(os.path.join(cameo_idle_dir, "0-0.png"), format="PNG", optimize=True)
-    cameo_team.save(os.path.join(cameo_idle_dir, "0-0.team.png"), format="PNG", optimize=True)
+        cameo_idle_dir = os.path.join(entry["outCameoDir"], "idle")
+        os.makedirs(cameo_idle_dir, exist_ok=True)
+        cameo_base.save(os.path.join(cameo_idle_dir, "0-0.png"), format="PNG", optimize=True)
+        cameo_team.save(os.path.join(cameo_idle_dir, "0-0.team.png"), format="PNG", optimize=True)
 
     return {"id": entry["id"], "clippedCells": clipped_cells, "cols": cols, "rows": rows}
 

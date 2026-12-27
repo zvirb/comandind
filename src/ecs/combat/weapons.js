@@ -7,6 +7,45 @@
 
 export const LAYERS = Object.freeze({ GROUND: "ground", AIR: "air" });
 export const PROJECTILES = Object.freeze({ INSTANT: "instant", BALLISTIC: "ballistic", HOMING: "homing" });
+export const TRAJECTORIES = Object.freeze({ DIRECT: "direct", BALLISTIC: "ballistic" });
+
+export const INDIRECT_UNIT_WEAPONS = Object.freeze({
+    artillery: "artillery-shell",
+    "mortar-gunner": "mortar-shell",
+    "siege-howitzer": "howitzer-shell",
+    "rocket-truck": "rocket-salvo",
+    "chemical-mortar": "chemical-mortar-shell"
+});
+
+export const INDIRECT_FIRE_UNITS = Object.freeze(Object.keys(INDIRECT_UNIT_WEAPONS));
+
+export const INDIRECT_WEAPON_IDS = Object.freeze([
+    "artillery-shell",
+    "mortar-shell",
+    "howitzer-shell",
+    "rocket-salvo",
+    "chemical-mortar-shell",
+    "bomb"
+]);
+
+/** Line-of-fire trajectory for a weapon (and optional unit type): 'direct' or 'ballistic'. */
+export function weaponTrajectory(weapon, unitType = null) {
+    if (weapon?.trajectory === TRAJECTORIES.BALLISTIC || weapon?.trajectory === TRAJECTORIES.DIRECT) {
+        return weapon.trajectory;
+    }
+    if (weapon?.id && INDIRECT_WEAPON_IDS.includes(weapon.id)) {
+        return TRAJECTORIES.BALLISTIC;
+    }
+    if (unitType && INDIRECT_FIRE_UNITS.includes(unitType)) {
+        return TRAJECTORIES.BALLISTIC;
+    }
+    return TRAJECTORIES.DIRECT;
+}
+
+/** True iff the weapon fires on a high indirect arcing trajectory over hills and walls. */
+export function isIndirectWeapon(weapon, unitType = null) {
+    return weaponTrajectory(weapon, unitType) === TRAJECTORIES.BALLISTIC;
+}
 
 /**
  * Rules between a weapon's fields, which the JSON schema cannot express.

@@ -6,6 +6,7 @@
  * It only reads the simulation and runs on match time. Nothing here is saved.
  */
 
+import * as PIXI from "pixi.js";
 import { CombatComponent, HealthComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { System } from "../ecs/System.js";
 import { AtlasSprite } from "./AtlasSprite.js";
@@ -20,12 +21,12 @@ const FALLEN_Z = -0.4;
 
 export class InfantryLookSystem extends System {
     /** @param {(unitType: string) => boolean} isOnFoot whether a unit type is a person */
-    constructor(world, { application, isOnFoot }) {
+    constructor(world, { application, textures = null, isOnFoot }) {
         super(world);
         this.priority = 9.5; // before RenderingSystem, which places the sprite and turns it to `heading`
-        Object.assign(this, { application, isOnFoot });
+        Object.assign(this, { application, textures, isOnFoot });
         this.people = new Map(); // entity to { motion, sprite, tint }
-        this.fallen = []; // { sprite, x, y, start }
+        this.fallen = []; // { sprite, start, fallbackId?, fallbackAnim? }
         this.stepMs = 0;
     }
 
@@ -79,28 +80,49 @@ export class InfantryLookSystem extends System {
     }
 
     fall({ motion, sprite }) {
-        if (sprite.frameCount("death") === 0) return;
-        const body = new AtlasSprite(sprite.spriteDef, sprite.frameTextures, { animation: "death", teamColor: sprite.teamColor });
-        body.setSmooth();
-        body.setHeading(motion.heading);
-        body.showFrame("death", 0);
-        body.position.set(motion.x, motion.y);
-        body.zIndex = FALLEN_Z;
-        body.eventMode = "none";
-        this.application.addToLayer(body, "buildings");
-        this.fallen.push({ sprite: body, start: motion.now });
+        if (sprite.frameCount("death") > 0) {
+            const body = new AtlasSprite(sprite.spriteDef, sprite.frameTextures, { animation: "death", teamColor: sprite.teamColor });
+            body.setSmooth();
+            body.setHeading(motion.heading);
+            body.showFrame("death", 0);
+            body.position.set(motion.x, motion.y);
+            body.zIndex = FALLEN_Z;
+            body.eventMode = "none";
+            this.application.addToLayer(body, "buildings");
+            this.fallen.push({ sprite: body, start: motion.now });
+        } else {
+            const cfg = this.textures?.getSpriteConfig("fx-wrecks-debris");
+            if (!cfg?.animations?.["infantry-death"]) return;
+            const texture = this.textures.getFrameTexture("fx-wrecks-debris", "infantry-death", 0, 0);
+            if (!texture) return;
+            const body = new PIXI.Sprite(texture);
+            const [ax, ay] = cfg.anchor ?? [0.5, 0.65];
+            body.anchor?.set?.(ax, ay);
+            body.position.set(motion.x, motion.y);
+            body.zIndex = FALLEN_Z;
+            body.eventMode = "none";
+            this.application.addToLayer(body, "buildings");
+            this.fallen.push({ sprite: body, start: motion.now, fallbackId: "fx-wrecks-debris", fallbackAnim: "infantry-death" });
+        }
         if (this.fallen.length > MAX_FALLEN) this.fallen.shift().sprite.destroy({ children: true });
     }
 
     showFallen(now) {
-        this.fallen = this.fallen.filter(({ sprite, start }) => {
+        this.fallen = this.fallen.filter(({ sprite, start, fallbackId, fallbackAnim }) => {
             const age = now - start;
             if (age >= LIE_MS + FADE_MS) {
                 sprite.destroy({ children: true });
                 return false;
             }
-            const count = sprite.frameCount("death");
-            sprite.showFrame("death", Math.min(count - 1, Math.floor(Math.max(0, age) / FALL_MS * count)));
+            if (fallbackId) {
+                const count = this.textures?.getSpriteConfig(fallbackId)?.animations?.[fallbackAnim]?.frames?.[0]?.length ?? 1;
+                const frame = Math.min(count - 1, Math.floor(Math.max(0, age) / FALL_MS * count));
+                const tex = this.textures?.getFrameTexture(fallbackId, fallbackAnim, frame, 0);
+                if (tex) sprite.texture = tex;
+            } else {
+                const count = sprite.frameCount("death");
+                sprite.showFrame("death", Math.min(count - 1, Math.floor(Math.max(0, age) / FALL_MS * count)));
+            }
             sprite.alpha = Math.min(1, (LIE_MS + FADE_MS - age) / FADE_MS);
             return true;
         });

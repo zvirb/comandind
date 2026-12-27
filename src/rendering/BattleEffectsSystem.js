@@ -91,6 +91,24 @@ export class BattleEffectsSystem extends System {
         }
     }
 
+    /** Visual burst or dust puff when a unit dies (C06, DS16). */
+    unitDied({ entity, x, y, isInfantry = false, explosionSize = "medium" }) {
+        if (isInfantry) {
+            const { burst: _none, ...dust } = explosionPicture("small", { kind: "ground", pick: this.nextVersion() });
+            this.add({ picture: { ...dust, scale: dust.scale * 0.55 }, x, y, ms: 320, minor: true });
+            return;
+        }
+        const size = explosionSize || "medium";
+        const { clear, burst, ...picture } = explosionPicture(size, { kind: "fire", pick: this.nextVersion() });
+        this.add({ picture, burst, x, y, delay: 0, ms: clear });
+        if (size === "large") {
+            const secondary = explosionPicture("medium", { kind: "fire", pick: this.nextVersion() });
+            const { clear: secClear, burst: secBurst, ...secPicture } = secondary;
+            const dx = ((entity?.id ?? 1) % 2 === 0 ? 10 : -10);
+            this.add({ picture: secPicture, burst: secBurst, x: x + dx, y: y - 6, delay: 140, ms: secClear });
+        }
+    }
+
     /** Which version of a picture comes next. It is only for show, so it need not be the same on every computer. */
     nextVersion() {
         this.count = (this.count + 1) % 1e6;

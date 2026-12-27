@@ -6,6 +6,7 @@ import {
     UnitMovementSystem,
     CombatSystem,
     ProjectileSystem,
+    UnitDeathSystem,
     BuildingDamageSystem,
     AISystem,
     SelectionSystem,
@@ -35,6 +36,7 @@ import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
+import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
 import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
 import { NightLookSystem } from "../rendering/NightLookSystem.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
@@ -126,6 +128,7 @@ export class GameScene {
         this.base = null; // buildings and power lines, in matches with a map
         this.baseControls = null;
         this.skirmishAI = null;
+        this.unitDeathSystem = null;
         this.emotionSystem = null;
         this.christmas = null; // only while params.christmas is set
         this.playerFaction = FACTION_IDS[0];
@@ -276,16 +279,20 @@ export class GameScene {
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world, null, {
             tileMap: this.tileMap,
-            rimRangeBonusTiles: gameData.rules.bolideAnomaly?.rimRangeBonusTiles ?? 1
+            rimRangeBonusTiles: gameData.rules.bolideAnomaly?.rimRangeBonusTiles ?? 1,
+            combatRules: gameData.rules.combat
         }));
         this.projectileSystem = new ProjectileSystem(this.world, {
             tileSize: gameData.getTileSize(),
             friendlyFire: gameData.rules.friendlyFire,
             tileMap: this.tileMap,
             getCraters: () => this.terrainRenderer?.grid?.bolideCraters || this.tileMap?.bolideCraters || [],
-            anomalyRules: gameData.rules.bolideAnomaly
+            anomalyRules: gameData.rules.bolideAnomaly,
+            combatRules: gameData.rules.combat
         });
         this.world.addSystem(this.projectileSystem);
+        this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
+        this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
         this.world.addSystem(new AISystem(this.world));
@@ -503,8 +510,12 @@ export class GameScene {
             application, textures, tileSize, teamColor: (faction) => gameData.getFactionColor(faction), getWind, reducedMotion
         }));
         this.world.addSystem(new InfantryLookSystem(this.world, {
-            application, isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
+            application, textures, isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
         }));
+        const wreckLooks = new WreckLookSystem(this.world, {
+            application, textures, camera, getWind, reducedMotion
+        });
+        this.world.addSystem(wreckLooks);
         if (this.economy) this.world.addSystem(new FarmLookSystem(this.world, { application, textures, herds: this.economy.herds, tileMap: this.tileMap, biome: this.mapBiome }));
         if (this.dayNight) {
             this.nightLook = new NightLookSystem(this.world, {
@@ -538,6 +549,14 @@ export class GameScene {
             effects.shotLanded(impact);
             this.sounds?.shotLanded(impact);
         };
+        if (this.unitDeathSystem) {
+            this.unitDeathSystem.onUnitDeath = (death) => {
+                effects.unitDied(death);
+                if (!death.isInfantry) {
+                    wreckLooks.addScorch({ x: death.x, y: death.y, heavy: death.wreckClass === "heavy" });
+                }
+            };
+        }
         this.buildingDamageSystem.onDestroy = (fall) => {
             effects.buildingFell(fall);
             this.sounds?.buildingFell(fall);
@@ -1779,6 +1798,7 @@ export class GameScene {
         this.progress = null;
         this.repairs = null;
         this.battleEffects = null;
+        this.unitDeathSystem = null;
         this.dayNight = null;
         this.nightLook = null;
         this.windSystem = null;
