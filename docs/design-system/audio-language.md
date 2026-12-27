@@ -6,7 +6,7 @@
 
 | Question / Row | Decision | What it means for audio |
 |---|---|---|
-| Q01 Setting | Alternate-history dieselpunk (1950s tech gone wild) | Mechanical relays, tube radios, brass valves, diesel chugs, hydraulic locks and high-voltage arcs — never modern sci-fi bleeps. |
+| Q01 Setting | Alternate-history dieselpunk (1950s tech gone wild) | Mechanical relays, tube radios, brass valves, diesel chugs, hydraulic locks and turbine hum — never modern sci-fi bleeps. |
 | Q37 Music | Procedural / adaptive | Web Audio generated/layered stems reacting to match phase and combat intensity. |
 | Q38 Unit voices | Text-to-speech generated lines | Distinct per-faction TTS voices processed through era-authentic radio/intercom filters. |
 | Q51 HUD theme | Faction-coloured HUD | Subtle UI click flavour accents echo each faction's physical console (enamel/brass, cockpit, lab desk). |
@@ -60,10 +60,11 @@ Weapon audio mirrors the weapon class coding from DS16/DS20 so players hear thre
 | **Light / Main cannon** | Deep chesty boom + heavy breech metallic clack | `450–750 ms` |
 | **Artillery shell** | Distant hollow mortar/howitzer thud + falling whistle | `700–1,400 ms` |
 | **Flak / AA missile** | Rapid crisp bark (`flak`) or tight high-velocity zip (`missile`) | `200–450 ms` |
-| **Tesla arc / Crystal beam (`C`)** | Sharp ozone crackle snap / resonant harmonic glass hum | `250–900 ms` |
+| **Precision gun (Geneva)** | Dry high crack, a relay click before it and one ringing glass note after | `350–600 ms` |
+| **Particle beam (Syndicate, 2050 only)** | Rising charge whine, then a short tearing hiss | `250–900 ms` |
 | **Small / Med / Large explosion** | Scaled sub-bass impact + filtered noise debris tail | `400 ms` / `850 ms` / `1,600 ms` |
 | **Infantry crush (`Q15`)** | Heavy track crunch + short low thud | `250 ms`, non-graphic |
-| **Stealth cloak / uncloak (`B`)** | Soft pneumatic shutter sweep / muted turbine hush | `300 ms` |
+| **Hiding and coming out (`B`)** | Canvas and netting pulled over / thrown back; in 2050 a muted turbine hush | `300 ms` |
 | **Harvester crystal gather** | Subtle crystalline chime-scrape (very quiet background bed) | `400 ms`, low gain |
 
 ---
@@ -76,7 +77,7 @@ Generated offline with open/local TTS into short compressed `.ogg`/`.mp3` clips 
 |---|---|---|---|
 | **Faction A** (*UN Containment Command*) | Steady, grounded, gruff crew commander; deliberate pace | Bandpass `300 Hz–3.0 kHz`, warm tube saturation, faint mic click | *"Orders received."*, *"Armour moving."*, *"Holding the line."* |
 | **Faction B** (*Non-Aligned Liberation Front*) | Crisp, fast, clipped test-pilot / raider; cool under pressure | Bandpass `400 Hz–3.6 kHz`, light squelch hiss, clean compression | *"On the wire."*, *"Moving fast."*, *"Going dark."* |
-| **Faction C** (*Geneva Energetics Commission*) | Precise, brisk, calm 1950s laboratory engineer | Bandpass `350 Hz–3.8 kHz`, subtle room intercom resonance | *"Output nominal."*, *"Coils charged."*, *"Redirecting power."* |
+| **Faction C** (*Geneva Energetics Commission*) | Precise, brisk, calm 1950s laboratory engineer | Bandpass `350 Hz–3.8 kHz`, subtle room intercom resonance | *"Output nominal."*, *"Range confirmed."*, *"The machine agrees."* |
 
 - **Standard event bank:** `select` (3 variants), `move` (3), `attack` (3), `under-fire` (1), `promoted` (1), `deploy` (1 for builder), `capture` (1 for engineer).
 - **Cooldown throttle:** At least **`2.5 s`** between unit voice lines; selecting a mixed group plays the highest-tier/frontmost unit's line only. Never stack two unit acknowledgements simultaneously.

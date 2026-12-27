@@ -34,7 +34,7 @@ Add `?debug=1` to the URL for the developer tools: performance HUD, cheat consol
 
 ## Status
 
-Early rebuild. The game builds and boots to an empty game scene. Map generation, economy, base building, the AI opponent, the Ollama advisor and multiplayer exist as code in `src/` but are not wired into the game yet. Several jest suites still fail and are being fixed or removed (queue row F05). Faction, unit and resource names are placeholders (`factionA`, `factionB`, `factionC`, `resource`) until the design system rows settle them.
+Early rebuild. The game builds and boots to an empty game scene. Map generation, economy, base building, the AI opponent, the Ollama advisor and multiplayer exist as code in `src/` but are not wired into the game yet. Several jest suites still fail and are being fixed or removed (queue row F05). The world, its three sides and the crystal come from [the story](docs/expansion-2050/README.md), which is the source of truth for units, buildings, missions and art. `factionA`, `factionB` and `factionC` are only their ids in the code.
 
 ## Where the code lives
 

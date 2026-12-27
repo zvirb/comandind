@@ -34,7 +34,7 @@ Hard rule: **colour is never the sole carrier of gameplay meaning.**
 | **Player team** | 8 enamel team hues | Player number badge (`1–8`) + distinct minimap pip shape (circle, diamond, triangle, square, hexagon, chevron, cross, ring) |
 | **Health state** | Green / Yellow / Red | Bar fill length + damage smoke/fire states on sprites (`DS14`, `GV04`) |
 | **Low power (`Q16`)** | Red meter | Explicit `LOW` badge + warning buzzer + darkened offline turret icon |
-| **Resource type (`Q07`/`Q08`)** | Cyan (standard) vs Amber (rich) | Distinct crystal geometry (clustered medium shards vs tall rich spires) |
+| **Resource type (`Q07`/`Q08`)** | Light blue (standard) vs violet-blue (rich) | Distinct crystal geometry (clustered medium shards vs tall rich spires) |
 | **Valid / invalid placement** | Green vs Red ghost tint | Checkmark / diagonal-slash hatch pattern on blocked tiles |
 | **Friendly / enemy hover** | Teal vs Vermilion ring | Solid vs dashed ring + cursor icon shape (`DS07`) |
 

@@ -6,7 +6,7 @@
 
 | Question / Row | Decision | What it means for effects |
 |---|---|---|
-| Q01 Setting | 1950s dieselpunk | Real powder, oil smoke and sparks. Electric arcs belong to the Geneva Energetics Commission. |
+| Q01 Setting | 1950s dieselpunk | Real powder, oil smoke and sparks. No side has electric arcs or beams in the 1950s, as in the story. The Arc family below is only for the particle beams of 2050 and for the lightning of crystal storms. |
 | DS01 Clear battlefield | Units stay visible | Effects are short and leave the view clear fast. |
 | DS20 Weapons | 15 weapon types | Each has one look, so players can tell what is shooting. |
 | DS22 Accessibility | Photosensitivity, colour never alone | Flashes are small and short. Families differ in shape. |
@@ -72,5 +72,5 @@ No screen shake, no thrown pieces, and the white flash is replaced by the first 
 
 - **Do** end every effect on time, so the fight stays readable.
 - **Do** check each effect on grass, sand and snow.
-- **Don't** use crystal cyan or amber glow in weapons. Those colours mean crystals.
+- **Don't** use crystal blue or violet glow in weapons. Those colours mean crystals.
 - **Don't** add lens flare or full-screen flashes, even for superweapons.

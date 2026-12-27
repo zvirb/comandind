@@ -114,7 +114,7 @@ export function rasterizeTerrainToRGBA(grid, outWidth, outHeight) {
         const entry = palette[key] || palette[TERRAIN.GROUND];
         rgbCache[key] = hexToRgb(key === TERRAIN.CRYSTAL ? entry.accent : entry.base);
     }
-    const richRgb = hexToRgb(palette[TERRAIN.CRYSTAL].richAccent || 0x4cb8ff);
+    const richRgb = hexToRgb(palette[TERRAIN.CRYSTAL].richAccent || 0x7b61ff);
     const mapW = grid.width;
     const mapH = grid.height;
     const tiles = grid.tiles;

@@ -18,7 +18,7 @@ Other answers that touch the look and are only noted here, not designed: glowing
 
 Every unit and building is a bold, chunky silhouette that says its role from the three-quarter view at gameplay zoom, before colour or detail is seen.
 
-- Big shapes first: hull, turret, track pods or wings, chimney. One dominant feature per role (a long barrel, a tall mast, a drum magazine, a domed coil turret).
+- Big shapes first: hull, turret, track pods or wings, chimney. One dominant feature per role (a long barrel, a tall mast, a drum magazine, a rangefinder turret).
 - Low-poly honesty: flat planes and bevelled edges catch one key light; no fine greebles that turn to noise when shrunk to sprite size.
 - Size matches power: light units are small and low, heavy units tall and wide. A player should rank threats by outline alone.
 - Test: shrink to gameplay size, fill solid black. If two roles look the same, one changes.
@@ -56,7 +56,7 @@ These are kinds of real-world and generic material to look at for mood. They are
 | 6 | Architectural scale models of factories and power plants | Simplified buildings that still read clearly, clean materials, soft shadows | 1, 3 |
 | 7 | Mid-century public-information and industrial posters | Bold flat colour, strong silhouettes, stencil and geometric lettering for UI and title art | 2 |
 | 8 | Cockpit and control-room panels from 1950s aircraft and power stations | Dials, toggle switches, enamel labels: source for HUD widgets and the sidebar | 2 |
-| 9 | Tesla-coil and high-voltage lab photographs | Arcs, coils, insulators, ozone-blue light for the experimental-tech direction | 2, 3 |
+| 9 | Alpine power stations, laboratories and the first computers of the 1950s | Turbine halls, slim concrete towers, long windows, dials and paper tape for Geneva (the story replaced the Tesla coils that stood here) | 2, 3 |
 | 10 | Early tracked industrial cranes, high-voltage mobile substations and experimental raised-track rigs | Narrow raised track pods, copper road wheels, believable top-heavy balance | 1, 2 |
 | 11 | Mineral and geode macro photography, especially fluorescent minerals under UV | Facets, inner glow and colour of the resource crystals | 3 |
 | 12 | Concrete coastal bunkers and fortifications photographed in daylight | Thick sloped walls, firing slits, the heavy-fortification direction | 1, 2 |

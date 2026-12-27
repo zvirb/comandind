@@ -90,10 +90,10 @@ export const SIGNAL_COLORS = Object.freeze({
 });
 
 export const WORLD_COLORS = Object.freeze({
-    "resource-standard": "#2EE6B8",
-    "resource-standard-edge": "#9CFCE6",
-    "resource-rich": "#FFAE2B",
-    "resource-rich-edge": "#FFE08A",
+    "resource-standard": "#4CB8FF",
+    "resource-standard-edge": "#C4E8FF",
+    "resource-rich": "#7B61FF",
+    "resource-rich-edge": "#CFC6FF",
     "fog-shroud": "#0B0D10",
     "fog-dim": "rgba(14, 18, 24, 0.52)"
 });
@@ -105,7 +105,7 @@ export const RESOURCE_COLORS = Object.freeze({
     steel: "#6E9BB8",
     diesel: "#D97706",
     copper: "#D97B4F",
-    crystal: "#2EE6B8",
+    crystal: "#4CB8FF",
     plastics: "#C084FC",
     helium: "#67E8F9",
     "dirty-energy": "#E67322",

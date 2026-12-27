@@ -10,7 +10,7 @@
 | Q03 Factions | Three | Background diorama hints gently at all three faction silhouettes without favouring one. |
 | Q36 Platforms | Desktop browsers only | Framed cleanly for `1280×720`, `1920×1080` and ultrawide (`21:9`) desktop viewports. |
 | DS01 Pillars | Heavy machines, 1950s optimism, clear battlefield | Strong silhouette, riveted steel/brass craft, calm muted backdrop with glowing crystal focal point. |
-| DS02 Identities | Three distinct faction sheets | Subtle visual nods to heavy armour, swept fins and copper-coil towers across the horizon. |
+| DS02 Identities | Three distinct faction sheets | Subtle visual nods to heavy armour, a low camouflaged camp and Geneva's crystal power towers across the horizon. |
 | DS04 Typography | `Barlow Condensed`, `IBM Plex Sans`, `IBM Plex Mono` | Wordmark builds on `Barlow Condensed` 700 uppercase so title and HUD feel like one product. |
 
 ---
@@ -48,7 +48,7 @@ A geometric mark representing **strategy and independent machine intelligence**:
   - `16×16` / `32×32` favicon (simplified octagon + diamond core, zero tiny rivets).
   - `64×64` compact HUD/loading corner mark.
   - `256×256` splash / GitHub README / itch-ready emblem.
-- **Colours:** Enamel charcoal (`#1F2420`), brushed brass rim (`#C59B38`), warm cream compass core (`#F2EFE6`), optional faint crystal-cyan inner pinpoint (`#2EE6B8`).
+- **Colours:** Enamel charcoal (`#1F2420`), brushed brass rim (`#C59B38`), warm cream compass core (`#F2EFE6`), optional faint crystal-cyan inner pinpoint (`#4CB8FF`).
 
 ---
 
@@ -59,8 +59,8 @@ The title screen stays calm, atmospheric and instantly usable — buttons always
 ### Layer stack (back to front)
 1. **Live / layered 3/4 oblique backdrop diorama (`DS01` Pillar 3):**
    - Low-saturation overcast industrial horizon (temperate/dusk twilight — calm mid-dark slate sky transitioning down to muted ground).
-   - **Focal glow:** A ridge of glowing standard crystals (`#2EE6B8`) off-centre in the lower-left midground casting soft light onto nearby ground.
-   - **Subtle three-faction silhouettes** spaced cleanly in the background distance: a chunky heavy bunker/tank silhouette (`A`), a swept low airfield hanger/fin (`B`), and a tall ringed coil spire (`C`).
+   - **Focal glow:** A ridge of glowing standard crystals (`#4CB8FF`) off-centre in the lower-left midground casting soft light onto nearby ground.
+   - **Subtle three-faction silhouettes** spaced cleanly in the background distance: a chunky heavy bunker/tank silhouette (`A`), a low camp under netting (`B`), and a tall tapered power tower with a ring of small cyan windows (`C`, story panel 4.6).
    - **Gentle motion:** Slow drifting exhaust plume, rotating searchlight cone, soft crystal shimmer. No noisy combat chaos behind menu buttons.
 2. **Soft radial vignette:** Darkens screen edges and behind the centre menu card so text achieves `≥ 7:1` contrast effortlessly.
 3. **Centred console card (`max-width: 440px`):**

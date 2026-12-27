@@ -105,7 +105,7 @@ Q("Q53", "What identity should Faction C have?",
   ["Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile",
    "Air power: airships, gunships and paratroops; weak on the ground",
    "Massed numbers: cheap infantry and light vehicles in waves", "Two factions at launch, add a third later"],
-  0, "Fits the dieselpunk setting and is clearly different from A and B.", deps=["Q03"])
+  0, "Fits the dieselpunk setting and is clearly different from A and B. The story has since replaced the coils and crystal weapons: Geneva is precise, chemical and first with computers, and has no arcs or beams (Markus, 27 Dec 2026: 'it doesn't work as a big electrical zapping machine that is unrealistic', and 'use the story as the source of truth'). Follow the story and the 1950s lists where this answer says something else.", deps=["Q03"])
 Q("Q54", "What replaces the legs on Faction C's 11 walking machines?", ["Hover", "Tracks", "Wheels"], 0,
   "Markus ruled out walking machines on 26 Dec 2026. Faction A already has tracks and Faction B wheels.")
 
@@ -547,7 +547,7 @@ U("U14", "Hidden units and detection", "M", ["FW01"], "Hidden units and building
 U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
 U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
 U("U17", "Saboteur, vehicle theft and the three heroes", "M", ["U03", "C03"], "The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Alpine Marksman (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.", "Tests per ability.")
-U("U18", "Wild Visceroids: spawning, merging and roaming near Cherenkovite", "S", ["EC09"], "Unprotected infantry killed in Cherenkovite or by Chem Troopers can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Cherenkovite and attack every faction; nobody can tame or command them (Q66).", "Tests.")
+U("U18", "Wild Visceroids: spawning, merging and roaming near Cherenkovite", "S", ["EC09"], "Unprotected infantry killed in Cherenkovite can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Cherenkovite and attack every faction; nobody can tame or command them (Q66).", "Tests.")
 J("U25", "Building garrisoning, bunker clearing and APC firing slits", "Unit behaviour", "src/ecs", "M", ["U09", "C03", "M13"],
   goal="Allow infantry to garrison civilian structures/bunkers and shoot from firing-port transports, while flame, chemical, breaching and squash-head weapons clear garrisons as described across units-1950.md and units-buildings-and-naval-2050.md.",
   read=["docs/gameplay/units-1950.md", "docs/expansion-2050/units-buildings-and-naval-2050.md"],
@@ -672,7 +672,7 @@ E("EC05", "Power system", "M", ["EC04"], "Power produced/consumed, split into di
 E("EC06", "Sell buildings", "S", ["EC04"], "Sell refunds half of the recipe cost, with sell animation.", "Test.")
 E("EC07", "Upkeep or population cap", "S", ["EC04"], "Per Q18.", "Tests.", ["Q18"])
 E("EC08", "Cherenkovite storage: Refineries and Cherenkovite Silos", "S", ["EC04"], "Cherenkovite Refineries and Silos set how much Cherenkovite (`crystal`) a faction can store; excess harvested Cherenkovite requires silos; destroying or capturing filled silos spills/transfers stored Cherenkovite as in classic C&C.", "Tests.")
-E("EC09", "Cherenkovite infantry hazard", "S", ["EC01"], "Unprotected infantry taking a path across Cherenkovite take crystal toxin damage (Chem Troopers in their sealed suits and vehicles are immune; nobody heals in it).", "Tests.", ["Q08"])
+E("EC09", "Cherenkovite infantry hazard", "S", ["EC01"], "Unprotected infantry taking a path across Cherenkovite take crystal toxin damage (vehicles and soldiers in sealed suits are immune, in the 1950s Geneva's Alpine Hazmat Trooper; nobody heals in it).", "Tests.", ["Q08"])
 E("EC10", "Wrecks: salvage, towing and recycling", "S", ["EC02", "C06"], "Wrecks are worth something, to each side in its own way. The NALF Salvage Mechanic strips them on the spot for steel and copper, and the Breaker's Yard recycles captured vehicles into part of their recipe. The UNCC Recovery Tank tows its own wrecks to a Field Workshop, where they are rebuilt for part of the price. The GEC Chemical Survey Engineer samples wrecks for assay recovery at the Ordnance Calibration Bay, speeding up research.", "Tests.")
 
 AB = lambda id, title, size, deps, goal, gate: J(id, title, "Unit behaviour", "src/ecs", size, deps, read=["docs/gameplay/units-1950.md", "docs/gameplay/buildings-1950.md"], goal=goal, gate=gate)
@@ -1286,7 +1286,7 @@ AU = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Audio
 AU("AU01", "Audio engine and mixer", "S", ["F07"], "Howler with buses: music, effects, voice, UI; volume settings.", "Tests.")
 AU("AU02", "UI sounds", "S", ["AU01", "DS18"], "Clicks, build start/complete, errors.", "Demo.")
 AU("AU03", "Weapon and explosion sounds", "M", ["AU01", "DS18"], "One set per weapon class, limited concurrency.", "Demo.")
-AU("AU04", "Unit voice lines", "M", ["AU01", "DS18"], "Select/move/attack lines per unit class per faction.", "Demo.", ["Q38"])
+AU("AU04", "Unit voice lines", "M", ["AU01", "DS18"], "Select/move/attack lines per unit class per faction, in the words of the story's people (docs/expansion-2050/storyboard-1950-first-war.md): Geneva talks of range, measurements and its machine, never of coils or arcs.", "Demo.", ["Q38"])
 AU("AU05", "Announcer voice", "S", ["AU01", "DS18"], "Original announcer lines for alerts.", "Demo.", ["Q38"])
 AU("AU06", "Music system", "M", ["AU01", "DS18"], "Menu, calm, combat states with crossfade.", "Demo.", ["Q37"])
 AU("AU07", "Positional audio and voice limits", "S", ["AU03"], "Pan/attenuate by screen position; cap simultaneous sounds.", "Test.")
@@ -2037,7 +2037,7 @@ GSH = [
     ("GT03", "Terrain tiles: winter biome", "Third biome if chosen in Q21.", ["Q21"]),
     ("GT04", "Props: trees, rocks, ruins, civilian structures", "Blocking and cosmetic props per biome.", []),
     ("GT05", "Cherenkovite crystal fields (green & blue) and Blossom Trees", "Green and Blue Cherenkovite crystal growth stages (12 density frames) plus pulsing Blossom Trees that vent spores, per DS15 and Q07/Q08, and the diesel seep. Strip mines are HM02.", ["Q07", "Q08"]),
-    ("GT09", "Cherenkovite in the story's colours", "The crystal of the story glows blue (docs/expansion-2050/storyboard-1950-first-war.md, panels 1.1 and 1.2), and the fields that exist are green. Draw the fields that regrow in pale cyan-blue and the rich ones in deep violet-blue, clearly apart in brightness and shape too, for players who can't tell the colours apart. Blossom Trees and their dust follow. Keep every frame, size and animation, and keep the green drawings in the repository. Check the resource colours in rules.json and docs/design-system/resources-economy.md: crystal must stay apart from diesel, clean energy and Faction A's blue. Refineries, silos and harvesters that show green crystals are listed in the PR, not redrawn here.", ["Q07", "Q08"]),
+    ("GT09", "Cherenkovite in the story's colours", "The crystal of the story glows blue (docs/expansion-2050/storyboard-1950-first-war.md, panels 1.1 and 1.2), and the fields that exist are green. Draw the fields that regrow in clear light blue and the rich ones in deep violet-blue, clearly apart in brightness and shape too, for players who can't tell the colours apart. Blossom Trees and their dust follow. Keep every frame, size and animation, and keep the green drawings in the repository. Check the resource colours in rules.json and docs/design-system/resources-economy.md: crystal must stay apart from diesel, clean energy and Faction A's blue. The code-drawn crystals, the map, the menus and the colour tokens are blue already (common `#4CB8FF`, rich violet-blue `#7B61FF`, 27 Dec 2026): match the sprites to them. Refineries, silos and harvesters that show green crystals are listed in the PR, not redrawn here.", ["Q07", "Q08"]),
     ("GT06", "Neutral buildings: Hospital, Bio-Research Lab, Oil Derrick & Civilian structures", "Classic C&C capturable tech buildings (Civilian Hospital, Bio-Research Lab, Oil Derrick, Church/houses/sandbagged outposts).", ["Q48"]),
     ("GT07", "Wheat, pasture, livestock and wild herds", "Wheat growing and cut, pasture, farm animals per tier and wild herds per biome, per DS27.", ["Q21"]),
     ("HM02", "Strip mine pit art", "Organic, variable-shape stepped open pits (min 12x12 up to ~20x28 canyons/basins) with benches, 1-3 wide haul ramps and haul roads, per biome (Q21), with steel, copper and concrete seams that stand out along the benches, and a worked-out bare-rock look for exhausted seams. Shape rules come from HM07.", ["Q21", "Q70"]),
@@ -2665,7 +2665,7 @@ UNITS_2050 = {
          "T3 `naval` `5x2` fleet C-UAS/AA & anti-ship screen.", _NAV_2050, ["Q13"]),
         ("cruiser", "GOS Orbital-Relay Sea Fortress", "ship", 4, "c-2050-cruiser", "draw",
          "8x3 wide white trimaran capital ship with flat phased-array uplink deck, LINAC beam bar and twin rail turrets. " + _GOS_CLEAN,
-         "T4 `naval` `8x3` tightens `EX11` (`Q80`) asteroid drop guidance & charges +25% in Ion Storms.", _NAV_2050 + ["EX02"], ["Q13", "Q80"]),
+         "T4 `naval` `8x3` tightens `EX11` (`Q80`) asteroid drop guidance; its guns charge +25% in Ion Storms, which blind the asteroid.", _NAV_2050 + ["EX02"], ["Q13", "Q80"]),
         ("aircraft-carrier", "GOS White Jet Carrier", "ship", 4, "c-2050-aircraft-carrier", "draw",
          "10x3 smooth white uncrewed-deck carrier with minimal low sensor island and empty/damaged deck states for 5 Strike Drone Jets (`NV11`). " + _GOS_CLEAN,
          "T4 `naval` `10x3` carrying 5 Strike Drone Jets (`SY13`, `EX03`, `NV11`).", _CARRIER_2050, ["Q13"]),
@@ -2717,7 +2717,7 @@ BUILDINGS_2050 = {
         ("airfield", "NCZM Orca VTOL Pad", 3, 2, 3, "a-2050-orca-pad", "draw",
          "3x2 armoured concrete VTOL deck with recessed blast grates, re-arm cradle, beacon lights and storm tie-downs for Orcas (keep `a-airfield` untouched).",
          "3x2 produces, re-arms & shelters Orca Wing during Ion Storms (`EX02`).", ["EX02"], ["Q12"]),
-        ("superweapon", "NCZM Ion Cannon Uplink", 3, 3, 4, "a-superweapon", "reuse", "", "T4 *Thermobaric Quarantine Barrage* (`Q14`, `EX11`).", ["EX11"], ["Q14"]),
+        ("superweapon", "NCZM Thermobaric Barrage Bunker", 3, 3, 4, "a-superweapon", "reuse", "", "T4 *Thermobaric Quarantine Barrage* (`Q14`, `EX11`).", ["EX11"], ["Q14"]),
         ("silo", "NCZM Cherenkovite Silo", 2, 2, 1, "a-2050-silo", "draw",
          "2x2 armoured silo apron based on `a-silo`. " + _BLUE_CRYSTAL,
          "2x2 extra storage; spills value if destroyed.", [], []),
@@ -3004,14 +3004,14 @@ EX("EX08", "2050 GOS (factionC) complete wheeled/tracked/winged roster integrati
    goal="Sign off the complete 2050 GOS (`factionC`) roster once `SY01`-`SY18` and all individual `GC-X*`/`GC-Y*`/`SC-X*`/`SC-Y*` rows land.",
    do=["Verify all 39 units and 24 buildings resolve to `c-2050-*` sprites with zero Voltaic coils, domes, pods, hover skirts, legs, airships or green crystal, all preserved `c-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`)."],
    gate="`?debug=roster` (2050 GOS) shows every unit/building with 0 clipped cells; schema, zero-coil/zero-pod audit & VRAM report in PR.", decisions=["Q54", "Q80"])
-J("EX09", "2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability", "2050 expansion",
+J("EX09", "2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability when unhardened", "2050 expansion",
   "src/ecs", "M", ["EX01", "EX02", "EX04", "EM04"], decisions=["Q64"],
   goal="Implement 2050 uncrewed vehicle, winged relay/strike drone, quadcopter, fiber-optic FPV and USV rules from Storyboard II panels 2.3-3.3, 4.2 and factions-and-xeno-ecology-2050.md section 4.",
   read=["docs/expansion-2050/README.md", "docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/units-buildings-and-naval-2050.md", "docs/expansion-2050/factions-and-xeno-ecology-2050.md"],
   do=["Add `crewed: false` and `linkType: 'rf' | 'fiber-optic' | 'autonomous'` to 2050 unit schema: unmanned units never accumulate fear, panic or morale penalties (`EM04`).",
-      "Apply `2.0x` damage multiplier plus brief flight-controller/capacitor reboot stun from `hpm-cuas` High-Power Microwave weapons against `drone` and unmanned hulls (including fiber-optic FPVs).",
+      "Apply `2.0x` damage multiplier plus brief flight-controller/capacitor reboot stun from `hpm-cuas` High-Power Microwave weapons against `drone` and unmanned hulls that are not hardened. Fiber-optic FPVs are shielded: they take `1.0x` and no stun, as in Storyboard II panel 2.4, where they get through the pulse that knocks the unhardened wave down. Flak and `aps` are what stops them.",
       "During active piezoelectric Ion Storms (`EX02`) or enemy RF-jamming umbrellas (`EX04`), unhardened `rf`-linked drones (`ERF` quads, `GOS` winged `c-2050-drone`s) outside friendly `ew-rig`, `Relay and Battery Truck` (`SY10`), winged relay drone or `radar` radius lose target lock and enter holding pattern, whereas `ERF` `fiber-optic` spool FPVs retain full guidance."],
-  gate="Deterministic sim tests verify unmanned panic immunity, 2x HPM damage/stun, Ion Storm RF link loss inside vs outside relay aura, and fiber-optic jam immunity.")
+  gate="Deterministic sim tests verify unmanned panic immunity, 2x HPM damage/stun on unhardened drones and neither on fiber-optic ones, Ion Storm RF link loss inside vs outside relay aura, and fiber-optic jam immunity.")
 # What the three 2050 campaigns need on the map (Markus, 27 Dec 2026, picked "Yes, after the First War campaigns" when asked whether to
 # build them: nobody starts them until the First War campaigns can be played, so every row waits for QA11, the full play-through).
 CU_READ = ["docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/units-buildings-and-naval-2050.md",
@@ -3050,7 +3050,7 @@ J("CU05", "2050 mission pieces: aiming beacon, first dish, Catalyst Array, Helio
   "art/shared, scripts/art/hd", "M", ["QA11", "DS-OK", "F09"],
   read=CU_READ[:2] + ["docs/design-system/building-art-spec.md"],
   goal="The things that the 2050 missions are fought over and that nobody can build. EX14 gives them their rules.",
-  do=["`Aiming beacon`: a white crate on a pallet that comes down by parachute and unfolds into a low tripod with a flat antenna and its own battery. States: crate, unfolding, on, locked, off and broken. It guides the Syndicate's superweapon in its last mission (panels 4.2 and 4.3); normal matches don't need one.",
+  do=["`Aiming beacon`: a white crate on a pallet that comes down by parachute and unfolds into a low tripod with a flat antenna and its own battery. States: crate, unfolding, on, locked, off and broken. It guides the Syndicate's superweapon (panels 4.2 and 4.3), in its last mission and in normal matches (EX11).",
       "`Bypass rig`: a small add-on drawn on top of any building: a car battery, a circuit board, loose cable and tape (CU01).",
       "`Alvarez's shed and first dish` (panels 1.2 and 2.1: running, dark), and the `Catalyst Array` at the crater, one large dish ring with cables and masts (panels 4.1 to 4.3: charging, firing, damaged).",
       "`Helios-4`: the steel platform at sea with sea walls, landing ramps, mast and vault deck (panels 3.4 and 3.5: working, boarded, dark), as the drawing for the `orbital-uplink-rig` of EX12.",
@@ -3069,9 +3069,9 @@ J("EX11", "2050 superweapons and GOS parachute drops from cargo jets", "2050 exp
   read=["docs/expansion-2050/README.md", "docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/units-buildings-and-naval-2050.md", "docs/expansion-2050/factions-and-xeno-ecology-2050.md"],
   do=["`NCZM` *Thermobaric Quarantine Barrage*: cluster rail-munitions that strip fortifications, sterilise Yellow/Amber crystal tiles into barren scorched firebreaks (90 s regrowth lock, partial salvage) and leave a brief heat/smoke hazard.",
       "`ERF` *Catalytic Dead-Lattice Pulse*: continent-calibrated sonic wave collapsing Cherenkovite tiles in radius into clean fertile earth (granting reclamation bounty), capping spore-vents and disrupting `GOS` crystal-powered structures/capacitors.",
-      "`GOS` *Orbital Asteroid Drop* (`Q80`): Tier-4 `Orbital Asteroid Uplink` (`c-2050-superweapon`) steers a captured mineral asteroid down onto the target with a `6 s` global warning and growing ground entry/shadow ellipse. Impact deals heavy kinetic + crater shockwave damage (destroying/crippling enemy buildings and units in the blast radius and chain-detonating live Red Hyper-Cores; overlapping `ERF` EW/Catalyst domes scatter terminal landing coordinates by `2-3` tiles as in Panel 4.3 *Falling Rock, Rising Pulse*), pushes surviving outer-rim units clear, clears destroyed rubble/trees/crystal on valid passable land at the crater floor, and spawns a fresh rich `steel` + `copper` strip-mine seam pocket (`EC13`/`EC18`/`EC23`) that any `Mobile Mine` and `Metal Truck` can immediately unpack on and mine (water, cliff, bridge or map-border hits deal full kinetic/tsunami splash damage without spawning invalid land seams or impassable traps).",
+      "`GOS` *Orbital Asteroid Drop* (`Q80`): Tier-4 `Orbital Asteroid Uplink` (`c-2050-superweapon`) steers a captured mineral asteroid down onto the target with a `6 s` global warning and growing ground entry/shadow ellipse. Impact deals heavy kinetic + crater shockwave damage (destroying/crippling enemy buildings and units in the blast radius and chain-detonating live Red Hyper-Cores; overlapping `ERF` EW/Catalyst domes scatter terminal landing coordinates by `2-3` tiles as in Panel 4.3 *Falling Rock, Rising Pulse*), pushes surviving outer-rim units clear, clears destroyed rubble/trees/crystal on valid passable land at the crater floor, and spawns a fresh rich `steel` + `copper` strip-mine seam pocket (`EC13`/`EC18`/`EC23`) that any `Mobile Mine` and `Metal Truck` can immediately unpack on and mine. The story's fourth limit holds in every match: the call is refused while an Ion Storm (EX02) covers the target, and it needs a powered `aiming beacon` within 6 tiles of the target from the order to the impact. The beacon is a crate that a white cargo jet drops where the player has sight; it has its own battery, everyone can see and shoot it, and losing it cancels the call and gives half the charge back. A storm that arrives after the order also cancels it. Use a plain crate until CU05 draws the beacon (water, cliff, bridge or map-border hits deal full kinetic/tsunami splash damage without spawning invalid land seams or impassable traps).",
       "Add the `GOS` parachute drop as a support call: a white cargo jet (SY17) flies in from the map edge and drops three uncrewed vehicles on pallets under parachutes. Everyone sees the jet and the landing spots 6 s ahead. The jet and the falling pallets can be shot down, and a landing does no damage."],
-  gate="Deterministic sim tests for all three 2050 superweapons, GOS asteroid enemy destruction + new mineable steel/copper seam creation (verifying a Mobile Mine unpacks and hauls from the asteroid crater), water/edge tile safety, EW terminal scatter, Hyper-Core chain blast, and the parachute drop with the jet or a pallet shot down on the way; GIF of each.")
+  gate="Deterministic sim tests for all three 2050 superweapons, GOS asteroid enemy destruction + new mineable steel/copper seam creation (verifying a Mobile Mine unpacks and hauls from the asteroid crater), no call into an Ion Storm or without a beacon, cancelling when the beacon falls, water/edge tile safety, EW terminal scatter, Hyper-Core chain blast, and the parachute drop with the jet or a pallet shot down on the way; GIF of each.")
 J("EX12", "2050 vitrified crystal fauna and capturable offshore orbital-uplink platforms", "2050 expansion",
   "src/ecs, src/mapgen", "M", ["EX02", "EX03", "M13"], decisions=["Q48", "Q66"],
   goal="Implement territorial non-sentient vitrified crystal fauna around Red Hyper-Cores and capturable offshore orbital-uplink sea-platforms (Helios-4) from Storyboard II Acts III-IV.",
@@ -3099,7 +3099,7 @@ J("EX14", "2050 campaign rules: a shared choice, sabotage unseen, families to mo
       "Sabotage without open war (panel 2.1): copy data, cut power and leave. Being seen raises an alarm, and too many alarms lose the mission.",
       "Families who leave slowly: every bus sent costs time, and burning ground with people still near it lowers the trust of nearby towns.",
       "Scripted refusal: named batteries stop firing at a set moment, and the player picks one of three ways to go on. It is an event of the mission file. In all other play units disobey only when they panic (Q64; Markus, 26 Dec 2026).",
-      "The Syndicate's superweapon (EX11) fires once per campaign, needs a clear sky and a powered aiming beacon near the target, and can be stopped by destroying the beacon. Skirmish keeps the EX11 rules.",
+      "The Syndicate's superweapon fires once per campaign, since moving a rock takes weeks. The clear sky and the aiming beacon are already rules of EX11.",
       "Rationed supplies: a mission can lower the ammunition and fuel that arrive as time runs."],
   gate="Deterministic tests for each rule: both answers and no answer reach the last missions, an alarm count loses, a bus arrives late, a battery refuses and each way on works, the superweapon fires once and only with its beacon.")
 _EX_CAMPAIGNS = (
@@ -3973,9 +3973,9 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "CU01", "question": "Which people and things of the 2050 campaigns also appear in normal matches?",
-        "chose": "The Sabotage Team, the bypass rig and the desalination plant. The guards without badges, bus, boat, civilians and aiming beacon stay in missions",
+        "chose": "The Sabotage Team, the bypass rig and the desalination plant. The guards without badges, bus, boat and civilians stay in missions. The aiming beacon was on that list until the story became the source of truth (see EX11)",
         "instead_of": ["All of them in normal matches", "None of them"],
-        "why": "The first three give both sides something to decide in any match. The others only make sense inside the story, and a needed beacon would make the Syndicate's superweapon weaker than the other two.",
+        "why": "The first three give both sides something to decide in any match. The others only make sense inside the story.",
     },
     {
         "date": "2026-12-27", "job": "CU01", "question": "What does the Syndicate's Sabotage Team do to a building?",
@@ -4033,8 +4033,8 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "EX18", "question": "How should Storyboard II's crystal-loading towns (Panel 2.5), selective strait blockade (Panel 3.3) and parallel PR seams (`Q80`, `CU01`-`CU05`, `EX14`-`EX17`) fit together?",
-        "chose": "Add `EX18` for `crystalDependent` town reclamation friction and selective sea-lane interdiction, connect `EX14` to `SY18`, keep `CU05`'s aiming beacon campaign-only (`EX14`) while skirmish keeps `EX11`'s `Q80` *Orbital Asteroid Drop*, share persistent `2050-A`/`2050-B` profile state across `EX13`/`EX14`/`E10`, and script `Station One`'s open-dome chain in `GT12`/`CM09` (leaving the unchosen 1950s draft campaign table untouched)",
-        "instead_of": ["Require the aiming beacon in normal skirmish matches", "Leave `crystalDependent` towns and selective blockades as prose only"],
+        "chose": "Add `EX18` for `crystalDependent` town reclamation friction and selective sea-lane interdiction, connect `EX14` to `SY18`, share persistent `2050-A`/`2050-B` profile state across `EX13`/`EX14`/`E10`, and script `Station One`'s open-dome chain in `GT12`/`CM09` (leaving the unchosen 1950s draft campaign table untouched)",
+        "instead_of": ["Leave `crystalDependent` towns and selective blockades as prose only"],
         "why": "Honours Markus's `CU01`/`Q80` choices while turning the last two live Storyboard II map rules into playable, testable systems.",
     },
     {
@@ -4054,6 +4054,30 @@ RUN_CHOICES = [
         "chose": "Add `EX20` (`units-2050.json`, `buildings-2050.json`, 8-armour x 13-weapon matrix) with one `S` row per unit and building (`SA/B/C/N-X*`, `SA/B/C/N-Y*`), and shrink `EX05`-`EX08` from `L` grab-bags into `S` faction sign-off milestones",
         "instead_of": ["Keep four large omnibus `L` rows (`EX05`-`EX08`) writing into 1950s `units.json`/`buildings.json`"],
         "why": "Follows the one-row-per-PR rule, allows `queue_tool.py` to batch up to 8 small stats rows cleanly per PR without colliding with 1950s data rows, and tracks every 2050 asset individually.",
+    },
+    {
+        "date": "2026-12-27", "job": "EX11", "question": "Does the Syndicate's asteroid need a clear sky and an aiming beacon in normal matches too?",
+        "chose": "Yes. The fourth limit in Storyboard II says so 'for the game rules that come from it', and Markus made the story the source of truth. Once per campaign stays a rule of the missions, normal matches keep the 5 minute wait",
+        "instead_of": ["Only in the campaign, as chosen before on the same day"],
+        "why": "It gives the other two sides an answer to the weapon: shoot the beacon or fight under a storm. If balance runs show it too weak, make the beacon tougher or the wait shorter.",
+    },
+    {
+        "date": "2026-12-27", "job": "EX09", "question": "Do microwaves knock down drones on a glass thread?",
+        "chose": "No: they take normal damage and are not stunned. Drones on a radio link take double and are stunned",
+        "instead_of": ["Double damage and a stun for every drone"],
+        "why": "Storyboard II panel 2.4 and the Front's second mission are built on it: the unhardened wave falls, the drones on threads get through.",
+    },
+    {
+        "date": "2026-12-27", "job": "EX08", "question": "What is the Mandate's superweapon building called?",
+        "chose": "Thermobaric Barrage Bunker, with the drawing it already has",
+        "instead_of": ["Ion Cannon Uplink"],
+        "why": "In the story only the Syndicate owns a weapon in orbit. The weapon itself was already the Thermobaric Quarantine Barrage.",
+    },
+    {
+        "date": "2026-12-27", "job": "GT09", "question": "Which blues do common and rich crystal fields get on the map and in the interface?",
+        "chose": "Light blue #4CB8FF for the fields that regrow and violet-blue #7B61FF for the rich ones, everywhere",
+        "instead_of": ["Green and blue on the map, green and amber in the menus, as before"],
+        "why": "The crystal glows blue in the story, and the map and the menus used different colours for the same rich field.",
     },
 ]
 
