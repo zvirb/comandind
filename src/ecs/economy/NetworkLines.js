@@ -10,7 +10,7 @@
  */
 
 import { BuildingComponent, Component, TransformComponent } from "../Component.js";
-import { evaluateTileBuildability } from "../building/placementRules.js";
+import { PLACEMENT_REASONS, evaluateTileBuildability } from "../building/placementRules.js";
 import { TERRAIN } from "../../map/TileMap.js";
 
 /** From a point to the nearest place between two others. */
@@ -223,15 +223,26 @@ export function crosses(p, q, hits) {
  * The ground a kind of line stands on, with the answers kept for as long as one plan is made.
  * Tracks and pipes lie on it, so other buildings than the two ends are in their way; wires hang over them.
  */
-function groundOf(tileMap, rule, ends) {
+function groundOf(tileMap, rule, ends, reusablePostIds = null) {
     const seen = new Map();
+    const isReusable = (building) => reusablePostIds !== null && reusablePostIds.has(building);
     const check = rule.ground === "water"
-        ? (tx, ty) => tileMap.inBounds(tx, ty) && tileMap.getTerrain(tx, ty) === TERRAIN.WATER && tileMap.getBuildingAt(tx, ty) === 0
-        : (tx, ty) => evaluateTileBuildability(tileMap, tx, ty).free;
+        ? (tx, ty) => {
+            if (!tileMap.inBounds(tx, ty) || tileMap.getTerrain(tx, ty) !== TERRAIN.WATER) return false;
+            const building = tileMap.getBuildingAt(tx, ty);
+            return building === 0 || isReusable(building);
+        }
+        : (tx, ty) => {
+            const res = evaluateTileBuildability(tileMap, tx, ty);
+            if (res.free) return true;
+            return reusablePostIds !== null
+                && res.reason === PLACEMENT_REASONS.OCCUPIED_BUILDING
+                && isReusable(tileMap.getBuildingAt(tx, ty));
+        };
     return {
         walled(tx, ty) {
             const building = rule.carries && tileMap.inBounds(tx, ty) ? tileMap.getBuildingAt(tx, ty) : 0;
-            return building !== 0 && !ends.includes(building);
+            return building !== 0 && !ends.includes(building) && !isReusable(building);
         },
         free(tx, ty) {
             const key = ty * 65536 + tx;
@@ -292,7 +303,9 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
     const old = linesOf(world, faction).find((line) => line.kind === kind && line.from === from && line.to === to);
     if (old?.stands) return fail(LINE_REASONS.STANDS);
 
-    const ground = groundOf(tileMap, rule, [a.id, b.id]);
+    const rerouting = Boolean(old && via.length > 0);
+    const reusablePostIds = rerouting ? new Set(Array.from(old.posts.values(), (entity) => entity.id)) : null;
+    const ground = groundOf(tileMap, rule, [a.id, b.id], reusablePostIds);
     const maxTiles = rule.maxTiles * length;
     const taken = new Set();
     const claim = (point) => {
@@ -315,7 +328,9 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
     };
     let tiles;
     let missing; // indexes of the posts to put up
-    if (old) {
+    const reusedPosts = [];
+    const retiredPosts = [];
+    if (old && !rerouting) {
         // Mend it along its own path
         tiles = old.tiles.map(([tx, ty]) => [tx, ty]);
         missing = tiles.map((_, index) => index).filter((index) => !old.posts.has(index));
@@ -338,7 +353,29 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
         if (!tiles.some(Boolean)) tiles = [claim({ x: (anchors[0].x + anchors[1].x) / 2, y: (anchors[0].y + anchors[1].y) / 2 })];
         tiles = tiles.filter(Boolean).map(({ tx, ty }) => [tx, ty]);
         if (a.id > b.id) tiles.reverse();
-        missing = tiles.map((_, index) => index);
+        if (rerouting) {
+            const existingByTile = new Map();
+            for (const [oldIndex, entity] of old.posts.entries()) {
+                const coord = old.tiles[oldIndex];
+                if (coord) existingByTile.set(`${coord[0]},${coord[1]}`, entity);
+            }
+            const keptIds = new Set();
+            missing = [];
+            tiles.forEach(([tx, ty], index) => {
+                const reused = existingByTile.get(`${tx},${ty}`);
+                if (reused && !keptIds.has(reused.id)) {
+                    keptIds.add(reused.id);
+                    reusedPosts.push({ entity: reused, index });
+                } else {
+                    missing.push(index);
+                }
+            });
+            for (const entity of old.posts.values()) {
+                if (!keptIds.has(entity.id)) retiredPosts.push(entity);
+            }
+        } else {
+            missing = tiles.map((_, index) => index);
+        }
     }
 
     const [first, last] = a.id < b.id ? [a, b] : [b, a];
@@ -353,6 +390,8 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
     const costs = Object.fromEntries(Object.entries(rule.costPerPost).map(([id, amount]) => [id, amount * missing.length]));
     return {
         ok: true, reason: LINE_REASONS.OK, from, to, tiles, costs, points,
-        posts: missing.map((index) => ({ index, tx: tiles[index][0], ty: tiles[index][1] }))
+        posts: missing.map((index) => ({ index, tx: tiles[index][0], ty: tiles[index][1] })),
+        reusedPosts,
+        retiredPosts
     };
 }
