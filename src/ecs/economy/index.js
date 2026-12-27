@@ -72,3 +72,4 @@ export {
     transferFromExtractorToTruck,
     MetalTruckSystem
 } from "./MetalTruckSystem.js";
+export { DEFAULT_POLLUTION_CYCLE_MS, PollutionSystem } from "./PollutionSystem.js";

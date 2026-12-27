@@ -13,6 +13,7 @@ import armourSchema from "./schemas/armour.schema.json";
 import factionSchema from "./schemas/faction.schema.json";
 import rulesSchema from "./schemas/rules.schema.json";
 import emotionsSchema from "./schemas/emotions.schema.json";
+import townRulesSchema from "./schemas/town-rules.schema.json";
 import { validateSchema, show } from "./schemaValidator.js";
 import { lockedCostErrors } from "../ecs/building/techTree.js";
 import { fireRate, weaponFieldErrors } from "../ecs/combat/weapons.js";
@@ -23,7 +24,7 @@ export const ID_PATTERN = /^[A-Za-z][A-Za-z0-9]*(-[a-z0-9]+)*$/;
 
 /**
  * Every data file, in load order. `collection: true` files are `{ id: definition }`
- * maps checked entry by entry; `rules` and `emotions` are single objects.
+ * maps checked entry by entry; `rules`, `emotions` and `town-rules` are single objects.
  */
 export const DATA_SCHEMAS = Object.freeze({
     units: { schema: unitSchema, collection: true },
@@ -33,7 +34,8 @@ export const DATA_SCHEMAS = Object.freeze({
     armour: { schema: armourSchema, collection: true },
     factions: { schema: factionSchema, collection: true },
     rules: { schema: rulesSchema, collection: false },
-    emotions: { schema: emotionsSchema, collection: false }
+    emotions: { schema: emotionsSchema, collection: false },
+    "town-rules": { schema: townRulesSchema, collection: false }
 });
 
 export const SCHEMA_FILES = Object.freeze(Object.keys(DATA_SCHEMAS));
@@ -48,6 +50,67 @@ function emotionCrossFieldErrors(data) {
     if (data?.steadyNerve && Number.isInteger(data.steadyNerve.minPercent) && Number.isInteger(data.steadyNerve.maxPercent)) {
         if (data.steadyNerve.minPercent > data.steadyNerve.maxPercent) {
             out.push({ path: "steadyNerve.minPercent", message: `must be at most steadyNerve.maxPercent (${data.steadyNerve.maxPercent}), got ${data.steadyNerve.minPercent}` });
+        }
+    }
+    return out;
+}
+
+export function townRulesCrossFieldErrors(data) {
+    const out = [];
+    const sizes = data?.sizes;
+    if (!isPlainObject(sizes)) return out;
+    for (const [sizeId, spec] of Object.entries(sizes)) {
+        if (sizeId.startsWith("_") || !isPlainObject(spec)) continue;
+        const shares = spec.categorySharesPercent;
+        if (isPlainObject(shares)) {
+            const values = Object.entries(shares)
+                .filter(([k]) => !k.startsWith("_"))
+                .map(([, v]) => v);
+            if (values.every((v) => Number.isInteger(v))) {
+                const total = values.reduce((sum, v) => sum + v, 0);
+                if (total !== 100) {
+                    out.push({
+                        path: `sizes.${sizeId}.categorySharesPercent`,
+                        message: `must sum to 100, got ${total}`
+                    });
+                }
+            }
+            const minHomes = sizeId === "major-city" ? 40 : 50;
+            if (Number.isInteger(shares.homes) && shares.homes < minHomes) {
+                out.push({
+                    path: `sizes.${sizeId}.categorySharesPercent.homes`,
+                    message: `must be at least ${minHomes}, got ${shares.homes}`
+                });
+            }
+        }
+        const b = spec.buildings;
+        if (isPlainObject(b) && Number.isInteger(b.min) && Number.isInteger(b.typical) && Number.isInteger(b.max)) {
+            if (b.min > b.typical || b.typical > b.max) {
+                out.push({
+                    path: `sizes.${sizeId}.buildings`,
+                    message: `must satisfy min <= typical <= max, got ${b.min}/${b.typical}/${b.max}`
+                });
+            }
+        }
+        if (isPlainObject(spec.requiredCounts)) {
+            for (const [key, range] of Object.entries(spec.requiredCounts)) {
+                if (key.startsWith("_") || !isPlainObject(range)) continue;
+                if (Number.isInteger(range.min) && Number.isInteger(range.max) && range.min > range.max) {
+                    out.push({
+                        path: `sizes.${sizeId}.requiredCounts.${key}`,
+                        message: `min (${range.min}) must be at most max (${range.max})`
+                    });
+                }
+            }
+        }
+        const nightRange = spec.population?.midnightOutdoorRange;
+        if (Array.isArray(nightRange) && nightRange.length === 2
+            && Number.isInteger(nightRange[0]) && Number.isInteger(nightRange[1])
+            && nightRange[0] > nightRange[1]) {
+            out.push({
+                path: `sizes.${sizeId}.population.midnightOutdoorRange`,
+                message: `must satisfy [min, max] with min <= max, got [${nightRange[0]}, ${nightRange[1]}]`
+            });
         }
     }
     return out;
@@ -91,6 +154,9 @@ export function validateGameData(raw = {}) {
             for (const error of validateSchema(data, schema, { refs })) errors.push({ file, ...error });
             if (name === "emotions") {
                 for (const error of emotionCrossFieldErrors(data)) errors.push({ file, ...error });
+            }
+            if (name === "town-rules") {
+                for (const error of townRulesCrossFieldErrors(data)) errors.push({ file, ...error });
             }
             continue;
         }
