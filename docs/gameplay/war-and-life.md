@@ -11,7 +11,7 @@ Markus asked on 27 December 2026 for "10 that are inspired by what has been writ
 | `WL03` | A herd is driven through a camp or a minefield | Herds |
 | `WL04` | One famous dangerous animal with a name | Dangerous animals |
 | `WL05` | Plant rows of trees against sand, snow, gas and looks | Trees that grow back, wind |
-| `WL06` | Bucket chains | Fire brigade |
+| `WL06` | Soldiers fight fires: hoses in a base, bucket chains elsewhere | Fire brigade |
 | `WL07` | Turned road signs mislead supply trucks | Towns and roads, supply |
 | `WL08` | Veterans settle in a town | Volunteers, trust |
 | `WL09` | Messenger pigeons | Birds and pets |
@@ -54,3 +54,22 @@ flowchart LR
   D --> F[Can be repaired]
   E --> F
 ```
+
+## After the battle
+
+> "please add reclamation vehicles to the queue -> i.e. vehicles that can reclaim materials from the wreckage of tanks. Also I want soldiers cleaning up rubble and putting out fires (fire hoses if in a base)." (Markus, 27 December 2026)
+
+| What | Who does it | Row |
+|---|---|---|
+| Wrecks of tanks | **Wreck Cutter** (UN), **Scrap Truck** (Front), **Alloy Reclaimer** (Geneva) | `EC33`; drawings `GA-V24`, `GB-V24`, `GC-V25` |
+| Rubble | Soldiers without an order, in a base or a friendly town | `C24` |
+| Fires in a base | Soldiers with hoses from the nearest hose point | `WL06` |
+| Fires elsewhere | A bucket chain, or the fire brigade | `WL06`, `TW04` |
+
+| | Wreck Cutter | Scrap Truck | Alloy Reclaimer |
+|---|---|---|---|
+| Speed | Slow | Fast | Slow to load |
+| Gets back | A third | A third, but only from half of the wreck | Half |
+| Strong at | Armour, big load | Being first | Crystal and copper |
+
+These numbers are a first guess for balancing.

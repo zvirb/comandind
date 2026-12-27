@@ -9,7 +9,10 @@ import {
     BuildingDamageSystem,
     AISystem,
     SelectionSystem,
-    TransformComponent
+    TransformComponent,
+    UnitComponent,
+    EmotionComponent,
+    EmotionSystem
 } from "../ecs/index.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
@@ -33,6 +36,8 @@ import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
 import { NightLookSystem } from "../rendering/NightLookSystem.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
 import { GroundSystem } from "../ecs/GroundSystem.js";
+import { WindSystem } from "../ecs/WindSystem.js";
+import { formatCountdown } from "../game/dayNight.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { BaseControls } from "../ui/BaseControls.js";
 import { Minimap } from "../ui/Minimap.js";
@@ -104,6 +109,7 @@ export class GameScene {
         this.contacts = null; // which enemies the radar map may show
         this.dayNight = null; // deterministic day/night cycle and tile lighting (M16)
         this.nightLook = null; // blue night tint and pooled light overlays
+        this.windSystem = null; // deterministic map-wide wind (M31)
         this.groundSystem = null; // sparse persistent ground state ticker (M19)
         this.groundDebug = null; // ?debug=ground interactive brush overlay (M19)
         this.economy = null; // mines, trucks, harvesters and crystals, in matches with a map
@@ -114,6 +120,7 @@ export class GameScene {
         this.base = null; // buildings and power lines, in matches with a map
         this.baseControls = null;
         this.skirmishAI = null;
+        this.emotionSystem = null;
         this.christmas = null; // only while params.christmas is set
         this.playerFaction = FACTION_IDS[0];
         this.winCondition = "destroy-buildings";
@@ -124,6 +131,7 @@ export class GameScene {
         this.resourceHudLocal = {};
         this.smogHudBadge = null;
         this.clockHudBadge = null;
+        this.windHudBadge = null;
         this.pauseButton = null;
         this.pauseBanner = null;
         this.notice = null;
@@ -224,6 +232,13 @@ export class GameScene {
             towns: this.mapData?.towns || []
         });
         this.world.addSystem(this.dayNight);
+        this.windSystem = new WindSystem(this.world, {
+            getSeed: () => this.mapSeed ?? 1,
+            match: this.match,
+            rules: gameData.rules?.wind
+        });
+        this.world.addSystem(this.windSystem);
+        this.terrainRenderer?.setWind?.(this.windSystem.wind);
         this.groundSystem = this.tileMap ? new GroundSystem(this.world, this.tileMap.ground) : null;
         if (this.groundSystem) this.world.addSystem(this.groundSystem);
         this.world.addSystem(new MovementSystem(this.world));
@@ -259,6 +274,11 @@ export class GameScene {
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
         this.world.addSystem(new AISystem(this.world));
+        this.emotionSystem = new EmotionSystem(this.world, {
+            rules: gameData.emotions,
+            tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.emotionSystem);
         if (this.terrainRenderer) {
             const toPlayer = (message) => (faction, detail) => {
                 if (faction === this.playerFaction) this.showNotice(message(detail));
@@ -446,14 +466,15 @@ export class GameScene {
     showBattle(application, camera) {
         const { textureAtlasManager: textures, gameData } = this.services;
         const tileSize = gameData.getTileSize();
+        const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
+        const getWind = () => this.getWind();
         this.world.addSystem(new BuildingLookSystem(this.world, {
-            application, textures, tileSize, teamColor: (faction) => gameData.getFactionColor(faction)
+            application, textures, tileSize, teamColor: (faction) => gameData.getFactionColor(faction), getWind, reducedMotion
         }));
         this.world.addSystem(new InfantryLookSystem(this.world, {
             application, isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
         }));
         if (this.economy) this.world.addSystem(new FarmLookSystem(this.world, { application, textures, herds: this.economy.herds, tileMap: this.tileMap, biome: this.mapBiome }));
-        const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
         if (this.dayNight) {
             this.nightLook = new NightLookSystem(this.world, {
                 application,
@@ -468,7 +489,7 @@ export class GameScene {
         }
         if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
         const effects = new BattleEffectsSystem(this.world, {
-            application, textures, camera, tileSize, projectiles: this.projectileSystem, reducedMotion
+            application, textures, camera, tileSize, projectiles: this.projectileSystem, reducedMotion, getWind
         });
         this.world.addSystem(effects);
         this.battleEffects = effects;
@@ -484,6 +505,11 @@ export class GameScene {
             effects.buildingFell(fall);
             this.sounds?.buildingFell(fall);
         };
+    }
+
+    /** Single authoritative map-wide wind query (M31). */
+    getWind() {
+        return this.windSystem ? this.windSystem.refresh() : null;
     }
 
     /** Single authoritative tile-light query (0..1) for downstream systems and UI. */
@@ -882,6 +908,7 @@ export class GameScene {
     render(interpolation) {
         if (this.contextLost || this.services.application?.isContextLost?.()) return;
         if (this.terrainRenderer) {
+            if (this.windSystem) this.terrainRenderer.setWind(this.getWind());
             const { camera } = this.services;
             this.terrainRenderer.updateViewport({
                 x: camera.x,
@@ -909,11 +936,23 @@ export class GameScene {
         const drawCalls = application.renderer.gl?.drawingBufferHeight
             ? application.renderer.drawCalls || 0
             : 0;
+        const emotionLines = [];
+        if (this.selectionSystem?.selectedEntities) {
+            const selected = [...this.selectionSystem.selectedEntities]
+                .filter((e) => e && e.active && e.hasComponent?.(EmotionComponent))
+                .sort((a, b) => a.id - b.id);
+            for (const entity of selected) {
+                const em = entity.getComponent(EmotionComponent);
+                const unit = entity.getComponent(UnitComponent);
+                emotionLines.push(`#${entity.id} ${unit?.unitType || "unit"}: F:${em.fear} A:${em.anger} P:${em.pride} L:${em.loyalty}`);
+            }
+        }
         uiUpdateManager.updatePerformanceStats({
             fps: Math.round(performanceMonitor.getFPS()),
             drawCalls,
             spriteCount: `${application.stage.children.length} (${this.world.entities.size} ECS)`,
-            memory: Math.round(performanceMonitor.getMemoryUsage())
+            memory: Math.round(performanceMonitor.getMemoryUsage()),
+            emotions: emotionLines.join("\n")
         });
     }
 
@@ -1009,6 +1048,48 @@ export class GameScene {
         clockBadge.textContent = "05:00 Day · Dusk in 14:00";
         this.clockHudBadge = clockBadge;
         bar.appendChild(clockBadge);
+
+        const windBadge = document.createElement("span");
+        windBadge.id = "wind-hud";
+        windBadge.setAttribute("aria-label", "Wind direction, strength, and next turn");
+        windBadge.style.cssText = "display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:4px;font-weight:bold;font-variant-numeric:tabular-nums;border:1px solid rgba(255,255,255,0.28);background:rgba(148,163,184,0.2);color:#e2e8f0;";
+        const svgNS = "http://www.w3.org/2000/svg";
+        const windSvg = document.createElementNS(svgNS, "svg");
+        windSvg.setAttribute("width", "18");
+        windSvg.setAttribute("height", "18");
+        windSvg.setAttribute("viewBox", "0 0 18 18");
+        windSvg.style.cssText = "flex:none;display:block;";
+        const nextGroup = document.createElementNS(svgNS, "g");
+        nextGroup.setAttribute("data-role", "wind-next");
+        nextGroup.style.display = "none";
+        const nextPath = document.createElementNS(svgNS, "path");
+        nextPath.setAttribute("d", "M3 9 H14 M10 5 L14.5 9 L10 13");
+        nextPath.setAttribute("fill", "none");
+        nextPath.setAttribute("stroke", "#fbbf24");
+        nextPath.setAttribute("stroke-width", "1.6");
+        nextPath.setAttribute("stroke-dasharray", "2 1.5");
+        nextPath.setAttribute("stroke-linecap", "round");
+        nextPath.setAttribute("stroke-linejoin", "round");
+        nextGroup.appendChild(nextPath);
+        const nowGroup = document.createElementNS(svgNS, "g");
+        nowGroup.setAttribute("data-role", "wind-now");
+        const nowPath = document.createElementNS(svgNS, "path");
+        nowPath.setAttribute("d", "M3 9 H14 M10 5 L14.5 9 L10 13");
+        nowPath.setAttribute("fill", "none");
+        nowPath.setAttribute("stroke", "currentColor");
+        nowPath.setAttribute("stroke-width", "2.1");
+        nowPath.setAttribute("stroke-linecap", "round");
+        nowPath.setAttribute("stroke-linejoin", "round");
+        nowGroup.appendChild(nowPath);
+        windSvg.appendChild(nextGroup);
+        windSvg.appendChild(nowGroup);
+        const windText = document.createElement("span");
+        windText.setAttribute("data-role", "wind-text");
+        windText.textContent = "E Breeze";
+        windBadge.appendChild(windSvg);
+        windBadge.appendChild(windText);
+        this.windHudBadge = windBadge;
+        bar.appendChild(windBadge);
 
         const sep = document.createElement("span");
         sep.style.cssText = "width:1px;height:14px;background:rgba(148,163,184,0.35);";
@@ -1225,6 +1306,37 @@ export class GameScene {
             this.clockHudBadge.style.background = bg;
             this.clockHudBadge.style.color = fg;
         }
+        if (this.windHudBadge && this.windSystem) {
+            const wind = this.getWind();
+            const nowGroup = this.windHudBadge.querySelector("[data-role='wind-now']");
+            const nextGroup = this.windHudBadge.querySelector("[data-role='wind-next']");
+            const textEl = this.windHudBadge.querySelector("[data-role='wind-text']");
+            if (nowGroup) {
+                nowGroup.setAttribute("transform", `rotate(${wind.angleDeg}, 9, 9)`);
+                nowGroup.setAttribute("opacity", wind.strengthIndex === 0 ? "0.45" : "1");
+            }
+            if (nextGroup) {
+                nextGroup.style.display = wind.noticeActive ? "inline" : "none";
+                if (wind.noticeActive) {
+                    nextGroup.setAttribute("transform", `rotate(${wind.next.angleDeg}, 9, 9)`);
+                }
+            }
+            const nextText = wind.noticeActive
+                ? `${wind.direction} ${wind.strengthLabel} → ${wind.next.direction} ${wind.next.strengthLabel} (${formatCountdown(wind.secondsUntilChange)})`
+                : wind.hudText;
+            if (textEl && textEl.textContent !== nextText) {
+                textEl.textContent = nextText;
+            }
+            const windColors = {
+                calm: ["rgba(148,163,184,0.18)", "#cbd5e1"],
+                breeze: ["rgba(45,212,191,0.20)", "#99f6e4"],
+                strong: ["rgba(245,158,11,0.24)", "#fde68a"]
+            };
+            const [bg, fg] = windColors[wind.strength] || windColors.breeze;
+            this.windHudBadge.style.background = bg;
+            this.windHudBadge.style.color = fg;
+            this.windHudBadge.style.borderColor = wind.noticeActive ? "rgba(251,191,36,0.75)" : "rgba(255,255,255,0.28)";
+        }
     }
 
     /** Toggle match pause/resume and update the pause UI indicators. */
@@ -1353,6 +1465,7 @@ export class GameScene {
         this.resourceHudValues = {};
         this.smogHudBadge = null;
         this.clockHudBadge = null;
+        this.windHudBadge = null;
         this.pauseButton = null;
         this.airDropButton = null;
         this.pauseBanner = null;
@@ -1408,10 +1521,12 @@ export class GameScene {
         this.battleEffects = null;
         this.dayNight = null;
         this.nightLook = null;
+        this.windSystem = null;
         this.groundDebug?.destroy();
         this.groundDebug = null;
         this.groundSystem = null;
         this.transport = null;
+        this.emotionSystem = null;
 
         if (this.minimap) {
             this.minimap.destroy();

@@ -134,6 +134,10 @@ UNITS_1950 = {
           "Talks to towns: finds out what they lack, calms them after a fight, and makes every delivery earn more trust. Unarmed.",
           "Pale blue beret, open-necked khaki shirt with an armband, a clipboard under the arm and a satchel of papers and sweets. An open hand held out.",
           "Civil affairs officers of the 1940s and 1950s; story: everyone is important"),
+        U("wreck-cutter", "Wreck Cutter", "vehicle", 1, "apc", None,
+          "Cuts up the wrecks of tanks on the battlefield and brings their steel and copper home. Slow, armoured, big load. Unarmed.",
+          "Broad tracked hull without a turret, a short crane with a claw, cutting torches on hoses, gas bottles behind a guard and a deep riveted tipping bed.",
+          "Armoured engineer and recovery vehicles on Sherman and Churchill hulls; Markus, 27 December: reclaim materials from the wreckage of tanks"),
     ],
     "B": [
         U("builder", "Camouflaged Workshop Truck", "vehicle", 1, "builder", "builder",
@@ -228,6 +232,10 @@ UNITS_1950 = {
           "Makes propaganda: gathers a crowd, puts up posters and makes a town doubt the side it trusts most. Quick, but it wears off. Unarmed.",
           "Dusty suit jacket over a long shirt, rolled posters on the back, a paste bucket and a tin speaking trumpet. Stands on a crate to talk.",
           "Street speakers and poster crews of the independence movements of the 1950s"),
+        U("scrap-truck", "Scrap Truck", "vehicle", 1, "scout", None,
+          "Reaches the wrecks of tanks first, tears off what comes loose quickly and is gone. Takes half and leaves half. Unarmed.",
+          "Long low truck with a tripod hoist, chains, a hand winch, a bed of slatted wood and tank wheels tied to its sides.",
+          "Desert scrap dealers after 1943; Markus, 27 December: reclaim materials from the wreckage of tanks"),
     ],
     "C": [
         U("builder", "Expedition Builder Tractor", "vehicle", 1, "builder", "builder",
@@ -326,6 +334,10 @@ UNITS_1950 = {
           "Advertises Geneva's power: shows electric light, a cooker and a radio on the square, so that the town wants a contract. Unarmed.",
           "Slim grey suit, narrow tie and hat, polished shoes in the dust, and a sample case that opens into a small lit display.",
           "Travelling salesmen and electricity exhibitions of the 1950s; story panels 4.6 and 4.7"),
+        U("alloy-reclaimer", "Alloy Reclaimer", "vehicle", 1, "apc", None,
+          "Takes wrecks of tanks apart neatly, sorts the metals and gets more out of them than anyone. Removes crystal safely. Unarmed.",
+          "Clean narrow tracked carrier in slate-ivory with a folding hydraulic shear, a magnet on a short arm and sorted steel boxes with enamel signs.",
+          "Swiss and German scrap shears and magnet cranes of the 1950s; Markus, 27 December: reclaim materials from the wreckage of tanks"),
     ],
 }
 

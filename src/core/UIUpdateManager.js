@@ -300,6 +300,10 @@ export class UIUpdateManager {
         if (stats.memory !== undefined) {
             this.queueTextUpdate("memory", `${Math.round(stats.memory)} MB`);
         }
+
+        if (stats.emotions !== undefined && (typeof document === "undefined" || document.getElementById("debug-emotions"))) {
+            this.queueTextUpdate("debug-emotions", stats.emotions);
+        }
     }
     
     /**
