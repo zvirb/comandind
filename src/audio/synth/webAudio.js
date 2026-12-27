@@ -3,8 +3,8 @@
 import { createRngFn } from "../../core/seededRandom.js";
 import { RATE } from "./dsp.js";
 
-export function toAudioBuffer(context, channels) {
-    const buffer = context.createBuffer(channels.length, channels[0].length, RATE);
+export function toAudioBuffer(context, channels, rate = RATE) {
+    const buffer = context.createBuffer(channels.length, channels[0].length, rate);
     channels.forEach((channel, i) => buffer.copyToChannel(channel, i));
     return buffer;
 }
@@ -17,17 +17,22 @@ export function createPan(context, pan = 0) {
     return node;
 }
 
-/** The echo of a large factory hall, for a ConvolverNode. */
+/**
+ * The echo of a large factory hall, for a ConvolverNode. Made at the rate of the
+ * sound device, often 48 kHz: a ConvolverNode throws on any other, unlike a
+ * buffer that is played.
+ */
 export function hallResponse(context, { seconds = 2.4, dark = 0.62 } = {}) {
+    const rate = context.sampleRate;
     const channels = [0, 1].map((side) => {
         const random = createRngFn(9000 + side);
-        const out = new Float32Array(Math.round(seconds * RATE));
-        const start = Math.round(0.018 * RATE);
+        const out = new Float32Array(Math.round(seconds * rate));
+        const start = Math.round(0.018 * rate);
         let held = 0;
         for (let i = start; i < out.length; i++) {
-            const t = (i - start) / RATE;
+            const t = (i - start) / rate;
             // The longer it rings, the duller it gets
-            const smooth = Math.min(0.94, dark + t * 0.16);
+            const smooth = Math.min(0.94, dark + t * 0.16) ** (RATE / rate);
             held = held * smooth + (random() * 2 - 1) * (1 - smooth);
             out[i] = held * Math.exp(-6.908 * t / seconds);
         }
@@ -36,7 +41,7 @@ export function hallResponse(context, { seconds = 2.4, dark = 0.62 } = {}) {
         const level = 1 / Math.sqrt(energy);
         return out.map((v) => v * level);
     });
-    return toAudioBuffer(context, channels);
+    return toAudioBuffer(context, channels, rate);
 }
 
 /** DS18: nothing leaves the game above -1 dBFS. A fast compressor, then a curve that is straight up to the ceiling's knee. */

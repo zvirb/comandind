@@ -32,12 +32,13 @@ import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
 import { NightLookSystem } from "../rendering/NightLookSystem.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
+import { GroundSystem } from "../ecs/GroundSystem.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { BaseControls } from "../ui/BaseControls.js";
 import { Minimap } from "../ui/Minimap.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
-import { shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
+import { shiftBolideCrater, shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
 import { prefersReducedMotion } from "../theme/css.js";
@@ -45,6 +46,7 @@ import { loadSettings } from "../ui/settingsStore.js";
 import { SCENES } from "../core/SceneManager.js";
 import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
+import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
 import { keyScroll, edgeScrollVelocity, END_MATCH_KEY, isAirDropKey, isHuntKey, isRefuelKey, isUnpackKey } from "./gameInput.js";
 import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
 import {
@@ -103,6 +105,8 @@ export class GameScene {
         this.contacts = null; // which enemies the radar map may show
         this.dayNight = null; // deterministic day/night cycle and tile lighting (M16)
         this.nightLook = null; // blue night tint and pooled light overlays
+        this.groundSystem = null; // sparse persistent ground state ticker (M19)
+        this.groundDebug = null; // ?debug=ground interactive brush overlay (M19)
         this.economy = null; // mines, trucks, harvesters and crystals, in matches with a map
         this.transport = null; // pipelines and trains
         this.supply = null; // fuel, supply trucks and air drops, in matches with a map
@@ -167,6 +171,9 @@ export class GameScene {
             let tileGrid;
             if (saved) {
                 this.tileMap = TileMap.fromJSON(saved.tileMap);
+                if (saved.groundState && this.tileMap.ground) {
+                    this.tileMap.ground.loadFromJSON(saved.groundState);
+                }
                 tileGrid = this.tileGridWith({ ...saved, ...saved.meta.features });
             } else {
                 const renderTileSize = Math.max(gameData.getTileSize(), DEFAULT_TILE_SIZE);
@@ -177,7 +184,9 @@ export class GameScene {
             }
             this.terrainRenderer = new ChunkedTerrainRenderer(application.renderer, tileGrid, {
                 biome: this.mapBiome,
-                tileAtlas: new TerrainTileAtlas(textureAtlasManager)
+                tileAtlas: new TerrainTileAtlas(textureAtlasManager),
+                ground: this.tileMap.ground,
+                debugGround: isGroundDebug()
             });
             application.layers.terrain.addChild(this.terrainRenderer.container);
             const worldW = tileGrid.width * tileGrid.tileSize;
@@ -207,6 +216,8 @@ export class GameScene {
             towns: this.mapData?.towns || []
         });
         this.world.addSystem(this.dayNight);
+        this.groundSystem = this.tileMap ? new GroundSystem(this.world, this.tileMap.ground) : null;
+        if (this.groundSystem) this.world.addSystem(this.groundSystem);
         this.world.addSystem(new MovementSystem(this.world));
         this.pathfindingSystem = new PathfindingSystem(this.world, this.tileMap);
         this.pathfindingSystem.prepare(gameData.getAvailableUnits().map((unit) => ({
@@ -225,10 +236,16 @@ export class GameScene {
             { playerFaction: this.playerFaction }
         );
         this.world.addSystem(this.selectionSystem);
-        this.world.addSystem(new CombatSystem(this.world));
+        this.world.addSystem(new CombatSystem(this.world, null, {
+            tileMap: this.tileMap,
+            rimRangeBonusTiles: gameData.rules.bolideAnomaly?.rimRangeBonusTiles ?? 1
+        }));
         this.projectileSystem = new ProjectileSystem(this.world, {
             tileSize: gameData.getTileSize(),
-            friendlyFire: gameData.rules.friendlyFire
+            friendlyFire: gameData.rules.friendlyFire,
+            tileMap: this.tileMap,
+            getCraters: () => this.terrainRenderer?.grid?.bolideCraters || this.tileMap?.bolideCraters || [],
+            anomalyRules: gameData.rules.bolideAnomaly
         });
         this.world.addSystem(this.projectileSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
@@ -316,7 +333,8 @@ export class GameScene {
                 getMap: () => this.terrainRenderer.grid,
                 isOn: hasRadar,
                 onSpotted: () => this.services.audio?.play("ui-radar"),
-                dayNight: this.dayNight
+                dayNight: this.dayNight,
+                anomalyRules: gameData.rules.bolideAnomaly
             });
             this.minimap = new Minimap({
                 grid: this.terrainRenderer.grid,
@@ -396,6 +414,20 @@ export class GameScene {
             if (skirmishAI.activeCount > 0) this.skirmishAI = skirmishAI;
         }
         this.bindInput();
+        if (isGroundDebug() && this.tileMap && this.terrainRenderer) {
+            if (!saved) {
+                const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
+                const tile = this.tileMap.worldToTile(centre.x, centre.y);
+                seedGroundDebugSample(this.tileMap, tile.tx, tile.ty);
+            }
+            this.groundDebug = new GroundDebugController({
+                tileMap: this.tileMap,
+                terrainRenderer: this.terrainRenderer,
+                camera,
+                application,
+                selectionSystem: this.selectionSystem
+            });
+        }
         this.createResourceHud();
         this.focusGame();
         this.setPerformanceMonitorVisible(this.services.debug);
@@ -489,6 +521,7 @@ export class GameScene {
             stripMines: grid?.stripMines,
             dieselSeeps: grid?.dieselSeeps,
             marineOilSeeps: grid?.marineOilSeeps,
+            bolideCraters: grid?.bolideCraters,
             meta: {
                 params: {
                     playerFaction,
@@ -515,11 +548,11 @@ export class GameScene {
         this.dayNight?.refreshNow();
     }
 
-    /** What the renderer draws for the match's tile map, with the mines, seeps and trees on it. */
-    tileGridWith({ stripMines, dieselSeeps, marineOilSeeps, blossomTrees }) {
+    /** What the renderer draws for the match's tile map, with the mines, seeps, craters and trees on it. */
+    tileGridWith({ stripMines, dieselSeeps, marineOilSeeps, bolideCraters = [], blossomTrees }) {
         const grid = mapDataToTileGrid(this.tileMap);
         // A copy, because Blossom Trees add crystals to the picture
-        return { ...grid, tiles: grid.tiles.slice(), stripMines, dieselSeeps, marineOilSeeps, blossomTrees };
+        return { ...grid, tiles: grid.tiles.slice(), stripMines, dieselSeeps, marineOilSeeps, bolideCraters, blossomTrees };
     }
 
     /**
@@ -553,17 +586,20 @@ export class GameScene {
      * `ground` is a TileMap of the new size, or null for open ground; everything
      * stays on the ground it was on.
      */
-    growMap(direction, ground = null, stripMines = [], dieselSeeps = [], marineOilSeeps = []) {
+    growMap(direction, ground = null, stripMines = [], dieselSeeps = [], marineOilSeeps = [], bolideCraters = []) {
         const old = this.terrainRenderer.grid;
         const shift = growMap(this.tileMap, direction, ground);
         this.world.shiftPosition(shift);
         this.commandSystem.shiftPosition(shift);
         this.services.camera.shiftPosition(shift);
         const moved = (list, move) => (list || []).map((item) => move(item, shift));
+        const nextCraters = [...moved(old.bolideCraters, shiftBolideCrater), ...bolideCraters];
+        this.tileMap.bolideCraters = nextCraters;
         this.terrainRenderer.setMap(this.tileGridWith({
             stripMines: [...moved(old.stripMines, shiftStripMineSite), ...stripMines],
             dieselSeeps: [...moved(old.dieselSeeps, shiftDieselSeep), ...dieselSeeps],
             marineOilSeeps: [...moved(old.marineOilSeeps, shiftMarineOilSeep), ...marineOilSeeps],
+            bolideCraters: nextCraters,
             blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree))
         }));
         this.contacts?.shiftPosition(shift);
@@ -1305,6 +1341,9 @@ export class GameScene {
         this.battleEffects = null;
         this.dayNight = null;
         this.nightLook = null;
+        this.groundDebug?.destroy();
+        this.groundDebug = null;
+        this.groundSystem = null;
         this.transport = null;
 
         if (this.minimap) {

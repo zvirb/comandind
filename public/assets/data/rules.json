@@ -439,5 +439,23 @@
         "cleanFuelFallback": true
       }
     }
+  },
+  "bolideAnomaly": {
+    "radiusTiles": 5,
+    "rimRangeBonusTiles": 1,
+    "radarJitterTiles": 2.5,
+    "ballisticScatterTiles": 1.2,
+    "homingScatterTiles": 1.6,
+    "opticalImmuneFactions": [
+      "factionC"
+    ],
+    "opticalImmuneUnits": [
+      "rangefinder-car",
+      "precision-tank",
+      "oscillating-light-tank"
+    ],
+    "opticalImmuneBuildings": [
+      "rangefinder-balloon"
+    ]
   }
 }

@@ -1,0 +1,68 @@
+{
+    "stepMs": 500,
+    "bounds": { "min": 0, "max": 1000 },
+    "defaults": {
+        "fear": 0,
+        "anger": 0,
+        "restingPride": 200,
+        "startingLoyalty": 600
+    },
+    "thresholds": {
+        "shakenFear": 400,
+        "strongFeeling": 600,
+        "strongLoyalty": 900,
+        "panicBase": 650,
+        "panicLoyaltyPermille": 300
+    },
+    "steadyNerve": {
+        "minPercent": 90,
+        "maxPercent": 110
+    },
+    "panic": {
+        "maxDurationMs": 8000,
+        "recoveryFear": 450,
+        "cooldownMs": 20000,
+        "coverSearchTiles": 12,
+        "calmFriendGroupCount": 4
+    },
+    "events": {
+        "hitFearAtFullHealth": 900,
+        "friendDiesRadiusTiles": 6,
+        "friendDiesFear": 50,
+        "friendDiesAnger": 90,
+        "friendPanicsRadiusTiles": 4,
+        "friendPanicsFear": 20,
+        "ownKillPride": 120,
+        "ownKillFearDelta": -80,
+        "rankLoyaltyGain": 20,
+        "rankRestingPrideGain": 40
+    },
+    "step": {
+        "outnumberedRadiusTiles": 7,
+        "outnumberedMaxFear": 45,
+        "calmFriendsRadiusTiles": 6,
+        "calmFriendsMaxCount": 4,
+        "calmFriendFearRelief": 12,
+        "calmFriendFearReliefEnemyNear": 6,
+        "enemyNearRadiusTiles": 7,
+        "fearFadeClear": 30,
+        "fearFadeEnemyNear": 10,
+        "angerFade": 20,
+        "prideToRestStep": 6,
+        "strongPrideFearGrowthPercent": 75
+    },
+    "combatModifiers": {
+        "shakenRofDeltaPercent": -15,
+        "strongAngerRofDeltaPercent": 15,
+        "strongPrideDamageDeltaPercent": 10,
+        "maxModifierPercent": 25
+    },
+    "eligibility": {
+        "classes": ["infantry", "vehicle", "air", "naval"],
+        "neverPanicCapabilities": ["commando", "hero"],
+        "neverPanicUnitIds": ["commando"],
+        "excludedUnitIds": ["landmine", "sea-mine"],
+        "pauseInTransport": true,
+        "excludeUnpackedRigs": true
+    }
+}

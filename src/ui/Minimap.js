@@ -199,7 +199,10 @@ export class Minimap {
 
         const place = (x, y) => worldToMinimapPoint(x, y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize);
         if (this.world?.entities) {
-            for (const mark of marksFor(this.world.entities, (entity) => this.contacts?.shows(entity) ?? true)) {
+            const locate = this.contacts
+                ? (entity, at) => this.contacts.blipPosition(entity, at)
+                : null;
+            for (const mark of marksFor(this.world.entities, (entity) => this.contacts?.shows(entity) ?? true, locate)) {
                 const at = place(mark.x, mark.y);
                 drawMark(ctx, mark, at.x, at.y);
             }
