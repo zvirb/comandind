@@ -122,14 +122,17 @@ Frame counts are shared across all three factions so timing and atlas budgets st
 | | `death` | `4` | `10` | No | Split hull flash → slump/charred wreck transition (`GV05`) |
 | **Builder** *(extra)* | `deploy` | `6` | `8` | No | Hydraulic braces fold out → HQ unpack transition |
 | **Harvester** *(extra)* | `harvest` | `4` | `8` | Yes | Scoop/drill/magnetic crystal extraction cycle |
-| **Infantry** | `idle` | `2` | `3` | Yes | Subtle breathing / weapon readiness |
-| | `move` | `4` | `10` | Yes | Clear stride cycle (readable at 20 px) |
-| | `fire` | `3` | `12` | No | Aim brace → recoil flash → recover |
-| | `prone` | `2` | `6` | Yes | Suppressed / crawling low silhouette |
-| | `death` | `4` | `10` | No | Knockback collapse to ground (non-graphic) |
+| **Infantry** | `idle` | `4` | `2` | Yes | Breathing; the feet stay still |
+| | `move` | `12` | `19` | Yes | One full run: left and right step, evenly spaced |
+| | `aim` | `2` | `14` | No | Weapon on its way up; played backwards to lower it |
+| | `fire` | `3` | `12` | No | Kick → coming back → aim held. No muzzle flash: the game draws it |
+| | `prone` | `2` | `6` | Yes | Lying low. No match shows it yet |
+| | `death` | `6` | `10` | No | Falls slowly, then with full weight (non-graphic, no blast, not burnt) |
 | **Aircraft** | `idle` / `move` | `2` | `16` | Yes | Prop/rotor blur or jet-vent shimmer |
 | | `fire` | `2` | `12` | No | Wing recoil / bomb-bay open |
 | | `death` | `4` | `12` | No | Trailing smoke roll → breakup |
+
+**People in a match** (`src/rendering/infantryMotion.js`) don't use these speeds. Steps are timed by the distance covered, `STRIDE_PX` per cycle, so that feet don't slide; a new figure with longer legs needs a new `STRIDE` in `infantry-rig.mjs` and the same in the game. They turn through the facings in between, look at what they shoot, stand still when they stop and lie where they fell for a while. Older sheets with fewer pictures keep working.
 
 *Total static-base frames per standard 16-facing vehicle (excluding optional turret): `1 + 4 + 3 + 4 = 12 frames × 16 facings = 192 frames` (+ `.team.png` masks).*
 

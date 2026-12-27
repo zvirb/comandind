@@ -191,7 +191,7 @@ export function createInfantryRig(THREE, materials, options = {}) {
   const leftLeg = makeLeg(-1);
   const rightLeg = makeLeg(1);
 
-  return {
+  const rig = {
     root,
     hips,
     torso,
@@ -206,6 +206,8 @@ export function createInfantryRig(THREE, materials, options = {}) {
     leftHandMount,
     materials: { uniformMat, vestMat, helmetMat, teamMat, bootsMat, skinMat, accentMat }
   };
+  root.userData.rig = rig; // the renderer moves it for poses that every soldier shares
+  return rig;
 }
 
 export function resetRigPose(rig) {
@@ -226,23 +228,73 @@ export function resetRigPose(rig) {
   rig.leftArm.elbow.rotation.set(0.65, 0, 0);
 }
 
-export function applyWalkPose(rig, stepIdx, totalFrames = 4) {
+/** Hip joint to knee, and knee to the sole of the boot. */
+const LEG = 0.64;
+/** How far below the middle of the hips the legs hang. */
+const HIP_DROP = 0.10;
+/** Where a foot lands in front of the hips and where it leaves the ground behind them. */
+const STEP = Object.freeze({ front: 0.50, back: 0.75, onGround: 0.38 });
+/**
+ * How far a soldier runs in one cycle of `applyWalkPose` (a left and a right step). A foot on the ground moves
+ * back as fast as the body moves forward, so at this distance per cycle it stays where it stands.
+ * The game times the steps by it: `STRIDE_PX` in src/rendering/infantryMotion.js.
+ */
+export const STRIDE = (STEP.front + STEP.back) / STEP.onGround;
+
+const smooth = (t) => t * t * (3 - 2 * t);
+
+/** Bend hip and knee so that the sole is `forward` of the hip joint and `down` below it. */
+function placeFoot(leg, forward, down) {
+  const reach = Math.min(LEG * 2 - 0.002, Math.hypot(forward, down));
+  const bend = Math.PI - Math.acos((2 * LEG * LEG - reach * reach) / (2 * LEG * LEG));
+  leg.hip.rotation.set(Math.atan2(forward, down) + bend / 2, 0, 0);
+  leg.knee.rotation.set(-bend, 0, 0);
+}
+
+/**
+ * One moment of the run: `stepIdx / totalFrames` is the share of the cycle, and both may be fractions.
+ * The left foot is furthest forward at a quarter, the right one at three quarters.
+ */
+export function applyWalkPose(rig, stepIdx, totalFrames = 6) {
   resetRigPose(rig);
-  const phase = (stepIdx / totalFrames) * Math.PI * 2;
-  const stride = Math.sin(phase);
-  const lift = Math.abs(Math.cos(phase));
+  const phase = stepIdx / totalFrames;
+  const stride = Math.sin(phase * Math.PI * 2);
+  // Lowest while one foot carries the body, highest while both are in the air
+  const sinceLanding = ((phase - 0.25) * 2 % 1 + 1) % 1;
+  const height = 1.27 - 0.06 * Math.cos((sinceLanding - STEP.onGround) * Math.PI * 2);
+  rig.hips.position.y = height;
+  rig.hips.rotation.y = -stride * 0.10;
+  rig.torso.rotation.set(-0.14, stride * 0.20, 0);
+  rig.headGroup.rotation.set(0.10, -stride * 0.10, 0);
 
-  rig.hips.position.y = 1.34 + lift * 0.12;
-  rig.torso.rotation.y = stride * 0.16;
-  rig.torso.rotation.x = 0.08;
+  for (const [leg, landing] of [[rig.leftLeg, 0.25], [rig.rightLeg, 0.75]]) {
+    const at = ((phase - landing) % 1 + 1) % 1;
+    let forward;
+    let lift = 0;
+    if (at < STEP.onGround) {
+      forward = STEP.front - (STEP.front + STEP.back) * (at / STEP.onGround);
+    } else {
+      const swing = (at - STEP.onGround) / (1 - STEP.onGround);
+      forward = -STEP.back + (STEP.front + STEP.back) * smooth(swing);
+      // The heel comes up behind first, then the knee carries the foot through
+      lift = 0.62 * Math.sin(Math.PI * swing ** 0.75);
+    }
+    placeFoot(leg, forward, height - HIP_DROP - lift);
+  }
 
-  rig.leftLeg.hip.rotation.x = stride * 0.65;
-  rig.leftLeg.knee.rotation.x = -Math.max(0, stride) * 0.55;
-  rig.rightLeg.hip.rotation.x = -stride * 0.65;
-  rig.rightLeg.knee.rotation.x = -Math.max(0, -stride) * 0.55;
+  rig.leftArm.shoulder.rotation.x = 0.70 - stride * 0.20;
+  rig.rightArm.shoulder.rotation.x = 0.76 - stride * 0.14;
+}
 
-  rig.leftArm.shoulder.rotation.x = 0.55 - stride * 0.35;
-  rig.rightArm.shoulder.rotation.x = 0.62 + stride * 0.25;
+/** Breathing, on top of any standing pose: the body sinks a little and the feet stay where they are. */
+export function applyBreath(rig, share) {
+  const out = (1 - Math.cos(share * Math.PI * 2)) / 2;
+  const height = rig.hips.position.y - 0.05 * out;
+  rig.hips.position.y = height;
+  rig.torso.rotation.x -= 0.03 * out;
+  rig.headGroup.rotation.x += 0.03 * out;
+  placeFoot(rig.leftLeg, 0, height - HIP_DROP);
+  placeFoot(rig.rightLeg, 0, height - HIP_DROP);
 }
 
 export function applyPronePose(rig, stepIdx = 0) {
@@ -264,10 +316,12 @@ export function applyPronePose(rig, stepIdx = 0) {
   rig.leftArm.elbow.rotation.set(0.45, 0, 0);
 }
 
+/** `stepIdx` 0 is the shot itself; the recoil is gone at 1, and fractions lie in between. */
 export function applyFirePose(rig, stepIdx, style = "rifle") {
   resetRigPose(rig);
+  const recoil = Math.max(0, 1 - stepIdx);
   if (style === "rifle" || style === "heavy") {
-    const kick = stepIdx === 0 ? 0.16 : 0.03;
+    const kick = 0.03 + 0.13 * recoil;
     rig.hips.position.y = 1.30;
     rig.torso.rotation.x = 0.10 - kick * 0.8;
     rig.leftLeg.hip.rotation.x = 0.32;
@@ -278,7 +332,7 @@ export function applyFirePose(rig, stepIdx, style = "rifle") {
     rig.leftArm.shoulder.rotation.set(1.10 + kick, -0.42, 0.08);
     rig.leftArm.elbow.rotation.set(0.55, 0, 0);
   } else if (style === "launcher") {
-    const kick = stepIdx === 0 ? 0.18 : 0.02;
+    const kick = 0.02 + 0.16 * recoil;
     rig.hips.position.y = 1.12;
     rig.torso.rotation.x = 0.14 - kick;
     rig.leftLeg.hip.rotation.x = 0.65;
@@ -303,7 +357,7 @@ export function applyFirePose(rig, stepIdx, style = "rifle") {
   }
 }
 
-export function applyDiePose(rig, stepIdx, totalFrames = 3) {
+export function applyDiePose(rig, stepIdx, totalFrames = 6) {
   resetRigPose(rig);
   const t = Math.min(1, (stepIdx + 1) / totalFrames);
   rig.hips.position.set(0, 1.38 - t * 1.04, -0.45 * t);

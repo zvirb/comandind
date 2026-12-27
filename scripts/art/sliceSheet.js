@@ -37,7 +37,9 @@ export function createSheetDrawer(unitIdOrDir, spriteJson, group = "units") {
     const unitDir = path.isAbsolute(unitIdOrDir)
         ? unitIdOrDir
         : path.resolve(process.cwd(), "art", group, unitIdOrDir);
-    const layout = getSheetLayout(spriteJson);
+    // The sprite.json beside a sheet was written with it; the catalogue may have moved on since
+    const ownJson = path.join(unitDir, "sprite.json");
+    const layout = getSheetLayout(fs.existsSync(ownJson) ? JSON.parse(fs.readFileSync(ownJson, "utf8")) : spriteJson);
     const basePath = path.join(unitDir, "sheet.png");
     const teamPath = path.join(unitDir, "sheet.team.png");
 

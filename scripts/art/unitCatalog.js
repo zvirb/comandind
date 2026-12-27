@@ -157,12 +157,14 @@ export const FACTION_PREFIXES = Object.freeze({
     c: "factionC"
 });
 
+/** A match times these itself, by distance and by shots (src/rendering/infantryMotion.js); `fps` is for viewers. */
 const INFANTRY_ANIMS = Object.freeze({
-    idle: Object.freeze({ frames: 2, fps: 3, loop: true }),
-    move: Object.freeze({ frames: 4, fps: 10, loop: true }),
-    fire: Object.freeze({ frames: 2, fps: 12, loop: false }),
+    idle: Object.freeze({ frames: 4, fps: 2, loop: true }),
+    move: Object.freeze({ frames: 12, fps: 19, loop: true }),
+    aim: Object.freeze({ frames: 2, fps: 14, loop: false }),
+    fire: Object.freeze({ frames: 3, fps: 12, loop: false }),
     prone: Object.freeze({ frames: 2, fps: 6, loop: true }),
-    death: Object.freeze({ frames: 3, fps: 10, loop: false })
+    death: Object.freeze({ frames: 6, fps: 10, loop: false })
 });
 
 const VEHICLE_ANIMS = Object.freeze({

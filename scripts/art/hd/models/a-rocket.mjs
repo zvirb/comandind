@@ -390,7 +390,7 @@ export function buildUnit(THREE, materials, spec) {
       // Idle
       resetRigPose(rig);
       poseHandsOnShoulderLauncher(0);
-    } else if (colIdx >= 1 && colIdx <= 6) {
+    } else if (colIdx >= 1 && colIdx < 7) {
       // Walk cycle (6 frames)
       const stepIdx = colIdx - 1;
       applyWalkPose(rig, stepIdx);

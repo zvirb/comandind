@@ -79,6 +79,7 @@ function buildHarnessHtml() {
 <script type="module">
 import * as THREE from "/three.module.js";
 import { createMaterials } from "/hd/materials.mjs";
+import { applyBreath } from "/hd/infantry-rig.mjs";
 
 const materials = createMaterials(THREE);
 const glCanvas = document.getElementById("gl");
@@ -342,6 +343,45 @@ window.renderHdUnit = async function(cfg) {
     const baseRootY = unit.root.position.y;
     const baseTurretZ = unit.turret ? unit.turret.position.z : 0;
 
+    /** Every joint of the soldier as it stands now. */
+    function readPose() {
+        const pose = [];
+        unit.root.traverse((o) => pose.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone(), o.visible]));
+        return pose;
+    }
+
+    /**
+     * Soldiers' models know a few poses by column: 0 stands, 1 to 7 is one cycle of steps, 7 is a shot and 10 the
+     * aim after it, 11 to 16 is the fall. Columns between two whole ones are moments in between, and leave out
+     * the muzzle flash of 8 and 9, which the game draws itself.
+     */
+    function poseSoldier(anim, frameIdx, totalFrames, show) {
+        const share = frameIdx / totalFrames;
+        if (anim === "idle") {
+            show(0);
+            applyBreath(unit.root.userData.rig, share);
+        } else if (anim === "move") {
+            show(1 + share * 6);
+        } else if (anim === "aim") {
+            // From standing to aiming; the game plays it backwards to lower the weapon
+            show(10);
+            const aimed = readPose();
+            show(0);
+            const t = (frameIdx + 1) / (totalFrames + 1);
+            for (const [o, position, quaternion, scale, visible] of aimed) {
+                o.position.lerp(position, t);
+                o.quaternion.slerp(quaternion, t);
+                o.scale.lerp(scale, t);
+                if (t > 0.5) o.visible = visible;
+            }
+        } else if (anim === "fire") {
+            show(frameIdx === totalFrames - 1 ? 10 : 7 + share);
+        } else if (anim === "death") {
+            // Slow at first, then the weight takes over
+            show(11 + 5 * ((frameIdx + 1) / totalFrames) ** 1.5);
+        }
+    }
+
     function applyLegacyPose(anim, frameIdx, totalFrames) {
         // Default layer visibility
         if (layers.hull) layers.hull.visible = true;
@@ -356,31 +396,14 @@ window.renderHdUnit = async function(cfg) {
         let charLevel = 0;
 
         if (cfg.isInfantry && layers.sheet) {
-            let col = 0;
-            if (anim === "idle") {
-                col = 0;
-                unit.root.position.y = baseRootY + (frameIdx % 2 === 1 ? 0.04 : 0);
-            } else if (anim === "move") {
-                const map = [1, 2, 4, 5];
-                col = map[frameIdx % map.length];
-            } else if (anim === "fire") {
-                col = frameIdx === 0 ? 8 : 9;
-            } else if (anim === "prone") {
-                col = 0;
+            if (anim === "prone") {
+                unit.applyFrame("sheet", 0, 0);
                 unit.root.rotation.x = -1.18;
                 unit.root.position.set(0, 0.42 + (frameIdx % 2) * 0.04, 1.35);
-            } else if (anim === "death") {
-                const dmap = [12, 14, 16];
-                col = dmap[Math.min(frameIdx, dmap.length - 1)];
-                charLevel = frameIdx === 0 ? 0 : frameIdx === 1 ? 1 : 2;
-                if (frameIdx === 0) {
-                    fxObj.fx.visible = true;
-                    fxObj.blastGroup.visible = true;
-                    fxObj.blastGroup.scale.set(0.45, 0.45, 0.45);
-                }
+            } else {
+                poseSoldier(anim, frameIdx, totalFrames, (column) => unit.applyFrame("sheet", column, 0));
             }
-            unit.applyFrame("sheet", col, 0);
-            return charLevel;
+            return 0;
         }
 
         if (anim === "deploy" && layers.deploy) {
@@ -473,6 +496,15 @@ window.renderHdUnit = async function(cfg) {
         }
 
         let charLevel = 0;
+        if (cfg.isInfantry && anim !== "prone") {
+            poseSoldier(anim, frameIdx, totalFrames, (column) => {
+                if (column < 1) unit.applyPose("idle", 0, 1, { THREE });
+                else if (column < 7) unit.applyPose("move", column - 1, 6, { THREE });
+                else if (column <= 10) unit.applyPose("fire", column - 7, 4, { THREE });
+                else unit.applyPose("death", column - 11, 6, { THREE });
+            });
+            return 0;
+        }
         if (typeof unit.applyPose === "function") {
             unit.applyPose(anim, frameIdx, totalFrames, { THREE });
         }
@@ -504,32 +536,22 @@ window.renderHdUnit = async function(cfg) {
             fxObj.fx.visible = true;
             fxObj.muzzleGroup.visible = true;
         } else if (anim === "death") {
-            if (cfg.isInfantry) {
-                if (frameIdx === 0) {
-                    fxObj.fx.visible = true;
-                    fxObj.blastGroup.visible = true;
-                    fxObj.blastGroup.scale.set(0.45, 0.45, 0.45);
-                } else {
-                    charLevel = frameIdx === 1 ? 1 : 2;
-                }
+            if (frameIdx === 0) {
+                unit.root.rotation.set(0.06, 0, -0.05);
+                fxObj.fx.visible = true;
+                fxObj.blastGroup.visible = true;
+                fxObj.blastGroup.scale.set(1.0, 1.0, 1.0);
+                charLevel = 1;
+            } else if (frameIdx === 1) {
+                unit.root.rotation.set(0.14, 0.06, -0.16);
+                unit.root.position.y = baseRootY - 0.08;
+                fxObj.fx.visible = true;
+                fxObj.smokeGroup.visible = true;
+                charLevel = 1;
             } else {
-                if (frameIdx === 0) {
-                    unit.root.rotation.set(0.06, 0, -0.05);
-                    fxObj.fx.visible = true;
-                    fxObj.blastGroup.visible = true;
-                    fxObj.blastGroup.scale.set(1.0, 1.0, 1.0);
-                    charLevel = 1;
-                } else if (frameIdx === 1) {
-                    unit.root.rotation.set(0.14, 0.06, -0.16);
-                    unit.root.position.y = baseRootY - 0.08;
-                    fxObj.fx.visible = true;
-                    fxObj.smokeGroup.visible = true;
-                    charLevel = 1;
-                } else {
-                    unit.root.rotation.set(0.20, 0.09, -0.22);
-                    unit.root.position.y = baseRootY - (cfg.isAir ? 0.78 : 0.16);
-                    charLevel = 2;
-                }
+                unit.root.rotation.set(0.20, 0.09, -0.22);
+                unit.root.position.y = baseRootY - (cfg.isAir ? 0.78 : 0.16);
+                charLevel = 2;
             }
         }
         return charLevel;
@@ -615,7 +637,7 @@ window.renderHdUnit = async function(cfg) {
             renderer.render(scene, camera);
             sCtx.drawImage(glCanvas, c * ssW, r * ssH);
 
-            if (!(slot.animation === "death" && slot.frame === slot.totalFrames - 1)) {
+            if (cfg.isInfantry || slot.animation !== "death" || slot.frame !== slot.totalFrames - 1) {
                 setPassMode("team", charLevel);
                 renderer.clear();
                 renderer.render(scene, camera);
@@ -755,6 +777,8 @@ async function main() {
 
         for (const t of targets) {
             const t0 = Date.now();
+            const source = fs.readFileSync(path.join(MODELS_DIR, `${t.id}.mjs`), "utf8");
+            if (/colIdx <= 6\b/.test(source)) throw new Error(`${t.id}.mjs: write "colIdx < 7", or the last steps of the run keep the pose before them`);
             const spec = UNIT_SPECS[t.role];
             const renderSpec = applyNewSizes ? getUnitRenderSpec(t.role) : null;
             const spriteJson = spriteJsonForUnit(t.role, { faction: t.faction, applyNewSizes });

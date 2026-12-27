@@ -19,4 +19,6 @@ Checked on 27 December 2026 by looking at every drawing large: 3D models at 960 
 | Houses, church, hospital (still with a red cross), laboratory, derrick | Poor: flat pictures | CV02 to CV08 |
 | Explosions, fire, smoke | Poor: flat shapes | the effects work |
 
+The soldiers' movement is already done and stays when RA01 replaces the figure: the run, breath, aim and fall in `infantry-rig.mjs` and `render-hd-units.mjs`, and how a match plays them (`src/rendering/infantryMotion.js`). Move `applyWalkPose`, `applyBreath` and `STRIDE` over to the new figure, fit `LEG` to its legs, and put the new stride into `STRIDE_PX`. A test compares the two.
+
 No file is deleted when something is drawn again.
