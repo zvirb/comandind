@@ -2325,6 +2325,20 @@ J("AI18", "Fault: the computer player builds seven buildings, then stands still 
       "A step it can't pay for within a minute, with nothing coming in, is skipped for the next one it can pay for, so that it never waits for ever.",
       "The headless runner uses the same path as the real match, so that a test sees what a player sees."],
   gate="Tests: no building is ordered twice, spent mine, unpayable step; each of the three fails without its fix. 5 seeds of the real `GameScene` systems without drawing: within 10 minutes every computer player owns a factory and 8 fighting units and has attacked once. GIF of an attack on the player's base.")
+J("AI30", "Computer players keep their vehicles fuelled", "AI opponent", "src/ai", "S", ["AI18"],
+  read=["src/ecs/supply/SupplySystem.js", "docs/gameplay/fuel-and-supply.md", "src/ai/SkirmishMatchAI.js"],
+  goal="A computer player's cars and tanks don't stand empty in front of your base. Seen on 27 Dec 2026 (seed 5): a car holds fuel for 200 tiles, the enemy base is 180 tiles away, so after the first attack its cars stay there for good.",
+  do=["Send a supply truck behind each attack wave, and a new one when it is lost.",
+      "Vehicles that can still reach the headquarters go back before they run empty.",
+      "Fetch vehicles that stand empty, by truck or by air drop, once no enemy is near them."],
+  gate="Tests. 5 seeds of `GameSceneAIMatch`, 15 minutes each: no vehicle of the computer player stands empty for more than two minutes while it owns a supply truck."),
+J("AI31", "Headless test matches use the systems of the real match", "AI opponent", "src/ai/headless", "M", ["AI18"],
+  read=["src/ai/headless/HeadlessMatchRunner.js", "scripts/ai/run-headless.mjs", "src/scenes/__tests__/GameSceneAIMatch.test.js"],
+  goal="A headless match shows what a player would see. The runner of AI08 has rules, costs and build times of its own, so its matches looked fine while the real computer player stood still for 15 minutes. AI18 plays a real match in its test instead, but only against a player who does nothing.",
+  do=["Run two or more computer players through BaseBuildingSystem, the economy and combat of a real match, without drawing.",
+      "Keep the output of `scripts/ai/run-headless.mjs`, so that balance reports go on working.",
+      "Remove the rules that only the headless runner has."],
+  gate="Same seed, same result twice. 10 matches between computer players: both sides attack in each."),
 J("AI10", "Computer players lay power lines, pipelines and railways", "AI opponent", "src/ai", "L", ["AI02", "EC21", "EC22"], read=[TRANSPORT, "src/ecs/economy/NetworkLines.js", "src/game/lineOrders.js"],
   goal="Computer players link their bases, guard the links and mend them. Most new ways to win (GM06 to GM10) are hollow against an opponent that can't, so this comes first.",
   do=["Link a new base with power first, then diesel, then rail, by the same orders and costs as a player. Let the game suggest the path, and choose another one when it was cut there twice.",
@@ -2488,6 +2502,7 @@ J("P04", "Five graphics levels the player can choose, from Very low to Ultra", "
   goal="Settings > Display offers Auto, Very low, Low, Medium, High and Ultra, and each level really changes how much the graphics card has to do. Markus, 27 Dec 2026: \"5 levels of detail so that users can select the level of graphics accelleration their computer is capable of\".",
   do=["Today's `display.quality` (low, medium, high) is saved but nothing reads it. Replace it with the five levels plus `auto`. Saved `low` and `medium` keep their name; saved `high` was the default, so it becomes `auto`.",
       "One table, `src/rendering/graphicsLevels.js`, holds every difference. Starting values, for Very low / Low / Medium / High / Ultra: the picture set of that name (`P06`); drawing resolution 0.75 / 1 / 1 / up to 1.5 / up to 2 times, never above the screen's own; edge smoothing off / off / on / on / on; particles 25 / 50 / 75 / 100 / 100%; ground marks and wreck smoke none / few / normal / all / all; frame limit 30 / 60 / 60 / 60 / 60.",
+      "On Very low, trees are painted into the ground again (`treesStand: false` for `ChunkedTerrainRenderer`): standing trees (`M28`) cost no processor time worth naming, but a screen full of wood takes about three times as long to paint without a graphics card.",
       "The levels never change what a player can know or do: same view distance, zoom, fog, health bars, shots, warnings and superweapon marks on every level. The simulation never reads the level, so players on different levels stay in step online.",
       "Changes apply at once where possible. Those that need new pictures load behind a short progress bar; edge smoothing may wait for a restart, and the setting says so.",
       "Later effects (`M15` weather, `M16` night, `GV11` ground marks) read this table and add a column of their own instead of a new setting."],
@@ -4658,6 +4673,14 @@ RUN_CHOICES = [
         "why": "Markus chose Hybrid on 27 Dec 2026 after auditioning both engines: Gemini delivers expressive multi-speaker 1950s radio shows within Free Tier quota, while Kokoro-82M provides unlimited, $0, Apache-2.0 bulk unit and civilian lines.",
     },
     {
+        "job": "AI18",
+        "question": "How does a computer player find you?",
+        "chose": "It knows the starting places of the map, as every player does, and sends one unit to look",
+        "instead_of": ["It always knows where you are", "It searches the whole map square by square"],
+        "why": "It plays by the same fog as you, and still attacks within about five minutes.",
+        "date": "2026-12-27",
+    },
+    {
         "date": "2026-12-27", "job": "AI18", "question": "Which of the review's findings come first in the queue?",
         "chose": "What makes a match playable (an opponent that fights, cancelling and training units), then what looks wrong most often, then speed and size",
         "instead_of": ["In the order they were found", "Speed and size first"],
@@ -4680,6 +4703,12 @@ RUN_CHOICES = [
         "chose": "A faint shape in the owner's colour over the hidden part",
         "instead_of": ["Hide them completely", "Make the building or tree see-through"],
         "why": "Units stay easy to find and command, and the buildings keep their look. Tried in a running match before it was queued.",
+    },
+    {
+        "date": "2026-12-27", "job": "M28", "question": "How often are units, buildings and trees put in order?",
+        "chose": "Every second step of the game, about 7 times a second",
+        "instead_of": ["Every step", "Every frame"],
+        "why": "A unit moves about 7 px in that time, so nobody sees it, and a new order makes the graphics card's list new each time.",
     },
     {
         "date": "2026-12-27", "job": "U27", "question": "How fast do vehicles turn and speed up?",
@@ -6078,7 +6107,7 @@ PRIORITY = [
 # Rows that come before everything else, in this order, each with the open rows it waits for. Markus, 27 Dec 2026, on the
 # reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
 # A row drops out by itself once it is done.
-FIRST = ["AI18", "B15", "B16", "M28", "U27", "C06", "C15", "C22", "U34", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+FIRST = ["GM02", "AI30", "B15", "B16", "U27", "C06", "C15", "C22", "U34", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
          "RA10", "FW02", "M40", "GA-U22", "GA-U23"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
@@ -6140,5 +6169,7 @@ CLOSED = {
     "EC14": "Farms with herds that walk, breed and are hunted",
     "GV12": "PR \"GV12: Realistic explosions, fire and smoke, in many versions\"",
     "GV13": "PR \"GV13: Realistic gun flashes, shells and rockets\"",
+    "AI18": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
+    "M28": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }
