@@ -37,6 +37,7 @@ import { VolatileComponent } from "../ecs/combat/volatility.js";
 import { AircraftComponent } from "../ecs/air/AirUnits.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { TileMap } from "../map/TileMap.js";
+import { GroundState } from "../map/GroundState.js";
 
 export const SAVE_FORMAT_VERSION = 1;
 
@@ -165,6 +166,7 @@ export function serializeMatch({
     commandQueue = null,
     seed = null,
     tileMap = null,
+    groundState = null,
     stripMines = null,
     dieselSeeps = null,
     marineOilSeeps = null,
@@ -179,6 +181,7 @@ export function serializeMatch({
         .sort((a, b) => a.id - b.id)
         .map(serializeEntity);
 
+    const resolvedGround = groundState ?? tileMap?.ground ?? world?.ground ?? null;
     const queue = commandQueue || commandSystem?.queue || null;
     const payload = {
         version: SAVE_FORMAT_VERSION,
@@ -193,6 +196,7 @@ export function serializeMatch({
         match: match ? clonePlain(match) : null,
         commandQueue: queue ? JSON.parse(queue.toJSON()) : [],
         tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON() : null,
+        groundState: resolvedGround && typeof resolvedGround.toJSON === "function" ? resolvedGround.toJSON() : null,
         stripMines: Array.isArray(stripMines) ? clonePlain(stripMines) : [],
         dieselSeeps: Array.isArray(dieselSeeps) ? clonePlain(dieselSeeps) : [],
         marineOilSeeps: Array.isArray(marineOilSeeps) ? clonePlain(marineOilSeeps) : [],
@@ -293,9 +297,23 @@ export function deserializeMatch(json, { world, commandSystem = null } = {}) {
         commandSystem.queue = restoredQueue;
     }
 
-    // Restore optional match state & TileMap
+    // Restore optional match state, TileMap, and sparse GroundState (M19)
     const match = data.match ? clonePlain(data.match) : null;
     const tileMap = data.tileMap ? TileMap.fromJSON(data.tileMap) : null;
+    let restoredGround = null;
+    if (data.groundState) {
+        if (tileMap && tileMap.ground) {
+            tileMap.ground.loadFromJSON(data.groundState);
+            restoredGround = tileMap.ground;
+        } else {
+            restoredGround = GroundState.fromJSON(data.groundState, null);
+        }
+        if (world.ground && world.ground !== tileMap?.ground && typeof world.ground.loadFromJSON === "function") {
+            world.ground.loadFromJSON(data.groundState);
+        }
+    } else if (tileMap?.ground) {
+        restoredGround = tileMap.ground;
+    }
 
     return {
         version: data.version,
@@ -304,6 +322,7 @@ export function deserializeMatch(json, { world, commandSystem = null } = {}) {
         match,
         commandQueue: restoredQueue,
         tileMap,
+        groundState: restoredGround,
         stripMines: Array.isArray(data.stripMines) ? clonePlain(data.stripMines) : [],
         dieselSeeps: Array.isArray(data.dieselSeeps) ? clonePlain(data.dieselSeeps) : [],
         marineOilSeeps: Array.isArray(data.marineOilSeeps) ? clonePlain(data.marineOilSeeps) : [],

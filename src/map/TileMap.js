@@ -8,6 +8,7 @@
  */
 
 import { MapShift } from "./MapShift.js";
+import { GroundState } from "./GroundState.js";
 
 export const DEFAULT_TILE_SIZE = 48;
 
@@ -193,6 +194,7 @@ export class TileMap {
             naval: new Map()
         };
         this.unitLocations = new Map();
+        this.ground = new GroundState(this);
     }
 
     inBounds(tx, ty) {
@@ -227,6 +229,7 @@ export class TileMap {
     setTerrain(tx, ty, terrainId) {
         if (!this.inBounds(tx, ty)) return false;
         this.terrain[this.index(tx, ty)] = resolveTerrainId(terrainId);
+        this.ground?.sanitizeTile(tx, ty);
         return true;
     }
 
@@ -286,6 +289,7 @@ export class TileMap {
             }
         }
         this.buildingFootprints.set(entityId, cells);
+        this.ground?.clearRect(tx, ty, footprintW, footprintH);
         return cells;
     }
 
@@ -516,6 +520,7 @@ export class TileMap {
 
         this.width = shift.width;
         this.height = shift.height;
+        this.ground?.grow(shift, ground?.ground || null);
         return shift;
     }
 
@@ -612,6 +617,9 @@ export class TileMap {
         const sortedUnits = Array.from(this.unitLocations.entries()).sort((a, b) => a[0] - b[0]);
         for (const [id, loc] of sortedUnits) {
             mixStr(`${id}:${loc.layer}:${loc.idx};`);
+        }
+        if (this.ground && this.ground.blockCount > 0) {
+            mixStr(`ground:${this.ground.hash()};`);
         }
         return (h >>> 0).toString(16).padStart(8, "0");
     }
