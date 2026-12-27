@@ -1636,6 +1636,155 @@ J("TW12", "Pets, stray animals and village chickens", "Map", "src/game, src/rend
       "They notice things before people do: dogs that bark at night warn the town, and soldiers on guard there wake up (U20). Birds that fly up show that somebody is coming.",
       "When people flee, dogs run along and cats hide. A stray that a squad feeds may stay with it and lifts its mood a little (EM05). Numbers come from TW01."],
   gate="Tests: hours, scattering, barking and guards, fleeing, a stray that joins a squad, no effect on the frame rate or on farms, saves. GIF of a truck driving through chickens.")
+# Markus, 27 Dec 2026: "oil/diesal pipelines should burn when broken."
+J("C23", "Broken oil and diesel pipelines burn", "Combat", "src/ecs/combat, src/ecs/economy, src/rendering", "S", ["C20", "EC22", "GV20"], read=["docs/gameplay/flares-gas-smog-and-fire.md", "docs/gameplay/power-and-transport.md", "src/ecs/economy/NetworkLines.js"],
+  goal="Cutting a pipeline is more than a gap in a line: burning fuel shoots out of it until somebody shuts it off.",
+  do=["When a stretch with diesel in it is broken, it catches fire at both open ends: a jet of flame, thick black smoke and a burning puddle that grows to 3 tiles and flows downhill. It hurts whoever stands in it and sets light to grass, trees, buildings and vehicles by the rules of C20 and M32.",
+      "It burns on the diesel in the pipe and takes more from the base that feeds it. The line shuts itself after 20 seconds, or at once when the player stops it (the control of EC22), and then burns out. A line that is empty or stopped before only breaks.",
+      "Nobody can repair a stretch that burns: a Foam Tender, the fire brigade (TW04), engineers with sand or rain put it out first. Then ordering the line again mends it, as now.",
+      "Undersea pipes leave a slick of oil that floats with the wind, burns once something lights it, and hurts ships and landing craft. Buried pipes of the Front burn only when dug up or bombed.",
+      "A Saboteur's hidden tap (AB16) doesn't burn. Computer players stop a line that burns and send help."],
+  gate="Tests: full, empty and stopped lines, both ends, how much diesel is lost, spreading, putting out before repair, undersea slick, buried pipes, saves and replays; 60 FPS with 10 burning breaks. GIF of a shelled pipeline from the first flame to the repair.")
+
+# ---- Twenty more ideas (Markus, 27 Dec 2026, asked for "10 that are inspired by what has been written here and 10 that are absolute gaps";
+# of the list he wrote "Radio broadcasts instead of music -> playing in towns so you can hear when you are looking at the town. All of the others are great")
+WAR = "docs/gameplay/war-and-life.md"
+J("WL01", "War dogs", "Unit behaviour", "src/ecs, src/game", "S", ["TW12", "U20", "AB05", "GV27"], read=[WAR],
+  goal="A stray that a squad looks after becomes its best guard.",
+  do=["A stray that a squad feeds for a few minutes joins it (TW12). With experience it learns to find mines within 3 tiles, hidden soldiers within 5 and gas before it arrives. It barks and points; the player sees a mark there.",
+      "It keeps guards awake at night (U20) and lifts the squad's mood. It never fights and is no target of its own. If its squad is lost it goes back to the nearest town.",
+      "One dog per squad and at most three per side."],
+  gate="Tests: joining, learning, each kind of find, lost squad, the limit, saves. GIF of a dog that stops a squad before a mine.")
+J("WL02", "Hide your own tracks", "Unit behaviour", "src/ecs, src/map", "S", ["M23", "M26", "U26"], read=[WAR],
+  goal="Who leaves tracks can be followed, and who is careful can not.",
+  do=["An order Cover tracks for soldiers: they walk at half speed and the last one drags a branch, so that their tracks fade in seconds. Walking in shallow water leaves none.",
+      "Vehicles can't do it, but soldiers behind them can sweep a stretch. In fresh snow a faint line stays that only veterans notice (U26).",
+      "False tracks: a vehicle that drives out and back leads a follower astray. This needs no code, only that followers trust what they see."],
+  gate="Tests: speed, fading, water, snow and veterans, key and button, saves. GIF of a squad sweeping its trail.")
+J("WL03", "Stampedes", "Map", "src/game", "S", ["EC14", "M34"], read=[WAR, "docs/gameplay/farms-and-herds.md"],
+  goal="A frightened herd is a force of nature that a clever player can aim.",
+  do=["Shots, blasts or engines behind a herd of five or more make it run the other way for about 10 seconds, as one. It knocks soldiers down, breaks wire and tents, sets off mines and trip flares, and stops trucks. Tanks and walls stop it.",
+      "Big animals do more: cattle more than sheep, elephants even break light buildings. It costs animals, and driving a town's herd costs its trust.",
+      "No order for it. Players find out by themselves, and one loading tip gives a hint."],
+  gate="Tests: direction, what each kind does, mines, walls, trust, saves and replays; 60 FPS with 40 animals. GIF of a herd that clears a minefield.")
+J("WL04", "The man-eater: one famous animal with a name", "Map", "src/game, public/assets/data", "S", ["M35", "M36", "TW09"], read=[WAR, "docs/gameplay/dangerous-animals.md"],
+  goal="A story that players tell each other afterwards.",
+  do=["In about one match of three, one very old and big animal of the region lives near a town: scarred, clever, and hard to find. Towns talk about it, and people avoid its river or wood.",
+      "It has a name made from lists of the place, better sight and more health, and avoids groups. Whoever kills it or drives it far away gets trust in all towns nearby, food and a trophy over the headquarters' door.",
+      "It never comes near a base by itself, and the setting of M35 turns it off too."],
+  gate="Tests: how often, names, avoiding groups, reward for the right side, trophy, off, saves. Screenshot of the trophy.")
+J("WL05", "Plant trees and hedges", "Base building", "src/ecs/building, src/map", "S", ["M24", "M31", "M32", "C18", "GV27"], read=[WAR],
+  goal="A slow and cheap way to shape the ground: rows of trees that protect a base, and that can burn.",
+  do=["A row of young trees in the build menu, laid like a wall, for a little food and no steel. They grow up in about 10 minutes, faster with rain.",
+      "Grown ones hide what stands behind them, slow gas and drifting sand and snow, muffle engines (FW05) and give soldiers cover. Vehicles crush young ones and push slowly through grown ones.",
+      "They burn like any wood. They stay when the player who planted them is gone."],
+  gate="Tests: growing, sight, gas, sand and snow, crushing, burning, computer players' ways, saves. GIF of a row from saplings to a hedge.")
+J("WL06", "Bucket chains", "Unit behaviour", "src/ecs", "S", ["C20", "TW04", "GV27"], read=[WAR],
+  goal="Soldiers can save a building when no fire engine comes.",
+  do=["Four or more soldiers without an order, or told to by a right click on a burning building of their side, form a chain from water, a well or a hydrant within 15 tiles. More soldiers and a shorter way put out more. Townspeople join in towns.",
+      "It works on small and middle fires. Against a big one it only slows it. They drop the buckets when shot at."],
+  gate="Tests: number of soldiers, distance, size of fire, danger, townspeople, saves. GIF of a chain at a river.")
+J("WL07", "Turned road signs", "Unit behaviour", "src/ecs, src/map", "S", ["M16", "FU01", "GV27"], read=[WAR],
+  goal="A trick that costs nothing and can send a convoy into an ambush.",
+  do=["Signposts stand at road crossings. A single soldier or scout can turn one in 5 seconds, easier unseen at night.",
+      "Supply trucks and other vehicles that drive by themselves, of every other side, take the wrong road there once, for up to 40 tiles, then notice and turn back. Units with a direct order from the player are never misled.",
+      "The owner sees a truck with a question mark. Whoever passes with soldiers puts the sign right. Civil traffic is misled too."],
+  gate="Tests: who is misled and who isn't, noticing, putting right, no loop without end, saves, replays and online play. GIF of a truck at a turned sign.")
+J("WL08", "Retired heroes in towns", "Unit behaviour", "src/ecs, src/game", "S", ["U15", "GM05", "GM11", "WL12"], read=[WAR],
+  goal="A veteran can be worth more to a side in a town than at the front.",
+  do=["A soldier of the highest rank can be told to settle in a town that trusts his side. He leaves the army, gets a house with a small flag, and trust there falls half as fast.",
+      "Volunteers of that town start with one rank (GM11), and lookouts see further (GM12). One per town. If the town is lost he slips away and can be taken back into the army once.",
+      "In a campaign he is still there in the next mission (CM01)."],
+  gate="Tests: rank, trust, volunteers, one per town, losing the town, campaign, saves. Screenshot of the house.")
+J("WL09", "Messenger pigeons", "Unit behaviour", "src/ecs, src/game", "S", ["TW12", "WL13", "GV27"], read=[WAR],
+  goal="A message that nobody can overhear, but that can be lost.",
+  do=["A squad can carry one basket with two pigeons from the headquarters. A squad that keeps radio silence (WL13), or whose radio is jammed, sends one when it meets the enemy or needs help. It flies home at the speed of a slow plane.",
+      "Until it arrives the player gets no report from that squad. A marksman, a hawk or a storm can stop it, so the second one follows after a minute.",
+      "Its message is short: where, what and how many."],
+  gate="Tests: flight, loss, second pigeon, what the player knows before and after, saves and replays. GIF.")
+J("WL10", "Radio broadcasts that you hear when you look at a town", "Audio", "src/audio, src/game", "M", ["AU14", "TW10", "M15", "GM07"], read=[WAR, "docs/design-system/audio-language.md"],
+  goal="When the view is over a town you hear its radios: news of this very match, the weather and a bit of the time (Markus chose broadcasts in place of music).",
+  do=["Sound comes from cafes, open windows and the loudspeaker on the square, thin and crackling. It fades in when a town comes into view, is loudest at close zoom, and stops when the town is dark, in a fight or abandoned. The soundtrack goes a little quieter meanwhile.",
+      "What is said follows the match and only tells what everybody may know: a lost town, a big battle, the weather to come (M15), bread prices, a missing cat, football, a radio play, a time signal. Nothing a player could use to spy.",
+      "Each side colours it: a town that trusts the UN hears its careful announcements, the Front's hidden station talks fast and moves its place on the dial, Geneva pays for programmes with advertising between (TW11). The side that holds the radio station of GM07 is heard in towns that trust nobody.",
+      "Write at least 120 short items per side and 60 neutral ones, with gaps for names and places, all from the language files. Speak them with a voice that may be used in a sold game, and keep its licence in the PR; until there is one, a murmuring radio voice without words and the caption do. A caption shows the text; a setting turns broadcasts off."],
+  gate="Tests: starts and stops with the view, power and fights, items fit what happened, no secret told, no repeat within 20 items, captions, setting; loudness measured beside music and gunfire. A recording of one minute over three towns.")
+J("WL11", "Soldiers who surrender, and prisoners", "Unit behaviour", "src/ecs, src/game, src/ui", "M", ["EM04", "EM05", "GM05", "GM16", "GV27"], read=[WAR, "docs/gameplay/unit-emotions.md"],
+  goal="Not every fight ends with the last man, and how a side treats prisoners says who it is.",
+  do=["Soldiers and crews without a vehicle who panic (EM04), are surrounded by at least three times as many and have no friends near, put their hands up. Automatic fire stops. Heroes and proud veterans rarely do.",
+      "Any soldier takes them along to a camp: a fenced yard in the build menu, which needs a little food and one guard per ten. Without one they wait at the headquarters. Unguarded ones run home.",
+      "The player may let them go, swap them for own ones through diplomacy (GM16), or keep them. Fed and safe prisoners raise trust in every town. Hunger lowers it, and firing at people with raised hands lowers it more than anything else and frightens the own soldiers. There is no option to harm them.",
+      "Enemies who know that prisoners are treated well give up sooner. Released ones are back in their army with their name and rank."],
+  gate="Tests: when they surrender and when not, no automatic fire, guarding, escape, letting go, swapping, trust, computer players, saves, replays and online play; 5 headless matches show that it doesn't decide a match. GIF of a surrounded squad.")
+J("WL12", "Soldiers with names, a home and letters", "Interface", "src/ecs, src/ui, public/locales", "M", ["U15", "UI22", "DS-OK"], read=[WAR],
+  goal="A player remembers Sergeant Haddad, not rifle soldier number 14.",
+  do=["Every soldier and crew has a name, an age over 18 and a home town, from lists that fit the side and its many countries. They follow from the match seed and take no room in saves beyond a number.",
+      "The panel shows name, rank and what this soldier has done: battles, wounds, whom he saved. Three are shown in a squad, the longest serving first. Nothing pops up by itself.",
+      "Letters: a quiet squad now and then gets one or writes one, two or three sentences that fit what happened, to be read in the panel. No more than one in 10 minutes.",
+      "After the match a page says who came home, who settled in a town (WL08) and who didn't, in simple words. A campaign keeps its veterans' names (CM01)."],
+  gate="Tests: same seed giving the same names, no real person's full name on purpose, history, page after the match, saves of old versions; every text from the language files. Screenshots.")
+J("WL13", "Listening in on the radio, and radio silence", "Fog of war", "src/fog, src/ecs, src/ui", "M", ["FW04", "M13", "U20"], read=[WAR],
+  goal="Orders travel by radio, and the enemy may hear them. Silence hides an army but makes it slow.",
+  do=["Units that get orders or report send for a moment. A listening post (an upgrade of the radar building, and the radio station of GM07) finds the rough direction and place within about 8 tiles, shown as a fading ring, not which units or how many. The more orders, the clearer.",
+      "Radio silence is a switch for selected units: nothing is heard from them, they carry out their last order, react to a new one only after 5 seconds, and report late. Pigeons (WL09) and a runner fill the gap.",
+      "A noisy decoy: one truck can send for a whole army, from tier 2.",
+      "Both sides have the same chances. Computer players use silence before a raid and believe what they hear."],
+  gate="Tests: ring size and place, silence and its delay, decoy, nothing told that a player may not know in online play, computer players, saves and replays. Screenshot of a ring on the map and the radar.")
+J("WL14", "Break the dam, flood the valley", "Map", "src/map, src/mapgen, src/rendering", "L", ["GM07", "M14", "M20", "M29", "M18", "GV27"], read=[WAR],
+  goal="The dam is the biggest single blow on the map, against whoever lives below it.",
+  do=["Maps with a dam get a lake above and a marked valley below, which the player sees before building there. Starts are never in it.",
+      "The dam stands a lot: heavy bombs, siege guns or a big charge by engineers. It cracks first, and everyone is warned a minute before it breaks.",
+      "A wave runs down the valley at the speed of a truck. It takes soldiers and light vehicles along, breaks bridges, puts out fires, and stops tanks and buildings for as long as they stand in water. After about 5 minutes the water runs off and leaves mud (M20). The lake is empty for the rest of the match and its power is gone.",
+      "Whoever broke it loses trust in every town, most in those below. People go up to the hills if they were warned.",
+      "Opening the gates a little is the gentle way: the holder can raise the river for 2 minutes, so that fords are closed."],
+  gate="Tests: warning, wave, what floats and what stays, bridges, mud, paths before, during and after, trust, no start in the valley on 20 seeds, saves and replays; step time and 60 FPS during the wave on 512x512. GIF from the first crack to the mud.")
+J("WL15", "Drinking water in the desert", "Economy", "src/ecs/supply, src/game", "S", ["FU01", "M15", "CV09", "GV27"], read=[WAR, "docs/gameplay/fuel-and-supply.md"],
+  goal="In the desert water decides where an army can go, without giving the player more to manage.",
+  do=["Only on desert maps and in heat. Soldiers carry water for about 8 minutes. Near a base, a town, a well, a river or a supply truck they fill up by themselves, so that nobody notices it in normal play.",
+      "Thirsty ones walk and shoot a quarter slower and lose heart. Nobody dies of it. A small drop over the squad shows it.",
+      "Wells and oases are places worth holding: a town whose well is lost asks for help (TW09), and a guarded well serves only its side. Nobody can poison one.",
+      "At setup it is part of the switch for fuel."],
+  gate="Tests: filling up by itself, effects, wells, off switch, winter maps without it, computer players, saves; 3 headless desert matches with less than 5% of soldiers thirsty at any time.")
+J("WL16", "Breakdowns and maintenance", "Unit behaviour", "src/ecs", "S", ["FU01", "C08", "GV27"], read=[WAR],
+  goal="Machines need care. A tank that was driven hard for an hour may stop at the worst moment.",
+  do=["Each vehicle has wear, which rises with distance, bad ground, heat and dust. Standing 30 seconds by a repair building, a friendly town with a repair gang (GM15) or an engineer sets it back, by itself when units rest.",
+      "Above a mark, shown as a small spanner, it may stop: steam, a flat tyre or a thrown track. It can still shoot. An engineer or its own crew gets it going in 20 to 40 seconds, or it is towed.",
+      "The sides differ: UN machines wear slowly, the Front's break more often but are mended in half the time, Geneva's rarely fail but need a workshop.",
+      "Only by wear, never by pure chance to a cared-for vehicle. Not in the first 15 minutes, and never to harvesters and builders. Part of the switch for fuel at setup."],
+  gate="Tests: wear, care, stopping and going on, the three sides, exceptions, off switch, computer players, saves and replays; 5 headless matches with at most one breakdown per side in 10 minutes. GIF of a crew changing a track.")
+J("WL17", "Tides", "Map", "src/map, src/mapgen, src/pathfinding", "M", ["M16", "M29", "M20", "LM02"], read=[WAR],
+  goal="The sea opens and closes ways, and a player who watches the clock can use it.",
+  do=["On maps with a sea the water rises and falls once in 12 minutes, with the time of day (M16). At low tide a strip of wet sand appears and some islands can be reached on foot and by tank. A small moon by the clock shows when it turns, and a bell warns a minute before.",
+      "Those who are too late: soldiers wade back slowly, vehicles stand still in water up to the hull until the next low tide. Nobody is lost. Small boats run dry at low tide.",
+      "Tide flats are marked on the map from the start and nobody can build there. Paths know the next turn, so that units don't start a crossing they can't finish; computer players too.",
+      "The water washes away tracks (M26) and brings driftwood and wrecks ashore."],
+  gate="Tests: rhythm, paths before the turn, stuck and freed, boats, no building, computer players, equal for all starts, saves and replays; cost of path updates on 512x512 within the budget. GIF of one tide.")
+J("WL18", "Two people lead one army", "Multiplayer", "src/net, src/game, src/ui", "M", ["MP04", "MP07", "UI08"], read=[WAR],
+  goal="Friends, or a parent and a child, play one side together: one runs the base, the other leads the troops.",
+  do=["In the lobby two or more people can join the same side. They share everything: sight, stock, units and buildings. Each sees the other's pointer in a second colour and what the other has selected.",
+      "A simple split to choose from: everything shared, or one has base and economy and the other the army, with a button to hand units over. The last order counts.",
+      "If one leaves, the other goes on alone. Computer players as well as people can stand against them. Works for two windows on one computer too.",
+      "Orders carry who gave them, for replays and the page after the match."],
+  gate="Two-browser tests: both give orders, orders at the same time, the split, leaving and coming back, no loss of step, saves and replays. Screenshot with two pointers.")
+J("WL19", "Reports that can be wrong", "Fog of war", "src/fog, src/ui, src/ecs", "S", ["FW04", "U20", "EM03", "GM12"], read=[WAR],
+  goal="What scouts say depends on who they are and how they feel, so a player must judge it.",
+  do=["This is about messages and marks for what the player can't see at the moment: lookouts, scouts on their way, pigeons, distant noises. What is in sight is always shown truly.",
+      "Tired, frightened or green soldiers count too many, up to three times, and mistake trucks for tanks at night. Veterans are exact. Each report says who sent it and how sure he is: 'about 20 tanks, seen by a tired recruit in the dark'.",
+      "Canvas decoys fool everyone but veterans near by. A second report corrects the first.",
+      "A report is never wrong about there being somebody, and never invents an attack."],
+  gate="Tests: error by rank, tiredness, fear and night, never about what is in sight, same report for replays and online play, corrections, saves. Screenshot of two reports of the same column.")
+J("WL20", "The same place, years later", "Map", "src/map, src/game, src/ui", "M", ["E06", "M11", "M24", "M26", "C07", "WL12"], read=[WAR],
+  goal="A battlefield remembers: the next match can be fought on the ground of the last one.",
+  do=["The page after a match has a button Play here again, 1, 5 or 20 years later. The map keeps hills, roads and towns, and time does its work: ruins overgrown with moss (B17), craters as ponds, woods grown back or cleared, wrecks rusted, towns rebuilt or left, depending on who protected them.",
+      "Old bases are ruins to explore: a little steel to recover, a cellar as cover. Graves and a small memorial carry names from that match (WL12). Mines that were not cleared are still marked by signs of the townspeople.",
+      "Starts and resources are laid out anew and fairly. The map can be shared as a file like any other.",
+      "It is for skirmish and online play. The campaigns have rules of their own (CM01)."],
+  gate="Tests: each span of years, fair starts on 5 old maps, twice in a row, file size, online play, old saves. Screenshots of one place in all three spans.")
+J("AI19", "Computer players use the new ways of war", "AI opponent", "src/ai", "M", ["AI12", "WL02", "WL05", "WL07", "WL11", "WL13", "WL14", "WL15", "WL16", "WL17"], read=[WAR],
+  goal="Computer players do these things too, for the reasons a person would.",
+  do=["They keep silent before raids, listen in and check what they hear, turn signs near supply roads, rest worn vehicles, cross tide flats only in time and hold wells. They take prisoners, feed them and offer swaps.",
+      "They break the dam only when they lose and no town that trusts them lies below. Easy levels never do. Stampedes and tricks that a person would call unfair are left out."],
+  gate="Tests per rule; 5 headless matches on maps with a dam, a sea and a desert without a computer player drowning or stranding more than two vehicles.")
 # ---- Night and day, and lights off against aircraft
 J("M16", "Night and day", "Map", "src/game, src/rendering", "M", ["E01", "FW01", "UI08"],
   goal="Day turns to night and back during a match. At night everyone sees less far, and light decides what can be seen.",
@@ -2747,6 +2896,7 @@ GSH = [
     ("GV24", "Birds that fly up from trees", "For M34: small birds, crows, a pigeon, a gull for the coast and an owl for the night, each with take-off, flapping, gliding and landing from every side, a shadow on the ground, and a few leaves and feathers that fall as they burst out.", []),
     ("GV25", "Dangerous animals of every region", "For M35 and M36, in the order of the table in docs/gameplay/dangerous-animals.md, first those Markus named: wolf, alligator, crocodile, black panther, brown bear, polar bear. In the manner and size of the farm animals: walk, run, creep, eat, sleep, threaten, attack, flee, fall. In the water only back and eyes show. Young ones for bears, wolves, hippos and boars. Dens, tracks and bones. No blood.", []),
     ("GV26", "Wetland and jungle ground, water and plants", "For M37: mud, reeds, moss, roots, brown still water, firm islands, fords and wooden walkways, blending like the other climates; mangroves, palms, giant trees, ferns, vines, lily pads and dead trunks, at least 8 versions of each tree.", []),
+    ("GV27", "Things for the twenty more ideas", "For C23 and WL01 to WL20: jets of burning diesel from a broken pipe and an oil slick on water; a squad's dog that sniffs, points and barks; saplings and hedge in four stages; a bucket chain; signposts and a soldier turning one; a pigeon with its basket; soldiers with raised hands and a fenced camp; a dam whole, cracked and broken, with the wave and floating debris; wells and an oasis; steam, flat tyre, thrown track and a crew at work; tide flats; a trophy; a small memorial. No blood.", []),
     ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
     ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23 and M26, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail, and for M26 a trail half grown over, tracks half filled with snow or blown sand, ruts full of water, and burns and craters dusted with snow. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES.", []),
@@ -5340,6 +5490,24 @@ RUN_CHOICES = [
         "chose": "A new wetland and jungle region",
         "instead_of": ["Leave them out", "Put them on temperate maps"],
         "why": "Markus asked for the animals and for what is appropriate to each region.",
+    },
+    {
+        "date": "2026-12-27", "job": "C23", "question": "How long does a broken pipeline burn?",
+        "chose": "As long as diesel comes: it shuts itself after 20 seconds, or at once when the player stops the line",
+        "instead_of": ["Until the whole stock is gone", "A short flame that only looks like fire"],
+        "why": "It costs something and spreads fire, but one unseen shot doesn't empty a base.",
+    },
+    {
+        "date": "2026-12-27", "job": "WL11", "question": "What can a player do with prisoners?",
+        "chose": "Guard and feed, swap or let go; no option to harm them",
+        "instead_of": ["Everything, with a heavy penalty", "Prisoners just disappear"],
+        "why": "It fits a game where no side is the villain, and gives mercy a use.",
+    },
+    {
+        "date": "2026-12-27", "job": "WL15", "question": "Do thirst and breakdowns need attention from the player?",
+        "chose": "Hardly: units look after themselves near a base, a town or a truck, and one switch at setup turns them off with fuel",
+        "instead_of": ["The player gives every order for it"],
+        "why": "A match lasts two hours or more, and there is already much to watch.",
     },
 ]
 
