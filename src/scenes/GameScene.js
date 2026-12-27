@@ -23,6 +23,7 @@ import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
+import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
 import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
@@ -339,6 +340,9 @@ export class GameScene {
         const tileSize = gameData.getTileSize();
         this.world.addSystem(new BuildingLookSystem(this.world, {
             application, textures, tileSize, teamColor: (faction) => gameData.getFactionColor(faction)
+        }));
+        this.world.addSystem(new InfantryLookSystem(this.world, {
+            application, isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
         }));
         if (this.economy) this.world.addSystem(new FarmLookSystem(this.world, { application, textures, herds: this.economy.herds, tileMap: this.tileMap, biome: this.mapBiome }));
         const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();

@@ -11,17 +11,22 @@
   "team": true,
   "animations": {
     "idle": {
-      "frames": 2,
-      "fps": 3,
+      "frames": 4,
+      "fps": 2,
       "loop": true
     },
     "move": {
-      "frames": 4,
-      "fps": 10,
+      "frames": 12,
+      "fps": 19,
       "loop": true
     },
-    "fire": {
+    "aim": {
       "frames": 2,
+      "fps": 14,
+      "loop": false
+    },
+    "fire": {
+      "frames": 3,
       "fps": 12,
       "loop": false
     },
@@ -31,7 +36,7 @@
       "loop": true
     },
     "death": {
-      "frames": 3,
+      "frames": 6,
       "fps": 10,
       "loop": false
     }

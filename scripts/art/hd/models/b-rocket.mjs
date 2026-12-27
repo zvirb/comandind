@@ -459,7 +459,7 @@ export function buildUnit(THREE, materials, spec) {
       // Bring both hands cleanly together onto the heavy flamethrower
       rig.leftArm.shoulder.rotation.z = 0.28;
       rig.rightArm.shoulder.rotation.z = -0.22;
-    } else if (colIdx >= 1 && colIdx <= 6) {
+    } else if (colIdx >= 1 && colIdx < 7) {
       // Walk (6 frames)
       applyWalkPose(rig, colIdx - 1);
       rig.leftArm.shoulder.rotation.z = 0.26;

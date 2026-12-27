@@ -284,8 +284,8 @@ export class RenderingSystem extends System {
                     spriteComp.sprite.x = interpolated.x;
                     spriteComp.sprite.y = interpolated.y;
                     if (spriteComp.sprite instanceof AtlasSprite) {
-                        // Atlas art is drawn per facing, never rotated
-                        spriteComp.sprite.setHeading(transform.rotation);
+                        // Atlas art is drawn per facing, never rotated. People turn at their own pace (InfantryLookSystem)
+                        spriteComp.sprite.setHeading(spriteComp.heading ?? transform.rotation);
                     } else {
                         spriteComp.sprite.rotation = interpolated.rotation;
                     }

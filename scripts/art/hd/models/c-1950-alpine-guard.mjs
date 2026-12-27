@@ -181,7 +181,7 @@ export function buildUnit(THREE, materials) {
 
         if (colIdx === 0) {
             resetRigPose(rig);
-        } else if (colIdx >= 1 && colIdx <= 6) {
+        } else if (colIdx >= 1 && colIdx < 7) {
             applyWalkPose(rig, colIdx - 1);
         } else if (colIdx >= 7 && colIdx <= 10) {
             applyFirePose(rig, colIdx - 7, "rifle");

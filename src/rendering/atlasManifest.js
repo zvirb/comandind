@@ -17,6 +17,11 @@ export function facingForRotation(rotation, facings) {
     return ((Math.round(turns * facings) % facings) + facings) % facings;
 }
 
+/** The heading in the middle of a facing, the other way round. */
+export function headingOfFacing(facing, facings) {
+    return facing / facings * Math.PI * 2 - Math.PI / 2;
+}
+
 /** The requested animation, or idle, or whatever the sprite has. */
 export function resolveAnimation(sprite, name) {
     const { animations } = sprite;

@@ -1,5 +1,8 @@
 import * as PIXI from "pixi.js";
-import { facingForRotation, resolveAnimation } from "./atlasManifest.js";
+import { facingForRotation, headingOfFacing, resolveAnimation } from "./atlasManifest.js";
+
+/** How far past the edge between two facings a sprite must turn before it changes, so it doesn't flicker (DS19). */
+const FACING_HOLD = 3 * Math.PI / 180;
 
 /**
  * Animated sprite from a packed atlas, with facings and a team-colour layer.
@@ -17,6 +20,7 @@ export class AtlasSprite extends PIXI.AnimatedSprite {
         this.roundPixels = true;
         this.spriteDef = sprite;
         this.frameTextures = textures;
+        this.teamColor = teamColor;
         this.animation = name;
         this.facing = 0;
         this.teamLayer = null;
@@ -49,13 +53,33 @@ export class AtlasSprite extends PIXI.AnimatedSprite {
 
     /** Show the facing nearest to a heading in radians (0 is right, clockwise). */
     setHeading(rotation) {
-        const facing = facingForRotation(rotation, this.spriteDef.facings);
+        const { facings } = this.spriteDef;
+        const facing = facingForRotation(rotation, facings);
         if (facing === this.facing) return;
+        const off = rotation - headingOfFacing(this.facing, facings);
+        if (Math.abs(off - Math.PI * 2 * Math.round(off / (Math.PI * 2))) < Math.PI / facings + FACING_HOLD) return;
         this.facing = facing;
         const { currentFrame, playing } = this;
         this.applyFrames();
         this.currentFrame = currentFrame;
         if (playing) this.play();
+    }
+
+    /** How many pictures there are of an animation, 0 for none. */
+    frameCount(name) {
+        return this.spriteDef.animations[name]?.frames[0].length ?? 0;
+    }
+
+    /** Hold one picture, for whoever times the animation itself. */
+    showFrame(name, frame) {
+        if (this.animation !== name) this.setAnimation(name);
+        if (this.playing || this.currentFrame !== frame) this.gotoAndStop(frame);
+    }
+
+    /** Glide between pixels. Someone on foot is slow enough for steps of a whole pixel to show. */
+    setSmooth() {
+        this.roundPixels = false;
+        if (this.teamLayer) this.teamLayer.roundPixels = false;
     }
 
     applyFrames() {

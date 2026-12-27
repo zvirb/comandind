@@ -172,7 +172,7 @@ export function buildUnit(THREE, materials, spec = {}) {
         if (colIdx === 0) {
             resetRigPose(rig);
             poseHandsOnShoulderLauncher(0);
-        } else if (colIdx >= 1 && colIdx <= 6) {
+        } else if (colIdx >= 1 && colIdx < 7) {
             const stepIdx = colIdx - 1;
             applyWalkPose(rig, stepIdx);
             const stride = Math.sin((stepIdx / 6) * Math.PI * 2);
