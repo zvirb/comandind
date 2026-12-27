@@ -72,6 +72,7 @@ Two things are the story's own exaggeration within 1950s physics: what Cherenkov
 | V20 | **Tandem-Rotor Helicopter** | 3 | Lifts a squad of soldiers over walls and water. | Bent banana-shaped body with a rotor at each end, round windows and a sliding door. | Piasecki H-21, 1952 |
 | V21 | **Wall Commander** | 4 | The UN's hero, one at a time: soldiers and crews nearby stay calm and hold their ground. | Officer in a long greatcoat and pale blue helmet, with field glasses, a map case and a radio man's handset on a curly cord. | Field commander of story panel 2.1; Markus's choice of 27 December |
 | V22 | **UN Doctor** | 2 | Heals soldiers and townspeople and treats crystal sickness. Unarmed. | Rolled-up sleeves under a white coat, pale blue helmet and armband, a canvas medical bag and a stethoscope. No red cross: that emblem is protected by law. | Story panel 1.3; field doctors in Korea and the health teams of the early UN |
+| V23 | **Liaison Officer** | 1 | Talks to towns: finds out what they lack, calms them after a fight, and makes every delivery earn more trust. Unarmed. | Pale blue beret, open-necked khaki shirt with an armband, a clipboard under the arm and a satchel of papers and sweets. An open hand held out. | Civil affairs officers of the 1940s and 1950s; story: everyone is important |
 
 ## Non-Aligned Liberation Front (NALF)
 
@@ -107,6 +108,7 @@ Two things are the story's own exaggeration within 1950s physics: what Cherenkov
 | V20 | **Armed Trainer** | 2 | A cheap school plane with rockets. Flies from any dirt strip. | Two-seat propeller plane with a long glass canopy, fixed gun pods and four rockets under straight wings. | T-6 trainers in the Algerian war |
 | V21 | **Propeller Cargo Plane** | 3 | Flies in the vehicles bought abroad. In need, the crew rolls bombs out of the side door. | Twin-engine cargo plane with a rounded nose, tail wheel and open side door, patched and repainted. | Dakota |
 | V22 | **Raid Leader** | 4 | The Front's hero, one at a time: cars and raiders nearby drive and reload faster. | Leather flying jacket, goggles pushed up on a headscarf, a throat microphone and a short submachine gun. | Raid leader of story panel 2.2; Markus's choice of 27 December |
+| V23 | **Street Speaker** | 1 | Makes propaganda: gathers a crowd, puts up posters and makes a town doubt the side it trusts most. Quick, but it wears off. Unarmed. | Dusty suit jacket over a long shirt, rolled posters on the back, a paste bucket and a tin speaking trumpet. Stands on a crate to talk. | Street speakers and poster crews of the independence movements of the 1950s |
 
 ## Geneva Energetics Commission (GEC)
 
@@ -143,6 +145,7 @@ Two things are the story's own exaggeration within 1950s physics: what Cherenkov
 | V21 | **Wire-Guided Missile Carrier** | 3 | Steers one slow missile at a time along a thin wire and hardly ever misses a tank. It must stand still until the missile lands. | Low, open tracked carrier with four short finned missiles on a tilting rail frame, a periscope sight, a gunner's stick and two spools of fine wire. | SS.10 wire-guided missile, in French service from 1955; Oerlikon and Contraves worked on the Cobra from 1954 |
 | V22 | **Foam Tender** | 3 | Lays thick foam: puts out fires, stops friends from cooking off, and slows vehicles that drive through it. Has no gun. | Squat tracked diesel tanker with a ribbed foam tank, a hose reel on each side and a swivelling foam nozzle on the cab roof. | Foam tenders of 1950s airfields and chemical works |
 | V23 | **Computing Truck** | 3 | Its computer aims for its neighbours: Geneva's guns nearby shoot further and more exactly. Unarmed, and worth hunting. | Six-wheeled box-bodied truck in slate-ivory with an open side hatch showing a cabinet-sized computer: rows of small lamps, dials and paper tape, a folding aerial and one thin cable. | The airborne transistor computer TRADIC of 1954 and army signals trucks; story panels 1.5 and 4.1 |
+| V24 | **Sales Representative** | 1 | Advertises Geneva's power: shows electric light, a cooker and a radio on the square, so that the town wants a contract. Unarmed. | Slim grey suit, narrow tie and hat, polished shoes in the dust, and a sample case that opens into a small lit display. | Travelling salesmen and electricity exhibitions of the 1950s; story panels 4.6 and 4.7 |
 
 ## Working vehicles and ships
 

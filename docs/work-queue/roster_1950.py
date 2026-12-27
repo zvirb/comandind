@@ -130,6 +130,10 @@ UNITS_1950 = {
           "Heals soldiers and townspeople and treats crystal sickness. Unarmed.",
           "Rolled-up sleeves under a white coat, pale blue helmet and armband, a canvas medical bag and a stethoscope. No red cross: that emblem is protected by law.",
           "Story panel 1.3; field doctors in Korea and the health teams of the early UN"),
+        U("liaison-officer", "Liaison Officer", "infantry", 1, "engineer", None,
+          "Talks to towns: finds out what they lack, calms them after a fight, and makes every delivery earn more trust. Unarmed.",
+          "Pale blue beret, open-necked khaki shirt with an armband, a clipboard under the arm and a satchel of papers and sweets. An open hand held out.",
+          "Civil affairs officers of the 1940s and 1950s; story: everyone is important"),
     ],
     "B": [
         U("builder", "Camouflaged Workshop Truck", "vehicle", 1, "builder", "builder",
@@ -220,6 +224,10 @@ UNITS_1950 = {
           "The Front's hero, one at a time: cars and raiders nearby drive and reload faster.",
           "Leather flying jacket, goggles pushed up on a headscarf, a throat microphone and a short submachine gun.",
           "Raid leader of story panel 2.2; Markus's choice of 27 December"),
+        U("street-speaker", "Street Speaker", "infantry", 1, "engineer", None,
+          "Makes propaganda: gathers a crowd, puts up posters and makes a town doubt the side it trusts most. Quick, but it wears off. Unarmed.",
+          "Dusty suit jacket over a long shirt, rolled posters on the back, a paste bucket and a tin speaking trumpet. Stands on a crate to talk.",
+          "Street speakers and poster crews of the independence movements of the 1950s"),
     ],
     "C": [
         U("builder", "Expedition Builder Tractor", "vehicle", 1, "builder", "builder",
@@ -314,6 +322,10 @@ UNITS_1950 = {
           "Its computer aims for its neighbours: Geneva's guns nearby shoot further and more exactly. Unarmed, and worth hunting.",
           "Six-wheeled box-bodied truck in slate-ivory with an open side hatch showing a cabinet-sized computer: rows of small lamps, dials and paper tape, a folding aerial and one thin cable.",
           "The airborne transistor computer TRADIC of 1954 and army signals trucks; story panels 1.5 and 4.1"),
+        U("sales-representative", "Sales Representative", "infantry", 1, "engineer", None,
+          "Advertises Geneva's power: shows electric light, a cooker and a radio on the square, so that the town wants a contract. Unarmed.",
+          "Slim grey suit, narrow tie and hat, polished shoes in the dust, and a sample case that opens into a small lit display.",
+          "Travelling salesmen and electricity exhibitions of the 1950s; story panels 4.6 and 4.7"),
     ],
 }
 
@@ -419,6 +431,10 @@ BUILDINGS_1950 = {
           "Heals soldiers beside it, treats crystal sickness and trains UN Doctors. Takes in anyone.",
           "Two long canvas ward tents joined to a corrugated steel hut, stretchers under an awning, a water trailer, and a pale blue flag with a white border. No red cross: that emblem is protected by law.",
           "Story panel 1.3; mobile army hospitals in Korea"),
+        B("civil-affairs-office", "Civil Affairs Office", 1, 2, 2, 1.4, None,
+          "Trains Liaison Officers and sends relief parcels to friendly towns. Civilians come and go here.",
+          "A corrugated steel hut with a whitewashed front, benches under an awning, a notice board in several languages, stacked parcels and a pale blue flag.",
+          "Civil affairs offices and relief stations after 1945"),
     ],
     "B": [
         B("command-trailer", "Mobile Command Trailers", 1, 5, 5, 1.8, "hq",
@@ -513,6 +529,10 @@ BUILDINGS_1950 = {
           "Where the many faiths of the Front meet as equals. Fighters near it find their courage again sooner.",
           "A wide open-sided tent with patterned rugs in a ring, low lamps, a big kettle and many different pairs of shoes at the edge. No symbol of any one faith.",
           "Story panels 1.4 and 2.2; meeting tents of the desert"),
+        B("print-shop", "Hidden Print Shop", 1, 2, 2, 1.2, None,
+          "Trains Street Speakers and prints posters and leaflets, which planes can drop over towns.",
+          "A lean-to workshop under a patched net that looks like a laundry: sheets on lines, and among them wet posters. A hand press shows through the open door.",
+          "Underground presses of the 1940s and 1950s"),
     ],
     "C": [
         B("assay-institute", "Central Assay Institute", 1, 5, 5, 3.0, "hq",
@@ -603,6 +623,10 @@ BUILDINGS_1950 = {
           "Makes more clean power than any other building, for a whole region. When it is destroyed, all the power stored in it turns to heat at once.",
           "The tower of story panel 4.6: a soaring tapered steel and concrete tower over a round turbine hall, a ring of small cyan windows that grows brighter with the load, a cooling station at its foot and cables far thinner than they should be. No sparks, no coils.",
           "Story panel 4.6; Alpine power stations and cooling towers of the 1950s"),
+        B("exhibition-pavilion", "Exhibition Pavilion", 1, 2, 2, 1.6, None,
+          "Trains Sales Representatives. Its lit model kitchen draws visitors from towns nearby, who go home wanting Geneva's power.",
+          "A small glass-fronted pavilion with a thin curved concrete roof, a model kitchen glowing inside, clean enamel signs without real brands and a round flower bed.",
+          "Trade fairs and electricity exhibitions of the 1950s"),
     ],
 }
 
