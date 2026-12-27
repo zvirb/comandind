@@ -16,6 +16,7 @@
 | Standard civilian archetypes and visual/vocal variations | `TW13`, `GV30`, `VO07` |
 | Pictures and animations | `TW07`, `GV21`, `GV22`, `GV23`, `GV30` |
 | Ambulances, police, civil flights and people at work ([page](civil-services-and-flights.md)) | `TW14` to `TW17` |
+| The civilian side, which builds and gives orders ([page](civilian-side.md)) | `TW18` to `TW22` |
 | Sounds | `AU14` |
 
 The buildings themselves are in [civilian-buildings.md](civilian-buildings.md), and the 24 civilian archetypes, per-resident variations, and 57 campaign characters are in [characters-and-civilians.md](characters-and-civilians.md).
