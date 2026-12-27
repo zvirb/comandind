@@ -2118,6 +2118,58 @@ CV("CV11", "2050 civilian buildings: the crystal harbour town and southern villa
     "Villages: `n-2050-mudbrick-farmhouse` (2x2, solar panels and a rain tank) and `n-2050-fishing-shed` (1x1).",
     "People live here on second-hand things from everywhere. Only the company's office is new."], read=(WAR2,))
 GFX_IDS += [f"CV{i:02d}" for i in range(1, 9)]
+# Markus, 27 Dec 2026: "I also want things like a car yard, office building, laundrymat, zoo, pet shop, amusement park, waste management
+# building and grounds, fishing village, industrial port, ferry port, and all other similar buildings commonly found as "Lego city" buildings"
+CITY_LOOK = "Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design."
+CV("CV12", "1950s city: main street with laundromat, pet shop and homes", "L", ["CV01"],
+   "A shopping street of the early 1950s and the homes behind it.",
+   ["Build shops as fronts for one shared street block (1x2 tiles, two or three floors, flats above), so that all these shops need one model and different windows, awnings and signs: laundromat, pet shop, grocer, butcher, baker, barber, chemist, clothes shop, toy shop, restaurant and news kiosk, plus a flower stall and a department store (3x3) of their own.",
+    "Homes: `n-1950-row-house` (1x2), `n-1950-flats` (2x2, four floors) and `n-1950-suburban-house` (2x2 with a garden and a fence).",
+    "The windows tell the shops apart at 100% zoom: round washing machines, cages and a parrot, hanging sausages, a striped pole.", CITY_LOOK, ERA_1950])
+CV("CV13", "1950s city: offices, police, fire station and public buildings", "L", ["CV01"],
+   "The buildings that run a city.",
+   ["Draw `n-1950-office-building` (3x3, eight floors, stone and steel windows, two variants), `n-1950-bank` (2x2, columns), `n-1950-post-office` (2x2), `n-1950-police-station` (2x2, blue lamp), `n-1950-fire-station` (3x2, two red doors and a hose tower), `n-1950-courthouse` (3x2), `n-1950-library` (2x2), `n-1950-museum` (3x2) and `n-1950-secondary-school` (3x2).",
+    "The office building is the tallest thing in the city. It hides at most four tiles behind it, and fades when a unit stands there, so that units can still be found.", CITY_LOOK, ERA_1950])
+CV("CV14", "1950s city: car yard, petrol station, buses, trains and planes", "M", ["CV01"],
+   "Everything a city needs to get around.",
+   ["Draw `n-1950-car-yard` (3x2, a small office, strings of flags and rows of used cars), `n-1950-petrol-station` (2x2, two pumps under a roof), `n-1950-garage` (2x2, with a car wash), `n-1950-bus-station` (3x2), `n-1950-taxi-rank` (2x1), `n-1950-railway-station` (4x2, clock and platform) and `n-1950-civil-airfield` (4x3, tower, terminal and one propeller airliner).",
+    "Parked cars, a bus and a lorry are single props too, to stand along streets. Tanks can drive over cars.",
+    "The petrol station has a `burning` state.", CITY_LOOK, ERA_1950])
+CV("CV15", "1950s city: zoo, amusement park, cinema and other days out", "L", ["CV01"],
+   "The places people miss first when a war comes.",
+   ["Draw `n-1950-zoo` as parts for an area of about 6x5 tiles: gate, elephant house, aviary, seal pool, monkey rock and fences, with calm animals. Draw an `empty` version for a zoo whose animals have been led away.",
+    "Draw `n-1950-amusement-park` as parts for about 6x5: big wheel, carousel, wooden roller coaster, swing boats, ticket stall and strings of lamps. The rides turn when it is lit and stand still when it is dark.",
+    "Draw `n-1950-cinema` (2x2, lit canopy), `n-1950-theatre` (3x2), `n-1950-hotel` (3x3), `n-1950-sports-ground` (5x3, one stand and floodlights), `n-1950-swimming-pool` (3x2), `n-1950-park` (3x3, pond, bandstand and playground) and `n-1950-camp-site` (2x2).", CITY_LOOK, ERA_1950],
+   gate="Every building and part in all its states previews in `?debug=roster` with 0 clipped cells; a GIF of the amusement park lit and dark at 60 FPS; a picture of zoo and park beside a main tank at 100% and 50% zoom.")
+CV("CV16", "1950s city: waste management and its grounds, factories and building site", "M", ["CV01"],
+   "The working edge of a city.",
+   ["Draw `n-1950-waste-works` as parts for about 5x5: brick incinerator hall with a tall stack, sorting shed, weighbridge, tip with gulls, and rubbish lorries.",
+    "Draw `n-1950-scrapyard` (3x3, crane with a claw, stacked cars), `n-1950-factory-hall` (4x3, saw-tooth roof), `n-1950-dairy` (2x2), `n-1950-sawmill` (3x2), `n-1950-building-site` (3x3, scaffold and crane) and `n-1950-waterworks` (3x2, round basins).",
+    "They look older and smaller than a side's own industry, so nobody takes them for a target.", CITY_LOOK, ERA_1950])
+CV("CV17", "1950s city: fishing village, industrial port and ferry port", "L", ["CV05", "GT10", "NV09"],
+   "Three kinds of life on the water, each easy to tell from the others.",
+   ["`Fishing village`: `n-1950-stilt-house` (1x1, three variants), wooden walkways, drying racks, a smokehouse and a slipway, to stand with the harbour of CV05.",
+    "`Industrial port` around the port of GT10, about 8x4: long quay, two rail cranes, grain elevator, fuel tanks with a `burning` state, freight sheds, and a moored cargo ship.",
+    "`Ferry port`, about 5x4: ramp, waiting hall with a clock, car lanes, ticket office, and `n-1950-ferry`, a car ferry with one funnel and a bow door that lies at the ramp or crosses by itself. It belongs to nobody, and units never fire at it without an order.",
+    "Also `n-1950-coastguard-station` (2x2, lookout and boat ramp) and `n-1950-small-shipyard` (3x2).", CITY_LOOK, ERA_1950])
+CV("CV18", "Cities laid out from districts", "M", ["CV09", "CV12", "CV13", "CV14", "CV15", "CV16", "CV17"],
+   "One real city on large maps and in missions, with districts, streets and room to fight.",
+   ["A city has 40 to 70 buildings: a centre with offices and public buildings, a main street, homes, one or two places for a day out, and work and waste at the edge downwind. By the sea it gets a fishing village, an industrial port or a ferry port. Never two of the same large place.",
+    "At most one per map, only from 384x384 tiles up, as far from one player as from the next. Setup gets a choice: city on or off. The seed decides everything else.",
+    "Main roads fit a builder (3x); side streets fit tanks but not builders. A railway and power lines can reach the edge.",
+    "It works as a big town for supply, trust and help (GM05, GM11 to GM15) and counts as one town for Win the towns (GM06). Petrol stations and fuel tanks burn when hit. Zoo animals can't be targeted.",
+    "The city's pictures load only for a match that has a city (P02), and off-screen rides and lamps don't animate."],
+   gate="Tests: the same seed gives the same city, equal distances on 5 seeds, builder and tank routes, no city on small maps, one town for GM06, saves; pathfinding times on 512x512 within the budget; 60 FPS over the city with 200 units and within the picture memory budget of P05; screenshots by day and night.",
+   read=(), group="Map", area="src/mapgen, public/assets/data")
+CV("CV19", "2050 city: streets, services and transport", "L", ["QA11", "CV10", "CV11"],
+   "The districts of CV12 to CV14, ninety-four years later.",
+   ["Draw as `n-2050-...`: a street block with laundromat, pet shop, grocer, clinic, repair shop and noodle bar; tower flats; office tower (3x3) with plants on its terraces; police, fire and post office; car yard for used electric cars; charging station; tram and bus hub; railway station; small airport with a drone pad; parcel hub.",
+    "Much of the 1950s city still stands between the new parts. Repairs, solar panels, cables and water tanks show a world that is short of power.", CITY_LOOK], read=(WAR2,))
+CV("CV20", "2050 city: days out, waste, work and ports", "L", ["QA11", "CV10", "CV11"],
+   "The districts of CV15 to CV17, ninety-four years later.",
+   ["Draw as `n-2050-...`: zoo that shelters animals from the crystal zones; amusement park, half of it closed; cinema; hotel; sports hall; indoor farm; waste grounds that sort old machines and batteries, with a sealed hall for crystal waste; wind-powered factory; building site with a robot crane.",
+    "On the water: fishing village on floats, industrial port with container cranes, and ferry port with an electric ferry.", CITY_LOOK], read=(WAR2,))
+GFX_IDS += [f"CV{i}" for i in range(12, 18)]
 
 J("ST-ALL", "Roster complete: all stats rows merged", "Stats milestone", "milestone", "-", STAT_IDS,
   goal="All unit and building stats rows done; triggers the balance report (QA03).", gate="All S* rows merged.")
@@ -3180,6 +3232,18 @@ RUN_CHOICES = [
         "chose": "Only its tracked machines do; its wheeled ones are hurt like everyone's",
         "instead_of": ["All of them stay immune"],
         "why": "The rule came from the raised tracks, which are gone. Steel tracks can still take it, tyres can't.",
+    },
+    {
+        "date": "2026-12-27", "job": "CV12", "question": "How do everyday city buildings such as a car yard, zoo and ferry port come into the game?",
+        "chose": "In both eras, drawn realistically, as one city per large map that sides fight in, protect and supply",
+        "instead_of": ["Scattered single buildings on every map", "Only in 2050", "A toy look"],
+        "why": "Markus asked for the range of buildings of a toy city, and for realism that fits the time. A laundromat or zoo in every desert village would not be believable, and one city keeps the picture memory small.",
+    },
+    {
+        "date": "2026-12-27", "job": "CV18", "question": "Do city buildings give bonuses of their own?",
+        "chose": "No. A city helps like a big town; only petrol stations and fuel tanks do something, they burn when hit",
+        "instead_of": ["A bonus for each kind of building"],
+        "why": "Dozens of small bonuses would be hard to remember in a match. More can be added later.",
     },
     {
         "date": "2026-12-27", "job": "CV01", "question": "What happens to the ten civilian pictures that are already drawn?",
