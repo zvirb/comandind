@@ -120,7 +120,7 @@ Unified panel-by-panel timeline linking Storyboard I (26 panels, 1947–1956) an
 | 9 Sep 2050 | II · 3.2 | ERF floating lab | Alvarez and Nour argue over releasing the Basel strip; Nour leaves her white coat on the chair. | Reclamation Front |
 | 22 Sep 2050 | II · 3.3 | Strait of Gibraltar | Mandate cruisers fight Syndicate white ships and sea drones for the last clean trade route; Sadyk lets an unmarked boat pass. | Mandate vs. Syndicate |
 | 14 Oct 2050 | II · 3.4 / 3.5 | *Helios-4* platform | Night boarding captures vault tape `1956-B` + gauges matching the Basel tin; choice to Tell the World or Keep it Quiet. | Front vs. Syndicate |
-| 23 Nov 2050 | II · 4.1–4.4 | First Crater (Marsa Zarqa) | Dawn dish array charges for 8 minutes amid a three-way battle; orbital lance fires 3 sec before completion (`+7:57`); compass settles due north; crystal dies around the crater. | All three |
+| 23 Nov 2050 | II · 4.1–4.4 | First Crater (Marsa Zarqa) | Dawn dish array charges for 8 minutes amid a three-way battle; Syndicate asteroid drop hits 3 sec before completion (`+7:57`); compass settles due north; crystal dies around the crater. | All three |
 | Epilogue | `2050-A` | Crater truce table | **Tell the World:** truce table in grey dust, Sadyk & Nour seated with compass settled north, third chair open as Weller walks in. | All three |
 | Epilogue | `2050-B` | Victory rally / Locker | **Keep it Quiet:** victory rally; tin locked in steel locker `2050-B` (matching `1956-B`); Nour's white coat draped over empty chair, Nour gone. | All three |
 
@@ -143,7 +143,7 @@ Unified panel-by-panel timeline linking Storyboard I (26 panels, 1947–1956) an
 | **The Basel tin, tape `1956-B` & locker `2050-B`** | Unread strip (`RING LOAD ABOVE LIMIT` / `COOLING STATIONS LOST` / `STATION ONE HIT`) + truce maps sealed in the Basel tin (`5.4`); chairman locks tape in vault `1956-B` | Tin recovered (`1.3`), matched to *Helios-4* reel `1956-B` (`3.5`), broadcast in **`2050-A`** (*Tell the World*) or locked in steel locker **`2050-B`** (*Keep it Quiet*) |
 | **The "Morning" line** | *"It's morning." / "No. Look at the compass."* (`1.1`) → *"Look. It's morning." / "No."* (`5.2`) | *"Look. It's morning." / "For real this time."* (`4.4`) |
 | **The machine's advice** | *"The machine advises waiting. The machine has no customers."* (`4.8`) | The same voice on tape in the *Helios-4* vault (`3.5`) |
-| **Exact weapons** | The splitting missile of 1954 (`4.5`) | The beam from orbit aims the same way (`1.4`, `4.3`) |
+| **Falling rock & exact guidance** | The 1947 meteor (`1.1`), and the splitting missile of 1954 (`4.5`) | The Syndicate steers a captured mining asteroid down with the grandchild of that guidance — crushing a target and leaving a new ore mine (`1.4`, `4.3`) |
 
 > **Scope note on campaign:** on 26 December 2026 Markus asked for a campaign on one growing map (work-queue rows CM01-CM07). The 1950s storyboard is its story source. A 2050 campaign still needs its own go-ahead from him. The three campaigns at the end of Storyboard II are a story outline until then.
 
