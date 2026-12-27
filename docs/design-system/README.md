@@ -15,6 +15,7 @@ See every part working with `?debug=ui` ([Component gallery](component-gallery.m
 | DS07 | [Cursor style](cursors.md) | Approved |
 | DS08 | [Buttons and controls](controls.md) | Approved |
 | DS09 | [HUD layout](hud-layout.md) | Approved |
+| UI24 | [Menus during a match](in-play-menus.md) | Asked for by Markus, 27 Dec 2026 |
 | DS10 | [Build cameo and production tile](build-tiles.md) | Approved |
 | DS11 | [Selection and health visuals](selection-health.md) | Approved |
 | DS12 | [World feedback visuals](world-feedback.md) | Approved |
