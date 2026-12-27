@@ -1942,12 +1942,13 @@ _Queue position 157 · size M · area src/map, src/mapgen_
 
 **Do:**
 1. When a unit enters a tile, add wear by its weight and remember the direction it went, when, and which side it belongs to (U26 needs that). Count per tile crossed, not per step of the simulation.
-2. Mud: every vehicle leaves ruts, tracked ones two ribbed bands and wheeled ones two narrow lines, as far apart as that vehicle is wide. One soldier leaves nothing that lasts there; from about 10 soldiers in a short time there are footprints.
-3. Snow takes marks all the time (Markus, 27 Dec 2026: "snow should also leave tracks all the time"): it need not be wet or muddy, every vehicle leaves tracks and even a single soldier leaves footprints. They fade like other tracks, and falling snow (M15) covers them sooner.
-4. Sand works like mud but lighter. On normal ground only heavy vehicles press the grass flat for a while.
-5. Trails: tiles crossed many times lose their grass and become a bare path that follows the way units really take, for example from the mine to the refinery. In rain a trail turns to mud first. When mud dries, the ruts stay hard in it until the next rain.
-6. Unused tracks fade after about 5 minutes and trails after about 10; rain washes footprints away. Aircraft and ships leave nothing.
-7. Players see the marks as they last saw that ground, so tracks can give away a hidden route once you scout it, but never through the fog. A trail does not make anybody faster.
+2. The tile value is what rules read. For the picture, also note each piece of track, footprint, scorch and crater where it really is: position, direction, kind, width and time, at most 1,000 for each block of 16 x 16 tiles, the oldest dropped first. Add a piece about every half tile driven, never every so many milliseconds, so that speed and frame rate don't change the look. The notes are saved with the match, but nothing in play depends on them.
+3. Mud: every vehicle leaves ruts, tracked ones two ribbed bands and wheeled ones two narrow lines, as far apart as that vehicle is wide. One soldier leaves nothing that lasts there; from about 10 soldiers in a short time there are footprints.
+4. Snow takes marks all the time (Markus, 27 Dec 2026: "snow should also leave tracks all the time"): it need not be wet or muddy, every vehicle leaves tracks and even a single soldier leaves footprints. They fade like other tracks, and falling snow (M15) covers them sooner.
+5. Sand works like mud but lighter. On normal ground only heavy vehicles press the grass flat for a while.
+6. Trails: tiles crossed many times lose their grass and become a bare path that follows the way units really take, for example from the mine to the refinery. In rain a trail turns to mud first. When mud dries, the ruts stay hard in it until the next rain.
+7. Unused tracks fade after about 5 minutes and trails after about 10; rain washes footprints away. Aircraft and ships leave nothing.
+8. Players see the marks as they last saw that ground, so tracks can give away a hidden route once you scout it, but never through the fog. A trail does not make anybody faster.
 
 **Gate:** Tests: one vehicle against one soldier in mud, 10 soldiers, one vehicle and one soldier on dry frozen snow, a trail after repeated trips, fading, washing away, no marks on roads and water, nothing shown through fog, saves. GIF of trucks wearing a trail between a mine and a refinery, of tanks crossing mud, and of a tank and a lone soldier crossing snow.
 
@@ -5833,7 +5834,7 @@ _Queue position 387 · size M · area art/shared_
 
 ## GT13 | Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn
 
-**Goal:** For M19 to M23, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand, straight, curved and crossing, and footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom. Graphics only, following the design system.
+**Goal:** For M19 to M23, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
@@ -5925,11 +5926,12 @@ _Queue position 397 · size M · area art/story, scripts/art_
 **Read first:** `docs/design-system/effects.md`; `docs/design-system/accessibility.md`; `src/map/TileMap.js`; `src/rendering/ChunkedTerrainRenderer.js`; `src/rendering/terrainVariety.js`
 
 **Do:**
-1. Blend the overlays by strength and across tile borders, so that mud, burns and crystal veins have uneven edges and no squares show. Which version a tile gets comes from its position.
-2. Lasting changes are baked into the terrain chunks. Redraw a changed chunk at most about once a second, and only chunks on the screen. Fresh tracks, footprints and shell marks are pooled pictures on top until the next redraw, so that they show at once.
-3. Tracks follow the direction and width of the vehicle that made them, also through curves.
-4. The graphics levels (P04) may thin out tracks, footprints and shimmer. Mud always shows on every level, because it slows units. Reduced Motion (DS22) turns the shimmer off.
-5. Change the scorch mark line in `docs/design-system/effects.md` (fades after 60 s, at most 60 on the map): lasting burns and craters now come from M21.
+1. Blend the overlays by strength and across tile borders, so that mud, burns and crystal veins have uneven edges and no squares show. Which version a tile gets comes from its position. No new versions of the ground tiles themselves.
+2. Lasting changes and all older marks are painted into the terrain chunks, in this order: ground, wet and mud, burns and crystal, trails, tracks and footprints, craters, then trees and plants. Redraw a changed chunk at most about once a second, only chunks on the screen, and only one chunk per frame. Fresh tracks, footprints and shell marks are pooled pictures on top until the next redraw, so that they show at once.
+3. The painted chunk is only a copy: far chunks are thrown away, and all of them when the graphics card resets. Draw it again from the tile values of M19 and the notes of M23, never from the old picture. Marks get fainter by their age at each redraw. A mark that crosses the edge of a chunk is drawn into both. Paint with normal blending.
+4. Tracks follow the direction and width of the vehicle that made them, also through curves.
+5. The graphics levels (P04) may thin out tracks, footprints and shimmer. Mud always shows on every level, because it slows units. Reduced Motion (DS22) turns the shimmer off.
+6. Change the scorch mark line in `docs/design-system/effects.md` (fades after 60 s, at most 60 on the map): lasting burns and craters now come from M21.
 
 **Gate:** States set with `?debug=ground` show correctly in all three climates; 60 FPS and no growing memory over a 10-minute battle; units still stand out on every kind of ground at 50% zoom. Before and after screenshots in the three climates.
 
