@@ -1382,7 +1382,34 @@ J("P02", "Rendering optimisation pass", "Performance", "src/rendering", "M", ["P
       "A side whose 1950s drawing is missing still needs its 2050 stand-in: load the ids `matchSpriteIds` gives for the sides in the match."],
   gate="Benchmark result, with texture memory and download size before and after for a match of two sides on a map with and without a sea.")
 J("P03", "Simulation optimisation pass", "Performance", "src/ecs", "M", ["P01", "U03"], goal="Sim tick under 8 ms with 300 units.", gate="Benchmark result.")
-J("P04", "Low-end mode", "Performance", "src/rendering", "S", ["P02"], goal="Reduced effects and resolution option.", gate="Benchmark on throttled CPU.")
+J("P06", "Five sizes of every drawing, made from the full-size ones", "Performance", "scripts/atlas, src/rendering", "M", ["P02"],
+  read=["scripts/atlas/cli.js", "scripts/atlas/buildAtlases.js", "src/rendering/TextureAtlasManager.js", "src/rendering/AtlasSprite.js"],
+  goal="Weaker computers hold smaller pictures in memory. Markus, 27 Dec 2026: \"5x the current renders (or downscaled copies) so that lower spec computers can hold less sprites in memory\".",
+  do=["`npm run atlas` makes five sets from the pictures in `art/`: 100%, 75%, 50%, 37.5% and 25% of the width and height. Nothing is drawn or rendered again, and the smaller sets are generated, never committed.",
+      "Scale each frame by itself before packing, with averaging and premultiplied alpha, so that no frame bleeds into the next and team colour masks and shadows stay lined up.",
+      "Raise `displayScale` and lower `density` by the same factor, so a unit covers the same ground at every size. Anchors, frame timing, selection size, clicking and the simulation do not change.",
+      "A match downloads and holds one set only. Expected for two sides on land, from 363 MB today: about 363, 204, 91, 51 and 23 MB of texture memory. Print the real numbers per set.",
+      "Check the size of the published site: five sets take about twice the space of one, and GitHub Pages has a size limit. If they don't fit, leave out the drawings no match shows yet."],
+  gate="Tests: every set holds the same sprites and frames, and the drawn size on the ground is equal in all five. Table of memory and download per set, and the same battle side by side in all five in the PR.")
+J("P04", "Five graphics levels the player can choose, from Very low to Ultra", "Performance", "src/rendering, src/ui", "M", ["P02", "P06", "UI09"],
+  read=["src/ui/settingsStore.js", "src/ui/SettingsScreen.js", "src/index.js", "src/core/Application.js", "docs/design-system/effects.md"],
+  goal="Settings > Display offers Auto, Very low, Low, Medium, High and Ultra, and each level really changes how much the graphics card has to do. Markus, 27 Dec 2026: \"5 levels of detail so that users can select the level of graphics accelleration their computer is capable of\".",
+  do=["Today's `display.quality` (low, medium, high) is saved but nothing reads it. Replace it with the five levels plus `auto`. Saved `low` and `medium` keep their name; saved `high` was the default, so it becomes `auto`.",
+      "One table, `src/rendering/graphicsLevels.js`, holds every difference. Starting values, for Very low / Low / Medium / High / Ultra: picture set 25 / 37.5 / 50 / 75 / 100% (`P06`); drawing resolution 0.75 / 1 / 1 / up to 1.5 / up to 2 times, never above the screen's own; edge smoothing off / off / on / on / on; particles 25 / 50 / 75 / 100 / 100%; ground marks and wreck smoke none / few / normal / all / all; frame limit 30 / 60 / 60 / 60 / 60.",
+      "The levels never change what a player can know or do: same view distance, zoom, fog, health bars, shots, warnings and superweapon marks on every level. The simulation never reads the level, so players on different levels stay in step online.",
+      "Changes apply at once where possible. Those that need new pictures load behind a short progress bar; edge smoothing may wait for a restart, and the setting says so.",
+      "Later effects (`M15` weather, `M16` night, `GV11` ground marks) read this table and add a column of their own instead of a new setting."],
+  gate="Benchmark (P01) at all five levels, also on a throttled CPU: texture memory and frame time fall with each step down. Tests: old settings carry over, and a replay gives the same state hash on Very low and Ultra. Screenshot of the setting and of one battle at every level.")
+J("P07", "Choose the graphics level automatically from the computer", "Performance", "src/rendering, src/ui", "M", ["P01", "P04"],
+  read=["src/rendering/BrowserCompatibilityChecker.js", "src/rendering/graphicsLevels.js", "src/dev/performanceBudget.js"],
+  goal="On the first start the game picks one of the five levels that suits the computer, and the player can always choose another. Markus, 27 Dec 2026: \"have this setting auto select based on computer specs\".",
+  do=["First guess from what the browser tells: graphics card name, largest texture size, processor cores, memory, screen size, and whether drawing runs in software (then Very low). `BrowserCompatibilityChecker` already reads most of it, but only the diagnostics use it.",
+      "Treat every one of these as missing or vague: browsers give no graphics memory, may hide or generalise the card's name, round and cap the memory figure, and some give no memory figure at all. An unknown card starts at Medium.",
+      "Then measure: draw a small hidden scene for one to two seconds during the first load, and move the guess up or down from the real frame time. Keep the result with the card's name, and measure again only when that changes or the player presses `Detect again`.",
+      "In a match on Auto, if frames stay slow for 20 seconds because of drawing and not the simulation, step down one level where that needs no new pictures, and use the lower picture set from the next match. Never step up during a match.",
+      "The setting shows what was picked, such as `Auto (High)`. A level the player chose is never changed; at most one quiet hint suggests a lower one.",
+      "Everything stays on the player's computer: nothing about it is sent anywhere."],
+  gate="Tests with made-up computers: software drawing, an old laptop chip, a new laptop chip, a gaming card, a phone, and a browser that tells nothing. A manual choice survives a restart and a new detection. Screenshot of `Auto` in the settings.")
 J("P05", "SDLC performance & asset budget gate: bundle splitting, progressive atlas streaming and strict CI budgets", "Performance",
   "scripts/bench, vite.config.prod.js, .github/workflows/ci.yml", "M", ["P01", "P02", "P03"],
   goal="Guarantee AAA boot speed, VRAM discipline and zero silent performance regressions via route-level code splitting, progressive asset streaming and blocking `--strict` CI benchmark gates.",
@@ -1516,7 +1543,7 @@ J("R09", "SDLC documentation & community launch kit: generated faction encyclope
   gate="Docs generator runs cleanly in build, CI test verifies encyclopedia numbers match `public/assets/data/*.json`, and links check passes with 0 broken links.")
 J("R10", "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist", "Release",
   "scripts/release, docs", "M",
-  ["R05", "R06", "R07", "R08", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "P04", "P05"],
+  ["R05", "R06", "R07", "R08", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "P04", "P05", "P07"],
   decisions=["Q84", "Q85"],
   goal="Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, config-audit, cross-browser, playtest-export kit and multiplayer ops gate into one repeatable v1.0.0 release sign-off.",
   read=["docs/VISION.md", "docs/work-queue/house-rules.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
@@ -3389,6 +3416,18 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-27", "job": "P06", "question": "New renders for the five graphics levels, or downscaled copies?",
+        "chose": "Downscaled copies, made automatically from today's full-size pictures, which stay the top level",
+        "instead_of": ["Five separate renders of every unit and building"],
+        "why": "Markus named both. Copies need no drawing work, can't differ from the original, and new art gets all five sizes by itself.",
+    },
+    {
+        "date": "2026-12-27", "job": "P07", "question": "How does the game judge a computer, when browsers hide much of its specs?",
+        "chose": "A first guess from the specs the browser gives, corrected by a one to two second drawing test",
+        "instead_of": ["Specs only", "Drawing test only"],
+        "why": "Browsers don't tell the graphics memory and may hide the card's name, so specs alone would often pick wrong.",
+    },
     {
         "date": "2026-12-26", "job": "LM01", "question": "How is the ground of a very large map laid out?",
         "chose": "One wedge mirrored round the centre for every player, with a paved road from each start, a ring road and clear lanes to every crystal field",
