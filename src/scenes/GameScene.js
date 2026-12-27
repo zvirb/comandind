@@ -15,11 +15,14 @@ import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
+import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
+import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
+import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { BaseControls } from "../ui/BaseControls.js";
 import { Minimap } from "../ui/Minimap.js";
@@ -28,6 +31,8 @@ import { shiftStripMineSite } from "../map/stripMines.js";
 import { shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
+import { prefersReducedMotion } from "../theme/css.js";
+import { loadSettings } from "../ui/settingsStore.js";
 import { SCENES } from "../core/SceneManager.js";
 import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
@@ -211,6 +216,8 @@ export class GameScene {
             this.power = new PowerSystem(this.world, { buildingDefs, tileSize: this.tileMap.tileSize, match: this.match, rules });
             this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize }));
             this.world.addSystem(this.power);
+            this.progress = new BuildingProgressSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs });
+            this.world.addSystem(this.progress);
             this.base = new BaseBuildingSystem(this.world, {
                 match: this.match,
                 tileMap: this.tileMap,
@@ -218,6 +225,7 @@ export class GameScene {
                 buildingDefs,
                 rules,
                 power: this.power,
+                progress: this.progress,
                 onRefused: toPlayer((message) => message),
                 onReady: (faction, id, category) => toPlayer(() => (category === "upgrade"
                     ? `${rules.upgrades[id].name}: done. ${rules.upgrades[id].text}`
@@ -253,6 +261,7 @@ export class GameScene {
         }
         // Sprites go into the Application's layers for correct z-order
         this.world.addSystem(new RenderingSystem(this.world, application));
+        this.showBattle(application, camera);
 
         if (this.terrainRenderer && this.terrainRenderer.grid && typeof document !== "undefined") {
             this.minimap = new Minimap({
@@ -300,6 +309,7 @@ export class GameScene {
                 tileMap: this.tileMap,
                 base: this.base,
                 power: this.power,
+                progress: this.progress,
                 transport: this.transport,
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
@@ -315,6 +325,24 @@ export class GameScene {
     }
 
     /** The whole match as JSON, to go on with later through `enter({ savedMatch })`. */
+    /** Shots, explosions, building stages, smoke, fire and rubble (C17). They only watch the engine. */
+    showBattle(application, camera) {
+        const { textureAtlasManager: textures, gameData } = this.services;
+        const tileSize = gameData.getTileSize();
+        this.world.addSystem(new BuildingLookSystem(this.world, {
+            application, textures, tileSize, teamColor: (faction) => gameData.getFactionColor(faction)
+        }));
+        const effects = new BattleEffectsSystem(this.world, {
+            application, textures, camera, tileSize, projectiles: this.projectileSystem,
+            reducedMotion: loadSettings().accessibility.reducedMotion || prefersReducedMotion()
+        });
+        this.world.addSystem(effects);
+        this.battleEffects = effects;
+        this.projectileSystem.onFire = (shot) => effects.shotFired(shot);
+        this.projectileSystem.onImpact = (impact) => effects.shotLanded(impact);
+        this.buildingDamageSystem.onDestroy = (fall) => effects.buildingFell(fall);
+    }
+
     saveMatch() {
         const { camera } = this.services;
         const grid = this.terrainRenderer?.grid;
@@ -624,6 +652,7 @@ export class GameScene {
                     match: this.match,
                     pathfindingSystem: this.pathfindingSystem,
                     supplySystem: this.supply,
+                    sellBuilding: this.progress && ((entity) => this.progress.sell(entity)),
                     onEvent: (event) => this.base?.handleCommand(event)
                 });
             }
@@ -1038,6 +1067,8 @@ export class GameScene {
         this.supplyOverlay = null;
         this.base = null;
         this.power = null;
+        this.progress = null;
+        this.battleEffects = null;
         this.transport = null;
 
         if (this.minimap) {

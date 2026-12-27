@@ -1,5 +1,6 @@
 import { Component } from "../Component.js";
 import { System } from "../System.js";
+import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import {
     BuildingComponent,
     HealthComponent,
@@ -20,7 +21,7 @@ export const BUILDING_DAMAGE_STATES = Object.freeze({
     DESTROYED: "destroyed"
 });
 
-export const DEFAULT_RUBBLE_DURATION_MS = 30000;
+export const DEFAULT_RUBBLE_DURATION_MS = 20000;
 export const DAMAGED_THRESHOLD = 0.6;
 export const CRITICAL_THRESHOLD = 0.25;
 
@@ -34,11 +35,9 @@ export function getBuildingDamageState(healthRatio) {
     return BUILDING_DAMAGE_STATES.INTACT;
 }
 
-/**
- * Choose explosion size token (matches DS16 `EXPLOSIONS`) from footprint area.
- */
+/** The explosion of a falling building by its longest side (DS14): `large` up to 2 tiles, `huge` from 3. */
 export function getBuildingExplosionSize(footprintWidth = 48, footprintHeight = 48) {
-    return footprintWidth * footprintHeight >= 72 * 72 ? "large" : "medium";
+    return Math.max(footprintWidth, footprintHeight) >= 3 * DEFAULT_TILE_SIZE ? "huge" : "large";
 }
 
 /**

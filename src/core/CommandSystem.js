@@ -500,6 +500,7 @@ export function executeCommand(command, context = {}) {
         match = null,
         onEvent = null,
         sellRefundRate = DEFAULT_SELL_REFUND_RATE,
+        sellBuilding = null,
         enforceOwnership = false,
         pathfindingSystem = null,
         supplySystem = null
@@ -758,6 +759,12 @@ export function executeCommand(command, context = {}) {
         const building = entity.getComponent(BuildingComponent);
         if (!building || !building.sellable) {
             return { ...base, ok: false, affectedIds: [], reason: "not_sellable" };
+        }
+        // In a match the building sinks first, and its base gets materials back (BuildingProgressSystem)
+        if (sellBuilding) {
+            if (!sellBuilding(entity)) return { ...base, ok: false, affectedIds: [], reason: "not_sellable" };
+            emit({ type: COMMAND_TYPES.SELL, tick, playerId, entityId: entity.id });
+            return { ...base, ok: true, affectedIds: [entity.id], details: {} };
         }
         const refund = Math.floor((building.cost || 0) * sellRefundRate);
         if (match && match.credits && building.faction in match.credits && refund > 0) {

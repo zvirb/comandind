@@ -397,8 +397,9 @@ export class CombatSystem extends System {
         for (const entity of this.entities) {
             if (!entity.active) continue;
             const combat = entity.getComponent(CombatComponent);
-            // Out of fuel, or a gun without power (see PowerSystem)
-            if (!hasPower(entity) || entity.getComponent(BuildingComponent)?.powered === false) {
+            const building = entity.getComponent(BuildingComponent);
+            // Out of fuel, or a gun without power (see PowerSystem) or still going up
+            if (!hasPower(entity) || building?.powered === false || building?.constructing) {
                 combat.target = null; // an attack order stays, for when it has fuel again
                 continue;
             }

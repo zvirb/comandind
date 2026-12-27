@@ -270,6 +270,16 @@ describe("executeCommand per command type (E03 gate)", () => {
         expect(match.credits.factionA).toBe(2500);
     });
 
+    test("SELL leaves the building to the match when it has its own way of selling", () => {
+        const cmd = createCommand(COMMAND_TYPES.SELL, { entityId: buildingA.id }, { tick: 1, playerId: "factionA", seq: 0 });
+        const sellBuilding = jest.fn(() => true);
+        expect(executeCommand(cmd, ctx({ sellBuilding })).ok).toBe(true);
+        expect(sellBuilding).toHaveBeenCalledWith(buildingA);
+        expect(buildingA.active).toBe(true);
+        expect(match.credits.factionA).toBe(2000);
+        expect(executeCommand(cmd, ctx({ sellBuilding: () => false }))).toMatchObject({ ok: false, reason: "not_sellable" });
+    });
+
     test("REPAIR toggles repairing flag on building", () => {
         const onCmd = createCommand(COMMAND_TYPES.REPAIR, { entityId: buildingA.id, enabled: true }, { tick: 1, playerId: "factionA", seq: 0 });
         expect(executeCommand(onCmd, ctx()).ok).toBe(true);

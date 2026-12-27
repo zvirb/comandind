@@ -140,8 +140,8 @@ export class TextureAtlasManager {
     }
 
     /** One picture of a loaded sprite, or null. */
-    getFrameTexture(id, animation, frame = 0) {
-        const index = this.getSpriteConfig(id)?.animations[animation]?.frames[0][frame];
+    getFrameTexture(id, animation, frame = 0, facing = 0) {
+        const index = this.getSpriteConfig(id)?.animations[animation]?.frames[facing]?.[frame];
         return index === undefined ? null : this.sprites.get(id).get(index);
     }
 

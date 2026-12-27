@@ -61,9 +61,10 @@ describe("BuildingDamageSystem (C07)", () => {
         expect(getBuildingDamageState(0.01)).toBe(BUILDING_DAMAGE_STATES.CRITICAL);
         expect(getBuildingDamageState(0)).toBe(BUILDING_DAMAGE_STATES.DESTROYED);
 
-        expect(getBuildingExplosionSize(48, 48)).toBe("medium");
-        expect(getBuildingExplosionSize(72, 72)).toBe("large");
-        expect(getBuildingExplosionSize(96, 72)).toBe("large");
+        expect(getBuildingExplosionSize(48, 48)).toBe("large");
+        expect(getBuildingExplosionSize(96, 96)).toBe("large");
+        expect(getBuildingExplosionSize(144, 96)).toBe("huge");
+        expect(getBuildingExplosionSize(240, 240)).toBe("huge");
     });
 
     test("transitions intact -> damaged (smoke) -> critical (fire) -> destroyed (explosion + rubble)", async () => {
