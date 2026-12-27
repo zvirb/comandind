@@ -1,9 +1,10 @@
-import { FACTION_IDS, RESOURCE_IDS } from "../data/gameData.js";
+import { FACTION_IDS, RESOURCE_IDS, producerCapabilityForUnit } from "../data/gameData.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { BuildingComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
 import { SPECIES } from "../game/livestock.js";
 import { addCredits, addFactionResource, addPollution, getMatchSmogTier, MIN_SPEED, MAX_SPEED } from "../game/matchState.js";
 import { getDayNightClock, getRoundSteps } from "../game/dayNight.js";
+import { addUpgrade } from "../game/upgrades.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
 
 /**
@@ -262,6 +263,67 @@ export const COMMANDS = {
             }
             scene.buildingDamageSystem?.update?.();
             return `Built ${buildingId} for ${side} at ${pct}% HP`;
+        }
+    },
+    queue: {
+        usage: "queue <item> [ready|0-99] [a|b|c]",
+        help: "Start building/training an item at a percentage or ready to place",
+        run(scene, [itemId, progressArg = "0", faction]) {
+            if (!scene.base) throw new CheatError("Base building system is not active.");
+            if (!itemId) throw new CheatError("Which item? Pass a building, unit, or upgrade id.");
+            const side = parseFaction(faction);
+            const isBuilding = Boolean(scene.base.buildingDefs?.has(itemId));
+            const isUnit = Boolean(scene.base.unitDefs?.has(itemId));
+            const isUpgrade = Boolean(scene.base.rules?.upgrades && Object.hasOwn(scene.base.rules.upgrades, itemId));
+            if (!isBuilding && !isUnit && !isUpgrade) {
+                throw new CheatError(`Unknown item "${itemId}".`);
+            }
+            const lower = String(progressArg).toLowerCase();
+            const wantReady = lower === "ready";
+            if (wantReady && !isBuilding) {
+                throw new CheatError(`Only buildings can be queued as "ready" (got "${itemId}").`);
+            }
+            const percent = wantReady ? 100 : parseNumber(progressArg, { name: "percent", min: 0, max: 99 });
+            const category = isUnit ? "unit" : isUpgrade ? "upgrade" : "building";
+            const ok = isUnit
+                ? scene.base.startUnit(side, itemId)
+                : scene.base.startBuilding(side, itemId, category);
+            if (!ok) {
+                throw new CheatError(`Could not queue "${itemId}" for ${side}.`);
+            }
+            const yard = scene.base.yardOf(side);
+            let queue = yard.queue;
+            let producerIds = scene.base.yardsOf(side).map(({ id }) => id);
+            if (isUnit) {
+                const def = scene.base.unitDefs.get(itemId);
+                const cap = producerCapabilityForUnit(def);
+                queue = scene.base.unitQueueOf(side, cap);
+                producerIds = scene.base.producersOf(side, cap).map(({ id }) => id);
+            }
+            const entry = queue.items[queue.items.length - 1];
+            if (entry && wantReady) {
+                const { completed } = queue.update(entry.buildTimeMs + 1, scene.match, producerIds, scene.base.payFrom(side));
+                scene.base.syncReadyEntries?.(side, yard);
+                for (const done of completed) {
+                    if (done.category === "upgrade") {
+                        addUpgrade(scene.match, side, done.itemId);
+                    } else {
+                        yard.ready.push(done.itemId);
+                        yard.readyEntries.push({
+                            itemId: done.itemId,
+                            payer: done.payer,
+                            paid: { ...(done.build?.paid || {}) }
+                        });
+                    }
+                }
+            } else if (entry && percent > 0) {
+                const advanceMs = (entry.buildTimeMs * percent) / 100;
+                queue.update(advanceMs, scene.match, producerIds, scene.base.payFrom(side));
+            }
+            scene.baseControls?.refresh?.();
+            return wantReady
+                ? `Queued ${itemId} ready to place for ${side}`
+                : `Queued ${itemId} at ${percent}% for ${side}`;
         }
     },
     win: {

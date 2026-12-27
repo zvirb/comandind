@@ -97,13 +97,15 @@ test("the start goods are in the first base, and the second one can't spend them
     expect(game.base.yardOf("factionA").ready).toEqual(["barracks"]);
     expect(game.base.lineOf("factionA", game.home.id)).toEqual([]);
     expect(game.base.lineOf("factionA", game.out.id)).toHaveLength(1);
+    expect(game.match.resources.factionA.concrete).toBeLessThan(100);
     game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "barracks", buildingId: game.home.id });
+    expect(game.base.yardOf("factionA").ready).toEqual([]);
     expect(game.base.lineOf("factionA", game.out.id)).toHaveLength(1);
     game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "barracks", buildingId: game.out.id });
     expect(game.base.lineOf("factionA", game.out.id)).toEqual([]);
     const total = game.match.resources.factionA;
-    expect(goods(game)[0].concrete).toBe(total.concrete);
-    expect(total.concrete).toBeLessThan(100);
+    expect(goods(game)[0].concrete).toBe(100);
+    expect(total.concrete).toBe(100);
 });
 
 test("a pipeline evens out the diesel, follows orders, and stops when it is cut", () => {

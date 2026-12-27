@@ -193,6 +193,58 @@ describe("build", () => {
     });
 });
 
+describe("queue", () => {
+    test("starts an item at a percentage or finishes a building into ready", () => {
+        const ready = [];
+        const readyEntries = [];
+        const items = [];
+        const queue = {
+            items,
+            update: jest.fn((ms) => {
+                const entry = items[items.length - 1];
+                if (ms >= entry.buildTimeMs) {
+                    items.pop();
+                    return { completed: [{ itemId: entry.itemId, category: entry.category, payer: entry.payer, build: { paid: { concrete: 4, steel: 4 } } }] };
+                }
+                entry.progressMs = ms;
+                return { completed: [] };
+            })
+        };
+        const yard = { queue, ready, readyEntries };
+        scene.base = {
+            buildingDefs: new Map([["power", { id: "power" }]]),
+            unitDefs: new Map([["rifle", { id: "rifle", class: "infantry" }]]),
+            rules: { upgrades: {} },
+            startBuilding: jest.fn((faction, itemId, category) => {
+                items.push({ itemId, category, payer: 1, buildTimeMs: 4000, progressMs: 0 });
+                return true;
+            }),
+            startUnit: jest.fn((faction, itemId) => {
+                items.push({ itemId, category: "unit", payer: 2, buildTimeMs: 2000, progressMs: 0 });
+                return true;
+            }),
+            yardOf: () => yard,
+            yardsOf: () => [{ id: 1 }],
+            unitQueueOf: () => queue,
+            producersOf: () => [{ id: 2 }],
+            payFrom: () => jest.fn(),
+            syncReadyEntries: jest.fn()
+        };
+        scene.baseControls = { refresh: jest.fn() };
+
+        expect(runCheat("queue power 45 a", scene)).toEqual({ ok: true, text: "Queued power at 45% for factionA" });
+        expect(items[0].progressMs).toBe(1800);
+        expect(scene.baseControls.refresh).toHaveBeenCalledTimes(1);
+
+        expect(runCheat("queue power ready a", scene)).toEqual({ ok: true, text: "Queued power ready to place for factionA" });
+        expect(ready).toEqual(["power"]);
+        expect(readyEntries).toEqual([{ itemId: "power", payer: 1, paid: { concrete: 4, steel: 4 } }]);
+        expect(runCheat("queue rifle ready a", scene).ok).toBe(false);
+        expect(runCheat("queue nope 0 a", scene).ok).toBe(false);
+        expect(runCheat("queue power 100 a", scene).ok).toBe(false);
+    });
+});
+
 test.each([["win", "won"], ["lose", "lost"]])("%s ends the match as %s", (command, outcome) => {
     expect(runCheat(command, scene).ok).toBe(true);
     expect(scene.endMatch).toHaveBeenCalledWith(outcome);
