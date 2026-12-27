@@ -8,7 +8,7 @@
 |---|---|---|
 | Q01 Setting | Alternate-history dieselpunk (1950s tech gone wild) | Chunky riveted plate, cast steel, brass, copper coils, glass tubes, enamel paint — no modern stealth or neon sci-fi. |
 | Q02 Asymmetry | Fully asymmetric rosters | Three unmistakable silhouette families (`DS02`): boxy blocks (`A`), sleek wedges (`B`), tall ringed domes on narrow raised track pods (`C`). |
-| Q54 No walking machines | Tracks replace all legs | **No machine has legs.** All 1950s `factionC` and 2050 `GOS` heavy ground vehicles run on narrow raised track pods with copper road wheels (distinct from `factionA`'s wide low tracks); infantry and creatures still walk. |
+| Q54 No walking machines | Tracks replace all legs | **No machine has legs.** The first `factionC` drawings (`c-<role>`) run on narrow raised track units with copper road wheels. The Syndicate's 2050 redraws (`c-2050-<role>`, rows `SY01`–`SY17`) use ordinary low tracks, wheels or wings: no pods (Markus, 27 Dec 2026). Infantry and creatures still walk. |
 | Q09 Camera | Three-quarter oblique (classic RTS) | Orthographic `45°` elevation; every unit shows top and one side simultaneously with zero perspective warp. |
 | Q10 Art style | Pre-rendered low-poly 3D to sprites | Flat-shaded / bevelled low-poly 3D models rendered deterministically into packed 2D sprite atlases (`F09`). |
 | Q49 Roster | 16 units per faction (48 total) | Consistent scale, animation counts and `sprite.json` schema across all 48 unit ids. |
