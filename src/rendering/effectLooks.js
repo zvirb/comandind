@@ -10,25 +10,52 @@ export function weaponLook(weapon) {
     return WEAPON_EFFECTS[weapon?.id] ?? WEAPON_EFFECTS[BY_PROJECTILE[weapon?.projectile?.type] ?? "rifle"];
 }
 
-/** `{ id, animation, frame }` of a shot under way. Frames of tracers and shells go from light to heavy. */
+/** Shells and flashes are drawn larger than they are shown, so they stay sharp when a player zooms in. */
+const SHOT = Object.freeze({ id: "fx-projectiles", scale: 0.5 });
+
+/**
+ * `{ id, animation, frame }` of a shot under way. `frame` is null when it flickers by itself; bullets go from light to heavy.
+ * `arc` is how much of the engine's height is shown: tank guns shoot almost flat.
+ */
 export function shotPicture(weapon) {
     const look = weaponLook(weapon);
-    const id = "fx-projectiles";
     switch (look.projectile) {
-    case "shell": return { id, animation: "explosive-shell", frame: look.width > 5 ? 2 : look.width > 4 ? 1 : 0 };
-    case "lob": return { id, animation: "artillery-lob", frame: 0 };
-    case "drop": return { id, animation: "bomb", frame: 0 };
-    case "rocket": return { id, animation: "rocket-trail", frame: null };
-    default: return { id, animation: "ballistic-tracer", frame: look.width > 2 ? 2 : look.width > 1.5 ? 1 : 0 };
+    case "shell": return { ...SHOT, animation: look.width > 5 ? "shell-heavy" : look.width > 4 ? "shell-main" : "shell-light", frame: null, arc: 0.2 };
+    case "lob": return { ...SHOT, animation: "artillery-lob", frame: 0 };
+    case "drop": return { ...SHOT, animation: "bomb", frame: 0 };
+    case "rocket": return { ...SHOT, animation: look.family === "flak" ? "missile" : "rocket", frame: null, smokes: true };
+    default: return { ...SHOT, animation: "tracer", frame: look.width > 2 ? 2 : look.width > 1.5 ? 1 : 0, light: true };
     }
 }
 
-/** The muzzle flash, or null for bombs. */
-export function muzzlePicture(weapon) {
+/** One puff of the smoke that a rocket leaves behind. */
+export function puffPicture(pick = 0) {
+    return { id: "fx-projectiles", animation: `puff-${version(pick, 4)}`, scale: 0.5 };
+}
+
+/** Versions of each gun flash, the length of its flame in px of art, and how long it shows with its smoke (scripts/art/hd/fx). */
+const FLASHES = Object.freeze({
+    ballistic: { versions: 4, px: 22, ms: 80 }, "explosive-small": { versions: 4, px: 36, ms: 460 },
+    "explosive-heavy": { versions: 4, px: 46, ms: 640 }, rocket: { versions: 3, px: 30, ms: 560 },
+    flak: { versions: 3, px: 30, ms: 340 }, arc: { versions: 0, px: 26, ms: 80 }
+});
+const FLAME_MS = 80;
+
+/** The flash at a gun's muzzle and its smoke, or null for bombs. `burst` is the light it throws on the ground. */
+export function muzzlePicture(weapon, pick = 0) {
     const { family, flash } = weaponLook(weapon);
     if (flash <= 0) return null;
-    const animation = family === "explosive" ? (flash >= 24 ? "explosive-heavy" : "explosive-small") : family;
-    return { id: "fx-muzzle-flash", animation };
+    const name = family === "explosive" ? (flash >= 24 ? "explosive-heavy" : "explosive-small") : family;
+    const { versions, px, ms } = FLASHES[name];
+    return {
+        id: "fx-muzzle-flash", animation: versions ? `${name}-${version(pick, versions)}` : name, scale: flash / px, ms,
+        burst: flash >= 14 ? { radius: flash, fire: FLAME_MS, pieces: 0 } : undefined
+    };
+}
+
+/** Which of several versions a number stands for, from 1. */
+function version(pick, versions) {
+    return 1 + Math.abs(Math.trunc(pick)) % versions;
 }
 
 /** How many versions of each explosion there are, and how many px of art one radius of it takes (scripts/art/hd/fx). */
@@ -49,7 +76,7 @@ export function explosionPicture(size, { kind = "ground", pick = 0 } = {}) {
     const name = size === "large" || size === "huge" ? `ground-${size}` : `${kind}-${size}`;
     const { versions, px } = BLASTS[name];
     return {
-        id: EXPLOSION, animation: `${name}-${1 + Math.abs(Math.trunc(pick)) % versions}`, scale: radius / px, clear,
+        id: EXPLOSION, animation: `${name}-${version(pick, versions)}`, scale: radius / px, clear,
         burst: { radius, fire, pieces: kind === "air" ? 0 : debris }
     };
 }
@@ -92,14 +119,14 @@ export function damageEffects(seed, { constructing, damageState }, width, height
     if (constructing || (damageState !== "damaged" && damageState !== "critical")) return [];
     const longest = Math.max(width, height) / tileSize;
     const scale = Math.min(1.8, Math.max(0.7, longest * 0.4));
-    const version = (i, versions) => 1 + (Math.trunc(hash(seed, i + 90) * versions) + i) % versions;
+    const pick = (i, versions) => version(Math.trunc(hash(seed, i + 90) * versions) + i, versions);
     if (damageState === "damaged") {
         return spotsOn(seed, longest >= 4 ? 2 : 1, width, height)
-            .map((spot, i) => ({ ...spot, id: "fx-damage-smoke", animation: `thin-${version(i, 3)}`, scale }));
+            .map((spot, i) => ({ ...spot, id: "fx-damage-smoke", animation: `thin-${pick(i, 3)}`, scale }));
     }
     return spotsOn(seed, longest >= 4 ? 4 : longest >= 3 ? 3 : 2, width, height).flatMap((spot, i) => [
-        { ...spot, y: spot.y - 14 * scale, id: "fx-damage-smoke", animation: `heavy-${version(i, 4)}`, scale },
-        { ...spot, id: "fx-fire", animation: i % 2 === 0 ? `large-${version(i, 4)}` : `small-${version(i, 3)}`, scale }
+        { ...spot, y: spot.y - 14 * scale, id: "fx-damage-smoke", animation: `heavy-${pick(i, 4)}`, scale },
+        { ...spot, id: "fx-fire", animation: i % 2 === 0 ? `large-${pick(i, 4)}` : `small-${pick(i, 3)}`, scale }
     ]);
 }
 

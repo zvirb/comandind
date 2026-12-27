@@ -1,15 +1,79 @@
 {
-  "size": [48, 48],
-  "anchor": [0.5, 0.5],
+  "size": [
+    96,
+    96
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
   "facings": 1,
   "team": false,
   "animations": {
-    "ballistic-tracer": { "frames": 3, "fps": 12, "loop": true },
-    "explosive-shell": { "frames": 3, "fps": 1, "loop": false },
-    "artillery-lob": { "frames": 2, "fps": 4, "loop": false },
-    "bomb": { "frames": 2, "fps": 1, "loop": false },
-    "rocket-trail": { "frames": 3, "fps": 12, "loop": true },
-    "flak-burst": { "frames": 3, "fps": 10, "loop": false },
-    "arc-beam": { "frames": 2, "fps": 3, "loop": true }
+    "puff-1": {
+      "frames": 10,
+      "fps": 14.29,
+      "loop": false
+    },
+    "puff-2": {
+      "frames": 10,
+      "fps": 14.29,
+      "loop": false
+    },
+    "puff-3": {
+      "frames": 10,
+      "fps": 14.29,
+      "loop": false
+    },
+    "puff-4": {
+      "frames": 10,
+      "fps": 14.29,
+      "loop": false
+    },
+    "shell-light": {
+      "frames": 3,
+      "fps": 12,
+      "loop": true
+    },
+    "shell-main": {
+      "frames": 3,
+      "fps": 12,
+      "loop": true
+    },
+    "shell-heavy": {
+      "frames": 3,
+      "fps": 12,
+      "loop": true
+    },
+    "artillery-lob": {
+      "frames": 1,
+      "fps": 12,
+      "loop": false
+    },
+    "bomb": {
+      "frames": 1,
+      "fps": 12,
+      "loop": false
+    },
+    "rocket": {
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "missile": {
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "tracer": {
+      "frames": 3,
+      "fps": 12,
+      "loop": false
+    },
+    "arc-beam": {
+      "frames": 2,
+      "fps": 12,
+      "loop": true
+    }
   }
 }

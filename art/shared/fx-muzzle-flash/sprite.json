@@ -1,14 +1,109 @@
 {
-  "size": [64, 64],
-  "anchor": [0.5, 0.5],
-  "facings": 16,
+  "size": [
+    200,
+    200
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
   "team": false,
   "animations": {
-    "ballistic": { "frames": 2, "fps": 25, "loop": false },
-    "explosive-small": { "frames": 2, "fps": 25, "loop": false },
-    "explosive-heavy": { "frames": 2, "fps": 25, "loop": false },
-    "rocket": { "frames": 2, "fps": 25, "loop": false },
-    "flak": { "frames": 2, "fps": 25, "loop": false },
-    "arc": { "frames": 2, "fps": 25, "loop": false }
+    "ballistic-1": {
+      "frames": 3,
+      "fps": 37.5,
+      "loop": false
+    },
+    "ballistic-2": {
+      "frames": 3,
+      "fps": 37.5,
+      "loop": false
+    },
+    "ballistic-3": {
+      "frames": 3,
+      "fps": 37.5,
+      "loop": false
+    },
+    "ballistic-4": {
+      "frames": 3,
+      "fps": 37.5,
+      "loop": false
+    },
+    "explosive-small-1": {
+      "frames": 10,
+      "fps": 21.74,
+      "loop": false
+    },
+    "explosive-small-2": {
+      "frames": 11,
+      "fps": 23.91,
+      "loop": false
+    },
+    "explosive-small-3": {
+      "frames": 12,
+      "fps": 26.09,
+      "loop": false
+    },
+    "explosive-small-4": {
+      "frames": 11,
+      "fps": 23.91,
+      "loop": false
+    },
+    "explosive-heavy-1": {
+      "frames": 13,
+      "fps": 20.31,
+      "loop": false
+    },
+    "explosive-heavy-2": {
+      "frames": 13,
+      "fps": 20.31,
+      "loop": false
+    },
+    "explosive-heavy-3": {
+      "frames": 12,
+      "fps": 18.75,
+      "loop": false
+    },
+    "explosive-heavy-4": {
+      "frames": 13,
+      "fps": 20.31,
+      "loop": false
+    },
+    "rocket-1": {
+      "frames": 11,
+      "fps": 19.64,
+      "loop": false
+    },
+    "rocket-2": {
+      "frames": 11,
+      "fps": 19.64,
+      "loop": false
+    },
+    "rocket-3": {
+      "frames": 12,
+      "fps": 21.43,
+      "loop": false
+    },
+    "flak-1": {
+      "frames": 9,
+      "fps": 26.47,
+      "loop": false
+    },
+    "flak-2": {
+      "frames": 8,
+      "fps": 23.53,
+      "loop": false
+    },
+    "flak-3": {
+      "frames": 8,
+      "fps": 23.53,
+      "loop": false
+    },
+    "arc": {
+      "frames": 2,
+      "fps": 12,
+      "loop": false
+    }
   }
 }

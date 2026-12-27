@@ -11,6 +11,8 @@ import catalog
 work, wanted = sys.argv[sys.argv.index("--") + 1:]
 effect = next(e for e in catalog.EFFECTS if f"{e['id']}-{e['animation']}" == wanted)
 frames = catalog.sim_frames(effect)
+GUNS = ("cannon", "brake", "backblast", "twin")
+MIDDLE = ("flak", "puff", *GUNS)  # in the air, away from the ground
 
 
 def simulate(layer):
@@ -24,7 +26,7 @@ def simulate(layer):
     scene = bpy.context.scene
     scene.frame_start, scene.frame_end = 1, frames
     wide, tall = catalog.BOX.get(kind, (4, 4))
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, tall / 2 - 0.05 if kind != "flak" else 0))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, tall / 2 - 0.05 if kind not in MIDDLE else 0))
     domain = bpy.context.object
     domain.scale = (wide, wide, tall)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
@@ -38,15 +40,15 @@ def simulate(layer):
     d.cache_frame_start, d.cache_frame_end = 1, frames
     d.time_scale = {"flames": 1.5, "plume": 1.8}.get(kind, 1)
     d.use_noise, d.noise_scale, d.noise_strength = True, 2, 1.2
-    d.use_collision_border_bottom = kind != "flak"
+    d.use_collision_border_bottom = kind not in MIDDLE
     # Hot gas rises; earth is heavy and falls back
     d.alpha, d.beta, d.vorticity = {"dirt": (-0.55, 0.3, 0.12), "skirt": (-0.1, 0.4, 0.2), "flak": (0.1, 0.6, 0.3),
-                                    "flames": (0.5, 3.2, 0.3), "plume": (0.3, 1.6, 0.25)}.get(kind, (0.6, 1.6, 0.25))
+                                    "flames": (0.5, 3.2, 0.3), "plume": (0.3, 1.6, 0.25)}.get(kind, (0.05, 0.25, 0.3) if kind in MIDDLE else (0.6, 1.6, 0.25))
     d.burning_rate = {"flames": 0.7, "flak": 1.3, "dirt": 1.6}.get(kind, 0.5 + rnd() * 0.12)
     d.flame_smoke = {"flames": 0.35, "flak": 1.6}.get(kind, 1.1)
     d.flame_vorticity, d.flame_max_temp, d.flame_ignition = 0.6, 3.0, 1.2
     d.use_dissolve_smoke, d.use_dissolve_smoke_log = True, kind == "plume"
-    d.dissolve_speed = {"flames": 14, "plume": 26, "dirt": 70, "skirt": 60}.get(kind, 94)
+    d.dissolve_speed = {"flames": 14, "plume": 26, "dirt": 70, "skirt": 60}.get(kind, 75 if kind in MIDDLE[1:] else 94)
 
     def emitter(place, radius, velocity=(0, 0, 0), normal=0.0, fuel=0.0, smoke=1.0, heat=2.5, until=None, start=1):
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=radius, location=place)
@@ -91,6 +93,30 @@ def simulate(layer):
             a, flat, v = i * 2.39996 + rnd() * 0.6, math.sqrt(1 - z * z), 3.0 + rnd() * 3
             emitter((math.cos(a) * flat * 0.18, math.sin(a) * flat * 0.18, z * 0.18), 0.06 + rnd() * 0.07,
                     (math.cos(a) * flat * v, math.sin(a) * flat * v, z * v), 1.0, fuel=1.1 + rnd() * 0.5, until=4)
+    elif kind in GUNS:
+        def jet(angle, speed, radius, until, side=0.0):
+            """Smoke shot out in one direction, not quite evenly."""
+            for i in range(4):
+                a, v = angle + (rnd() - 0.5) * 0.45, speed * (0.5 + rnd() * 0.7)
+                emitter((math.cos(angle) * 0.1 * i, side + math.sin(angle) * 0.1 * i, (rnd() - 0.5) * 0.08), radius * (0.7 + rnd() * 0.6),
+                        (math.cos(a) * v, math.sin(a) * v, (rnd() - 0.4) * v * 0.25), 0.3, smoke=1.1, heat=0.8, until=until + random.randint(0, 2))
+        if kind == "cannon":
+            jet(0, 15, 0.1, 5)
+        elif kind == "brake":  # a muzzle brake throws gas to both sides and a little back
+            jet(0, 15, 0.1, 5)
+            for side in (1, -1):
+                jet(side * 1.75, 10, 0.08, 4, side * 0.05)
+        elif kind == "backblast":  # out of the back of the launcher
+            jet(math.pi, 16, 0.13, 6)
+            jet(0, 5, 0.07, 3)
+        else:
+            for side in (0.13, -0.13):
+                jet(0, 12, 0.06, 4, side)
+    elif kind == "puff":
+        for i in range(6):
+            a, v = i * 2.39996 + rnd(), 1.5 + rnd() * 2
+            emitter((math.cos(a) * 0.2, math.sin(a) * 0.2, (rnd() - 0.5) * 0.3), 0.16 + rnd() * 0.12,
+                    (math.cos(a) * v, math.sin(a) * v, (rnd() - 0.4) * v), smoke=1.0, heat=0.8, until=4)
     elif kind == "flames":
         for i in range(5):
             a, far = i * 2.39996, layer["wide"] * math.sqrt(i / 5)

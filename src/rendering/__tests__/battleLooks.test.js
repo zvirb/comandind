@@ -8,7 +8,7 @@ import { RubbleComponent } from "../../ecs/combat/BuildingDamageSystem.js";
 import { WEAPON_EFFECTS } from "../../theme/art.js";
 import { BattleEffectsSystem, MAX_EFFECTS } from "../BattleEffectsSystem.js";
 import { BuildingLookSystem } from "../BuildingLookSystem.js";
-import { buildingPicture, collapseBlasts, damageEffects, explosionPicture, impactPicture, muzzlePicture, pieceAt, shotPicture } from "../effectLooks.js";
+import { buildingPicture, collapseBlasts, damageEffects, explosionPicture, impactPicture, muzzlePicture, pieceAt, puffPicture, shotPicture } from "../effectLooks.js";
 
 const T = 48;
 const SHEETS = Object.fromEntries(["fx-explosions", "fx-projectiles", "fx-muzzle-flash", "fx-damage-smoke", "fx-fire", "fx-building-damage"]
@@ -45,8 +45,8 @@ function setup(options = {}) {
 const frames = (count) => [Array.from({ length: count }, (_, i) => i)];
 const SHEETS_CONFIG = Object.fromEntries(Object.entries({
     "fx-explosions": { glow: 1, ...Object.fromEntries([1, 2, 3, 4].flatMap((i) => [[`ground-small-${i}`, 12], [`ground-large-${i}`, 20], [`ground-huge-${i}`, 26]])) },
-    "fx-projectiles": { "rocket-trail": 3 },
-    "fx-muzzle-flash": { ballistic: 2 },
+    "fx-projectiles": { rocket: 4, "artillery-lob": 1, tracer: 3, ...Object.fromEntries([1, 2, 3, 4].map((i) => [`puff-${i}`, 10])) },
+    "fx-muzzle-flash": Object.fromEntries([1, 2, 3, 4].flatMap((i) => [[`ballistic-${i}`, 3], [`explosive-small-${i}`, 12]])),
     "fx-damage-smoke": Object.fromEntries([1, 2, 3, 4].flatMap((i) => [[`thin-${i}`, 8], [`heavy-${i}`, 8]])),
     "fx-fire": Object.fromEntries([1, 2, 3, 4].flatMap((i) => [[`small-${i}`, 6], [`large-${i}`, 6]])),
     "fx-building-damage": { rubble: 1 }
@@ -74,9 +74,10 @@ test("every weapon's pictures are drawn in the sheets", () => {
         expect([id, has(shotPicture(weapon)), has(impactPicture(weapon))]).toEqual([id, true, true]);
         const flash = muzzlePicture(weapon);
         expect(flash === null).toBe(id === "bomb");
-        if (flash) expect([id, has(flash)]).toEqual([id, true]);
+        for (let pick = 0; flash && pick < 12; pick++) expect([id, pick, has(muzzlePicture(weapon, pick))]).toEqual([id, pick, true]);
     }
-    expect(shotPicture({ id: "new-gun", projectile: { type: "homing" } }).animation).toBe("rocket-trail");
+    for (let pick = 0; pick < 12; pick++) expect(has(puffPicture(pick))).toBe(true);
+    expect(shotPicture({ id: "new-gun", projectile: { type: "homing" } }).animation).toBe("rocket");
     for (const size of ["small", "medium", "large", "huge"]) {
         for (const kind of { small: ["ground", "fire", "air"], medium: ["ground", "fire"] }[size] ?? ["fire"]) {
             const versions = new Set();
@@ -99,27 +100,66 @@ test("every weapon's pictures are drawn in the sheets", () => {
 });
 
 test("a bullet flashes and streaks first, and sparks when it arrives", () => {
-    const { effects, drawn, step } = setup();
+    const { effects, drawn, step, visible } = setup();
+    effects.shotFired({ type: "instant", weapon: instant, attacker: attacker(0), x: 0, y: 0, targetX: 0, targetY: 400 });
+    step();
+    // Both are drawn pointing to the right, so they turn with the shot
+    expect(visible().map(({ rotation }) => rotation)).toEqual([Math.PI / 2, Math.PI / 2]);
+    step(3);
     fire(effects);
     step();
     expect(drawn.map(([id]) => id).sort()).toEqual(["fx-muzzle-flash", "fx-projectiles"]);
-    expect(drawn.find(([id]) => id === "fx-muzzle-flash")[3]).toBe(4); // to the right, of 16 facings
     step(2);
     expect(drawn.map(([id]) => id)).toEqual(["fx-explosions"]);
     step(10);
     expect(drawn).toEqual([]);
 });
 
-test("a rocket flies above the ground until the engine lands it, and nothing moves in a paused match", () => {
-    const { shots, visible, step, world } = setup();
-    shots.push({ weapon: { id: "rocket" }, startX: 0, startY: 0, x: 200, y: 0, z: 30, vx: 480, vy: 0, speedPx: 480, rotation: 0.5 });
+test("a cannon lights the ground for a moment, and its smoke stays longer", () => {
+    const { effects, drawn, step } = setup();
+    fire(effects, { id: "main-cannon", projectile: { type: "ballistic" } });
+    const names = () => drawn.map(([, animation]) => animation.replace(/-\d$/, ""));
     step();
-    expect(visible()).toHaveLength(1);
-    expect(visible()[0]).toMatchObject({ x: 200, y: -30, rotation: 0.5 });
+    expect(names()).toEqual(["glow", "explosive-small"]);
+    step(3);
+    expect(names()).toEqual(["explosive-small"]);
+    step(5);
+    expect(names()).toEqual([]);
+});
+
+const flying = (more) => ({ startX: 0, startY: 0, x: 200, y: 0, z: 0, vx: 480, vy: 0, speedPx: 480, rotation: 0, traveled: 200, totalDistance: 400, peakHeight: 0, ...more });
+
+test("a lobbed shell points up, then down, over its shadow, and nothing moves in a paused match", () => {
+    const { shots, visible, step, world } = setup();
+    const shot = flying({ weapon: { id: "artillery-shell" }, x: 100, traveled: 100, z: 45, peakHeight: 60 });
+    shots.push(shot);
+    step();
+    const [shadow, shell] = visible();
+    expect(shadow).toMatchObject({ x: 100, y: 0, tint: 0 });
+    expect(shell).toMatchObject({ x: 100, y: -45 });
+    expect(shell.rotation).toBeLessThan(0);
+    Object.assign(shot, { x: 300, traveled: 300 });
     world.render(0);
-    expect(visible()[0].x).toBeCloseTo(200 - 480 / 15);
+    expect(visible()[1].rotation).toBeGreaterThan(0);
+    expect(visible()[1].x).toBeCloseTo(300 - 480 / 15);
     shots.length = 0;
     world.render(0);
+    expect(visible()).toHaveLength(0);
+});
+
+test("a rocket leaves smoke behind it that clears, with a limit", () => {
+    const { effects, shots, visible, step, drawn } = setup();
+    shots.push(flying({ weapon: { id: "rocket" } }));
+    step();
+    const puffs = () => drawn.filter(([, animation]) => animation.startsWith("puff")).length;
+    expect(puffs()).toBeGreaterThanOrEqual(2);
+    expect(visible().at(-1)).toMatchObject({ x: 200, y: 0 });
+    for (const { x } of effects.puffs) expect(x).toBeLessThan(200);
+    for (let i = 0; i < 200; i++) shots.push(flying({ weapon: { id: "rocket" } }));
+    step();
+    expect(effects.puffs).toHaveLength(400);
+    shots.length = 0;
+    step(12);
     expect(visible()).toHaveLength(0);
 });
 

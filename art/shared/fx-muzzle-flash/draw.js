@@ -1,9 +1,11 @@
-/**
- * Directional muzzle flashes across 16 facings (GV01 / DS16 §2).
- */
+/** Gun flashes with their smoke, pointing to the right (DS16 §2). Made with scripts/art/hd/fx. */
 
-import { drawMuzzleFlash } from "../../../scripts/art/fxMuzzleFlashes.js";
+import { drawArcFlash } from "../../../scripts/art/fxArcs.js";
+import { createStripDrawer } from "../../../scripts/art/sliceSheet.js";
+
+const drawStrip = createStripDrawer("fx-muzzle-flash");
 
 export function drawFrame(ctx, info) {
-    drawMuzzleFlash(ctx, info);
+    if (info.animation === "arc") drawArcFlash(ctx, info);
+    else drawStrip(ctx, info);
 }
