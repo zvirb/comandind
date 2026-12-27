@@ -1,5 +1,18 @@
-import { BIOME_COLORS, TILE, cornerTile } from "../../theme/index.js";
+import { BIOME_COLORS, TEAM_COLORS, TILE, cornerTile } from "../../theme/index.js";
 import { buildTransitionShowcaseMap, resolveAutotileGrid } from "../../mapgen/AutoTiler.js";
+import {
+    CHANGED_GROUND_CLIMATES,
+    CHANGED_GROUND_LABELS,
+    CHANGED_GROUND_OVERLAYS,
+    CHANGED_GROUND_OVERLAY_SIZE,
+    CHANGED_GROUND_TRACK_SIZE,
+    FOOTPRINT_DENSITIES,
+    TRACK_SHAPES,
+    TRACK_SURFACES,
+    TRACK_VEHICLES,
+    changedGroundFrame,
+    changedGroundSpriteId
+} from "../../rendering/changedGroundCatalog.js";
 import { el } from "../../ui/kit/controls.js";
 import { drawUnit } from "./blockouts.js";
 import { drawCliff, drawCrystals, drawFog, drawGround, drawTree, drawWater } from "./terrainArt.js";
@@ -409,6 +422,219 @@ function buildM03Showcase() {
     return wrap;
 }
 
+function buildGt13Showcase() {
+    const wrap = el("div", {
+        id: "gt13-changed-ground",
+        style: "scroll-margin-top:64px;display:flex;flex-direction:column;gap:14px;padding:14px;background:#15191f;border:1px solid #353e4a;border-radius:4px;"
+    });
+    const status = el("p", { style: "margin:0;color:#b7c2d0;font-size:12px;" }, "Loading packed GT13 changed-ground overlays and track strips...");
+    wrap.append(
+        el("h3", { class: "font-heading", style: "margin:0;" }, "Changed ground overlays & tracks (GT13)"),
+        status
+    );
+
+    (async () => {
+        try {
+            const manifest = await (await fetch("/assets/atlases/manifest.json", { cache: "no-cache" })).json();
+            const wantedIds = [
+                ...CHANGED_GROUND_CLIMATES.map((c) => `terrain-${c}`),
+                ...CHANGED_GROUND_CLIMATES.map((c) => changedGroundSpriteId(c)),
+                "ground-tracks"
+            ];
+            const usedPages = new Set();
+            for (const id of wantedIds) {
+                const sprite = manifest.sprites[id];
+                if (!sprite) throw new Error(`${id} not found in atlas manifest`);
+                for (const anim of Object.values(sprite.animations)) {
+                    for (const fi of anim.frames[0]) usedPages.add(manifest.frames[fi][0]);
+                }
+            }
+            const pages = [];
+            for (const pi of usedPages) {
+                pages[pi] = await loadAtlasImage(`/assets/atlases/${manifest.pages[pi].image}`);
+            }
+
+            const drawCentered = (ctx, sprite, animName, frameIdx, cx, cy, scale = 1) => {
+                const anim = sprite.animations[animName];
+                if (!anim) return;
+                const frames = anim.frames[0];
+                const idx = ((frameIdx % frames.length) + frames.length) % frames.length;
+                const [page, x, y, w, h, ox, oy] = manifest.frames[frames[idx]];
+                const [sw, sh] = sprite.size;
+                ctx.drawImage(
+                    pages[page], x, y, w, h,
+                    cx + (ox - sw * 0.5) * scale,
+                    cy + (oy - sh * 0.5) * scale,
+                    w * scale, h * scale
+                );
+            };
+
+            const labelStyle = "font:600 11px 'IBM Plex Mono',monospace;color:#b7c2d0;margin:0 0 4px;";
+            const subHead = (txt) => el("div", { style: labelStyle }, txt);
+
+            // Row 1: All 15 overlays across 3 strengths for each climate
+            const overlayBox = el("div", {});
+            overlayBox.append(subHead("15 overlays × 3 strengths (light → medium → heavy) composited over plain 48×48 ground (64×64 feathered, no square edges)"));
+            const tileGap = 4;
+            const labelW = 128;
+            const blockW = 3 * (CHANGED_GROUND_OVERLAY_SIZE + 2) + 14;
+            const oc = document.createElement("canvas");
+            oc.width = labelW + CHANGED_GROUND_CLIMATES.length * blockW;
+            oc.height = 24 + CHANGED_GROUND_OVERLAYS.length * (TILE + tileGap);
+            const oCtx = oc.getContext("2d");
+            oCtx.font = "600 11px 'IBM Plex Mono',monospace";
+            CHANGED_GROUND_CLIMATES.forEach((climate, ci) => {
+                oCtx.fillStyle = "#e2e8f0";
+                oCtx.fillText(`${climate.toUpperCase()} (S1 / S2 / S3)`, labelW + ci * blockW + 4, 15);
+            });
+            CHANGED_GROUND_OVERLAYS.forEach((overlay, ri) => {
+                const ry = 24 + ri * (TILE + tileGap);
+                oCtx.fillStyle = "#b7c2d0";
+                oCtx.font = "600 10px 'IBM Plex Mono',monospace";
+                oCtx.fillText(CHANGED_GROUND_LABELS[overlay] || overlay, 4, ry + 28);
+                CHANGED_GROUND_CLIMATES.forEach((climate, ci) => {
+                    const baseSprite = manifest.sprites[`terrain-${climate}`];
+                    const ovSprite = manifest.sprites[changedGroundSpriteId(climate)];
+                    for (let s = 0; s < 3; s++) {
+                        const tx = labelW + ci * blockW + s * (CHANGED_GROUND_OVERLAY_SIZE + 2);
+                        const clipW = TILE;
+                        oCtx.save();
+                        oCtx.beginPath();
+                        oCtx.rect(tx, ry, CHANGED_GROUND_OVERLAY_SIZE, TILE);
+                        oCtx.clip();
+                        drawPackedTile(oCtx, manifest, pages, baseSprite, "ground", (ri + ci + s) & 15, tx, ry);
+                        drawPackedTile(oCtx, manifest, pages, baseSprite, "ground", (ri + ci + s + 3) & 15, tx + clipW, ry);
+                        drawCentered(oCtx, ovSprite, overlay, changedGroundFrame(s, (ri + s) & 3), tx + CHANGED_GROUND_OVERLAY_SIZE * 0.5, ry + TILE * 0.5, 0.78);
+                        oCtx.restore();
+                    }
+                });
+            });
+            overlayBox.append(oc);
+
+            // Row 2: Multi-tile blended battlefield patches (zero square seams across neighbouring tiles)
+            const blendBox = el("div", {});
+            blendBox.append(subHead("Multi-tile blended battlefield sample (wet mud, craters, scorch, ash regrowth & blue crystal blight across borders)"));
+            const bc = document.createElement("canvas");
+            const bCols = 9;
+            const bRows = 3;
+            bc.width = CHANGED_GROUND_CLIMATES.length * (bCols * TILE + 12);
+            bc.height = bRows * TILE + 18;
+            const bCtx = bc.getContext("2d");
+            const samplePlacements = [
+                [1, 1, "mud", 2], [2, 1, "mud", 1], [1, 2, "wet", 2], [2, 0, "damp", 1],
+                [4, 1, "crater-large-wet", 2], [5, 1, "scorched", 2], [4, 2, "churned", 1], [5, 0, "ash-regrowth", 2],
+                [7, 1, "crystal-blight", 2], [6, 1, "crystal-blight", 1], [7, 2, "crystal-blight", 0], [3, 2, "bare-trail", 1]
+            ];
+            CHANGED_GROUND_CLIMATES.forEach((climate, ci) => {
+                const ox = ci * (bCols * TILE + 12);
+                const baseSprite = manifest.sprites[`terrain-${climate}`];
+                const ovSprite = manifest.sprites[changedGroundSpriteId(climate)];
+                for (let y = 0; y < bRows; y++) {
+                    for (let x = 0; x < bCols; x++) {
+                        drawPackedTile(bCtx, manifest, pages, baseSprite, "ground", (x * 5 + y * 3) & 15, ox + x * TILE, y * TILE);
+                    }
+                }
+                samplePlacements.forEach(([tx, ty, anim, s], idx) => {
+                    drawCentered(bCtx, ovSprite, anim, changedGroundFrame(s, idx & 3), ox + (tx + 0.5) * TILE, (ty + 0.5) * TILE, 1);
+                });
+                bCtx.fillStyle = "#d9e1eb";
+                bCtx.font = "600 10px 'IBM Plex Mono',monospace";
+                bCtx.fillText(`${climate}: mud · crater · scorch · ash · crystal`, ox + 4, bRows * TILE + 13);
+            });
+            blendBox.append(bc);
+
+            // Row 3: Track & footprint strips across Mud, Snow, and Sand
+            const trackBox = el("div", {});
+            const tracksSprite = manifest.sprites["ground-tracks"];
+            trackBox.append(subHead("Track & footprint strips — tank, truck, light (straight / curved / crossing) & footprints (one / few / many)"));
+            const trackCols = [
+                ...TRACK_VEHICLES.flatMap((v) => TRACK_SHAPES.map((s) => [`${v}-${s}`, `${v[0].toUpperCase()}:${s[0].toUpperCase()}`])),
+                ...FOOTPRINT_DENSITIES.map((d) => [`footprints-${d}`, `FP:${d}`])
+            ];
+            const tc = document.createElement("canvas");
+            tc.width = 72 + trackCols.length * (CHANGED_GROUND_TRACK_SIZE + 4);
+            tc.height = 20 + TRACK_SURFACES.length * (CHANGED_GROUND_TRACK_SIZE + 4);
+            const tCtx = tc.getContext("2d");
+            tCtx.font = "600 10px 'IBM Plex Mono',monospace";
+            trackCols.forEach(([, lbl], ci) => {
+                tCtx.fillStyle = "#b7c2d0";
+                tCtx.fillText(lbl, 72 + ci * (CHANGED_GROUND_TRACK_SIZE + 4) + 2, 13);
+            });
+            TRACK_SURFACES.forEach((surface, ri) => {
+                const ry = 20 + ri * (CHANGED_GROUND_TRACK_SIZE + 4);
+                tCtx.fillStyle = "#e2e8f0";
+                tCtx.fillText(surface.toUpperCase(), 6, ry + 28);
+                const bgClimate = surface === "snow" ? "winter" : surface === "sand" ? "desert" : "temperate";
+                const baseSprite = manifest.sprites[`terrain-${bgClimate}`];
+                const ovSprite = manifest.sprites[changedGroundSpriteId(bgClimate)];
+                trackCols.forEach(([suffix], ci) => {
+                    const tx = 72 + ci * (CHANGED_GROUND_TRACK_SIZE + 4);
+                    drawPackedTile(tCtx, manifest, pages, baseSprite, "ground", (ri + ci) & 15, tx, ry);
+                    if (surface === "mud") {
+                        drawCentered(tCtx, ovSprite, "mud", changedGroundFrame(1, ci & 3), tx + 24, ry + 24, 0.75);
+                    }
+                    drawCentered(tCtx, tracksSprite, `${surface}-${suffix}`, (ri + ci) & 3, tx + 24, ry + 24, 1);
+                });
+            });
+            trackBox.append(tc);
+
+            // Row 4: 50% zoom unit readability across all 8 team colours on heavy overlays
+            const legBox = el("div", {});
+            legBox.append(subHead("50% zoom legibility — all 8 TEAM_COLORS main-tanks over mud, scorched, crater, crystal blight & snow tracks"));
+            const lc = document.createElement("canvas");
+            const halfTile = 24;
+            const tests = [
+                ["temperate", "mud", 2],
+                ["temperate", "scorched", 2],
+                ["temperate", "crater-large-wet", 2],
+                ["temperate", "crystal-blight", 2],
+                ["desert", "cracked-dry", 2],
+                ["winter", "snow-track", 2]
+            ];
+            lc.width = tests.length * (TEAM_COLORS.length * halfTile + 10);
+            lc.height = halfTile + 18;
+            const lCtx = lc.getContext("2d");
+            tests.forEach(([climate, overlay, strength], ti) => {
+                const ox = ti * (TEAM_COLORS.length * halfTile + 10);
+                const baseSprite = manifest.sprites[`terrain-${climate}`];
+                const ovSprite = manifest.sprites[changedGroundSpriteId(climate)];
+                TEAM_COLORS.forEach((tcItem, idx) => {
+                    const x = ox + idx * halfTile;
+                    lCtx.save();
+                    lCtx.beginPath();
+                    lCtx.rect(x, 0, halfTile, halfTile);
+                    lCtx.clip();
+                    lCtx.drawImage(pages[manifest.frames[baseSprite.animations.ground.frames[0][idx & 15]][0]],
+                        manifest.frames[baseSprite.animations.ground.frames[0][idx & 15]][1],
+                        manifest.frames[baseSprite.animations.ground.frames[0][idx & 15]][2],
+                        48, 48, x, 0, halfTile, halfTile);
+                    if (overlay === "snow-track") {
+                        drawCentered(lCtx, tracksSprite, "snow-tank-straight", idx & 3, x + 12, 12, 0.5);
+                    } else {
+                        drawCentered(lCtx, ovSprite, overlay, changedGroundFrame(strength, idx & 3), x + 12, 12, 0.5);
+                    }
+                    lCtx.restore();
+                    drawUnit(lCtx, x + 12, 12, "main-tank", "factionA", { team: idx, scale: 0.5 });
+                    void tcItem;
+                });
+                lCtx.fillStyle = "#d9e1eb";
+                lCtx.font = "600 9px 'IBM Plex Mono',monospace";
+                lCtx.fillText(`${climate} ${overlay}`, ox + 2, halfTile + 12);
+            });
+            legBox.append(lc);
+
+            status.textContent = "Live packed GT13 overlays (3 climates × 15 × 12 frames = 540) and ground-tracks (36 × 4 = 144 frames).";
+            wrap.append(overlayBox, blendBox, trackBox, legBox);
+            wrap.dataset.gt13Ready = "true";
+        } catch (err) {
+            status.textContent = `GT13 atlas failed to load: ${err.message}`;
+            wrap.dataset.gt13Error = String(err);
+        }
+    })();
+
+    return wrap;
+}
+
 function terrain(body) {
     const heading = (text) => el("h3", { class: "font-heading" }, text);
     const field = (rich, label) => figure(art(4 * 84, 92, (ctx) => {
@@ -416,7 +642,8 @@ function terrain(body) {
         [1, 0.6, 0.3, 0.1].forEach((amount, i) => drawCrystals(ctx, 42 + i * 84, 58, rich, amount, 9));
     }), label);
     body.append(
-        el("p", {}, "Block-outs that show the rules. Live packed temperate tiles (GT01) and the M03 autotiling test map are shown below."),
+        el("p", {}, "Block-outs that show the rules. Live packed temperate tiles (GT01), changed ground (GT13), and the M03 autotiling test map are shown below."),
+        buildGt13Showcase(),
         buildM03Showcase(),
         buildGt01Showcase(),
         heading("Three biomes (DS15 block-outs)"), row(...BIOMES.map((name) => figure(biome(name), name))),
@@ -425,4 +652,7 @@ function terrain(body) {
         heading("Shroud and fog"), figure(fog(), "Black where nobody has been, grey where nobody is looking now, clear in sight."));
 }
 
-export const sections = { terrain: { title: "Terrain", row: "DS15", render: terrain } };
+export const sections = {
+    terrain: { title: "Terrain", row: "DS15", render: terrain },
+    "changed-ground": { title: "Changed ground & tracks", row: "GT13", render: (body) => body.append(buildGt13Showcase()) }
+};

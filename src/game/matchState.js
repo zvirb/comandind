@@ -62,7 +62,9 @@ export function createMatchState({
     startingResources = null,
     factions = FACTION_IDS,
     speed = 1,
-    paused = false
+    paused = false,
+    timeOfDay = "cycle",
+    timeOffsetSteps = 0
 } = {}) {
     if (!Number.isFinite(speed)) {
         throw new Error(`Invalid match speed: ${String(speed)}`);
@@ -75,6 +77,8 @@ export function createMatchState({
         startingUnits: Object.fromEntries(factions.map((id) => [id, [...STARTING_UNIT_LOADOUT]])),
         instantBuild: false,
         revealMap: false,
+        timeOfDay: timeOfDay === "day" || timeOfDay === "night" ? timeOfDay : "cycle",
+        timeOffsetSteps: Math.trunc(Number(timeOffsetSteps) || 0),
         speed: Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed)),
         paused: Boolean(paused),
         stepCarry: 0

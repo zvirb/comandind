@@ -553,8 +553,8 @@ export class TileMap {
         return map;
     }
 
-    /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask, stripMines }). */
-    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask, stripMines }) {
+    /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask, stripMines, bolideCraters }). */
+    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask, stripMines, bolideCraters }) {
         const map = new TileMap({ width, height, tileSize, biome });
         map.terrain.set(tiles);
         if (richMask) {
@@ -587,6 +587,39 @@ export class TileMap {
                             map.flags[map.index(rt.x, rt.y)] |= TILE_FLAGS.RAMP;
                         }
                     }
+                }
+            }
+        }
+        map.bolideCraters = Array.isArray(bolideCraters) ? bolideCraters : [];
+        for (const crater of map.bolideCraters) {
+            if (!crater) continue;
+            const rimElev = crater.rimElevation ?? 1;
+            if (Array.isArray(crater.floorTiles)) {
+                for (const t of crater.floorTiles) {
+                    if (!map.inBounds(t.x, t.y)) continue;
+                    const idx = map.index(t.x, t.y);
+                    map.flags[idx] |= TILE_FLAGS.UNBUILDABLE;
+                    map.elevation[idx] = 0;
+                }
+            }
+            if (Array.isArray(crater.breachTiles)) {
+                for (const t of crater.breachTiles) {
+                    if (!map.inBounds(t.x, t.y)) continue;
+                    map.elevation[map.index(t.x, t.y)] = 0;
+                }
+            }
+            if (Array.isArray(crater.rimTiles)) {
+                for (const t of crater.rimTiles) {
+                    if (!map.inBounds(t.x, t.y)) continue;
+                    map.elevation[map.index(t.x, t.y)] = t.elevation ?? rimElev;
+                }
+            }
+            if (Array.isArray(crater.rampTiles)) {
+                for (const t of crater.rampTiles) {
+                    if (!map.inBounds(t.x, t.y)) continue;
+                    const idx = map.index(t.x, t.y);
+                    map.elevation[idx] = rimElev;
+                    map.flags[idx] |= TILE_FLAGS.RAMP;
                 }
             }
         }

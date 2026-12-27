@@ -116,6 +116,25 @@ describe("speed", () => {
     });
 });
 
+describe("time", () => {
+    test("sets named phases, modes, and numeric minutes", () => {
+        scene.world = { tick: 0 };
+        expect(runCheat("time noon", scene)).toEqual({ ok: true, text: expect.stringContaining("12:00 Day") });
+        expect(runCheat("time dusk", scene)).toEqual({ ok: true, text: expect.stringContaining("20:00 Dusk") });
+        expect(runCheat("time midnight", scene)).toEqual({ ok: true, text: expect.stringContaining("00:00 Night") });
+        expect(runCheat("time dawn", scene)).toEqual({ ok: true, text: expect.stringContaining("04:00 Dawn") });
+        expect(runCheat("time always-day", scene)).toEqual({ ok: true, text: "Time: 12:00 · Always day" });
+        expect(scene.match.timeOfDay).toBe("day");
+        expect(runCheat("time always-night", scene).ok).toBe(true);
+        expect(scene.match.timeOfDay).toBe("night");
+        expect(runCheat("time cycle", scene).ok).toBe(true);
+        expect(scene.match.timeOfDay).toBe("cycle");
+        expect(runCheat("time 18", scene)).toEqual({ ok: true, text: expect.stringContaining("Night") });
+        expect(runCheat("time", scene).ok).toBe(false);
+        expect(runCheat("time nope", scene).ok).toBe(false);
+    });
+});
+
 test.each([["win", "won"], ["lose", "lost"]])("%s ends the match as %s", (command, outcome) => {
     expect(runCheat(command, scene).ok).toBe(true);
     expect(scene.endMatch).toHaveBeenCalledWith(outcome);

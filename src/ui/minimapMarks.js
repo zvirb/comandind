@@ -20,23 +20,25 @@ export function markKind(entity) {
     if (entity.hasComponent(UnitComponent)) return "unit";
     const building = entity.getComponent(BuildingComponent);
     if (!building) return null;
-    if (building.buildingType === "hq") return "hq";
-    return SMALL_BUILDINGS.has(building.buildingType) ? "small" : "building";
+    if (building.isHeadquarters ?? (building.buildingType === "hq")) return "hq";
+    return (building.isWall || SMALL_BUILDINGS.has(building.buildingType)) ? "small" : "building";
 }
 
 /**
  * Everything the map marks, lowest first: small parts, buildings, units, headquarters.
  * @param {(entity: Entity) => boolean} shows - whether the player may see it on the map
+ * @param {((entity: Entity, at: {x: number, y: number}) => {x: number, y: number})|null} [locate] - optional displayed position override for units (e.g. magnetic anomaly jitter)
  */
-export function marksFor(entities, shows) {
+export function marksFor(entities, shows = () => true, locate = null) {
     const layers = { small: [], building: [], unit: [], hq: [] };
     for (const entity of entities) {
         if (!entity.active || entity.destroyed) continue;
         const kind = markKind(entity);
         const at = entity.getComponent(TransformComponent);
         if (!kind || !at || !shows(entity)) continue;
+        const pos = kind === "unit" && locate ? locate(entity, at) : at;
         const { faction } = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
-        layers[kind].push({ kind, x: at.x, y: at.y, faction });
+        layers[kind].push({ kind, x: pos.x, y: pos.y, faction });
     }
     return [...layers.small, ...layers.building, ...layers.unit, ...layers.hq];
 }

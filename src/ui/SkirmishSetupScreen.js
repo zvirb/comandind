@@ -21,9 +21,11 @@ import {
 import { button, dropdown, el, panel, toggle } from "./kit/controls.js";
 import {
     AI_SLOT_TYPES,
+    DEFAULT_TIME_OF_DAY,
     RANDOM_FACTION_ID,
     START_CREDIT_OPTIONS,
     TEAM_OPTIONS,
+    TIME_OF_DAY_OPTIONS,
     WIN_CONDITIONS,
     createDefaultSkirmishSetup,
     cyclePlayerColor,
@@ -652,6 +654,16 @@ export class SkirmishSetupScreen {
                 selected: this.setup.speedId,
                 onSelect: (id) => {
                     this.setup.speedId = id;
+                    this.notifyChange();
+                }
+            }),
+            el("span", { class: "skirmish-field-label" }, "Time"),
+            dropdown({
+                label: "Time of day",
+                options: TIME_OF_DAY_OPTIONS.map((t) => ({ id: t.id, label: t.label })),
+                selected: this.setup.timeOfDay || DEFAULT_TIME_OF_DAY,
+                onSelect: (id) => {
+                    this.setup.timeOfDay = id;
                     this.notifyChange();
                 }
             })

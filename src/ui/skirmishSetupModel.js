@@ -42,6 +42,13 @@ export const WIN_CONDITIONS = Object.freeze([
 export const START_CREDIT_OPTIONS = Object.freeze([2500, 5000, 10000, 20000]);
 export const DEFAULT_STARTING_CREDITS = 5000;
 
+export const TIME_OF_DAY_OPTIONS = Object.freeze([
+    Object.freeze({ id: "cycle", label: "Day and night" }),
+    Object.freeze({ id: "day", label: "Always day" }),
+    Object.freeze({ id: "night", label: "Always night" })
+]);
+export const DEFAULT_TIME_OF_DAY = "cycle";
+
 export const TEAM_OPTIONS = Object.freeze([
     Object.freeze({ id: "1", label: "1" }),
     Object.freeze({ id: "2", label: "2" }),
@@ -88,7 +95,7 @@ export function getFactionOptions(factions) {
 
 /**
  * Create a fresh 8-slot skirmish setup with defaults following Q14, Q22, Q24,
- * Q25, and Q26.
+ * Q25, Q26, and M16.
  */
 export function createDefaultSkirmishSetup({
     mapId = RANDOM_MAP_ID,
@@ -97,6 +104,7 @@ export function createDefaultSkirmishSetup({
     speedId,
     startingCredits,
     winCondition,
+    timeOfDay,
     superweapons = true,
     christmas = false
 } = {}) {
@@ -111,6 +119,9 @@ export function createDefaultSkirmishSetup({
     const validWin = WIN_CONDITIONS.some((w) => w.id === winCondition)
         ? winCondition
         : WIN_CONDITIONS[0].id;
+    const validTimeOfDay = TIME_OF_DAY_OPTIONS.some((t) => t.id === timeOfDay)
+        ? timeOfDay
+        : DEFAULT_TIME_OF_DAY;
 
     const slots = Array.from({ length: MAX_SKIRMISH_PLAYERS }, (_, i) => {
         let type = "open";
@@ -133,6 +144,7 @@ export function createDefaultSkirmishSetup({
         speedId: validSpeedId,
         startingCredits: validCredits,
         winCondition: validWin,
+        timeOfDay: validTimeOfDay,
         superweapons: Boolean(superweapons),
         christmas: Boolean(christmas)
     };
@@ -297,6 +309,9 @@ export function buildMatchLaunchParams(setup, { mapSizes } = {}) {
         winCondition: WIN_CONDITIONS.some((w) => w.id === setup.winCondition)
             ? setup.winCondition
             : WIN_CONDITIONS[0].id,
+        timeOfDay: TIME_OF_DAY_OPTIONS.some((t) => t.id === setup.timeOfDay)
+            ? setup.timeOfDay
+            : DEFAULT_TIME_OF_DAY,
         superweapons: Boolean(setup.superweapons)
     };
 }

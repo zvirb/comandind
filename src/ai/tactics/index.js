@@ -14,3 +14,14 @@ export {
     BaseDefenceActionNode,
     createBaseDefenceNode
 } from "./BaseDefenceResponder.js";
+export {
+    MICRO_ACTIONS,
+    extractMicroSnapshot,
+    evaluateUnitRetreat,
+    computeKiteStep,
+    selectFocusFireAssignments,
+    UnitMicroController,
+    createMicroControllerForDifficulty,
+    UnitMicroActionNode,
+    createUnitMicroNode
+} from "./UnitMicroController.js";

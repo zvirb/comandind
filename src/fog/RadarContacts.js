@@ -6,8 +6,9 @@
  * match seconds.
  */
 
-import { BuildingComponent, CombatComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, CombatComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { sideOf } from "../ecs/combat/targeting.js";
+import { getMagneticAnomalyAt, hasOpticalImmunity, normalizeAnomalyRules, scrambleRadarBlip } from "../map/magneticAnomaly.js";
 import { VisibilityGrid } from "./VisibilityGrid.js";
 
 /** Time between two looks at the battlefield. */
@@ -22,11 +23,25 @@ export const PING_GROUP_TILES = 10;
 const DEFAULT_SIGHT = 4;
 const BUILDING_SIGHT = 6;
 
-/** Tiles a unit or building sees around itself: always at least as far as it shoots. */
-export function sightOf(entity, tileSize) {
+/** Tiles a unit or building sees around itself: always at least as far as it shoots, plus optional crater rim elevation bonus. */
+export function sightOf(entity, tileSize, map = null, rimRangeBonusTiles = 1) {
     const unit = entity.getComponent(UnitComponent);
     const range = (entity.getComponent(CombatComponent)?.range || 0) / tileSize;
-    return Math.max(unit ? unit.sight ?? DEFAULT_SIGHT : BUILDING_SIGHT, Math.ceil(range));
+    let bonus = 0;
+    if (map && rimRangeBonusTiles > 0 && entity.getComponent(MovementComponent)?.movementClass !== "air") {
+        const at = entity.getComponent(TransformComponent);
+        if (at && tileSize > 0) {
+            const tx = Math.floor(at.x / tileSize);
+            const ty = Math.floor(at.y / tileSize);
+            const elev = typeof map.getElevation === "function"
+                ? map.getElevation(tx, ty)
+                : (map.elevation && tx >= 0 && ty >= 0 && tx < map.width && ty < map.height
+                    ? map.elevation[ty * map.width + tx]
+                    : 0);
+            bonus = Math.max(0, elev) * rimRangeBonusTiles;
+        }
+    }
+    return Math.max(unit ? unit.sight ?? DEFAULT_SIGHT : BUILDING_SIGHT, Math.ceil(range)) + bonus;
 }
 
 export class RadarContacts {
@@ -34,16 +49,18 @@ export class RadarContacts {
      * @param {object} options
      * @param {World} options.world
      * @param {string} options.faction - the player's
-     * @param {() => {width: number, height: number, tileSize: number}} options.getMap - the match's map, which can grow
+     * @param {() => {width: number, height: number, tileSize: number, bolideCraters?: object[]}} options.getMap - the match's map, which can grow
      * @param {() => boolean} [options.isOn] - whether the player has a radar; without one nothing is reported
      * @param {(ping: {x: number, y: number}) => void} [options.onSpotted]
      */
-    constructor({ world, faction, getMap, isOn = () => true, onSpotted = () => {} }) {
-        Object.assign(this, { world, faction, getMap, isOn, onSpotted });
+    constructor({ world, faction, getMap, isOn = () => true, onSpotted = () => {}, dayNight = null, anomalyRules = null }) {
+        Object.assign(this, { world, faction, getMap, isOn, onSpotted, dayNight });
+        this.anomalyRules = normalizeAnomalyRules(anomalyRules);
         this.grid = null;
         this.time = 0;
         this.nextLook = 0;
         this.visible = new Set(); // ids of what is in sight and isn't ours
+        this.directSightIds = new Set(); // ids observed from outside crater anomalies or via optical rangefinder
         this.lastSeen = null; // enemy id -> time; null before the first look, which reports nothing
         this.pings = []; // { x, y, time }, in world pixels
     }
@@ -54,6 +71,29 @@ export class RadarContacts {
         return owner?.faction === this.faction || this.visible.has(entity.id);
     }
 
+    /** Displayed radar/minimap world position for an entity, applying bolide magnetic anomaly jitter when unhardened. */
+    blipPosition(entity, at = entity?.getComponent(TransformComponent)) {
+        if (!at) return { x: 0, y: 0, scrambled: false };
+        const map = this.getMap?.() || {};
+        const craters = map.bolideCraters || [];
+        if (craters.length === 0) return { x: at.x, y: at.y, scrambled: false };
+        const tileSize = map.tileSize || 48;
+        const tick = this.world?.tick ?? Math.floor(this.time * 15);
+        return scrambleRadarBlip({
+            entity,
+            x: at.x,
+            y: at.y,
+            viewerFaction: this.faction,
+            craters,
+            tileSize,
+            tick,
+            directLineOfSight: this.directSightIds.has(entity.id),
+            rules: this.anomalyRules,
+            mapWidth: map.width || 0,
+            mapHeight: map.height || 0
+        });
+    }
+
     update(seconds) {
         this.time += seconds;
         if (this.time < this.nextLook) return;
@@ -62,8 +102,10 @@ export class RadarContacts {
     }
 
     look() {
-        const { width, height, tileSize } = this.getMap();
-        if (this.grid?.width !== width || this.grid?.height !== height) this.grid = new VisibilityGrid(width, height);
+        const map = this.getMap();
+        const { width, height, tileSize } = map;
+        const craters = map.bolideCraters || [];
+        const rimBonus = this.anomalyRules.rimRangeBonusTiles;
         const ours = [];
         const others = [];
         for (const entity of this.world.entities) {
@@ -71,8 +113,37 @@ export class RadarContacts {
             const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
             if (owner) (owner.faction === this.faction ? ours : others).push(entity);
         }
-        this.grid.syncEntities(ours, { tileSize, getSightRadius: (entity) => sightOf(entity, tileSize) });
-        this.visible = new Set(others.filter((entity) => this.isInSight(entity, tileSize)).map((entity) => entity.id));
+        if (this.dayNight) {
+            this.visible = new Set(others.filter((entity) => this.dayNight.canSeeEntity(this.faction, entity)).map((entity) => entity.id));
+        } else {
+            if (this.grid?.width !== width || this.grid?.height !== height) this.grid = new VisibilityGrid(width, height);
+            this.grid.syncEntities(ours, { tileSize, getSightRadius: (entity) => sightOf(entity, tileSize, map, rimBonus) });
+            this.visible = new Set(others.filter((entity) => this.isInSight(entity, tileSize)).map((entity) => entity.id));
+        }
+
+        this.directSightIds = new Set();
+        if (craters.length > 0) {
+            const cleanObservers = ours.filter((obs) => {
+                if (hasOpticalImmunity(obs, this.anomalyRules)) return true;
+                const pos = obs.getComponent(TransformComponent);
+                return !getMagneticAnomalyAt(pos.x, pos.y, craters, { tileSize, rules: this.anomalyRules });
+            }).map((obs) => ({
+                id: obs.id,
+                pos: obs.getComponent(TransformComponent),
+                reachPx: (sightOf(obs, tileSize, map, rimBonus) + 0.5) * tileSize
+            }));
+            for (const entity of [...ours, ...others]) {
+                const pos = entity.getComponent(TransformComponent);
+                if (!pos) continue;
+                for (const obs of cleanObservers) {
+                    if (obs.id === entity.id) continue;
+                    if (Math.hypot(pos.x - obs.pos.x, pos.y - obs.pos.y) <= obs.reachPx) {
+                        this.directSightIds.add(entity.id);
+                        break;
+                    }
+                }
+            }
+        }
 
         this.pings = this.pings.filter((ping) => this.time - ping.time < PING_SECONDS);
         const first = this.lastSeen === null;
@@ -85,7 +156,10 @@ export class RadarContacts {
             if (!this.visible.has(entity.id) || sideOf(entity) === null) continue;
             const isNew = !this.lastSeen.has(entity.id);
             this.lastSeen.set(entity.id, this.time);
-            if (isNew && !first && isOn) this.report(entity.getComponent(TransformComponent), PING_GROUP_TILES * tileSize);
+            if (isNew && !first && isOn) {
+                const shown = this.blipPosition(entity, entity.getComponent(TransformComponent));
+                this.report(shown, PING_GROUP_TILES * tileSize);
+            }
         }
     }
 

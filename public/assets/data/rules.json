@@ -219,6 +219,24 @@
   "startingCredits": 5000,
   "friendlyFire": true,
   "tileSize": 48,
+  "dayNight": {
+    "dayMinutes": 14,
+    "duskMinutes": 2,
+    "nightMinutes": 6,
+    "dawnMinutes": 2,
+    "nightSightShare": 0.6,
+    "clearMoonSightShare": 0.75,
+    "litThreshold": 0.5,
+    "litViewTiles": 16,
+    "airLitViewTiles": 28,
+    "shadedLampSpotTiles": 3,
+    "clearMoonVehicleSpotTiles": 4,
+    "offRoadNightSpeedShare": 0.85,
+    "baseLightMarginTiles": 3,
+    "townLightMarginTiles": 4,
+    "fireLightTiles": 4,
+    "searchlightTiles": 9
+  },
   "lines": {
     "power-line": {
       "name": "Power line",
@@ -421,5 +439,23 @@
         "cleanFuelFallback": true
       }
     }
+  },
+  "bolideAnomaly": {
+    "radiusTiles": 5,
+    "rimRangeBonusTiles": 1,
+    "radarJitterTiles": 2.5,
+    "ballisticScatterTiles": 1.2,
+    "homingScatterTiles": 1.6,
+    "opticalImmuneFactions": [
+      "factionC"
+    ],
+    "opticalImmuneUnits": [
+      "rangefinder-car",
+      "precision-tank",
+      "oscillating-light-tank"
+    ],
+    "opticalImmuneBuildings": [
+      "rangefinder-balloon"
+    ]
   }
 }

@@ -59,13 +59,30 @@ export function distanceToEdge(fromX, fromY, { x, y, halfW, halfH }) {
     return Math.sqrt(dx * dx + dy * dy);
 }
 
+/**
+ * Extra weapon range (in pixels) granted when a non-air attacker shoots down
+ * from elevated terrain such as a bolide crater rim (M17).
+ */
+export function elevationRangeBonus(attacker, target, tileMap = null, rimRangeBonusTiles = 1) {
+    if (!tileMap || typeof tileMap.getElevation !== "function" || !rimRangeBonusTiles) return 0;
+    if (attacker.getComponent(MovementComponent)?.movementClass === "air") return 0;
+    const tileSize = tileMap.tileSize || 48;
+    const aPos = attacker.getComponent(TransformComponent);
+    const tPos = target.getComponent(TransformComponent);
+    if (!aPos || !tPos) return 0;
+    const aElev = tileMap.getElevation(Math.floor(aPos.x / tileSize), Math.floor(aPos.y / tileSize));
+    const tElev = tileMap.getElevation(Math.floor(tPos.x / tileSize), Math.floor(tPos.y / tileSize));
+    return aElev > tElev ? (aElev - tElev) * rimRangeBonusTiles * tileSize : 0;
+}
+
 /** Whether a target is neither too far for the attacker's weapon nor too close. */
-export function isInRange(attacker, target) {
+export function isInRange(attacker, target, tileMap = null, rimRangeBonusTiles = 1) {
     const { x, y } = attacker.getComponent(TransformComponent);
     const at = target.getComponent(TransformComponent);
     const { range, minRange } = attacker.getComponent(CombatComponent);
     const distance = distanceToEdge(x, y, { x: at.x, y: at.y, ...halfSize(target) });
-    return distance <= range && distance >= minRange;
+    const bonus = elevationRangeBonus(attacker, target, tileMap, rimRangeBonusTiles);
+    return distance <= range + bonus && distance >= minRange;
 }
 
 /** `THREAT` level of a target: things that can shoot back at the attacker come first. */
@@ -84,7 +101,8 @@ export function targetCost(attacker, target, distance) {
     const combat = attacker.getComponent(CombatComponent);
     if (distance < combat.minRange) return Infinity;
     // Walls are only shot on orders
-    if (target.getComponent(BuildingComponent)?.buildingType === "wall") return Infinity;
+    const targetBuilding = target.getComponent(BuildingComponent);
+    if (targetBuilding && (targetBuilding.isWall ?? (targetBuilding.buildingType === "wall"))) return Infinity;
     const hit = hitOn(combat, target);
     if (hit <= 0) return Infinity;
     // The second part is at most 2, as a hit takes at least 1 health

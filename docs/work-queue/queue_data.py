@@ -403,6 +403,15 @@ J("E10", "SDLC data durability: versioned save, map and replay schemas with forw
       "Commit a golden compatibility fixture corpus (1950 skirmish, growing-map campaign carry-over, online lockstep save and 2050 scenario save) under `tests/fixtures/migrations/` enforced in CI."],
   gate="Tests verify v1->current forward migration across 1950 and 2050 fixtures, campaign/choice state preservation, checksum mismatch detection, corrupt-JSON graceful rejection and golden fixture loading in CI.")
 
+# Markus, 27 Dec 2026: "consider what else we need to look at in the game that we are building in the least efficient way or the less believable way".
+J("E11", "Compressed saves", "Engine", "src/core/SaveLoad.js", "S", ["E06"],
+  read=["src/core/SaveLoad.js", "src/map/mapFormat.js"],
+  goal="Saves of large maps are small. A save is plain text with every tile written out: about 0.7 MB for 256 x 256 tiles, 6.5 MB for 1024 x 1024 and 25 MB for 2048 x 2048, and UI20 keeps three autosaves beside the player's own.",
+  do=["Compress with gzip through the browser's own `CompressionStream`, without a package. In a test the three sizes above became 0.03, 0.14 and 0.53 MB; maps with more variety will save less.",
+      "Keep saves in IndexedDB. Local storage holds only about 5 MB per site.",
+      "Saving must not stop the match: take the state in one step of the game, then pack and write it in the background.",
+      "Old, plain saves still load. The checksum and version number of E10 are read before unpacking."],
+  gate="Tests: save, load and compare the state hash on 256, 1024 and 2048 maps; an old save still loads; a cut-off file gives a clear message. Size and longest pause of the match before and after in the PR.")
 # ---------------------------------------------------------------- Map
 J("M01", "Tile map model with passability layers", "Map", "src/map", "M", ["E01"],
   goal="Map grid with terrain type, height/cliff, passability per movement class (infantry, wheeled, tracked, air, naval) and occupancy.", gate="Unit tests for passability queries.")
@@ -486,15 +495,26 @@ J("M21", "Shelled and burnt ground", "Map", "src/map, src/ecs/combat", "S", ["M1
       "Marks change the look only. Craters don't block or slow anybody, and you can build on them."],
   gate="Tests: marks per weapon size, adding up, burning per kind of ground and wetness, growing back, saves. Screenshot of one place before, during and 5 minutes after a battle.")
 # Markus, 27 Dec 2026: "we need crators and also damage on trees from bullets and things... im imagining tree branches getting torn up"
-J("M24", "Trees torn up by bullets, shells and blasts", "Map", "src/map, src/ecs/combat, src/rendering", "M", ["M12", "C05", "C17", "RA02"],
+J("M24", "Trees torn up by bullets, shells and blasts", "Map", "src/map, src/ecs/combat, src/rendering", "M", ["M12", "C05", "C17", "RA02", "M28"],
   read=["src/rendering/terrainVariety.js", "src/rendering/ChunkedTerrainRenderer.js", "src/ecs/combat/ProjectileSystem.js", "src/ecs/combat/splash.js", "docs/design-system/effects.md"],
   goal="A wood that was fought through looks it: leaves shot off, branches torn away, trunks splintered. Craters in the ground are M21.",
   do=["Every forest tile holds damage from 0 to 255. Shots that pass through or miss into it add a little, by weapon: rifles pluck leaves and twigs, machine guns strip branches after a few bursts, tank shells tear off a big limb at once, artillery and bombs splinter the whole tile.",
       "Four looks per tree from the drawings of RA02: whole, shot up (torn and hanging branches, thin crown), stripped (bare broken limbs, pale splintered wood) and a shattered stump. Flame and napalm give the burnt ones. The change is seen at once, not after the next redraw of the ground.",
       "At each hit, leaves and twigs fly off, and a big limb falls and stays on the ground beside the tree. In winter snow shakes off, in the desert dry bits and dust. Pooled, and thinned out by the graphics levels (P04).",
       "The tile stays forest and keeps blocking until heavy weapons clear it (M18), so rifle fire never opens a way. M18 uses this same damage value; don't store a second one.",
-      "Trees don't heal in a match. The damage is part of the simulation: saves, replays and map growth keep it, and only changed tiles are stored. Players see a wood as they last saw it, never through the fog. Spore trees keep their own rules."],
-  gate="Tests: damage per weapon, the four looks, blocking unchanged, saves, replays, map growth, fog. 60 FPS in a firefight of 100 units in a wood. GIF of one wood under rifle, tank and artillery fire, and a screenshot before and after in each climate.")
+      "Trees recover (Markus, 27 Dec 2026: \"allow trees to grow back and recover after fire and after being smacked by shells and things\"). Without new hits a shot-up tree is whole again after about 10 minutes and a stripped one after about 25. A stump or burnt tree puts out green shoots, then stands as a young tree, and is full grown after about 45. Rain (M15) speeds it up. Times are in the data.",
+      "Ground cleared by M18 gets young trees too, but they stay small and vehicles drive over them, so a way that was opened stays open and nobody is ever shut in. Nothing grows where something was built.",
+      "The damage is part of the simulation: saves, replays and map growth keep it, and only changed tiles are stored. Players see a wood as they last saw it, never through the fog. Spore trees keep their own rules."],
+  gate="Tests: damage per weapon, the four looks, recovery after gunfire and fire, no recovery while still being hit, a cleared way that stays open, blocking unchanged, saves, replays, map growth, fog. 60 FPS in a firefight of 100 units in a wood. GIF of one wood under rifle, tank and artillery fire, and a screenshot before and after in each climate.")
+# Markus, 27 Dec 2026: "flowers get crushed when trucks drive over them.  unmaintained buildings can get moss on them."
+J("M25", "Flowers and small plants crushed by vehicles", "Map", "src/map, src/rendering", "S", ["M12", "M23"],
+  read=["src/rendering/terrainVariety.js", "src/rendering/ChunkedTerrainRenderer.js"],
+  goal="Where a truck or tank has driven, flowers, grass tufts and small bushes lie flat.",
+  do=["When a vehicle crosses a tile, the small plants under its width are pressed flat and point the way it went. It uses the wear and direction that M23 stores; nothing new is stored.",
+      "Flat plants are drawn darker and lower with a few petals scattered. Tanks also break small bushes. Single soldiers crush nothing; a trail of many does (M23). Stones, trees and crystals are not touched.",
+      "They stand up again as the wear fades, in about 5 minutes. Where a trail has worn the ground bare nothing grows until the trail is gone.",
+      "It changes the look only. The lowest graphics levels (P04) may leave the plants out altogether."],
+  gate="Tests: vehicle, single soldier and many soldiers, standing up again, saves, nothing shown through fog. GIF of a truck driving through a flower field, in all three climates.")
 J("M22", "Ground touched by crystal", "Map", "src/map, src/ecs/economy", "S", ["M19", "EC01"],
   read=["src/ecs/economy/ResourceFieldSystem.js", "docs/expansion-2050/storyboard-1950-first-war.md"],
   goal="Cherenkovite changes the ground it grows in, so that you see where it is, where it was and where it is going.",
@@ -507,6 +527,7 @@ J("M23", "Vehicle tracks, footprints and worn trails", "Map", "src/map, src/ecs"
   read=["src/ecs/PathfindingSystem.js", "src/ecs/selectionMath.js", "docs/design-system/effects.md"],
   goal="Where vehicles and many soldiers go, it shows. In mud a vehicle leaves its tracks at once; soldiers leave footprints when a lot of them pass, and a way that is used again and again becomes a trail.",
   do=["When a unit enters a tile, add wear by its weight and remember the direction it went, when, and which side it belongs to (U26 needs that). Count per tile crossed, not per step of the simulation.",
+      "The tile value is what rules read. For the picture, also note each piece of track, footprint, scorch and crater where it really is: position, direction, kind, width and time, at most 1,000 for each block of 16 x 16 tiles, the oldest dropped first. Add a piece about every half tile driven, never every so many milliseconds, so that speed and frame rate don't change the look. The notes are saved with the match, but nothing in play depends on them.",
       "Mud: every vehicle leaves ruts, tracked ones two ribbed bands and wheeled ones two narrow lines, as far apart as that vehicle is wide. One soldier leaves nothing that lasts there; from about 10 soldiers in a short time there are footprints.",
       "Snow takes marks all the time (Markus, 27 Dec 2026: \"snow should also leave tracks all the time\"): it need not be wet or muddy, every vehicle leaves tracks and even a single soldier leaves footprints. They fade like other tracks, and falling snow (M15) covers them sooner.",
       "Sand works like mud but lighter. On normal ground only heavy vehicles press the grass flat for a while.",
@@ -514,6 +535,46 @@ J("M23", "Vehicle tracks, footprints and worn trails", "Map", "src/map, src/ecs"
       "Unused tracks fade after about 5 minutes and trails after about 10; rain washes footprints away. Aircraft and ships leave nothing.",
       "Players see the marks as they last saw that ground, so tracks can give away a hidden route once you scout it, but never through the fog. A trail does not make anybody faster."],
   gate="Tests: one vehicle against one soldier in mud, 10 soldiers, one vehicle and one soldier on dry frozen snow, a trail after repeated trips, fading, washing away, no marks on roads and water, nothing shown through fog, saves. GIF of trucks wearing a trail between a mine and a refinery, of tanks crossing mud, and of a tank and a lone soldier crossing snow.")
+# Markus, 27 Dec 2026: "does grass regrow or snow fall to cover tracks again? can water also wash away some types of marks? can we add these features?"
+J("M26", "Grass, snow, rain and waves cover marks again", "Map", "src/map", "S", ["M15", "M21", "M23"],
+  read=["src/map/TileMap.js", "docs/design-system/terrain-art-spec.md", "docs/design-system/effects.md"],
+  goal="The land heals in the way of its climate, so that players see grass come back, snow fill a track and rain wash it out, instead of marks that only turn see-through.",
+  do=["One table in the data says for each mark and each cause how long it takes, and one function reads it. The times below are first numbers. Each cause lowers the tile value (M19) and the notes for the picture (M23) together, so that a covered track is gone for the rules too: soldiers can't spot it any more (U26).",
+      "Grass (temperate): a pressed track stands up again in about 5 minutes. A bare trail nobody uses closes from its edges inwards in about 10, first thin and pale, then full, and damp ground does it in half the time. Burns grow back as in M21.",
+      "Falling snow (winter): fills footprints in about 30 seconds, tyre tracks in 1 minute, tank tracks in 2 and trails in 4. The edges go soft first, then the shape. Burns and craters turn white but keep their shape. Units that drive on make new tracks at once. Without snowfall, tracks only soften slowly, as in M23.",
+      "Rain: washes footprints away in about 20 seconds and tyre tracks on sand or grass in 1 minute. Soot and ash run thin in about 5, but the burnt grass below still has to grow back. Tank ruts in mud fill with water and stay. Craters stay and fill with water.",
+      "Waves: on shore tiles that touch water, tracks and footprints are gone after about 40 seconds, whatever the weather. Marks a tile further inland stay.",
+      "Sandstorm (desert): blows sand over tracks and footprints in about 30 seconds and thins trails and burns.",
+      "It is part of the simulation: same seed and same orders give the same ground. Only changed blocks are visited, a few at a time. With weather off (M15), only regrowth, waves and slow fading remain."],
+  gate="Tests: every mark against every cause, a covered track no longer spotted, a used trail that stays open, weather off, same seed giving the same ground, saves; under 0.5 ms per game step on a 2048 x 2048 map. GIFs of snow filling tank tracks, rain washing out footprints, a trail growing over, and waves clearing a beach.")
+# Markus, 27 Dec 2026: "consider what else we need to look at in the game that we are building in the least efficient way or the less believable way".
+J("M28", "Units go behind buildings and trees, not over them", "Map", "src/rendering, src/core/Application.js, src/scenes/GameScene.js", "M", ["M12", "M14"],
+  read=["src/core/Application.js", "src/rendering/ChunkedTerrainRenderer.js", "src/rendering/terrainVariety.js", "src/rendering/BuildingLookSystem.js", "src/rendering/AtlasSprite.js"],
+  goal="A tank behind a factory is hidden by it, and a soldier in a wood stands between the trees. Today the units layer always lies above the buildings, and trees are painted into the ground, so tanks stand on roofs and soldiers on treetops.",
+  do=["One layer for everything that stands up: units, buildings, trees, large bushes and rocks, ordered by the line where each one touches the ground, not by the middle of its picture. The lower edge of a building's footprint counts, the foot of a trunk, and the tracks or feet of a unit. Aircraft stay above it all.",
+      "Trees are no longer painted into the ground picture (`_createPlants`, `_stamp`). Each is a sprite of its own from the shared atlas, only for the part of the map on the screen, and reused when the view moves. Its flat shadow, grass, flowers and pebbles stay painted into the ground.",
+      "Flat things stay below: concrete slabs, pads, runways and helipads, bridge decks and open gates, so units can stand on them. Say per building in the data what is flat.",
+      "What is hidden can still be commanded: the hidden part of a unit shows as a faint shape in its owner's colour. Clicking, box selection, health bars and rings work as before. An enemy shows this way only when the player can see it by the rules of the fog.",
+      "Order only what moved or came into view, not everything on every frame.",
+      "Crystals, spore trees and seams (RA03, RA10, RA04), torn trees (M24) and crushed bushes (M25) use the same layer, so a change to one of them never redraws a block of ground."],
+  gate="Tests: order around every footprint size, flat buildings, clicking a hidden unit, no hidden enemy given away. Frame time with 300 units and a full screen of trees no more than 1 ms above today's, measured in the benchmark (P01). Before and after screenshots of tanks behind a factory and soldiers in a wood, in all three climates.")
+# Markus, 27 Dec 2026: "consider what else we need to look at in the game that we are building in the least efficient way or the less believable way".
+J("M29", "Water that moves", "Map", "src/rendering", "S", ["M14"],
+  read=["docs/design-system/terrain-art-spec.md", "src/rendering/ChunkedTerrainRenderer.js"],
+  goal="Seas, rivers and shores move slowly, as the terrain spec asks. Today matches use the still picture `water-still`, and two screenshots three seconds apart are the same to the last pixel.",
+  do=["Water changes on every frame, so it is never painted into the stored ground. The ground pictures leave it out, and one moving surface lies under them and shows through.",
+      "Use the four-frame `water` animation the terrain atlases already hold, or a small shader if it looks better. Neighbouring tiles must not pulse together, and no square grid may show.",
+      "Foam that comes and goes along the shore, slower on a river. The edges of the shore stay where the map says they are.",
+      "On the lowest graphics levels (P04) and with reduced motion switched on it stands still, as now. Wakes and splashes of ships belong to GV06. A paused match stops the water."],
+  gate="GIFs of a sea, a river and a shore in all three climates, with no visible repeat or grid at 50% zoom. Not one ground block is redrawn because of water, checked by a test. Frame time before and after with water on the whole screen.")
+J("M30", "Roads that read as roads", "Map", "src/rendering, src/map, src/mapgen", "S", ["M14"],
+  read=["docs/design-system/terrain-art-spec.md", "src/rendering/ChunkedTerrainRenderer.js", "src/rendering/terrainVariety.js", "src/map/mapPool.js"],
+  goal="A player knows a road at a glance. Today it is a plain blue-grey field three tiles wide with a soft edge that stops in the open, so beside a base it looks like a shallow lake.",
+  do=["Dusty grey-brown gravel or worn asphalt instead of blue-grey, with two pairs of wheel tracks along the way, a raised verge and a ditch, by climate. Roads never move, so this is painted into the ground.",
+      "The marks follow the road through straights, bends, forks and ends; its direction comes from the neighbouring tiles.",
+      "Roads lead somewhere: from a start to crossings, mines, towns and bridges. An end in the open runs out into a dirt track over three tiles.",
+      "Which tiles are road, and how fast units drive on them, stay as the map says."],
+  gate="Screenshots from a match in all three climates with a straight, a bend, a fork, a bridge and an end, beside water, at 50% and 100% zoom. Same seed gives the same map.")
 # Markus, 27 Dec 2026, "Yes" to adding the steel truss, pontoon and lifting bridges
 J("BR01", "Steel truss bridge: long, strong and lost one span at a time", "Map", "src/map, src/mapgen", "M", ["M18", "LM02"],
   goal="The wide river crossing of the 1950s: the way across for whole armies, and the first thing both sides want to hold.",
@@ -663,14 +724,14 @@ J("U23", "Airborne troop transport and heavy-lift vehicle carryall", "Unit behav
   do=["Support `air-transport` loading/unloading of infantry squads: helicopter lands on clear passable ground to embark/disembark troops (refusing water, cliffs or blocked footprints) and loses passengers if shot down in flight.",
       "Support `vehicle-carryall` underslung pickup and drop-off of 1 friendly vehicle (including `MCV`, `Harvester`, `Mobile Mine` or tank) across cliffs, rivers and islands, respecting vehicle `SZ05` landing footprint clearance."],
   gate="Deterministic tests for infantry airlift over water/walls, vehicle carryall lift/drop clearance, mid-air shootdown loss and save/load; GIF.")
-J("U24", "Core RTS unit commands: Scatter (X), looping Patrol (P), entity Escort/Guard, Hold Fire and WASD hotkey conflict fix", "Unit behaviour",
+J("U24", "Core RTS unit commands: Scatter (X), looping Patrol (L), entity Escort/Guard, Hold Fire and WASD hotkey conflict fix", "Unit behaviour",
   "src/ecs, src/core/CommandSystem.js, src/scenes/gameInput.js", "M", ["U05", "U07", "U08", "C03"], decisions=["Q43"],
   goal="Complete the standard RTS unit command card (Scatter, true looping Patrol, target-entity Escort/Guard, Hold Fire stance) and resolve the WASD vs Attack-move/Stop hotkey collision in gameInput.js.",
   read=["src/core/CommandSystem.js", "src/scenes/gameInput.js", "docs/design-system/gameplay-feel.md", "docs/design-system/accessibility.md"],
   do=["Add `COMMAND_TYPES.SCATTER` (`X`): selected units immediately disperse to distinct passable neighbouring tiles to dodge vehicle crush (`U11`), artillery and air runs.",
-      "Upgrade `PATROL` (`P`) into a multi-leg loop (`A <-> B` or shift-queued loop) that engages enemies within stance range and resumes the patrol leg, and upgrade `GUARD` (`targetId`) to escort a moving friendly vehicle/aircraft/harvester.",
+      "Upgrade `PATROL` (`L`) into a multi-leg loop (`A <-> B` or shift-queued loop) that engages enemies within stance range and resumes the patrol leg, and upgrade `GUARD` (`targetId`) to escort a moving friendly vehicle/aircraft/harvester.",
       "Add `return_fire` and `hold_fire` to `VALID_STANCES` so camouflaged ambush units (`U14`) hold fire until ordered.",
-      "Resolve `gameInput.js` unconditionally binding `A`/`S`/`D` to camera scroll so standard RTS command hotkeys (`A` Attack-move, `S` Stop, `X` Scatter, `H` Hold/Home) work cleanly alongside Arrow-key / middle-drag / configurable `DS22` hotkey presets (`Standard`, `Grid`, `WASD Camera`)."],
+      "Resolve `gameInput.js` unconditionally binding `A`/`S`/`D` to camera scroll so standard RTS command hotkeys (`A` Attack-move, `S` Stop, `X` Scatter, `H` Hold) work cleanly alongside Arrow-key / middle-drag. The keys are in docs/gameplay/keyboard-shortcuts.md; UI12 builds the key map, so use it if it is in."],
   gate="Unit tests for Scatter dispersion, looping Patrol with combat resume, Escort following a moving truck, Hold Fire ambush preservation and conflict-free default hotkeys.")
 
 # Unit emotions. Markus, 26 Dec 2026, picked "Full emotions": "Units feel fear, anger, pride and loyalty, and act on them. Richer,
@@ -743,6 +804,7 @@ J("C15", "Independent turret traverse, casemate hull-aiming, stationary accuracy
   goal="Separate turret rotation from hull heading, enforce casemate hull-turning arcs, reward stationary firing vs flank shots per DS19 §3 and units-1950.md (Line Tank, Ambush Gun, Casemate Destroyer, Recoilless Gun Jeep).",
   read=["docs/design-system/gameplay-feel.md", "docs/gameplay/units-1950.md", "src/ecs/combat/targeting.js"],
   do=["Track deterministic `turretRotation` alongside hull `rotation` on turreted vehicles and multi-turret ships (`DS19` traverse rates); casemate vehicles (`hasTurret: false`, narrow `fireArcDeg`) must rotate their hull toward the target before firing.",
+      "Draw it from two pictures, hull (`<id>`) and turret (`<id>-turret`), each in 16 directions: 32 pictures, where one picture for every pair would be 256. The 3D models have the turret as a part of its own; render it alone with the hull hidden, and keep the turret's own shadow on the hull soft. Until a vehicle has a turret picture, its whole picture turns as today.",
       "Support unit data modifiers for stationary fire bonus (`Line Tank`, `GEC` rangefinders) vs firing-on-the-move dispersion/cooldown.",
       "Apply configurable side/rear directional armour multipliers on `heavy` armoured vehicles when hit outside their frontal glacis arc (rewarding `Recoilless Gun Jeep` and `Mirage Ambush Car` flanking runs)."],
   gate="Deterministic tests for independent turret traverse, casemate hull rotation before firing, stationary vs moving cadence and front vs rear hit damage.")
@@ -937,6 +999,13 @@ J("B13", "Per-building power toggle, safe vaults, stealthed caches, bomb-resista
   do=["Add `TOGGLE_POWER` to `COMMAND_TYPES` and wire the `DS09` sidebar **Power on/off** tool button so players can switch individual power-consuming buildings offline during brownouts to prioritise radar or defences.",
       "Implement data-driven building traits: `leakProofStorage` (`UNCC Lead-Lined Vault` loses zero spilled Cherenkovite when hit/destroyed), `concealedStorage` (`NALF Buried Cache` hidden until detected and unraidable), `bombResistance` (`NALF Cave Arsenal` takes heavily reduced air-bomb/artillery splash), and `volatileRupture` (`GEC Crystal Ring Power Station`, `Crystal Power Tower` — scaling its heat blast with stored load — and `Pressurized Reagent Silo` detonate violently and spill reactive Cherenkovite when destroyed)."],
   gate="Tests for TOGGLE_POWER brownout recovery and each of the four building traits across deterministic replays.")
+J("B17", "Moss and dirt on buildings that nobody maintains", "Base building", "src/ecs/building, src/rendering", "S", ["C17", "EC21", "GV14"],
+  goal="A building that is left alone looks left alone (Markus, 27 Dec 2026: \"unmaintained buildings can get moss on them\"), so a player sees at a glance which places are neglected or abandoned.",
+  do=["Unmaintained means: damaged and not repaired, without power although it needs some, or neutral with nobody living there. After about 10 minutes growth begins at the foot of the walls, and after about 40 it covers much of them. Times are in the data.",
+      "Draw the pictures of GV14 over the building's own picture, cut to its outline, in three strengths. No building is drawn again. Damage, team colour, doors, lights and moving parts stay visible.",
+      "Repairing it or giving it power back cleans it within a few seconds. A captured building is cleaned by its new owner's first repair.",
+      "It changes the look only: no lost health or output. The age is part of the save. Rubble and wrecks grow over in the same way."],
+  gate="Tests: each cause, both times, cleaning, capture, saves and replays. Screenshot of one building at every strength in all three climates, still easy to recognise at 50% zoom.")
 J("B14", "Production ergonomics: Primary factory designation, build hold/resume, repeat queue and smart rally targets", "Base building",
   "src/ecs/building, src/ui", "S", ["B04", "B05", "EC22"],
   goal="Give multi-base players classic RTS control over which factory spawns units and pays from its local stockpile, pausing builds without losing sunk recipes, repeat-looping queues and contextual rally points.",
@@ -976,10 +1045,22 @@ FW("FW03", "Last-seen enemy buildings", "S", ["FW02"], "Enemy buildings remember
 FW("FW04", "Fog on minimap and hidden enemy units", "S", ["FW02", "M07"], "Minimap and selection respect visibility. Built already: the minimap marks enemies only while the player sees them, and pings a newly spotted one (src/fog/RadarContacts.js). Still to build: the shroud and fog on the minimap's ground, hiding enemies on the battlefield and from selection, and one shared visibility grid for all of it.", "Test.")
 
 # ---------------------------------------------------------------- UI implementation
+MENUS = "docs/design-system/in-play-menus.md"
+KEYS = "docs/gameplay/keyboard-shortcuts.md"
 UI = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Interface", "src/ui", size, deps + ["DS-OK"], goal=goal, gate=gate, decisions=decisions)
-UI("UI01", "Resource and power bar", "S", ["EC04", "EC11", "EC12", "EC15", "DS27"], "Eight commodities (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`, `plastics`, `helium`), clean and dirty energy, smog, upkeep and the trade drawer per DS09 and DS27 (revealing unlocked tier resources cleanly per Q59). Replaces the first version of the bar in GameScene.", "Screenshot.")
-UI("UI02", "Sidebar / command card with build tabs", "M", ["B04", "B15", "B16"], "Separate tabs for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: \"Seperate tabs\"), in the right-hand sidebar with F1 to F5 as in docs/design-system/hud-layout.md. They replace the one long list on the left of today. A tab without its building is greyed out and says which one is missing. Cancel buttons stay (B15). Cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04).", "GIF.", ["Q11"])
-UI("UI03", "Selection panel", "S", ["U01"], "Selected unit portraits, health, rank; multi-select grid.", "Screenshot.")
+J("UI01", "Small resource and power bar with icons", "Interface", "src/ui, src/scenes/GameScene.js", "M", ["DS-OK", "EC04", "EC15", "DS27"],
+  read=[MENUS, "docs/design-system/resources-economy.md", "docs/design-system/icons.md", "src/scenes/GameScene.js"],
+  goal="One row 32 px high in place of the text block of today, which is 640 x 154 px in a 1280 x 720 window (Markus, 27 Dec 2026: \"using icons to show resource amounts and make it use up less screen real estate\").",
+  do=["Each resource is its icon (GU-RES when it is in, DS27 until then) and a number: the base in view first, all bases smaller behind it when there is more than one. Pointing at it shows the name, both amounts and what comes in per minute.",
+      "A resource shows only when both are true (Markus, 27 Dec 2026: \"hide resources icons from the player if they don't have an income for them or don't have the technology to use them yet\"): the player's tier can use it (Q59), and it comes in from somewhere (a mine, field, farm, rig, plant, trade or line) or some of it is left in a base. Stock without income still shows, because the starting materials can be spent. One that runs out with no income stays for 30 seconds as empty and then goes. A new one comes in at its fixed place in the order, with a short highlight. Energy is the exception: the two power bars always show.",
+      "A hidden resource is not a secret where it matters: a tile, tooltip or alert that needs it shows its icon, and the trade drawer lists every resource that the tier can use, so that the first of a kind can be bought. The same rule holds in the overview of all bases (UI30). One function decides it for all of them.",
+      "Smog is an icon with four steps, power always as two bars, one above the other: Local, the network in the middle of the screen, and Global, all of the player's power plants (Markus, 27 Dec 2026: \"make sure you still have gloval and local power bars\"). They leave the build panel for the bar. Each reads by itself: name on pointing, made and used, red with a LOW badge when short, and \"none\" over empty land. Then army size with its upkeep once EC07 is in, match time and Menu. The one bar holds everything that the old list has: nothing is lost, only shorter.",
+      "Clicking a resource opens a small drawer for trading and for turning diesel or crystal into energy. No select boxes in the bar.",
+      "Unpack, Refuel, Hunt and Air drop leave the bar and stand with the orders of the selected units (UI03). Until UI03 is built they show in a small row at the bottom, and only when the selected units can do them. The keys stay.",
+      "Use the kit and the colours of the player's faction (src/ui/kit) and `hudLayout`, not styles written into GameScene. Numbers have equal width and nothing jumps when they change; long numbers are shortened (12.4k). Colour is never the only sign."],
+  gate="Tests: locked resources with stock and with income (hidden), unlocked with income, with stock only, with neither, running out; one and several bases, big numbers, the drawer. One row without wrapping at 1280 x 720 and 125% with all ten resources. Screenshots before and after at 1280 x 720 and 1920 x 1080 for the three factions.")
+UI("UI02", "Sidebar / command card with build tabs", "M", ["B04", "B15", "B16", "UI23"], "Every tile shows the thumbnail of UI23. Separate tabs for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: \"Seperate tabs\"), in one Build panel, on the right by default, with the keys Q, W, E, R and T (docs/design-system/in-play-menus.md; UI24 makes it movable). They replace the one long list on the left of today. The tabs show icons instead of words (Markus, 27 Dec 2026: \"base, defense, inf, veh, air... these could be icons as well\"): a building with a flag, a gun turret, a soldier, a tank and a plane, drawn in docs/design-system/tab-icons.js in the solid style of GU-RES, at least 28 px high. The key stands beside each icon, the name and key show on hover and are read out by screen readers, and the open tab has its name in words under the row. What the list holds besides buildings gets a place too: a row of tools under the title with repair, sell, power range (O) and rally point, and power lines, sea cables, pipelines and railways as tiles in the Base tab. The power bars are in the resource bar (UI01), not here. A tab without its building is greyed out and says which one is missing. Cancel buttons stay (B15). Cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04), so a tab with several of them has a row of small numbered buttons, one for each, with its progress: a click chooses the one that builds without moving the map, a double click goes there. Shift and click orders five. The tools row has the rally point.", "GIF.", ["Q11"])
+UI("UI03", "Selection panel with the orders", "M", ["U01"], "Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01). An order that the selection can't follow leaves its place empty. A selected building shows its health, its line, its rally point, sell and repair. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
 J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", "UI03", "GU-MOOD"], read=[EMO], decisions=["Q65"],
   goal="Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.",
   do=["Draw the GU-MOOD ring under every unit the player can see, enemies too, only while a feeling is strong (600 or more) or the unit panics. One ring at a time, the first of: panic, anger, pride, loyalty.",
@@ -988,26 +1069,160 @@ J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", 
       "In the selection panel: four small bars with names, and one line that says why (`Lost 3 friends`). A panicking unit says it will carry out the last order.",
       "Shape and colour both tell feelings apart (DS22). Leave the selection ring, rank pips, health bars, group numbers and the learned glow (DS11) clear."],
   gate="Screenshots at 100% and 50% zoom of a battle with all four feelings; tests for which feeling shows.")
-UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, recipe cost with missing resources marked, build time, role, strong/weak against.", "Screenshot.")
+UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, recipe cost with missing resources marked, build time, role, strong/weak against. A tile has no room for a recipe of five materials, so it shows only the icon of the material that is short, and the full recipe stands in this box, with what this base has of each. The box opens within 80 ms beside the panel, never over the tiles, and stays while the pointer moves from tile to tile.", "Screenshot.")
 UI("UI05", "Alerts and announcer messages", "S", ["AU05"], "Base under attack, unit lost, building complete... with minimap ping and sound.", "Tests for alert throttling.")
 UI("UI06", "Main menu", "S", ["F07"], "Skirmish, Campaign (hidden until CM04), Multiplayer, Map editor, Settings, Credits, Quit per DS22.", "Screenshot.")
-UI("UI07", "Loading screen with real progress", "S", ["F07"], "Shows asset and map generation progress and a tip.", "Screenshot.")
+UI("UI07", "Loading screen with real progress", "S", ["F07"], "Shows asset and map generation progress in one bar, and a tip. Today it is the old PixiJS `MenuScreen` with gold Arial Black, and Esc does nothing: use the kit and the skin of the player's side, and let Esc go back to the setup, for which `SceneManager` has to allow loading to setup.", "Test for leaving while loading; screenshot.")
 UI("UI08", "Skirmish setup screen", "M", ["F07"], "Players, factions, colours, teams, AI difficulty, map, start credits, speed, win condition.", "Screenshot.")
 UI("UI09", "Settings: graphics, audio, controls", "M", ["F07"], "Volume sliders, scroll speed, UI scale, key rebinding saved locally.", "Tests for persistence.")
 UI("UI20", "Save, load and autosave in a skirmish", "M", ["E06", "UI10"], "Matches last two hours or more and are played over several sittings (Q72): named save slots with date, map and playing time, loading from the main menu and the pause menu, and an autosave every 5 minutes and when the page closes. Keep the last 3 autosaves. Say so plainly when the browser has no room left.", "Tests; save, reload the page and go on in the real game; screenshot.", ["Q72"])
-UI("UI10", "Pause menu", "S", ["E08"], "Resume, settings, save, surrender, quit.", "Screenshot.")
-UI("UI11", "Victory/defeat and match stats", "S", ["GM02"], "Outcome, time, units built/lost, income graph.", "Screenshot.")
-UI("UI12", "Hotkeys and hotkey reference", "S", ["UI02"], "Every command has a default key; overlay lists them.", "Test.")
-UI("UI13", "Cursors in the game", "S", ["GU-CURSORS"], "Context cursors (move, attack, cannot, sell, repair, deploy, capture).", "GIF.")
+# Markus, 27 Dec 2026: "is there also a way to open menu in game to save or exit?"
+J("UI10", "Menu in a match: resume, save, settings, surrender and exit", "Interface", "src/ui, src/scenes/GameScene.js", "M", ["DS-OK", "E06", "E08"],
+  read=[MENUS, KEYS, "docs/design-system/screen-flows.md", "src/core/SaveLoad.js", "src/scenes/gameInput.js"],
+  goal="A player can pause, save and leave a match. Today there is only a Pause button, `GameScene.saveMatch()` works but no button calls it, and the End key ends a match without a question.",
+  do=["A Menu button in the bar and Esc open it. Esc first cancels what the player is doing (placing, a tool, the big map, the selection) and only then opens the menu; Esc again closes it. The match is paused while it is open, except online.",
+      "Entries: Resume, Save game, Load game, Settings, Restart, Surrender, Save and exit, Exit without saving. Restart, Surrender and Exit without saving ask first, in the dialog of the kit (UI33).",
+      "Save into one slot in the browser (IndexedDB, since a big map is too much for localStorage), and show Continue with date, map and playing time in the main menu. UI20 adds named slots and autosaves to the same store. Say plainly when saving fails, and never leave the match then.",
+      "Take the End key out."],
+  gate="In the real game: save and exit, reload the page, Continue, same state hash. Tests for the order of Esc and for a failed save. Screenshots.")
+UI("UI11", "Victory/defeat and match stats", "S", ["GM02"], "Outcome, time, units built, lost and destroyed, materials gathered by kind, when each tier was reached, and graphs of income and army value for every player. Uses the kit and the player's skin instead of the old PixiJS `MenuScreen`, which goes when UI07 no longer needs it either. A button looks at the battlefield again.", "Tests for the numbers; screenshots of victory and defeat.")
+# Markus, 27 Dec 2026: "please consider all keyboard shortcuts in game"
+J("UI12", "One key map for the whole match, without clashes", "Interface", "src/scenes/gameInput.js, src/ui, src/ecs/SelectionSystem.js", "M", ["DS-OK"],
+  read=[KEYS, "docs/design-system/accessibility.md", "src/scenes/gameInput.js", "src/ui/settingsStore.js", "src/ui/SettingsScreen.js", "src/ui/BaseControls.js", "src/ecs/SelectionSystem.js", "src/core/InputHandler.js"],
+  goal="Every key of the page works, can be changed in the settings and clashes with no other. Today only mute follows the settings, F5 would reload the page, and Delete removes the player's own units at once.",
+  do=["Build section 3 of the page: one table of actions with their keys, used by the match, the settings, the hints on buttons and the list of keys.",
+      "Move the keys that exist to section 2: hunt from H to J, air drop from G to K, scrolling from WASD to the arrows. Delete and End do nothing in a match any more; removing units stays in the debug console. Until UI10 is in, End asks before it ends the match.",
+      "Actions of later jobs (UI02, UI10, UI21, UI24, UI27, U24) are in the table from the start, so nobody else takes their key, but the list shows them only when they work.",
+      "`?` opens the list of keys, in groups, with the player's own keys. A new key set replaces keys that are stored under the old names; changes a player made stay.",
+      "Ask before the page closes during a match. Close no browser tab by accident: no action uses Ctrl with W, T, N, R or Tab."],
+  gate="Test that no two actions share a key at the same moment, in all three sets. Real browser test: change a key, reload, use it in a match; F5 to F12 do nothing in the game. Screenshot of the list.")
+UI("UI13", "Cursors in the game", "S", ["GU-CURSORS"], "Context cursors (move, attack, cannot, sell, repair, deploy, capture). The canvas shows a crosshair all the time today, although src/theme/cursors.js has the set.", "GIF.")
 UI("UI14", "Tutorial skirmish", "M", ["GM02"], "Step-by-step scripted tutorial.", "Play-through GIF.", ["Q45"])
 UI("UI15", "Text ready for translation", "S", ["UI06"], "All UI strings from a strings file.", "Lint rule for raw strings.", ["Q44"])
 UI("UI16", "Touch controls", "M", ["U01"], "Tap select, drag box, two-finger pan/zoom.", "Tablet test.", ["Q36"])
 UI("UI17", "Credits and licences screen", "S", ["UI06"], "Credits for code, art, music, fonts.", "Screenshot.", ["Q39"])
+# From a review of all menus that Markus passed on, 27 Dec 2026 ("please consider what parts of the following to integrate
+# and add to the queue"). Every claim below was checked in the code first.
+J("UI28", "Fault: the map runs away while the pointer is on a menu", "Interface", "src/scenes/GameScene.js, src/scenes/gameInput.js, src/core/Camera.js", "S", ["DS-OK"],
+  read=["src/scenes/GameScene.js", "src/scenes/gameInput.js", "docs/design-system/gameplay-feel.md", "src/dev/CheatConsole.js"],
+  goal="Pointing at the build list or the resource bar never moves the map. Measured on 27 Dec 2026: with the pointer resting on the build list, the map ran 1,030 px to the left in 1.5 seconds. The base in view changes with it, so the list can change to another base under the pointer.",
+  do=["Edge scrolling follows only `mousemove` on the canvas, and its strip is 50 px wide, so a pointer that goes from there onto a menu leaves the speed set. Stop the camera when the pointer leaves the canvas for a menu, and when the browser window loses the focus.",
+      "Make the strip 16 px, as DS19 says, at the edge of the window itself. A menu that lies on the edge doesn't scroll, and the outermost 2 px of the window always do.",
+      "Keys keep scrolling while the pointer is on a menu.",
+      "Do it once for every panel, so that those of UI24 and the big map need nothing of their own. The workaround in CheatConsole goes."],
+  gate="Real browser test that fails without the fix: enter the list and the bar from each side, wait a second, the camera has not moved. Edge scrolling still works on all four sides.")
+J("UI29", "Settings that do what they say", "Interface", "src/ui/SettingsScreen.js, src/ui/settingsStore.js, src/core/Camera.js, src/scenes/GameScene.js", "M", ["DS-OK"],
+  read=["src/ui/settingsStore.js", "src/ui/SettingsScreen.js", "src/core/Camera.js", "docs/design-system/accessibility.md", "docs/design-system/screen-flows.md"],
+  goal="Every setting works at once, also in the middle of a match. Today these are stored and never read: scroll speed, edge scrolling, wheel direction, FPS, colour vision, health bars and shape cues. Reduced motion doesn't reach the camera, and the interface size doesn't reach the map or the top bar.",
+  do=["One place hands changes to whoever uses them. `Camera` already has the functions for speed, edge scrolling and reduced motion; nobody calls them.",
+      "Colour vision: change team, resource and warning colours to sets that stay apart (DS22), in the match and in the menus. Never a filter over the whole picture.",
+      "Health bars: smart, always or damaged only. FPS as a small figure without the debug tools.",
+      "Interface size also scales the map, the top bar and the map editor. Add full screen, and a short sample when a volume slider is let go.",
+      "Reset this page asks first (DS21).",
+      "Not here: keys are UI12, graphics levels P04 and P07, and the address and test of the advisor LL01. Until P04 is in, hide the quality choice, since it does nothing."],
+  gate="One test per setting that changes it in the settings and sees the effect in the game, and one that fails when a stored setting has no reader. Screenshots of each colour set.")
+J("UI30", "Overview of all bases", "Interface", "src/ui", "M", ["DS-OK", "UI24", "EC22"], decisions=["Q76"],
+  read=[MENUS, KEYS, "src/ui/BaseControls.js"],
+  goal="In a match of two hours a player sees all bases at once, without scrolling across the map for each.",
+  do=["A panel (UI24) with one row for each base: name, power, stocks as icons with numbers, what each building makes, damage, and what is wrong, such as a cut power line or an empty stock. Problems come first.",
+      "A click goes there. The name can be changed. The standing order can be seen and set once B11 is in.",
+      "The lines between the bases with what they carry, and a click to fix a direction or stop a material, as the game already allows on the line itself.",
+      "Opened with N then 5 and from the Menu. Works for one base and for ten."],
+  gate="Tests with one, three and ten bases, a cut line and a lost base; screenshots at 1280 x 720 and 1920 x 1080.")
+J("UI31", "Guide to your side: what you can build and how to get it", "Interface", "src/ui", "M", ["DS-OK", "B01", "F19"],
+  read=["docs/gameplay/units-1950.md", "src/data/gameData.js", "docs/design-system/build-tiles.md"],
+  goal="Players see why something is missing. The three sides differ on purpose, and a player who doesn't know that the Front has no radar takes it for a fault.",
+  do=["A tree of buildings, units and research by tier, made from the game's data, with thumbnails, costs and what each thing needs. What the player has is lit, and what comes next is marked.",
+      "At the top: what this side is good at, and what it lacks on purpose.",
+      "Opened from the Menu, from a locked tile in the build panel, and from the setup screen for every side.",
+      "Search by name. Good against and weak against come from the same data as UI04."],
+  gate="Test that everything in the data of each side is in its tree, and nothing else. Screenshots of the three sides.")
+J("UI32", "Setup screen that matches the game", "Interface", "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js", "M", ["DS-OK", "UI08", "F19"], decisions=["Q59", "Q26"],
+  read=["src/ui/SkirmishSetupScreen.js", "src/ui/skirmishSetupModel.js", "docs/design-system/screen-flows.md", "docs/gameplay/units-1950.md"],
+  goal="What a player chooses before a match is what they get.",
+  do=["Start credits go: nothing in the game costs credits. In their place: Few, Normal or Plenty of starting materials, which really set the first base's stock.",
+      "Each side has a short card: its idea, two strong points and what it lacks on purpose.",
+      "The map preview has the shape of the map (today every map is squeezed into 260 x 104). Clicking a numbered start takes it, for the player or for the row that is chosen. Default stays random.",
+      "The four speeds are those of DS19 (0.75, 1, 1.25 and 1.5). Don't change the tick rate.",
+      "A dropdown near the bottom opens upwards, and none is cut off.",
+      "Leave room for what other jobs add here: sea (NV08), ways to win (GM17 and its group), era (EX01)."],
+  gate="Tests that materials, start and speed reach the match. Screenshots with 2 and 8 players, a square and a long map, at 1280 x 720 and 125%.")
+J("UI33", "One look from the first second, and a main menu without dead ends", "Interface", "index.html, src/index.js, src/ui/MainMenu.js, src/core/SceneManager.js, src/ui/kit", "M", ["DS-OK"],
+  read=["index.html", "src/ui/MainMenu.js", "docs/design-system/logo-title-screen.md", "docs/design-system/screen-flows.md", "docs/design-system/motion.md"],
+  goal="The start looks like the rest of the game, and every button of the main menu does something or says why not.",
+  do=["The start screen in index.html is a green terminal bar in Courier. Give it the colours and fonts of the design system, with real progress, and take out the fixed wait of half a second.",
+      "Quit does nothing in a browser tab that the player opened, and DS21 has no such button: take it out. Multiplayer says why it is grey. Show the version.",
+      "The menu wears the skin of the side played last (DS21), and its picture is sharp on large screens.",
+      "Dialogs: one in the kit for all of them. The keyboard stays inside, Esc closes the top one only, and the focus goes back to where it was. Credits and the menu of UI10 use it, whichever comes first builds it.",
+      "Screens fade in 320 ms (DS17), or change at once with reduced motion. Buttons, tabs and drawers get their own quiet sounds from the present sound set."],
+  gate="Keyboard test of every dialog; test that no main menu button is without effect; screenshots of the start and the menu for the three skins at 1280 x 720 and 2560 x 1440.")
+J("M27", "Map editor: never lose work, real map sizes, pits and symmetry", "Map", "src/editor", "M", ["M10", "HM07"],
+  read=["src/editor/MapEditorScreen.js", "docs/design-system/controls.md"],
+  goal="Someone can make a real match map in the editor and doesn't lose it by a key press.",
+  do=["Esc leaves at once and throws unsaved work away. Ask first, and keep a draft in the browser that can be opened again.",
+      "Start with the sizes that matches use (128 to 512) instead of 48 x 36, and stay smooth at 512.",
+      "A tool for strip mines with their seams (HM07), and painting with symmetry: left and right, top and bottom, and turned for 2, 3, 4, 6 or 8 starts where the shape allows it.",
+      "Use the buttons and fields of the kit (DS08), so that skins and interface size work."],
+  gate="Tests: leaving with and without changes, draft, each symmetry, a pit that a match can mine; make a 256 x 256 map and play it. Screenshot.")
+J("F21", "Delete five interface files that nothing uses", "Foundation", "src/ui", "S", ["DS-OK"],
+  goal="`UIManager.js`, `ResourceEconomyUI.js`, `BuildingPlacementUI.js`, `VisualFeedbackSystem.js` and `SelectionRenderer.js` in src/ui are about 4,600 lines. Only UIManager imports the other four, and nothing imports UIManager. They still look like the real interface, so jobs start from the wrong file.",
+  do=["Check again that nothing loads them, dynamic imports and tests included, then delete them with tests that only cover them. Keep `UIUpdateManager.js`, which src/index.js uses.",
+      "Change rows and pages that name them to the files that do the work now (`BaseControls.js`, `GameScene.js`, `src/ecs/SelectionSystem.js`), such as QA16."],
+  gate="Build, tests and `npm run game-check` pass; the size of the build before and after.")
+# Markus, 27 Dec 2026: "build options need thumbnails of what each one is"
+J("UI23", "Thumbnails for everything you can build", "Interface", "src/ui, scripts/atlas", "S", ["DS-OK"],
+  read=[MENUS, "docs/design-system/build-tiles.md", "src/ui/BaseControls.js", "src/ui/kit/cameo.js"],
+  goal="Every entry of the build list shows a picture of what it is. The pictures exist already in `art/cameos` for nearly all buildings and units, but the list in a match is text only.",
+  do=["Show the cameo of the player's faction, in the team colour, on every building in the present list, as tiles in columns with name, state, progress and the cancel button of B15 on them (DS10). Costs are resource icons with numbers, not words.",
+      "Draw the ones that are missing, such as substation, pylon, power line, railway, pipeline and the two undersea lines, from the pictures of their pieces. A test fails when something that can be built has no thumbnail.",
+      "Locked ones are grey with a line that says what they need. Load them small and all in one sheet, so that opening the list never waits."],
+  gate="Test for missing thumbnails over all factions; screenshots of the list for the three factions at 1280 x 720, before and after.")
+# Markus, 27 Dec 2026: "make it possible to close them and move them around the screen to snap in a way that the user wants"
+J("UI24", "Panels that close, move, resize and snap", "Interface", "src/ui, src/theme/layout.js", "M", ["DS-OK", "UI01", "UI10"],
+  read=[MENUS, "docs/design-system/hud-layout.md", "src/ui/Minimap.js", "src/ui/BaseControls.js", "src/ui/settingsStore.js"],
+  goal="Players arrange the panels of a match as they like: resource bar, map, build, selection and alerts.",
+  do=["One panel frame in `src/ui/kit` with a title, a pin and a close button. All five panels use it, and panels made later too.",
+      "Drag a panel by its title. It snaps to screen edges, corners, the middle and the sides of other panels, with an outline of where it will land. Panels never overlap: the one in the way moves aside.",
+      "Drag a corner to resize (Markus, 27 Dec 2026: \"can we also resize the menus?\"): map, build, selection and alerts, and the second view of UI26. The map stays square and goes from 140 px to 60% of the window height. The build panel gets more columns and rows, never larger tiles. Each panel has a smallest size at which everything in it still works, and what doesn't fit scrolls. A double click on the corner gives back the normal size, and the size is stored with the place.",
+      "A closed panel comes back from the Menu (UI10) or by its key, and Reset puts everything back. The resource bar can move and shrink but not close, so that the way back is always there. The map still needs a radar building.",
+      "Moving works with the keyboard too. Positions hold on to their nearest edge, so another window size or 125% never leaves a panel off the screen. Stored on the player's computer with the settings, not in the match: replays and other players don't notice.",
+      "Clicks on panels never reach the battlefield. Edge scrolling and the camera use the space that is really free."],
+  gate="Tests: snapping, no overlaps, resizing with the smallest and largest sizes, close and reopen, reset, reload, window sizes from 1280 x 720 to 2560 x 1080 at 100% and 125%, keyboard. GIF.")
+# Markus, 27 Dec 2026: "allow auto hide menus if they want"
+# Markus, 27 Dec 2026: "can we make the radar open up into a bigger map when you click on it"
+J("UI27", "Radar that opens into a big map", "Interface", "src/ui", "M", ["DS-OK", "M07"],
+  read=[MENUS, KEYS, "src/ui/Minimap.js", "src/ui/minimapMath.js", "src/ui/minimapMarks.js", "src/fog/RadarContacts.js"],
+  goal="A click on the radar, or M, opens a big map of the whole battlefield for finding places and giving orders far away.",
+  do=["It fills most of the window, keeps the shape of the map and closes by Esc, M, the cross or a click beside it. The match goes on. Like the radar, it needs a working radar building; when that is lost it closes with a message.",
+      "Left click goes to that place and closes it, right click sends the selected units there and leaves it open. The wheel zooms up to 4 times, dragging moves it.",
+      "On the small radar a click now opens the big map. Holding the button and dragging still moves the camera, right click still sends units.",
+      "Shows bases, own units, enemies in sight, alerts and the camera's view as the radar does, by the same rules (RadarContacts, and fog once FW04 is in). With more room it adds resource sites with their icons and what is left, power and transport lines, and names of towns and bases. Each kind can be switched off, and the choice is stored.",
+      "Draw the ground again for the size of the big map, once, and only the marks each time. It must open within 100 ms on a map of 1024 x 1024."],
+  gate="Tests: click against drag, going to a place at the corners of square and long maps, orders, losing the radar building, no enemy that the radar would hide. Opening time and FPS on 1024 x 1024. Screenshots at 1280 x 720 and 2560 x 1080.")
+J("UI25", "Auto-hide and three ready-made layouts", "Interface", "src/ui", "S", ["UI24", "UI02", "UI03"],
+  read=[MENUS],
+  goal="More battlefield for those who want it, without arranging every panel by hand.",
+  do=["The pin on a panel turns auto-hide on: it slides to its nearest edge and leaves a small tab. Pointing at the tab, its key or a click opens it; it closes half a second after the pointer has left, never while something is dragged or placed. Off until the player turns it on.",
+      "Hidden panels still tell: the tab blinks once when a building is ready, low power begins or an enemy is spotted.",
+      "Layouts in the settings and the pause menu: Classic right (the default, Q11), Bottom deck and Open field with everything hidden, as in the mock-up. The player's own arrangement can be saved as a fourth.",
+      "Reduced Motion (DS22): panels appear without sliding."],
+  gate="Tests: open, close delay, dragging, placing, blinking, the four layouts after a reload. Screenshots of the three layouts at 1280 x 720 and 1920 x 1080.")
+# Markus, 27 Dec 2026: "Allow the user to open multiple browser windows so that they can see multiple locations at the same time in the same game"
+J("UI26", "More browser windows on the same match", "Interface", "src/ui, src/rendering, src/core", "L", ["UI24", "E03", "U01"],
+  read=[MENUS, "src/core/Camera.js", "src/core/CommandSystem.js", "src/core/GameLoop.js", "src/rendering/ChunkedTerrainRenderer.js"],
+  goal="A player opens extra browser windows, for example on a second screen, and each shows its own part of the same running match.",
+  do=["There is one match and one simulation, in the first window. Each extra window is a view: its own camera, zoom and size, the same units, fog, selection and orders. Orders given there go through the same command system (E03).",
+      "First try two ways for a day and measure them: (a) the first window draws a second camera into the extra window, (b) the extra window draws by itself from the state it is sent. Take the one that keeps 60 FPS with 500 units and two extra windows, and write the numbers in the PR.",
+      "Browsers slow down a window that is covered. The simulation must go on at full speed while any of the windows is visible, and in an online match always.",
+      "Open one from the Menu, or by a click with Ctrl held on the radar or the big map (UI27), which opens it at that place. A plain click there opens the big map or goes to the place. At most three extra ones. A blocked pop-up gets a plain message, and then the view opens as a panel inside the match (UI24).",
+      "An extra window has only the battlefield, a small title and, if wanted, the map or any other panel. Closing it changes nothing. The keys work in every window, pausing stops all of them, and leaving the match by the menu (UI10) closes the extra ones. Closing the first one asks first and closes the others; after a reload they can be opened again.",
+      "Extra windows show only what the player may see. Nothing is sent over the network for them."],
+  gate="Tests with two real browser windows: different places, selecting in one and ordering in the other, fog, pause, closing in every order, first window covered, online match without desync. FPS and memory with one, two and three windows. GIF of two windows.")
 J("UI21", "RTS tactical navigation & selection UX: camera bookmarks, base/idle cycling, alert jump and subgroup Tab focus", "Interface",
   "src/ui, src/core/Camera.js", "M", ["DS-OK", "U01", "U02", "UI03", "UI05", "EC22"],
   goal="Essential RTS navigation and multi-unit micro controls for managing 2-hour multi-base matches on 256x256 to 1024x1024 maps.",
-  read=["docs/design-system/hud-layout.md", "docs/design-system/gameplay-feel.md", "src/ui/UIManager.js", "src/ecs/SelectionSystem.js"],
-  do=["Implement 4+ camera location bookmarks (`Ctrl+F5..F8` save, `F5..F8` jump), **Cycle Bases / Jump to HQ** (`Backspace` / `H`), and **Jump to Last Alert** (`Space`, `DS19` §4 `180 ms` eased glide or instant per setting).",
+  read=["docs/design-system/hud-layout.md", "docs/design-system/gameplay-feel.md", "src/ui/BaseControls.js", "src/ecs/SelectionSystem.js"],
+  do=["Implement 4+ camera location bookmarks (`Shift+F1..F4` save, `F1..F4` jump; F5 would reload the page), **Cycle Bases / Jump to HQ** (`Backspace` / `Home`), and **Jump to Last Alert** (`Space`, `DS19` §4 `180 ms` eased glide or instant per setting).",
       "Add an **Idle Economy / Builder Finder** button & hotkey (`.`) cycling idle builders, harvesters, metal trucks, supply trucks and undeployed mobile mines/oil rigs.",
       "Add **Subgroup `Tab` / `Shift+Tab` Cycling** and portrait `Click` (isolate) / `Shift+Click` (remove) / `Ctrl+Click` (filter type) in the `UI03` selection panel so mixed armies can trigger specialist abilities without losing their group selection."],
   gate="Tests for camera bookmarks, base/alert/idle cycling and selection subgroup Tab/Ctrl/Shift filtering; GIF.")
@@ -1020,7 +1235,7 @@ J("UI22", "Replay Theatre browser, timeline scrubber, observer HUD and multi-tab
   gate="Tests for replay export/import, checkpoint scrubbing accuracy and Results graph data aggregation; screenshots of Observer Theatre and Results tabs.")
 
 # ---------------------------------------------------------------- Game modes
-J("GM01", "Skirmish rules: start credits, tech level, units", "Game modes", "src/game", "S", ["UI08"], goal="Setup options applied at match start.", gate="Tests.")
+J("GM01", "Skirmish rules: starting materials, tech level, units", "Game modes", "src/game", "S", ["UI08"], goal="Setup options applied at match start.", gate="Tests.")
 J("GM02", "Win and lose conditions", "Game modes", "src/game", "S", ["C07"], decisions=["Q24"], goal="Detect defeat per chosen condition; surrender.", gate="Tests.")
 J("GM03", "Free-for-all and teams", "Game modes", "src/game", "S", ["GM02"], decisions=["Q22", "Q23"], goal="Team colours, shared vision for allies, team victory.", gate="Tests.")
 J("GM16", "In-game diplomacy, dynamic alliances, shared vision toggles and resource tribute", "Game modes",
@@ -1258,6 +1473,17 @@ J("U26", "Soldiers who spot strange tracks become more vigilant", "Unit behaviou
       "Show a small mark over the squad and a quiet sound once, for the owner only. It doesn't say who made the tracks or how many there were. Computer players follow the same rules.",
       "Check a few squads per step through the changed tiles near them, never every squad against the whole map."],
   gate="Tests: own, allied and enemy tracks, old and fresh ones, fog, rank, wearing off, no endless alert beside one track, saves and replays; a hidden raider noticed earlier because of his tracks in snow. GIF.")
+# Markus, 27 Dec 2026: "consider what else we need to look at in the game that we are building in the least efficient way or the less believable way".
+J("U27", "Vehicles that turn, speed up and brake", "Unit behaviour", "src/ecs, src/pathfinding, public/assets/data", "M", ["U03", "U06", "SZ05"],
+  read=["docs/design-system/gameplay-feel.md", "src/ecs/PathfindingSystem.js", "src/ecs/Component.js"],
+  goal="A tank looks heavy: it turns its hull, rolls off slowly and brakes. Today every vehicle turns half way round in one step of the game and is at full speed at once.",
+  do=["Use the table and the faction differences in section 3 of gameplay-feel.md: time to full speed, braking time and turning speed by class, such as 140 degrees a second and 0.45 seconds for a medium tank. `followPath` sets the angle directly today, and `turnRate` in `Component.js` is read by nothing.",
+      "Tracked vehicles turn on the spot. Wheeled ones drive a curve, or back up and turn when there is no room. A new order for a place straight behind makes a tank turn first and then drive.",
+      "Slow down before sharp corners and before the end of the way, so nobody shoots past it. Give `turnRate` and acceleration per unit in the data; a missing value takes that of its class.",
+      "Soldiers keep the turning they have (`InfantryLookSystem`). Aircraft fly curves and never turn in the air on the spot. Ships belong to NV02.",
+      "Whole numbers or the same rounding everywhere, so that replays and online matches stay the same on all computers. Turrets on their own are C15.",
+      "Harvesters and mining trucks must not get stuck at the refinery: five trucks alone once jammed there while every movement test passed."],
+  gate="Tests: a medium tank needs about 1.3 seconds to turn right round, time to full speed per class, arriving without overshooting, the same seed giving the same match. 100 units cross a map and five mining trucks work for ten minutes without a jam; income per minute at most 5% lower. GIF of a scout, a medium and a heavy tank turning back.")
 J("U21", "Night drops beside three lamps", "Unit behaviour", "src/ecs", "M", ["M16", "U13", "FU01", "U09"], read=[U50, "docs/gameplay/fuel-and-supply.md"],
   goal="Cargo planes drop supplies or soldiers by night beside three lamps that the player's people set out.",
   do=["Any soldier can set out three lamps on open ground. At night a drop lands right beside them, and anywhere from close to far off without them. By day drops work as now.",
@@ -1282,7 +1508,7 @@ CM("CM02", "Grow the map for each mission", "M", ["CM01", "LM01", "LM03", "HM01"
    ["The mission names the direction the new ground lies in (Q57), one of eight, and `growMap(map, direction, ground)` in src/map/growMap.js does it. If the player started bottom left, `northeast` leaves the old map in the bottom left corner. If the enemy comes from behind a player who started at the bottom, `south` leaves the old map at the middle of the top edge.",
     "`ground` is a whole map of the new size, generated from a seed or read from a map file; its tiles under the old map are not used. Leave out its strip mines, seeps, herds and crystals that touch the old ground, and give the scene the rest. The new ground always brings its own crystal fields, food and strip mine sites.",
     "Blend the seam: ground, water, cliffs and roads run on, and the largest vehicle can cross in at least two places.",
-    "Growing to 1024x1024 took 5 to 8 s in a test browser on 27 Dec 2026, nearly all of it route planning data (NavMap). Show the loading screen and keep the page responding, or build that data off the main thread.",
+    "Growing to 1024x1024 took 5 to 8 s in a test browser on 27 Dec 2026, nearly all of it route planning data (NavMap). Measured again on real ground that day: 1.7 s from 256 to 512 and 6.4 s from 512 to 1024, 84 to 87% of it NavMap; 2048 took 21 to 30 s. Compute only the new sectors and those along the seam, keep the old ones, and do it in slices or in a worker, with a progress bar. No single pause over 50 ms.",
     "The new ground starts unexplored; the old one stays explored."],
    "Tests: four missions in a row in different directions, corner and edge, with all buildings unmoved; a 1024x1024 map keeps 60 FPS and a unit can be sent from corner to corner; screenshots of the map after each mission.", ["Q57", "Q61"])
 CM("CM03", "Mission files: goals, events and damage to the old base", "M", ["CM02", "GM02"],
@@ -1435,6 +1661,26 @@ J("AU09", "War Chronicle voiceovers and archival radio/newsreel foley", "Audio",
       "Synthesise key storyboard foley cues via Web Audio (Marsa Zarqa dawn harbour & delayed bolide boom, spinning levitating magnet ring, glassy cough, overlapping church bell & call to prayer, muffled press flashbulbs above computer relay clicks, blowing glass valve & sand-bucket hiss in Panel 1.5, whisper-quiet crystal-battery drive, night telephoto camera shutter & rotary news presses, truce-tent silence broken by three-language field telephones, teletype clatter, Splinter Missile whistle splitting into dart cracks, hand winch & rough rocket roar then washing that rings like glass in Panel 4.5b, four steady propellers & a rattling tea glass in Panel 4.5c, marble city switchboard handle drop & grid hum cutoff, three out-of-sync `04:00` clocks, twelve-tower turbine chord bending out of tune beside unread dot-printer ticks, heavy `Station One` dome-shutter rumble before shell whistle in Panel 5.2, 4-second silent stratospheric wind + crystalline chime, Basel loose brick & powder-tin scrape, Region 41 switch-off click & clinic fan spin-down in Panel 2.1, coughing harbour generator & sparking bypass-rig cable in Panel 2.5, swinging freighter lamp & rain on steel in Panel 3.2, carrier deck catapult/VTOL launch over strait swell in Panel 3.3, 2050 Dead-Lattice sub-bass pulse, low-pass white cargo-jet turbine roar & parachute canopy snaps, Mach-20 asteroid re-entry roar meeting the Catalyst shockwave in Panel 4.3, `1956-B` tape-reel spin and `2050-B` steel locker close).",
       "Route through the `Voices & Announcer` and `UI SFX` mixer buses (`AU01`) with clean subtitle sync metadata."],
   gate="Audio tests verify bus routing, -1.0 dBFS peak ceiling and subtitle cue timestamps; playable demo in `?debug=ui`.")
+# Markus, 27 Dec 2026: "2 queue rows, each is to take the current sound track and make at least that many more songs, half in the same style and some in a different one"
+J("AU11", "Soundtrack, part two: at least 11 more songs", "Audio", "src/audio/music", "L", ["AU06"],
+  read=["src/audio/music/songs.js", "src/audio/music/composer.js", "src/audio/music/instruments.js", "docs/design-system/audio-language.md"],
+  goal="At least as many new songs as the 11 of the first soundtrack, half in the same style and the rest in different ones.",
+  do=["Six or more in the style of the songs that exist: driving and industrial, inspired by the original Command & Conquer soundtrack, never copying a melody, riff or sample of it. Each needs its own main tune, speed and key; no reworked versions of the old ones.",
+      "Five or more in other styles, each in a different one, for example 1950s big band, surf guitar, desert oud and hand drums, a slow spy-film jazz, and an orchestral march. They still have to fit a war in the 1950s and work under the sounds of a battle.",
+      "Spread them over the moods in `songs.js`, most of them `calm` and `skirmish`, because those play for hours in a match of two hours or more. A song is not heard again until the others of its mood have played.",
+      "The bass sits under the rest: Markus found the slap bass too loud and asked for proper mastering (27 Dec 2026). Measure every instrument over the full range and over what a phone plays, and bring all songs to the same loudness as the old ones, without clipping.",
+      "Made by code like the others, with no sound files. A song is only built when it is about to play, so memory and loading time stay as they are."],
+  gate="Tests: at least 11 more songs than before, no two alike in tune, every mood has more songs than before, loudness and bass within the limits of the existing tests. A page on which Markus can play every new song, with its title, style and mood, linked in the PR.")
+J("AU12", "Soundtrack, part three: at least 11 more songs", "Audio", "src/audio/music", "L", ["AU11"],
+  read=["src/audio/music/songs.js", "src/audio/music/composer.js", "src/audio/music/instruments.js", "docs/design-system/audio-language.md"],
+  goal="At least as many new songs as the 11 of the first soundtrack, half in the same style and the rest in different ones.",
+  do=["Six or more in the style of the songs that exist: driving and industrial, inspired by the original Command & Conquer soundtrack, never copying a melody, riff or sample of it. Each needs its own main tune, speed and key; no reworked versions of the old ones.",
+      "Five or more in other styles, each in a different one, for example dub, drum and bass, dark ambient, blues rock and a choir with church organ. They still have to fit a war in the 1950s and work under the sounds of a battle.",
+      "Spread them over the moods in `songs.js`, most of them `calm` and `skirmish`, because those play for hours in a match of two hours or more. A song is not heard again until the others of its mood have played.",
+      "Not the styles that AU11 already used. Read its choices first.",
+      "The bass sits under the rest: Markus found the slap bass too loud and asked for proper mastering (27 Dec 2026). Measure every instrument over the full range and over what a phone plays, and bring all songs to the same loudness as the old ones, without clipping.",
+      "Made by code like the others, with no sound files. A song is only built when it is about to play, so memory and loading time stay as they are."],
+  gate="Tests: at least 11 more songs than before, no two alike in tune, every mood has more songs than before, loudness and bass within the limits of the existing tests. A page on which Markus can play every new song, with its title, style and mood, linked in the PR.")
 J("AU10", "Environmental soundscapes, biome ambience, Cherenkovite Geiger hum and vehicle movement loops", "Audio",
   "src/audio", "S", ["AU01", "AU07", "DS18"],
   goal="Provide spatialized ambient audio beds and throttled vehicle/building activity loops matching camera position and zoom, per DS18 and the Storyboard audio cues.",
@@ -1505,6 +1751,24 @@ J("P07", "Choose the graphics level automatically from the computer", "Performan
       "The setting shows what was picked, such as `Auto (High)`. A level the player chose is never changed; at most one quiet hint suggests a lower one.",
       "Everything stays on the player's computer: nothing about it is sent anywhere."],
   gate="Tests with made-up computers: software drawing, an old laptop chip, a new laptop chip, a gaming card, a phone, and a browser that tells nothing. A manual choice survives a restart and a new detection. Screenshot of `Auto` in the settings.")
+# Markus, 27 Dec 2026: "consider what else we need to look at in the game that we are building in the least efficient way or the less believable way".
+J("P08", "No stutter when the view moves over new ground", "Performance", "src/rendering", "S", ["M14"],
+  read=["src/rendering/ChunkedTerrainRenderer.js", "src/rendering/terrainChunkMath.js"],
+  goal="Scrolling stays smooth. Today a block of ground (16 x 16 tiles) is painted only when it is already on the screen, two at a time, and one costs up to 34 ms where a frame has 16.",
+  do=["Paint the ring of blocks around the screen ahead of time, one per frame and first those in the direction of travel, only while the frame has time left.",
+      "Share the painting of one block over several frames where it takes longer than about 4 ms, and swap the finished picture in at once. Until then show the block as it was, or a plain ground colour, never a hole.",
+      "Room for the extra blocks in the store of 36, thrown away by distance from the view. A jump by the radar or a bookmark may paint the screen in one go.",
+      "Several changes to one block in the same moment (buildings, marks, growing crystals) give one repaint."],
+  gate="Benchmark: scroll across a 512 x 512 map at the fastest speed; no frame spends more than 4 ms on painting ground, before and after in the PR. Test: a repaint is asked for once for many changes.")
+# Markus, 27 Dec 2026: "consider what else we need to look at in the game that we are building in the least efficient way or the less believable way".
+J("P09", "Smaller pictures to download and to keep in memory", "Performance", "scripts/atlas, src/rendering, vite.config.prod.js", "M", ["P02"],
+  read=["scripts/atlas/cli.js", "scripts/atlas/buildAtlases.js", "src/rendering/TextureAtlasManager.js"],
+  goal="A match of two sides downloads 85 to 88 MB of PNG pictures and keeps 428 to 449 MB of them in the graphics card. P06 makes them smaller by size; this job saves without losing size.",
+  do=["Pack the atlas pages as WebP. A test on 27 Dec 2026 with the 33 pages of one match: 94 MB as PNG, 73 MB as lossless WebP, 39 MB at quality 90. Take lossless for team colour masks, and quality 90 only where nobody sees a difference beside the PNG at four times the size. The files in `art/` stay PNG.",
+      "WebP saves download, not memory. Keep team colour masks in one channel or a quarter of the size: they hold 243 of the 1406 MB of all pages, in full colour.",
+      "Try textures that stay packed in the graphics card (KTX2, which PixiJS 8 can load) on one tank, one building and one ground page. They need a quarter of the memory or less, but fine 2D drawing can turn noisy, so put the pictures side by side and use them only for what passes, shadows and smoke first. Write the result down either way.",
+      "Do not publish pages no match can load: 119 of 242 MB on 27 Dec 2026. Keep a list of what was left out and why."],
+  gate="Table before and after for a match of two sides: download, texture memory, loading time, size of the published site. Side by side pictures at 100% and 400%. `npm run game-check` passes, and no picture is missing in a match of any two sides.")
 J("P05", "SDLC performance & asset budget gate: bundle splitting, progressive atlas streaming and strict CI budgets", "Performance",
   "scripts/bench, vite.config.prod.js, .github/workflows/ci.yml", "M", ["P01", "P02", "P03"],
   goal="Guarantee AAA boot speed, VRAM discipline and zero silent performance regressions via route-level code splitting, progressive asset streaming and blocking `--strict` CI benchmark gates.",
@@ -1701,6 +1965,7 @@ DS("DS23", "Logo and title screen art direction", "S", ["DS02"], "Wordmark direc
 DS("DS24", "Theme tokens in code", "S", ["DS05", "DS17"], "src/theme exports tokens for DOM and PixiJS.")
 DS("DS25", "Component gallery (?debug=ui)", "S", ["DS24", "DS10", "DS11", "DS12"], "Every component and state in one debug page.")
 DS("DS26", "Design system docs site", "S", ["DS25"], "docs/design-system published with the build.")
+# DS28 is taken: the page docs/design-system/in-play-menus.md has that number without a job of its own.
 DS("DS27", "Resources, farms, mines and energy: look and rules", "S", ["DS03", "DS09", "DS15", "DS20"],
    "One page for the resource set in rules.json: six commodities, clean and dirty energy, mobile mines, Farms, trading and smog.",
    do=["Colour-blind-safe colours, shapes and 24x24 icons (DS06) for each resource, energy kind and smog.",
@@ -2243,12 +2508,14 @@ GSH = [
     ("GV09", "Effects: light at night", "For M16, B12 and C12: lit windows and yard lamps per building, the glow of a base from afar, shaded headlamps, the beam of the Searchlight Tower, a flare on its parachute, and firelight. Everything must also look right switched off.", []),
     ("GT10", "The five junctions", "For GM07: the rail junction, port, dam, oil terminal and radio station, each neutral or with a side's flag.", []),
     ("GT11", "Fuel depot, rail bridge and tunnel mouths", "For EC25 and EC26: the forward fuel depot empty to full, and the rail bridge and tunnel mouth whole and blown up.", []),
-    ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand, straight, curved and crossing, and footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
-    ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the resource, energy and smog icons from DS27.", []),
+    ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
+    ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23 and M26, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail, and for M26 a trail half grown over, tracks half filled with snow or blown sand, ruts full of water, and burns and craters dusted with snow. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
+    ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES.", []),
+    ("GU-RES", "Resource icons that show the thing itself", "Markus, 27 Dec 2026: \"can we really build out the icons for the different types of resources?\" Redraw the thin line icons of DS27 as small solid pictures (style B of the mock-up in docs/design-system/in-play-menus.md, drawings to start from in docs/design-system/resource-icons.js): wheat, concrete block, steel beam, oil drum, copper coil, Cherenkovite shards and a bigger cluster for the rich kind, plastic tiles, helium bottles, smoking power station, sun with a bolt, and smog in its four steps. Add the ones that are missing: meat and livestock, fuel for vehicles, local and global power, trade, storage full, and running out. Each comes at 16, 20, 24 and 48 px, drawn again for 16 px where detail is lost, and in one colour for the high-contrast mode. Each keeps its colour and has an outline that nothing else has, so that it can be told apart without colour. Used everywhere through src/theme/icons.js: top bar, costs, big map, hints and settings; the pages DS06 and DS27 follow.", []),
     ("GU-MOOD", "Rings for unit feelings", "A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md.", ["Q65"]),
     ("GU-CURSORS", "Cursor set", "Every cursor from DS07 at 1x and 2x.", []),
     ("GU-HUD", "HUD frame art", "Sidebar/command card frame, minimap frame, bars per DS09.", ["Q11", "Q51"]),
-    ("GU-LOGO", "Logo and title screen", "Per DS23.", []),
+    ("GU-LOGO", "Logo and title screen", "Per DS23: the emblem, the brass plate, and a slowly moving scene made from the game's own detailed models, in the skin of the side played last, sharp on large screens and still with reduced motion. It replaces the flat rectangles and triangles of `drawTitleBackdrop`.", []),
 ]
 for gid, title, goal, dec in GSH:
     GFX_IDS.append(gid)
@@ -2267,8 +2534,9 @@ J("GV11", "Show changed ground in matches: mud, burns, craters, crystal, tracks 
   "src/rendering", "M", ["DS-OK", "F09", "M14", "GV03", "M19", "GT13"],
   goal="Matches draw what M19 stores about each tile, with the pictures of GT13, below units and buildings. Also the subtle blue spore shimmer over crystal craters. Rain and snow in the air are GV08.",
   read=["docs/design-system/effects.md", "docs/design-system/accessibility.md", "src/map/TileMap.js", "src/rendering/ChunkedTerrainRenderer.js", "src/rendering/terrainVariety.js"],
-  do=["Blend the overlays by strength and across tile borders, so that mud, burns and crystal veins have uneven edges and no squares show. Which version a tile gets comes from its position.",
-      "Lasting changes are baked into the terrain chunks. Redraw a changed chunk at most about once a second, and only chunks on the screen. Fresh tracks, footprints and shell marks are pooled pictures on top until the next redraw, so that they show at once.",
+  do=["Blend the overlays by strength and across tile borders, so that mud, burns and crystal veins have uneven edges and no squares show. Which version a tile gets comes from its position. No new versions of the ground tiles themselves.",
+      "Lasting changes and all older marks are painted into the terrain chunks, in this order: ground, wet and mud, burns and crystal, trails, tracks and footprints, craters, then trees and plants. Redraw a changed chunk at most about once a second, only chunks on the screen, and only one chunk per frame. Fresh tracks, footprints and shell marks are pooled pictures on top until the next redraw, so that they show at once.",
+      "The painted chunk is only a copy: far chunks are thrown away, and all of them when the graphics card resets. Draw it again from the tile values of M19 and the notes of M23, never from the old picture. Marks get fainter by their age at each redraw. A mark that crosses the edge of a chunk is drawn into both. Paint with normal blending.",
       "Tracks follow the direction and width of the vehicle that made them, also through curves.",
       "The graphics levels (P04) may thin out tracks, footprints and shimmer. Mud always shows on every level, because it slows units. Reduced Motion (DS22) turns the shimmer off.",
       "Change the scorch mark line in `docs/design-system/effects.md` (fades after 60 s, at most 60 on the map): lasting burns and craters now come from M21."],
@@ -2432,7 +2700,7 @@ RA("RA02", "Draw boulders, ruins, and burnt, felled and shot-up trees in 3D for 
    "M12 gave matches 88 living trees and bushes and 156 small ground details. Large rocks and ruins are still flat outlines that no match shows, and a forest looks the same after a battle.",
    ["For each climate, 10 or more large rocks: single boulders, groups and flat outcrops, none alike.",
     "Burnt and felled versions of the trees in `scripts/art/hd/nature/plants.mjs`, at least 4 of each per climate. Grow them from seeds with the same tools, so that light, size and colours match.",
-    "Trees torn up by gunfire (Markus, 27 Dec 2026: \"im imagining tree branches getting torn up\"), for M24: for at least 6 trees per climate the same tree shot up (branches torn and hanging, thin crown), stripped (bare broken limbs, pale splintered wood) and as a shattered stump, standing in the same place in the picture. Also 6 or more loose torn-off branches per climate to lie on the ground, and small flying leaves, twigs and splinters.",
+    "Trees torn up by gunfire (Markus, 27 Dec 2026: \"im imagining tree branches getting torn up\"), for M24: for at least 6 trees per climate the same tree shot up (branches torn and hanging, thin crown), stripped (bare broken limbs, pale splintered wood) and as a shattered stump, standing in the same place in the picture. For growing back: green shoots on a stump, new leaves on a burnt trunk, and a young tree, at least 3 of each per climate. Also 6 or more loose torn-off branches per climate to lie on the ground, and small flying leaves, twigs and splinters.",
     "Ruins: 3 or more each of a broken wall, a burnt-out car, a collapsed roof and a shell hole with rubble.",
     "Write to new sprite ids (`n-rocks-temperate`, `n-ruins-temperate` and so on). A name that ends in the climate loads only in matches of that climate. Place rocks and ruins through `src/rendering/terrainVariety.js`; what blocks movement must also block it on the map. Keep the files of GT04, and don't draw the living trees again."],
    area="art/shared, scripts/art/hd, src/rendering")
@@ -2441,7 +2709,8 @@ RA("RA03", "Redraw the crystals and the oil seep in 3D", "M", ["GT09"],
    ["Common Cherenkovite as broad pale blue prisms and the rich kind as tall violet-blue spires, both see-through with light inside, growing in 12 steps out of cracked ground. Keep the colours of GT09.",
     "Diesel seep: thick black oil with a rainbow edge that bubbles slowly, on land and at sea.",
     "A soft glow on the ground that GV09 can light at night.",
-    "Show the new pictures in matches. Today `ChunkedTerrainRenderer.js` draws crystals and seeps as plain shapes and never loads the art files."],
+    "Show the new pictures in matches. Today `ChunkedTerrainRenderer.js` draws crystals and seeps as plain shapes and never loads the art files.",
+    "Each plant of crystal is a sprite of its own in the layer of M28, not painted into the ground: today one step of growth redraws a whole block of 16 x 16 tiles (about 29 ms). Shift, turn and size them a little by map position, so that no even grid shows."],
    read=("docs/design-system/terrain-art-spec.md", "docs/expansion-2050/storyboard-1950-first-war.md"))
 RA("RA04", "Redraw strip mines, metal seams and cliffs in 3D", "L", ["GT01", "GT02", "GT03"],
    "A strip mine should look like a hole in the ground. In a match it is a black shape with small squares on its edge.",
@@ -2491,7 +2760,7 @@ RA("RA10", "Spore trees (Blossom Trees) as diseased, leafless trees", "S", ["GT0
     "The disease: bark in grey and dark brown that peels and splits, swollen lumps and open sores on the trunk, black rot, and dead bark and twigs on the ground. Thin veins of Cherenkovite glow pale blue in the cracks.",
     "The spores come from a few small, half-open growths on the trunk and thick branches. Idle: the veins pulse faintly. Venting: the growths open and a thin pale dust drifts away with the wind. No round blobs, flowers or fruit, and never green.",
     "At least 4 different trees, so that fields don't all look alike, and one set per climate: a dead olive or oak on grass, a dead acacia in the desert, a bare birch with frost on the bark in winter. Healthy trees of RA02 keep their leaves or snow, so a sick one stands out at 50% zoom.",
-    "Show them in matches: `_drawMapFeaturesOverlay` in `src/rendering/ChunkedTerrainRenderer.js` draws circles today and never loads the art file. Which tree stands where comes from its map position, so every player sees the same one. The tree keeps its one tile and its rules; branches may reach over the neighbouring tiles.",
+    "Show them in matches: `_drawMapFeaturesOverlay` in `src/rendering/ChunkedTerrainRenderer.js` draws circles today and never loads the art file. Which tree stands where comes from its map position, so every player sees the same one. The tree keeps its one tile and its rules; branches may reach over the neighbouring tiles. It is a sprite of its own in the layer of M28, so units walk behind it.",
     "New sprite ids (`n-spore-tree-temperate`, `-desert`, `-winter`); the old `blossom-tree` files stay."],
    area="art/shared, scripts/art/hd, src/rendering", read=("docs/design-system/terrain-art-spec.md", "docs/expansion-2050/storyboard-1950-first-war.md", "src/rendering/ChunkedTerrainRenderer.js"),
    gate=REDRAW_GATE + " Also a screenshot from a running match in each climate, with a spore tree beside healthy trees.")
@@ -3540,6 +3809,30 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-27", "job": "M28", "question": "How do players see units that are hidden behind a building or tree?",
+        "chose": "A faint shape in the owner's colour over the hidden part",
+        "instead_of": ["Hide them completely", "Make the building or tree see-through"],
+        "why": "Units stay easy to find and command, and the buildings keep their look. Tried in a running match before it was queued.",
+    },
+    {
+        "date": "2026-12-27", "job": "U27", "question": "How fast do vehicles turn and speed up?",
+        "chose": "The numbers the design system already gives per class (gameplay-feel.md, section 3)",
+        "instead_of": ["Keep turning at once", "New numbers"],
+        "why": "They were agreed with the design system but never built.",
+    },
+    {
+        "date": "2026-12-27", "job": "C15", "question": "Are turrets drawn as pictures of their own?",
+        "chose": "Yes, 16 for the hull and 16 for the turret",
+        "instead_of": ["Every pair of hull and turret in one picture (256)", "The whole vehicle turns towards the target"],
+        "why": "It is the same answer as for ground marks: parts that change separately are drawn separately. It needs an eighth of the pictures.",
+    },
+    {
+        "date": "2026-12-27", "job": "P09", "question": "Which picture format do matches load?",
+        "chose": "WebP, without loss where a difference shows; packed graphics card formats only for what passes a test",
+        "instead_of": ["Stay with PNG", "Packed formats for everything"],
+        "why": "WebP cuts the download by more than half at quality 90, but packed formats can make fine 2D drawing noisy.",
+    },
     {
         "date": "2026-12-27", "job": "FW04", "question": "Which enemies does the radar map show?",
         "chose": "Only those that one of the player's units or buildings can see right now: 4 tiles for units, 6 for buildings, and always as far as they shoot",
@@ -4595,6 +4888,18 @@ RUN_CHOICES = [
         "why": "Matches last two hours or more, so the ground should tell what happened lately without turning brown everywhere.",
     },
     {
+        "date": "2026-12-27", "job": "GV11", "question": "Are marks on the ground part of the tile pictures, or separate pictures on top?",
+        "chose": "Separate pictures, painted into the cached ground a moment later. Mud, burns, crystal and trails follow a number per tile; tracks, footprints and craters lie exactly where they were made",
+        "instead_of": ["Ground tiles drawn again with marks in them", "Every mark stays a picture of its own on top", "Marks only painted on, with no note of them"],
+        "why": "Tracks in tiles turn in steps and need thousands of pictures. With 10,000 marks on the screen, separate pictures took 13 times as long to draw as painted ones in a test with the game's own ground. Paint alone is lost when a chunk is thrown away.",
+    },
+    {
+        "date": "2026-12-27", "job": "M26", "question": "Which marks can weather and water take away?",
+        "chose": "Footprints and tyre tracks go quickly, tank tracks only under snow or blown sand. Craters always stay until something is built there, and burns must grow back",
+        "instead_of": ["Rain and snow clear everything", "Weather only changes the look, and soldiers still spot covered tracks"],
+        "why": "Weather becomes a way to hide a move, while a big battle still shows long after. What players see and what soldiers notice stay the same thing.",
+    },
+    {
         "date": "2026-12-27", "job": "B04", "question": "What does a second headquarters or factory do, now that a building makes one thing at a time?",
         "chose": "It has its own line of up to 5 and builds at the same time as the first, each at normal speed. When a building is lost, its unfinished orders go to the end of the oldest one's line",
         "instead_of": ["Every extra building makes the one shared line 50% faster, as before", "Unfinished orders are lost with their building"],
@@ -4623,6 +4928,78 @@ RUN_CHOICES = [
         "chose": "Keep five explicit `intentional-separation` boundaries: (1) `classic` vs `2050` bounded-context tables (`units.json`/`buildings.json` vs `EX20` `*-2050.json`), (2) `E10` hybrid `rulesHash` + immutable `customRulesPatch` snapshots in saves/replays/`CM01` carry-overs/`R05`/`R11` exports rather than live mutable rule joins, (3) client-local `settingsStore.js` preferences vs deterministic lockstep `rules.json`, (4) independent `supply.baseRadius` (5, `FU01`) vs `economy.baseStockRadius` (20, `EC22`) knobs, and (5) `rules.json` simulation mechanics vs `src/theme/colors.js` (`DS03`/`DS27`) WCAG colour tokens",
         "instead_of": ["Collapse `classic` and `2050` into conditional-sprawl records", "Replace historical save/replay rule snapshots with live foreign-key joins to mutable rules"],
         "why": "Prevents over-consolidation (wrong abstractions), protects asymmetric era rosters (`F19`) and determinism, and ensures editing rules later never retroactively rewrites or desyncs historical saves and replays.",
+    },
+    {
+        "date": "2026-12-27", "job": "B17", "question": "When does a building count as unmaintained, and does moss harm it?",
+        "chose": "When it stays damaged, lacks power or stands empty for about 10 minutes. It only changes the look, and a repair cleans it",
+        "instead_of": ["Every old building gets moss", "Neglected buildings also lose health"],
+        "why": "Moss then tells the player something, and matches last two hours or more, so every base would turn green otherwise.",
+    },
+    {
+        "date": "2026-12-27", "job": "M24", "question": "Do trees that grow back close a way that was blown through a forest?",
+        "chose": "No. Only small young trees grow there, and vehicles drive over them",
+        "instead_of": ["The forest closes again", "Nothing grows there"],
+        "why": "A base or an army could otherwise be shut in by a wood that grew around it.",
+    },
+    {
+        "date": "2026-12-27", "job": "AU11", "question": "How many songs does each of the two new soundtrack rows make?",
+        "chose": "At least 11 each, as many as there are now, so at least 33 in the end",
+        "instead_of": ["AU12 doubles whatever AU11 left, so at least 44 in the end"],
+        "why": "Markus asked for as many as the current soundtrack has, and it had 11 songs that day.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI25", "question": "How do the panels lie when a player has not changed anything?",
+        "chose": "Classic right: map and build on the right, resources at the top, nothing hides by itself",
+        "instead_of": ["Bottom deck: map, selection and build along the bottom", "Open field: everything hides"],
+        "why": "Follows Q11, and new players see everything. The other two are one click away in the settings.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI26", "question": "Does an extra browser window run the match too?",
+        "chose": "No. The first window runs it and the others only look and give orders",
+        "instead_of": ["Every window runs its own copy in step"],
+        "why": "Copies need several times the memory on very large maps, and one that falls behind would show a different battle.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI12", "question": "Do W, A, S and D scroll the map or give orders?",
+        "chose": "Orders and build tabs; the arrows, the screen edge and the middle button scroll",
+        "instead_of": ["WASD scrolls, as today"],
+        "why": "A and S are attack-move and stop in most strategy games, and both can't be true at once. Scroll with WASD is one click away as a ready-made set.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI12", "question": "Which key opens the big map?",
+        "chose": "M, and mute moves to Shift and M",
+        "instead_of": ["N, so that mute keeps M"],
+        "why": "M for map is what most players try first, and muting is rare.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI27", "question": "What does a left click on the small radar do now?",
+        "chose": "It opens the big map; dragging still moves the camera",
+        "instead_of": ["A click moves the camera as before and a button opens the big map"],
+        "why": "Markus asked for the map to open on a click. A click inside the big map goes to that place.",
+    },
+    {
+        "date": "2026-12-27", "job": "GU-RES", "question": "How do the resource icons look?",
+        "chose": "B, solid: small flat pictures of the thing itself",
+        "instead_of": ["A, lines, as in the design system now", "C, painted: with shading and a dark outline"],
+        "why": "The easiest to recognise at the 20 px of the top bar. Shown side by side in the mock-up, and Markus can still change it.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI28", "question": "Which parts of the big menu review of 27 Dec go in the queue?",
+        "chose": "What was true in the code and not planned yet: UI28 to UI33, M27, F21, and additions to UI02, UI04, UI07, UI11, UI13 and GU-LOGO",
+        "instead_of": ["Everything in it", "Only the faults"],
+        "why": "Diplomacy (GM16), standing orders (B11), the advisor (LL01, LL03), saving (UI10, UI20) and replays (UI22) had jobs already. F1 to F5 for the tabs and a fixed right-hand sidebar don't fit the movable panels Markus asked for the same evening and the key map made for it.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI32", "question": "What replaces the start credits on the setup screen?",
+        "chose": "Few, Normal or Plenty of starting materials",
+        "instead_of": ["An amount for each of the ten materials"],
+        "why": "Nothing costs credits any more, and one choice is quicker than ten numbers.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI01", "question": "Does a resource show while there is stock of it but no income?",
+        "chose": "Yes, until the last of it is spent",
+        "instead_of": ["Only with income, to the letter of what Markus asked"],
+        "why": "At the start of a match nothing comes in yet, and the player builds from starting materials. Without this the bar would be empty.",
     },
 ]
 

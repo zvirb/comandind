@@ -1,6 +1,6 @@
 /** Which sprites a match can draw, so that it loads no others. Plain logic: the game and the atlas packer both use it. */
 import { ROSTER_1950 } from "./roster1950.js";
-import { FACTION_IDS, matchSpriteIds } from "./gameData.js";
+import { FACTION_IDS, matchSpriteIds, rosterForFaction } from "./gameData.js";
 import { BIOMES, TERRAIN } from "../map/TileMap.js";
 import { normalizeBiome } from "../rendering/terrainChunkMath.js";
 
@@ -74,7 +74,13 @@ export function matchFactions(params = {}) {
 export function matchArtIds(spriteIds, { factions = FACTION_IDS, defs, sea = true }) {
     const drawn = new Set(spriteIds);
     const wanted = [...defs].filter((def) => sea || !needsSea(def.id, def));
-    return new Set(factions.flatMap((faction) => wanted
-        .map((def) => matchSpriteIds(faction, def.id).find((id) => drawn.has(id)))
-        .filter(Boolean)));
+    const bareStubs = wanted.every((d) => !d.factions && !d.covers);
+    const units = bareStubs ? [] : wanted.filter((d) => d.width === undefined);
+    const buildings = bareStubs ? [] : wanted.filter((d) => d.width !== undefined);
+    return new Set(factions.flatMap((faction) => {
+        const list = bareStubs
+            ? rosterForFaction(wanted, faction)
+            : [...rosterForFaction(units, faction, "units"), ...rosterForFaction(buildings, faction, "buildings")];
+        return list.map((def) => matchSpriteIds(faction, def.id, def).find((id) => drawn.has(id))).filter(Boolean);
+    }));
 }

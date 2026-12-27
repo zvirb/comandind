@@ -61,3 +61,20 @@ export {
     BaseDefenceActionNode,
     createBaseDefenceNode
 } from "../tactics/index.js";
+export {
+    MICRO_ACTIONS,
+    extractMicroSnapshot,
+    evaluateUnitRetreat,
+    computeKiteStep,
+    selectFocusFireAssignments,
+    UnitMicroController,
+    createMicroControllerForDifficulty,
+    UnitMicroActionNode,
+    createUnitMicroNode
+} from "../tactics/index.js";
+export {
+    findBuildingPlacementNearBase,
+    LineNetworkController,
+    LineNetworkActionNode,
+    createLineNetworkNode
+} from "../logistics/LineNetworkController.js";

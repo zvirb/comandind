@@ -37,7 +37,7 @@ Main menu -+-> Skirmish setup -+-> Loading --> Match --> Results --> Main menu
 | **Lobby** | Code to share, player rows with ready state, the host's rules | Ready, or Start match for the host | Leave lobby |
 | **Settings** | Six tabs: Controls, Hotkeys, Sound, Display, Accessibility, Advisor | Done | Reset this page |
 | **Loading** | Map name, rules, progress bar, what is loading, one tip | None | Esc, back to setup |
-| **Paused** | Resume, Settings, Restart, Surrender | Resume | Esc |
+| **Paused** | Resume, Save game, Load game, Settings, Restart, Surrender, Save and exit, Exit without saving | Resume | Esc |
 | **Results** | Victory or Defeat, time, a table of players, army value over time | Play again | Main menu |
 
 ## 3. Layout rules

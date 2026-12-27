@@ -1,0 +1,70 @@
+# DS28 Menus during a match
+
+**Status: asked for by Markus on 27 December 2026.** It adds to the approved [HUD layout](hud-layout.md) (`DS09`). Where the two differ, this page wins. Rows: `UI01`, `UI02`, `UI10`, `UI12`, `UI23` to `UI27`, `GU-RES`. Keys: `docs/gameplay/keyboard-shortcuts.md`.
+
+> "inspect the menus and how they display for better layouts. make it possible to close them and move them around the screen to snap in a way that the user wants. Allow the user to open multiple browser windows so that they can see multiple locations at the same time in the same game. allow auto hide menus if they want. Review the design system for in play menus. The top hud needs to be different in a number of ways, including using icons to show resource amounts and make it use up less screen real estate."
+
+Mock-up to try: https://claude.ai/artifact/1bWnnD6Lrh1HiMJH4rGnzt (private to Markus).
+
+## 1. What a match shows today (27 December 2026)
+
+| Part | At 1280 × 720 | At 1920 × 1080 | Fault |
+|---|---|---|---|
+| Top bar | 640 × 154 px, six rows | 960 × 105 px, four rows | Names in words, locked resources, trade boxes and unit orders all in one block |
+| Build list | 240 × 477 px, shows 224 of 1,255 px | 240 × 837 px, shows 584 of 1,255 px | Text only, on the left, everything in one list |
+| Both together | 23% of the window | 15% of the window | Without a map or a selection panel, which come on top |
+
+The top bar has its own font and blue colours in `GameScene.createResourceHud`. It uses neither the kit nor the faction's skin.
+
+## 2. What the design system lacked
+
+| Point | Before | Now |
+|---|---|---|
+| Top bar | 40 px over the full width, with credits | 32 px, as wide as its contents, resource icons. Credits are gone: things cost materials. Power stays as two bars, Local above Global |
+| Sidebar | One fixed column to the bottom of the window | Separate panels, as tall as their contents |
+| Moving, closing, hiding | Not described | Sections 3 and 4 |
+| More windows | Not described | Section 5 |
+| Thumbnails | Described in `DS10`, not in the match | Required for everything that can be built |
+
+## 3. Panels
+
+- Five: resource bar, map, build, selection, alerts. One frame: 24 px title with name, pin and close.
+- The build panel holds the five tabs, each with an icon and its key ([tab-icons.js](tab-icons.js)) and with the name of the open one in words below, and above them the tools: repair, sell, power range and rally point. Power lines, cables, pipes and railways are tiles in the Base tab.
+- The selection panel holds the orders, with their keys. No order stands in the resource bar.
+- They snap within 26 px to edges, corners, the middle and each other. An outline shows where.
+- A corner resizes them. The map stays square, from 140 px to 60% of the window height. The build panel gets more columns, not larger tiles. Double click for the normal size.
+- No overlaps, and never off the screen. Place and size are kept per player, not per match.
+- Only the resource bar can't be closed.
+- A resource stands in the bar only when the player's tier can use it and it comes in or is in stock. The power bars always show (`UI01`).
+
+## 4. Layouts and auto-hide
+
+| Layout | Map | Build | Selection |
+|---|---|---|---|
+| **Classic right** (default, Q11) | Top right | Below the map | Bottom |
+| **Bottom deck** | Bottom left | Bottom right, five columns | Between them |
+| **Open field** | Hidden, right edge | Hidden, right edge | Hidden, bottom edge |
+
+Auto-hide is off until the player turns it on. A hidden panel leaves a tab of at least 24 px, which blinks once when something in it needs attention.
+
+## 5. More browser windows
+
+One window runs the match, the others are views of it with their own camera. Selection and orders are shared. See `UI26`.
+
+## 6. Big map
+
+A click on the radar, or `M`, opens it over most of the window; the match goes on. Left click goes to a place and closes it, right click sends units. It shows what the radar may show, and resource sites, lines and names besides. See `UI27`.
+
+## 7. Menu
+
+`Esc` or Menu pauses the match: resume, save, load, settings, restart, surrender, save and exit, exit without saving. See `UI10`.
+
+## 8. Resource icons
+
+Small solid pictures of the thing itself, one outline each, at 16, 20, 24 and 48 px (`GU-RES`). The drawings of the mock-up are in `resource-icons.js` beside this page: `icon(id, "B", size)` gives the SVG.
+
+## 9. Checks
+
+1. The resource bar is one row at 1280 × 720 and 125% with all ten resources and both power bars.
+2. Classic right covers at most 25% of a 1280 × 720 window with all panels open; Open field at most 5%.
+3. Every action works with the keyboard, and colour is never the only sign ([accessibility](accessibility.md)).

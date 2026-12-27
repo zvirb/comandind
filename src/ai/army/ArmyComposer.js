@@ -10,6 +10,7 @@
  */
 
 import { COMMAND_TYPES } from "../../core/CommandSystem.js";
+import { findBuildingForFaction, resolveForFaction, roleOf, rosterForFaction } from "../../data/capabilities.js";
 import { NodeStatus, TreeNode } from "../behaviorTree/TreeNode.js";
 import { arePrerequisitesMet } from "../buildOrders/buildOrders.js";
 
@@ -59,11 +60,19 @@ function isAvailableToFaction(def, faction) {
 }
 
 /** Determine the producing building type for a unit id. */
-export function getProducerForUnit(unitId, unitDefs = null) {
+export function getProducerForUnit(unitId, unitDefs = null, buildingDefs = null, faction = null) {
     const def = lookupDef(unitDefs, unitId);
-    if (!def) return "factory";
-    if (def.class === "infantry") return "barracks";
-    if (def.class === "air") return "airfield";
+    const capability = def?.class === "infantry"
+        ? "build-infantry"
+        : def?.class === "air"
+            ? "build-air"
+            : "build-vehicles";
+    if (buildingDefs && faction) {
+        const found = findBuildingForFaction(buildingDefs, faction, capability);
+        if (found) return found.id;
+    }
+    if (capability === "build-infantry") return "barracks";
+    if (capability === "build-air") return "airfield";
     return "factory";
 }
 
@@ -173,24 +182,43 @@ export function computeDesiredComposition({
     techTiers = undefined,
     baselineBlend = DEFAULT_BASELINE_BLEND
 } = {}) {
+    const resolveUnit = (id) => (unitDefs ? resolveForFaction(id, "units", faction, unitDefs) : id);
+    const factionRosterIds = unitDefs ? new Set(rosterForFaction(unitDefs, faction, "units").map((d) => d.id)) : null;
+    const hasProducerBuilding = (producer) => {
+        if (!completedBuildings) return true;
+        const direct = completedBuildings instanceof Set
+            ? completedBuildings.has(producer)
+            : (Array.isArray(completedBuildings) ? completedBuildings.includes(producer) : readCount(completedBuildings, producer) > 0);
+        if (direct) return true;
+        if (!buildingDefs) return false;
+        const ids = completedBuildings instanceof Set
+            ? [...completedBuildings]
+            : Array.isArray(completedBuildings)
+                ? completedBuildings
+                : Object.entries(completedBuildings).filter(([, qty]) => Number(qty) > 0).map(([k]) => k);
+        return ids.some((ownedId) => {
+            const ownedDef = lookupDef(buildingDefs, ownedId);
+            return roleOf(ownedDef ?? ownedId, buildingDefs, faction, "buildings") === roleOf(producer, buildingDefs, faction, "buildings");
+        });
+    };
+
     const canBuild = (unitId) => {
+        if (!unitId) return false;
         const def = lookupDef(unitDefs, unitId);
         if (unitDefs && !def) return false;
         if (def && !isAvailableToFaction(def, faction)) return false;
-        const producer = getProducerForUnit(unitId, unitDefs);
+        if (factionRosterIds && !factionRosterIds.has(unitId)) return false;
+        const producer = getProducerForUnit(unitId, unitDefs, buildingDefs, faction);
         if (completedBuildings) {
-            const hasProducer = completedBuildings instanceof Set
-                ? completedBuildings.has(producer)
-                : (Array.isArray(completedBuildings) ? completedBuildings.includes(producer) : readCount(completedBuildings, producer) > 0);
-            if (!hasProducer) return false;
-            if (!arePrerequisitesMet(unitId, completedBuildings, buildingDefs, unitDefs, techTiers)) return false;
+            if (!hasProducerBuilding(producer)) return false;
+            if (!arePrerequisitesMet(unitId, completedBuildings, buildingDefs, unitDefs, techTiers, faction)) return false;
         }
         return true;
     };
 
     const weights = {};
     const addWeight = (unitId, w) => {
-        if (w <= 0 || !canBuild(unitId)) return;
+        if (!unitId || w <= 0 || !canBuild(unitId)) return;
         weights[unitId] = (weights[unitId] || 0) + w;
     };
 
@@ -201,7 +229,7 @@ export function computeDesiredComposition({
 
     if (totalThreat <= 0) {
         for (const [unitId, share] of Object.entries(fallback)) {
-            addWeight(unitId, share);
+            addWeight(resolveUnit(unitId), share);
         }
     } else {
         const counterWeight = 1 - Math.max(0, Math.min(1, baselineBlend));
@@ -209,20 +237,24 @@ export function computeDesiredComposition({
             const count = Math.max(0, Number(threatProfile[bucket]) || 0);
             if (count <= 0) continue;
             const bucketShare = (count / totalThreat) * counterWeight;
-            const candidates = COUNTER_PRIORITY[bucket] || [];
+            const candidates = (COUNTER_PRIORITY[bucket] || []).map(resolveUnit).filter(Boolean);
             const chosen = candidates.find((id) => canBuild(id));
             if (chosen) {
                 addWeight(chosen, bucketShare);
             }
         }
         for (const [unitId, share] of Object.entries(fallback)) {
-            addWeight(unitId, share * (1 - counterWeight));
+            addWeight(resolveUnit(unitId), share * (1 - counterWeight));
         }
     }
 
     // If prerequisites filtered out every preferred unit, fall back to any unlocked combat unit.
     if (Object.keys(weights).length === 0) {
-        for (const fallbackId of ["rocket", "rifle", "scout", "light-tank", "main-tank"]) {
+        const fallbackCandidates = [
+            ...["rocket", "rifle", "scout", "light-tank", "main-tank"].map(resolveUnit).filter(Boolean),
+            ...(unitDefs ? rosterForFaction(unitDefs, faction, "units").filter((d) => d.weapon).map((d) => d.id) : [])
+        ];
+        for (const fallbackId of fallbackCandidates) {
             if (canBuild(fallbackId)) {
                 weights[fallbackId] = 1;
                 break;
@@ -296,7 +328,7 @@ export function chooseNextCounterUnit({
         ) {
             best = {
                 itemId: unitId,
-                producer: getProducerForUnit(unitId, unitDefs),
+                producer: getProducerForUnit(unitId, unitDefs, buildingDefs, faction),
                 targetShare,
                 currentShare,
                 deficit

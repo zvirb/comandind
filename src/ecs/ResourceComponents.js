@@ -1,5 +1,5 @@
 import { Component } from "./Component.js";
-import { DEFAULT_DROPOFF_RADIUS, DEFAULT_DROPOFF_TYPES } from "./economy/haulage.js";
+import { DEFAULT_DROPOFF_RADIUS, DEFAULT_DROPOFF_TYPES, dropoffRank } from "./economy/haulage.js";
 import {
     createResourcePool,
     addResource as addPoolResource,
@@ -218,9 +218,9 @@ export class HarvesterComponent extends Component {
         return this.resourceTypes.includes(resourceType);
     }
 
-    /** True iff this harvester can unload at `buildingType`. */
-    acceptsDropoff(buildingType) {
-        return this.dropoffTypes.includes(buildingType);
+    /** True iff this harvester can unload at `buildingOrType`. */
+    acceptsDropoff(buildingOrType) {
+        return dropoffRank(buildingOrType, this.dropoffTypes) >= 0;
     }
     
     /**
