@@ -50,6 +50,7 @@ Hard rule: **colour is never the sole carrier of gameplay meaning.**
 ## 4. Remappable hotkeys & keyboard ergonomics (`UI09`, `UI12`)
 
 - **100% remappable:** Camera pan, build tabs, unit commands (`Move`, `Attack-Move`, `Stop`, `Guard`, `Deploy`, `Sell`, `Repair`), control groups (`1–9`), alert jump (`Space`), mute (`M`), and pause (`P`).
+- **The keys themselves** are in `docs/gameplay/keyboard-shortcuts.md`, which wins over the examples above (27 December 2026): mute is `Shift` + `M`, because `M` opens the big map.
 - **Conflict guard:** Rebinding onto an already-used key clearly flags the conflict and offers one-click **Swap** or **Cancel** (never silently drops a binding).
 - **Presets:** *Standard*, *Grid (QWER/ASDF)*, and *Left-handed* presets, plus one-click **Reset defaults**.
 - **Edge-scroll toggle:** Players on trackpads or dual monitors can disable edge scroll cleanly and rely on WASD/Arrow keys or middle-drag.
