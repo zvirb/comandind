@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1460 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1483 rows.
 
 | File | What it is |
 |---|---|
@@ -53,6 +53,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Planes at civilian airports (U29):** military planes refuel and are repaired at the airports of towns and cities. Asked for by Markus, 27 Dec 2026.
 - **Life in towns (TW01-TW12, AI17, AU14, AU15, GV21-GV23):** rules and ratios for how towns are laid out, people with a day of their own, hiding and cheering, a fire brigade, traffic with accidents, weddings, drunks and about 70 more events, pets, and a building and a soldier per side for liaison, propaganda or advertising (docs/gameplay/life-in-towns.md). Asked for by Markus, 27 Dec 2026.
 - **Dangerous animals (M35-M37, GV25, GV26, AU16):** wolves, bears, crocodiles, panthers and more, fitting each region, and a new wetland and jungle region (docs/gameplay/dangerous-animals.md). Birds that fly out of trees are M34. Asked for by Markus, 27 Dec 2026.
+- **War and life (WL01-WL20, C23, AI19, GV27):** pipelines that burn, war dogs, stampedes, radio broadcasts in towns, surrender, soldiers with names, radio silence, a dam that breaks, tides, two people leading one army and more (docs/gameplay/war-and-life.md). Asked for by Markus, 27 Dec 2026.
 - **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
 - **Ways to win and a more realistic war (AI10-AI12, GM04-GM15, AB15, AB16, EC24-EC27, M15, U19):** five new wins (Q79), towns, junctions, fuel depots, soldiers and other help from friendly towns, weather, rail bridges, and computer players that lay lines first.
 - **Ground that changes (M19-M25, U26, GT13, GV11, B17, GV14):** tiles get wet, muddy, cracked, burnt, shelled and touched by crystal; vehicles leave tracks, many soldiers leave footprints, busy ways become trails, and soldiers who spot strange tracks are more vigilant, gunfire tears up trees that slowly grow back, trucks crush flowers, and neglected buildings get moss (Markus, 27 Dec 2026).

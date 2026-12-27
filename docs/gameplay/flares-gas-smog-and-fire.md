@@ -41,3 +41,5 @@ The wind blows in one of eight directions, calm, as a breeze or strong, and turn
 Computer players use them by the same rules (`AI16`), and each has its own sound (`AU13`).
 
 Trip flares (`AB17`), star shells (`AB18`) and flares from aircraft (`C12`) were planned before and share the light and the pictures.
+
+Broken oil and diesel pipelines burn too (`C23`): see [war-and-life.md](war-and-life.md).
