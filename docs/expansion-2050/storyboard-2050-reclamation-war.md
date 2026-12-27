@@ -11,7 +11,7 @@
 ```mermaid
 flowchart LR
     B1["Act I — Breach & Proof<br/>50th Parallel breached;<br/>ERF Dead-Lattice soil recovery"]
-    B2["Act II — Scorched Border<br/>NCZM thermobaric push south;<br/>GOS orbital drop-tank intervention"]
+    B2["Act II — Scorched Border<br/>NCZM thermobaric push south;<br/>GOS air-dropped tank intervention"]
     B3["Act III — Ion Storm & Sea Lanes<br/>Continental storms ground air;<br/>Maritime raid on GOS sea-platform"]
     B4["Act IV — Primary Crater<br/>Land/Sea/Air convergence at<br/>Continental Catalyst Array"]
 
@@ -24,6 +24,7 @@ flowchart LR
 - **Clean-Zone North (above 50°N):** Temperate & sub-polar grain belts defended by **Northern Clean-Zone Mandate (`NCZM`)** continental NBC walls, heavy composite armour, and thermobaric firebreaks.
 - **Equatorial & Subtropical Basins (Amber/Red Bands):** Billions surviving in walled coastal deltas, island chains, and cleared highland valleys led by the **Equatorial Reclamation Front (`ERF`)**.
 - **Alpine Arcologies, Offshore Platforms & Low-Earth Orbit:** **Geneva-Orbital Syndicate (`GOS`)** controls sealed high-altitude power relays, sea-based launch/uplink rigs, and orbital beam/mining assets.
+- **What the Syndicate drives:** Wheels, tracks and wings, like everybody else, and no pods. Its machines are newer, cleaner and far more expensive, because it has far more money (Markus, 27 December 2026).
 - **Blue-Water Ocean Lifelines:** The only remaining large-scale contamination-free bulk freight corridors linking continents.
 
 ---
@@ -64,8 +65,8 @@ The Front's successors find the copy that the young Geneva chemist hid in Storyb
 ### Panel 1.4 — *Boardroom Above the Clouds*
 - **Date & Location:** 21 February 2050 — GOS Arcology Observatory & Low-Earth Station (Live Link)
 - **Framing Type:** Split Command Desk (Orbital + Alpine)
-- **Visual Composition & Lighting:** Spotless white-ceramic and burnished-copper boardroom floating above sunlit cloud decks, overlooking a shimmering curve of Earth scarred by cyan crystal belts. On a glass wall display, ERF reclamation video pauses next to plummeting corporate energy-futures lines. Opposite screen: orbital drop-pod readiness bays glowing soft blue along a station keel.
-- **Audio / SFX:** Whisper-quiet environmental HVAC; chime of an executive privacy lock; faint low hum of orbital reaction wheels.
+- **Visual Composition & Lighting:** Spotless white-ceramic and burnished-copper boardroom floating above sunlit cloud decks, overlooking a shimmering curve of Earth scarred by cyan crystal belts. On a glass wall display, ERF reclamation video pauses next to plummeting corporate energy-futures lines. Opposite screen: a floodlit hangar on the coast, where row upon row of factory-new white cargo jets are being loaded with tanks. Nobody else could afford one row of them.
+- **Audio / SFX:** Whisper-quiet environmental HVAC; chime of an executive privacy lock; faint whine of jet turbines on the live link.
 - **VO / Dialogue:**
   > **GOS EXECUTIVE DIRECTOR:** *"Two billion people pay kilowatt tariffs to Geneva-Orbital because the basins cannot farm or burn fossil fuels. A working reclamation network writes off ninety percent of our infrastructure overnight. Deploy Rapid Intervention Group One. Shut down the proving grounds before the data spreads."*
 
@@ -83,18 +84,18 @@ The Front's successors find the copy that the young Geneva chemist hid in Storyb
 - **VO / Dialogue:**
   > **NCZM MARSHAL (hard encrypted radio):** *"We will not bet the last clean harvests in the hemisphere on an untested southern experiment. Sterilise fifty kilometres south of the parallel. Clear the firebreak — no exceptions, no holdbacks."*
 
-### Panel 2.2 — *Orbital Drop Over the Proving Ground*
+### Panel 2.2 — *White Jets Over the Proving Ground*
 - **Date & Location:** 07 March 2050 — ERF Reclamation Test Site, West African Coast
 - **Framing Type:** Battlefield Cutaway (Aerial Descent)
-- **Visual Composition & Lighting:** Late afternoon haze over coastal salt flats and neat rows of ERF reclamation dishes. Six blinding white-hot deceleration trails drop steeply from a clear upper sky, braking with harsh blue thruster flares right inside the test perimeter. Composite clamshells blow away to reveal compact **unmanned GOS pod-tracked UGVs** (`Q54`, zero legs, zero crew hatches) mounting **supercapacitor ETC/railgun barrels** and **CERN-lineage compact LINAC neutral particle-beam lenses** as alarm sirens strobe red across the rig pads.
-- **Audio / SFX:** Supersonic plasma crack ripping the air; explosive bolt separation; piercing base Klaxon; crisp capacitor bank whine and flat-crack hyper-velocity dart fire.
+- **Visual Composition & Lighting:** Late afternoon haze over coastal salt flats and neat rows of ERF reclamation dishes. Heavy white cargo jets come in low over the sea, one behind the other, with their tail ramps open. White parachutes blossom over the test perimeter. Under them hang **unmanned GOS tracked tanks and eight-wheeled carriers**: low, clean, ordinary shapes, brand-new and very expensive, mounting **supercapacitor ETC/railgun barrels** and **CERN-lineage compact LINAC neutral particle-beam lenses** as alarm sirens strobe red across the rig pads.
+- **Audio / SFX:** Deep roar of jet engines passing low; the snap of opening parachutes; piercing base Klaxon; crisp capacitor bank whine and flat-crack hyper-velocity dart fire.
 - **VO / Dialogue:**
-  > **GOS DROP-GROUP LEAD (remote arcology link):** *"Pods nominal. Three unmanned rail-UGVs online and linking to relay quad. Priority target is the acoustic array and lab server block. Clean strike — extract before local USVs close the bay."*
+  > **GOS DROP-GROUP LEAD (remote arcology link):** *"All loads down. Three unmanned rail tanks online and linking to relay quad. Priority target is the acoustic array and lab server block. Clean strike — extract before local USVs close the bay."*
 
 ### Panel 2.3 — *Swarm Against Microwave*
 - **Date & Location:** 07 March 2050 (+4 min) — Proving Ground Perimeter
 - **Framing Type:** Drone HUD Telemetry / Tactical Close-Up
-- **Visual Composition & Lighting:** View split between a crisp ground-level battleframe and monochrome fiber-optic FPV feed corners. Sleek **ERF** amphibious hover-assault craft surge up from coastal surf alongside **full-size heavy bombardment quadcopters** dropping acoustic-catalyst charges, while **jam-proof fiber-optic FPV drones** trail hair-thin spools over the ridge straight at a GOS UGV's capacitor bustle. One **GOS HPM C-UAS Rig** pivots its flat planar microwave dish, emitting an invisible gigawatt pulse that knocks an unhardened drone wave dead out of the sky in brief orange static pops.
+- **Visual Composition & Lighting:** View split between a crisp ground-level battleframe and monochrome fiber-optic FPV feed corners. Sleek **ERF** amphibious hover-assault craft surge up from coastal surf alongside **full-size heavy bombardment quadcopters** dropping acoustic-catalyst charges, while **jam-proof fiber-optic FPV drones** trail hair-thin spools over the ridge straight at a GOS tank's capacitor bustle. One eight-wheeled **GOS HPM C-UAS Rig** pivots its flat planar microwave dish, emitting an invisible gigawatt pulse that knocks an unhardened drone wave dead out of the sky in brief orange static pops.
 - **Audio / SFX:** Deep skirt-fan rush of hovercraft; heavy thrum of full-size quadcopter rotors; high-pitched whine of FPV props; sharp microwave relay snap; staccato active-protection pops.
 - **VO / Dialogue:**
   > **ERF TACTICAL OPERATOR (VR headset):** *"RF-jamming umbrella ahead — switching Group Two to fiber-optic spools! Heavy quads, lay mines on the drop apron and keep the prototype server barge afloat!"*
@@ -166,7 +167,7 @@ The Front's successors find the copy that the young Geneva chemist hid in Storyb
 ### Panel 4.2 — *Three-Way Storm*
 - **Date & Location:** 18 May 2050 (+4 min) — Crater Approaches (Land, Air & Sea)
 - **Framing Type:** Battlefield Cutaway (Total Combined-Arms Climax)
-- **Visual Composition & Lighting:** Chaotic high-contrast oblique battleframe across the ridge. From the north: crewed **NCZM** composite breakthrough tanks preceded by **tracked breaching & CIWS UGVs** and **thermobaric purge tanks** punch straight through a razor-vein ridge while heavy quad-ducted **Orca** VTOLs peel out of clearing skies. From overhead: **GOS** orbital drop-pods slam down around the eastern plateau, deploying **unmanned raised-track ETC-rail & LINAC particle-beam UGVs** (`Q54`, no legs) and high-altitude relay quadcopters. Below their boots, a seismic **spore-vent** erupts in caustic yellow-blue vapour, driving panicked crystal-carapace **vitrified fauna** wildly into both attacking flanks.
+- **Visual Composition & Lighting:** Chaotic high-contrast oblique battleframe across the ridge. From the north: crewed **NCZM** composite breakthrough tanks preceded by **tracked breaching & CIWS UGVs** and **thermobaric purge tanks** punch straight through a razor-vein ridge while heavy quad-ducted **Orca** VTOLs peel out of clearing skies. From overhead: **GOS** cargo jets drop their second wave by parachute over the eastern plateau, **unmanned tracked ETC-rail tanks and wheeled LINAC particle-beam carriers** and high-altitude relay quadcopters. Below their boots, a seismic **spore-vent** erupts in caustic yellow-blue vapour, driving panicked crystal-carapace **vitrified fauna** wildly into both attacking flanks.
 - **Audio / SFX:** Deafening layered symphony of railguns, VTOL rotors, beam discharge, orbital sonic booms, screeching tectonic vent steam, and guttural chittering crystal-fauna impacts.
 - **VO / Dialogue:**
   > **NCZM COMMANDER:** *"Battery One, drop thermobarics on the headland ridge — stop the broadcast!"*
