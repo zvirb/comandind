@@ -2135,7 +2135,7 @@ _Queue position 385 · size M · area src/mapgen, public/assets/data_
 2. A major city has 60 to 90 buildings: a centre with offices and public buildings, a main street, homes, one or two places for a day out, and work and waste at the edge downwind. By the sea it gets a fishing village, an industrial port or a ferry port. Never two of the same large place.
 3. At most one major city per map, only from 384x384 tiles up, as far from one player as from the next. Setup gets a choice: city on or off. The seed decides everything else.
 4. Main roads fit a builder (3x); side streets fit tanks but not builders. A railway and power lines can reach the edge.
-5. It works as a big town for supply, trust and help (GM05, GM11 to GM15) and counts as one town for Win the towns (GM06). Petrol stations and fuel tanks burn when hit. Zoo animals can't be targeted.
+5. It works as a big town for supply, trust and help (GM05, GM11 to GM15) and counts as one town for Win the towns (GM06). Petrol stations, fuel tanks and gas buildings burn when hit. Zoo animals can't be targeted.
 6. The city's pictures load only for a match that has a city (P02), and off-screen rides and lamps don't animate.
 
 **Gate:** Tests: the same seed gives the same city, equal distances on 5 seeds, builder and tank routes, no city on small maps, one town for GM06, saves; pathfinding times on 512x512 within the budget; 60 FPS over the city with 200 units and within the picture memory budget of P05; screenshots by day and night.
@@ -5665,10 +5665,11 @@ _Queue position 389 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Do:**
 1. Draw `n-1950-car-yard` (3x2, a small office, strings of flags and rows of used cars), `n-1950-petrol-station` (2x2, two pumps under a roof), `n-1950-garage` (2x2, with a car wash), `n-1950-bus-station` (3x2), `n-1950-taxi-rank` (2x1), `n-1950-railway-station` (4x2, clock and platform) and `n-1950-civil-airfield` (4x3, tower, terminal and one propeller airliner).
-2. Parked cars, a bus and a lorry are single props too, to stand along streets. Tanks can drive over cars.
-3. The petrol station has a `burning` state.
-4. Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design.
-5. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
+2. Its runway, `n-1950-gravel-runway` (about 16x3, tiles that join): packed gravel, white edge stones, a windsock and oil lamps at night.
+3. Parked cars, a bus and a lorry are single props too, to stand along streets. Tanks can drive over cars.
+4. The petrol station has a `burning` state.
+5. Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** Every building in all four states previews in `?debug=roster` with 0 clipped cells, plus one picture of the set as a small town beside a main tank and a barracks, at 100% and 50% zoom; screenshots in the PR.
 
@@ -5742,10 +5743,11 @@ _Queue position 393 · size M · area art/buildings, scripts/art/hd/buildings_
 **Do:**
 1. Homes and guests: workers' dormitory, villa, roadside inn. Public: small clinic (pale blue flag), bath house, covered market hall, bandstand. Shops for the street block of CV12: hardware shop, bookshop, chemist with a night bell.
 2. Freight: goods platform, siding with a signal box, lorry warehouse, weighbridge, concrete road bridge.
-3. Work and supply: cannery, textile mill, timber yard, small water works, substation, fuel depot with round tanks (`burning` state), radio mast, water reservoir.
-4. The substation and the fuel depot here belong to the town. They look plainer than the ones that sides build, and carry no side's colour.
-5. Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design.
-6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
+3. Gas: `n-1950-gasworks` (4x3) makes town gas from coal: brick retort house, coal heap and a round gas holder that rises and sinks in its frame, with a `burning` state.
+4. Work and supply: cannery, textile mill, timber yard, small water works, substation, fuel depot with round tanks (`burning` state), radio mast, water reservoir.
+5. The substation and the fuel depot here belong to the town. They look plainer than the ones that sides build, and carry no side's colour.
+6. Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design.
+7. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** Every building in all four states previews in `?debug=roster` with 0 clipped cells, plus one picture of the set as a small town beside a main tank and a barracks, at 100% and 50% zoom; screenshots in the PR.
 
@@ -5783,9 +5785,10 @@ _Queue position 395 · size L · area art/buildings, scripts/art/hd/buildings_
 1. Money and trade: exchange with bank headquarters, company tower of glass and steel (twelve floors), shopping arcade, grand hotel (3x3, the one in Zurich where Geneva sells to both sides, panel 4.3).
 2. Health and safety: teaching hospital with three wings, isolation wing with its own gate, police headquarters, fire headquarters with six doors. No red cross or red crescent.
 3. Transport: grand central station (6x3, glass roof over the platforms), metro entrance, airport terminal with tower and two hangars, multi-storey car park, one flyover road.
-4. Container cranes belong to 2050: the 1950s port of CV17 loads with hooks and nets.
-5. Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design.
-6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
+4. Airport ground as tiles that join: `n-1950-concrete-runway` (about 24x4, numbers, centre line, edge lights), taxiway and apron. Vehicles drive over it; nothing can be built on it. Shell holes show as damage.
+5. Container cranes belong to 2050: the 1950s port of CV17 loads with hooks and nets.
+6. Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design.
+7. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** Every building in all four states previews in `?debug=roster` with 0 clipped cells, plus one picture of the set as a small town beside a main tank and a barracks, at 100% and 50% zoom; screenshots in the PR.
 
@@ -5801,10 +5804,11 @@ _Queue position 396 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Do:**
 1. Industry and supply: city power plant with a turbine hall and stacks, steelworks, refinery and chemical works (both with a `burning` state), long freight warehouse, cold-storage hall, pumping station.
-2. Culture: opera house, stadium (6x4), botanical garden with a glass house, grand bazaar (4x3, covered lanes).
-3. The power plant has a second look with cold stacks and a chain on the gate, for the time when Geneva owns it (panel 4.7).
-4. Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design.
-5. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
+2. `n-1950-gas-refinery` (5x4), at the edge of a city or alone in the desert: tall thin columns, pipe racks, round pressure tanks and a flare stack that lights the ground at night. States add `burning`; it burns harder than a petrol station. It is scenery that burns, not a source of diesel.
+3. Culture: opera house, stadium (6x4), botanical garden with a glass house, grand bazaar (4x3, covered lanes).
+4. The power plant has a second look with cold stacks and a chain on the gate, for the time when Geneva owns it (panel 4.7).
+5. Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design.
+6. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
 
 **Gate:** Every building in all four states previews in `?debug=roster` with 0 clipped cells, plus one picture of the set as a small town beside a main tank and a barracks, at 100% and 50% zoom; screenshots in the PR.
 
@@ -5943,7 +5947,7 @@ _Queue position 941 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Do:**
 1. Reuse the 1950s blocks. Swap roofs, fronts and signs, and add the White Composite and Plain Concrete kits: solar roofs, cables, water tanks, heat pumps, sealed windows on the side of the crystal fields.
-2. Draw new only what did not exist: container cranes and automatic quay, drone port, data hall, battery hall, grid control room, tall tower flats, wind turbines.
+2. Draw new only what did not exist: longer runway with a drone pad, gas terminal with frosted tanks, container cranes and automatic quay, drone port, data hall, battery hall, grid control room, tall tower flats, wind turbines.
 3. Old landmarks stay and are worn: station, bazaar, opera, cathedral and grand mosque.
 
 **Gate:** Every building in all four states previews in `?debug=roster` with 0 clipped cells, plus one picture of the set as a small town beside a main tank and a barracks, at 100% and 50% zoom; screenshots in the PR.

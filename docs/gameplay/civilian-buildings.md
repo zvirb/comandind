@@ -46,7 +46,7 @@ We read that as the whole range of everyday buildings, in the realistic look of 
 |---|---|---|
 | **Main street** | **Laundromat**, **pet shop**, grocer, butcher, baker, barber, chemist, clothes shop, toy shop, flower stall, restaurant, news kiosk, department store; homes: row houses, flats, suburban house with a garden | `CV12` |
 | **Offices and services** | **Office building**, bank, post office, police station, fire station, courthouse, library, museum, secondary school | `CV13` |
-| **Cars, buses, trains and planes** | **Car yard**, petrol station, garage with a car wash, bus station, taxi rank, small railway station, civil airfield | `CV14` |
+| **Cars, buses, trains and planes** | **Car yard**, petrol station, garage with a car wash, bus station, taxi rank, small railway station, civil airfield with a gravel runway | `CV14` |
 | **Days out** | **Zoo**, **amusement park**, cinema, theatre, hotel, sports ground, swimming pool, park with a playground, camp site | `CV15` |
 | **Work and waste** | **Waste management building and its grounds**, scrapyard, factory, dairy, sawmill, building site, waterworks | `CV16` |
 | **On the water** | **Fishing village**, **industrial port**, **ferry port** with its ferry, coastguard station, small shipyard | `CV17` |
@@ -55,7 +55,7 @@ In 2050 the same districts look 94 years older (`CV19`, `CV20`): the petrol stat
 
 `CV18` is the rule that builds big towns and cities out of these districts. A map has one to three big towns and at most one major city, the latter only on larger maps and in missions, as far from one player as from the next.
 
-**What they do in a match.** They are a place to fight in and to protect: soldiers take cover in the solid ones, and streets decide where tanks can go. A city feeds, trusts and helps like a big town (`GM05`, `GM11` to `GM15`). Only one kind does something of its own: petrol stations and fuel tanks burn when hit. Zoo animals can't be targeted, and they are led to safety when shooting comes near.
+**What they do in a match.** They are a place to fight in and to protect: soldiers take cover in the solid ones, and streets decide where tanks can go. A city feeds, trusts and helps like a big town (`GM05`, `GM11` to `GM15`). Only one kind does something of its own: petrol stations, fuel tanks, the gasworks and the gas refinery burn when hit. Zoo animals can't be targeted, and they are led to safety when shooting comes near.
 
 ## The full roster by size of place
 
@@ -72,14 +72,14 @@ From Markus's building roster of 27 December 2026. **New** marks what the lists 
 | | Public | Town hall, police, fire station, courthouse, library, school, hospital; **new:** clinic | `CV03`, `CV08`, `CV13`, `CV22` |
 | | Shops | Shop fronts, bank, hotel, cinema, petrol station; **new:** hardware shop, bookshop, market hall | `CV12` to `CV15`, `CV22` |
 | | Transport | Railway station, bus station, weighbridge; **new:** goods platform, siding, signal box, lorry warehouse, concrete bridge | `CV05`, `CV14`, `CV22` |
-| | Work and supply | Factory, waterworks; **new:** cannery, textile mill, timber yard, substation, fuel depot, radio mast, reservoir | `CV16`, `CV22` |
+| | Work and supply | Factory, waterworks; **new:** cannery, textile mill, timber yard, gasworks with a gas holder, substation, fuel depot, radio mast, reservoir | `CV16`, `CV22` |
 | | Faith and leisure | Mosque, church, park, sports ground, pool; **new:** bandstand, bath house | `CV03`, `CV15`, `CV22` |
 | **Major city** (4 floors and up, 60 to 90 buildings) | Homes | **New:** courtyard block, tenement, apartment tower, grand residence, student hostel | `CV23` |
 | | Government and learning | Museum; **new:** parliament, ministry, embassy, archive, university, cathedral, grand mosque, arch and statue square | `CV13`, `CV23` |
 | | Health and safety | **New:** teaching hospital, isolation wing, police and fire headquarters | `CV24` |
 | | Money and trade | Office building, department store, newspaper office; **new:** exchange, company tower, arcade, grand hotel | `CV07`, `CV12`, `CV13`, `CV24` |
-| | Transport | Industrial port with customs house; **new:** grand central station, metro entrance, airport, car park, flyover | `CV05`, `CV17`, `CV24` |
-| | Heavy industry | **New:** power plant, steelworks, refinery, chemical works, freight and cold stores, pumping station | `CV25` |
+| | Transport | Industrial port with customs house; **new:** grand central station, metro entrance, airport with a concrete runway, taxiway and apron, car park, flyover | `CV05`, `CV17`, `CV24` |
+| | Heavy industry | **New:** power plant, steelworks, oil refinery, gas refinery, chemical works, freight and cold stores, pumping station | `CV25` |
 | | Culture | **New:** opera, stadium, botanical garden, grand bazaar | `CV25` |
 | **The story, 1950s** | | Medical tents and field hospital, wall and bunkers, furnaces, power towers and Station One; **new:** crystal loading bay, laboratory under the hill, Switching Hall | `GT12`, the sides' lists, `CV26` |
 | **The story, 2050** | | Dish shed, Helios-4, desalination plant, the Syndicate's asteroid uplink (Markus: "Asteroid", 27 Dec 2026); **new:** frost wall with radar pylons, field array, cleaning station, boardroom tower | `CU03`, `CU05`, `SY18`, `CV27` |
