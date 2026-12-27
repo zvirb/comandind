@@ -1627,7 +1627,7 @@ _Queue position 138 · size S · area src/rendering, src/scenes/GameScene.js_
 
 ## E10 | SDLC data durability: versioned save, map and replay schemas with forward migration
 
-**Goal:** Protect multi-hour skirmish saves (UI20), multi-day online matches (MP11), sequential 3-chapter campaign carry-overs (CM01, CM04), 2050 story-choice scenarios (EX13) and custom maps (M10) across game patches via versioned schemas and tested forward migrations.
+**Goal:** Protect multi-hour skirmish saves (UI20), multi-day online matches (MP11), three 4-mission campaigns' carry-overs (CM01, CM04), 2050 story-choice scenarios (EX13) and custom maps (M10) across game patches via versioned schemas and tested forward migrations.
 
 **Read first:** `src/core/SaveLoad.js`; `src/core/ReplaySystem.js`; `src/map/mapFormat.js`
 
@@ -4302,7 +4302,7 @@ _Queue position 239 · size M · area src/campaign_
 **Do:**
 1. Goals: destroy, hold for a time, capture, gather an amount, bring a unit somewhere. Events: on a timer, on entering an area, on a goal done.
 2. Buildings stay as they were unless the mission file names them: `destroyed` leaves rubble, `damaged` sets a share of health and shows the matching damage look (C07). It can name a type, an area or a number picked by seed.
-3. Never leave the player unable to go on: unless the mission file sets `allowNoBase: true` for a squad-only or evacuation phase (CM10, such as Front missions 5, 7 and 8), if the HQ or the last refinery is destroyed the mission file must give a builder or a replacement. Check that when the file loads.
+3. Never leave the player unable to go on: unless the mission file sets `allowNoBase: true` for a squad-only or evacuation phase (CM10, such as the Front's missions 1 and 3), if the HQ or the last refinery is destroyed the mission file must give a builder or a replacement. Check that when the file loads.
 4. The briefing tells the player what was lost.
 
 **Gate:** Schema and tests per goal and event; a test mission destroys one named building and damages two; a file that leaves no way to build is refused.
@@ -4313,10 +4313,10 @@ _Queue position 349 · size M · area src/campaign_
 
 ## CM04 | Campaign screens and saved progress
 
-**Goal:** Main menu gets Campaign: follow the First Cherenkovite War across its three 4-mission chapters in story order (UN Command Act II -> Liberation Front Act III -> Geneva Acts IV-V, Markus, 27 Dec 2026), see the growing map, continue, or replay any unlocked mission from its saved start.
+**Goal:** Main menu gets Campaign: play the First Cherenkovite War three times, once per side, each time from its first scene to 4:01 on the last night (UN Command, then the Liberation Front, then Geneva; Markus, 27 Dec 2026), see the growing map, continue, or replay any unlocked mission from its saved start.
 
 **Do:**
-1. Present the 12-mission chronicle as three consecutive 4-mission chapters (UN Missions 1-4, Front Missions 5-8, Geneva Missions 9-12): finishing one chapter unlocks the next, while each chapter keeps its own faction's 4-area growing base save. Losing restarts the current mission from its saved start.
+1. Show three campaigns of 4 missions: The Red Ring (UN), Our Ground (Front) and The Clean-Up (Geneva). Finishing one unlocks the next, and each keeps its own save with a base that grows to 4 areas. Losing restarts the current mission from its saved start.
 2. Follow the screen flows in DS21.
 
 **Gate:** Tests for saving and continuing; screenshots of each screen.
@@ -4336,9 +4336,11 @@ _Queue position 351 · size S · area src/campaign_
 **Do:**
 1. Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 4.2, 4.8 and 5.2) with scripted faction diplomacy/hostility rules, such as Geneva's tanks fighting under the UN flag (Panels 2.4 to 3.3) until the UN throws Geneva out (Panel 4.1).
 2. Add convoy waypoint-route objectives (spawn scheduled haulage convoys that win/fail objectives based on surviving trucks or raided `EC28` crates, Panel 2.2).
-3. Add linked-structure countdown objectives: a chain of Geneva's power towers (`Crystal Power Tower`, GC-W22), each with an Alpine cooling station, and `Station One` on the Cyrenaica crater (`GT12`, Panels 4.6 to 5.2). In Mission 12 the player commands Geneva, defending the chain against both AI armies (`UNCC` `Stratospheric Railway Gun` salvos and `NALF` `Saboteurs`) while bringing all towers to full load and overriding the computer's `RING LOAD ABOVE LIMIT` hold warning; losing `Station One` or critical towers early fails the mission, whereas reaching full load wins Mission 12 (Panel 5.1) and triggers the deterministic `04:01:05` zero-hour cooling-sabotage & railway-gun catastrophe sequence (Panel 5.2 -> Act V).
-4. Add two things only missions 4 to 8 need: Geneva's sealed crystal furnace as a map object (Panels 2.4 and 3.3; its chimneys never smoke), and a paint variant of Geneva's tanks with a pale blue UN band around the turret (Panels 2.4 and 3.2), worn while they serve under the UN flag.
-5. Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`).
+3. Add linked-structure countdown objectives: a chain of Geneva's power towers (`Crystal Power Tower`, GC-W22), each with an Alpine cooling station, and `Station One` on the Cyrenaica crater (`GT12`, Panels 4.6 to 5.2). In Geneva's mission 4 the player commands Geneva, defending the chain against both AI armies (`UNCC` `Stratospheric Railway Gun` salvos and `NALF` `Saboteurs`) while bringing all towers to full load and overriding the computer's `RING LOAD ABOVE LIMIT` hold warning; losing `Station One` or critical towers early fails the mission, whereas reaching full load wins it (Panel 5.1) and triggers the deterministic `04:01:05` zero-hour cooling-sabotage & railway-gun catastrophe sequence (Panel 5.2 -> Act V).
+4. Play that same clock from the other two sides: in the UN's mission 4 the player brings the railway guns into range of Station One and holds them until the dome opens, and in the Front's mission 4 the player takes an Alpine cooling station and holds it until the hour. Both win at 4:01 and run the same catastrophe sequence.
+5. Allow a mission to be won by getting units home while the main target stands (the UN's mission 3, Broken Flag).
+6. Add two things for the UN's mission 2, the Front's missions 2 and 3 and Geneva's mission 2: Geneva's sealed crystal furnace as a map object (Panels 2.4 and 3.3; its chimneys never smoke), and a paint variant of Geneva's tanks with a pale blue UN band around the turret (Panels 2.4 and 3.2), worn while they serve under the UN flag.
+7. Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`).
 
 **Gate:** Deterministic sim tests for 3-faction hostility, convoy ambush/escort triggers and tower countdown completion & disruption.
 
@@ -4351,17 +4353,17 @@ _Queue position 378 · size M · area src/campaign, src/ecs_
 
 ## CM10 | Campaign stealth recon, night photography, courier extraction, civilian evacuation and squad-only phases
 
-**Goal:** Support the non-standard mission mechanics required by Storyboard I's 12-mission table: Marsa Zarqa civilian evacuation (Missions 1 & 5), squad-only starts without a base (Missions 5, 7 & 8), night-truck compass/camera reconnaissance (Mission 7), film-courier extraction (Mission 8) and scripted truce zones (Panel 4.2).
+**Goal:** Support the non-standard mission mechanics required by Storyboard I's table of 12 missions: Marsa Zarqa civilian evacuation (UN 1 & Front 1), squad-only phases without a base (Front 1 & 3), night-truck compass/camera reconnaissance and film-courier extraction (both Front 3) and scripted truce zones (Panel 4.2).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/gameplay/units-1950.md`
 
 **Do:**
-1. Support `allowNoBase: true` squad phases in `CM03` where a mission begins with only evacuees/raiders and either finishes without building or spawns/unlocks the player's builder (`Mobile Command Trailers`) once a safe camp waypoint is reached (Mission 5, Panel 3.1).
-2. Add unarmed civilian evacuee groups (`GT12`) with route-escort / survival thresholds from inside a crater ring through a gate to a relief camp (`Field Hospital`, Mission 1, Panel 2.1; Mission 5, Panel 3.1).
-3. Add stealth surveillance & photography objectives (Mission 7, Panel 3.3): detection/alarm state when entering enemy sight or searchlight cones (`B12`), a HUD magnetic-compass needle indicator that swings when covered crystal-carrying trucks pass nearby (`M17`), and channelled camera-sightline capture on tagged proof targets (cold smokeless furnace, open crystal truck tailgate, `GENEVA` quay crates).
-4. Add carryable/droppable objective items (`film-roll` in Mission 8, Panel 3.4: drops on carrier death for friendly pickup before enemy seizure, wins on reaching *The Cairo Lantern* exit zone in Cairo) plus scripted `truceZone` hold-fire windows around a neutral medical tent (Panel 4.2 *One Day of Peace*).
+1. Support `allowNoBase: true` squad phases in `CM03` where a mission begins with only evacuees/raiders and either finishes without building or spawns/unlocks the player's builder (`Mobile Command Trailers`) once a safe camp waypoint is reached (Front 1, Panel 3.1).
+2. Add unarmed civilian evacuee groups (`GT12`) with route-escort / survival thresholds from inside a crater ring through a gate to a relief camp (`Field Hospital`, UN 1, Panel 2.1; Front 1, Panel 3.1).
+3. Add stealth surveillance & photography objectives (Front 3, Panel 3.3): detection/alarm state when entering enemy sight or searchlight cones (`B12`), a HUD magnetic-compass needle indicator that swings when covered crystal-carrying trucks pass nearby (`M17`), and channelled camera-sightline capture on tagged proof targets (cold smokeless furnace, open crystal truck tailgate, `GENEVA` quay crates).
+4. Add carryable/droppable objective items (`film-roll` in Front 3, Panel 3.4: drops on carrier death for friendly pickup before enemy seizure, wins on reaching *The Cairo Lantern* exit zone in Cairo) plus scripted `truceZone` hold-fire windows around a neutral medical tent (Panel 4.2 *One Day of Peace*).
 
 **Gate:** Deterministic sim tests cover no-base squad start -> camp builder unlock, civilian evacuee survival/loss triggers, night stealth photography + compass truck detection, droppable film-courier handoff/extraction and truce hold-fire.
 
@@ -4380,7 +4382,7 @@ _Queue position 379 · size M · area src/campaign, src/ecs, src/ui_
 
 **Do:**
 1. Build a keyboard-accessible (`DS21`/`DS22`) Chronicle & Briefing Player rendering `GV10` panels, animated theater-map vectors, synchronized `AU09` voiceover/foley and crisp subtitles (with Next/Previous panel, Pause, Skip and `DS22` Reduced Motion static mode).
-2. Trigger the matching Act I-V panels across the 12-mission story sequence (Act I 1.1-1.5 prologue before Mission 1; Act II 2.1-2.4 across UN Missions 1-4; Act III 3.1-3.4 across Front Missions 5-8; Act IV 4.1-4.8 across Geneva Missions 9-12; Act V 5.1-5.5 catastrophe & three-front-page/Basel-tin epilogue after winning Mission 12) and unlock faction belief sheets, Inside Geneva / Marsa Zarqa dossiers, the cross-era Master Chronology (1947-2050) timeline, the four motif/character threads (Compass, White Coat & Empty Chair, Basel Tin / `1956-B` / `2050-B`, Marsa Zarqa) and the complete three-side 1956 record in a Main Menu **Chronicle & Codex** screen.
+2. Show each campaign only the panels its side could know, by the panel table in the storyboard's section 'How the campaigns follow the story'. The UN and the Front see their own part of 4.8 and 5.2, then 5.3 and their own front page of 5.4. Geneva's ending shows 5.2 to 5.5 whole, with all three front pages and the Basel tin. Then unlock faction belief sheets, Inside Geneva / Marsa Zarqa dossiers, the cross-era Master Chronology (1947-2050) timeline, the four motif/character threads (Compass, White Coat & Empty Chair, Basel Tin / `1956-B` / `2050-B`, Marsa Zarqa) and the complete three-side 1956 record (after all three campaigns) in a Main Menu **Chronicle & Codex** screen.
 
 **Gate:** Unit and UI tests cover panel navigation, skip, subtitle sync, Reduced Motion and codex unlock persistence; screenshots at 1280x720 (100% and 125% scale).
 
@@ -4390,7 +4392,7 @@ _Queue position 893 · size M · area src/campaign, src/ui_
 
 ## CM05 | Faction A campaign: 4 missions
 
-**Goal:** UN Containment Command's side of the 1950s war in 4 missions on one map that grows to four areas. Missions 1 to 4 of the story, Act II: the player is the UN first, then the Front, then Geneva (Markus, 27 Dec 2026).
+**Goal:** UN Containment Command's side of the 1950s war in 4 missions on one map that grows to four areas. The Red Ring: Marsa Zarqa Perimeter, The Concrete Belt, Broken Flag, Hour Four. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4412,7 +4414,7 @@ _Queue position 894 · size L · area src/campaign_
 
 ## CM06 | Faction B campaign: 4 missions
 
-**Goal:** Non-Aligned Liberation Front's side of the 1950s war in 4 missions on one map that grows to four areas. Missions 5 to 8 of the story, Act III: the player is the UN first, then the Front, then Geneva (Markus, 27 Dec 2026).
+**Goal:** Non-Aligned Liberation Front's side of the 1950s war in 4 missions on one map that grows to four areas. Our Ground: Outside the Gate, Dust and Smoke, Long Lens, The Alpine Switch. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4433,7 +4435,7 @@ _Queue position 895 · size L · area src/campaign_
 
 ## CM07 | Faction C campaign: 4 missions
 
-**Goal:** Geneva Energetics Commission's side of the 1950s war in 4 missions on one map that grows to four areas. Missions 9 to 12 of the story, Act IV and the start of Act V: the player is the UN first, then the Front, then Geneva (Markus, 27 Dec 2026).
+**Goal:** Geneva Energetics Commission's side of the 1950s war in 4 missions on one map that grows to four areas. The Clean-Up: Four Months Left, Blue Bands, Zurich and the Crater, Twelve Towers. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -16545,8 +16547,8 @@ _Queue position 912 · size S · area tests/a11y_
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/work-queue/decisions.md`
 
 **Do:**
-1. Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions in story order (`CM05` UNCC Act II Missions 1-4 -> `CM06` NALF Act III Missions 5-8 -> `CM07` GEC Acts IV-V Missions 9-12 into the zero-hour catastrophe finale), carrying each chapter's saved base state, ranked veterans and 25% capped stockpiles across its 4 growing map areas (`1024x1024`).
-2. Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, and Mission 12 `RING LOAD ABOVE LIMIT` override winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 26 `CM08` Act I-V panel unlocks.
+1. Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions, campaign by campaign (`CM05` UNCC *The Red Ring* -> `CM06` NALF *Our Ground* -> `CM07` GEC *The Clean-Up*, each into the same zero-hour finale), carrying each campaign's saved base state, ranked veterans and 25% capped stockpiles across its 4 growing map areas (`1024x1024`).
+2. Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, the UN's railway guns and the Front's cooling station held until the hour, and Geneva's `RING LOAD ABOVE LIMIT` override, all three winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 26 `CM08` Act I-V panel unlocks.
 
 **Gate:** Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.
 

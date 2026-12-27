@@ -11,8 +11,8 @@
 ```mermaid
 flowchart LR
     A1["Act I (1947–1949)<br/>The Subtropical Fall<br/>The crystal lands, three sides form"]
-    A2["Act II (1950–1951)<br/>The Wall<br/>UN missions 1–4"]
-    A3["Act III (1950–1952)<br/>The Other Side of the Wall<br/>Front missions 1–4"]
+    A2["Act II (1950–1951)<br/>The Wall<br/>The UN builds it"]
+    A3["Act III (1950–1952)<br/>The Other Side of the Wall<br/>The Front finds the trucks"]
     A4["Act IV (1952–1956)<br/>Three-Way War<br/>Geneva sells light to Europe"]
     A5["Act V (May 1956)<br/>Alpine Resonance Catastrophe<br/>Jet-Stream Spore Release"]
 
@@ -52,23 +52,40 @@ Markus, 27 December 2026: Geneva's tanks came too early. Geneva now begins as th
 | March 1952 | The front page. The UN throws Geneva out, and Geneva keeps the crater | **Everyone against everyone** |
 
 ### How the campaigns follow the story
-You play the UN first, then the Front, then the last part of the war. Each part has four missions.
+**Each side plays the whole war** (Markus, 27 December 2026). The UN comes first, then the Front, then Geneva. Every campaign has four missions, starts with that side's first scene and ends at 4:01 on the last night. This replaces his earlier order, in which each side played only its own part of the war.
 
-| Mission | UN Containment Command (Act II) | Liberation Front (Act III) |
+| Mission | UN: *The Red Ring* | Front: *Our Ground* | Geneva: *The Clean-Up* |
+|---|---|---|---|
+| **Theme** | Protection slowly turns into panic | Improvisation turns into defiance, and then tragedy | Careful science turns into an empire |
+| **1** | **Marsa Zarqa Perimeter:** close off the impact zone, build the wall, move the people out and treat the first sick (1.3, 2.1) | **Outside the Gate:** start with nothing, smuggle medicine, lead the families to a safe camp and bring the four faiths together (1.4, 3.1) | **Four Months Left:** test the first batteries and tanks in secret, and make a small stock of crystal last (1.5) |
+| **2** | **The Concrete Belt:** guard the harvesters' road, patch the wall in the rain, sign with Geneva and protect its furnaces, which never smoke (2.2 to 2.4) | **Dust and Smoke:** ambush convoys, until the first white tank shoots back from twice as far away (2.2, 3.2) | **Blue Bands:** be seen burning crystal by day, and bring the night trucks to the ship (2.4, 3.3) |
+| **3** | **Broken Flag:** the photographs are out. Drive Geneva from the crater, and fail (3.4, 4.1) | **Long Lens:** follow the night trucks unseen, take the photographs, and get the film to Cairo through both armies (3.3, 3.4) | **Zurich and the Crater:** keep the crater, use the splitting missile, then clear the crystal it leaves before it blocks your own roads (4.1, 4.3, 4.5) |
+| **4** | **Hour Four:** bring the railway guns into range of Station One, and wait for the dome to open (4.8, 5.2) | **The Alpine Switch:** reach the cooling station as the child from the roof, and hold it until the hour (4.2, 4.8, 5.2) | **Twelve Towers:** join up Europe, choose whom to charge and whom to switch off, and go to full load against the machine's advice (4.6 to 5.2) |
+
+- **"Broken Flag" is won without taking the crater.** The mission's goal is to get the column home. The player learns there that the wall was the easy part.
+- **The same places come back from another side.** The furnaces that the UN guards in its second mission are the ones that the Front photographs, and the trucks that Geneva brings to the ship are the ones that the Front follows.
+- **The map grows by one area of 256 x 256 tiles per mission**, as everywhere in the game. Places that lie far apart in the story, such as the crater and the Alps, join edge to edge, and the briefing covers the journey.
+
+**One ending, seen three times.** Every campaign ends at 4:01 with a victory, and with the same blue sky (5.3). After that, the UN's and the Front's campaigns each show only their own front page from 5.4, which blames somebody else. Geneva's campaign comes last and shows the warning (5.1), all three front pages and the wind (5.5). Only a player who has finished all three has seen every cause.
+
+**No campaign gives away another side's secret early.** Each one shows only the panels that its side could know:
+
+| Campaign | Before and between the missions | After the last mission |
 |---|---|---|
-| 1 | **Build the wall** round the crater and get everyone out (2.1) | **Out through the gate:** get the families to a safe camp and start with nothing (3.1) |
-| 2 | **Keep the road open** for the harvesters against raiders (2.2) | **Two armies, one flag:** raid a convoy that Geneva's tanks now guard (3.2) |
-| 3 | **Hold the cracked wall** while the crystal grows through it (2.3) | **Follow the night trucks** to the harbour without being seen, and take the photographs (3.3) |
-| 4 | **Guard the clean-up:** protect Geneva's scientists and furnaces (2.4) | **Get the film to Cairo** through both armies (3.4) |
+| **UN** | 1.1, 1.3, 1.4, 2.1 to 2.4, 3.4, 4.1, 4.2, 4.4, 4.8 | 5.2, 5.3, its own page of 5.4 |
+| **Front** | 1.1, 1.4, 3.1, 2.2, 3.2, 3.3, 3.4, 4.2, 4.8 | 5.2, 5.3, its own page of 5.4 |
+| **Geneva** | 1.2, 1.5, 2.3, 2.4, 3.3, 4.1, 4.3, 4.5 to 4.8, 5.1 | 5.2 to 5.5 |
 
-In UN mission 4 the player protects the very trucks that the Front photographs later. The furnaces make no smoke there either, for anyone who looks. **The last four missions are Geneva's** (Markus, 27 December 2026). The player causes the ending, sure of being right.
+Panel 5.2 shows all three causes, so the UN and the Front see only their own part of it. Panel 4.8 works the same way: each side sees its own channel.
 
-| Mission | Geneva Energetics Commission (Acts IV and V) |
-|---|---|
-| 9 | **Keep the crater** when the UN comes to throw you out (4.1) |
-| 10 | **The exact weapon:** break the stalemate with the splitting missile, then send harvesters to clear the crystal it leaves before it chokes your own supply line (4.5) |
-| 11 | **Light Europe:** build the chain of towers up to Station One, and keep them fed. The light is free until every city hangs on it. Then you choose whom to charge and whom to switch off (4.6, 4.7) |
-| 12 | **Full power at four:** hold off both armies and switch on all twelve. The machine advises waiting. The mission is won, and then comes 5.3 (4.8 to 5.2) |
+**The people we follow** (from Markus's notes of 27 December 2026).
+
+| Who | What happens to them | Where |
+|---|---|---|
+| **The child from the roof** | Sees the crystal fall, asks who decides, and nurses the fisherman, who is the child's father, through the blue sickness. He dies when the commanders end the one-day truce and the medicine stops. The child inherits the compass, and three years later a plunger in the Alps. | 1.1, 3.1, 4.2, 4.8, 5.2 |
+| **The young chemist** | Loses her teacher slowly. The careful man who gave her his coat becomes the Commissioner and then the chairman, and he looks at her less each time. | 1.2, 2.4, 3.3, 4.2, 4.3, 4.5, 4.6, 5.1, 5.4 |
+| **The UN commander** | Drinks tea with the people of Marsa Zarqa on the morning he moves them out. He signs with a bad feeling, is betrayed, and at last votes to fire. The tea glass stands on his desk to the end. | 2.1, 2.4, 4.1, 4.8 |
+| **The clerk at the switchboard** | An ordinary person with a list. A child in the city he has to switch off once sent a thank-you card for the light. | 4.7 |
 
 ### Draft: three campaigns that each cover the whole war
 **Not chosen yet.** This comes from Markus's notes of 27 December 2026 and differs from the order above, which he chose earlier the same day. He has been asked which one to build. Until he answers, the table above holds, and so do the queue rows CM05 to CM10. Both versions have twelve missions, and both add one area of 256 x 256 tiles per mission. The kilometres are what the story says.
@@ -199,7 +216,7 @@ The machines stay hand-built and dangerous until 1952. What makes Geneva's quiet
 
 ## Act II — The Wall (1950–1951)
 
-*Focus: The UN builds the wall, defends it, and finds out that it cannot hold. **Playable: the UN's four missions.***
+*Focus: The UN builds the wall, defends it, and finds out that it cannot hold. **Playable:** UN 1 and 2, Geneva 2.*
 
 **What the crystal does for each side:** The UN and the Front stir a little into diesel and petrol. It works as a catalyst, so fuel burns longer and hotter, and neither side can say why. Geneva has worked it out. Its synthetic fuel burns clean, its batteries are small, and crystal wafers act as a superconductor at room temperature. That gives it computers, small precise instruments and more electricity than anyone, while its machines need less. None of it is a lightning weapon. Its great weapon is exact: the Splinter Missile splits in the air and sends a steel dart to every single building, tank and soldier on a list (4.5). The crystal in the darts stays behind and grows through roads, rails and pipes until harvesters clear it.
 
@@ -252,7 +269,7 @@ The machines stay hand-built and dangerous until 1952. What makes Geneva's quiet
 
 ## Act III — The Other Side of the Wall (1950–1952)
 
-*Focus: The same months again, seen by the people who had to leave. They become the Front, fight the UN and the Geneva tanks that serve under its flag, and find out where the crystal goes. **Playable: the Front's four missions.***
+*Focus: The same months again, seen by the people who had to leave. They become the Front, fight the UN and the Geneva tanks that serve under its flag, and find out where the crystal goes. **Playable:** Front 1 to 3, Geneva 2.*
 
 ### Panel 3.1 — *Outside Our Own Gate*
 - **Date & Location:** 11 May 1950 — the same morning as Panel 2.1, from the other side
@@ -302,7 +319,7 @@ The machines stay hand-built and dangerous until 1952. What makes Geneva's quiet
 
 ## Act IV — Three-Way War (1952–1956)
 
-*Focus: The UN throws Geneva out, and Geneva will not go. From here on each side fights both others, and every one of them needs more crystal to do it.*
+*Focus: The UN throws Geneva out, and Geneva will not go. From here on each side fights both others, and every one of them needs more crystal to do it. **Playable:** UN 3, Geneva 3 and the start of Geneva 4.*
 
 ### Panel 4.1 — *Thrown Out*
 - **Date & Location:** 17 March 1952 — the rim of the Cyrenaica crater, behind Marsa Zarqa
@@ -407,7 +424,7 @@ From here on the child does not ask any more. This is why the hand on the plunge
 
 ## Act V — The Alpine Resonance Catastrophe (1956)
 
-*Focus: Three rational choices, made apart and for the same minute, set each other off.*
+*Focus: Three rational choices, made apart and for the same minute, set each other off. **Playable:** the fourth mission of every side.*
 
 ### Panel 5.1 — *The Night Europe Lit Up*
 - **Date & Location:** 07 May 1956, 04:00:12 UTC — Valais towers, looking south

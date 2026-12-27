@@ -29,6 +29,7 @@ import { shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
 import { SCENES } from "../core/SceneManager.js";
+import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { keyScroll, edgeScrollVelocity, END_MATCH_KEY, isAirDropKey, isRefuelKey, isUnpackKey } from "./gameInput.js";
 import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf, navWidthOf } from "../data/gameData.js";
@@ -397,8 +398,16 @@ export class GameScene {
             blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree))
         }));
         if (this.economy) this.economy.grow(shift);
+        if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
         if (this.baseControls) this.baseControls.shiftPosition(shift);
         return shift;
+    }
+
+    /** Ships and docks of the sides in the match, once its map has grown to the sea. */
+    loadSeaArt() {
+        const { textureAtlasManager, gameData } = this.services;
+        const defs = [...gameData.getAvailableUnits(), ...gameData.getAvailableBuildings()].filter((def) => needsSea(def.id, def));
+        return textureAtlasManager?.loadSprites(textureAtlasManager.getMatchSpriteIds({ factions: matchFactions(this.params), defs }));
     }
 
     /** Give the canvas the keyboard, since that is where game keys are read. */

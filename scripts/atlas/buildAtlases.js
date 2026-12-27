@@ -80,16 +80,18 @@ async function frameRenderer(dir, config, importModule, errors) {
     };
 }
 
-/** Collects trimmed frames for one group; identical pixels are stored once. */
+/** Collects trimmed frames for one bundle of pages; identical pixels are stored once. */
 class FrameStore {
-    constructor() {
+    /** @param {Array} manifestFrames list of all bundles together, in which each new frame takes a place */
+    constructor(manifestFrames) {
+        this.manifestFrames = manifestFrames;
         this.rects = [];
         this.rectByHash = new Map();
         this.frames = [];
         this.frameByKey = new Map();
     }
 
-    /** @returns {number} index into this.frames */
+    /** @returns {number} index into the manifest's frames */
     add(canvas) {
         const { width, height } = canvas;
         const trim = trimBounds(canvas.getContext("2d").getImageData(0, 0, width, height).data, width, height);
@@ -102,8 +104,9 @@ class FrameStore {
         const rect = this.rectByHash.get(hash);
         const key = `${rect}:${trim.x}:${trim.y}`;
         if (!this.frameByKey.has(key)) {
-            this.frameByKey.set(key, this.frames.length);
-            this.frames.push({ rect, x: trim.x, y: trim.y });
+            const index = this.manifestFrames.push(null) - 1;
+            this.frameByKey.set(key, index);
+            this.frames.push({ index, rect, x: trim.x, y: trim.y });
         }
         return this.frameByKey.get(key);
     }
@@ -116,19 +119,19 @@ class FrameStore {
  * @param {object} options
  * @param {Object<string, Set<string>>} [options.knownIds] allowed sprite ids per group; unlisted groups accept any id
  * @param {(file: string) => Promise<object>} options.importModule loads a draw.js
+ * @param {(group: string, id: string) => string} [options.bundleFor] names the pages a sprite goes on, so that sprites
+ *     loaded together share pages and no others; by default a group shares its pages
  * @returns {Promise<{manifest: object, report: object}>}
  */
-export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}, maxSize = 2048, padding = 2 }) {
+export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}, bundleFor = (group) => group, maxSize = 2048, padding = 2 }) {
     const errors = [];
     const manifest = { version: 1, pages: [], frames: [], sprites: {} };
     const output = [];
     const report = { sprites: [], pages: [], manifestBytes: 0, totalBytes: 0, textureBytes: 0 };
 
-    for (const group of fs.existsSync(artDir) ? subfolders(artDir) : []) {
-        const store = new FrameStore();
-        const frameOffset = manifest.frames.length;
-        const pageOffset = manifest.pages.length;
+    const stores = new Map(); // bundle -> FrameStore
 
+    for (const group of fs.existsSync(artDir) ? subfolders(artDir) : []) {
         for (const id of subfolders(path.join(artDir, group))) {
             const dir = path.join(artDir, group, id);
             const fail = (message) => errors.push(`${group}/${id}: ${message}`);
@@ -150,6 +153,9 @@ export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}
                     continue;
                 }
 
+                const bundle = bundleFor(group, id);
+                if (!stores.has(bundle)) stores.set(bundle, new FrameStore(manifest.frames));
+                const store = stores.get(bundle);
                 const animations = {};
                 for (const [name, { fps, loop }] of Object.entries(config.animations)) {
                     const perFacing = () => Array.from({ length: config.facings }, () => []);
@@ -159,9 +165,9 @@ export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}
                 const expected = expectedFrames(config);
                 for (const frame of expected) {
                     const animation = animations[frame.animation];
-                    animation.frames[frame.facing].push(frameOffset + store.add(await render(frame, "base")));
+                    animation.frames[frame.facing].push(store.add(await render(frame, "base")));
                     if (config.team) {
-                        animation.team[frame.facing].push(frameOffset + store.add(await render(frame, "team")));
+                        animation.team[frame.facing].push(store.add(await render(frame, "team")));
                     }
                 }
                 manifest.sprites[id] = {
@@ -180,7 +186,10 @@ export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}
                 fail(error.message);
             }
         }
+    }
 
+    for (const [bundle, store] of errors.length > 0 ? [] : stores) {
+        const pageOffset = manifest.pages.length;
         const { placements, pages } = packRects(store.rects, { maxSize, padding });
         pages.forEach(({ width, height }, index) => {
             const canvas = createCanvas(width, height);
@@ -192,17 +201,17 @@ export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}
             });
             const png = canvas.toBuffer("image/png");
             // Content hash in the name: the web server caches images for a long time.
-            const image = `${group}-${index}-${sha(png).slice(0, 8)}.png`;
+            const image = `${bundle}-${index}-${sha(png).slice(0, 8)}.png`;
             output.push([image, png]);
             manifest.pages.push({ image, width, height });
             report.pages.push({ image, width, height, bytes: png.length });
             report.textureBytes += width * height * 4;
         });
-        for (const { rect, x, y } of store.frames) {
+        for (const { index, rect, x, y } of store.frames) {
             const at = placements[rect];
             const { width, height } = store.rects[rect];
             // [page, x, y, width, height, offset inside the untrimmed frame x, y]
-            manifest.frames.push([pageOffset + at.page, at.x, at.y, width, height, x, y]);
+            manifest.frames[index] = [pageOffset + at.page, at.x, at.y, width, height, x, y];
         }
     }
 
