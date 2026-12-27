@@ -66,6 +66,8 @@ Markus, 27 December 2026: Geneva's tanks came too early. Geneva now begins as th
 - **The same places come back from another side.** The furnaces that the UN guards in its second mission are the ones that the Front photographs, and the trucks that Geneva brings to the ship are the ones that the Front follows.
 - **The map doubles in width and height before each new mission**, as everywhere in the game (Markus, 27 December 2026). It starts as a square of 128 x 128 tiles and stays a square, up to 1024 x 1024 in the fourth, and the new ground lies in the direction that the story needs: north-east of a base in the bottom left corner, or south of one that is attacked from behind. Places that lie far apart in the story, such as the crater and the Alps, share one map, and the briefing covers the journey.
 
+*Full mission scripts:* See [campaign-scripts-1950-first-war.md](campaign-scripts-1950-first-war.md) for the mission-by-mission growing-map directions, `CM03` carry-over and base-damage transitions, C&C-inspired channel-surfing briefing cutscenes, three-channel live radio broadcasts, rival newspaper front pages, period ephemera, and the six-part Interwar Century Dossier (1958–2026) (`CM11`, `CM08`, `AU09`).
+
 **One ending, seen three times.** Every campaign ends at 4:01 with a victory, and with the same blue sky (5.3). After that, the UN's and the Front's campaigns each show only their own front page from 5.4, which blames somebody else. Geneva's campaign comes last and shows the warning (5.1), all three front pages and the wind (5.5). Only a player who has finished all three has seen every cause.
 
 **No campaign gives away another side's secret early.** Each one shows only the panels that its side could know:

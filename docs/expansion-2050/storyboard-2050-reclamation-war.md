@@ -300,6 +300,8 @@ Each side has a campaign of four missions (from Markus's notes of 27 December 20
 
 **How the maps grow.** Markus's rule from the 1950s campaigns holds here too: the same map doubles in width and height before each new mission, in the direction that the story picks, and buildings, veterans and part of the stockpile stay. The sizes in kilometres are what the story *says*. On the map, far places lie next to each other, as they do on a storyboard map: the wall, the strait and the crater of one campaign lie on one map.
 
+*Full mission scripts:* See [campaign-scripts-2050-reclamation-war.md](campaign-scripts-2050-reclamation-war.md) for the mission-by-mission growing-map directions, SDR waterfall channel-flip briefing cutscenes, three-channel live packet/radio intercepts, rival post-mission media feeds, and full `2050-A` / `2050-B` branching scripts (`CM11`, `EX14`–`EX17`, `AU09`).
+
 ### A. The Mandate: *The Frozen Line*
 *Holding back what can't be held, until the orders stop making sense. You are Captain Sadyk's commander.*
 
