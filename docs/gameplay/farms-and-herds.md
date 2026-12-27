@@ -18,7 +18,7 @@ flowchart LR
 |---|---|---|---|---|---|
 | 1 Grain Fields | Wheat all round, no fence | 5 | 90 s | nothing, wild animals wander in | 4 food a minute |
 | 2 Green Pastures | Fenced pasture on the south and east sides | 10 | 45 s | 2 sheep, 2 pigs, 2 hens | 7 food a minute |
-| 3 Cattle Ranch | A bigger pasture | 18 | 30 s | 3 cattle | 11 food a minute |
+| 3 Cattle Ranch | A bigger pasture | 18 | 30 s | 3 cattle, 2 horses | 11 food a minute |
 
 - The numbers are `FARM_TIERS` in `src/game/resources.js`; what each animal is worth is `SPECIES` in `src/game/livestock.js`.
 - Select a farm to see its herd and to upgrade it. The base it stands in pays.

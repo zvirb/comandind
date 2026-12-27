@@ -16,6 +16,7 @@
     "bench": "node scripts/bench/run-benchmark.mjs",
     "render:units": "node scripts/art/hd/render-hd-units.mjs",
     "render:buildings": "node scripts/art/hd/render-hd-buildings.mjs",
+    "render:animals": "node scripts/art/hd/animals/render-animals.mjs",
     "predev": "npm run atlas",
     "dev": "vite --host",
     "test": "jest",

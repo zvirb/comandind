@@ -118,7 +118,7 @@ export const FARM_TIERS = Object.freeze({
         id: "ranch",
         name: "Cattle Ranch & Grazing Herds",
         fieldType: "cattle-pasture",
-        livestock: Object.freeze(["cow", "cow", "cow"]),
+        livestock: Object.freeze(["cow", "cow", "cow", "horse", "horse"]),
         herd: Object.freeze({ room: 18, birthSeconds: 30 }),
         foodPerCycle: 11,
         fieldRadiusTiles: 3,
