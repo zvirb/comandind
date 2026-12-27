@@ -241,15 +241,16 @@ class AdvancedMapGenerator {
             : [];
         if (config.algorithm === 'skirmish') this.clearAroundMines(finalizedMap, stripMines);
 
-        // Step 5c: Place diesel seeps, wild herds, and green-field Blossom Trees (HM05)
+        // Step 5c: Place bolide craters, diesel seeps, wild herds, and green-field Blossom Trees (HM05 / M17)
         const features = config.placeMapFeatures !== false
             ? placeMapFeatures(finalizedMap, startingPositions, {
                 width: config.width,
                 height: config.height,
+                climate: config.climate,
                 resources,
                 stripMines
             })
-            : { dieselSeeps: [], wildHerds: [], blossomTrees: [], marineOilSeeps: [] };
+            : { dieselSeeps: [], wildHerds: [], blossomTrees: [], marineOilSeeps: [], bolideCraters: [] };
         this.onProgress(0.8);
         
         // Step 6: Create complete result
@@ -262,6 +263,7 @@ class AdvancedMapGenerator {
             wildHerds: features.wildHerds,
             blossomTrees: features.blossomTrees,
             marineOilSeeps: features.marineOilSeeps || [],
+            bolideCraters: features.bolideCraters || [],
             metadata: {
                 width: config.width,
                 height: config.height,
