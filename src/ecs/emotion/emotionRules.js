@@ -50,6 +50,18 @@ export function validateEmotionData(data) {
             });
         }
     }
+    if (data?.loyalty) {
+        for (const key of ["repairedDelta", "nearHqDelta", "missionWonDelta", "friendlyFireDelta", "hqLostDelta", "zeroFoodDelta"]) {
+            const val = data.loyalty[key];
+            if (Number.isInteger(val) && Math.abs(val) > 100) {
+                errors.push({
+                    file: "emotions.json",
+                    path: `loyalty.${key}`,
+                    message: `loyalty event delta must not exceed 100 in magnitude, got ${val}`
+                });
+            }
+        }
+    }
     return errors;
 }
 
@@ -115,6 +127,24 @@ function accumulateEventDelta(event, rules, totals) {
         totals.pride += ev.rankRestingPrideGain * ranks;
         break;
     }
+    case "repaired":
+        totals.loyalty += rules.loyalty?.repairedDelta ?? 25;
+        break;
+    case "near_hq":
+        totals.loyalty += rules.loyalty?.nearHqDelta ?? 10;
+        break;
+    case "mission_won":
+        totals.loyalty += rules.loyalty?.missionWonDelta ?? 60;
+        break;
+    case "friendly_fire":
+        totals.loyalty += rules.loyalty?.friendlyFireDelta ?? -40;
+        break;
+    case "hq_lost":
+        totals.loyalty += rules.loyalty?.hqLostDelta ?? -80;
+        break;
+    case "zero_food":
+        totals.loyalty += rules.loyalty?.zeroFoodDelta ?? -15;
+        break;
     case "loyalty":
         totals.loyalty += Math.trunc(Number(event.delta) || 0);
         break;
@@ -302,6 +332,31 @@ export function canUnitPanic(unitDefOrEntity, rules = DEFAULT_EMOTION_RULES) {
     for (const cap of r.eligibility.neverPanicCapabilities) {
         if (Array.isArray(subject.capabilities) && subject.capabilities.includes(cap)) return false;
         if (hasUnitCapability(subject, cap)) return false;
+    }
+    return true;
+}
+
+/** Export a unit's persistent loyalty and veterancy rank for campaign carryover (CM01 / EM05). */
+export function exportUnitLoyaltyState(entity) {
+    const unit = entity?.getComponent?.("UnitComponent");
+    const em = entity?.getComponent?.("EmotionComponent");
+    if (!em) return null;
+    return {
+        unitType: unit?.unitType ?? null,
+        rank: Math.max(0, Math.trunc(Number(em.rank) || 0)),
+        loyalty: clampEmotion(em.loyalty)
+    };
+}
+
+/** Restore a veteran unit's saved loyalty and rank into its EmotionComponent (CM01 / EM05). */
+export function restoreUnitLoyaltyState(entity, saved, rules = DEFAULT_EMOTION_RULES) {
+    const em = entity?.getComponent?.("EmotionComponent");
+    if (!em || !saved || typeof saved !== "object") return false;
+    if (saved.loyalty !== undefined) {
+        em.loyalty = clampEmotion(saved.loyalty, rules);
+    }
+    if (saved.rank !== undefined) {
+        em.rank = Math.max(0, Math.trunc(Number(saved.rank) || 0));
     }
     return true;
 }

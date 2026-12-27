@@ -69,6 +69,17 @@ export const DEFAULT_EMOTION_RULES = Object.freeze({
         excludedUnitIds: Object.freeze(["landmine", "sea-mine"]),
         pauseInTransport: true,
         excludeUnpackedRigs: true
+    }),
+    loyalty: Object.freeze({
+        repairedDelta: 25,
+        nearHqRadiusTiles: 8,
+        nearHqIntervalMs: 10000,
+        nearHqDelta: 10,
+        missionWonDelta: 60,
+        friendlyFireDelta: -40,
+        hqLostDelta: -80,
+        zeroFoodIntervalMs: 10000,
+        zeroFoodDelta: -15
     })
 });
 

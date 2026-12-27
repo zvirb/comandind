@@ -116,12 +116,19 @@ export class RepairSystem extends System {
     /** Give back a share of the full health, and pay for it in whole units as they come due. */
     mend(entity, share, paid) {
         const health = entity.getComponent(HealthComponent);
+        const wasDamaged = health.currentHealth < health.maxHealth;
         const amount = Math.min(health.maxHealth - health.currentHealth, health.maxHealth * share);
         if (paid && !this.pay(entity, amount / health.maxHealth)) {
             if (!this.states.has(entity)) this.states.set(entity, REPAIR_STATES.WAITING);
             return;
         }
         health.heal(amount);
+        if (wasDamaged && amount > 0 && entity.hasComponent(UnitComponent)) {
+            const em = entity.getComponent("EmotionComponent");
+            if (em?.repairLoyaltyEligible || health.currentHealth >= health.maxHealth) {
+                this.world?.emotionSystem?.recordRepaired?.(entity);
+            }
+        }
         this.states.set(entity, REPAIR_STATES.WORKING);
     }
 

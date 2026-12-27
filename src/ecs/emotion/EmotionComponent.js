@@ -29,6 +29,9 @@ export class EmotionComponent extends Component {
         this.coverTarget = null;
         this.savedOrder = null;
         this.inTransport = false;
+        this.repairLoyaltyEligible = false;
+        this.repairLoyaltyAwarded = false;
+        this.nextHqLoyaltyTimeMs = Math.trunc(Number(simTimeMs) || 0) + (r.loyalty?.nearHqIntervalMs ?? 10000);
         return this;
     }
 }
