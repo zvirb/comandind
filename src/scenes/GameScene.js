@@ -54,15 +54,13 @@ import {
     getStartingUnitSpecs,
     getFactionResources,
     getMatchSmogTier,
-    tradeFactionResources,
-    burnFactionDiesel,
-    synthesizeFactionCleanEnergy,
     setMatchPaused,
     toggleMatchPause,
     takeWorldSteps,
     stepInterpolation
 } from "../game/matchState.js";
-import { STORED_IDS, atBase } from "../game/baseStocks.js";
+import { STORED_IDS } from "../game/baseStocks.js";
+import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
 import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/index.js";
 import { MatchSounds } from "../audio/MatchSounds.js";
@@ -111,6 +109,7 @@ export class GameScene {
         this.supply = null; // fuel, supply trucks and air drops, in matches with a map
         this.supplyOverlay = null;
         this.airDropButton = null;
+        this.tradeButton = null;
         this.base = null; // buildings and power lines, in matches with a map
         this.baseControls = null;
         this.skirmishAI = null;
@@ -856,14 +855,26 @@ export class GameScene {
                 this.skirmishAI.update(1 / 15, { tick: this.world.tick });
             }
             if (this.commandSystem) {
-                this.commandSystem.processTick(this.world.tick + 1, {
+                const results = this.commandSystem.processTick(this.world.tick + 1, {
                     world: this.world,
                     match: this.match,
+                    buildingDefs: this.services.gameData?.buildings,
                     pathfindingSystem: this.pathfindingSystem,
                     supplySystem: this.supply,
                     sellBuilding: this.progress && ((entity) => this.progress.sell(entity)),
                     onEvent: (event) => this.base?.handleCommand(event)
                 });
+                for (const res of results) {
+                    if (!res.ok && res.playerId === this.playerFaction && res.reason === "insufficient_resources") {
+                        if (res.type === COMMAND_TYPES.TRADE_RESOURCES) {
+                            this.showNotice(`Need ${res.details.required} ${res.details.giveType} to trade (${res.details.ratio}:1).`);
+                        } else if (res.type === COMMAND_TYPES.CONVERT_ENERGY) {
+                            this.showNotice(res.details.mode === "dirty"
+                                ? "Need 2 diesel to burn for dirty energy."
+                                : "Need 1 copper and 1 Cherenkovite for clean energy.");
+                        }
+                    }
+                }
             }
             this.world.update(deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
@@ -1038,33 +1049,51 @@ export class GameScene {
         const btnStyle = "background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:4px;font-family:monospace;font-size:11px;padding:2px 7px;cursor:pointer;";
 
         const tradeBtn = document.createElement("button");
+        tradeBtn.id = "trade-btn";
         tradeBtn.type = "button";
         tradeBtn.textContent = `Trade ${DEFAULT_TRADE_RATIO}:1`;
         tradeBtn.style.cssText = btnStyle;
         tradeBtn.addEventListener("click", () => {
-            if (!this.match || giveSelect.value === receiveSelect.value) return;
-            this.atLocalBase((stock) => tradeFactionResources(stock, this.playerFaction, giveSelect.value, receiveSelect.value, DEFAULT_TRADE_RATIO));
-            this.updateResourceHud();
+            if (!this.match || !this.commandSystem) return;
+            if (giveSelect.value === receiveSelect.value) {
+                this.showNotice("Pick two different commodities to trade.");
+                return;
+            }
+            const baseId = this.baseControls?.tradingBase()?.id;
+            this.commandSystem.enqueue(COMMAND_TYPES.TRADE_RESOURCES, {
+                giveType: giveSelect.value,
+                receiveType: receiveSelect.value,
+                ...(baseId ? { baseId } : {})
+            }, { tick: this.world.tick + 1 });
         });
+        this.tradeButton = tradeBtn;
 
         const dirtyBtn = document.createElement("button");
+        dirtyBtn.id = "convert-dirty-btn";
         dirtyBtn.type = "button";
         dirtyBtn.textContent = "Diesel→Dirty⚡";
         dirtyBtn.style.cssText = btnStyle;
         dirtyBtn.addEventListener("click", () => {
-            if (!this.match) return;
-            this.atLocalBase((stock) => burnFactionDiesel(stock, this.playerFaction));
-            this.updateResourceHud();
+            if (!this.match || !this.commandSystem) return;
+            const baseId = this.baseControls?.tradingBase()?.id;
+            this.commandSystem.enqueue(COMMAND_TYPES.CONVERT_ENERGY, {
+                mode: "dirty",
+                ...(baseId ? { baseId } : {})
+            }, { tick: this.world.tick + 1 });
         });
 
         const cleanBtn = document.createElement("button");
+        cleanBtn.id = "convert-clean-btn";
         cleanBtn.type = "button";
         cleanBtn.textContent = "Cherenkovite→Clean⚡";
         cleanBtn.style.cssText = btnStyle;
         cleanBtn.addEventListener("click", () => {
-            if (!this.match) return;
-            this.atLocalBase((stock) => synthesizeFactionCleanEnergy(stock, this.playerFaction));
-            this.updateResourceHud();
+            if (!this.match || !this.commandSystem) return;
+            const baseId = this.baseControls?.tradingBase()?.id;
+            this.commandSystem.enqueue(COMMAND_TYPES.CONVERT_ENERGY, {
+                mode: "clean",
+                ...(baseId ? { baseId } : {})
+            }, { tick: this.world.tick + 1 });
         });
 
         const arrow = document.createElement("span");
@@ -1173,11 +1202,6 @@ export class GameScene {
         this.updatePauseUi();
     }
 
-    /** Trade and burn with the goods of the base in view. */
-    atLocalBase(change) {
-        return atBase(this.match, this.playerFaction, this.baseControls?.tradingBase() ?? null, change);
-    }
-
     updateResourceHud() {
         if (!this.resourceHud || !this.match) return;
         const pool = getFactionResources(this.match, this.playerFaction);
@@ -1188,6 +1212,13 @@ export class GameScene {
         const base = this.baseControls?.localBase();
         for (const [id, el] of Object.entries(this.resourceHudLocal)) {
             el.textContent = base ? String(Math.floor(base.goods[id] + ROUNDING)) : "none";
+        }
+        if (this.tradeButton) {
+            const ratio = getFactionTradeRatio(this.world, this.playerFaction, {
+                buildingDefs: this.services.gameData?.buildings
+            });
+            const text = `Trade ${ratio}:1`;
+            if (this.tradeButton.textContent !== text) this.tradeButton.textContent = text;
         }
         if (this.airDropButton) {
             const { base, waitMs } = this.supply.airDropStatus(this.playerFaction);
@@ -1355,6 +1386,7 @@ export class GameScene {
         this.clockHudBadge = null;
         this.pauseButton = null;
         this.airDropButton = null;
+        this.tradeButton = null;
         this.pauseBanner = null;
     }
 
