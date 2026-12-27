@@ -14,6 +14,7 @@ export const RECORDED_TRACKS = Object.freeze([
     { id: "perfect-advance", title: "Perfect Advance", mood: "skirmish", src: "/assets/music/perfect_advance.mp3", level: 0.85 },
     { id: "steel-on-impact", title: "Steel on Impact", mood: "climax", src: "/assets/music/steel_on_impact.mp3", level: 0.85 },
     { id: "strike-the-killing-belt", title: "Strike the Killing Belt", mood: "calm", src: "/assets/music/strike_the_killing_belt.mp3", level: 0.85 },
+    { id: "the-dawn-offensive", title: "The Dawn Offensive", mood: "calm", src: "/assets/music/the_dawn_offensive.mp3", level: 0.85 },
     { id: "the-engine-stands-still", title: "The Engine Stands Still", mood: "calm", src: "/assets/music/the_engine_stands_still.mp3", level: 0.85 },
     { id: "we-are-the-storm", title: "We Are the Storm", mood: "climax", src: "/assets/music/we_are_the_storm.mp3", level: 0.85 },
     { id: "where-the-world-begins", title: "Where the World Begins", mood: "calm", src: "/assets/music/where_the_world_begins.mp3", level: 0.85 }
