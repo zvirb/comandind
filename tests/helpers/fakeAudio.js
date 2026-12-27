@@ -23,6 +23,9 @@ export function fakeContext({ sampleRate = 48000 } = {}) {
                 }
             });
         },
+        createBiquadFilter: () => node({ type: "lowpass", frequency: param(350), Q: param(1), gain: param() }),
+        createChannelSplitter: () => node(),
+        createChannelMerger: () => node(),
         createWaveShaper: () => node(),
         createDynamicsCompressor: () => node({ threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() }),
         createBuffer: (channels, length, rate) => ({ length, sampleRate: rate, copyToChannel() {} }),

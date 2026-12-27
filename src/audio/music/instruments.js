@@ -191,17 +191,21 @@ function tremoloGuitar(midi, seconds) {
     return [room(speaker(out, { top: 5200, bark: 5 }), { size: 0.8, ring: 1.3, amount: 0.3, dark: 4200 })];
 }
 
-/** Bass guitar struck with the thumb; `bright` is the snap of a pulled string. */
-function bassGuitar(midi, seconds, { bright = 0.45, drive = 2.4, snap = 0.3 } = {}) {
+/**
+ * Bass guitar struck with the thumb; `bright` is the snap of a pulled string.
+ * The snap sits where small speakers are loudest, so it is kept low and dark:
+ * the weight of a note belongs to its low tones (Markus, 27 December 2026).
+ */
+function bassGuitar(midi, seconds, { bright = 0.26, drive = 1.6, snap = 0.07 } = {}) {
     const hz = midiToHz(midi);
     const out = mix(seconds, [
-        [pluck(seconds, hz, { seed: 600 + midi, ring: 2.6, bright, pick: 0.11, soft: 3800 }), 0.8],
-        [shape(oscillator(seconds, hz), (t) => decay(t, 1.6, 0.006)), 0.55],
-        [hiss(seconds, 601 + midi, "band", 2600, 1.2, 0.012), snap]
+        [pluck(seconds, hz, { seed: 600 + midi, ring: 2.6, bright, pick: 0.17, soft: 2200 }), 0.6],
+        [shape(oscillator(seconds, hz), (t) => decay(t, 1.8, 0.008)), 0.75],
+        [hiss(seconds, 601 + midi, "band", 2000, 1.2, 0.01), snap]
     ]);
     filter(out, "high", 36);
     saturate(out, drive);
-    return [filter(filter(out, "peak", 800, 0.9, 3), "low", 1500 + bright * 4200)];
+    return [filter(out, "low", 700 + bright * 2600)];
 }
 
 /** Double bass, plucked with the finger. */
@@ -387,7 +391,7 @@ export const INSTRUMENTS = Object.freeze({
     cleanChop: tuned(0.03, cleanChop),
     tremoloGuitar: tuned(0.3, tremoloGuitar),
     bass: tuned(0.04, (midi, s) => bassGuitar(midi, s)),
-    bassPop: tuned(0.03, (midi, s) => bassGuitar(midi, s, { bright: 0.85, drive: 2.9, snap: 0.9 })),
+    bassPop: tuned(0.03, (midi, s) => bassGuitar(midi, s, { bright: 0.6, drive: 1.9, snap: 0.3 })),
     uprightBass: tuned(0.08, uprightBass),
     organBass: tuned(0.04, organBass),
     machineBass: tuned(0.03, machineBass),
