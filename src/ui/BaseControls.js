@@ -16,6 +16,7 @@ import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { BuildingComponent, SpriteComponent, TransformComponent } from "../ecs/Component.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
+import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
 import { LinePostComponent, distanceToPath, linesOf } from "../ecs/economy/NetworkLines.js";
 import { networkAt } from "../ecs/economy/PowerNetwork.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
@@ -62,8 +63,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, transport, commandSystem, selectionSystem, faction, onNotice = () => {}, onFocus = () => {} }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, transport, commandSystem, selectionSystem, faction, onNotice, onFocus });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, transport, commandSystem, selectionSystem, faction, onNotice = () => {}, onFocus = () => {} }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, transport, commandSystem, selectionSystem, faction, onNotice, onFocus });
         this.rangeOn = false;
         this.picked = null; // key of the line whose orders are open
         this.tool = null; // "place" or "line"
@@ -134,10 +135,10 @@ export class BaseControls {
         }));
         this.lineList = el("div", { class: "base-panel__lines", role: "group", "aria-label": "Lay a line" }, ...Object.values(this.lineButtons));
         this.lineBox = el("div", { class: "base-panel__line", hidden: true });
-        this.sellBox = el("div", { class: "base-panel__sell", id: "sell-box", hidden: true });
+        this.buildingBox = el("div", { class: "base-panel__building", id: "building-box", hidden: true });
         this.list = el("div", { class: "base-panel__list", id: "build-list" });
         this.panel = el("section", { class: "ui base-panel", id: "base-panel", "aria-label": "Build", "data-faction": this.faction },
-            el("div", { class: "ui-panel" }, el("h2", {}, "Build (B)"), this.powerBar, this.rangeButton, this.sellBox, this.lineList, this.lineBox, this.list));
+            el("div", { class: "ui-panel" }, el("h2", {}, "Build (B)"), this.powerBar, this.rangeButton, this.buildingBox, this.lineList, this.lineBox, this.list));
         // Game keys are read from the canvas, so using the panel must not keep the focus
         this.panel.addEventListener("mousedown", (event) => event.preventDefault());
         this.panel.addEventListener("click", () => this.onFocus());
@@ -317,39 +318,54 @@ export class BaseControls {
         this.endTool();
     }
 
-    // ---- selling the selected building ---------------------------------------
+    // ---- repairing and selling the selected building -------------------------
 
-    /** The player's one selected building, if it can be sold. */
-    sellable() {
+    /** The player's one selected building, unless it is part of a line. */
+    selectedBuilding() {
         const [entity, ...others] = this.selectionSystem.selectedEntities;
-        if (!entity || others.length > 0 || entity.getComponent(BuildingComponent)?.faction !== this.faction) return null;
-        return this.progress?.canSell(entity) ? entity : null;
+        if (!entity?.active || others.length > 0 || entity.hasComponent(LinePostComponent)) return null;
+        const building = entity.getComponent(BuildingComponent);
+        return building?.faction === this.faction && !building.selling ? entity : null;
     }
 
-    updateSellBox() {
-        const entity = this.sellable();
+    updateBuildingBox() {
+        const entity = this.selectedBuilding();
         if (entity?.id !== this.sellAsked) this.sellAsked = null;
-        const key = entity ? `${entity.id}:${this.sellAsked}` : "";
-        if (key === this.sellKey) return;
-        this.sellKey = key;
-        this.sellBox.hidden = !entity;
-        if (!entity) return;
-        const { buildingType, costs } = entity.getComponent(BuildingComponent);
-        const { name } = this.base.itemOf(buildingType);
+        const { buildingType, costs, repairing } = entity?.getComponent(BuildingComponent) ?? {};
+        const canSell = Boolean(entity && this.progress?.canSell(entity));
+        const canRepair = Boolean(entity && this.repairs?.isDamaged(entity));
+        const price = canRepair ? this.costText(repairCost(entity, this.repairs.rules)) : "";
+        const waiting = canRepair && this.repairs.states.get(entity) === REPAIR_STATES.WAITING;
+        const key = JSON.stringify([entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing]);
+        if (key === this.boxKey) return;
+        this.boxKey = key;
+        this.buildingBox.hidden = !canSell && !canRepair;
+        if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs));
         const asked = this.sellAsked === entity.id;
-        this.sellBox.replaceChildren(
-            el("strong", {}, name),
-            el("p", { role: "status" }, refund ? `Selling gives back ${refund}.` : "Selling gives nothing back."),
-            button({
+        const nodes = [el("strong", {}, this.base.itemOf(buildingType).name)];
+        if (canRepair) {
+            const note = waiting ? `Repair waits for materials: ${price} to go.` : price ? `A full repair takes ${price}.` : "The rest of the repair is free.";
+            const repair = button({
+                label: repairing ? "Stop repairing" : "Repair", pressed: Boolean(repairing), wide: true,
+                onClick: () => this.send(COMMAND_TYPES.REPAIR, { entityId: entity.id, enabled: !repairing })
+            });
+            repair.id = "repair-btn";
+            nodes.push(el("p", { class: waiting ? "is-refused" : undefined, role: "status" }, note), repair);
+        }
+        if (canSell) {
+            const sell = button({
                 label: asked ? "Click again to sell" : "Sell", kind: asked ? "danger" : "secondary", wide: true,
                 onClick: () => {
                     if (asked) this.send(COMMAND_TYPES.SELL, { entityId: entity.id });
                     this.sellAsked = asked ? null : entity.id;
-                    this.updateSellBox();
+                    this.updateBuildingBox();
                 }
-            })
-        );
+            });
+            sell.id = "sell-btn";
+            nodes.push(el("p", {}, refund ? `Selling gives back ${refund}.` : "Selling gives nothing back."), sell);
+        }
+        this.buildingBox.replaceChildren(...nodes);
     }
 
     // ---- orders for a line -------------------------------------------------
@@ -617,7 +633,7 @@ export class BaseControls {
 
     refresh() {
         this.updateLineButtons();
-        this.updateSellBox();
+        this.updateBuildingBox();
         this.updateOrders();
         this.hideLineParts();
         this.updateList();

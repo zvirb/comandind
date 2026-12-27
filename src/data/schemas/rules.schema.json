@@ -9,6 +9,7 @@
     "techTiers",
     "mapSizes",
     "supply",
+    "repair",
     "startingCredits",
     "friendlyFire",
     "tileSize"
@@ -336,6 +337,23 @@
           "maxPlayers": { "type": "integer", "minimum": 1, "maximum": 8 },
           "tiles": { "type": "integer", "minimum": 128, "maximum": 1024 }
         }
+      }
+    },
+    "repair": {
+      "type": "object",
+      "description": "Repairs by button, engineer and repair bay (Q46). Seconds are from no health to full.",
+      "required": ["costShare", "paidIn", "buildingSeconds", "vehicleSeconds", "engineerSeconds", "bays", "bayReach", "engineers", "engineerReach"],
+      "additionalProperties": false,
+      "properties": {
+        "costShare": { "type": "number", "minimum": 0, "maximum": 1, "description": "Share of the recipe that a full repair costs." },
+        "paidIn": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["concrete", "steel", "copper", "plastics"] }, "description": "Only these parts of the recipe: a repair takes no food, fuel or energy." },
+        "buildingSeconds": { "type": "number", "exclusiveMinimum": 0, "description": "A building with its repair button on." },
+        "vehicleSeconds": { "type": "number", "exclusiveMinimum": 0, "description": "A vehicle at a repair bay." },
+        "engineerSeconds": { "type": "number", "exclusiveMinimum": 0, "description": "A building with an engineer beside it, which is free." },
+        "bays": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
+        "bayReach": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles from the bay's edge." },
+        "engineers": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "units" } },
+        "engineerReach": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles from the building's edge." }
       }
     },
     "supply": {

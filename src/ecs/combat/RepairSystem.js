@@ -1,0 +1,146 @@
+/**
+ * Repairs (C08, Q46): a button on each building, engineers beside a building,
+ * and repair bays for vehicles. Numbers are in `repair` of rules.json.
+ *
+ * The button and the bay cost a share of the materials in the recipe, from the stock of the base
+ * at that spot, and wait while something is missing. An engineer works for free,
+ * but slowly.
+ *
+ * Pure deterministic ECS logic: no PIXI, DOM, wall-clock timers, or Math.random.
+ */
+
+import { BuildingComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
+import { System } from "../System.js";
+import { atBase, baseAt } from "../../game/baseStocks.js";
+import { spendFactionResources } from "../../game/matchState.js";
+import { distanceToEdge, halfSize } from "./targeting.js";
+
+/** What a bay can lift. Soldiers, planes and ships are mended elsewhere. */
+const VEHICLES = ["tracked", "wheeled"];
+export const REPAIR_STATES = Object.freeze({ WORKING: "working", WAITING: "waiting" });
+
+/** The parts of a recipe that a repair uses again: materials, no food, fuel or energy. */
+const materialsOf = (costs, paidIn) => Object.entries(costs || {}).filter(([type, amount]) => amount > 0 && paidIn.includes(type));
+
+/** What mending the missing health costs: `{ resource: amount }`, rounded up, for the player to read. */
+export function repairCost(entity, { costShare, paidIn }) {
+    const { costs } = entity.getComponent(BuildingComponent) ?? entity.getComponent(UnitComponent);
+    const missing = 1 - entity.getComponent(HealthComponent).getHealthPercentage();
+    return Object.fromEntries(materialsOf(costs, paidIn)
+        .map(([type, amount]) => [type, Math.ceil(amount * costShare * missing - 1e-9)])
+        .filter(([, amount]) => amount > 0));
+}
+
+export class RepairSystem extends System {
+    constructor(world, { match, rules, tileSize = 48 }) {
+        super(world);
+        this.requiredComponents = [TransformComponent, HealthComponent];
+        this.priority = 3.6; // after shots landed, before BuildingDamageSystem looks at the health
+        Object.assign(this, { match, rules, tileSize });
+        this.states = new Map(); // what is being mended in this step, for the picture
+    }
+
+    matchesEntity(entity) {
+        return super.matchesEntity(entity) && (entity.hasComponent(BuildingComponent) || entity.hasComponent(UnitComponent));
+    }
+
+    onEntityRemoved(entity) {
+        this.states.delete(entity);
+    }
+
+    /** Whether something can be mended now. A building that goes up or is being sold can't. */
+    isDamaged(entity) {
+        const health = entity.getComponent(HealthComponent);
+        return entity.active && !health.isDead && health.currentHealth < health.maxHealth && !entity.getComponent(BuildingComponent)?.constructing;
+    }
+
+    update(deltaTime) {
+        this.states.clear();
+        const inOrder = [...this.entities].filter(({ active }) => active).sort((a, b) => a.id - b.id);
+        const damaged = inOrder.filter((entity) => this.isDamaged(entity));
+        const { bays, engineers, buildingSeconds } = this.rules;
+        for (const entity of inOrder) {
+            const building = entity.getComponent(BuildingComponent);
+            if (building?.repairing) {
+                if (this.isDamaged(entity)) this.mend(entity, deltaTime / buildingSeconds, true);
+                else if (!building.constructing) building.repairing = false;
+            }
+            if (damaged.length === 0) continue;
+            if (building && bays.includes(building.buildingType) && !building.constructing && building.powered !== false) {
+                this.runBay(entity, building.faction, damaged, deltaTime);
+            } else if (engineers.includes(entity.getComponent(UnitComponent)?.unitType)) {
+                this.runEngineer(entity, damaged, deltaTime);
+            }
+        }
+    }
+
+    /** One vehicle at a time, the oldest first. */
+    runBay(bay, faction, damaged, deltaTime) {
+        const { x, y } = bay.getComponent(TransformComponent);
+        const reach = this.rules.bayReach * this.tileSize;
+        const vehicle = damaged.find((entity) => {
+            if (entity.getComponent(UnitComponent)?.faction !== faction || this.states.has(entity) || !this.isDamaged(entity)) return false;
+            if (!VEHICLES.includes(entity.getComponent(MovementComponent)?.movementClass)) return false;
+            const at = entity.getComponent(TransformComponent);
+            return distanceToEdge(at.x, at.y, { x, y, ...halfSize(bay) }) <= reach;
+        });
+        if (vehicle) this.mend(vehicle, deltaTime / this.rules.vehicleSeconds, true);
+    }
+
+    /** An engineer who stands still mends the nearest damaged building of their side. */
+    runEngineer(engineer, damaged, deltaTime) {
+        if (engineer.getComponent(MovementComponent)?.isMoving) return;
+        const { x, y } = engineer.getComponent(TransformComponent);
+        const { faction } = engineer.getComponent(UnitComponent);
+        let best = null;
+        let nearest = this.rules.engineerReach * this.tileSize;
+        for (const entity of damaged) {
+            if (entity.getComponent(BuildingComponent)?.faction !== faction || !this.isDamaged(entity)) continue;
+            const distance = distanceToEdge(x, y, { ...this.placeOf(entity), ...halfSize(entity) });
+            if (distance <= nearest && !(best && distance === nearest)) {
+                best = entity;
+                nearest = distance;
+            }
+        }
+        if (best) this.mend(best, deltaTime / this.rules.engineerSeconds, false);
+    }
+
+    placeOf(entity) {
+        const { x, y } = entity.getComponent(TransformComponent);
+        return { x, y };
+    }
+
+    /** Give back a share of the full health, and pay for it in whole units as they come due. */
+    mend(entity, share, paid) {
+        const health = entity.getComponent(HealthComponent);
+        const amount = Math.min(health.maxHealth - health.currentHealth, health.maxHealth * share);
+        if (paid && !this.pay(entity, amount / health.maxHealth)) {
+            if (!this.states.has(entity)) this.states.set(entity, REPAIR_STATES.WAITING);
+            return;
+        }
+        health.heal(amount);
+        this.states.set(entity, REPAIR_STATES.WORKING);
+    }
+
+    /** What is owed below one unit stays with the building or unit until its next repair. */
+    pay(entity, part) {
+        const owner = entity.getComponent(BuildingComponent) ?? entity.getComponent(UnitComponent);
+        const owed = { ...owner.repairOwed };
+        const due = {};
+        for (const [type, cost] of materialsOf(owner.costs, this.rules.paidIn)) {
+            const total = (owed[type] || 0) + cost * this.rules.costShare * part;
+            const whole = Math.floor(total + 1e-9);
+            if (whole > 0) due[type] = whole;
+            owed[type] = Math.max(0, total - whole);
+        }
+        if (Object.keys(due).length > 0) {
+            const { x, y } = this.placeOf(entity);
+            const { faction } = owner;
+            const settled = atBase(this.match, faction, baseAt(this.match, faction, x, y),
+                (stock) => spendFactionResources(stock, faction, due));
+            if (!settled) return false;
+        }
+        owner.repairOwed = owed;
+        return true;
+    }
+}
