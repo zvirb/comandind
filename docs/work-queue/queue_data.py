@@ -2016,7 +2016,7 @@ GSH = [
     ("GV05", "Effects: wrecks and debris", "Vehicle wrecks, infantry deaths, rubble.", []),
     ("GV08", "Effects: sandstorm, snow, rain and overcast", "Weather for M15, light enough to play under: units and sides stay easy to tell apart. With small icons for the forecast.", []),
     ("GV09", "Effects: light at night", "For M16, B12 and C12: lit windows and yard lamps per building, the glow of a base from afar, shaded headlamps, the beam of the Searchlight Tower, a flare on its parachute, and firelight. Everything must also look right switched off.", []),
-    ("GT10", "Towns and the five junctions", "For GM05 and GM07: houses that make a small 1950s town, fed and lit or hungry and dark, and the rail junction, port, dam, oil terminal and radio station, each neutral or with a side's flag.", []),
+    ("GT10", "The five junctions", "For GM07: the rail junction, port, dam, oil terminal and radio station, each neutral or with a side's flag.", []),
     ("GT11", "Fuel depot, rail bridge and tunnel mouths", "For EC25 and EC26: the forward fuel depot empty to full, and the rail bridge and tunnel mouth whole and blown up.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the resource, energy and smog icons from DS27.", []),
     ("GU-MOOD", "Rings for unit feelings", "A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md.", ["Q65"]),
@@ -2052,6 +2052,72 @@ J("GT12", "Campaign set-piece props: Station One dome, Alpine cooling station, s
       "Model and render `Geneva Sealed Crystal Furnace` (tall slate-ivory clean-up furnace on concrete pad and low-loader flatbed whose chimneys never smoke: intact cold, damaged, rubble, Panels 2.4 & 3.3) plus the pale-blue UN turret-band paint variant for Geneva tanks serving under the UN flag (Panels 2.4 & 3.2).",
       "Render 1950s `Marsa Zarqa` unarmed civilian evacuee family/cart sprites (Panels 2.1 & 3.1) and the white canvas `Truce Medical Tent` (Panel 4.2, with pale-blue/white markings and no protected red-cross emblem).", ERA_1950],
   gate="All set-piece states, UN-banded Geneva tank variant, truce tent and evacuee sprites preview cleanly in `?debug=roster` or `?debug=ui` with zero red-cross emblems; screenshots in PR.")
+
+# Markus, 27 Dec 2026: "Do we have enough civilian buildings in the queue?" There were ten flat, European-looking pictures and half a row
+# (GT10) for all the towns of both wars. docs/gameplay/civilian-buildings.md is the list; the old pictures stay in the repo.
+CIV = "docs/gameplay/civilian-buildings.md"
+CIV_PARTS = "scripts/art/hd/civilian-parts.mjs"
+WAR1, WAR2 = "docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/storyboard-2050-reclamation-war.md"
+def CV(id, title, size, deps, goal, do, gate="", read=(WAR1,), group="Graphics: shared", area="art/buildings, scripts/art/hd/buildings"):
+    J(id, title, group, area, size, deps, goal=goal, read=[CIV, *read, "docs/design-system/building-art-spec.md"], do=do,
+      gate=gate or "Every building in all four states previews in `?debug=roster` with 0 clipped cells, plus one picture of the set as a small town beside a main tank and a barracks, at 100% and 50% zoom; screenshots in the PR.")
+CV("CV01", "Civilian buildings: shared parts, four states and the look of each place", "M", ["DS-OK", "F09"],
+   "One set of parts and one way to show a town's condition, so that all civilian buildings of both wars belong together.",
+   ["Write `civilian-parts.mjs`: walls (plaster, stone, brick, timber, concrete), flat, tiled and snow-covered roofs, doors, shutters, awnings, stairs, chimneys, lamps, washing lines and water tanks.",
+    "Four states from one model: `lit`, `dark`, `damaged` and `ruined`, as the list describes. `lit` adds warm windows and smoke; a night mask for lit windows works with GV09.",
+    "Ordinary people built these. They are smaller, plainer and more worn than any side's buildings, carry no team colour and never look like a military target. Only the town hall has a flag.",
+    "No red cross or red crescent anywhere: a pale blue flag and a lamp stand for medicine."],
+   gate="One test house in five materials and four states, by day and by night, beside a barracks in colour and in solid black; screenshot in the PR.")
+CV("CV02", "1950s civilian buildings: homes of a desert coast town", "M", ["CV01"],
+   "Marsa Zarqa's streets, and the homes of every town on a desert map.",
+   ["Draw `n-1950-desert-house` (1x1, three variants), `n-1950-terrace-house` (2x2, outside stairs to the roof), `n-1950-courtyard-house` (2x2, a tree inside), `n-1950-coffee-house` (1x1, awning and chairs) and `n-1950-store-shed` (1x1).",
+    "White and ochre plaster, flat roofs with a low edge, small windows with blue or green shutters, oil lamps and washing on the roofs.", ERA_1950])
+CV("CV03", "1950s civilian buildings: the centre of a desert town", "M", ["CV01"],
+   "The buildings that give a desert town its outline and its heart.",
+   ["Draw `n-1950-mosque` (2x2, one minaret), `n-1950-coptic-church` (2x2, two low domes), `n-1950-market` (3x2, awnings and stalls), `n-1950-town-hall` (2x2, arcade and flag mast), `n-1950-school` (2x2, a yard) and `n-1950-street-tap` (1x1, tap and well).",
+    "The mosque and the church stand in the same town, and both look cared for: the Front is a union of faiths (panel 1.4).",
+    "The flag on the town hall is the only part that shows the side a town trusts (GM06): none, or one of the three.", ERA_1950])
+CV("CV04", "1950s civilian buildings: what a friendly town gives you", "M", ["CV01"],
+   "A player sees from the houses what a town can do for its friends (GM11 to GM15).",
+   ["Draw `n-1950-lookout-tower` (1x1, GM12), `n-1950-doctors-house` (1x1, GM13), `n-1950-guest-house` (2x2, beds, GM13), `n-1950-guides-hut` (1x1, mules and ropes, GM14), `n-1950-repair-yard` (2x2, stacked rails, pipes and poles, GM15) and `n-1950-bakery` (1x1, grain store and oven).",
+    "Each comes in two looks, desert and green, from the same model with other walls and roofs. Winter adds snow.",
+    "A small sign of work shows while the town gives its help: a lamp in the tower or at the doctor's door, sparks in the yard.", ERA_1950])
+CV("CV05", "1950s civilian buildings: a small harbour", "M", ["CV01"],
+   "The harbour of Marsa Zarqa, and the small one further west where the night trucks meet the ship (panels 1.1 and 3.3).",
+   ["Draw `n-1950-quay` (tiles that join along a shore), `n-1950-boat-shed` (2x2), `n-1950-net-loft` (1x1), `n-1950-customs-house` (2x2, with a weighbridge a truck can stand on), `n-1950-warehouse` (3x2), `n-1950-lighthouse` (1x1, lamp turning at night) and `n-1950-fishing-boats` (moored).",
+    "The big port of GT10 is a junction that sides fight over. This one belongs to fishermen and is a quarter of the size.", ERA_1950])
+CV("CV06", "1950s civilian buildings: green and Alpine villages, with snow", "M", ["CV01"],
+   "Towns for green and winter maps, and for the Front's last mission in the Alps.",
+   ["Draw `n-1950-farmhouse` (2x2, stone and barn under one roof), `n-1950-chalet` (2x2, timber on a stone base), `n-1950-village-shop` (1x1), `n-1950-inn` (2x2), `n-1950-village-hall` (2x2, clock and flag mast), `n-1950-village-church` (2x2, pointed tower), `n-1950-covered-well` (1x1) and `n-1950-town-power-plant` (3x2, coal, cold, a chain on the gate, panel 4.7).",
+    "Every one has a second version with snow on the roof.", ERA_1950])
+CV("CV07", "1950s civilian buildings: the refugee camp and a street in Cairo", "M", ["CV01"],
+   "The places that the Front's first and third missions lead to.",
+   ["Refugee camp (panels 2.1 and 3.1): `n-1950-family-tent` (1x1, three variants), `n-1950-camp-kitchen` (2x2), `n-1950-school-tent` (2x2) and `n-1950-camp-water-tank` (1x1).",
+    "Cairo (panel 3.4): `n-1950-newspaper-office` (3x2, *The Cairo Lantern*, presses running behind tall windows), `n-1950-city-cafe` (1x1), `n-1950-city-block` (2x2, four floors, balconies) and `n-1950-tram-stop` (2x1).",
+    "The camp starts poor and tidy, and grows: a mission can add tents one by one.", ERA_1950])
+CV("CV08", "1950s civilian buildings: hospital, laboratory, derrick, silo and depot in the realistic style", "M", ["CV01"],
+   "The neutral buildings that engineers capture (M13) look like the rest of the 1950s game. GT06 drew three of them as flat pictures, and the hospital shows a red cross, which the lists rule out.",
+   ["Draw `n-1950-town-hospital` (2x2, pale blue flag), `n-1950-university-lab` (2x2, brick with tall windows, no green dome), `n-1950-oil-derrick` (1x1, wooden and steel lattice), `n-1950-grain-silo` (1x1) and `n-1950-trade-depot` (2x2).",
+    "These are the only civilian buildings with a capture flag in the owner's colour. Point M13 at the new sprites, and keep the files of GT06.", ERA_1950])
+CV("CV09", "Towns laid out from civilian buildings: streets, a square and a set per climate", "M", ["GM05", "CV02", "CV03", "CV04", "CV06"],
+   "Towns on generated maps and in missions look like places where people live, not like houses thrown on the ground.",
+   ["A town has 8 to 16 buildings along one or two streets, with the town hall and a tap on a square in the middle. Homes make up at least half. The climate of the map picks the set, and a town by the sea gets the harbour (CV05).",
+    "Every town of a match has the same helpers of CV04, so no start is better off. All layouts follow the map's seed.",
+    "Each building has its health, size and room for soldiers (U25) as data. A town's supply (GM05) sets `lit` or `dark` for all of its houses; damage counts per house.",
+    "Leave streets wide enough for a builder (3x). Units find their way through, and trucks reach the square.",
+    "Mission files can place single buildings and whole towns by name."],
+   gate="Tests: the same seed gives the same towns, equal helpers for all starts on 5 seeds, a builder crosses every town, states follow supply and damage, saves; 60 FPS with 7 towns on a 512x512 map; screenshots per climate.",
+   read=(), group="Map", area="src/mapgen, public/assets/data")
+CV("CV10", "2050 civilian buildings: a frozen northern town", "M", ["QA11", "CV01"],
+   "The towns that the Mandate's first two missions save, move out or burn (Storyboard II panels 1.1 and 2.2).",
+   ["Draw `n-2050-apartment-block` (3x2, thick insulation, patched), `n-2050-north-school` (3x2, with a water tower), `n-2050-heating-plant` (2x2, on and off), `n-2050-winter-farmhouse` (2x2, a lamp in the window), `n-2050-bus-stop` (1x1) and `n-2050-old-house` (1x1, from the 1950s, half under snow).",
+    "A fifth state for this set, `burnt`, for the firebreak of the second mission."], read=(WAR2,))
+CV("CV11", "2050 civilian buildings: the crystal harbour town and southern villages", "M", ["QA11", "CV01"],
+   "The town that lives from the crystal (panel 2.5), and the villages around the first dish (panels 1.2 and 2.1).",
+   ["Harbour town: `n-2050-terrace-house` (2x2, concrete, three colours), `n-2050-company-office` (2x2, clean and white, the Syndicate's), `n-2050-harbour-town-hall` (2x2, flag mast), `n-2050-south-school` (2x2), `n-2050-market-hall` (3x2), `n-2050-crystal-quay` (crane and open wagons, full and empty) and `n-2050-cable-pole` (1x1, wire in all directions).",
+    "Villages: `n-2050-mudbrick-farmhouse` (2x2, solar panels and a rain tank) and `n-2050-fishing-shed` (1x1).",
+    "People live here on second-hand things from everywhere. Only the company's office is new."], read=(WAR2,))
+GFX_IDS += [f"CV{i:02d}" for i in range(1, 9)]
 
 J("ST-ALL", "Roster complete: all stats rows merged", "Stats milestone", "milestone", "-", STAT_IDS,
   goal="All unit and building stats rows done; triggers the balance report (QA03).", gate="All S* rows merged.")
@@ -3715,6 +3781,18 @@ RUN_CHOICES = [
         "chose": "Only its tracked machines do; its wheeled ones are hurt like everyone's",
         "instead_of": ["All of them stay immune"],
         "why": "The rule came from the raised tracks, which are gone. Steel tracks can still take it, tyres can't.",
+    },
+    {
+        "date": "2026-12-27", "job": "CV01", "question": "What happens to the ten civilian pictures that are already drawn?",
+        "chose": "They stay in the repo, and new realistic drawings with names of their own (`n-1950-...`, `n-2050-...`) take their place in the game",
+        "instead_of": ["Keep using them and only add what is missing", "Draw over them"],
+        "why": "They are flat and European, and the hospital shows a red cross. Markus asked that nothing already built is removed, and that units and buildings match the time.",
+    },
+    {
+        "date": "2026-12-27", "job": "CV10", "question": "When are the towns of 2050 drawn?",
+        "chose": "After the First War campaigns can be played from start to finish",
+        "instead_of": ["Together with the 1950s towns"],
+        "why": "Markus: 'Please ensure the first campaign is playable before starting the second campaign' (27 Dec 2026).",
     },
     {
         "date": "2026-12-27", "job": "CU01", "question": "Which people and things of the 2050 campaigns also appear in normal matches?",
