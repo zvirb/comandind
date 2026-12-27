@@ -2287,12 +2287,12 @@ RA("RA02", "Redraw trees, rocks and ruins in 3D for all three climates", "M", ["
    ["For each climate, 6 trees and bushes and 4 rocks: oak, birch, pine and hedge; date palm, acacia, thorn bush and dry grass; snowy fir, bare birch and frozen shrub. Trees get leaf clusters and a trunk with branches, each in a standing, burnt and felled state.",
     "Ruins: a broken wall, a burnt-out car, a collapsed roof and a shell hole with rubble.",
     "Write to new sprite ids (`n-trees-temperate` and so on), point the map at them and keep the files of GT04."])
-RA("RA03", "Redraw the crystals, the Blossom Tree and the oil seep in 3D", "M", ["GT09"],
-   "The crystal is what the whole story is about, and it is a flat icon. The Blossom Tree looks like a blue lollipop.",
+RA("RA03", "Redraw the crystals and the oil seep in 3D", "M", ["GT09"],
+   "The crystal is what the whole story is about, and it is a flat icon.",
    ["Common Cherenkovite as broad pale blue prisms and the rich kind as tall violet-blue spires, both see-through with light inside, growing in 12 steps out of cracked ground. Keep the colours of GT09.",
-    "The Blossom Tree is a dead tree that crystal has grown through, with glowing pods that open and let dust out.",
     "Diesel seep: thick black oil with a rainbow edge that bubbles slowly, on land and at sea.",
-    "A soft glow on the ground that GV09 can light at night."],
+    "A soft glow on the ground that GV09 can light at night.",
+    "Show the new pictures in matches. Today `ChunkedTerrainRenderer.js` draws crystals and seeps as plain shapes and never loads the art files."],
    read=("docs/design-system/terrain-art-spec.md", "docs/expansion-2050/storyboard-1950-first-war.md"))
 RA("RA04", "Redraw strip mines, metal seams and cliffs in 3D", "L", ["GT01", "GT02", "GT03"],
    "A strip mine should look like a hole in the ground. In a match it is a black shape with small squares on its edge.",
@@ -2335,7 +2335,18 @@ RA("RA09", "Chain-link mesh on the two 2050 walls", "S", ["RA08", "QA11"],
    ["Use the mesh of RA08 on both. `a-wall`: a low chain-link panel on the sandbags instead of the wire hoops. `b-wall`: real diamond mesh between its posts instead of the bars.",
     "Sizes, ids and the rest of both walls stay. Keep the old model files, renamed."],
    area="scripts/art/hd/buildings, art/buildings", read=("docs/design-system/building-art-spec.md", "docs/expansion-2050/units-buildings-and-naval-2050.md"))
-GFX_IDS += ["RA07", "RA08"] + [f"RA0{i}" for i in range(1, 6)]
+# Markus, 27 Dec 2026: "The spore trees need to look more like diseased and leafless trees". Only the look changes, not what they do (EC01, EC29).
+RA("RA10", "Spore trees (Blossom Trees) as diseased, leafless trees", "S", ["GT09"],
+   "Markus: \"The spore trees need to look more like diseased and leafless trees\". Today the drawing is a blue lollipop with round leaf clumps, and a match shows only a few blue circles.",
+   ["A real tree that is dying: no leaves at all, a crooked trunk that leans, bare twisted branches that fork into thin broken twigs, and roots that lift the ground. It must still read as a tree from above.",
+    "The disease: bark in grey and dark brown that peels and splits, swollen lumps and open sores on the trunk, black rot, and dead bark and twigs on the ground. Thin veins of Cherenkovite glow pale blue in the cracks.",
+    "The spores come from a few small, half-open growths on the trunk and thick branches. Idle: the veins pulse faintly. Venting: the growths open and a thin pale dust drifts away with the wind. No round blobs, flowers or fruit, and never green.",
+    "At least 4 different trees, so that fields don't all look alike, and one set per climate: a dead olive or oak on grass, a dead acacia in the desert, a bare birch with frost on the bark in winter. Healthy trees of RA02 keep their leaves or snow, so a sick one stands out at 50% zoom.",
+    "Show them in matches: `_drawMapFeaturesOverlay` in `src/rendering/ChunkedTerrainRenderer.js` draws circles today and never loads the art file. Which tree stands where comes from its map position, so every player sees the same one. The tree keeps its one tile and its rules; branches may reach over the neighbouring tiles.",
+    "New sprite ids (`n-spore-tree-temperate`, `-desert`, `-winter`); the old `blossom-tree` files stay."],
+   area="art/shared, scripts/art/hd, src/rendering", read=("docs/design-system/terrain-art-spec.md", "docs/expansion-2050/storyboard-1950-first-war.md", "src/rendering/ChunkedTerrainRenderer.js"),
+   gate=REDRAW_GATE + " Also a screenshot from a running match in each climate, with a spore tree beside healthy trees.")
+GFX_IDS += ["RA07", "RA08", "RA10"] + [f"RA0{i}" for i in range(1, 6)]
 # Markus, 27 Dec 2026: "a comprehensive building roster broken down by settlement scale" (villages, big towns, major cities, and buildings of
 # the story), with the tip to build modular kits. CV21 to CV28 hold what the rows above did not have yet; the list page maps every item.
 CV("CV21", "1950s villages: small trades, faith, water and the edge of the village", "M", ["CV01"],
@@ -4055,6 +4066,12 @@ RUN_CHOICES = [
         "chose": "Only its tracked machines do; its wheeled ones are hurt like everyone's",
         "instead_of": ["All of them stay immune"],
         "why": "The rule came from the raised tracks, which are gone. Steel tracks can still take it, tyres can't.",
+    },
+    {
+        "date": "2026-12-27", "job": "RA10", "question": "What happens to the spores and the blue glow when the spore trees become diseased, leafless trees?",
+        "chose": "Both stay, but small: thin glowing veins in split bark, and dust from a few growths on the trunk",
+        "instead_of": ["No glow at all", "Keep the glowing pods and only take the leaves away"],
+        "why": "Markus asked for diseased and leafless trees (27 Dec 2026). A player must still see which tree spreads crystal.",
     },
     {
         "date": "2026-12-27", "job": "RA08", "question": "How much should the barbed wire change to look like a chain-link fence?",
