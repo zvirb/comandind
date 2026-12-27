@@ -26,6 +26,7 @@ export class Application {
         this.view = null;
         this.drawCalls = 0;
         this.contextManager = null;
+        this.textureAtlasManager = options.textureAtlasManager || null;
         this.webglVersion = 0;
         this.fallbackMode = false;
         
@@ -62,7 +63,10 @@ export class Application {
             this.app = await this.createPixiApplication();
             
             // Initialize context manager after successful app creation
-            this.contextManager = new WebGLContextManager(this.app);
+            this.contextManager = new WebGLContextManager(this.app, {
+                textureAtlasManager: this.textureAtlasManager,
+                onStageRestore: () => this.invalidateStageAfterRestore()
+            });
             
             // Set up WebGL2 feature detection
             if (this.webglVersion === 2) {
@@ -519,7 +523,45 @@ export class Application {
         };
     }
     
+    setTextureAtlasManager(manager) {
+        this.textureAtlasManager = manager || null;
+        this.contextManager?.setTextureAtlasManager?.(this.textureAtlasManager);
+    }
+
+    isContextLost() {
+        return Boolean(
+            this.contextManager?.isRenderingPaused?.()
+            || this.renderer?.gl?.isContextLost?.()
+        );
+    }
+
+    onContextLost(listener) {
+        return this.contextManager?.onContextLost?.(listener) || (() => {});
+    }
+
+    onContextRestored(listener) {
+        return this.contextManager?.onContextRestored?.(listener) || (() => {});
+    }
+
+    /** Rebind live AtlasSprites, update texture sources, and invalidate PixiJS v8 render groups after restore (E09). */
+    invalidateStageAfterRestore(root = this.stage) {
+        if (!root) return;
+        const visit = (node) => {
+            if (!node) return;
+            node.refreshTextures?.();
+            node.texture?.source?.update?.();
+            if (node.renderGroup) node.renderGroup.structureDidChange = true;
+            node.onViewUpdate?.();
+            const children = node.children;
+            if (Array.isArray(children)) {
+                for (const child of children) visit(child);
+            }
+        };
+        visit(root);
+    }
+
     render(_interpolation = 1) {
+        if (this.isContextLost()) return;
         // Render with interpolation support
         this.renderer.render({ container: this.stage });
     }

@@ -93,6 +93,18 @@ export class AtlasSprite extends PIXI.AnimatedSprite {
         this.teamLayer.texture = this.frameTextures.get(list[this.currentFrame]);
     }
 
+    /** Rebind current frame and team-layer textures after atlas pages reload on WebGL restore (E09). */
+    refreshTextures() {
+        const { currentFrame, playing } = this;
+        this.applyFrames();
+        if (this.textures.length > 0) {
+            this.currentFrame = Math.min(currentFrame, this.textures.length - 1);
+        }
+        this.updateTeamLayer();
+        if (playing) this.play();
+        this.onViewUpdate();
+    }
+
     onViewUpdate() {
         super.onViewUpdate();
         if (this.teamLayer) this.teamLayer.anchor.copyFrom(this.anchor);

@@ -1,13 +1,15 @@
+import fs from "fs";
+import path from "path";
 import { createSeededRng } from "../../core/seededRandom.js";
 import { PHRASE_STEPS, composePhrase, voicesOf } from "../music/composer.js";
 import { renderVoice } from "../music/instruments.js";
-import { MusicPlayer, partLevel } from "../music/MusicPlayer.js";
+import { MusicPlayer, RecordedDeck, partLevel } from "../music/MusicPlayer.js";
 import { filter } from "../synth/dsp.js";
-import { MOODS, SONGS, songsFor } from "../music/songs.js";
+import { MOODS, RECORDED_TRACKS, SONGS, WRITTEN_SONGS, songById, songsFor } from "../music/songs.js";
 import { fakeContext, quickMaker, settle } from "../../../tests/helpers/fakeAudio.js";
 
 describe("the written songs", () => {
-    test.each(SONGS.map((song) => [song.id, song]))("%s can be played from start to end", (_, song) => {
+    test.each(WRITTEN_SONGS.map((song) => [song.id, song]))("%s can be played from start to end", (_, song) => {
         const voices = new Set(voicesOf(song).map(({ key }) => key));
         const used = new Set();
         song.order.forEach((_phrase, index) => {
@@ -32,7 +34,7 @@ describe("the written songs", () => {
     });
 
     test("the same seed plays the same way", () => {
-        const [song] = SONGS;
+        const [song] = WRITTEN_SONGS;
         expect(composePhrase(song, 2, createSeededRng(5))).toEqual(composePhrase(song, 2, createSeededRng(5)));
     });
 
@@ -40,6 +42,24 @@ describe("the written songs", () => {
         expect(partLevel({ level: 0.5 }, 0)).toBe(0.5);
         expect(partLevel({ level: 0.5, heat: 0.6 }, 0.3)).toBe(0);
         expect(partLevel({ level: 0.5, heat: 0.6 }, 0.6)).toBe(0.5);
+    });
+});
+
+describe("the recorded gameplay tracks", () => {
+    const publicDir = path.resolve(__dirname, "../../../public");
+
+    test("every recorded track has valid metadata and a non-empty file in public/assets/music", () => {
+        expect(RECORDED_TRACKS.length).toBeGreaterThanOrEqual(10);
+        expect(new Set(RECORDED_TRACKS.map(({ id }) => id)).size).toBe(RECORDED_TRACKS.length);
+        for (const track of RECORDED_TRACKS) {
+            expect(track.id).toBeTruthy();
+            expect(track.title.trim().length).toBeGreaterThan(0);
+            expect(MOODS).toContain(track.mood);
+            expect(track.src).toMatch(/^\/assets\/music\/.+\.(mp3|ogg|wav|m4a|flac|webm)$/);
+            const filePath = path.join(publicDir, track.src.replace(/^\//, ""));
+            expect(fs.existsSync(filePath)).toBe(true);
+            expect(fs.statSync(filePath).size).toBeGreaterThan(0);
+        }
     });
 });
 
@@ -53,11 +73,12 @@ test("the weight of the slapped bass lies in its low tones, not in the snap", ()
 });
 
 describe("MusicPlayer", () => {
-    let context, player;
+    let context, player, loadAudio;
     beforeEach(() => {
         jest.useFakeTimers();
         context = fakeContext();
-        player = new MusicPlayer({ context, destination: context.destination, ...quickMaker(), seed: 4 });
+        loadAudio = jest.fn(async () => ({ duration: 10 }));
+        player = new MusicPlayer({ context, destination: context.destination, ...quickMaker(), loadAudio, seed: 4 });
     });
     afterEach(() => {
         player.destroy();
@@ -72,26 +93,66 @@ describe("MusicPlayer", () => {
     };
 
     test("goes up at the next bar and down only at the end of a phrase", async () => {
-        player.setMood("calm");
+        const calmSong = songById("concrete-belt");
+        const skirmishSong = songById("dust-and-smoke");
+        const calmReturn = songById("night-trucks");
+        await player.load(calmSong);
+        player.request(calmSong);
         await settle();
         await goOn(3);
         const calm = player.deck;
         expect(calm.song.mood).toBe("calm");
 
-        player.setMood("skirmish");
+        await player.load(skirmishSong);
+        player.request(skirmishSong);
         await goOn(3);
         const fight = player.deck;
         expect(fight.song.mood).toBe("skirmish");
         const bar = calm.phraseSeconds / 4;
-        expect((fight.startedAt - calm.startedAt) / bar % 1).toBeCloseTo(0, 5);
+        const bars = (fight.startedAt - calm.startedAt) / bar;
+        expect(Math.abs(bars - Math.round(bars))).toBeCloseTo(0, 5);
 
         const phraseEnd = fight.nextAt;
-        player.setMood("calm");
+        await player.load(calmReturn);
+        player.request(calmReturn);
         await goOn(1);
         expect(player.deck).toBe(fight);
         await goOn(fight.phraseSeconds);
         expect(player.deck.song.mood).toBe("calm");
         expect(player.deck.startedAt).toBeCloseTo(phraseEnd, 5);
+    });
+
+    test("loads, plays, crossfades, and advances recorded gameplay tracks", async () => {
+        const calmTrack = RECORDED_TRACKS.find((track) => track.mood === "calm");
+        const skirmishTrack = RECORDED_TRACKS.find((track) => track.mood === "skirmish");
+        const returnTrack = RECORDED_TRACKS.find((track) => track.mood === "calm" && track.id !== calmTrack.id);
+
+        await player.load(calmTrack);
+        expect(loadAudio).toHaveBeenCalledWith(calmTrack.src);
+        player.request(calmTrack);
+        await settle();
+        expect(player.deck).toBeInstanceOf(RecordedDeck);
+        expect(player.playing.id).toBe(calmTrack.id);
+
+        // Cross up to skirmish recorded track
+        await player.load(skirmishTrack);
+        player.request(skirmishTrack);
+        await goOn(1);
+        expect(player.deck).toBeInstanceOf(RecordedDeck);
+        expect(player.playing.id).toBe(skirmishTrack.id);
+
+        // Cross back down smoothly without waiting for full track duration
+        await player.load(returnTrack);
+        player.request(returnTrack);
+        await goOn(1);
+        expect(player.deck).toBeInstanceOf(RecordedDeck);
+        expect(player.playing.id).toBe(returnTrack.id);
+
+        // Advance to another calm song when the 10-second stubbed track ends
+        const before = player.playing.id;
+        await goOn(12);
+        expect(player.playing.mood).toBe("calm");
+        expect(player.playing.id).not.toBe(before);
     });
 
     test("goes on with another song of the mood, and forgets those it no longer needs", async () => {
