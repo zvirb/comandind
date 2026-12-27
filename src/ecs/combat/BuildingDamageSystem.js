@@ -125,6 +125,9 @@ export class BuildingDamageSystem extends System {
                 building.smoking = false;
                 building.burning = false;
                 entity.active = false;
+                if (!building.constructing && !building.selling && (building.isHeadquarters || building.buildingType === "hq")) {
+                    this.world?.emotionSystem?.recordHeadquartersLost?.(building.faction);
+                }
 
                 const footprintW = building.footprintWidth || 48;
                 const footprintH = building.footprintHeight || 48;

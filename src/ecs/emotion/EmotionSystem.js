@@ -1,5 +1,6 @@
 import { System } from "../System.js";
 import {
+    BuildingComponent,
     CombatComponent,
     CommandComponent,
     HealthComponent,
@@ -26,7 +27,7 @@ import { choosePanicDestination, snapshotCurrentOrder } from "./panic.js";
 
 /**
  * Simulates per-unit fear, anger, pride, loyalty, and panic deterministically
- * (EM02, EM04).
+ * (EM02, EM04, EM05).
  *
  * Combat systems call `recordDamage(...)` during combat/projectile/volatility
  * resolution; queued events are expanded and applied once at end of turn sorted
@@ -35,29 +36,39 @@ import { choosePanicDestination, snapshotCurrentOrder } from "./panic.js";
  * `TargetGrid` friend/enemy lookups (never an O(n^2) entity loop).
  */
 export class EmotionSystem extends System {
-    constructor(world, { rules = DEFAULT_EMOTION_RULES, tileSize = DEFAULT_TILE_SIZE, tileMap = null } = {}) {
+    constructor(world, { rules = DEFAULT_EMOTION_RULES, tileSize = DEFAULT_TILE_SIZE, tileMap = null, matchState = null } = {}) {
         super(world);
         this.requiredComponents = [TransformComponent, UnitComponent, HealthComponent, EmotionComponent];
         this.priority = 5;
         this.rules = rules && rules.bounds ? rules : DEFAULT_EMOTION_RULES;
         this.tileSize = tileSize;
         this.tileMap = tileMap;
+        this.matchState = matchState;
+        this.nextFoodCheckTimeMs = this.rules.loyalty?.zeroFoodIntervalMs ?? 10000;
+        this.missionWonFactions = new Set();
         this.pendingEvents = new Map(); // entityId -> event[]
         this.pendingDeaths = []; // { deadId, side, x, y }
         if (world) world.emotionSystem = this;
     }
 
-    /** Queue a hit, kill, or friend-death event to be resolved at the end of this step. */
+    /** Queue a hit, kill, friendly-fire, or friend-death event to be resolved at the end of this step. */
     recordDamage({ attackerId = null, attackerSide = null, target, damage = 0, maxHealth = 0, killed = false } = {}) {
         if (!target || damage <= 0) return;
 
         if (!killed && target.hasComponent?.(EmotionComponent)) {
+            const targetEmotion = target.getComponent(EmotionComponent);
+            targetEmotion.repairLoyaltyEligible = true;
+            targetEmotion.repairLoyaltyAwarded = false;
             const targetMax = Math.round(maxHealth || target.getComponent(HealthComponent)?.maxHealth || 1);
             this._pushEvent(target.id, {
                 type: "hit",
                 damage: Math.round(damage),
                 maxHealth: Math.max(1, targetMax)
             });
+            const targetSide = sideOf(target);
+            if (attackerSide !== null && targetSide !== null && attackerSide === targetSide && attackerId !== target.id) {
+                this._pushEvent(target.id, { type: "friendly_fire" });
+            }
         }
 
         if (killed && Number.isInteger(attackerId) && attackerSide !== null) {
@@ -74,6 +85,55 @@ export class EmotionSystem extends System {
                 this.pendingDeaths.push({ deadId: target.id, side: deadSide, x: tr.x, y: tr.y });
             }
         }
+    }
+
+    /** Queue a repaired loyalty boost once per damaged/repaired episode (EM05). */
+    recordRepaired(entity) {
+        if (!entity?.hasComponent?.(EmotionComponent)) return false;
+        const em = entity.getComponent(EmotionComponent);
+        if (em.repairLoyaltyAwarded) return false;
+        if (em.repairLoyaltyEligible) {
+            em.repairLoyaltyEligible = false;
+            em.repairLoyaltyAwarded = true;
+            this._pushEvent(entity.id, { type: "repaired" });
+            return true;
+        }
+        const hp = entity.getComponent(HealthComponent);
+        if (hp && hp.currentHealth >= hp.maxHealth) {
+            em.repairLoyaltyAwarded = true;
+            this._pushEvent(entity.id, { type: "repaired" });
+            return true;
+        }
+        return false;
+    }
+
+    /** Queue mission-won loyalty boost for every active feeling unit of `winningFaction` (EM05). */
+    recordMissionWon(winningFaction) {
+        if (!winningFaction || this.missionWonFactions.has(winningFaction)) return 0;
+        this.missionWonFactions.add(winningFaction);
+        let count = 0;
+        for (const entity of this.entities) {
+            if (!entity.active || entity.destroyed) continue;
+            if (sideOf(entity) !== winningFaction) continue;
+            if (!doesUnitFeel(entity, this.rules)) continue;
+            this._pushEvent(entity.id, { type: "mission_won" });
+            count++;
+        }
+        return count;
+    }
+
+    /** Queue HQ-lost loyalty penalty for every active feeling unit of `faction` (EM05). */
+    recordHeadquartersLost(faction) {
+        if (!faction) return 0;
+        let count = 0;
+        for (const entity of this.entities) {
+            if (!entity.active || entity.destroyed) continue;
+            if (sideOf(entity) !== faction) continue;
+            if (!doesUnitFeel(entity, this.rules)) continue;
+            this._pushEvent(entity.id, { type: "hq_lost" });
+            count++;
+        }
+        return count;
     }
 
     _pushEvent(entityId, event) {
@@ -241,6 +301,74 @@ export class EmotionSystem extends System {
                     if (!doesUnitFeel(other, r)) return;
                     this._pushEvent(other.id, { type: "friend_died" });
                 });
+            }
+        }
+
+        // 1b. Periodic zero-food loyalty check per faction (EM05).
+        const zeroFoodIntervalMs = r.loyalty?.zeroFoodIntervalMs ?? 10000;
+        if (this.matchState?.resources && simNow >= this.nextFoodCheckTimeMs) {
+            this.nextFoodCheckTimeMs += zeroFoodIntervalMs;
+            if (simNow >= this.nextFoodCheckTimeMs) {
+                this.nextFoodCheckTimeMs = simNow + zeroFoodIntervalMs;
+            }
+            const starvingFactions = new Set();
+            const factionKeys = Object.keys(this.matchState.resources).sort();
+            for (let i = 0; i < factionKeys.length; i++) {
+                const faction = factionKeys[i];
+                const food = Math.trunc(Number(this.matchState.resources[faction]?.food ?? 1));
+                if (food <= 0) starvingFactions.add(faction);
+            }
+            if (starvingFactions.size > 0) {
+                for (let i = 0; i < feeling.length; i++) {
+                    const entity = feeling[i];
+                    const side = sideOf(entity);
+                    if (side !== null && starvingFactions.has(side)) {
+                        this._pushEvent(entity.id, { type: "zero_food" });
+                    }
+                }
+            }
+        }
+
+        // 1c. Periodic near-HQ loyalty check (EM05), building HQ map lazily.
+        const nearHqIntervalMs = r.loyalty?.nearHqIntervalMs ?? 10000;
+        const nearHqRadiusPx = (r.loyalty?.nearHqRadiusTiles ?? 8) * tileSize;
+        let hqsByFaction = null;
+        for (let i = 0; i < feeling.length; i++) {
+            const entity = feeling[i];
+            const emotion = entity.getComponent(EmotionComponent);
+            if (simNow < emotion.nextHqLoyaltyTimeMs) continue;
+            emotion.nextHqLoyaltyTimeMs += nearHqIntervalMs;
+            if (simNow >= emotion.nextHqLoyaltyTimeMs) {
+                emotion.nextHqLoyaltyTimeMs = simNow + nearHqIntervalMs;
+            }
+            if (emotion.inTransport) continue;
+            const side = sideOf(entity);
+            const tr = entity.getComponent(TransformComponent);
+            if (side === null || !tr) continue;
+            if (hqsByFaction === null) {
+                hqsByFaction = new Map();
+                for (const other of this.world.entities) {
+                    if (!other || !other.active || other.destroyed) continue;
+                    const b = other.getComponent(BuildingComponent);
+                    const bt = other.getComponent(TransformComponent);
+                    if (!b || !bt || b.constructing || b.selling) continue;
+                    if (!b.isHeadquarters && b.buildingType !== "hq") continue;
+                    if (!b.faction) continue;
+                    let list = hqsByFaction.get(b.faction);
+                    if (!list) {
+                        list = [];
+                        hqsByFaction.set(b.faction, list);
+                    }
+                    list.push({ x: bt.x, y: bt.y });
+                }
+            }
+            const hqs = hqsByFaction.get(side);
+            if (!hqs) continue;
+            for (let j = 0; j < hqs.length; j++) {
+                if (Math.hypot(tr.x - hqs[j].x, tr.y - hqs[j].y) <= nearHqRadiusPx) {
+                    this._pushEvent(entity.id, { type: "near_hq" });
+                    break;
+                }
             }
         }
 

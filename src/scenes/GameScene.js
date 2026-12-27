@@ -283,7 +283,8 @@ export class GameScene {
         this.emotionSystem = new EmotionSystem(this.world, {
             rules: gameData.emotions,
             tileSize: gameData.getTileSize(),
-            tileMap: this.tileMap
+            tileMap: this.tileMap,
+            matchState: this.match
         });
         this.world.addSystem(this.emotionSystem);
         if (this.terrainRenderer) {

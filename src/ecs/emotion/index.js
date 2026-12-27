@@ -15,7 +15,9 @@ export {
     getCombatEmotionModifiers,
     applyCombatModifierPermille,
     doesUnitFeel,
-    canUnitPanic
+    canUnitPanic,
+    exportUnitLoyaltyState,
+    restoreUnitLoyaltyState
 } from "./emotionRules.js";
 export {
     isUnitPanicking,

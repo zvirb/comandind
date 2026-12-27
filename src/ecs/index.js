@@ -169,6 +169,8 @@ export {
     applyCombatModifierPermille,
     doesUnitFeel,
     canUnitPanic,
+    exportUnitLoyaltyState,
+    restoreUnitLoyaltyState,
     isUnitPanicking,
     isUnitFleeingInPanic,
     isOrderDeferredInPanic,
