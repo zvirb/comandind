@@ -12,7 +12,7 @@
 import { COMMAND_TYPES, CommandSystem } from "../../core/CommandSystem.js";
 import { DEFAULT_SIM_TICK_HZ } from "../../core/GameLoop.js";
 import { createSeededRng } from "../../core/seededRandom.js";
-import { ProductionQueue, activeProducers } from "../../ecs/building/ProductionQueue.js";
+import { ProductionQueue } from "../../ecs/building/ProductionQueue.js";
 import {
     BuildingComponent,
     HealthComponent,
@@ -20,8 +20,11 @@ import {
     UnitComponent,
     World
 } from "../../ecs/index.js";
+import { hasBuildingCapability, headquartersIdForFaction, resolveForFaction, roleOf } from "../../data/capabilities.js";
 import { addFactionResource, createMatchState } from "../../game/matchState.js";
+import { getProducerForUnit } from "../army/ArmyComposer.js";
 import { applyDifficultyStartingBonus, getDifficultyProfile } from "../difficulty/AIDifficulty.js";
+import { createMicroControllerForDifficulty } from "../tactics/UnitMicroController.js";
 import {
     AIOpponent,
     BuildOrderExecutor,
@@ -69,7 +72,7 @@ const DEFAULT_TECH_TIERS = Object.freeze({
 });
 
 function resolveBuildingDef(buildingDefs, id) {
-    const custom = buildingDefs?.[id];
+    const custom = buildingDefs instanceof Map ? buildingDefs.get(id) : buildingDefs?.[id];
     const fallback = DEFAULT_BUILDINGS[id] || DEFAULT_BUILDINGS.power;
     return {
         health: Number(custom?.health) || fallback.health,
@@ -80,7 +83,7 @@ function resolveBuildingDef(buildingDefs, id) {
 }
 
 function resolveUnitDef(unitDefs, id) {
-    const custom = unitDefs?.[id];
+    const custom = unitDefs instanceof Map ? unitDefs.get(id) : unitDefs?.[id];
     const fallback = DEFAULT_UNITS[id] || DEFAULT_UNITS.rifle;
     const rawSpeed = Number(custom?.speed);
     const speed = Number.isFinite(rawSpeed) && rawSpeed > 0 ? Math.max(36, rawSpeed * 2.2) : fallback.speed;
@@ -177,7 +180,8 @@ export function runHeadlessMatch({
     buildingDefs = null,
     unitDefs = null,
     rules = null,
-    difficulties = null
+    difficulties = null,
+    enableMicro = true
 } = {}) {
     const rng = createSeededRng(seed);
     const maxMs = Math.max(1, Number(maxGameMinutes) || 20) * 60 * 1000;
@@ -194,7 +198,7 @@ export function runHeadlessMatch({
 
     const states = new Map();
     const entityById = new Map();
-    const orders = new Map(); // entityId -> { targetId, cooldownMs, damage, range, speed, fireCooldownMs }
+    const orders = new Map(); // entityId -> { targetId, moveTarget, cooldownMs, damage, range, speed, fireCooldownMs }
 
     const spawnBuilding = (faction, buildingType, x, y) => {
         const def = resolveBuildingDef(buildingDefs, buildingType);
@@ -215,6 +219,7 @@ export function runHeadlessMatch({
         entityById.set(entity.id, entity);
         orders.set(entity.id, {
             targetId: null,
+            moveTarget: null,
             damage: def.damage,
             range: def.range,
             speed: def.speed,
@@ -269,27 +274,60 @@ export function runHeadlessMatch({
         });
         ai.blackboard.set("attackThreshold", effectiveAttackThreshold);
 
-        spawnBuilding(faction, "hq", baseX, baseY);
+        const hqId = buildingDefs ? headquartersIdForFaction(buildingDefs, faction) : "hq";
+        spawnBuilding(faction, hqId, baseX, baseY);
+
+        const queues = {
+            hq: new ProductionQueue({ faction, producerType: hqId }),
+            barracks: new ProductionQueue({ faction, producerType: buildingDefs ? (resolveForFaction("barracks", "buildings", faction, buildingDefs) || "barracks") : "barracks" }),
+            factory: new ProductionQueue({ faction, producerType: buildingDefs ? (resolveForFaction("factory", "buildings", faction, buildingDefs) || "factory") : "factory" })
+        };
+        if (hqId !== "hq") queues[hqId] = queues.hq;
+        if (queues.barracks.producerType !== "barracks") queues[queues.barracks.producerType] = queues.barracks;
+        if (queues.factory.producerType !== "factory") queues[queues.factory.producerType] = queues.factory;
 
         states.set(faction, {
             faction,
+            hqId,
             baseX,
             baseY,
             opening,
             executor,
             ai,
+            micro: enableMicro
+                ? createMicroControllerForDifficulty(difficulty?.id || "normal", { enableKiting: false })
+                : null,
             difficulty,
             productionSpeedMultiplier,
             incomeMultiplier,
-            queues: {
-                hq: new ProductionQueue({ faction, producerType: "hq" }),
-                barracks: new ProductionQueue({ faction, producerType: "barracks" }),
-                factory: new ProductionQueue({ faction, producerType: "factory" })
-            },
+            queues,
             queuedCounts: {},
             stats: createEmptyStats(opening?.id || "default")
         });
     });
+
+    const getQueue = (st, faction, producerId) => {
+        if (!st.queues[producerId]) {
+            st.queues[producerId] = new ProductionQueue({ faction, producerType: producerId });
+        }
+        return st.queues[producerId];
+    };
+
+    const producerIdsOf = (list, faction, producerType) => {
+        if (!producerType) return [];
+        const targetRole = buildingDefs ? roleOf(producerType, buildingDefs, faction, "buildings") : producerType;
+        return list
+            .filter((e) => {
+                if (!e || !e.active || e.destroyed) return false;
+                const b = e.getComponent(BuildingComponent);
+                if (!b || b.faction !== faction || b.constructing) return false;
+                if (b.buildingType === producerType) return true;
+                if (!buildingDefs) return false;
+                return roleOf(b.buildingType, buildingDefs, faction, "buildings") === targetRole;
+            })
+            .map((e) => e.id)
+            .sort((a, b) => a - b);
+    };
 
     const getActiveEntitiesByFaction = () => {
         const buildings = new Map(factions.map((f) => [f, []]));
@@ -358,9 +396,12 @@ export function runHeadlessMatch({
             incomeAccumMs -= 1000;
             for (const f of survivingFactions) {
                 const st = states.get(f);
-                const refCount = buildings.get(f).filter(
-                    (e) => e.getComponent(BuildingComponent).buildingType === "refinery"
-                ).length;
+                const refCount = buildings.get(f).filter((e) => {
+                    const bt = e.getComponent(BuildingComponent).buildingType;
+                    return buildingDefs
+                        ? (hasBuildingCapability(bt, "dropoff", buildingDefs) && !hasBuildingCapability(bt, "headquarters", buildingDefs))
+                        : bt === "refinery";
+                }).length;
                 const m = st.incomeMultiplier;
                 const cheatBonus = st.difficulty?.cheats ? (st.difficulty.bonusResourcesPerSecond || 0) : 0;
                 const foodGain = (1.2 + refCount * 1.4) * m + cheatBonus;
@@ -385,6 +426,7 @@ export function runHeadlessMatch({
             for (const e of myBuildings) {
                 const bt = e.getComponent(BuildingComponent).buildingType;
                 completedBuildings.add(bt);
+                if (buildingDefs) completedBuildings.add(roleOf(bt, buildingDefs, f, "buildings"));
                 ownedCounts[bt] = (ownedCounts[bt] || 0) + 1;
             }
             for (const e of myUnits) {
@@ -416,25 +458,74 @@ export function runHeadlessMatch({
             const { entity: targetBuilding } = pickNearestEntity(st.baseX, st.baseY, enemyBuildings);
             st.ai.blackboard.set("enemyTarget", targetBuilding ? { targetId: targetBuilding.id } : null);
 
-            const hasRoom = (producer) => Boolean(st.queues[producer])
-                && st.queues[producer].freeProducer(activeProducers(myBuildings, f, producer)) !== null;
+            const hasRoom = (producer) => {
+                const q = getQueue(st, f, producer);
+                return Boolean(q && q.freeProducer(producerIdsOf(myBuildings, f, producer)) !== null);
+            };
             st.ai.blackboard.set("ownedCounts", ownedCounts);
             st.ai.blackboard.set("queuedCounts", { ...st.queuedCounts });
             st.ai.blackboard.set("completedBuildings", completedBuildings);
             st.ai.blackboard.set("canEnqueue", hasRoom);
 
             // Continuous post-opening army training
+            const scoutId = unitDefs ? resolveForFaction("scout", "units", f, unitDefs) : "scout";
+            const rifleId = unitDefs ? resolveForFaction("rifle", "units", f, unitDefs) : "rifle";
+            const factoryProd = buildingDefs ? (resolveForFaction("factory", "buildings", f, buildingDefs) || "factory") : "factory";
+            const barracksProd = buildingDefs ? (resolveForFaction("barracks", "buildings", f, buildingDefs) || "barracks") : "barracks";
             let nextArmyUnit = null;
-            if (hasRoom("factory")) {
-                nextArmyUnit = "scout";
-            } else if (hasRoom("barracks")) {
-                nextArmyUnit = "rifle";
+            if (scoutId && hasRoom(factoryProd)) {
+                nextArmyUnit = scoutId;
+            } else if (rifleId && hasRoom(barracksProd)) {
+                nextArmyUnit = rifleId;
             }
             st.ai.blackboard.set("nextArmyUnit", nextArmyUnit);
 
             const res = st.ai.update(SIM_TICK_MS, { world, match, commandSystem, tick });
             if (res?.commands?.length) {
                 st.stats.commandsIssued += res.commands.length;
+            }
+
+            if (st.micro && myUnits.length > 0 && (enemyUnits.length > 0 || enemyBuildings.length > 0)) {
+                const toSnap = (e, isBuilding) => {
+                    const tr = e.getComponent(TransformComponent);
+                    const hp = e.getComponent(HealthComponent);
+                    const ord = !isBuilding ? orders.get(e.id) : null;
+                    return {
+                        id: e.id,
+                        itemId: isBuilding
+                            ? e.getComponent(BuildingComponent).buildingType
+                            : e.getComponent(UnitComponent).unitType,
+                        isBuilding,
+                        x: tr.x,
+                        y: tr.y,
+                        health: hp.currentHealth,
+                        maxHealth: hp.maxHealth,
+                        speed: ord?.speed || 0,
+                        range: ord?.range || 0,
+                        minRange: 0,
+                        damage: ord?.damage || 0,
+                        canAttack: !isBuilding,
+                        weaponReady: (ord?.cooldownMs || 0) <= 0,
+                        cooldownRemainingMs: ord?.cooldownMs || 0,
+                        currentTargetId: ord?.targetId ?? null,
+                        currentCommand: ord?.moveTarget ? "move" : (ord?.targetId ? "attack" : null)
+                    };
+                };
+                const microRes = st.micro.update({
+                    simTimeMs: elapsedMs,
+                    friendlyUnits: myUnits.map((e) => toSnap(e, false)),
+                    enemyUnits: enemyUnits.map((e) => toSnap(e, false)),
+                    enemyTargets: [
+                        ...enemyUnits.map((e) => toSnap(e, false)),
+                        ...enemyBuildings.map((e) => toSnap(e, true))
+                    ],
+                    retreatPoint: { x: st.baseX, y: st.baseY },
+                    mapBounds: { minX: 16, minY: 16, maxX: mapSize - 16, maxY: mapSize - 16 }
+                });
+                for (const cmd of microRes.commands) {
+                    commandSystem.enqueue(cmd.type, cmd.payload, { tick, playerId: f });
+                    st.stats.commandsIssued++;
+                }
             }
         }
 
@@ -448,10 +539,10 @@ export function runHeadlessMatch({
                 const isBuilding = category === "building";
                 const def = isBuilding ? resolveBuildingDef(buildingDefs, itemId) : resolveUnitDef(unitDefs, itemId);
                 const producer = isBuilding
-                    ? "hq"
-                    : (def.class === "infantry" ? "barracks" : "factory");
-                const queue = st.queues[producer];
-                const payer = queue?.freeProducer(activeProducers(buildings.get(cmd.playerId) || [], cmd.playerId, producer)) ?? null;
+                    ? st.hqId
+                    : getProducerForUnit(itemId, unitDefs || DEFAULT_UNITS, buildingDefs, cmd.playerId);
+                const queue = getQueue(st, cmd.playerId, producer);
+                const payer = queue?.freeProducer(producerIdsOf(buildings.get(cmd.playerId) || [], cmd.playerId, producer)) ?? null;
                 if (payer !== null) {
                     const enq = queue.enqueue({
                         payer,
@@ -469,20 +560,39 @@ export function runHeadlessMatch({
                     const ord = orders.get(entityId);
                     if (ord && cmd.payload.targetId) {
                         ord.targetId = cmd.payload.targetId;
+                        ord.moveTarget = null;
+                    }
+                }
+            } else if (cmd.type === COMMAND_TYPES.MOVE) {
+                for (const entityId of cmd.payload.entityIds || []) {
+                    const ord = orders.get(entityId);
+                    if (ord && Number.isFinite(cmd.payload.x) && Number.isFinite(cmd.payload.y)) {
+                        ord.moveTarget = { x: cmd.payload.x, y: cmd.payload.y };
+                        ord.targetId = null;
                     }
                 }
             }
         }
 
-        // Advance production queues and spawn completed buildings/units
+        // Advance production queues and spawn completed buildings/units (dedupe aliases)
         for (const f of survivingFactions) {
             const st = states.get(f);
             const myBuildings = buildings.get(f);
-            const completedTypes = new Set(myBuildings.map((e) => e.getComponent(BuildingComponent).buildingType));
+            const completedTypes = new Set();
+            for (const e of myBuildings) {
+                const bt = e.getComponent(BuildingComponent).buildingType;
+                completedTypes.add(bt);
+                if (buildingDefs) completedTypes.add(roleOf(bt, buildingDefs, f, "buildings"));
+            }
 
+            const seenQueues = new Set();
             for (const [producer, queue] of Object.entries(st.queues)) {
-                if (!completedTypes.has(producer)) continue;
-                const update = queue.update(SIM_TICK_MS * (st.productionSpeedMultiplier || 1), match, activeProducers(myBuildings, f, producer));
+                if (seenQueues.has(queue)) continue;
+                seenQueues.add(queue);
+                const producerType = queue.producerType || producer;
+                const ids = producerIdsOf(myBuildings, f, producerType);
+                if (ids.length === 0) continue;
+                const update = queue.update(SIM_TICK_MS * (st.productionSpeedMultiplier || 1), match, ids);
                 for (const done of update.completed) {
                     st.queuedCounts[done.itemId] = Math.max(0, (st.queuedCounts[done.itemId] || 1) - 1);
                     const ox = rng.nextFloat(-65, 65);
@@ -492,6 +602,7 @@ export function runHeadlessMatch({
                     if (done.category === "building") {
                         spawnBuilding(f, done.itemId, sx, sy);
                         completedTypes.add(done.itemId);
+                        if (buildingDefs) completedTypes.add(roleOf(done.itemId, buildingDefs, f, "buildings"));
                         st.stats.buildingsBuilt++;
                         if (st.stats.tier2ReachedAtMs === null && st.executor.hasReachedTier2(completedTypes)) {
                             st.stats.tier2ReachedAtMs = Math.round(elapsedMs);
@@ -517,6 +628,18 @@ export function runHeadlessMatch({
             ord.cooldownMs = Math.max(0, ord.cooldownMs - SIM_TICK_MS);
 
             const transform = entity.getComponent(TransformComponent);
+            if (ord.moveTarget) {
+                const md = distance(transform.x, transform.y, ord.moveTarget.x, ord.moveTarget.y);
+                if (md <= 12) {
+                    ord.moveTarget = null;
+                } else {
+                    const step = Math.min(md, ord.speed * SIM_DT_SEC);
+                    transform.x += ((ord.moveTarget.x - transform.x) / md) * step;
+                    transform.y += ((ord.moveTarget.y - transform.y) / md) * step;
+                    continue;
+                }
+            }
+
             let target = ord.targetId ? (entityById.get(ord.targetId) || null) : null;
             if (!target || !target.active || target.destroyed || target.getComponent(HealthComponent)?.isDead) {
                 ord.targetId = null;

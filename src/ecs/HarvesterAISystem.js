@@ -240,7 +240,7 @@ export class HarvesterAISystem extends System {
         const harvester = harvesterEntity.getComponent(HarvesterComponent);
         const building = refineryEntity.getComponent(BuildingComponent);
         if (!harvester || !building || building.constructing) return false;
-        if (!harvester.acceptsDropoff(building.buildingType)) return false;
+        if (!harvester.acceptsDropoff(building)) return false;
 
         const hFaction = this._getFaction(harvesterEntity);
         const bFaction = this._getFaction(refineryEntity);
@@ -284,7 +284,15 @@ export class HarvesterAISystem extends System {
         const nearby = this.refinerySpatialGrid.queryRadius(transform.x, transform.y, maxDistance);
         const candidates = nearby
             .filter((refinery) => this._isValidRefineryFor(entity, refinery.entity))
-            .map(({ entity: found, building, x, y }) => ({ entity: found, id: found.id, type: building.buildingType, x, y }));
+            .map(({ entity: found, building, x, y }) => ({
+                entity: found,
+                id: found.id,
+                type: building.buildingType,
+                isDropoff: building.isDropoff,
+                isHeadquarters: building.isHeadquarters,
+                x,
+                y
+            }));
         const best = chooseDropoff(candidates, transform, entity.getComponent(HarvesterComponent).dropoffTypes);
         return best ? best.entity : null;
     }

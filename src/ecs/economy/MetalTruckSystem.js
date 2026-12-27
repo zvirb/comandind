@@ -37,6 +37,7 @@ import {
     createDockQueue,
     distanceToEdge,
     driveTo,
+    dropoffRank,
     isUnderOrders
 } from "./haulage.js";
 
@@ -106,8 +107,8 @@ export class MetalTruckComponent extends Component {
         return this.acceptedResources.includes(resourceType);
     }
 
-    acceptsDropoff(buildingType) {
-        return this.dropoffTypes.includes(buildingType);
+    acceptsDropoff(buildingOrType) {
+        return dropoffRank(buildingOrType, this.dropoffTypes) >= 0;
     }
 
     /** The map grew: the last drive order points at the same ground. */
@@ -274,7 +275,7 @@ export class MetalTruckSystem extends System {
         const truck = truckEntity.getComponent(MetalTruckComponent);
         const building = refineryEntity.getComponent(BuildingComponent);
         if (!truck || !building || building.constructing) return false;
-        if (!truck.acceptsDropoff(building.buildingType)) return false;
+        if (!truck.acceptsDropoff(building)) return false;
 
         const tFaction = this._getFaction(truckEntity);
         const rFaction = this._getFaction(refineryEntity);
@@ -307,7 +308,16 @@ export class MetalTruckSystem extends System {
         for (const entity of this.entities) {
             if (!this._isValidRefinery(truckEntity, entity)) continue;
             const { x, y } = entity.getComponent(TransformComponent);
-            candidates.push({ entity, id: entity.id, type: entity.getComponent(BuildingComponent).buildingType, x, y });
+            const building = entity.getComponent(BuildingComponent);
+            candidates.push({
+                entity,
+                id: entity.id,
+                type: building.buildingType,
+                isDropoff: building.isDropoff,
+                isHeadquarters: building.isHeadquarters,
+                x,
+                y
+            });
         }
         const best = chooseDropoff(candidates, tr, truckEntity.getComponent(MetalTruckComponent).dropoffTypes);
         return best ? best.entity : null;

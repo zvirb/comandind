@@ -13,7 +13,19 @@ import {
     CommandComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { FACTION_IDS, RESOURCE_IDS, matchSpriteIds, movementClassOf, navWidthOf } from "../data/gameData.js";
+import {
+    FACTION_IDS,
+    RESOURCE_IDS,
+    dropoffTypesForFaction,
+    economyComponentKind,
+    findBuildingForFaction,
+    hasBuildingCapability,
+    hasUnitCapability,
+    headquartersIdForFaction,
+    matchSpriteIds,
+    movementClassOf,
+    navWidthOf
+} from "../data/gameData.js";
 import {
     ResourceNodeComponent,
     FarmComponent,
@@ -57,7 +69,8 @@ export class EntityFactory {
 
     createDisplayObject(kind, id, faction) {
         // The 1950s drawing if there is one, else the drawing that was made first, which belongs to 2050.
-        const spriteId = matchSpriteIds(faction, id)
+        const def = kind === "unit" ? this.gameData.getUnitInfo?.(id) : this.gameData.getBuildingInfo?.(id);
+        const spriteId = matchSpriteIds(faction, id, def)
             .find((candidate) => this.textureAtlasManager?.getSpriteConfig?.(candidate));
         if (spriteId) {
             const animated = this.textureAtlasManager.createAnimatedSprite(
@@ -81,8 +94,36 @@ export class EntityFactory {
         return new CombatComponent(damage, range * tile, attackSpeed || 1, weaponInfo, (weaponInfo?.minRange ?? 0) * tile);
     }
 
+    /** Fill missing capability flags on a unit or building restored from an older save. */
+    hydrateCapabilities(entity) {
+        const unit = entity.getComponent(UnitComponent);
+        if (unit) {
+            const info = this.gameData.getUnitInfo?.(unit.unitType) ?? { id: unit.unitType };
+            if (unit.unitClass === undefined && info.class) unit.unitClass = info.class;
+            if (unit.isBuilder === undefined) unit.isBuilder = hasUnitCapability(info, "builder");
+            if (unit.isEngineer === undefined) unit.isEngineer = hasUnitCapability(info, "engineer");
+            if (unit.isHeavy === undefined) unit.isHeavy = hasUnitCapability(info, "heavy");
+            if (unit.deploysTo === undefined && unit.isBuilder) {
+                unit.deploysTo = info.deploysTo || headquartersIdForFaction(this.gameData.buildings, unit.faction);
+            }
+        }
+        const building = entity.getComponent(BuildingComponent);
+        if (building) {
+            const info = this.gameData.getBuildingInfo?.(building.buildingType) ?? { id: building.buildingType };
+            if (building.isHeadquarters === undefined) building.isHeadquarters = hasBuildingCapability(info, "headquarters");
+            if (building.isDropoff === undefined) building.isDropoff = hasBuildingCapability(info, "dropoff");
+            if (building.isRepairBay === undefined) building.isRepairBay = hasBuildingCapability(info, "repair");
+            if (building.isRadar === undefined) building.isRadar = hasBuildingCapability(info, "radar");
+            if (building.isWall === undefined) building.isWall = hasBuildingCapability(info, "wall");
+            if (building.isAirDrop === undefined) {
+                building.isAirDrop = hasBuildingCapability(info, "air-drop") && !building.isHeadquarters;
+            }
+        }
+    }
+
     /** Give a unit, building or animal that has no picture, such as one from a saved match, its sprite. */
     addSprite(entity) {
+        this.hydrateCapabilities(entity);
         const animal = entity.getComponent(AnimalComponent);
         if (animal && !entity.hasComponent(SpriteComponent)) {
             const picture = this.createAnimalSprite(animal.species);
@@ -122,6 +163,12 @@ export class EntityFactory {
         entity.addComponent(new HealthComponent(unitInfo.health || 100, unitInfo.armour));
         const unitComp = new UnitComponent(unitId, faction, unitInfo.cost || 0);
         if (unitInfo.costs) unitComp.costs = { ...unitInfo.costs };
+        unitComp.unitClass = unitInfo.class;
+        unitComp.isBuilder = hasUnitCapability(unitInfo, "builder");
+        unitComp.isEngineer = hasUnitCapability(unitInfo, "engineer");
+        unitComp.isHeavy = hasUnitCapability(unitInfo, "heavy");
+        if (unitInfo.deploysTo) unitComp.deploysTo = unitInfo.deploysTo;
+        else if (unitComp.isBuilder) unitComp.deploysTo = headquartersIdForFaction(this.gameData.buildings, faction);
         entity.addComponent(unitComp);
         entity.addComponent(movement);
         const selectable = new SelectableComponent(10); // Units have higher selection priority
@@ -129,8 +176,20 @@ export class EntityFactory {
         entity.addComponent(selectable);
         entity.addComponent(new CommandComponent());
 
-        const Economy = ECONOMY_COMPONENTS[unitId];
-        if (Economy) entity.addComponent(new Economy());
+        const economyKind = economyComponentKind(unitInfo);
+        const Economy = ECONOMY_COMPONENTS[economyKind] ?? ECONOMY_COMPONENTS[unitId];
+        if (Economy) {
+            const dropoffTypes = this.gameData.buildings?.size
+                ? dropoffTypesForFaction(this.gameData.buildings, faction)
+                : undefined;
+            if (economyKind === "harvester" || (!economyKind && Economy === HarvesterComponent)) {
+                entity.addComponent(new HarvesterComponent(undefined, undefined, dropoffTypes ? { dropoffTypes } : {}));
+            } else if (economyKind === "mine-truck" || (!economyKind && Economy === MetalTruckComponent)) {
+                entity.addComponent(new MetalTruckComponent({ unitType: unitId, ...(dropoffTypes ? { dropoffTypes } : {}) }));
+            } else {
+                entity.addComponent(new Economy({ unitType: unitId }));
+            }
+        }
         if (unitInfo.fuel) {
             const efficiency = this.gameData.rules?.supply?.fuelEfficiency?.[faction] ?? 1;
             entity.addComponent(new FuelComponent({
@@ -177,6 +236,12 @@ export class EntityFactory {
         entity.addComponent(new HealthComponent(buildingInfo.health || 200, buildingInfo.armour));
         const buildingComp = new BuildingComponent(buildingId, faction, buildingInfo.cost || 0);
         if (buildingInfo.costs) buildingComp.costs = { ...buildingInfo.costs };
+        buildingComp.isHeadquarters = hasBuildingCapability(buildingInfo, "headquarters");
+        buildingComp.isDropoff = hasBuildingCapability(buildingInfo, "dropoff");
+        buildingComp.isRepairBay = hasBuildingCapability(buildingInfo, "repair");
+        buildingComp.isRadar = hasBuildingCapability(buildingInfo, "radar");
+        buildingComp.isWall = hasBuildingCapability(buildingInfo, "wall");
+        buildingComp.isAirDrop = hasBuildingCapability(buildingInfo, "air-drop") && !buildingComp.isHeadquarters;
         const tileSize = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
         buildingComp.footprintWidth = (buildingInfo.width || 1) * tileSize;
         buildingComp.footprintHeight = (buildingInfo.height || 1) * tileSize;
@@ -186,13 +251,13 @@ export class EntityFactory {
         entity.addComponent(new CommandComponent());
 
         const supply = this.gameData.rules?.supply;
-        if (supply?.baseBuildings.includes(buildingId)) {
+        if (supply?.baseBuildings?.includes(buildingId) || (supply && hasBuildingCapability(buildingInfo, "supply"))) {
             entity.addComponent(new SupplySourceComponent({
                 fromStockpile: true, radius: supply.baseRadius, fillSeconds: supply.fillSeconds
             }));
         }
 
-        if (buildingId === "farm") {
+        if (hasBuildingCapability(buildingInfo, "farm")) {
             const { width, height } = buildingInfo;
             entity.addComponent(new FarmComponent(Math.round(x / tileSize - width / 2), Math.round(y / tileSize - height / 2), width, height));
         }
@@ -324,10 +389,12 @@ export class EntityFactory {
      */
     createBase(centerX, centerY, faction = FACTION_IDS[0]) {
         const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
+        const hqId = headquartersIdForFaction(this.gameData.buildings, faction);
+        const barracksId = findBuildingForFaction(this.gameData.buildings, faction, "build-infantry")?.id ?? "barracks";
         const layout = [
-            ["hq", 0, 0],
+            [hqId, 0, 0],
             ["power", 4 * tile, 0],
-            ["barracks", 0, 4 * tile]
+            [barracksId, 0, 4 * tile]
         ];
         const buildings = [];
         for (const [id, dx, dy] of layout) {
