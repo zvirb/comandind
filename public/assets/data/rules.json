@@ -216,6 +216,19 @@
     "engineerReach": 1.5
   },
   "unitSpeedScale": 2.8,
+  "vehicleHandling": {
+    "weights": {
+      "light": { "turnRate": 240, "accelTime": 0.25, "brakeTime": 0.2 },
+      "medium": { "turnRate": 140, "accelTime": 0.45, "brakeTime": 0.3 },
+      "heavy": { "turnRate": 90, "accelTime": 0.7, "brakeTime": 0.45 },
+      "air": { "turnRate": 160, "accelTime": 0.6, "brakeTime": 0.8 }
+    },
+    "factions": {
+      "factionA": { "turnRate": 0.9, "accelTime": 1.15, "brakeTime": 1.15 },
+      "factionB": { "turnRate": 1.2, "accelTime": 0.75, "brakeTime": 0.75 },
+      "factionC": { "turnRate": 1.285, "accelTime": 0.67, "brakeTime": 0.73 }
+    }
+  },
   "startingCredits": 5000,
   "friendlyFire": true,
   "tileSize": 48,

@@ -262,7 +262,7 @@ export class GameScene {
             application.stage,
             application.view,
             this.commandSystem,
-            { playerFaction: this.playerFaction }
+            { playerFaction: this.playerFaction, unitsLayer: application.layers?.units }
         );
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world, null, {

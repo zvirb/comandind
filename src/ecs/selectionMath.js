@@ -14,6 +14,7 @@ import {
     UnitComponent
 } from "./Component.js";
 import { AnimalComponent } from "./ResourceComponents.js";
+import { RING_ALPHA, RING_HALO_ALPHA } from "../theme/art.js";
 import { SIGNAL_COLORS, STATUS_COLORS } from "../theme/colors.js";
 
 export const DRAG_THRESHOLD_PX = 5;
@@ -66,6 +67,9 @@ export function isOwnSelectable(entity, playerFaction = null) {
     return true;
 }
 
+/** Thin and see-through: the ring marks the unit, the unit stays the thing you look at. */
+const RING_LINE = Object.freeze({ strokeWidth: 1.25, alpha: RING_ALPHA, haloAlpha: RING_HALO_ALPHA });
+
 /**
  * DS11 selection ring/bracket and health bar geometry for an entity.
  * Uses approved theme colour tokens (`signal-select`, `status-hp-*`).
@@ -80,12 +84,14 @@ export function getSelectionShapeSpec(entity) {
             width,
             height,
             arm: 10,
-            strokeWidth: 2.5,
+            strokeWidth: 2,
+            alpha: 0.85,
+            haloAlpha: 0.4,
             dashed: false,
             color: SIGNAL_COLORS["signal-select"],
             hp: {
-                width: Math.max(24, Math.round(width * 0.72)),
-                height: 5,
+                width: Math.max(24, Math.round(width * 0.5)),
+                height: 4,
                 offsetY: -Math.round(height / 2) - 10
             }
         };
@@ -96,13 +102,12 @@ export function getSelectionShapeSpec(entity) {
         // Seen from above at an angle, like the art. The bar clears the vehicle when it stands upright
         return {
             kind: "ellipse",
-            rx: Math.round(length / 2) + 4,
-            ry: Math.round(width / 2) + 4,
-            strokeWidth: 2.5,
+            rx: Math.round(length / 2) + 6,
+            ry: Math.round(width / 2) + 6,
+            ...RING_LINE,
             dashed: false,
-            cornerTicks: true,
             color: SIGNAL_COLORS["signal-select"],
-            hp: { width: Math.round(length * 0.72), height: 4, offsetY: -Math.round(length / 2) - 12 }
+            hp: { width: Math.min(56, Math.round(length * 0.5)), height: 3, offsetY: -Math.round(length / 2) - 12 }
         };
     }
 
@@ -111,13 +116,12 @@ export function getSelectionShapeSpec(entity) {
     if (unit?.unitClass === "infantry" || INFANTRY_TYPES.has(typeKey)) {
         return {
             kind: "ellipse",
-            rx: 10,
-            ry: 6,
-            strokeWidth: 1.5,
+            rx: 12,
+            ry: 7,
+            ...RING_LINE,
             dashed: false,
-            cornerTicks: false,
             color: SIGNAL_COLORS["signal-select"],
-            hp: { width: 18, height: 3, offsetY: -26 }
+            hp: { width: 14, height: 2, offsetY: -26 }
         };
     }
     if (unit?.unitClass === "air" || AIR_TYPES.has(typeKey)) {
@@ -126,47 +130,43 @@ export function getSelectionShapeSpec(entity) {
             kind: "ellipse",
             rx: isBomber ? 34 : 24,
             ry: isBomber ? 21 : 15,
-            strokeWidth: 1.5,
+            ...RING_LINE,
             dashed: true,
-            cornerTicks: false,
             color: SIGNAL_COLORS["signal-select"],
-            hp: { width: isBomber ? 48 : 36, height: 3, offsetY: -34 }
+            hp: { width: isBomber ? 36 : 26, height: 3, offsetY: -34 }
         };
     }
     if (unit?.isHeavy || HEAVY_VEHICLE_TYPES.has(typeKey)) {
         return {
             kind: "ellipse",
-            rx: 36,
-            ry: 22,
-            strokeWidth: 2.5,
+            rx: 44,
+            ry: 27,
+            ...RING_LINE,
             dashed: false,
-            cornerTicks: true,
             color: SIGNAL_COLORS["signal-select"],
-            hp: { width: 48, height: 4, offsetY: -44 }
+            hp: { width: 36, height: 3, offsetY: -44 }
         };
     }
     if (LIGHT_VEHICLE_TYPES.has(typeKey)) {
         return {
             kind: "ellipse",
-            rx: 22,
-            ry: 14,
-            strokeWidth: 2.0,
+            rx: 27,
+            ry: 17,
+            ...RING_LINE,
             dashed: false,
-            cornerTicks: false,
             color: SIGNAL_COLORS["signal-select"],
-            hp: { width: 30, height: 3, offsetY: -28 }
+            hp: { width: 22, height: 3, offsetY: -28 }
         };
     }
     // Medium vehicle default
     return {
         kind: "ellipse",
-        rx: 28,
-        ry: 17,
-        strokeWidth: 2.0,
+        rx: 34,
+        ry: 21,
+        ...RING_LINE,
         dashed: false,
-        cornerTicks: false,
         color: SIGNAL_COLORS["signal-select"],
-        hp: { width: 38, height: 4, offsetY: -34 }
+        hp: { width: 28, height: 3, offsetY: -34 }
     };
 }
 

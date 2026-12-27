@@ -97,8 +97,8 @@ export class SupplyOverlay {
             if (!fuel || entity.getComponent(MobileMineComponent)?.unpacked) continue;
             const { hp } = getSelectionShapeSpec(entity);
             if (selected) {
-                drawBar(g, x, y + hp.offsetY + hp.height + 2, hp.width, 3, fuel.level(), fuelToken(fuel.level()));
-                if (source) drawBar(g, x, y + hp.offsetY + hp.height + 7, hp.width, 3, source.stock / source.capacity, "signal-move");
+                drawBar(g, x, y + hp.offsetY + hp.height + 1, hp.width, 2, fuel.level(), fuelToken(fuel.level()));
+                if (source) drawBar(g, x, y + hp.offsetY + hp.height + 4, hp.width, 2, source.stock / source.capacity, "signal-move");
             }
             if (fuel.stranded || fuel.level() < LOW_FUEL) {
                 drawFuelWarning(g, x, y + hp.offsetY - 16, {
