@@ -491,7 +491,7 @@ export function runHeadlessMatch({
                 const def = isBuilding ? resolveBuildingDef(buildingDefs, itemId) : resolveUnitDef(unitDefs, itemId);
                 const producer = isBuilding
                     ? st.hqId
-                    : getProducerForUnit(itemId, unitDefs, buildingDefs, cmd.playerId);
+                    : getProducerForUnit(itemId, unitDefs || DEFAULT_UNITS, buildingDefs, cmd.playerId);
                 const queue = getQueue(st, cmd.playerId, producer);
                 const payer = queue?.freeProducer(producerIdsOf(buildings.get(cmd.playerId) || [], cmd.playerId, producer)) ?? null;
                 if (payer !== null) {
