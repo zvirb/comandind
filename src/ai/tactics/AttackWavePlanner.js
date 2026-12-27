@@ -1,12 +1,15 @@
 /**
- * Deterministic attack wave planner and weak-point target selector (AI05).
+ * Deterministic attack wave planner and weak-point target selector (AI05, EM09).
  *
  * State machine: `gathering` -> `attacking` -> `retreating` -> `gathering`.
- * - Gathers combat units at a rally point until reaching minimum wave size.
+ * - Gathers combat units at a rally point until reaching minimum wave size
+ *   and fewer than a third are panicking.
  * - Scores seen enemy targets to attack undefended/high-value weak points
- *   (e.g. exposed refineries, power plants, or harvesters over fortified HQ).
+ *   (e.g. exposed refineries, power plants, or harvesters over fortified HQ),
+ *   favouring targets whose visible defenders are panicking.
  * - Retreats surviving units back toward base when local engagement odds turn
- *   decisively against the wave.
+ *   decisively against the wave OR when at least a third of its own wave panics.
+ * - Presses the attack when visible enemy defenders start panicking.
  *
  * Pure module: no DOM, PIXI, wall-clock timers, or Math.random.
  */
@@ -41,6 +44,11 @@ const DEFAULT_DEFENSE_RADIUS = 220;
 const DEFAULT_MIN_WAVE_SIZE = 4;
 const DEFAULT_RETREAT_ODDS_RATIO = 0.5;
 const DEFAULT_RETREAT_LOSS_RATIO = 0.5;
+const DEFAULT_RETREAT_PANIC_RATIO = 1 / 3;
+const DEFAULT_PRESS_ENEMY_PANIC_RATIO = 0.25;
+const DEFAULT_PANICKING_DEFENDER_POWER_MULT = 0.35;
+const DEFAULT_ROUT_BONUS_PER_DEFENDER = 12;
+const DEFAULT_MAX_ROUT_BONUS = 48;
 const DEFAULT_RETREAT_ARRIVAL_DIST = 60;
 const DEFAULT_REGROUP_COOLDOWN_MS = 4000;
 
@@ -55,9 +63,18 @@ function unitPower(u) {
     return hpRatio;
 }
 
+function panicShareOf(units) {
+    if (!Array.isArray(units) || units.length === 0) return 0;
+    let panicking = 0;
+    for (let i = 0; i < units.length; i++) {
+        if (units[i]?.panicking) panicking++;
+    }
+    return panicking / units.length;
+}
+
 /**
  * Score a single enemy target candidate as a weak point.
- * Higher score = more attractive target (high value, low HP, few defenders nearby).
+ * Higher score = more attractive target (high value, low HP, few steady defenders nearby).
  */
 export function scoreTargetCandidate(candidate, {
     enemyDefenders = [],
@@ -76,20 +93,28 @@ export function scoreTargetCandidate(candidate, {
     const damageBonus = (1 - hpRatio) * 35;
 
     // Count total defending strength within defenseRadius of this candidate.
+    // Visible panicking defenders hold less weight and grant a rout press bonus.
     let localDefense = 0;
+    let panickingDefenders = 0;
     for (const def of enemyDefenders) {
         if (!def) continue;
         if (distance(candidate.x, candidate.y, def.x, def.y) <= defenseRadius) {
-            localDefense += unitPower(def);
+            if (def.panicking) {
+                localDefense += unitPower(def) * DEFAULT_PANICKING_DEFENDER_POWER_MULT;
+                panickingDefenders++;
+            } else {
+                localDefense += unitPower(def);
+            }
         }
     }
     const defensePenalty = localDefense * 32;
+    const routBonus = Math.min(DEFAULT_MAX_ROUT_BONUS, panickingDefenders * DEFAULT_ROUT_BONUS_PER_DEFENDER);
 
     // Gentle distance tie-breaker so equally weak targets prefer the closer one.
     const dist = distance(rallyPoint.x, rallyPoint.y, candidate.x, candidate.y);
     const distancePenalty = Math.min(40, dist * 0.025);
 
-    return baseValue + damageBonus - defensePenalty - distancePenalty;
+    return baseValue + damageBonus + routBonus - defensePenalty - distancePenalty;
 }
 
 /**
@@ -123,6 +148,8 @@ export class AttackWavePlanner {
         defenseRadius = DEFAULT_DEFENSE_RADIUS,
         retreatOddsRatio = DEFAULT_RETREAT_ODDS_RATIO,
         retreatLossRatio = DEFAULT_RETREAT_LOSS_RATIO,
+        retreatPanicRatio = DEFAULT_RETREAT_PANIC_RATIO,
+        pressEnemyPanicRatio = DEFAULT_PRESS_ENEMY_PANIC_RATIO,
         retreatArrivalDist = DEFAULT_RETREAT_ARRIVAL_DIST,
         regroupCooldownMs = DEFAULT_REGROUP_COOLDOWN_MS,
         targetValues = DEFAULT_TARGET_VALUES
@@ -131,6 +158,8 @@ export class AttackWavePlanner {
         this.defenseRadius = Math.max(40, Number(defenseRadius) || DEFAULT_DEFENSE_RADIUS);
         this.retreatOddsRatio = Math.max(0.05, Math.min(1, Number(retreatOddsRatio) || DEFAULT_RETREAT_ODDS_RATIO));
         this.retreatLossRatio = Math.max(0.1, Math.min(1, Number(retreatLossRatio) || DEFAULT_RETREAT_LOSS_RATIO));
+        this.retreatPanicRatio = Math.max(0.05, Math.min(1, Number(retreatPanicRatio) || DEFAULT_RETREAT_PANIC_RATIO));
+        this.pressEnemyPanicRatio = Math.max(0.05, Math.min(1, Number(pressEnemyPanicRatio) || DEFAULT_PRESS_ENEMY_PANIC_RATIO));
         this.retreatArrivalDist = Math.max(10, Number(retreatArrivalDist) || DEFAULT_RETREAT_ARRIVAL_DIST);
         this.regroupCooldownMs = Math.max(0, Number(regroupCooldownMs) || 0);
         this.targetValues = targetValues;
@@ -174,8 +203,11 @@ export class AttackWavePlanner {
         const waveUnits = Array.from(this.waveIds).map((id) => unitMap.get(id)).filter(Boolean);
 
         if (this.state === WAVE_STATES.GATHERING) {
+            const ownPanicShare = panicShareOf(availableUnits);
+            const steadyEnough = ownPanicShare + 1e-9 < this.retreatPanicRatio;
             const canLaunch =
                 availableUnits.length >= this.minWaveSize &&
+                steadyEnough &&
                 simTimeMs - this.lastRetreatMs >= this.regroupCooldownMs &&
                 enemyTargets.length > 0;
 
@@ -232,20 +264,35 @@ export class AttackWavePlanner {
 
             const waveCenter = this._centroid(waveUnits, rallyPoint);
             const waveStrength = waveUnits.reduce((sum, u) => sum + unitPower(u), 0);
+            const ownPanicShare = panicShareOf(waveUnits);
+            const ownWaveBroken = ownPanicShare + 1e-9 >= this.retreatPanicRatio;
 
             let localEnemyStrength = 0;
+            let localEnemyCount = 0;
+            let localEnemyPanicking = 0;
             for (const def of enemyDefenders) {
                 if (distance(waveCenter.x, waveCenter.y, def.x, def.y) <= this.defenseRadius) {
-                    localEnemyStrength += unitPower(def);
+                    localEnemyCount++;
+                    if (def.panicking) {
+                        localEnemyPanicking++;
+                        localEnemyStrength += unitPower(def) * DEFAULT_PANICKING_DEFENDER_POWER_MULT;
+                    } else {
+                        localEnemyStrength += unitPower(def);
+                    }
                 }
             }
+            const visibleEnemyPanicShare = localEnemyCount > 0 ? localEnemyPanicking / localEnemyCount : 0;
+            const enemyRouting = localEnemyCount > 0 && visibleEnemyPanicShare + 1e-9 >= this.pressEnemyPanicRatio;
+            const effectiveRetreatOddsRatio = enemyRouting && !ownWaveBroken
+                ? this.retreatOddsRatio * 0.5
+                : this.retreatOddsRatio;
 
             const heavyCasualties = this.initialWaveStrength > 0
                 && (1 - waveStrength / this.initialWaveStrength) >= this.retreatLossRatio;
             const outnumbered = localEnemyStrength > 0
-                && (waveStrength / localEnemyStrength) < this.retreatOddsRatio;
+                && (waveStrength / localEnemyStrength) < effectiveRetreatOddsRatio;
 
-            if (outnumbered || (heavyCasualties && localEnemyStrength > waveStrength)) {
+            if (ownWaveBroken || outnumbered || (heavyCasualties && !enemyRouting && localEnemyStrength > waveStrength)) {
                 this.state = WAVE_STATES.RETREATING;
                 this.currentTargetId = null;
                 this.lastRetreatMs = simTimeMs;
@@ -253,6 +300,7 @@ export class AttackWavePlanner {
                 return {
                     state: this.state,
                     action: "retreat",
+                    reason: ownWaveBroken ? "panic" : "odds",
                     target: null,
                     unitIds: ids,
                     command: {
@@ -304,11 +352,12 @@ export class AttackWavePlanner {
             };
         }
 
-        // RETREATING: once surviving units reach retreatPoint, switch back to GATHERING.
-        const survivorsAway = waveUnits.some(
-            (u) => distance(u.x, u.y, retreatPoint.x, retreatPoint.y) > this.retreatArrivalDist
-        );
-        if (waveUnits.length === 0 || !survivorsAway) {
+        // RETREATING: wait until survivors reach retreatPoint and recover from panic.
+        const stragglerIds = waveUnits
+            .filter((u) => distance(u.x, u.y, retreatPoint.x, retreatPoint.y) > this.retreatArrivalDist)
+            .map((u) => u.id);
+        const stillShaken = panicShareOf(waveUnits) + 1e-9 >= this.retreatPanicRatio;
+        if (waveUnits.length === 0 || (stragglerIds.length === 0 && !stillShaken)) {
             this.state = WAVE_STATES.GATHERING;
             this.waveIds.clear();
             this.initialWaveStrength = 0;
@@ -321,7 +370,9 @@ export class AttackWavePlanner {
             action: "retreating",
             target: null,
             unitIds: waveUnits.map((u) => u.id),
-            command: null
+            command: stragglerIds.length > 0
+                ? { type: COMMAND_TYPES.MOVE, payload: { entityIds: stragglerIds, x: retreatPoint.x, y: retreatPoint.y } }
+                : null
         };
     }
 }

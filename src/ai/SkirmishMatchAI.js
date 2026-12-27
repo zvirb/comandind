@@ -402,11 +402,14 @@ export class SkirmishMatchAI {
             this._enqueue(ctrl, cmd.type, cmd.payload, tick);
         }
 
-        // Unit-level micro tactics (AI09) on active combat units
-        if (snap.friendlyUnits.length > 0 && snap.enemyTargets.length > 0) {
+        // Unit-level micro tactics (AI09) on active non-retreating combat units
+        const microUnits = ctrl.waves.state === WAVE_STATES.RETREATING
+            ? snap.friendlyUnits.filter((u) => !ctrl.waves.waveIds.has(u.id))
+            : snap.friendlyUnits;
+        if (microUnits.length > 0 && snap.enemyTargets.length > 0) {
             const microRes = ctrl.micro.update({
                 simTimeMs,
-                friendlyUnits: snap.friendlyUnits,
+                friendlyUnits: microUnits,
                 enemyUnits: snap.enemyUnits,
                 enemyTargets: snap.enemyTargets,
                 retreatPoint: rallyPoint,
