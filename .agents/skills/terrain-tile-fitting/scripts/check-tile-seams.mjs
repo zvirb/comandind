@@ -14,6 +14,21 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { createCanvas, Image } from "canvas";
 import { expectedFrames, normalizeSpriteConfig } from "../../../../scripts/atlas/pack.js";
+import {
+    ALL_DIRECTIONS,
+    CARDINAL_DIRECTIONS,
+    CLIFF_TILE_SOCKETS,
+    OPPOSITE_DIRECTION,
+    QUARRY_RAMP_SOCKETS,
+    WANG_MASK_SOCKETS,
+    areCliffTilesCompatible,
+    areQuarryRampTilesCompatible,
+    areWangMasksCompatible,
+    selectConnectingCliffTile,
+    selectConnectingWangMask,
+    validateAutotileGridSockets
+} from "../../../../src/mapgen/tileSockets.js";
+import { buildTransitionShowcaseMap } from "../../../../src/mapgen/AutoTiler.js";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const CLIMATES = ["temperate", "desert", "winter"];
@@ -33,17 +48,23 @@ const ALL_TERRAIN_SPRITES = [
     "ground-tracks"
 ];
 
-const HELP = `check-tile-seams: audit terrain/cliff/quarry tile joins, render 1x+4x seam contact sheets, or stitch before/after PNGs.
+const HELP = `check-tile-seams: audit terrain/cliff/quarry tile joins, verify neighbor sockets, query matching tiles, render 1x+4x contact sheets, or stitch before/after PNGs.
 
 Usage:
   node .agents/skills/terrain-tile-fitting/scripts/check-tile-seams.mjs --all-terrain [--out report.json]
+  node .agents/skills/terrain-tile-fitting/scripts/check-tile-seams.mjs --check-sockets [--out report.json]
+  node .agents/skills/terrain-tile-fitting/scripts/check-tile-seams.mjs --match-cliff "north=c5,east=c10"
+  node .agents/skills/terrain-tile-fitting/scripts/check-tile-seams.mjs --match-wang "north=12,east=9"
   node .agents/skills/terrain-tile-fitting/scripts/check-tile-seams.mjs --sprite n-cliffs-desert --sprite n-quarry-desert [--out report.json]
   node .agents/skills/terrain-tile-fitting/scripts/check-tile-seams.mjs --contact-sheet /tmp/seam-contact.png [--climate desert]
   node .agents/skills/terrain-tile-fitting/scripts/check-tile-seams.mjs --stitch /tmp/compare.png --pair "Before::/tmp/a.png::After::/tmp/b.png" [--pair ...]
 
 Options:
   --sprite <id>            Sprite folder under art/shared/ (repeatable)
-  --all-terrain            Audit all terrain-*, n-cliffs-*, n-quarry-*, changed-ground-*, and ground-tracks sprites
+  --all-terrain            Audit all terrain-*, n-cliffs-*, n-quarry-*, changed-ground-*, and ground-tracks sprites (includes --check-sockets)
+  --check-sockets          Audit symmetry of CLIFF_TILE_SOCKETS, WANG_MASK_SOCKETS, QUARRY_RAMP_SOCKETS, and showcase grid validation
+  --match-cliff <spec>     Query best cliff tile matching comma-separated dir=tileId pairs (e.g. "north=c5,east=c10")
+  --match-wang <spec>      Query best Wang mask (0..15) matching comma-separated dir=mask pairs (e.g. "north=12,east=9")
   --out <file.json>        Write full JSON audit report to disk
   --contact-sheet <png>    Render diagnostic 1x + 4x contact sheet of cliff & quarry joins
   --climate <name>         temperate, desert, or winter for --contact-sheet (default: desert)
@@ -467,16 +488,69 @@ export async function auditSpriteSeams({
         drawOn(rCtx, drawFn, CLIFF_SIZE, "ramp-south", 0, config.animations["ramp-south"].frames, TILE - 8, -8);
         const southRampDiff = borderDiffH(rCtx.getImageData(0, 0, TILE * 2, TILE).data, TILE * 2, TILE, 14, 42);
 
+        const checkSocketComposite = (label, placements, checkPoints, seamChecks = []) => {
+            const maxX = Math.max(...placements.map((p) => p[2])) + 1;
+            const maxY = Math.max(...placements.map((p) => p[3])) + 1;
+            const bufW = maxX * TILE;
+            const bufH = maxY * TILE;
+            const c = createCanvas(bufW, bufH);
+            const ctx = c.getContext("2d");
+            const acc = new Uint16Array(bufW * bufH);
+            let maxAcc = 0;
+            for (const [anim, f, tx, ty] of placements) {
+                const total = config.animations[anim]?.frames ?? 1;
+                const d = renderData(drawFn, CLIFF_SIZE, anim, f, total);
+                const ox = tx * TILE - 8;
+                const oy = ty * TILE - 8;
+                maxAcc = Math.max(maxAcc, accumulateAlpha(acc, bufW, bufH, d, CLIFF_SIZE, ox, oy));
+                drawOn(ctx, drawFn, CLIFF_SIZE, anim, f, total, ox, oy);
+            }
+            const img = ctx.getImageData(0, 0, bufW, bufH).data;
+            let minSolid = 49;
+            for (const [jx, jy] of checkPoints) {
+                let solid = 0;
+                for (let dy = -3; dy <= 3; dy++) {
+                    for (let dx = -3; dx <= 3; dx++) {
+                        if (img[((jy + dy) * bufW + (jx + dx)) * 4 + 3] >= 220) solid++;
+                    }
+                }
+                if (solid < minSolid) minSolid = solid;
+            }
+            const compatOk = seamChecks.every(([a, dir, b]) => areCliffTilesCompatible(a, dir, b, { strictTopology: false }));
+            return { label, ok: compatOk && maxAcc <= 255 && (checkPoints.length === 0 || minSolid >= 45), compatOk, maxAcc, minSolid };
+        };
+
+        const socketJoins = [
+            checkSocketComposite("ridge-ns+ridge-ew", [["c5", 0, 0, 0], ["c3", 0, 0, 1], ["c10", 0, 1, 1]], [[24, 48], [48, 72]], [
+                ["c3", "north", "c5"], ["c3", "east", "c10"]
+            ]),
+            checkSocketComposite("rim-south", [["corner-sw", 0, 0, 0], ["south", 0, 1, 0], ["ramp-south", 0, 2, 0], ["corner-se", 0, 3, 0]], [], [
+                ["corner-sw", "east", "south"], ["south", "east", "ramp-south"], ["ramp-south", "east", "corner-se"]
+            ]),
+            checkSocketComposite("rim-west", [["corner-nw", 0, 0, 0], ["west", 0, 0, 1], ["corner-sw", 0, 0, 2]], [], [
+                ["corner-nw", "south", "west"], ["west", "south", "corner-sw"]
+            ]),
+            checkSocketComposite("plateau-ew", [["west", 0, 0, 0], ["east", 0, 1, 0]], [], [
+                ["west", "east", "east"]
+            ]),
+            checkSocketComposite("concave-c127", [["south", 0, 0, 0], ["c127", 0, 1, 0], ["west", 0, 1, 1]], [], [
+                ["south", "east", "c127"], ["c127", "south", "west"]
+            ])
+        ];
+        const badSocketJoins = socketJoins.filter((j) => !j.ok);
+
         checks.cliffs = {
             nwse,
             nesw,
             meanRockLum: Number(meanRockLum.toFixed(1)),
-            southRampDiff: Number(southRampDiff.toFixed(2))
+            southRampDiff: Number(southRampDiff.toFixed(2)),
+            socketJoins
         };
         if (nwse.minSolid < 45 || nesw.minSolid < 45) failures.push(`diagonal cliff miter gap (nwse=${nwse.minSolid}, nesw=${nesw.minSolid})`);
         if (nwse.maxAcc > 255 || nesw.maxAcc > 255) failures.push(`diagonal cliff double-alpha overlap (nwse=${nwse.maxAcc}, nesw=${nesw.maxAcc})`);
         if (meanRockLum < 18) failures.push(`south cliff crushed dark (meanRockLum=${meanRockLum.toFixed(1)} < 18)`);
         if (southRampDiff >= 8.5) failures.push(`south <-> ramp-south flank diff ${southRampDiff.toFixed(2)} >= 8.5`);
+        if (badSocketJoins.length > 0) failures.push(`socket join failure(s): ${badSocketJoins.map((j) => `${j.label}(compat=${j.compatOk},maxAcc=${j.maxAcc},minSolid=${j.minSolid})`).join(", ")}`);
     }
 
     return {
@@ -649,6 +723,99 @@ export async function stitchComparison({ outPath, pairs }) {
     return { outPath: path.resolve(outPath), rows: pairs.length, width: canvas.width, height: canvas.height };
 }
 
+/** Audit symmetry of all cliff, Wang mask, and quarry ramp socket tables plus showcase grid validation. */
+export function auditSocketSystem() {
+    const failures = [];
+    const cliffIds = Object.keys(CLIFF_TILE_SOCKETS);
+    let cliffPairsChecked = 0;
+    for (const a of cliffIds) {
+        for (const b of cliffIds) {
+            for (const dir of ALL_DIRECTIONS) {
+                const opp = OPPOSITE_DIRECTION[dir];
+                cliffPairsChecked++;
+                if (areCliffTilesCompatible(a, dir, b, { strictTopology: true }) !== areCliffTilesCompatible(b, opp, a, { strictTopology: true })) {
+                    failures.push(`CLIFF strict symmetry mismatch: ${a} ${dir} ${b}`);
+                    break;
+                }
+                if (areCliffTilesCompatible(a, dir, b, { strictTopology: false }) !== areCliffTilesCompatible(b, opp, a, { strictTopology: false })) {
+                    failures.push(`CLIFF loose symmetry mismatch: ${a} ${dir} ${b}`);
+                    break;
+                }
+            }
+            if (failures.length >= 10) break;
+        }
+        if (failures.length >= 10) break;
+    }
+
+    let wangPairsChecked = 0;
+    for (let a = 0; a < WANG_MASK_SOCKETS.length; a++) {
+        for (let b = 0; b < WANG_MASK_SOCKETS.length; b++) {
+            for (const dir of ALL_DIRECTIONS) {
+                wangPairsChecked++;
+                if (areWangMasksCompatible(a, dir, b) !== areWangMasksCompatible(b, OPPOSITE_DIRECTION[dir], a)) {
+                    failures.push(`WANG symmetry mismatch: m${a} ${dir} m${b}`);
+                    break;
+                }
+            }
+        }
+    }
+
+    const quarryIds = Object.keys(QUARRY_RAMP_SOCKETS);
+    let quarryPairsChecked = 0;
+    for (const a of quarryIds) {
+        for (const b of quarryIds) {
+            for (const dir of CARDINAL_DIRECTIONS) {
+                quarryPairsChecked++;
+                if (areQuarryRampTilesCompatible(a, dir, b) !== areQuarryRampTilesCompatible(b, OPPOSITE_DIRECTION[dir], a)) {
+                    failures.push(`QUARRY symmetry mismatch: ${a} ${dir} ${b}`);
+                    break;
+                }
+            }
+            if (failures.length >= 20) break;
+        }
+        if (failures.length >= 20) break;
+    }
+
+    const showcaseCheck = validateAutotileGridSockets(buildTransitionShowcaseMap());
+    if (!showcaseCheck.ok) {
+        failures.push(`showcase grid validation failed with ${showcaseCheck.mismatches.length} mismatch(es)`);
+    }
+
+    return {
+        ok: failures.length === 0,
+        failures,
+        cliffEntries: cliffIds.length,
+        cliffPairsChecked,
+        wangEntries: WANG_MASK_SOCKETS.length,
+        wangPairsChecked,
+        quarryEntries: quarryIds.length,
+        quarryPairsChecked,
+        showcaseCheckedEdges: showcaseCheck.checkedEdges
+    };
+}
+
+function parseNeighborSpec(spec) {
+    const out = {};
+    for (const part of String(spec).split(",")) {
+        const trimmed = part.trim();
+        if (!trimmed) continue;
+        const eq = trimmed.indexOf("=");
+        if (eq <= 0 || eq === trimmed.length - 1) {
+            throw new Error(`Invalid neighbor constraint "${trimmed}" (expected dir=value)`);
+        }
+        const dir = trimmed.slice(0, eq).trim().toLowerCase();
+        const val = trimmed.slice(eq + 1).trim();
+        if (!ALL_DIRECTIONS.includes(dir)) {
+            throw new Error(`Unknown direction "${dir}" (expected one of: ${ALL_DIRECTIONS.join(", ")})`);
+        }
+        out[dir] = val;
+    }
+    if (Object.keys(out).length === 0) {
+        throw new Error("Neighbor spec must contain at least one dir=value pair");
+    }
+    return out;
+}
+
 async function main() {
     let parsed;
     try {
@@ -657,6 +824,9 @@ async function main() {
             options: {
                 sprite: { type: "string", multiple: true, default: [] },
                 "all-terrain": { type: "boolean", default: false },
+                "check-sockets": { type: "boolean", default: false },
+                "match-cliff": { type: "string" },
+                "match-wang": { type: "string" },
                 out: { type: "string" },
                 "contact-sheet": { type: "string" },
                 climate: { type: "string", default: "desert" },
@@ -679,10 +849,13 @@ async function main() {
 
     const root = path.resolve(opts.root ?? DEFAULT_ROOT);
     const hasAudit = opts["all-terrain"] || opts.sprite.length > 0;
+    const hasSockets = Boolean(opts["check-sockets"] || opts["all-terrain"]);
+    const hasMatchCliff = Boolean(opts["match-cliff"]);
+    const hasMatchWang = Boolean(opts["match-wang"]);
     const hasSheet = Boolean(opts["contact-sheet"]);
     const hasStitch = Boolean(opts.stitch);
-    if (!hasAudit && !hasSheet && !hasStitch) {
-        console.error(`Choose --all-terrain, --sprite, --contact-sheet, or --stitch.\n\n${HELP}`);
+    if (!hasAudit && !hasSockets && !hasMatchCliff && !hasMatchWang && !hasSheet && !hasStitch) {
+        console.error(`Choose --all-terrain, --sprite, --check-sockets, --match-cliff, --match-wang, --contact-sheet, or --stitch.\n\n${HELP}`);
         process.exit(2);
     }
 
@@ -690,6 +863,40 @@ async function main() {
     let exitCode = 0;
 
     try {
+        if (hasMatchCliff) {
+            const constraints = parseNeighborSpec(opts["match-cliff"]);
+            const pick = selectConnectingCliffTile(constraints);
+            if (!pick) {
+                summary.matchCliff = { selected: null, constraints, candidates: [] };
+                exitCode = 1;
+            } else {
+                summary.matchCliff = {
+                    selected: pick.id,
+                    code: pick.code,
+                    animation: pick.animation,
+                    sockets: pick.sockets,
+                    candidates: pick.candidates
+                };
+            }
+        }
+
+        if (hasMatchWang) {
+            const constraints = parseNeighborSpec(opts["match-wang"]);
+            const pick = selectConnectingWangMask(constraints);
+            if (!pick) {
+                summary.matchWang = { selected: null, constraints, candidates: [] };
+                exitCode = 1;
+            } else {
+                const animName = (layer, m) => (m === 0 ? null : m === 15 ? (layer === "deep" ? "deep-floor" : "bench-flat") : `${layer}-m${m}`);
+                summary.matchWang = {
+                    selected: pick.mask,
+                    animationExamples: { bench: animName("bench", pick.mask), deep: animName("deep", pick.mask) },
+                    sockets: pick.sockets,
+                    candidates: pick.candidates
+                };
+            }
+        }
+
         if (hasAudit) {
             const ids = opts["all-terrain"] ? ALL_TERRAIN_SPRITES : opts.sprite;
             const results = [];
@@ -698,6 +905,10 @@ async function main() {
             }
             const ok = results.every((r) => r.ok);
             const report = { ok, audited: results.length, failed: results.filter((r) => !r.ok).length, results };
+            if (hasSockets) {
+                report.sockets = auditSocketSystem();
+                if (!report.sockets.ok) report.ok = false;
+            }
             if (opts.out) {
                 fs.mkdirSync(path.dirname(path.resolve(opts.out)), { recursive: true });
                 fs.writeFileSync(opts.out, `${JSON.stringify(report, null, 2)}\n`);
@@ -705,6 +916,19 @@ async function main() {
             }
             summary.audit = { ok, audited: report.audited, failed: report.failed, failures: results.filter((r) => !r.ok).map((r) => ({ spriteId: r.spriteId, failures: r.failures })) };
             if (!ok) exitCode = 1;
+            if (report.sockets) {
+                summary.sockets = report.sockets;
+                if (!report.sockets.ok) exitCode = 1;
+            }
+        } else if (hasSockets) {
+            const sockets = auditSocketSystem();
+            if (opts.out) {
+                fs.mkdirSync(path.dirname(path.resolve(opts.out)), { recursive: true });
+                fs.writeFileSync(opts.out, `${JSON.stringify({ ok: sockets.ok, sockets }, null, 2)}\n`);
+                summary.report = path.resolve(opts.out);
+            }
+            summary.sockets = sockets;
+            if (!sockets.ok) exitCode = 1;
         }
 
         if (hasSheet) {

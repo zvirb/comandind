@@ -9,6 +9,10 @@ import { isTileId, TILES } from '../TileIds.js';
 import AutoTiler, {
     CLIFF_FRAME_INDEX,
     DS15_MATERIAL_ORDER,
+    areCliffTilesCompatible,
+    areWangMasksCompatible,
+    buildWfcRulesFromCliffSockets,
+    buildWfcRulesFromWangSockets,
     buildTransitionShowcaseMap,
     computeCornerMask,
     buildCornerGrid,
@@ -16,6 +20,7 @@ import AutoTiler, {
     resolveAutotileGrid,
     resolveAutotileTileAt
 } from '../AutoTiler.js';
+import WaveFunctionCollapse from '../WaveFunctionCollapse.js';
 
 describe('M03 DS15 autotiling and terrain transitions', () => {
     test('computeCornerMask matches DS15 §2 (TL=1, TR=2, BR=4, BL=8)', () => {
@@ -203,5 +208,54 @@ describe('M03 DS15 autotiling and terrain transitions', () => {
         expect(result.autotile.width).toBe(10);
         expect(result.autotile.height).toBe(8);
         expect(result.autotile.counts.transitions).toBeGreaterThan(0);
+    });
+
+    test("concave L-shaped cliff plateau emits c127 at inner notch while true 8-neighbor interior stays ground", () => {
+        const width = 6;
+        const height = 6;
+        const tiles = new Uint8Array(width * height).fill(TERRAIN.GROUND);
+        // L-shaped solid block: 4x4 square minus bottom-left 1x1 cutout at (1, 3) -> wait: put cutout at (1, 3)
+        // Center notch tile is (2, 2): n(2,1), e(3,2), s(2,3), w(1,2), nw(1,1), ne(3,1), se(3,3) solid, sw(1,3) open!
+        // True enclosed tile is (3, 2) surrounded on all 8 neighbors inside (2..4, 1..3)
+        const solidCoords = [
+            [1, 1], [2, 1], [3, 1], [4, 1],
+            [1, 2], [2, 2], [3, 2], [4, 2],
+            [2, 3], [3, 3], [4, 3]
+        ];
+        for (const [x, y] of solidCoords) tiles[y * width + x] = TERRAIN.CLIFF;
+        const grid = { width, height, tiles, biome: "temperate" };
+        const full = resolveAutotileGrid(grid);
+
+        expect(full.tiles[2 * width + 2].kind).toBe("cliff");
+        expect(full.tiles[2 * width + 2].cliffAnim).toBe("c127");
+        expect(full.tiles[2 * width + 2].cliffCode).toBe(127);
+        expect(resolveAutotileTileAt(grid, 2, 2)).toEqual(full.tiles[2 * width + 2]);
+
+        // (3, 2) has all 8 neighbors solid -> enclosed interior plateau ground
+        expect(full.tiles[2 * width + 3].kind).toBe("plain");
+        expect(full.tiles[2 * width + 3].animation).toBe("ground");
+    });
+
+    test("WaveFunctionCollapse collapses Wang and cliff socket rule tables cleanly", () => {
+        const wangWfc = new WaveFunctionCollapse(5, 5, buildWfcRulesFromWangSockets());
+        const wangGrid = wangWfc.generate();
+        expect(wangWfc.isFullyCollapsed()).toBe(true);
+        for (let y = 0; y < 5; y++) {
+            for (let x = 0; x < 5; x++) {
+                if (x + 1 < 5) expect(areWangMasksCompatible(wangGrid[y][x], "east", wangGrid[y][x + 1])).toBe(true);
+                if (y + 1 < 5) expect(areWangMasksCompatible(wangGrid[y][x], "south", wangGrid[y + 1][x])).toBe(true);
+            }
+        }
+
+        const cliffRules = buildWfcRulesFromCliffSockets({ includeRamps: false, includePlateau: true, includeGround: true });
+        const cliffWfc = new WaveFunctionCollapse(4, 4, cliffRules);
+        const cliffGrid = cliffWfc.generate();
+        expect(cliffWfc.isFullyCollapsed()).toBe(true);
+        for (let y = 0; y < 4; y++) {
+            for (let x = 0; x < 4; x++) {
+                if (x + 1 < 4) expect(areCliffTilesCompatible(cliffGrid[y][x], "east", cliffGrid[y][x + 1])).toBe(true);
+                if (y + 1 < 4) expect(areCliffTilesCompatible(cliffGrid[y][x], "south", cliffGrid[y + 1][x])).toBe(true);
+            }
+        }
     });
 });
