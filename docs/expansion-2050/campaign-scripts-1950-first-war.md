@@ -43,7 +43,7 @@ Each victory displays the Campaign `Results` screen (`UI11`) alongside **two or 
 
 ## 2. Recurring Cast & Media Voices (Canon-Locked)
 
-Per Storyboard I, **the Young Chemist**, **the Child from the Roof**, and **the Fisherman of Marsa Zarqa** remain deliberately **unnamed** throughout 1947–1956. Everyone around them carries a grounded mid-century name:
+Per Storyboard I, **the Young Chemist**, **the Child from the Roof**, and **the Fisherman of Marsa Zarqa** remain deliberately **unnamed** throughout 1947–1956. Everyone around them carries a grounded mid-century name. For the full **34-character** First War cast (portraits, on-map landmarks, and Gemini voice filters) plus the **24 standard civilian archetypes**, see [characters-and-civilians.md](../gameplay/characters-and-civilians.md) (`CM12`, `GV31`, `TW13`, `GV30`, `VO07`):
 
 | Faction / Desk | Name & Role | Voice & Filter (`DS18` / `AU09`) | Story Arc & Appearances |
 |---|---|---|---|
