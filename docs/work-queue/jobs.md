@@ -1627,7 +1627,7 @@ _Queue position 138 · size S · area src/rendering, src/scenes/GameScene.js_
 
 ## E10 | SDLC data durability: versioned save, map and replay schemas with forward migration
 
-**Goal:** Protect multi-hour skirmish saves (UI20), multi-day online matches (MP11), sequential 3-chapter campaign carry-overs (CM01, CM04), 2050 story-choice scenarios (EX13) and custom maps (M10) across game patches via versioned schemas and tested forward migrations.
+**Goal:** Protect multi-hour skirmish saves (UI20), multi-day online matches (MP11), three 4-mission campaigns' carry-overs (CM01, CM04), 2050 story-choice scenarios (EX13) and custom maps (M10) across game patches via versioned schemas and tested forward migrations.
 
 **Read first:** `src/core/SaveLoad.js`; `src/core/ReplaySystem.js`; `src/map/mapFormat.js`
 
@@ -4302,7 +4302,7 @@ _Queue position 239 · size M · area src/campaign_
 **Do:**
 1. Goals: destroy, hold for a time, capture, gather an amount, bring a unit somewhere. Events: on a timer, on entering an area, on a goal done.
 2. Buildings stay as they were unless the mission file names them: `destroyed` leaves rubble, `damaged` sets a share of health and shows the matching damage look (C07). It can name a type, an area or a number picked by seed.
-3. Never leave the player unable to go on: unless the mission file sets `allowNoBase: true` for a squad-only or evacuation phase (CM10, such as Front missions 5, 7 and 8), if the HQ or the last refinery is destroyed the mission file must give a builder or a replacement. Check that when the file loads.
+3. Never leave the player unable to go on: unless the mission file sets `allowNoBase: true` for a squad-only or evacuation phase (CM10, such as the Front's missions 1 and 3), if the HQ or the last refinery is destroyed the mission file must give a builder or a replacement. Check that when the file loads.
 4. The briefing tells the player what was lost.
 
 **Gate:** Schema and tests per goal and event; a test mission destroys one named building and damages two; a file that leaves no way to build is refused.
@@ -4313,10 +4313,10 @@ _Queue position 349 · size M · area src/campaign_
 
 ## CM04 | Campaign screens and saved progress
 
-**Goal:** Main menu gets Campaign: follow the First Cherenkovite War across its three 4-mission chapters in story order (UN Command Act II -> Liberation Front Act III -> Geneva Acts IV-V, Markus, 27 Dec 2026), see the growing map, continue, or replay any unlocked mission from its saved start.
+**Goal:** Main menu gets Campaign: play the First Cherenkovite War three times, once per side, each time from its first scene to 4:01 on the last night (UN Command, then the Liberation Front, then Geneva; Markus, 27 Dec 2026), see the growing map, continue, or replay any unlocked mission from its saved start.
 
 **Do:**
-1. Present the 12-mission chronicle as three consecutive 4-mission chapters (UN Missions 1-4, Front Missions 5-8, Geneva Missions 9-12): finishing one chapter unlocks the next, while each chapter keeps its own faction's 4-area growing base save. Losing restarts the current mission from its saved start.
+1. Show three campaigns of 4 missions: The Red Ring (UN), Our Ground (Front) and The Clean-Up (Geneva). Finishing one unlocks the next, and each keeps its own save with a base that grows to 4 areas. Losing restarts the current mission from its saved start.
 2. Follow the screen flows in DS21.
 
 **Gate:** Tests for saving and continuing; screenshots of each screen.
@@ -4336,9 +4336,11 @@ _Queue position 351 · size S · area src/campaign_
 **Do:**
 1. Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 4.2, 4.8 and 5.2) with scripted faction diplomacy/hostility rules, such as Geneva's tanks fighting under the UN flag (Panels 2.4 to 3.3) until the UN throws Geneva out (Panel 4.1).
 2. Add convoy waypoint-route objectives (spawn scheduled haulage convoys that win/fail objectives based on surviving trucks or raided `EC28` crates, Panel 2.2).
-3. Add linked-structure countdown objectives: a chain of Geneva's power towers (`Crystal Power Tower`, GC-W22), each with an Alpine cooling station, and `Station One` on the Cyrenaica crater (`GT12`, Panels 4.6 to 5.2). In Mission 12 the player commands Geneva, defending the chain against both AI armies (`UNCC` `Stratospheric Railway Gun` salvos and `NALF` `Saboteurs`) while bringing all towers to full load and overriding the computer's `RING LOAD ABOVE LIMIT` hold warning; losing `Station One` or critical towers early fails the mission, whereas reaching full load wins Mission 12 (Panel 5.1) and triggers the deterministic `04:01:05` zero-hour cooling-sabotage & railway-gun catastrophe sequence (Panel 5.2 -> Act V).
-4. Add two things only missions 4 to 8 need: Geneva's sealed crystal furnace as a map object (Panels 2.4 and 3.3; its chimneys never smoke), and a paint variant of Geneva's tanks with a pale blue UN band around the turret (Panels 2.4 and 3.2), worn while they serve under the UN flag.
-5. Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`).
+3. Add linked-structure countdown objectives: a chain of Geneva's power towers (`Crystal Power Tower`, GC-W22), each with an Alpine cooling station, and `Station One` on the Cyrenaica crater (`GT12`, Panels 4.6 to 5.2). In Geneva's mission 4 the player commands Geneva, defending the chain against both AI armies (`UNCC` `Stratospheric Railway Gun` salvos and `NALF` `Saboteurs`) while bringing all towers to full load and overriding the computer's `RING LOAD ABOVE LIMIT` hold warning; losing `Station One` or critical towers early fails the mission, whereas reaching full load wins it (Panel 5.1) and triggers the deterministic `04:01:05` zero-hour cooling-sabotage & railway-gun catastrophe sequence (Panel 5.2 -> Act V).
+4. Play that same clock from the other two sides: in the UN's mission 4 the player brings the railway guns into range of Station One and holds them until the dome opens, and in the Front's mission 4 the player takes an Alpine cooling station and holds it until the hour. Both win at 4:01 and run the same catastrophe sequence.
+5. Allow a mission to be won by getting units home while the main target stands (the UN's mission 3, Broken Flag).
+6. Add two things for the UN's mission 2, the Front's missions 2 and 3 and Geneva's mission 2: Geneva's sealed crystal furnace as a map object (Panels 2.4 and 3.3; its chimneys never smoke), and a paint variant of Geneva's tanks with a pale blue UN band around the turret (Panels 2.4 and 3.2), worn while they serve under the UN flag.
+7. Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`).
 
 **Gate:** Deterministic sim tests for 3-faction hostility, convoy ambush/escort triggers and tower countdown completion & disruption.
 
@@ -4351,17 +4353,17 @@ _Queue position 378 · size M · area src/campaign, src/ecs_
 
 ## CM10 | Campaign stealth recon, night photography, courier extraction, civilian evacuation and squad-only phases
 
-**Goal:** Support the non-standard mission mechanics required by Storyboard I's 12-mission table: Marsa Zarqa civilian evacuation (Missions 1 & 5), squad-only starts without a base (Missions 5, 7 & 8), night-truck compass/camera reconnaissance (Mission 7), film-courier extraction (Mission 8) and scripted truce zones (Panel 4.2).
+**Goal:** Support the non-standard mission mechanics required by Storyboard I's table of 12 missions: Marsa Zarqa civilian evacuation (UN 1 & Front 1), squad-only phases without a base (Front 1 & 3), night-truck compass/camera reconnaissance and film-courier extraction (both Front 3) and scripted truce zones (Panel 4.2).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/gameplay/units-1950.md`
 
 **Do:**
-1. Support `allowNoBase: true` squad phases in `CM03` where a mission begins with only evacuees/raiders and either finishes without building or spawns/unlocks the player's builder (`Mobile Command Trailers`) once a safe camp waypoint is reached (Mission 5, Panel 3.1).
-2. Add unarmed civilian evacuee groups (`GT12`) with route-escort / survival thresholds from inside a crater ring through a gate to a relief camp (`Field Hospital`, Mission 1, Panel 2.1; Mission 5, Panel 3.1).
-3. Add stealth surveillance & photography objectives (Mission 7, Panel 3.3): detection/alarm state when entering enemy sight or searchlight cones (`B12`), a HUD magnetic-compass needle indicator that swings when covered crystal-carrying trucks pass nearby (`M17`), and channelled camera-sightline capture on tagged proof targets (cold smokeless furnace, open crystal truck tailgate, `GENEVA` quay crates).
-4. Add carryable/droppable objective items (`film-roll` in Mission 8, Panel 3.4: drops on carrier death for friendly pickup before enemy seizure, wins on reaching the Cairo exit zone) plus scripted `truceZone` hold-fire windows around a neutral medical tent (Panel 4.2 *One Day of Peace*).
+1. Support `allowNoBase: true` squad phases in `CM03` where a mission begins with only evacuees/raiders and either finishes without building or spawns/unlocks the player's builder (`Mobile Command Trailers`) once a safe camp waypoint is reached (Front 1, Panel 3.1).
+2. Add unarmed civilian evacuee groups (`GT12`) with route-escort / survival thresholds from inside a crater ring through a gate to a relief camp (`Field Hospital`, UN 1, Panel 2.1; Front 1, Panel 3.1).
+3. Add stealth surveillance & photography objectives (Front 3, Panel 3.3): detection/alarm state when entering enemy sight or searchlight cones (`B12`), a HUD magnetic-compass needle indicator that swings when covered crystal-carrying trucks pass nearby (`M17`), and channelled camera-sightline capture on tagged proof targets (cold smokeless furnace, open crystal truck tailgate, `GENEVA` quay crates).
+4. Add carryable/droppable objective items (`film-roll` in Front 3, Panel 3.4: drops on carrier death for friendly pickup before enemy seizure, wins on reaching the Cairo exit zone) plus scripted `truceZone` hold-fire windows around a neutral medical tent (Panel 4.2 *One Day of Peace*).
 
 **Gate:** Deterministic sim tests cover no-base squad start -> camp builder unlock, civilian evacuee survival/loss triggers, night stealth photography + compass truck detection, droppable film-courier handoff/extraction and truce hold-fire.
 
@@ -4380,7 +4382,7 @@ _Queue position 379 · size M · area src/campaign, src/ecs, src/ui_
 
 **Do:**
 1. Build a keyboard-accessible (`DS21`/`DS22`) Chronicle & Briefing Player rendering `GV10` panels, animated theater-map vectors, synchronized `AU09` voiceover/foley and crisp subtitles (with Next/Previous panel, Pause, Skip and `DS22` Reduced Motion static mode).
-2. Trigger the matching Act I-V panels across the 12-mission story sequence (Act I 1.1-1.5 prologue before Mission 1; Act II 2.1-2.4 across UN Missions 1-4; Act III 3.1-3.4 across Front Missions 5-8; Act IV 4.1-4.8 across Geneva Missions 9-12; Act V 5.1-5.5 catastrophe & three-front-page/Basel-tin epilogue after winning Mission 12) and unlock faction belief sheets, Inside Geneva / Marsa Zarqa dossiers and the complete three-side 1956 record in a Main Menu **Chronicle & Codex** screen.
+2. Show each campaign only the panels its side could know, by the panel table in the storyboard's section 'How the campaigns follow the story'. The UN and the Front see their own part of 4.8 and 5.2, then 5.3 and their own front page of 5.4. Geneva's ending shows 5.2 to 5.5 whole, with all three front pages and the Basel tin. Then and unlock faction belief sheets, Inside Geneva / Marsa Zarqa dossiers and the complete three-side 1956 record (after all three campaigns) in a Main Menu **Chronicle & Codex** screen.
 
 **Gate:** Unit and UI tests cover panel navigation, skip, subtitle sync, Reduced Motion and codex unlock persistence; screenshots at 1280x720 (100% and 125% scale).
 
@@ -4390,7 +4392,7 @@ _Queue position 893 · size M · area src/campaign, src/ui_
 
 ## CM05 | Faction A campaign: 4 missions
 
-**Goal:** UN Containment Command's side of the 1950s war in 4 missions on one map that grows to four areas. Missions 1 to 4 of the story, Act II: the player is the UN first, then the Front, then Geneva (Markus, 27 Dec 2026).
+**Goal:** UN Containment Command's side of the 1950s war in 4 missions on one map that grows to four areas. The Red Ring: Marsa Zarqa Perimeter, The Concrete Belt, Broken Flag, Hour Four. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4412,7 +4414,7 @@ _Queue position 894 · size L · area src/campaign_
 
 ## CM06 | Faction B campaign: 4 missions
 
-**Goal:** Non-Aligned Liberation Front's side of the 1950s war in 4 missions on one map that grows to four areas. Missions 5 to 8 of the story, Act III: the player is the UN first, then the Front, then Geneva (Markus, 27 Dec 2026).
+**Goal:** Non-Aligned Liberation Front's side of the 1950s war in 4 missions on one map that grows to four areas. Our Ground: Outside the Gate, Dust and Smoke, Long Lens, The Alpine Switch. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4433,7 +4435,7 @@ _Queue position 895 · size L · area src/campaign_
 
 ## CM07 | Faction C campaign: 4 missions
 
-**Goal:** Geneva Energetics Commission's side of the 1950s war in 4 missions on one map that grows to four areas. Missions 9 to 12 of the story, Act IV and the start of Act V: the player is the UN first, then the Front, then Geneva (Markus, 27 Dec 2026).
+**Goal:** Geneva Energetics Commission's side of the 1950s war in 4 missions on one map that grows to four areas. The Clean-Up: Four Months Left, Blue Bands, Zurich and the Crater, Twelve Towers. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5382,7 +5384,7 @@ _Queue position 374 · size M · area art/shared_
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/mood-board.md`; `docs/design-system/colour-tokens.md`
 
 **Do:**
-1. Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for all 26 panels across Acts I-V in canonical order: Act I (1.1 Marsa Zarqa rooftop bolides & spinning compass, 1.2 Geneva floating magnet & two reports, 1.3 UN health tent blue sickness & Council quarantine map, 1.4 multi-faith Cairo walkout & *TERRORISTS*/*HEROES* front pages, 1.5 split-level Geneva *CAUTION* press hall above cabinet-computer & battery-van lab); Act II (2.1 Cyrenaica concrete belt & village walkout, 2.2 dusk wadi harvester raid, 2.3 rainy-season Blueglass cracking Wall Sector Four, 2.4 rainy clean-up signing & wet blue UN turret bands on Geneva tanks); Act III (3.1 outside the shutting gate & multi-faith camp, 3.2 ambush shocked by blue-banded white Geneva tanks, 3.3 night camera viewfinder on cold smokeless furnaces & *GENEVA* quay trucks, 3.4 spinning *WHERE DOES IT GO?* front page & Geneva's empty UN seat); Act IV (4.1 wiping off UN bands on Cyrenaica crater rim & propellant cook-off, 4.2 stalemate map & one-day truce tent with three occupied chairs and overlaid maps, 4.3 Zurich hotel split corridor & lapel-pin salesman, 4.4 *RESTRICTED* teletype energy manifest, 4.5 Splinter Missile dart split & crystal-choked street tap, 4.6 Valais Crystal Power Towers marching to Station One, 4.7 marble European switchboard darkening an unpaid capital, 4.8 `04:00` triple command desks & 18-year-old saboteur in snow); Act V (5.1 twelve lit Alpine valleys & `RING LOAD ABOVE LIMIT` tape, 5.2 zero-hour cooling-station blast & railway-gun hit on Station One, 5.3 silent stratospheric cyan anvil plume, 5.4 three front pages, `1956-B` vault & Basel loose-brick powder tin, 5.5 1956-2049 global spore time-lapse with Basel brick inset -> `2050`).
+1. Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for all 26 panels across Acts I-V in canonical order: Act I (1.1 Marsa Zarqa rooftop bolides & spinning compass, 1.2 Geneva floating magnet, two reports & crystal sprouting from broken dust, 1.3 UN health tent blue sickness & Council quarantine map, 1.4 multi-faith Cairo walkout & *TERRORISTS*/*HEROES* front pages, 1.5 split-level Geneva *CAUTION* press hall above a lab of smoking hand-built prototypes); Act II (2.1 Cyrenaica concrete belt, village walkout & the fisherman's tea with the UN commander, 2.2 dusk wadi harvester raid, 2.3 rainy-season Blueglass cracking Wall Sector Four, 2.4 rainy clean-up signing & wet blue UN turret bands on Geneva tanks); Act III (3.1 outside the shutting gate & multi-faith camp, 3.2 ambush shocked by blue-banded white Geneva tanks, 3.3 night camera viewfinder on cold smokeless furnaces & quay trucks marked as ash, 3.4 spinning *WHERE DOES IT GO?* front page & Geneva's empty UN seat); Act IV (4.1 wiping off UN bands on Cyrenaica crater rim & propellant cook-off, 4.2 stalemate map & one-day truce tent with three occupied chairs and overlaid maps, plus its second picture *The Compass Changes Hands*, 4.3 Zurich hotel split corridor & lapel-pin salesman, 4.4 *RESTRICTED* teletype energy manifest, 4.5 Splinter Missile dart split & crystal-choked street tap, 4.6 Valais Crystal Power Towers marching to Station One past a chained coal plant, 4.7 marble European switchboard with a child's thank-you card, darkening an unpaid capital, 4.8 `04:00` triple command desks & 18-year-old saboteur in snow); Act V (5.1 twelve lit Alpine valleys & `RING LOAD ABOVE LIMIT` tape, 5.2 cooling-station blast, Station One's dome opening & the railway-gun hit through it, 5.3 silent stratospheric cyan anvil plume, 5.4 three front pages, `1956-B` vault & Basel loose-brick powder tin, 5.5 1956-2049 global spore time-lapse with Basel brick inset -> `2050`).
 2. Preserve the recurring **empty chair** visual motif in panels 1.3, 1.4, 2.4, 3.4, 4.6 and 4.8 (contrasted with all three chairs occupied in 4.2); keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`.
 
 **Gate:** All 26 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.
@@ -16284,14 +16286,14 @@ _Queue position 891 · size S · area src/audio_
 
 ## AU09 | War Chronicle voiceovers and archival radio/newsreel foley
 
-**Goal:** Offline TTS voiceover lines and procedural Web Audio foley cues for all 26 panels of Storyboard I, all 16 panels (and both endings) of Storyboard II, and mid-mission campaign transmissions, matching DS18 era radio filters.
+**Goal:** Offline TTS voiceover lines and procedural Web Audio foley cues for all 26 panels of Storyboard I, all 19 panels (and both endings) of Storyboard II, and mid-mission campaign transmissions, matching DS18 era radio filters.
 
 **Decisions this job follows:** Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/design-system/audio-language.md`
 
 **Do:**
-1. Generate/synthesise voiceover clips for the storyboard narrators, civilians and faction speakers processed through distinct DS18 filters (Marsa Zarqa child & fisherman across 1947-1956, 1947-1956 London/Cairo/Geneva shortwave newsreels, UNCC doctors & warm tube radio, multi-faith NALF clipped aviation radio, GEC Young Chemist/salesman/chairman intercom, 2050 NCZM/ERF/GOS digital telemetry headsets including both Panel 3.4/4.4 ending branches).
+1. Generate/synthesise voiceover clips for the storyboard narrators, civilians and faction speakers processed through distinct DS18 filters (Marsa Zarqa child & fisherman across 1947-1956, 1947-1956 London/Cairo/Geneva shortwave newsreels, UNCC doctors & warm tube radio, multi-faith NALF clipped aviation radio, GEC Young Chemist/salesman/chairman intercom, 2050 NCZM/ERF/GOS digital telemetry headsets including both Panel 3.5/4.4 ending branches).
 2. Synthesise key storyboard foley cues via Web Audio (Marsa Zarqa dawn harbour & delayed bolide boom, spinning levitating magnet ring, glassy cough, overlapping church bell & call to prayer, muffled press flashbulbs above computer relay clicks, whisper-quiet crystal-battery drive, night telephoto camera shutter & rotary news presses, truce-tent silence broken by three-language field telephones, teletype clatter, Splinter Missile whistle splitting into dart cracks, marble city switchboard handle drop & grid hum cutoff, three out-of-sync `04:00` clocks, twelve-tower turbine chord bending out of tune beside unread dot-printer ticks, 4-second silent stratospheric wind + crystalline chime, Basel loose brick & powder-tin scrape, 2050 Dead-Lattice sub-bass pulse, low-pass white cargo-jet turbine roar & parachute canopy snaps, `1956-B` tape-reel spin and `2050-A` steel locker close).
 3. Route through the `Voices & Announcer` and `UI SFX` mixer buses (`AU01`) with clean subtitle sync metadata.
 
@@ -16545,8 +16547,8 @@ _Queue position 912 · size S · area tests/a11y_
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/work-queue/decisions.md`
 
 **Do:**
-1. Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions in story order (`CM05` UNCC Act II Missions 1-4 -> `CM06` NALF Act III Missions 5-8 -> `CM07` GEC Acts IV-V Missions 9-12 into the zero-hour catastrophe finale), carrying each chapter's saved base state, ranked veterans and 25% capped stockpiles across its 4 growing map areas (`1024x1024`).
-2. Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, and Mission 12 `RING LOAD ABOVE LIMIT` override winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 26 `CM08` Act I-V panel unlocks.
+1. Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions, campaign by campaign (`CM05` UNCC *The Red Ring* -> `CM06` NALF *Our Ground* -> `CM07` GEC *The Clean-Up*, each into the same zero-hour finale), carrying each campaign's saved base state, ranked veterans and 25% capped stockpiles across its 4 growing map areas (`1024x1024`).
+2. Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, the UN's railway guns and the Front's cooling station held until the hour, and Geneva's `RING LOAD ABOVE LIMIT` override, all three winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 26 `CM08` Act I-V panel unlocks.
 
 **Gate:** Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.
 
@@ -16580,7 +16582,7 @@ _Queue position 913 · size M · area tests/campaign_
 
 _Queue position 931 · size M · area tests/security, index.html, src_
 
-## QA13 | SDLC narrative, canon & two-era certification gate: no-pod/no-coil lint, 42-panel Chronicle sync and 2050 two-ending scenarios
+## QA13 | SDLC narrative, canon & two-era certification gate: no-pod/no-coil lint, 45-panel Chronicle sync and 2050 two-ending scenarios
 
 **Goal:** Automate story-canon, era-authenticity and 2050 scenario/two-ending verification so neither data, sprites, briefings nor scenarios can drift from Storyboard I and Storyboard II.
 
@@ -16588,10 +16590,10 @@ _Queue position 931 · size M · area tests/security, index.html, src_
 
 **Do:**
 1. Add an automated CI canon & era compliance check (`npm run test:canon`) scanning `public/assets/data/*.json`, campaign/scenario files, Chronicle subtitles and generated encyclopedia text: enforce zero prohibited legacy faction/creature names, green-crystal names or legged vehicles; zero coils, lightning weapons, lasers, railguns, pods or protected red-cross emblems in `classic` 1950s defs (`AB20`, `GT12`); and in `2050` `GOS` (`factionC`) defs, verify all vehicles/aircraft resolve to `c-2050-*` wheeled/tracked/winged sprites (`SY01`-`SY17`, `EX08`) with zero pods, hover skirts, airships or wheeled razor-vein immunity (`SY06`).
-2. Verify Chronicle & Codex completeness (`CM08`): all 26 Storyboard I plates (`GV10`) and all 16 Storyboard II plates + both Panel 4.4 ending plates (`EX13`) exist, resolve valid `AU09` audio & non-overlapping subtitle cues (`<= -1.0 dBFS`), and preserve the recurring empty-chair / Basel-tin codex cross-links.
-3. Run automated headless + browser playthroughs of all 4 Storyboard II 2050 Skirmish Scenario presets (`EX13`), executing `Primary Crater Convergence` through **both** Panel 3.4/4.4 branches (*tell the world*: all-channel strip broadcast, one Mandate battery ceases fire, two southern towns leave ERF -> *three chairs in grey dust* ending; *keep it quiet*: towns hold, all Mandate guns fire -> *`2050-A` steel locker* ending).
+2. Verify Chronicle & Codex completeness (`CM08`): all 26 Storyboard I plates (`GV10`) and all 19 Storyboard II plates + both Panel 4.4 ending plates (`EX13`) exist, resolve valid `AU09` audio & non-overlapping subtitle cues (`<= -1.0 dBFS`), and preserve the recurring empty-chair / Basel-tin codex cross-links.
+3. Run automated headless + browser playthroughs of all 4 Storyboard II 2050 Skirmish Scenario presets (`EX13`), executing `Primary Crater Convergence` through **both** Panel 3.5/4.4 branches (*tell the world*: all-channel strip broadcast, Captain Sadyk's Battery One ceases fire, two southern towns leave ERF -> *three chairs in grey dust* ending; *keep it quiet*: towns hold, all Mandate guns fire -> *`2050-A` steel locker* ending).
 
-**Gate:** `npm run test:canon`, 42-panel Chronicle media/subtitle validation and all 4 2050 scenario playthroughs (including both endings) pass in CI with 0 violations or console errors.
+**Gate:** `npm run test:canon`, 45-panel Chronicle media/subtitle validation and all 4 2050 scenario playthroughs (including both endings) pass in CI with 0 violations or console errors.
 
 **Starts after:** CM08, GV10, AU09, EX08, EX11, EX13, AI15
 
@@ -17399,7 +17401,7 @@ _Queue position 965 · size L · area scripts/art/hd, art/2050/c, public/assets/
 
 ## EX09 | 2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability
 
-**Goal:** Implement 2050 uncrewed vehicle, winged relay/strike drone, quadcopter, fiber-optic FPV and USV rules from Storyboard II panels 2.2-3.2, 4.2 and factions-and-xeno-ecology-2050.md section 4.
+**Goal:** Implement 2050 uncrewed vehicle, winged relay/strike drone, quadcopter, fiber-optic FPV and USV rules from Storyboard II panels 2.3-3.3, 4.2 and factions-and-xeno-ecology-2050.md section 4.
 
 **Decisions this job follows:** Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -17421,7 +17423,7 @@ _Queue position 966 · size M · area src/ecs_
 
 ## EX10 | 2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI bursts and UGV remote override
 
-**Goal:** Implement 2050 weapon and countermeasure mechanics from Storyboard II panels 2.1-2.3, 3.2 and units-buildings-and-naval-2050.md.
+**Goal:** Implement 2050 weapon and countermeasure mechanics from Storyboard II panels 2.2-2.4, 3.3 and units-buildings-and-naval-2050.md.
 
 **Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
 
@@ -17438,7 +17440,7 @@ _Queue position 967 · size M · area src/ecs/combat_
 
 ## EX11 | 2050 superweapons and GOS parachute drops from cargo jets
 
-**Goal:** Implement the three asymmetric 2050 superweapons and the parachute drop of GOS machines from Storyboard II panels 1.4, 2.2, 4.2 and 4.3.
+**Goal:** Implement the three asymmetric 2050 superweapons and the parachute drop of GOS machines from Storyboard II panels 1.4, 2.3, 4.2 and 4.3.
 
 **Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -17469,7 +17471,7 @@ _Queue position 968 · size M · area src/ecs/combat, src/ecs/air_
 
 **Do:**
 1. Spawn non-sentient crystal-carapace `vitrified-fauna` nests strictly within 6 tiles of live Red Hyper-Cores (`Hostile` ecology toggle): aggro only on nearby harvesting/combat vibration, stampede outward into nearby flanks when an adjacent seismic spore-vent erupts (Panel 4.2), never capture buildings or march on bases, and grant veterancy XP when cleared.
-2. Add capturable offshore mega-platforms (`orbital-uplink-rig` like *Helios-4*, Panel 3.3) in deep-water maps that amphibious landing transports (`N02`) and engineers can board and capture for orbital sensor vision, clean power and downloading the `1956-B` deep-core resonance magnetic-tape vault locked by the GEC Chairman in 1956 (Storyboard I Panel 5.4, Storyboard II Panels 3.3-3.4).
+2. Add capturable offshore mega-platforms (`orbital-uplink-rig` like *Helios-4*, Panel 3.4) in deep-water maps that amphibious landing transports (`N02`) and engineers can board and capture for orbital sensor vision, clean power and downloading the `1956-B` deep-core resonance magnetic-tape vault locked by the GEC Chairman in 1956 (Storyboard I Panel 5.4, Storyboard II Panels 3.4-3.5).
 
 **Gate:** Deterministic sim tests for fauna nest leash, vent-eruption stampede and offshore platform amphibious boarding & capture.
 
@@ -17483,16 +17485,16 @@ _Queue position 969 · size M · area src/ecs, src/mapgen_
 
 ## EX13 | 2050 Reclamation War Chronicle panels and skirmish scenario presets
 
-**Goal:** Add the 16-panel Storyboard II (2050: The Reclamation War) visual pack to the CM08 War Chronicle & Codex viewer plus 4 playable 2050 Skirmish Scenario presets matching Acts I-IV.
+**Goal:** Add the 19-panel Storyboard II (2050: The Reclamation War) visual pack to the CM08 War Chronicle & Codex viewer plus 4 playable 2050 Skirmish Scenario presets matching Acts I-IV.
 
 **Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
 
 **Do:**
-1. Generate the 16 Storyboard II keyframe & orbital/drone-HUD telemetry plates (including Panel 1.3 *The Tin Behind the Brick* in Basel, Panel 1.4 coastal hangars loading rows of factory-new white cargo jets, Panel 2.2 *White Jets Over the Proving Ground* & Panel 4.2 parachute drops of tracked rail tanks and eight-wheeled carriers linking to winged relay drones, plus both Panel 4.4 ending plates: *three chairs in grey dust* vs *`2050-A` steel locker*) and wire them with `AU09` cues into the `CM08` Chronicle & Codex viewer under the `2050 Reclamation War` tab.
-2. Build both endings of panel 4.4 and the ERF player's choice in panel 3.4, to tell the world about 1956 or keep it quiet (Markus, 27 Dec 2026). Save the choice with the match. The Chronicle viewer shows both endings side by side; the `Primary Crater Convergence` preset asks an ERF player before the battle, applies the table under panel 4.4 and plays the matching ending.
+1. Generate the 19 Storyboard II keyframe & orbital/drone-HUD telemetry plates (including Panel 1.3 *The Tin Behind the Brick* in Basel, Panel 1.4 coastal hangars loading rows of factory-new white cargo jets, Panel 2.3 *White Jets Over the Proving Ground* & Panel 4.2 parachute drops of tracked rail tanks and eight-wheeled carriers linking to winged relay drones, plus both Panel 4.4 ending plates: *three chairs in grey dust* vs *`2050-A` steel locker*) and wire them with `AU09` cues into the `CM08` Chronicle & Codex viewer under the `2050 Reclamation War` tab.
+2. Build both endings of panel 4.4 and the ERF player's choice in panel 3.5, to tell the world about 1956 or keep it quiet (Markus, 27 Dec 2026). Save the choice with the match. The Chronicle viewer shows both endings side by side; the `Primary Crater Convergence` preset asks an ERF player before the battle, applies the table under panel 4.4 and plays the matching ending.
 3. Add 4 selectable 2050 Skirmish Scenario presets (`50th Parallel Frost Breach`, `Scorched Border & Proving Ground`, `Gibraltar & Helios-4 Sea-Platform`, `Primary Crater Convergence`) configuring map biome, sea mode, Xeno-Ecosystem intensity and starting forces without altering `VISION.md`'s campaign scope note.
 
-**Gate:** All 16 2050 panels and both endings play in Chronicle viewer; tests cover the choice, its saving and each ending; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.
+**Gate:** All 19 2050 panels and both endings play in Chronicle viewer; tests cover the choice, its saving and each ending; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.
 
 **Starts after:** EX06, EX07, EX08, EX09, EX11, EX12, CM08, GM05
 
@@ -17691,7 +17693,7 @@ _Queue position 984 · size S · area src, scripts/release, docs_
 **Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
 
 **Do:**
-1. Create `scripts/release/verify-2050-expansion.mjs` (`npm run release:verify:2050`) aggregating: `QA13` canon/no-pod/42-panel Chronicle & two-ending scenario certification, 50-match 2050 AI vs AI balance (`NCZM`, `ERF`, `GOS` within 45%-55% win rate across Land and Coastal/Islands maps exercising `SY06` tracked-vs-wheeled razor-vein rules, `EX02` Ion Storms, `EX05` Orca Air Wing and `EX11` White Cargo Jet parachute drops), `P05` era-isolated VRAM/bundle budgets (confirming archived `c-*` pod atlases never load in 2050 matches) and `E10` cross-era save/replay forward-migration checks.
+1. Create `scripts/release/verify-2050-expansion.mjs` (`npm run release:verify:2050`) aggregating: `QA13` canon/no-pod/45-panel Chronicle & two-ending scenario certification, 50-match 2050 AI vs AI balance (`NCZM`, `ERF`, `GOS` within 45%-55% win rate across Land and Coastal/Islands maps exercising `SY06` tracked-vs-wheeled razor-vein rules, `EX02` Ion Storms, `EX05` Orca Air Wing and `EX11` White Cargo Jet parachute drops), `P05` era-isolated VRAM/bundle budgets (confirming archived `c-*` pod atlases never load in 2050 matches) and `E10` cross-era save/replay forward-migration checks.
 2. Re-run `npm run release:verify` (`R10`) in the same pipeline to prove zero regressions to the 1950s base game and 12-mission campaign, then emit a signed `release-manifest-2050.json` for Markus's `v2.0.0` tag approval.
 
 **Gate:** `npm run release:verify:2050` and `npm run release:verify` both exit 0 with green 1950s + 2050 balance, VRAM, save-migration and canon reports.
