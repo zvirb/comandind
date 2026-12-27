@@ -26,20 +26,72 @@ export function partLevel({ level, heat = 0 }, now) {
     return heat <= 0 ? level : level * Math.min(1, Math.max(0, (now - heat) / 0.2 + 1));
 }
 
-/** The echo and the compressor that all songs share. Returns where to plug songs in. */
+/**
+ * What all songs go through last, the mastering. In order: nothing below what a
+ * speaker can move, less of the thick low middle, a clearer top, everything
+ * below 130 Hz in the middle of the room, then a gentle compressor.
+ */
+const TONE = Object.freeze([
+    { type: "highpass", frequency: 30, Q: 0 },
+    { type: "peaking", frequency: 270, Q: 0.7, gain: -3 },
+    { type: "peaking", frequency: 3200, Q: 0.6, gain: 1.5 },
+    { type: "highshelf", frequency: 6000, gain: 5 }
+]);
+const MONO_BELOW_HZ = 130;
+
+function toneOf(context, { type, frequency, Q, gain }) {
+    const node = context.createBiquadFilter();
+    node.type = type;
+    node.frequency.value = frequency;
+    if (Q !== undefined) node.Q.value = Q;
+    if (gain !== undefined) node.gain.value = gain;
+    return node;
+}
+
+/** Left and right share their lowest tones: what differs between the two sides loses its bass. */
+function monoLows(context, source) {
+    const gain = (value) => {
+        const node = context.createGain();
+        node.gain.value = value;
+        return node;
+    };
+    const sides = context.createChannelSplitter(2);
+    const [middle, side, other] = [gain(0.5), gain(0.5), gain(-0.5)];
+    source.connect(sides);
+    for (const channel of [0, 1]) sides.connect(middle, channel);
+    sides.connect(side, 0);
+    sides.connect(other, 1);
+    const thin = toneOf(context, { type: "highpass", frequency: MONO_BELOW_HZ, Q: 0 });
+    side.connect(thin);
+    other.connect(thin);
+    const flipped = gain(-1);
+    thin.connect(flipped);
+    const out = context.createChannelMerger(2);
+    for (const channel of [0, 1]) middle.connect(out, 0, channel);
+    thin.connect(out, 0, 0);
+    flipped.connect(out, 0, 1);
+    return out;
+}
+
+/** The echo and the mastering that all songs share. Returns where to plug songs in. */
 export function createMusicDesk(context, destination) {
+    const input = context.createGain();
+    input.channelCount = 2;
+    input.channelCountMode = "explicit";
+    const hall = context.createConvolver();
+    hall.normalize = false;
+    hall.buffer = hallResponse(context);
+    hall.connect(input);
+    const toned = TONE.reduce((last, tone) => last.connect(toneOf(context, tone)), input);
     const glue = context.createDynamicsCompressor();
     glue.threshold.value = -16;
     glue.knee.value = 10;
     glue.ratio.value = 2.5;
     glue.attack.value = 0.012;
     glue.release.value = 0.18;
-    const hall = context.createConvolver();
-    hall.normalize = false;
-    hall.buffer = hallResponse(context);
-    hall.connect(glue);
+    monoLows(context, toned).connect(glue);
     glue.connect(destination);
-    return { dry: glue, hall };
+    return { dry: input, hall };
 }
 
 /** One song on the desk: a channel for each part, and its notes as they come. */
@@ -53,7 +105,8 @@ export class Deck {
         this.out.gain.value = song.level * 0.5;
         this.echo = context.createGain();
         this.echo.gain.value = song.level * 0.5;
-        this.out.connect(desk.dry);
+        if (song.air) this.out.connect(toneOf(context, { type: "highshelf", frequency: 3200, gain: song.air })).connect(desk.dry);
+        else this.out.connect(desk.dry);
         this.echo.connect(desk.hall);
         this.channels = Object.fromEntries(Object.entries(song.parts).map(([id, part]) => {
             const input = context.createGain();

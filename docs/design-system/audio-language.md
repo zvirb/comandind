@@ -108,6 +108,8 @@ Built using Web Audio oscillators, filtered noise percussion and synthesized bra
 
 The original Command & Conquer soundtrack is the inspiration (Markus, 27 December 2026): its mix of industrial, funk, rock and electronic music, with a groove under it. Only the style is borrowed; no melody, sample or recording is. One building-up song, *The Concrete Belt*, is garage house at his request: `122 BPM`, a kick on every beat, organ and piano, with the slapped bass far behind the round one.
 
+**Mastering** (his request, 27 December 2026). All songs pass one chain in [`MusicPlayer.js`](../../src/audio/music/MusicPlayer.js): nothing below 30 Hz, a thinner low middle, a clearer top, everything below 130 Hz in the middle of the room, then a gentle compressor. Each song's `level` brings it to its mood's loudness: about -16 LUFS for the menu and building up, -15 for a fight, -14.5 for a great battle and the endings. The slapped bass stays behind the drums and the melody everywhere, above all in its snap, which small speakers make loud.
+
 | Mood / Layer | Trigger | Tempo / Key feel | Instrumentation & texture |
 |---|---|---|---|
 | **Menu / Setup** | Main menu, Lobby, Skirmish setup | `88 BPM`, warm minor-industrial | Slow pulsing bass ostinato, distant metallic ticking, soft low brass pad |

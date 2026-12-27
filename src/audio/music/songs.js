@@ -13,6 +13,10 @@
  *
  * `heat` of a part is how hot the fighting must be, 0 to 1, before it joins in.
  * `echo` is how much of it goes into the hall.
+ *
+ * `level` of a song brings it to the loudness of its mood: about -16 LUFS for
+ * the menu and building up, -15 for a fight, -14.5 for a great battle and the
+ * two endings. `air` opens the top of a dark song by so many dB.
  */
 
 /** The five notes that every side's story comes back to: "Who decides for everyone?" In D minor. */
@@ -20,13 +24,13 @@ const THEME = "D4:3 A4:5 Bb4:2 A4:2 F4:4 | G4:3 E4:3 F4:2 D4:8";
 const ANSWER = "D4:3 A4:5 C5:2 Bb4:2 G4:4 | A4:3 F4:3 E4:2 D4:8";
 
 const redRing = {
-    id: "red-ring", title: "The Red Ring", mood: "menu", bpm: 88, level: 1.05,
+    id: "red-ring", title: "The Red Ring", mood: "menu", bpm: 88, level: 0.9, air: 5,
     parts: {
         kick: { play: "kick", level: 0.7 },
         stamp: { play: "stamp", level: 0.62, echo: 0.25 },
         relay: { play: "relay", level: 0.38, pan: 0.45, echo: 0.1 },
         snare: { play: "snare", level: 0.42, echo: 0.2 },
-        hat: { play: "hat", level: 0.28, pan: -0.3 },
+        hat: { play: "hat", level: 0.48, pan: -0.3 },
         bass: { play: "machineBass", level: 0.5 },
         pad: { play: "brassPad", level: 0.27, echo: 0.35 },
         horns: { play: "brass", level: 0.36, echo: 0.35 },
@@ -95,7 +99,7 @@ const concreteBelt = {
         anvil: { play: "anvil", level: 0.1, pan: 0.45, echo: 0.35 },
         crash: { play: "crash", level: 0.18, echo: 0.2 },
         bass: { play: "organBass", level: 0.6 },
-        slap: { play: "bassPop", level: 0.2, pan: 0.1 },
+        slap: { play: "bassPop", level: 0.14, pan: 0.1 },
         stabs: { play: "organStab", level: 0.2, pan: -0.15, echo: 0.22 },
         piano: { play: "piano", level: 0.24, pan: 0.18, echo: 0.18 },
         strings: { play: "strings", level: 0.12, echo: 0.35 },
@@ -137,9 +141,9 @@ const nightTrucks = {
     parts: {
         kick: { play: "kick", level: 0.5 },
         brush: { play: "snare", level: 0.24, echo: 0.2 },
-        ride: { play: "ride", level: 0.2, pan: 0.35 },
+        ride: { play: "ride", level: 0.34, pan: 0.35 },
         rim: { play: "relay", level: 0.4, pan: -0.2, echo: 0.2 },
-        shaker: { play: "shaker", level: 0.22, pan: -0.4, heat: 0.3 },
+        shaker: { play: "shaker", level: 0.37, pan: -0.4, heat: 0.3 },
         bass: { play: "uprightBass", level: 0.72 },
         twang: { play: "tremoloGuitar", level: 0.46, pan: -0.2, echo: 0.3 },
         vibes: { play: "vibraphone", level: 0.26, pan: 0.35, echo: 0.35 },
@@ -175,12 +179,12 @@ const nightTrucks = {
 };
 
 const twelveTowers = {
-    id: "twelve-towers", title: "Twelve Towers", mood: "calm", bpm: 108, level: 1.15,
+    id: "twelve-towers", title: "Twelve Towers", mood: "calm", bpm: 108, level: 1.32, air: 5,
     parts: {
         kick: { play: "kick", level: 0.76 },
         snare: { play: "snareTight", level: 0.38, echo: 0.15 },
-        hat: { play: "hat", level: 0.22, pan: 0.2 },
-        open: { play: "hatOpen", level: 0.16, pan: 0.2 },
+        hat: { play: "hat", level: 0.37, pan: 0.2 },
+        open: { play: "hatOpen", level: 0.27, pan: 0.2 },
         relay: { play: "relay", level: 0.3, pan: -0.5, echo: 0.2 },
         pulse: { play: "pulse", level: 0.27, pan: 0.3, echo: 0.3 },
         pulseLow: { play: "pulse", level: 0.24, pan: -0.35, echo: 0.2 },
@@ -220,14 +224,14 @@ const twelveTowers = {
 };
 
 const longLens = {
-    id: "long-lens", title: "Long Lens", mood: "calm", bpm: 100, swing: 0.1, level: 1.1,
+    id: "long-lens", title: "Long Lens", mood: "calm", bpm: 100, swing: 0.1, level: 1.2,
     parts: {
         kick: { play: "kick", level: 0.6 },
         low: { play: "darbukaLow", level: 0.55, echo: 0.15 },
         rim: { play: "darbukaRim", level: 0.36, pan: 0.3, echo: 0.15 },
-        shaker: { play: "shaker", level: 0.22, pan: -0.35 },
+        shaker: { play: "shaker", level: 0.37, pan: -0.35 },
         snare: { play: "snareTight", level: 0.4, echo: 0.15, heat: 0.3 },
-        bass: { play: "bass", level: 0.6 },
+        bass: { play: "bass", level: 0.48 },
         twang: { play: "tremoloGuitar", level: 0.42, pan: -0.25, echo: 0.35 },
         strings: { play: "strings", level: 0.19, echo: 0.4 },
         choir: { play: "choir", level: 0.22, echo: 0.5 },
@@ -262,15 +266,15 @@ const longLens = {
 };
 
 const dustAndSmoke = {
-    id: "dust-and-smoke", title: "Dust and Smoke", mood: "skirmish", bpm: 118, level: 0.95,
+    id: "dust-and-smoke", title: "Dust and Smoke", mood: "skirmish", bpm: 118, level: 0.82,
     parts: {
         kick: { play: "kickHard", level: 0.8 },
         snare: { play: "snare", level: 0.66, echo: 0.1 },
-        hat: { play: "hat", level: 0.24, pan: 0.25 },
+        hat: { play: "hat", level: 0.41, pan: 0.25 },
         crash: { play: "crash", level: 0.3, echo: 0.1 },
         low: { play: "darbukaLow", level: 0.5, pan: -0.2, echo: 0.1 },
         rim: { play: "darbukaRim", level: 0.34, pan: 0.35, echo: 0.1 },
-        bass: { play: "bass", level: 0.56 },
+        bass: { play: "bass", level: 0.44 },
         chug: { play: "guitarMuted", level: 0.5 },
         guitar: { play: "guitar", level: 0.4, echo: 0.08 },
         lead: { play: "leadGuitar", level: 0.24, pan: -0.1, echo: 0.3 },
@@ -310,12 +314,12 @@ const dustAndSmoke = {
 };
 
 const brokenFlag = {
-    id: "broken-flag", title: "Broken Flag", mood: "skirmish", bpm: 116, level: 0.95,
+    id: "broken-flag", title: "Broken Flag", mood: "skirmish", bpm: 116, level: 0.82,
     parts: {
         kick: { play: "kickHard", level: 0.84 },
         snare: { play: "snare", level: 0.66, echo: 0.12 },
         roll: { play: "snareTight", level: 0.36, pan: 0.15, echo: 0.15 },
-        hat: { play: "hat", level: 0.22, pan: -0.25 },
+        hat: { play: "hat", level: 0.37, pan: -0.25 },
         crash: { play: "crash", level: 0.3, echo: 0.1 },
         anvil: { play: "anvil", level: 0.34, pan: 0.35, echo: 0.25 },
         anvilLow: { play: "anvilLow", level: 0.36, pan: -0.35, echo: 0.25 },
@@ -356,17 +360,17 @@ const brokenFlag = {
 };
 
 const hourFour = {
-    id: "hour-four", title: "Hour Four", mood: "climax", bpm: 128, level: 0.92,
+    id: "hour-four", title: "Hour Four", mood: "climax", bpm: 128, level: 0.77,
     parts: {
         kick: { play: "kickHard", level: 0.8 },
         snare: { play: "snare", level: 0.7, echo: 0.12 },
-        hat: { play: "hat", level: 0.24, pan: 0.25 },
-        ride: { play: "ride", level: 0.2, pan: 0.3 },
+        hat: { play: "hat", level: 0.41, pan: 0.25 },
+        ride: { play: "ride", level: 0.34, pan: 0.3 },
         crash: { play: "crash", level: 0.32, echo: 0.1 },
         tomLow: { play: "tomLow", level: 0.55, pan: -0.25, echo: 0.1 },
         tomHigh: { play: "tomHigh", level: 0.5, pan: 0.25, echo: 0.1 },
         anvil: { play: "anvil", level: 0.3, pan: -0.35, echo: 0.2 },
-        bass: { play: "bass", level: 0.54 },
+        bass: { play: "bass", level: 0.42 },
         chug: { play: "guitarMuted", level: 0.52 },
         guitar: { play: "guitar", level: 0.42, echo: 0.08 },
         lead: { play: "leadGuitar", level: 0.24, pan: 0.1, echo: 0.3 },
@@ -405,12 +409,12 @@ const hourFour = {
 };
 
 const blueMorning = {
-    id: "blue-morning", title: "Blue Morning", mood: "climax", bpm: 132, level: 0.95,
+    id: "blue-morning", title: "Blue Morning", mood: "climax", bpm: 132, level: 0.93, air: 2,
     parts: {
         kick: { play: "kickHard", level: 0.82 },
         snare: { play: "snareTight", level: 0.66, echo: 0.12 },
-        hat: { play: "hat", level: 0.24, pan: 0.2 },
-        open: { play: "hatOpen", level: 0.18, pan: 0.2 },
+        hat: { play: "hat", level: 0.41, pan: 0.2 },
+        open: { play: "hatOpen", level: 0.31, pan: 0.2 },
         crash: { play: "crash", level: 0.3, echo: 0.1 },
         stamp: { play: "stamp", level: 0.5, echo: 0.2 },
         relay: { play: "relay", level: 0.26, pan: -0.5, echo: 0.1 },
@@ -458,10 +462,10 @@ const blueMorning = {
 
 /** Two short endings, played once. Longer than a phrase of music, so the last bar only rings. */
 const victory = {
-    id: "victory", title: "The Front Page", mood: "victory", bpm: 112, level: 1, once: true,
+    id: "victory", title: "The Front Page", mood: "victory", bpm: 112, level: 0.62, once: true,
     parts: {
         roll: { play: "snareTight", level: 0.45, echo: 0.2 }, kick: { play: "kickHard", level: 0.7 }, crash: { play: "crash", level: 0.4, echo: 0.2 }, stamp: { play: "stamp", level: 0.5, echo: 0.3 },
-        horns: { play: "brass", level: 0.5, echo: 0.35 }, low: { play: "brass", level: 0.36, echo: 0.3 }, choir: { play: "choir", level: 0.3, echo: 0.4 }, bass: { play: "bass", level: 0.5 }
+        horns: { play: "brass", level: 0.5, echo: 0.35 }, low: { play: "brass", level: 0.36, echo: 0.3 }, choir: { play: "choir", level: 0.3, echo: 0.4 }, bass: { play: "bass", level: 0.42 }
     },
     phrases: {
         end: {
@@ -476,7 +480,7 @@ const victory = {
 };
 
 const defeat = {
-    id: "defeat", title: "Lights Out", mood: "defeat", bpm: 76, level: 1.15, once: true,
+    id: "defeat", title: "Lights Out", mood: "defeat", bpm: 76, level: 1.03, air: 3, once: true,
     parts: {
         stamp: { play: "stamp", level: 0.6, echo: 0.4 }, horns: { play: "brass", level: 0.4, echo: 0.5 }, pad: { play: "brassPad", level: 0.34, echo: 0.4 }, voice: { play: "theremin", level: 0.16, echo: 0.6 },
         bass: { play: "machineBass", level: 0.4 }, relay: { play: "relay", level: 0.3, pan: 0.4, echo: 0.3 }
