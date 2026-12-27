@@ -67,6 +67,12 @@ function applyChemicalArea(world, centerX, centerY, radiusTiles, baseDamage, til
         const dmg = share > 0 ? Math.max(1, Math.round(baseDamage * share)) : 0;
         if (dmg <= 0) continue;
         const applied = health.takeDamage(dmg, "high-explosive") ?? 0;
+        world?.emotionSystem?.recordDamage({
+            target: entity,
+            damage: applied,
+            maxHealth: health.maxHealth,
+            killed: health.isDead
+        });
         if (health.isDead) {
             entity.active = false;
             const otherVol = entity.getComponent(VolatileComponent);
@@ -129,7 +135,13 @@ export function checkVolatileCookOff(world, entity, tileSize = DEFAULT_TILE_SIZE
     const roll = deterministicRoll(world, entity, 17 + vol.hitsTaken);
     if (roll >= vol.cookOffChance) return false;
 
-    health.takeDamage(health.currentHealth, "high-explosive");
+    const applied = health.takeDamage(health.currentHealth, "high-explosive") ?? 0;
+    world?.emotionSystem?.recordDamage({
+        target: entity,
+        damage: applied,
+        maxHealth: health.maxHealth,
+        killed: health.isDead
+    });
     entity.active = false;
     detonateVolatile(world, entity, tileSize);
     return true;
@@ -151,7 +163,13 @@ export function checkVolatileMisfire(world, entity, tileSize = DEFAULT_TILE_SIZE
     const roll = deterministicRoll(world, entity, 991 + vol.shotsFired);
     if (roll >= vol.misfireChance) return false;
 
-    health.takeDamage(vol.misfireDamage, "high-explosive");
+    const applied = health.takeDamage(vol.misfireDamage, "high-explosive") ?? 0;
+    world?.emotionSystem?.recordDamage({
+        target: entity,
+        damage: applied,
+        maxHealth: health.maxHealth,
+        killed: health.isDead
+    });
     const { chainQueue } = applyChemicalArea(
         world, tr.x, tr.y, MISFIRE_RADIUS_TILES, Math.round(vol.misfireDamage * 0.75), tileSize, entity.id
     );

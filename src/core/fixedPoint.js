@@ -155,6 +155,11 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         if (a) {
             mixStr(`A:${a.behaviorType},${a.state},${Math.trunc(a.lastThinkTime)}|`);
         }
+        const em = entity.getComponent?.("EmotionComponent");
+        if (em) {
+            const orderTag = em.savedOrder ? (em.savedOrder.type ?? String(em.savedOrder)) : "n";
+            mixStr(`E:${Math.trunc(em.fear)},${Math.trunc(em.anger)},${Math.trunc(em.pride)},${Math.trunc(em.loyalty)},${Math.trunc(em.panickingUntilMs || 0)},${Math.trunc(em.panicCooldownUntilMs || 0)},${orderTag}|`);
+        }
         mixStr(";");
     }
 

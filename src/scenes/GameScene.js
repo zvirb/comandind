@@ -9,7 +9,10 @@ import {
     BuildingDamageSystem,
     AISystem,
     SelectionSystem,
-    TransformComponent
+    TransformComponent,
+    UnitComponent,
+    EmotionComponent,
+    EmotionSystem
 } from "../ecs/index.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
@@ -113,6 +116,7 @@ export class GameScene {
         this.base = null; // buildings and power lines, in matches with a map
         this.baseControls = null;
         this.skirmishAI = null;
+        this.emotionSystem = null;
         this.christmas = null; // only while params.christmas is set
         this.playerFaction = FACTION_IDS[0];
         this.winCondition = "destroy-buildings";
@@ -249,6 +253,11 @@ export class GameScene {
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
         this.world.addSystem(new AISystem(this.world));
+        this.emotionSystem = new EmotionSystem(this.world, {
+            rules: gameData.emotions,
+            tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.emotionSystem);
         if (this.terrainRenderer) {
             const toPlayer = (message) => (faction, detail) => {
                 if (faction === this.playerFaction) this.showNotice(message(detail));
@@ -898,11 +907,23 @@ export class GameScene {
         const drawCalls = application.renderer.gl?.drawingBufferHeight
             ? application.renderer.drawCalls || 0
             : 0;
+        const emotionLines = [];
+        if (this.selectionSystem?.selectedEntities) {
+            const selected = [...this.selectionSystem.selectedEntities]
+                .filter((e) => e && e.active && e.hasComponent?.(EmotionComponent))
+                .sort((a, b) => a.id - b.id);
+            for (const entity of selected) {
+                const em = entity.getComponent(EmotionComponent);
+                const unit = entity.getComponent(UnitComponent);
+                emotionLines.push(`#${entity.id} ${unit?.unitType || "unit"}: F:${em.fear} A:${em.anger} P:${em.pride} L:${em.loyalty}`);
+            }
+        }
         uiUpdateManager.updatePerformanceStats({
             fps: Math.round(performanceMonitor.getFPS()),
             drawCalls,
             spriteCount: `${application.stage.children.length} (${this.world.entities.size} ECS)`,
-            memory: Math.round(performanceMonitor.getMemoryUsage())
+            memory: Math.round(performanceMonitor.getMemoryUsage()),
+            emotions: emotionLines.join("\n")
         });
     }
 
@@ -1305,6 +1326,7 @@ export class GameScene {
         this.groundDebug = null;
         this.groundSystem = null;
         this.transport = null;
+        this.emotionSystem = null;
 
         if (this.minimap) {
             this.minimap.destroy();

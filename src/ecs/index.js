@@ -149,3 +149,22 @@ export {
     BuildingDamageSystem
 } from "./combat/BuildingDamageSystem.js";
 export { splashShare, splashHits } from "./combat/splash.js";
+export {
+    EmotionComponent,
+    EmotionSystem,
+    DEFAULT_EMOTION_RULES,
+    validateEmotionData,
+    assertValidEmotionData,
+    clampEmotion,
+    steadyNervePercent,
+    restingPrideForRank,
+    createInitialEmotionState,
+    computePanicLine,
+    scaleFearGain,
+    applyEmotionEvents,
+    stepEmotionState,
+    getCombatEmotionModifiers,
+    applyCombatModifierPermille,
+    doesUnitFeel,
+    canUnitPanic
+} from "./emotion/index.js";
