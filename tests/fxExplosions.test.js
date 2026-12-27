@@ -1,61 +1,51 @@
-/**
- * Automated checks for GV03 explosions (DS16 §3, §5).
- */
+/** The simulated explosions, fire and smoke (GV03, GV04, GV12, DS16 §3 to §5). */
 
 import fs from "fs";
-import path from "path";
 import { createCanvas } from "canvas";
 import { expectedFrames, normalizeSpriteConfig } from "../scripts/atlas/pack.js";
-import { drawFrame } from "../art/shared/fx-explosions/draw.js";
-import { EXPLOSION_SIZE } from "../scripts/art/fxExplosions.js";
+import { createStripDrawer } from "../scripts/art/sliceSheet.js";
 
-function render(animation, frame, frames) {
-    const canvas = createCanvas(EXPLOSION_SIZE, EXPLOSION_SIZE);
-    const ctx = canvas.getContext("2d");
-    drawFrame(ctx, { animation, frame, frames, layer: "base", width: EXPLOSION_SIZE, height: EXPLOSION_SIZE });
-    return ctx.getImageData(0, 0, EXPLOSION_SIZE, EXPLOSION_SIZE).data;
+const load = (id) => normalizeSpriteConfig(JSON.parse(fs.readFileSync(`art/shared/${id}/sprite.json`, "utf8")));
+
+function measure(drawFrame, [width, height], frame) {
+    const ctx = createCanvas(width, height).getContext("2d");
+    drawFrame(ctx, { ...frame, width, height });
+    const { data } = ctx.getImageData(0, 0, width, height);
+    let filled = 0, solid = 0, hot = 0, atEdge = 0;
+    for (let i = 0; i < data.length; i += 4) {
+        const alpha = data[i + 3];
+        if (alpha > 20) filled++;
+        solid = Math.max(solid, alpha / 255);
+        if (alpha > 120 && data[i] > 200 && data[i] > data[i + 2] * 1.8) hot++;
+        const x = (i / 4) % width, y = Math.floor(i / 4 / width);
+        if (x === 0 || y === 0 || x === width - 1 || y === height - 1) atEdge = Math.max(atEdge, alpha);
+    }
+    return { filled, solid, hot, atEdge };
 }
 
-describe("GV03 effects: explosions small/medium/large + air (DS16 §3, §5)", () => {
-    const spriteJsonPath = path.join(process.cwd(), "art/shared/fx-explosions/sprite.json");
-    const rawConfig = JSON.parse(fs.readFileSync(spriteJsonPath, "utf8"));
-    const { config, errors } = normalizeSpriteConfig(rawConfig);
+test.each(["fx-explosions", "fx-fire", "fx-damage-smoke"])("%s: every picture is there and stays inside its frame", (id) => {
+    const { config, errors } = load(id);
+    expect(errors).toEqual([]);
+    const drawFrame = createStripDrawer(id);
+    for (const frame of expectedFrames(config)) {
+        const { filled, solid, atEdge } = measure(drawFrame, config.size, frame);
+        const last = config.animations[frame.animation].frames - 1;
+        const label = `${frame.animation} ${frame.frame}`;
+        expect([label, filled > 40 || (!config.animations[frame.animation].loop && frame.frame === last)]).toEqual([label, true]);
+        expect([label, atEdge < 26]).toEqual([label, true]);
+        // Smoke is never more than 60% solid, so units can be seen behind it
+        if (id === "fx-damage-smoke") expect(solid).toBeLessThanOrEqual(0.62);
+    }
+});
 
-    test("sprite.json conforms to 96x96 contract with 36 frames and no team mask", () => {
-        expect(errors).toEqual([]);
-        expect(config.size).toEqual([96, 96]);
-        expect(config.team).toBe(false);
-        expect(expectedFrames(config)).toHaveLength(36);
-    });
-
-    test("all 36 frames are unique, deterministic, non-empty, and keep clean 1px transparent borders", () => {
-        const seen = new Set();
-        for (const { animation, frame } of expectedFrames(config)) {
-            const total = config.animations[animation].frames;
-            const bufA = render(animation, frame, total);
-            const bufB = render(animation, frame, total);
-            expect(Buffer.from(bufA).equals(Buffer.from(bufB))).toBe(true);
-
-            let opaque = 0;
-            let maxAlpha = 0;
-            for (let y = 0; y < EXPLOSION_SIZE; y++) {
-                for (let x = 0; x < EXPLOSION_SIZE; x++) {
-                    const a = bufA[(y * EXPLOSION_SIZE + x) * 4 + 3];
-                    if (a > 20) opaque++;
-                    if (a > maxAlpha) maxAlpha = a;
-                    if (x === 0 || x === EXPLOSION_SIZE - 1 || y === 0 || y === EXPLOSION_SIZE - 1) {
-                        expect(a).toBeLessThan(128);
-                    }
-                }
-            }
-            expect(opaque).toBeGreaterThan(80);
-            // Final smoke-only frame stays translucent (<= 60% alpha / <= 165/255) per DS16 §5
-            if (frame === total - 1) {
-                expect(maxAlpha).toBeLessThanOrEqual(165);
-            }
-            seen.add(Buffer.from(bufA).toString("base64"));
-        }
-
-        expect(seen.size).toBe(36);
-    });
+test("an explosion starts with fire and ends in thin smoke", () => {
+    const { config } = load("fx-explosions");
+    const drawFrame = createStripDrawer("fx-explosions");
+    for (const [animation, { frames }] of Object.entries(config.animations)) {
+        if (animation === "glow") continue;
+        const at = (frame) => measure(drawFrame, config.size, { animation, frame });
+        expect([animation, at(0).hot > 10]).toEqual([animation, true]);
+        const end = at(frames - 1);
+        expect([animation, end.hot, end.solid <= 0.6]).toEqual([animation, 0, true]);
+    }
 });

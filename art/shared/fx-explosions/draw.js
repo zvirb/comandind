@@ -1,9 +1,4 @@
-/**
- * Ground & air explosions across small, medium, and large sizes (GV03 / DS16 §3, §5).
- */
+/** Fire and smoke simulated in Blender; see scripts/art/hd/fx/make.sh. */
+import { createStripDrawer } from "../../../scripts/art/sliceSheet.js";
 
-import { drawExplosionEffect } from "../../../scripts/art/fxExplosions.js";
-
-export function drawFrame(ctx, info) {
-    drawExplosionEffect(ctx, info);
-}
+export const drawFrame = createStripDrawer("fx-explosions");

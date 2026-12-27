@@ -12,13 +12,19 @@ import { BuildingComponent, MovementComponent } from "../ecs/Component.js";
 import { halfSize } from "../ecs/combat/targeting.js";
 import { PROJECTILES } from "../ecs/combat/weapons.js";
 import { facingForRotation } from "./atlasManifest.js";
-import { collapseBlasts, explosionPicture, impactPicture, muzzlePicture, shotPicture } from "./effectLooks.js";
+import { collapseBlasts, explosionPicture, impactPicture, muzzlePicture, pieceAt, shotPicture } from "./effectLooks.js";
 
 export const MAX_EFFECTS = 200;
 const MUZZLE_MS = 80;
 /** A bullet hits at once in the engine; its streak takes this long at most, and the hit shows when it arrives. */
 const MAX_TRACER_MS = 120;
 const TRACER_PX_PER_MS = 4;
+/** Pieces of all explosions together. They are the first thing to go when there is too much to draw. */
+const MAX_PIECES = 300;
+const PIECE = 0x2b2622;
+const HOT_PIECE = 0xffa040;
+/** The light a fire throws on the ground around it: how strong, and how many radii wide. */
+const GLOW = Object.freeze({ id: "fx-explosions", animation: "glow", tint: 0xff8a30, strength: 0.55, radii: 2.2, artRadius: 64 });
 /** How far outside the screen a picture may start and still reach into it. */
 const MARGIN = 200;
 
@@ -29,6 +35,7 @@ export class BattleEffectsSystem extends System {
         Object.assign(this, { textures, camera, projectiles, tileSize, reducedMotion });
         this.effects = []; // { picture, x, y, start, ms, ... } in match time
         this.sprites = []; // reused from frame to frame
+        this.count = 0; // of all effects so far, to tell their versions apart
         this.tracerMs = 0;
         this.stepSeconds = 0;
         this.container = new PIXI.Container();
@@ -65,15 +72,21 @@ export class BattleEffectsSystem extends System {
 
     /** An instant shot lands within the same call that fired it, so its hit waits for the streak that was just added. */
     shotLanded({ type, weapon, x, y }) {
-        const { minor, clear, ...picture } = impactPicture(weapon);
-        this.add({ picture, x, y, delay: type === PROJECTILES.INSTANT ? this.tracerMs : 0, ms: clear, minor });
+        const { minor, clear, burst, ...picture } = impactPicture(weapon, this.nextVersion());
+        this.add({ picture, burst, x, y, delay: type === PROJECTILES.INSTANT ? this.tracerMs : 0, ms: clear, minor });
     }
 
     buildingFell({ entity, x, y, explosionSize, footprintWidth, footprintHeight }) {
         for (const blast of collapseBlasts(entity.id, explosionSize, footprintWidth, footprintHeight, this.tileSize)) {
-            const { clear, ...picture } = explosionPicture(blast.size);
-            this.add({ picture, x: x + blast.x, y: y + blast.y, delay: blast.delay, ms: clear });
+            const { clear, burst, ...picture } = explosionPicture(blast.size, { kind: "fire", pick: this.nextVersion() });
+            this.add({ picture, burst, x: x + blast.x, y: y + blast.y, delay: blast.delay, ms: clear });
         }
+    }
+
+    /** Which version of a picture comes next. It is only for show, so it need not be the same on every computer. */
+    nextVersion() {
+        this.count = (this.count + 1) % 1e6;
+        return Math.imul(this.count, 2654435761) >>> 8;
     }
 
     /** When there are too many, sparks and streaks go first, then the oldest. */
@@ -83,7 +96,7 @@ export class BattleEffectsSystem extends System {
             if (spare < 0 && effect.minor) return;
             this.effects.splice(Math.max(0, spare), 1);
         }
-        this.effects.push({ ...effect, start: this.world.simTimeMs + delay });
+        this.effects.push({ ...effect, seed: this.nextVersion(), start: this.world.simTimeMs + delay });
     }
 
     // ---- drawing -------------------------------------------------------------
@@ -96,23 +109,61 @@ export class BattleEffectsSystem extends System {
             && y < camera.y + camera.screenHeight / camera.scale + MARGIN;
     }
 
-    /** Put one picture on the screen, in the next free sprite. */
-    draw({ id, animation, facing = 0, scale = 1 }, frame, x, y, rotation = 0) {
-        if (!this.isOnScreen(x, y)) return;
-        const texture = this.textures?.getFrameTexture(id, animation, frame, facing);
-        if (!texture) return; // the art is not loaded
+    /** The next free sprite, with nothing left of what it showed before. */
+    nextSprite(texture, x, y, rotation = 0) {
         let sprite = this.sprites[this.used];
         if (!sprite) {
             sprite = new PIXI.Sprite();
-            sprite.anchor.set(0.5);
             this.sprites.push(this.container.addChild(sprite));
         }
         this.used++;
         sprite.visible = true;
         sprite.texture = texture;
+        sprite.anchor.set(0.5);
         sprite.position.set(x, y);
         sprite.rotation = rotation;
+        sprite.tint = 0xffffff;
+        sprite.alpha = 1;
+        sprite.blendMode = "normal";
+        return sprite;
+    }
+
+    /** Put one picture on the screen. */
+    draw({ id, animation, facing = 0, scale = 1 }, frame, x, y, rotation = 0) {
+        if (!this.isOnScreen(x, y)) return null;
+        const texture = this.textures?.getFrameTexture(id, animation, frame, facing);
+        if (!texture) return null; // the art is not loaded
+        const sprite = this.nextSprite(texture, x, y, rotation);
+        const { anchor = [0.5, 0.5] } = this.textures.getSpriteConfig(id) ?? {};
+        sprite.anchor.set(...anchor);
         sprite.scale.set(scale);
+        return sprite;
+    }
+
+    /** Firelight on the ground while an explosion burns. */
+    drawGlow({ burst, x, y }, age) {
+        const left = 1 - age / (burst.fire * 1.3);
+        if (left <= 0) return;
+        const sprite = this.draw({ ...GLOW, scale: burst.radius * GLOW.radii / GLOW.artRadius }, 0, x, y);
+        if (!sprite) return;
+        sprite.scale.y *= Math.SQRT1_2; // it lies on the ground
+        sprite.tint = GLOW.tint;
+        sprite.alpha = GLOW.strength * left * left;
+        sprite.blendMode = "add";
+    }
+
+    /** Pieces that fly out, land and hop. They are only for show and never touch the match. */
+    drawPieces({ burst, ms, seed, x, y }, age) {
+        if (this.reducedMotion || !this.isOnScreen(x, y)) return;
+        for (let i = 0; i < burst.pieces && this.pieces < MAX_PIECES; i++) {
+            const piece = pieceAt(seed, i, age, { radius: burst.radius, clear: ms });
+            if (!piece) continue;
+            this.pieces++;
+            const sprite = this.nextSprite(PIXI.Texture.WHITE, x + piece.x, y + piece.y, piece.rotation);
+            sprite.width = piece.size * 1.5;
+            sprite.height = piece.size;
+            sprite.tint = piece.hot ? HOT_PIECE : PIECE;
+        }
     }
 
     framesOf({ id, animation }) {
@@ -125,6 +176,7 @@ export class BattleEffectsSystem extends System {
         // Between two steps the last one is still being shown, as RenderingSystem does for units
         const now = this.world.simTimeMs + (interpolation - 1) * stepMs;
         this.used = 0;
+        this.pieces = 0;
         this.drawShots(now, (interpolation - 1) * this.stepSeconds);
         this.effects = this.effects.filter((effect) => now < effect.start + effect.ms);
         for (const effect of this.effects) {
@@ -135,10 +187,12 @@ export class BattleEffectsSystem extends System {
                 this.draw(picture, picture.frame, x + (effect.toX - x) * part, y + (effect.toY - y) * part, effect.rotation);
                 continue;
             }
+            if (effect.burst) this.drawGlow(effect, now - start);
             const count = this.framesOf(picture);
             // The first frame of an explosion is a white flash, which reduced motion leaves out
             const first = this.reducedMotion && picture.id === "fx-explosions" ? 1 : 0;
             this.draw(picture, Math.max(first, Math.min(count - 1, Math.floor(part * count))), x, y);
+            if (effect.burst) this.drawPieces(effect, now - start);
         }
         for (let i = this.used; i < this.sprites.length; i++) this.sprites[i].visible = false;
     }

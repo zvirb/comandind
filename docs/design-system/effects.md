@@ -42,7 +42,18 @@ Projectiles never take the team colour: what a weapon does matters more than who
 | **Large** | 44 px | 100 ms | 560 ms | 1400 ms | 10 | Bombs, small buildings |
 | **Huge** | 84 px | 140 ms | 900 ms | 2200 ms | 18 | Headquarters, superweapons |
 
-Each runs in the same order: flash, fire in three colours (pale core, orange, dark red edge), pieces thrown out, then grey smoke that rises and thins.
+Each runs in the same order: flash, fire in three colours (pale core, orange, dark red edge), pieces thrown out, then smoke that rises and thins.
+
+They are simulated as real fire and smoke in Blender, with the camera angle and sunlight of the buildings, and saved as short animations (`scripts/art/hd/fx`). A match picks one of several versions each time, so blasts next to each other differ:
+
+| Look | Versions | Used for |
+|---|---|---|
+| **Earth** (`ground-small`, `ground-medium`) | 4 and 4 | Artillery and bombs in the soil; bullets kick up a small one |
+| **Fireball** (`fire-small`, `fire-medium`) | 3 and 4 | Shells and rockets that hit something |
+| **Fireball and dust** (`ground-large`, `ground-huge`) | 4 and 3 | Bombs, falling buildings |
+| **Flak burst** (`air-small`) | 4 | Flak and anti-air missiles |
+
+The game adds two things live: orange firelight on the ground while it burns, and the pieces, which land and hop once.
 
 Times are at Medium game speed and follow the speed setting.
 
@@ -50,8 +61,8 @@ Times are at Medium game speed and follow the speed setting.
 
 | Effect | Look | Limit |
 |---|---|---|
-| **Damage smoke** | Grey puffs that rise and lean right | One source when damaged, two or more when critical (`DS14`) |
-| **Fire** | Three-tone flame, 12 frames a second | Critical buildings and wrecks |
+| **Damage smoke** | A plume that rises and leans right, grey when damaged, black when critical; 3 and 4 versions | One source when damaged, two or more when critical (`DS14`) |
+| **Fire** | Three-tone flame, 12 frames a second, 3 small and 4 large versions | Critical buildings and wrecks |
 | **Debris** | Dark pieces, 3 px | Gone when they land |
 | **Wreck** | Burnt hull, no team colour | Fades after 20 s. Never blocks. |
 | **Scorch mark** | Dark patch on the ground | Fades after 60 s, at most 60 on the map |
@@ -60,13 +71,13 @@ Times are at Medium game speed and follow the speed setting.
 
 - The white flash covers at most 55% of the explosion's radius.
 - One spot never flashes more than three times a second. An arc changes shape at most three times a second.
-- Smoke is never more than 60% solid, so a unit can be seen behind it.
-- At most 200 effects at once. Past that, sparks go first, then debris, then smoke. Projectiles always show.
+- Smoke is never more than 60% solid, so a unit can be seen behind it. Only the smoke of an explosion that still burns may be thicker.
+- At most 200 effects at once, and 300 thrown pieces. Past that, sparks go first, then debris, then smoke. Projectiles always show.
 - Nothing is drawn where the player can't see.
 
 ## 6. Reduced motion
 
-No screen shake, no thrown pieces, and the white flash is replaced by the first fire frame. Projectiles stay, since they carry meaning.
+No screen shake, no thrown pieces, and explosions skip their first, brightest frame. Projectiles stay, since they carry meaning.
 
 ## 7. Do and don't
 
