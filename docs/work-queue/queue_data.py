@@ -1440,7 +1440,7 @@ J("R11", "SDLC LiveOps: opt-in anonymised balance telemetry, hotfix branch workf
   gate="Tests verify telemetry is 100% silent unless opted in, strips any unexpected fields, aggregates matchup stats accurately, and hotfix verification checks E10 save compatibility.")
 J("R12", "SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)", "Release",
   "scripts/release, tests/balance, docs", "M",
-  ["R10", "QA13", "EX05", "EX06", "EX07", "EX08", "EX10", "AI15"],
+  ["R10", "QA13", "QA14", "EX05", "EX06", "EX07", "EX08", "EX10", "AI15"],
   goal="Certify the standalone 2050 Reclamation War expansion (`NCZM`, `ERF` and wheeled/tracked/winged `GOS`) to the same AAA Gold Master standard as v1.0.0 without regressing the 1950s base game.",
   read=["docs/expansion-2050/README.md", "docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/units-buildings-and-naval-2050.md"],
   do=["Create `scripts/release/verify-2050-expansion.mjs` (`npm run release:verify:2050`) aggregating: `QA13` canon/no-pod/45-panel Chronicle & two-ending scenario certification, 50-match 2050 AI vs AI balance (`NCZM`, `ERF`, `GOS` within 45%-55% win rate across Land and Coastal/Islands maps exercising `SY06` tracked-vs-wheeled razor-vein rules, `EX02` Ion Storms, `EX05` Orca Air Wing and `EX11` White Cargo Jet parachute drops), `P05` era-isolated VRAM/bundle budgets (confirming archived `c-*` pod atlases never load in 2050 matches) and `E10` cross-era save/replay forward-migration checks.",
@@ -2205,10 +2205,10 @@ J("EX09", "2050 unmanned autonomy: morale immunity, fiber-optic spools, relay li
       "During active piezoelectric Ion Storms (`EX02`) or enemy RF-jamming umbrellas (`EX04`), unhardened `rf`-linked drones (`ERF` quads, `GOS` winged `c-2050-drone`s) outside friendly `ew-rig`, `Relay and Battery Truck` (`SY10`), winged relay drone or `radar` radius lose target lock and enter holding pattern, whereas `ERF` `fiber-optic` spool FPVs retain full guidance."],
   gate="Deterministic sim tests verify unmanned panic immunity, 2x HPM damage/stun, Ion Storm RF link loss inside vs outside relay aura, and fiber-optic jam immunity.")
 # What the three 2050 campaigns need on the map (Markus, 27 Dec 2026, picked "Yes, after the First War campaigns" when asked whether to
-# build them: nobody starts them until the First War campaigns can be played, so every row waits for CM07).
+# build them: nobody starts them until the First War campaigns can be played, so every row waits for QA11, the full play-through).
 CU_READ = ["docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/units-buildings-and-naval-2050.md",
            "docs/design-system/unit-art-spec.md"]
-J("CU01", "2050 sabotage team and bypass rig: switch a building off, and keep it running", "2050 expansion", "src/ecs", "M", ["CM07", "EX08", "U14"],
+J("CU01", "2050 sabotage team and bypass rig: switch a building off, and keep it running", "2050 expansion", "src/ecs", "M", ["QA11", "EX08", "U14"],
   read=CU_READ[:2],
   goal="The Syndicate's quiet war (Storyboard II panels 2.1 and 2.5) works in every 2050 match: its Sabotage Team switches buildings off, and engineers of the other two sides answer with a home-made bypass rig.",
   do=["`sabotage-team` (Syndicate only, tier 2, two people, no guns): in plain work clothes it stays unseen until an enemy unit is within 3 tiles, a detector covers it, or it starts to work. It can't walk through walls or closed gates.",
@@ -2217,14 +2217,14 @@ J("CU01", "2050 sabotage team and bypass rig: switch a building off, and keep it
       "Computer players guard their power plants against teams and fit rigs after the first switch-off. Every number is data, so that balance runs can change it."],
   gate="Deterministic tests for being seen, the 8 s and 60 s timers, the 3 minute pause, the rig before and after a switch-off, the rig breaking, and save and reload; GIF.")
 J("CU02", "2050 Syndicate drawing: Sabotage Team and hired guards without a badge", "2050 expansion",
-  "scripts/art/hd/models, art/units/c-2050-sabotage-team, art/units/c-2050-hired-guard", "S", ["CM07", "SY01", "F09"], read=CU_READ,
+  "scripts/art/hd/models, art/units/c-2050-sabotage-team, art/units/c-2050-hired-guard", "S", ["QA11", "SY01", "F09"], read=CU_READ,
   goal="The people the Syndicate sends before its white machines (Storyboard II panel 2.1).",
   do=["`c-2050-sabotage-team`: two people in plain dark work overalls with a tool bag and a tablet, no weapons and no helmets. `idle`, `move`, `work` (kneeling at a cabinet), `death` and a cameo.",
       "`c-2050-hired-guard`: a guard in a new grey jacket with a short rifle and no badge. It is the Corporate Security Guard with other clothes and the same stats, for missions only.",
       "They carry no side's colour in missions that call for it. In normal matches the team shows its owner's colour to its owner and to anyone who has spotted it."],
   gate="`?debug=roster` shows both at every facing with 0 clipped cells, told apart from each other and from civilians at 100% zoom; screenshot in the PR.")
 J("CU03", "2050 neutral building: desalination plant", "2050 expansion",
-  "public/assets/data, art/buildings/n-2050-desalination-plant, src/mapgen", "S", ["CM07", "EX01", "M13", "F09"],
+  "public/assets/data, art/buildings/n-2050-desalination-plant, src/mapgen", "S", ["QA11", "EX01", "M13", "F09"],
   read=CU_READ[:2] + ["docs/design-system/building-art-spec.md"],
   goal="A plant on the coast that turns sea water into drinking and field water. Whoever holds it feeds the towns (Storyboard II panel 2.5), in missions and on normal 2050 maps with a coast.",
   do=["Draw `n-2050-desalination-plant`, 3x2 tiles: a white hall with rows of filter tubes, two round water tanks and a pipe into the sea. States: working, dark (switched off, doors shut), damaged and ruin.",
@@ -2232,14 +2232,14 @@ J("CU03", "2050 neutral building: desalination plant", "2050 expansion",
       "The map generator places at most one per start position, always on a shore, the same number for every player."],
   gate="Tests for capture, food income and placement on a shore; screenshot of all four states on a coast map.")
 J("CU04", "2050 civilians: evacuation bus, refugee boat, families and dockworkers", "2050 expansion",
-  "public/assets/data, art/units", "M", ["CM07", "CM10", "EX03", "F09"], read=CU_READ,
+  "public/assets/data, art/units", "M", ["QA11", "CM10", "EX03", "F09"], read=CU_READ,
   goal="The people whom the three campaigns are about. Missions only: no side builds them, and they never appear in normal matches.",
   do=["`n-2050-evacuation-bus`: an ordinary high-wheeled electric bus with snow chains and a yellow light, for up to 12 civilians. Unarmed, thin sheet metal, roads twice as fast as snow (Mandate mission 2, panel 2.2).",
       "`n-2050-refugee-boat`: a small open fishing boat full of people, without a flag. Slow, unarmed and on no side: units never fire at it by themselves, only on an order (Mandate mission 3, panel 3.3).",
       "`n-2050-family`, `n-2050-dockworker` and `n-2050-farmer`: groups in winter and in summer clothes. They reuse the evacuee rules of CM10: walk, board, flee and get off."],
   gate="Tests: board, drive, unload, and no unit fires at the boat without an order; every drawing in `?debug=roster`; screenshots in the PR.")
 J("CU05", "2050 mission pieces: aiming beacon, first dish, Catalyst Array, Helios-4 and the wall's sensors", "Graphics: shared",
-  "art/shared, scripts/art/hd", "M", ["CM07", "DS-OK", "F09"],
+  "art/shared, scripts/art/hd", "M", ["QA11", "DS-OK", "F09"],
   read=CU_READ[:2] + ["docs/design-system/building-art-spec.md"],
   goal="The things that the 2050 missions are fought over and that nobody can build. EX14 gives them their rules.",
   do=["`Aiming beacon`: a white crate on a pallet that comes down by parachute and unfolds into a low tripod with a flat antenna and its own battery. States: crate, unfolding, on, locked, off and broken. It guides the Syndicate's superweapon in its last mission (panels 4.2 and 4.3); normal matches don't need one.",
@@ -2277,8 +2277,44 @@ J("EX13", "2050 Reclamation War Chronicle panels and skirmish scenario presets",
   read=["docs/expansion-2050/README.md", "docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/units-buildings-and-naval-2050.md", "docs/expansion-2050/factions-and-xeno-ecology-2050.md"],
   do=["Generate the 19 Storyboard II keyframe & orbital/drone-HUD telemetry plates (including Panel 1.3 *The Tin Behind the Brick* in Basel, Panel 1.4 coastal hangars loading rows of factory-new white cargo jets, Panel 2.3 *White Jets Over the Proving Ground* & Panel 4.2 parachute drops of tracked rail tanks and eight-wheeled carriers linking to winged relay drones, plus both Panel 4.4 ending plates: *three chairs in grey dust* vs *`2050-A` steel locker*) and wire them with `AU09` cues into the `CM08` Chronicle & Codex viewer under the `2050 Reclamation War` tab.",
       "Build both endings of panel 4.4 and the ERF player's choice in panel 3.5, to tell the world about 1956 or keep it quiet (Markus, 27 Dec 2026). Save the choice with the match. The Chronicle viewer shows both endings side by side; the `Primary Crater Convergence` preset asks an ERF player before the battle, applies the table under panel 4.4 and plays the matching ending.",
-      "Add 4 selectable 2050 Skirmish Scenario presets (`50th Parallel Frost Breach`, `Scorched Border & Proving Ground`, `Gibraltar & Helios-4 Sea-Platform`, `Primary Crater Convergence`) configuring map biome, sea mode, Xeno-Ecosystem intensity and starting forces without altering `VISION.md`'s campaign scope note."],
+      "Add 4 selectable 2050 Skirmish Scenario presets (`50th Parallel Frost Breach`, `Scorched Border & Proving Ground`, `Gibraltar & Helios-4 Sea-Platform`, `Primary Crater Convergence`) configuring map biome, sea mode, Xeno-Ecosystem intensity and starting forces as single battles beside the 2050 campaigns (EX15 to EX17)."],
   gate="All 19 2050 panels and both endings play in Chronicle viewer; tests cover the choice, its saving and each ending; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.")
+
+EX_STORY = ["docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/README.md", "docs/expansion-2050/units-buildings-and-naval-2050.md"]
+# Markus, 27 Dec 2026, on a card: the 2050 campaigns are built "after the First War campaigns", so all of them wait for
+# QA11, the play-through that proves the First War missions. "Please ensure the first campaign is playable before starting the second campaign" (Markus, same day).
+J("EX14", "2050 campaign rules: a shared choice, sabotage unseen, families to move and guns that refuse", "2050 expansion",
+  "src/campaign, src/ecs", "M", ["QA11", "CM10", "EX09", "EX11", "EX12", "EX13", "NV11", "CU01", "CU02", "CU03", "CU04", "CU05"],
+  goal="Add the mission rules that only the three 2050 campaigns need, on top of CM01 to CM04 and CM10.",
+  read=EX_STORY,
+  do=["Keep one answer for all three campaigns: whether the Front told the world about 1956 (panel 3.5). The last missions of the Mandate and the Syndicate read it from the player's latest Front campaign, or use 'kept quiet' if there is none. Let the player see which answer counts.",
+      "Sabotage without open war (panel 2.1): copy data, cut power and leave. Being seen raises an alarm, and too many alarms lose the mission.",
+      "Families who leave slowly: every bus sent costs time, and burning ground with people still near it lowers the trust of nearby towns.",
+      "Scripted refusal: named batteries stop firing at a set moment, and the player picks one of three ways to go on. It is an event of the mission file. In all other play units disobey only when they panic (Q64; Markus, 26 Dec 2026).",
+      "The Syndicate's superweapon (EX11) fires once per campaign, needs a clear sky and a powered aiming beacon near the target, and can be stopped by destroying the beacon. Skirmish keeps the EX11 rules.",
+      "Rationed supplies: a mission can lower the ammunition and fuel that arrive as time runs."],
+  gate="Deterministic tests for each rule: both answers and no answer reach the last missions, an alarm count loses, a bus arrives late, a battery refuses and each way on works, the superweapon fires once and only with its beacon.")
+_EX_CAMPAIGNS = (
+    ("EX15", "A", "Mandate", "The Frozen Line: Crack in the Frost, The Fifty-Kilometre Ash, Chokepoint Gibraltar, Ridge Above the Crater", "holding ground with crewed heavy armour and guns, and moving people out of the way", ["EX14", "EX06"]),
+    ("EX16", "C", "Syndicate", "Market Correction: Quiet Audit, White Drop, Helios-4 Blackout, Falling Rock", "sabotage and money first, then few, costly machines without crews on wheels, tracks and wings", ["EX15", "EX08"]),
+    ("EX17", "B", "Reclamation Front", "Soil and Signal: First Frequency, Glass Thread, Ninety Seconds, Eight Minutes to Dust", "cheap drones, hovercraft and landing craft, on borrowed power", ["EX16", "EX07"]))
+for cid, fk, fname, part, side, cdeps in _EX_CAMPAIGNS:
+    J(cid, f"2050 campaign of Faction {fk}, the {fname}: 4 missions", "2050 expansion", "src/campaign", "L", cdeps,
+      goal=f"{part}. Four missions on one map that grows to four areas, as told at the end of Storyboard II.",
+      read=EX_STORY,
+      do=["Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and a new area on the side that fits the story.",
+          f"Let the missions suit how the side plays: {side}.",
+          "The base, ranked units and part of the stockpile carry over by the same rules as in the First War campaigns (CM01, CM02).",
+          "Give the last mission both versions, for a truth that was told and one that was kept quiet."],
+      gate="All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.",
+      decisions=["Q57", "Q58"])
+
+J("QA14", "Play through all 12 missions of the 2050 campaigns", "Quality", "tests/campaign", "M", ["EX15", "EX16", "EX17", "QA11"],
+  goal="Prove that every 2050 mission can be won and lost, from start to finish, with both answers to the Front's choice.",
+  read=EX_STORY,
+  do=["Extend the QA11 runner to EX15, EX16 and EX17. Play the last mission of each side with the truth told, kept quiet and never decided.",
+      "Check that a base, ranked units and stockpile carry over, and that a new Front campaign replaces the old answer."],
+  gate="The runner finishes all 12 missions and every version of the last ones without errors or dead ends; summary table in the PR.")
 
 # ---------------------------------------------------------------- Markus's answers
 # Q01-Q52 copied from the tracker on 15 Dec 2026; Q53 answered in a Claude session the same day. "walkers" was taken out of Q53 on
@@ -3112,6 +3148,12 @@ RUN_CHOICES = [
         "chose": "Update E10, P05, QA07, QA09-QA11 and R09-R11 for two-era isolation and story state, add QA13 for automated canon/no-pod lint + 42-panel Chronicle sync + 2050 two-ending E2E certification, and add R12 as the v2.0-rc 2050 Expansion Gold Master gate alongside R10 (v1.0-rc)",
         "instead_of": ["Block v1.0-rc R10 on 2050 expansion rows", "Rely on manual prose reviews to catch era or pod/coil drift"],
         "why": "Keeps the 1950s base-game v1.0.0 release path unblocked while giving the 2050 expansion and full two-era story automated CI and Gold Master certification.",
+    },
+    {
+        "date": "2026-12-27", "job": "EX14", "question": "Are the three 2050 campaigns built, and when?",
+        "chose": "Yes, after the First War campaigns can be played (Markus picked this on a card): EX14 to EX17 and QA14 wait for QA11, which plays all 12 First War missions from start to finish. The 2050 release (R12) waits for them too, which was Claude's choice",
+        "instead_of": ["Alongside the First War campaigns", "Keep them as story for now", "Release 2050 without its campaigns"],
+        "why": "The First War missions test the growing map and saved bases, and 2050 needs the same parts to work first.",
     },
     {
         "date": "2026-12-27", "job": "EX11", "question": "What kind of mineable resource does the 2050 Syndicate Orbital Asteroid Drop create, and what happens on invalid terrain?",

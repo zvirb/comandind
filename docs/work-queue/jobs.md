@@ -5455,9 +5455,9 @@ _Queue position 378 · size M · area art/shared_
 
 **Gate:** Every piece and state previews in `?debug=roster` with 0 clipped cells, beside a main tank for size; screenshots in the PR.
 
-**Starts after:** CM07, DS-OK, F09
+**Starts after:** DS-OK, F09
 
-_Queue position 898 · size M · area art/shared, scripts/art/hd_
+_Queue position 915 · size M · area art/shared, scripts/art/hd_
 
 # Graphics: Faction A units
 
@@ -16352,7 +16352,7 @@ _Queue position 893 · size M · area src/audio, public/assets/audio_
 
 **Starts after:** AU01, AU07, DS18
 
-_Queue position 899 · size S · area src/audio_
+_Queue position 898 · size S · area src/audio_
 
 # Performance
 
@@ -16364,7 +16364,7 @@ _Queue position 899 · size S · area src/audio_
 
 **Starts after:** F11
 
-_Queue position 900 · size S · area src/dev_
+_Queue position 899 · size S · area src/dev_
 
 ## P02 | Rendering optimisation pass
 
@@ -16382,7 +16382,7 @@ _Queue position 900 · size S · area src/dev_
 
 **Starts after:** P01, M02
 
-_Queue position 901 · size M · area src/rendering_
+_Queue position 900 · size M · area src/rendering_
 
 ## P03 | Simulation optimisation pass
 
@@ -16392,7 +16392,7 @@ _Queue position 901 · size M · area src/rendering_
 
 **Starts after:** P01, U03
 
-_Queue position 902 · size M · area src/ecs_
+_Queue position 901 · size M · area src/ecs_
 
 ## P04 | Low-end mode
 
@@ -16402,7 +16402,7 @@ _Queue position 902 · size M · area src/ecs_
 
 **Starts after:** P02
 
-_Queue position 903 · size S · area src/rendering_
+_Queue position 902 · size S · area src/rendering_
 
 ## P05 | SDLC performance & asset budget gate: bundle splitting, progressive atlas streaming and strict CI budgets
 
@@ -16419,7 +16419,7 @@ _Queue position 903 · size S · area src/rendering_
 
 **Starts after:** P01, P02, P03
 
-_Queue position 904 · size M · area scripts/bench, vite.config.prod.js, .github/workflows/ci.yml_
+_Queue position 903 · size M · area scripts/bench, vite.config.prod.js, .github/workflows/ci.yml_
 
 # Quality
 
@@ -16431,7 +16431,7 @@ _Queue position 904 · size M · area scripts/bench, vite.config.prod.js, .githu
 
 **Starts after:** GM02, F06
 
-_Queue position 905 · size S · area tests/e2e_
+_Queue position 904 · size S · area tests/e2e_
 
 ## QA02 | Simulation regression suite
 
@@ -16441,7 +16441,7 @@ _Queue position 905 · size S · area tests/e2e_
 
 **Starts after:** AI08
 
-_Queue position 906 · size S · area tests/sim_
+_Queue position 905 · size S · area tests/sim_
 
 ## EM08 | Emotion balance test
 
@@ -16458,7 +16458,7 @@ _Queue position 906 · size S · area tests/sim_
 
 **Starts after:** EM03, EM05, EM06, AI08
 
-_Queue position 907 · size M · area tests/balance_
+_Queue position 906 · size M · area tests/balance_
 
 ## QA03 | Balance report
 
@@ -16468,7 +16468,7 @@ _Queue position 907 · size M · area tests/balance_
 
 **Starts after:** AI08, ST-ALL
 
-_Queue position 908 · size M · area tests/balance_
+_Queue position 907 · size M · area tests/balance_
 
 ## QA06 | Match length test
 
@@ -16488,7 +16488,7 @@ _Queue position 908 · size M · area tests/balance_
 - Q72 How long should a normal match against one opponent last? → Two hours or more
 - Q73 What should fill a match of two hours or more? → A slow climb through the tiers
 
-_Queue position 909 · size M · area tests/balance_
+_Queue position 908 · size M · area tests/balance_
 
 ## QA04 | Browser compatibility
 
@@ -16496,7 +16496,7 @@ _Queue position 909 · size M · area tests/balance_
 
 **Gate:** Results table.
 
-_Queue position 910 · size S · area tests_
+_Queue position 909 · size S · area tests_
 
 ## QA07 | SDLC reliability: deterministic command fuzzer and simulation invariant property suite
 
@@ -16513,7 +16513,7 @@ _Queue position 910 · size S · area tests_
 
 **Starts after:** E03, E06, E07, EC18
 
-_Queue position 911 · size M · area tests/fuzz_
+_Queue position 910 · size M · area tests/fuzz_
 
 ## QA08 | SDLC endurance: 4-hour 8-player and 4-area campaign soak, memory-leak and frame-pacing gate
 
@@ -16535,7 +16535,7 @@ _Queue position 911 · size M · area tests/fuzz_
 **Decisions made:**
 - Q72 How long should a normal match against one opponent last? → Two hours or more
 
-_Queue position 912 · size M · area tests/soak, scripts/bench_
+_Queue position 911 · size M · area tests/soak, scripts/bench_
 
 ## QA09 | SDLC visual regression & viewport matrix suite (1280x720 to ultrawide, 100%-125% UI scale, 1950s & 2050 skins)
 
@@ -16551,7 +16551,7 @@ _Queue position 912 · size M · area tests/soak, scripts/bench_
 
 **Starts after:** UI01, UI02, UI03, UI10, UI11
 
-_Queue position 913 · size M · area tests/e2e, .github/workflows_
+_Queue position 912 · size M · area tests/e2e, .github/workflows_
 
 ## QA10 | SDLC accessibility & colour-blind certification gate (DS22 compliance)
 
@@ -16568,7 +16568,7 @@ _Queue position 913 · size M · area tests/e2e, .github/workflows_
 
 **Starts after:** UI09, UI12, AU07
 
-_Queue position 914 · size S · area tests/a11y_
+_Queue position 913 · size S · area tests/a11y_
 
 ## QA11 | SDLC content certification: automated playthrough of Tutorial and all 12 campaign missions
 
@@ -16590,7 +16590,7 @@ _Queue position 914 · size S · area tests/a11y_
 - Q45 Tutorial? → Short interactive tutorial skirmish
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 915 · size M · area tests/campaign_
+_Queue position 914 · size M · area tests/campaign_
 
 ## QA12 | SDLC security, CSP hardening, untrusted file sanitisation and SBOM supply-chain gate
 
@@ -16631,6 +16631,22 @@ _Queue position 933 · size M · area tests/security, index.html, src_
 
 _Queue position 979 · size M · area tests/story, tests/e2e, scripts_
 
+## QA14 | Play through all 12 missions of the 2050 campaigns
+
+**Goal:** Prove that every 2050 mission can be won and lost, from start to finish, with both answers to the Front's choice.
+
+**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
+
+**Do:**
+1. Extend the QA11 runner to EX15, EX16 and EX17. Play the last mission of each side with the truth told, kept quiet and never decided.
+2. Check that a base, ranked units and stockpile carry over, and that a new Front campaign replaces the old answer.
+
+**Gate:** The runner finishes all 12 missions and every version of the last ones without errors or dead ends; summary table in the PR.
+
+**Starts after:** EX15, EX16, EX17
+
+_Queue position 984 · size M · area tests/campaign_
+
 ## QA05 | Playtest round
 
 **Goal:** Feedback form and a 5-person playtest; findings become new rows.
@@ -16639,7 +16655,7 @@ _Queue position 979 · size M · area tests/story, tests/e2e, scripts_
 
 **Starts after:** R01
 
-_Queue position 981 · size S · area docs_
+_Queue position 986 · size S · area docs_
 
 # Ollama advisor
 
@@ -17492,7 +17508,7 @@ _Queue position 969 · size M · area src/ecs_
 
 **Gate:** Deterministic tests for being seen, the 8 s and 60 s timers, the 3 minute pause, the rig before and after a switch-off, the rig breaking, and save and reload; GIF.
 
-**Starts after:** CM07, EX08, U14
+**Starts after:** EX08, U14
 
 _Queue position 970 · size M · area src/ecs_
 
@@ -17509,7 +17525,7 @@ _Queue position 970 · size M · area src/ecs_
 
 **Gate:** `?debug=roster` shows both at every facing with 0 clipped cells, told apart from each other and from civilians at 100% zoom; screenshot in the PR.
 
-**Starts after:** CM07, SY01, F09
+**Starts after:** SY01, F09
 
 _Queue position 971 · size S · area scripts/art/hd/models, art/units/c-2050-sabotage-team, art/units/c-2050-hired-guard_
 
@@ -17526,7 +17542,7 @@ _Queue position 971 · size S · area scripts/art/hd/models, art/units/c-2050-sa
 
 **Gate:** Tests for capture, food income and placement on a shore; screenshot of all four states on a coast map.
 
-**Starts after:** CM07, EX01, M13, F09
+**Starts after:** EX01, M13, F09
 
 _Queue position 972 · size S · area public/assets/data, art/buildings/n-2050-desalination-plant, src/mapgen_
 
@@ -17543,7 +17559,7 @@ _Queue position 972 · size S · area public/assets/data, art/buildings/n-2050-d
 
 **Gate:** Tests: board, drive, unload, and no unit fires at the boat without an order; every drawing in `?debug=roster`; screenshots in the PR.
 
-**Starts after:** CM07, CM10, EX03, F09
+**Starts after:** CM10, EX03, F09
 
 _Queue position 973 · size M · area public/assets/data, art/units_
 
@@ -17619,13 +17635,105 @@ _Queue position 976 · size M · area src/ecs, src/mapgen_
 **Do:**
 1. Generate the 19 Storyboard II keyframe & orbital/drone-HUD telemetry plates (including Panel 1.3 *The Tin Behind the Brick* in Basel, Panel 1.4 coastal hangars loading rows of factory-new white cargo jets, Panel 2.3 *White Jets Over the Proving Ground* & Panel 4.2 parachute drops of tracked rail tanks and eight-wheeled carriers linking to winged relay drones, plus both Panel 4.4 ending plates: *three chairs in grey dust* vs *`2050-A` steel locker*) and wire them with `AU09` cues into the `CM08` Chronicle & Codex viewer under the `2050 Reclamation War` tab.
 2. Build both endings of panel 4.4 and the ERF player's choice in panel 3.5, to tell the world about 1956 or keep it quiet (Markus, 27 Dec 2026). Save the choice with the match. The Chronicle viewer shows both endings side by side; the `Primary Crater Convergence` preset asks an ERF player before the battle, applies the table under panel 4.4 and plays the matching ending.
-3. Add 4 selectable 2050 Skirmish Scenario presets (`50th Parallel Frost Breach`, `Scorched Border & Proving Ground`, `Gibraltar & Helios-4 Sea-Platform`, `Primary Crater Convergence`) configuring map biome, sea mode, Xeno-Ecosystem intensity and starting forces without altering `VISION.md`'s campaign scope note.
+3. Add 4 selectable 2050 Skirmish Scenario presets (`50th Parallel Frost Breach`, `Scorched Border & Proving Ground`, `Gibraltar & Helios-4 Sea-Platform`, `Primary Crater Convergence`) configuring map biome, sea mode, Xeno-Ecosystem intensity and starting forces as single battles beside the 2050 campaigns (EX15 to EX17).
 
 **Gate:** All 19 2050 panels and both endings play in Chronicle viewer; tests cover the choice, its saving and each ending; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.
 
 **Starts after:** EX06, EX07, EX08, EX09, EX11, EX12, CM08, GM05
 
 _Queue position 978 · size M · area src/campaign, src/ui, art/story_
+
+## EX14 | 2050 campaign rules: a shared choice, sabotage unseen, families to move and guns that refuse
+
+**Goal:** Add the mission rules that only the three 2050 campaigns need, on top of CM01 to CM04 and CM10.
+
+**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
+
+**Do:**
+1. Keep one answer for all three campaigns: whether the Front told the world about 1956 (panel 3.5). The last missions of the Mandate and the Syndicate read it from the player's latest Front campaign, or use 'kept quiet' if there is none. Let the player see which answer counts.
+2. Sabotage without open war (panel 2.1): copy data, cut power and leave. Being seen raises an alarm, and too many alarms lose the mission.
+3. Families who leave slowly: every bus sent costs time, and burning ground with people still near it lowers the trust of nearby towns.
+4. Scripted refusal: named batteries stop firing at a set moment, and the player picks one of three ways to go on. It is an event of the mission file. In all other play units disobey only when they panic (Q64; Markus, 26 Dec 2026).
+5. The Syndicate's superweapon (EX11) fires once per campaign, needs a clear sky and a powered aiming beacon near the target, and can be stopped by destroying the beacon. Skirmish keeps the EX11 rules.
+6. Rationed supplies: a mission can lower the ammunition and fuel that arrive as time runs.
+
+**Gate:** Deterministic tests for each rule: both answers and no answer reach the last missions, an alarm count loses, a bus arrives late, a battery refuses and each way on works, the superweapon fires once and only with its beacon.
+
+**Starts after:** CM10, EX09, EX11, EX12, EX13, NV11, CU01, CU02, CU03, CU04, CU05
+
+_Queue position 980 · size M · area src/campaign, src/ecs_
+
+## EX15 | 2050 campaign of Faction A, the Mandate: 4 missions
+
+**Goal:** The Frozen Line: Crack in the Frost, The Fifty-Kilometre Ash, Chokepoint Gibraltar, Ridge Above the Crater. Four missions on one map that grows to four areas, as told at the end of Storyboard II.
+
+**Decisions this job follows:** Q57, Q58 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
+
+**Do:**
+1. Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and a new area on the side that fits the story.
+2. Let the missions suit how the side plays: holding ground with crewed heavy armour and guns, and moving people out of the way.
+3. The base, ranked units and part of the stockpile carry over by the same rules as in the First War campaigns (CM01, CM02).
+4. Give the last mission both versions, for a truth that was told and one that was kept quiet.
+
+**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.
+
+**Starts after:** EX14, EX06
+
+**Decisions made:**
+- Q57 Which side does a campaign map grow on? → Each mission picks the side
+- Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
+
+_Queue position 981 · size L · area src/campaign_
+
+## EX16 | 2050 campaign of Faction C, the Syndicate: 4 missions
+
+**Goal:** Market Correction: Quiet Audit, White Drop, Helios-4 Blackout, Falling Rock. Four missions on one map that grows to four areas, as told at the end of Storyboard II.
+
+**Decisions this job follows:** Q57, Q58 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
+
+**Do:**
+1. Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and a new area on the side that fits the story.
+2. Let the missions suit how the side plays: sabotage and money first, then few, costly machines without crews on wheels, tracks and wings.
+3. The base, ranked units and part of the stockpile carry over by the same rules as in the First War campaigns (CM01, CM02).
+4. Give the last mission both versions, for a truth that was told and one that was kept quiet.
+
+**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.
+
+**Starts after:** EX15, EX08
+
+**Decisions made:**
+- Q57 Which side does a campaign map grow on? → Each mission picks the side
+- Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
+
+_Queue position 982 · size L · area src/campaign_
+
+## EX17 | 2050 campaign of Faction B, the Reclamation Front: 4 missions
+
+**Goal:** Soil and Signal: First Frequency, Glass Thread, Ninety Seconds, Eight Minutes to Dust. Four missions on one map that grows to four areas, as told at the end of Storyboard II.
+
+**Decisions this job follows:** Q57, Q58 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
+
+**Do:**
+1. Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and a new area on the side that fits the story.
+2. Let the missions suit how the side plays: cheap drones, hovercraft and landing craft, on borrowed power.
+3. The base, ranked units and part of the stockpile carry over by the same rules as in the First War campaigns (CM01, CM02).
+4. Give the last mission both versions, for a truth that was told and one that was kept quiet.
+
+**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.
+
+**Starts after:** EX16, EX07
+
+**Decisions made:**
+- Q57 Which side does a campaign map grow on? → Each mission picks the side
+- Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
+
+_Queue position 983 · size L · area src/campaign_
 
 # Release
 
@@ -17642,7 +17750,7 @@ _Queue position 978 · size M · area src/campaign, src/ui, art/story_
 **Decisions made:**
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 980 · size S · area deployment_
+_Queue position 985 · size S · area deployment_
 
 ## R02 | Versioning and changelog
 
@@ -17652,7 +17760,7 @@ _Queue position 980 · size S · area deployment_
 
 **Starts after:** F06
 
-_Queue position 982 · size S · area repo_
+_Queue position 987 · size S · area repo_
 
 ## R03 | Licence and attribution
 
@@ -17667,7 +17775,7 @@ _Queue position 982 · size S · area repo_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 983 · size S · area repo_
+_Queue position 988 · size S · area repo_
 
 ## R04 | Landing page
 
@@ -17677,7 +17785,7 @@ _Queue position 983 · size S · area repo_
 
 **Starts after:** R01, DS26
 
-_Queue position 984 · size S · area site_
+_Queue position 989 · size S · area site_
 
 ## R05 | Crash and error reporting (opt-in)
 
@@ -17687,7 +17795,7 @@ _Queue position 984 · size S · area site_
 
 **Starts after:** R01
 
-_Queue position 985 · size S · area src_
+_Queue position 990 · size S · area src_
 
 ## R06 | SDLC release pipeline: staging/canary preview deploys, build-stamp provenance and one-click rollback
 
@@ -17708,7 +17816,7 @@ _Queue position 985 · size S · area src_
 **Decisions made:**
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 986 · size S · area .github/workflows, vite.config.prod.js, src/ui_
+_Queue position 991 · size S · area .github/workflows, vite.config.prod.js, src/ui_
 
 ## R07 | SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt
 
@@ -17730,7 +17838,7 @@ _Queue position 986 · size S · area .github/workflows, vite.config.prod.js, sr
 - Q36 Which platforms? → Desktop browsers only
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 987 · size M · area public, src, vite.config.prod.js_
+_Queue position 992 · size M · area public, src, vite.config.prod.js_
 
 ## R08 | SDLC multiplayer deployment: hardened Colyseus container, TLS reverse-proxy config, /healthz & graceful match drain
 
@@ -17752,7 +17860,7 @@ _Queue position 987 · size M · area public, src, vite.config.prod.js_
 **Decisions made:**
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 988 · size M · area game-server, .github/workflows_
+_Queue position 993 · size M · area game-server, .github/workflows_
 
 ## R09 | SDLC documentation & community launch kit: generated faction encyclopedia, player manual and press kit
 
@@ -17774,7 +17882,7 @@ _Queue position 988 · size M · area game-server, .github/workflows_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 989 · size S · area docs, site, scripts_
+_Queue position 994 · size S · area docs, site, scripts_
 
 ## R10 | SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist
 
@@ -17790,7 +17898,7 @@ _Queue position 989 · size S · area docs, site, scripts_
 
 **Starts after:** R05, R06, R07, R08, R09, P04, P05
 
-_Queue position 990 · size M · area scripts/release, docs_
+_Queue position 995 · size M · area scripts/release, docs_
 
 ## R11 | SDLC LiveOps: opt-in anonymised balance telemetry, hotfix branch workflow and save-compatibility regression loop
 
@@ -17811,7 +17919,7 @@ _Queue position 990 · size M · area scripts/release, docs_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 991 · size S · area src, scripts/release, docs_
+_Queue position 996 · size S · area src, scripts/release, docs_
 
 ## R12 | SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)
 
@@ -17827,4 +17935,4 @@ _Queue position 991 · size S · area src, scripts/release, docs_
 
 **Starts after:** R10, EX05, EX06, EX07, EX08, EX10, AI15
 
-_Queue position 992 · size M · area scripts/release, tests/balance, docs_
+_Queue position 997 · size M · area scripts/release, tests/balance, docs_

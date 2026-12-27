@@ -88,7 +88,7 @@ Internal data IDs (`factionA`, `factionB`, `factionC`) remain identical across b
 | **The machine's advice** | *"The machine has no customers."* (4.8) | The same voice on tape in the vault (3.5) |
 | **Falling rock & exact guidance** | The 1947 meteor (1.1), and the splitting missile of 1954 (4.5) | The Syndicate steers a captured mining asteroid down with the grandchild of that guidance — crushing a target and leaving a new ore mine (1.4, 4.3) |
 
-> **Scope note on campaign:** on 26 December 2026 Markus asked for a campaign on one growing map (work-queue rows CM01-CM07). The 1950s storyboard is its story source. A 2050 campaign still needs its own go-ahead from him. The three campaigns at the end of Storyboard II are a story outline until then.
+> **Scope note on campaign:** on 26 December 2026 Markus asked for a campaign on one growing map (work-queue rows CM01-CM07). The 1950s storyboard is its story source. On 27 December 2026 he also approved the three 2050 campaigns at the end of Storyboard II (rows EX14 to EX17, tested by QA14). They start only when the First War campaigns can be played, which QA11 has to prove first.
 
 ---
 
