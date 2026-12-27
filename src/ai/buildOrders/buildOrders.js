@@ -8,6 +8,7 @@
 
 import { COMMAND_TYPES } from "../../core/CommandSystem.js";
 import { createSeededRng } from "../../core/seededRandom.js";
+import { coveredIdOf, resolveForFaction, roleOf } from "../../data/capabilities.js";
 import { NodeStatus, TreeNode } from "../behaviorTree/TreeNode.js";
 
 export const DEFAULT_TIER2_TARGET_MS = 90000;
@@ -109,11 +110,29 @@ function readCount(mapOrObj, key) {
     return Math.max(0, Number(mapOrObj[key]) || 0);
 }
 
-function hasCompleted(completedBuildings, id) {
+function ownedBuildingIds(completedBuildings) {
+    if (!completedBuildings) return [];
+    if (completedBuildings instanceof Set) return [...completedBuildings];
+    if (Array.isArray(completedBuildings)) return completedBuildings;
+    if (completedBuildings instanceof Map) {
+        return [...completedBuildings.entries()].filter(([, qty]) => Number(qty) > 0).map(([key]) => key);
+    }
+    return Object.entries(completedBuildings).filter(([, qty]) => Number(qty) > 0).map(([key]) => key);
+}
+
+function hasCompleted(completedBuildings, id, buildingDefs = null, faction = null) {
     if (!completedBuildings) return false;
-    if (completedBuildings instanceof Set) return completedBuildings.has(id);
-    if (Array.isArray(completedBuildings)) return completedBuildings.includes(id);
-    return readCount(completedBuildings, id) > 0;
+    if (completedBuildings instanceof Set && completedBuildings.has(id)) return true;
+    if (Array.isArray(completedBuildings) && completedBuildings.includes(id)) return true;
+    if (!(completedBuildings instanceof Set) && !Array.isArray(completedBuildings) && readCount(completedBuildings, id) > 0) {
+        return true;
+    }
+    if (!buildingDefs) return false;
+    return ownedBuildingIds(completedBuildings).some((ownedId) => {
+        const def = lookupDef(buildingDefs, ownedId);
+        return roleOf(def ?? ownedId, buildingDefs, faction, "buildings") === id
+            || coveredIdOf(def ?? { id: ownedId }, faction, "buildings") === id;
+    });
 }
 
 /** Validate and normalize a raw `buildOrders.json` payload into a Map keyed by faction id. */
@@ -167,10 +186,16 @@ export function selectBuildOrder(factionId, {
 }
 
 /** Check whether `completedBuildings` satisfies all buildings required for `tier`. */
-export function hasReachedTechTier(completedBuildings, tier = 2, techTiers = DEFAULT_TECH_TIERS) {
+export function hasReachedTechTier(
+    completedBuildings,
+    tier = 2,
+    techTiers = DEFAULT_TECH_TIERS,
+    buildingDefs = null,
+    faction = null
+) {
     const required = techTiers?.[String(tier)] ?? techTiers?.[tier] ?? DEFAULT_TECH_TIERS[tier];
     if (!Array.isArray(required) || required.length === 0) return false;
-    return required.every((buildingId) => hasCompleted(completedBuildings, buildingId));
+    return required.every((buildingId) => hasCompleted(completedBuildings, buildingId, buildingDefs, faction));
 }
 
 /** Lookup a definition in a Map or plain object. */
@@ -186,16 +211,17 @@ export function arePrerequisitesMet(
     completedBuildings,
     buildingDefs = null,
     unitDefs = null,
-    techTiers = DEFAULT_TECH_TIERS
+    techTiers = DEFAULT_TECH_TIERS,
+    faction = null
 ) {
     const def = lookupDef(buildingDefs, itemId) || lookupDef(unitDefs, itemId);
     if (!def) return true;
-    if (Array.isArray(def.prerequisites) && !def.prerequisites.every((req) => hasCompleted(completedBuildings, req))) {
+    if (Array.isArray(def.prerequisites) && !def.prerequisites.every((req) => hasCompleted(completedBuildings, req, buildingDefs, faction))) {
         return false;
     }
     if (Number.isInteger(def.tier) && def.tier >= 2) {
         for (let t = 2; t <= def.tier; t++) {
-            if (!hasReachedTechTier(completedBuildings, t, techTiers)) return false;
+            if (!hasReachedTechTier(completedBuildings, t, techTiers, buildingDefs, faction)) return false;
         }
     }
     return true;
@@ -221,6 +247,17 @@ export class BuildOrderExecutor {
         this.techTiers = techTiers || DEFAULT_TECH_TIERS;
     }
 
+    resolveStep(step) {
+        if (!this.buildingDefs && !this.unitDefs) return step;
+        const itemDefs = step.category === "building" ? this.buildingDefs : this.unitDefs;
+        const itemKind = step.category === "building" ? "buildings" : "units";
+        const itemId = itemDefs ? resolveForFaction(step.itemId, itemKind, this.faction, itemDefs) : step.itemId;
+        const producer = this.buildingDefs ? resolveForFaction(step.producer, "buildings", this.faction, this.buildingDefs) : step.producer;
+        if (!itemId || !producer) return null;
+        if (itemId === step.itemId && producer === step.producer) return step;
+        return { ...step, itemId, producer };
+    }
+
     /**
      * Return the next build-order step ready to enqueue, or `null` when either
      * the opening is complete or the next step is waiting on its producer/prerequisites.
@@ -229,15 +266,17 @@ export class BuildOrderExecutor {
         if (!this.opening || !Array.isArray(this.opening.steps)) return null;
         const completed = completedBuildings || ownedCounts;
 
-        for (const step of this.opening.steps) {
+        for (const rawStep of this.opening.steps) {
+            const step = this.resolveStep(rawStep);
+            if (!step) continue;
             const total = readCount(ownedCounts, step.itemId) + readCount(queuedCounts, step.itemId);
             if (total >= step.targetCount) {
                 continue;
             }
-            if (!hasCompleted(completed, step.producer)) {
+            if (!hasCompleted(completed, step.producer, this.buildingDefs, this.faction)) {
                 return null;
             }
-            if (!arePrerequisitesMet(step.itemId, completed, this.buildingDefs, this.unitDefs, this.techTiers)) {
+            if (!arePrerequisitesMet(step.itemId, completed, this.buildingDefs, this.unitDefs, this.techTiers, this.faction)) {
                 return null;
             }
             return step;
@@ -248,12 +287,16 @@ export class BuildOrderExecutor {
     /** True once every step in the opening meets its target owned count. */
     isComplete(ownedCounts = {}) {
         if (!this.opening || !Array.isArray(this.opening.steps)) return true;
-        return this.opening.steps.every((step) => readCount(ownedCounts, step.itemId) >= step.targetCount);
+        return this.opening.steps.every((rawStep) => {
+            const step = this.resolveStep(rawStep);
+            if (!step) return true;
+            return readCount(ownedCounts, step.itemId) >= step.targetCount;
+        });
     }
 
     /** True once all Tier 2 prerequisite buildings (`refinery`, `factory`) are complete. */
     hasReachedTier2(completedBuildings = {}) {
-        return hasReachedTechTier(completedBuildings, 2, this.techTiers);
+        return hasReachedTechTier(completedBuildings, 2, this.techTiers, this.buildingDefs, this.faction);
     }
 }
 

@@ -140,6 +140,43 @@
         "x-ref": "buildings"
       }
     },
+    "role": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Shared role id this building fulfils (defaults to its own id or covered stand-in)."
+    },
+    "covers": {
+      "type": "string",
+      "x-ref": "buildings",
+      "description": "Shared stand-in building id replaced for this building's factions once this entry exists."
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "headquarters",
+          "dropoff",
+          "repair",
+          "radar",
+          "wall",
+          "farm",
+          "supply",
+          "air-drop",
+          "build-infantry",
+          "build-vehicles",
+          "build-air",
+          "build-naval",
+          "pier"
+        ]
+      },
+      "description": "What this building can do; overrides role-based defaults when present."
+    },
+    "spriteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional explicit sprite id override."
+    },
     "description": {
       "type": "string"
     }

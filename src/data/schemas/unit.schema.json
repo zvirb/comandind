@@ -158,6 +158,46 @@
       },
       "description": "Unstable chemical compound cook-off, breech misfire and volatile death blast."
     },
+    "role": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Shared role id this unit fulfils (defaults to its own id or covered stand-in)."
+    },
+    "covers": {
+      "type": "string",
+      "x-ref": "units",
+      "description": "Shared stand-in unit id replaced for this unit's factions once this entry exists."
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "builder",
+          "harvester",
+          "mobile-mine",
+          "mine-truck",
+          "supply",
+          "engineer",
+          "heavy"
+        ]
+      },
+      "description": "What this unit can do; overrides role-based defaults when present."
+    },
+    "deploysTo": {
+      "type": "string",
+      "x-ref": "buildings",
+      "description": "Building id this builder unit unpacks into."
+    },
+    "buildMenu": {
+      "type": "boolean",
+      "description": "False for units not ordered directly from a factory, such as railway trains."
+    },
+    "spriteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional explicit sprite id override."
+    },
     "canHunt": {
       "type": "boolean"
     },

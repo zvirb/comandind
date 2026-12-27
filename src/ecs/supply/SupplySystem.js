@@ -432,7 +432,10 @@ export class SupplySystem extends System {
         const owned = new Set();
         for (const entity of this.world.entities) {
             const building = entity.active && entity.getComponent(BuildingComponent);
-            if (building && building.faction === faction && !building.constructing && building.powered !== false) owned.add(building.buildingType);
+            if (!building || building.faction !== faction || building.constructing || building.powered === false) continue;
+            owned.add(building.buildingType);
+            if (building.isHeadquarters) owned.add("hq");
+            if (building.isAirDrop) owned.add("airfield");
         }
         const waits = from.filter((id) => owned.has(id)).map((id) => waitSeconds[id]);
         const readyAt = this.match?.airDropReadyAt?.[faction] ?? 0;

@@ -149,7 +149,7 @@ export class MatchSounds {
         if (!this.power) return;
         const radar = [...this.power.entities].some((entity) => {
             const building = entity.getComponent(BuildingComponent);
-            return entity.active && building.faction === this.faction && building.buildingType === "radar" && !building.constructing && building.powered !== false;
+            return entity.active && building.faction === this.faction && (building.isRadar ?? (building.buildingType === "radar")) && !building.constructing && building.powered !== false;
         });
         if (radar && this.radarOn === false) this.audio.play("ui-radar");
         this.radarOn = radar;

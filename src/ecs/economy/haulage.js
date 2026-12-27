@@ -40,14 +40,25 @@ export function createDockQueue(entity, { tileSize, unloadDurationMs }) {
     });
 }
 
+/** Preference rank of a drop-off building (or building id); -1 if refused. */
+export function dropoffRank(candidate, dropoffTypes = DEFAULT_DROPOFF_TYPES) {
+    const type = typeof candidate === "string" ? candidate : (candidate?.type ?? candidate?.buildingType);
+    const direct = dropoffTypes.indexOf(type);
+    if (direct >= 0) return direct;
+    if (typeof candidate === "object" && candidate?.isDropoff) {
+        return dropoffTypes.indexOf(candidate.isHeadquarters ? "hq" : "refinery");
+    }
+    return -1;
+}
+
 /**
- * The best of `candidates` ({ id, type, x, y }) to unload at: the type the
- * vehicle prefers, then the nearest, then the oldest.
+ * The best of `candidates` ({ id, type, x, y, isDropoff?, isHeadquarters? }) to unload at:
+ * the type the vehicle prefers, then the nearest, then the oldest.
  */
 export function chooseDropoff(candidates, { x, y }, dropoffTypes) {
     let best = null;
     for (const candidate of candidates) {
-        const rank = dropoffTypes.indexOf(candidate.type);
+        const rank = dropoffRank(candidate, dropoffTypes);
         if (rank < 0) continue;
         const distance = Math.hypot(candidate.x - x, candidate.y - y);
         const better = !best || rank < best.rank
