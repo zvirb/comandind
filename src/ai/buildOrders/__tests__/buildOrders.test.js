@@ -73,7 +73,7 @@ function simulateOpening(factionId, opening, { startingResources = RULES.startin
         ai.blackboard.set("ownedCounts", { ...ownedCounts });
         ai.blackboard.set("queuedCounts", { ...queuedCounts });
         ai.blackboard.set("completedBuildings", new Set(completedBuildings));
-        ai.blackboard.set("canEnqueue", (producer) => queues[producer] && !queues[producer].isFull);
+        ai.blackboard.set("canEnqueue", (producer) => queues[producer] && queues[producer].freeProducer([1]) !== null);
     };
 
     while (elapsedMs < maxMs) {
@@ -96,6 +96,7 @@ function simulateOpening(factionId, opening, { startingResources = RULES.startin
             const queue = queues[producer];
             if (!queue) continue;
             const res = queue.enqueue({
+                payer: 1,
                 itemId,
                 category,
                 costs: def.costs,
@@ -108,8 +109,8 @@ function simulateOpening(factionId, opening, { startingResources = RULES.startin
 
         for (const [producer, queue] of Object.entries(queues)) {
             if (!completedBuildings.has(producer)) continue;
-            const update = queue.update(SIM_TICK_MS, match, 1);
-            if (update.paused) sawPause = true;
+            const update = queue.update(SIM_TICK_MS, match, [1]);
+            if (queue.items[0]?.paused) sawPause = true;
             for (const done of update.completed) {
                 queuedCounts[done.itemId] = Math.max(0, (queuedCounts[done.itemId] || 1) - 1);
                 ownedCounts[done.itemId] = (ownedCounts[done.itemId] || 0) + 1;

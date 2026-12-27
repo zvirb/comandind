@@ -2,30 +2,34 @@
  * Interactive DS09 minimap widget (M07).
  *
  * Shows downsampled terrain (cached offscreen canvas), strip mines / diesel
- * seeps, units coloured by team slot (DS03), and the live camera viewport box.
+ * seeps, units, buildings and headquarters by side (DS03, DS22),
+ * a ping where an enemy was spotted, and the live camera viewport box.
  * Supports square, non-square, and very large maps up to 1024x1024 tiles.
  * Left-click/drag moves the camera; right-click issues a move order for
  * selected units through SelectionSystem / CommandSystem.
+ * It is only on the screen while the player has a working radar building (B08).
  */
 
-import { TransformComponent, UnitComponent, BuildingComponent } from "../ecs/Component.js";
 import { hudLayout } from "../theme/layout.js";
 import {
     computeCameraBox,
     computeMinimapFit,
-    getUnitMinimapColor,
     minimapPointToWorld,
     rasterizeTerrainToRGBA,
     worldToMinimapPoint
 } from "./minimapMath.js";
+import { drawMark, drawPing, drawSpottedLabel, marksFor } from "./minimapMarks.js";
 
 export class Minimap {
-    constructor({ grid, world, camera, selectionSystem = null, parent = null } = {}) {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, reducedMotion = false } = {}) {
         this.grid = grid;
         this.world = world;
         this.camera = camera;
         this.selectionSystem = selectionSystem;
         this.parent = parent || (typeof document !== "undefined" ? document.body : null);
+        this.isVisible = isVisible;
+        this.contacts = contacts; // RadarContacts: which enemies the player sees; without it all show
+        this.reducedMotion = reducedMotion;
         this.destroyed = false;
         this.dragging = false;
 
@@ -79,8 +83,10 @@ export class Minimap {
         const layout = hudLayout(window.innerWidth, window.innerHeight, 1);
         const rect = layout.minimap;
         this.boxSize = rect.width;
-        this.canvas.width = rect.width;
-        this.canvas.height = rect.height;
+        // Sharp marks on screens with more than one pixel per CSS pixel
+        this.pixelRatio = window.devicePixelRatio || 1;
+        this.canvas.width = Math.round(rect.width * this.pixelRatio);
+        this.canvas.height = Math.round(rect.height * this.pixelRatio);
         this.canvas.style.left = `${rect.x}px`;
         this.canvas.style.top = `${rect.y}px`;
         this.canvas.style.width = `${rect.width}px`;
@@ -147,8 +153,15 @@ export class Minimap {
 
     update() {
         if (this.destroyed || !this.ctx || !this.grid) return;
+        const visible = this.isVisible();
+        this.canvas.style.display = visible ? "block" : "none"; // hidden, it lets clicks through to the battlefield
+        if (!visible) {
+            this.dragging = false;
+            return;
+        }
         const ctx = this.ctx;
         const size = this.boxSize;
+        ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
 
         // Letterbox background for non-square maps
         ctx.fillStyle = "#0B0D10";
@@ -158,23 +171,6 @@ export class Minimap {
         if (this.fit.drawWidth > 0 && this.fit.drawHeight > 0) {
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(this.terrainCanvas, this.fit.drawX, this.fit.drawY);
-        }
-
-        // Units & buildings coloured by team slot (minimum 3px for 1024x1024 readability)
-        if (this.world?.entities) {
-            for (const entity of this.world.entities) {
-                if (!entity.active || entity.destroyed) continue;
-                const t = entity.getComponent(TransformComponent);
-                if (!t) continue;
-                const unit = entity.getComponent(UnitComponent);
-                const bldg = unit ? null : entity.getComponent(BuildingComponent);
-                if ((!unit && !bldg) || bldg?.buried) continue;
-                const faction = unit?.faction ?? bldg?.faction ?? "neutral";
-                const pt = worldToMinimapPoint(t.x, t.y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize);
-                ctx.fillStyle = getUnitMinimapColor(faction);
-                const dot = bldg ? 4 : 3;
-                ctx.fillRect(Math.round(pt.x - dot / 2), Math.round(pt.y - dot / 2), dot, dot);
-            }
         }
 
         // Crisp camera viewport box
@@ -200,6 +196,21 @@ export class Minimap {
                 Math.max(4, Math.round(box.height) - 1)
             );
         }
+
+        const place = (x, y) => worldToMinimapPoint(x, y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize);
+        if (this.world?.entities) {
+            for (const mark of marksFor(this.world.entities, (entity) => this.contacts?.shows(entity) ?? true)) {
+                const at = place(mark.x, mark.y);
+                drawMark(ctx, mark, at.x, at.y);
+            }
+        }
+
+        const pings = this.contacts?.pings ?? [];
+        for (const ping of pings) {
+            const at = place(ping.x, ping.y);
+            drawPing(ctx, at.x, at.y, this.contacts.time - ping.time, this.reducedMotion);
+        }
+        if (pings.length > 0) drawSpottedLabel(ctx, size);
     }
 
     destroy() {
@@ -216,5 +227,6 @@ export class Minimap {
         this.world = null;
         this.camera = null;
         this.selectionSystem = null;
+        this.contacts = null;
     }
 }

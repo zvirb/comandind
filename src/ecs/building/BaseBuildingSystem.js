@@ -1,6 +1,7 @@
 /**
- * Building a base in a running match: the headquarters builds one building
- * after another, and a finished one waits until the player puts it down.
+ * Building a base in a running match: a headquarters builds one building after
+ * another, and a finished one waits until the player puts it down. A second
+ * headquarters has its own line and builds at the same time.
  * Lines between two buildings (see NetworkLines) are paid and put up at once.
  *
  * Each headquarters pays from the stock of its own base (see baseStocks.js).
@@ -44,7 +45,7 @@ const MIN_BUILD_SECONDS = 3;
 export const BUILD_MESSAGES = Object.freeze({
     "no-headquarters": "Unpack your builder into a headquarters first.",
     "no-producer": "Build a production building for this unit first.",
-    "queue-full": "The headquarters has five buildings waiting already.",
+    "queue-full": "This headquarters has five buildings waiting already.",
     "unit-queue-full": "That factory already has five units waiting.",
     [PLACEMENT_REASONS.OUT_OF_BOUNDS]: "That is off the map.",
     [PLACEMENT_REASONS.BLOCKED_TERRAIN]: "You can't build on this ground.",
@@ -190,6 +191,18 @@ export class BaseBuildingSystem extends System {
         }).sort((a, b) => a.id - b.id);
     }
 
+    /** What a headquarters is building, and what waits behind it. */
+    lineOf(faction, yardId) {
+        const yardIds = this.yardsOf(faction).map(({ id }) => id);
+        return this.yardOf(faction).queue.linesOf(yardIds).get(yardId) ?? [];
+    }
+
+    /** What a unit producer is training, and what waits behind it. */
+    unitLineOf(faction, capability, producerId) {
+        const producerIds = this.producersOf(faction, capability).map(({ id }) => id);
+        return this.unitQueueOf(faction, capability).linesOf(producerIds).get(producerId) ?? [];
+    }
+
     /** The base that pays for a queue entry: the one of the producer it was ordered at, else the oldest with one. */
     payingBase(faction, { payer }) {
         const direct = baseOfDepot(this.match, faction, payer);
@@ -286,7 +299,7 @@ export class BaseBuildingSystem extends System {
                 ? this.startUnit(faction, order.itemId, order.buildingId)
                 : this.startBuilding(faction, order.itemId, order.category, order.buildingId);
         }
-        if (type === COMMAND_TYPES.CANCEL_BUILD) return this.cancelBuilding(faction, order.itemId);
+        if (type === COMMAND_TYPES.CANCEL_BUILD) return this.cancelBuilding(faction, order.itemId, order.buildingId);
         if (type === COMMAND_TYPES.PLACE_BUILDING) return this.placeBuilding(faction, order.buildingType, order.tileX, order.tileY);
         if (type === COMMAND_TYPES.BUILD_LINE) return this.buildLine(faction, order);
         if (type === COMMAND_TYPES.UPGRADE_BUILDING) return this.upgradeFarm(faction, order.entityId);
@@ -294,7 +307,7 @@ export class BaseBuildingSystem extends System {
         return false;
     }
 
-    /** `yardId` is the headquarters whose base pays; without it the oldest one does. */
+    /** `yardId` is the headquarters that builds it and whose base pays; without it the oldest one does. */
     startBuilding(faction, itemId, category = "building", yardId = null) {
         const yards = this.yardsOf(faction);
         if (yards.length === 0) return this.refuse(faction, "no-headquarters");
@@ -306,13 +319,14 @@ export class BaseBuildingSystem extends System {
             return this.refuse(faction, `Build first: ${names.join(", ")}.`);
         }
         const { queue, ready } = this.yardOf(faction);
-        if (queue.length + ready.length >= queue.maxLength) return this.refuse(faction, "queue-full");
+        const { id: payer } = yards.find(({ id }) => id === yardId) ?? yards[0];
+        if (this.lineOf(faction, payer).length + ready.length >= queue.maxLength) return this.refuse(faction, "queue-full");
         if (isUpgrade && queue.items.some((entry) => entry.itemId === itemId)) return false;
         const def = this.itemOf(itemId);
         return queue.enqueue({
             itemId,
             category,
-            payer: (yards.find(({ id }) => id === yardId) ?? yards[0]).id,
+            payer,
             costs: def.costs,
             buildTimeMs: this.match.instantBuild ? 1 : buildTimeMs(def)
         }).ok;
@@ -331,22 +345,32 @@ export class BaseBuildingSystem extends System {
         const producers = this.producersOf(faction, capability);
         if (producers.length === 0) return this.refuse(faction, "no-producer");
         const queue = this.unitQueueOf(faction, capability);
-        if (queue.isFull) return this.refuse(faction, "unit-queue-full");
+        const producerIds = producers.map(({ id }) => id);
+        const payer = producerId !== null && producerId !== undefined
+            ? (producerIds.includes(producerId) ? producerId : producers[0].id)
+            : queue.freeProducer(producerIds);
+        if (payer === null || this.unitLineOf(faction, capability, payer).length >= queue.maxLength) {
+            return this.refuse(faction, "unit-queue-full");
+        }
         return queue.enqueue({
             itemId,
             category: "unit",
-            payer: (producers.find(({ id }) => id === producerId) ?? producers[0]).id,
+            payer,
             costs: def.costs,
             buildTimeMs: this.match.instantBuild ? 1 : buildTimeMs(def)
         }).ok;
     }
 
-    cancelBuilding(faction, itemId) {
-        if (this.yardOf(faction).queue.cancel(this.match, itemId, this.payFrom(faction)).ok) return true;
+    /** With `buildingId` only from the line of that headquarters or unit producer. */
+    cancelBuilding(faction, itemId, buildingId = null) {
+        const yardLine = buildingId === null || buildingId === undefined ? undefined : this.lineOf(faction, buildingId);
+        if (this.yardOf(faction).queue.cancel(this.match, itemId, this.payFrom(faction), yardLine).ok) return true;
         const unitDef = this.unitDefs?.get(itemId);
         if (unitDef) {
-            return this.unitQueueOf(faction, producerCapabilityForUnit(unitDef))
-                .cancel(this.match, itemId, this.payFrom(faction)).ok;
+            const capability = producerCapabilityForUnit(unitDef);
+            const unitLine = buildingId === null || buildingId === undefined ? undefined : this.unitLineOf(faction, capability, buildingId);
+            return this.unitQueueOf(faction, capability)
+                .cancel(this.match, itemId, this.payFrom(faction), unitLine).ok;
         }
         return false;
     }
@@ -466,8 +490,8 @@ export class BaseBuildingSystem extends System {
             const yard = this.yardOf(faction);
             const { queue, ready } = yard;
             if (queue.length > 0) {
-                const yards = this.yardsOf(faction).length;
-                const { completed } = queue.update(deltaTime * 1000, this.match, yards, this.payFrom(faction));
+                const yardIds = this.yardsOf(faction).map(({ id }) => id);
+                const { completed } = queue.update(deltaTime * 1000, this.match, yardIds, this.payFrom(faction));
                 for (const { itemId, category } of completed) {
                     if (category === "upgrade") {
                         addUpgrade(this.match, faction, itemId);
@@ -482,7 +506,8 @@ export class BaseBuildingSystem extends System {
                 const unitQueue = this.unitQueueOf(faction, capability);
                 if (unitQueue.length === 0) continue;
                 const producers = this.producersOf(faction, capability);
-                const { completed } = unitQueue.update(deltaTime * 1000, this.match, producers.length, this.payFrom(faction));
+                const producerIds = producers.map(({ id }) => id);
+                const { completed } = unitQueue.update(deltaTime * 1000, this.match, producerIds, this.payFrom(faction));
                 for (const { itemId, payer } of completed) {
                     const producer = producers.find(({ id }) => id === payer) ?? producers[0] ?? null;
                     this.spawnProducedUnit(faction, itemId, producer);

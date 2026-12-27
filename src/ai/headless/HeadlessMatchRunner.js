@@ -307,6 +307,22 @@ export function runHeadlessMatch({
         return st.queues[producerId];
     };
 
+    const producerIdsOf = (list, faction, producerType) => {
+        if (!producerType) return [];
+        const targetRole = buildingDefs ? roleOf(producerType, buildingDefs, faction, "buildings") : producerType;
+        return list
+            .filter((e) => {
+                if (!e || !e.active || e.destroyed) return false;
+                const b = e.getComponent(BuildingComponent);
+                if (!b || b.faction !== faction || b.constructing) return false;
+                if (b.buildingType === producerType) return true;
+                if (!buildingDefs) return false;
+                return roleOf(b.buildingType, buildingDefs, faction, "buildings") === targetRole;
+            })
+            .map((e) => e.id)
+            .sort((a, b) => a - b);
+    };
+
     const getActiveEntitiesByFaction = () => {
         const buildings = new Map(factions.map((f) => [f, []]));
         const units = new Map(factions.map((f) => [f, []]));
@@ -436,13 +452,14 @@ export function runHeadlessMatch({
             const { entity: targetBuilding } = pickNearestEntity(st.baseX, st.baseY, enemyBuildings);
             st.ai.blackboard.set("enemyTarget", targetBuilding ? { targetId: targetBuilding.id } : null);
 
+            const hasRoom = (producer) => {
+                const q = getQueue(st, f, producer);
+                return Boolean(q && q.freeProducer(producerIdsOf(myBuildings, f, producer)) !== null);
+            };
             st.ai.blackboard.set("ownedCounts", ownedCounts);
             st.ai.blackboard.set("queuedCounts", { ...st.queuedCounts });
             st.ai.blackboard.set("completedBuildings", completedBuildings);
-            st.ai.blackboard.set("canEnqueue", (producer) => {
-                const q = getQueue(st, f, producer);
-                return Boolean(q && !q.isFull);
-            });
+            st.ai.blackboard.set("canEnqueue", hasRoom);
 
             // Continuous post-opening army training
             const scoutId = unitDefs ? resolveForFaction("scout", "units", f, unitDefs) : "scout";
@@ -450,9 +467,9 @@ export function runHeadlessMatch({
             const factoryProd = buildingDefs ? (resolveForFaction("factory", "buildings", f, buildingDefs) || "factory") : "factory";
             const barracksProd = buildingDefs ? (resolveForFaction("barracks", "buildings", f, buildingDefs) || "barracks") : "barracks";
             let nextArmyUnit = null;
-            if (scoutId && completedBuildings.has(factoryProd) && !getQueue(st, f, factoryProd).isFull) {
+            if (scoutId && hasRoom(factoryProd)) {
                 nextArmyUnit = scoutId;
-            } else if (rifleId && completedBuildings.has(barracksProd) && !getQueue(st, f, barracksProd).isFull) {
+            } else if (rifleId && hasRoom(barracksProd)) {
                 nextArmyUnit = rifleId;
             }
             st.ai.blackboard.set("nextArmyUnit", nextArmyUnit);
@@ -476,8 +493,10 @@ export function runHeadlessMatch({
                     ? st.hqId
                     : getProducerForUnit(itemId, unitDefs, buildingDefs, cmd.playerId);
                 const queue = getQueue(st, cmd.playerId, producer);
-                if (queue && !queue.isFull) {
+                const payer = queue?.freeProducer(producerIdsOf(buildings.get(cmd.playerId) || [], cmd.playerId, producer)) ?? null;
+                if (payer !== null) {
                     const enq = queue.enqueue({
+                        payer,
                         itemId,
                         category,
                         costs: def.costs,
@@ -513,12 +532,9 @@ export function runHeadlessMatch({
                 if (seenQueues.has(queue)) continue;
                 seenQueues.add(queue);
                 const producerType = queue.producerType || producer;
-                if (!completedTypes.has(producerType) && !completedTypes.has(producer)) continue;
-                const factoryCount = myBuildings.filter((e) => {
-                    const bt = e.getComponent(BuildingComponent).buildingType;
-                    return bt === producerType || bt === producer;
-                }).length;
-                const update = queue.update(SIM_TICK_MS * (st.productionSpeedMultiplier || 1), match, factoryCount);
+                const ids = producerIdsOf(myBuildings, f, producerType);
+                if (ids.length === 0) continue;
+                const update = queue.update(SIM_TICK_MS * (st.productionSpeedMultiplier || 1), match, ids);
                 for (const done of update.completed) {
                     st.queuedCounts[done.itemId] = Math.max(0, (st.queuedCounts[done.itemId] || 1) - 1);
                     const ox = rng.nextFloat(-65, 65);

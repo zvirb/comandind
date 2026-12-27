@@ -1,7 +1,7 @@
 /**
  * Gate tests for B04: Production queues.
  * - Caps queue at 5 items per factory.
- * - Extra finished factories speed up production.
+ * - A building makes one thing at a time; another one works beside it.
  * - Integrates EC04 step-by-step spending, named missing-resource pausing,
  *   automatic resume, and exact refunding on cancel (including clean-for-dirty).
  * - Halts production when all factories are lost without dropping queued items.
@@ -12,8 +12,7 @@ import { BuildingComponent, World } from "../../index.js";
 import {
     MAX_QUEUE_PER_FACTORY,
     ProductionQueue,
-    countActiveFactories,
-    productionSpeedMultiplier
+    activeProducers
 } from "../ProductionQueue.js";
 
 describe("ProductionQueue (B04 gate)", () => {
@@ -24,40 +23,46 @@ describe("ProductionQueue (B04 gate)", () => {
             expect(q.enqueue({ itemId: "light-tank", cost: { steel: 2 }, buildTimeMs: 4000 }).ok).toBe(true);
         }
         expect(q.length).toBe(5);
-        expect(q.isFull).toBe(true);
         expect(q.enqueue({ itemId: "light-tank", cost: { steel: 2 }, buildTimeMs: 4000 })).toEqual({
             ok: false,
             reason: "queue-full",
             entry: null
         });
+        // Another building has a line of its own
+        expect(q.enqueue({ itemId: "light-tank", cost: { steel: 2 }, buildTimeMs: 4000, payer: 2 }).ok).toBe(true);
     });
 
-    test("extra finished factories speed up production proportionally", () => {
-        expect(productionSpeedMultiplier(0)).toBe(0);
-        expect(productionSpeedMultiplier(1)).toBe(1);
-        expect(productionSpeedMultiplier(2)).toBe(1.5);
-        expect(productionSpeedMultiplier(3)).toBe(2);
-
-        const runWithFactories = (factoryCount) => {
-            const match = createMatchState({ startingResources: { steel: 20 } });
-            const q = new ProductionQueue({ faction: "factionA", producerType: "factory" });
-            q.enqueue({ itemId: "main-tank", costs: { steel: 6 }, buildTimeMs: 6000, totalSteps: 3 });
-
-            let elapsed = 0;
-            while (q.length > 0 && elapsed < 10000) {
-                q.update(250, match, factoryCount);
-                elapsed += 250;
-            }
-            return elapsed;
+    test("each building makes one thing at a time, and a second one works beside it at the same speed", () => {
+        const match = createMatchState({ startingResources: { steel: 40 } });
+        const q = new ProductionQueue({ faction: "factionA", producerType: "factory" });
+        const tank = (payer) => q.enqueue({ itemId: "main-tank", costs: { steel: 6 }, buildTimeMs: 6000, totalSteps: 3, payer }).entry;
+        const [first, second, other] = [tank(1), tank(1), tank(2)];
+        const run = (ms, producers) => {
+            for (let t = 0; t < ms; t += 250) q.update(250, match, producers);
         };
+        run(3000, [1, 2]);
+        expect([first, second, other].map(({ progressMs }) => progressMs)).toEqual([3000, 0, 3000]);
+        run(3000, [1, 2]);
+        expect(q.items).toEqual([second]);
+        expect(second.progressMs).toBe(0);
+        // The second building has nothing in its line, and doesn't help the first
+        run(3000, [1, 2]);
+        expect(second.progressMs).toBe(3000);
+    });
 
-        const one = runWithFactories(1);
-        const two = runWithFactories(2);
-        const three = runWithFactories(3);
+    test("a building without the materials doesn't hold up the others, and a lost one leaves its orders to the oldest", () => {
+        const match = createMatchState({ startingResources: { steel: 6 } });
+        const q = new ProductionQueue({ faction: "factionA", producerType: "factory" });
+        const waiting = q.enqueue({ itemId: "artillery", costs: { copper: 2 }, buildTimeMs: 2000, payer: 1 }).entry;
+        q.enqueue({ itemId: "scout", costs: { steel: 2 }, buildTimeMs: 2000, payer: 2 });
+        const { completed } = q.update(2000, match, [1, 2]);
+        expect(completed.map(({ itemId }) => itemId)).toEqual(["scout"]);
+        expect(waiting.paused).toBe(true);
 
-        expect(one).toBe(6000);
-        expect(two).toBe(4000);
-        expect(three).toBe(3000);
+        const own = q.enqueue({ itemId: "scout", costs: { steel: 2 }, buildTimeMs: 2000, payer: 2 }).entry;
+        expect(q.linesOf([2, 3]).get(2)).toEqual([own, waiting]);
+        expect(q.freeProducer([2, 3])).toBe(3);
+        expect(q.freeProducer([])).toBeNull();
     });
 
     test("pauses on missing resource with player-facing message and resumes when supplied", () => {
@@ -70,20 +75,17 @@ describe("ProductionQueue (B04 gate)", () => {
             totalSteps: 2
         });
 
-        const pausedRes = q.update(500, match, 1);
-        expect(pausedRes.paused).not.toBeNull();
-        expect(pausedRes.paused.paused).toBe(true);
-        expect(pausedRes.paused.missingResource).toBe("copper");
-        expect(pausedRes.paused.missingLabel).toBe("Copper");
-        expect(pausedRes.paused.pausedMessage).toBe("Paused: waiting for Copper");
-        expect(q.getStatus().active.paused).toBe(true);
+        q.update(500, match, [1]);
+        expect(q.items[0]).toMatchObject({
+            paused: true, missingResource: "copper", missingLabel: "Copper", pausedMessage: "Paused: waiting for Copper"
+        });
         expect(getFactionResources(match, "factionA").steel).toBe(2);
 
         // Supply copper -> resumes and completes
         addFactionResource(match, "factionA", "copper", 2);
         let completed = [];
         for (let i = 0; i < 20 && completed.length === 0; i++) {
-            completed = q.update(250, match, 1).completed;
+            completed = q.update(250, match, [1]).completed;
         }
         expect(completed).toHaveLength(1);
         expect(completed[0].itemId).toBe("artillery");
@@ -100,7 +102,7 @@ describe("ProductionQueue (B04 gate)", () => {
         q.enqueue({ itemId: "heavy-tank", costs: { steel: 4, "dirty-energy": 4 }, buildTimeMs: 4000, totalSteps: 2 });
 
         // First item pays step 1 (steel 2, dirty 1, clean 1)
-        q.update(100, match, 1);
+        q.update(100, match, [1]);
         // Cancel tail (unpaid) item first
         const tailCancel = q.cancel(match, "heavy-tank");
         expect(tailCancel.ok).toBe(true);
@@ -118,7 +120,7 @@ describe("ProductionQueue (B04 gate)", () => {
         });
     });
 
-    test("countActiveFactories ignores constructing, inactive, and enemy buildings; 0 factories halts queue", () => {
+    test("activeProducers ignores constructing, inactive, and enemy buildings; 0 factories halts queue", () => {
         const world = new World();
         const add = (type, faction, constructing = false, active = true) => {
             const e = world.createEntity();
@@ -129,20 +131,18 @@ describe("ProductionQueue (B04 gate)", () => {
             return e;
         };
 
-        add("factory", "factionA", false, true);
-        add("factory", "factionA", false, true);
+        const active = [add("factory", "factionA"), add("factory", "factionA")];
         add("factory", "factionA", true, true); // constructing
         add("factory", "factionA", false, false); // inactive
         add("factory", "factionB", false, true); // enemy
         add("barracks", "factionA", false, true); // wrong producer
 
-        expect(countActiveFactories(world.entities, "factionA", "factory")).toBe(2);
+        expect(activeProducers([...world.entities.values()].reverse(), "factionA", "factory")).toEqual(active.map(({ id }) => id));
 
         const match = createMatchState({ startingResources: { steel: 4 } });
         const q = new ProductionQueue({ faction: "factionA", producerType: "factory" });
         q.enqueue({ itemId: "scout", costs: { steel: 2 }, buildTimeMs: 2000 });
-        const halted = q.update(1000, match, 0);
-        expect(halted.speedMultiplier).toBe(0);
+        const halted = q.update(1000, match, []);
         expect(halted.completed).toHaveLength(0);
         expect(q.length).toBe(1);
     });

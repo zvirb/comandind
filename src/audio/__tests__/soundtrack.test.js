@@ -1,6 +1,8 @@
 import { createSeededRng } from "../../core/seededRandom.js";
 import { PHRASE_STEPS, composePhrase, voicesOf } from "../music/composer.js";
+import { renderVoice } from "../music/instruments.js";
 import { MusicPlayer, partLevel } from "../music/MusicPlayer.js";
+import { filter } from "../synth/dsp.js";
 import { MOODS, SONGS, songsFor } from "../music/songs.js";
 import { fakeContext, quickMaker, settle } from "../../../tests/helpers/fakeAudio.js";
 
@@ -39,6 +41,15 @@ describe("the written songs", () => {
         expect(partLevel({ level: 0.5, heat: 0.6 }, 0.3)).toBe(0);
         expect(partLevel({ level: 0.5, heat: 0.6 }, 0.6)).toBe(0.5);
     });
+});
+
+test("the weight of the slapped bass lies in its low tones, not in the snap", () => {
+    for (const [name, most] of [["bass", 0.08], ["bassPop", 0.25]]) {
+        const [sound] = renderVoice(name, 28, 0.4);
+        const energy = (samples) => samples.reduce((sum, v) => sum + v * v, 0);
+        const snap = filter(filter(sound.slice(), "high", 700), "high", 700);
+        expect(energy(snap) / energy(sound)).toBeLessThan(most);
+    }
 });
 
 describe("MusicPlayer", () => {

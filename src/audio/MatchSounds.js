@@ -5,6 +5,7 @@
 
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { PROJECTILES } from "../ecs/combat/weapons.js";
 import { REPAIR_STATES } from "../ecs/combat/RepairSystem.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
@@ -147,10 +148,7 @@ export class MatchSounds {
         const total = this.power?.powerOf(this.faction)?.total;
         if (total && total.totalConsumed > total.totalProduced && total.totalProduced > 0) this.audio.alarm("ui-low-power");
         if (!this.power) return;
-        const radar = [...this.power.entities].some((entity) => {
-            const building = entity.getComponent(BuildingComponent);
-            return entity.active && building.faction === this.faction && (building.isRadar ?? (building.buildingType === "radar")) && !building.constructing && building.powered !== false;
-        });
+        const radar = hasWorkingRadar(this.power.entities, this.faction);
         if (radar && this.radarOn === false) this.audio.play("ui-radar");
         this.radarOn = radar;
     }
