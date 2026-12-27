@@ -1,6 +1,6 @@
 # Cherenkovite Century — 2050 Expansion Master Plan
 
-**Status: Active 2050 Expansion design bible & specification.** The two storyboards are the source of truth for the whole game (Markus, 27 December 2026). The other pages here follow them, and `docs/VISION.md` stays Markus's own. The work is in the queue: rows `CM01`–`CM10` for the First War, and `EX01`–`EX20`, `SY01`–`SY18`, `CU01`–`CU05`, `G*-X/Y*`, `S*-X/Y*`, `QA13`–`QA14`, `R12` for the second.
+**Status: Active 2050 Expansion design bible & specification.** The two storyboards are the source of truth for the whole game (Markus, 27 December 2026). The other pages here follow them, and `docs/VISION.md` stays Markus's own. The work is in the queue: rows `CM01`–`CM11` for the First War, and `EX01`–`EX20`, `SY01`–`SY18`, `CU01`–`CU05`, `G*-X/Y*`, `S*-X/Y*`, `QA13`–`QA14`, `R12` for the second.
 
 This directory defines the lore timeline, narrative storyboards, 2050 faction evolution, hostile xeno-ecosystem mechanics, and full standalone 2050 land/air/hover/naval roster for **Command & Independent Thought**.
 
@@ -13,7 +13,9 @@ This directory defines the lore timeline, narrative storyboards, 2050 faction ev
 | Document | Scope |
 |---|---|
 | [storyboard-1950-first-war.md](storyboard-1950-first-war.md) | **Storyboard I (1947–1956):** 5-act, 28-panel war chronicle of the First Cherenkovite War (`UNCC`, `NALF`, `GEC`) culminating in the Alpine Resonance Catastrophe. |
+| [campaign-scripts-1950-first-war.md](campaign-scripts-1950-first-war.md) | **Campaign Scripts I (1947–1956):** All 12 First War missions (`CM05`–`CM07`) with C&C-style channel-surfing briefings, 3-channel live radio broadcasts, rival newspaper front pages, period ephemera, and the 6-part Interwar Century Dossier (1958–2026). |
 | [storyboard-2050-reclamation-war.md](storyboard-2050-reclamation-war.md) | **Storyboard II (2050):** 4-act, 19-panel war chronicle of the Reclamation War (`NCZM`, `ERF`, `GOS`), from the Basel hidden-tin discovery and Dead-Lattice breakthrough to the Primary Crater convergence and the ERF player's truth-or-silence ending choice. Also holds the recurring people, the limits on the Syndicate's power, and the outline of three 2050 campaigns of four missions. |
+| [campaign-scripts-2050-reclamation-war.md](campaign-scripts-2050-reclamation-war.md) | **Campaign Scripts II (2050):** All 12 Reclamation War missions (`EX15`–`EX17`) with SDR waterfall channel-flip cutscenes, 3-channel live packet/radio broadcasts, post-mission rival media feeds, and full `2050-A` / `2050-B` ending scripts. |
 | [factions-and-xeno-ecology-2050.md](factions-and-xeno-ecology-2050.md) | **2050 Faction Identity Sheets & Hostile Xeno-Ecosystem:** `DS02`-grade silhouette, material, HUD, and superweapon specs for `NCZM`, `ERF`, and `GOS`, plus Tier 1–3 crystal zones, razor-veins, spore-vents, vitrified fauna, and piezoelectric Ion Storms. |
 | [units-buildings-and-naval-2050.md](units-buildings-and-naval-2050.md) | **2050 Unit, Naval & Building Roster (`DS20` extension):** Armour/weapon matrix, **31 unit roles** (`U01`–`U26` + `N01`–`N05`) carrying forward **every original C&C Tiberian Dawn unit** — headlined by the **2050 NCZM Orca Air Wing** (`Orca Mk.IV Assault VTOL`, `Orca Strike Bomber`, `Orca Carryall`) and **NCZM Missile Gunboat Mk.III** — plus **24 building envelopes** (`B01`–`B24`), per-faction asymmetry breakdown, autonomy/veterancy notes, and counter chart. |
 
@@ -147,7 +149,7 @@ Unified panel-by-panel timeline linking Storyboard I (28 panels, 1947–1956) an
 | **The machine's advice** | *"The machine advises waiting. The machine has no customers."* (`4.8`) | The same voice on tape in the *Helios-4* vault (`3.5`) |
 | **Falling rock & exact guidance** | The 1947 meteor (`1.1`), and the splitting missile of 1954 (`4.5`) | The Syndicate steers a captured mining asteroid down with the grandchild of that guidance — crushing a target and leaving a new ore mine (`1.4`, `4.3`) |
 
-> **Scope note on campaign:** on 26 December 2026 Markus asked for a campaign on one growing map (work-queue rows CM01-CM10). The 1950s storyboard is its story source. On 27 December 2026 he also approved the three 2050 campaigns at the end of Storyboard II (rows EX14 to EX17, tested by QA14). They start only when the First War campaigns can be played, which QA11 has to prove first.
+> **Scope note on campaign:** on 26 December 2026 Markus asked for a campaign on one growing map (work-queue rows CM01-CM11). The 1950s storyboard and [campaign-scripts-1950-first-war.md](campaign-scripts-1950-first-war.md) are its story and presentation sources. On 27 December 2026 he also approved the three 2050 campaigns at the end of Storyboard II (rows EX14 to EX17, tested by QA14), scripted in [campaign-scripts-2050-reclamation-war.md](campaign-scripts-2050-reclamation-war.md). They start only when the First War campaigns can be played, which QA11 has to prove first.
 
 ---
 
