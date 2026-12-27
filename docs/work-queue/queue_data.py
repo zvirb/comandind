@@ -1086,7 +1086,7 @@ J("B15", "Fault: no visible way to cancel a building, and none at all once it is
   gate="Tests: cancel one being made, waiting and ready to place, refunds to the right headquarters, two headquarters, placing mode ends, replay. The ready one fails without the fix. Screenshot of the button in each case.")
 J("B16", "Barracks train infantry and vehicle factories build vehicles in a match", "Base building", "src/ecs/building, src/ui, src/scenes/GameScene.js", "M", ["B04", "B15", "E03"],
   read=["src/ecs/building/BaseBuildingSystem.js", "src/ecs/building/ProductionQueue.js", "src/ai/headless/HeadlessMatchRunner.js", "src/ecs/EntityFactory.js"],
-  goal="A player can order soldiers and vehicles and get them. Today a barracks or factory makes nothing: `handleCommand` drops a `BUILD` order of category `unit`, and only the headless test matches train units.",
+  goal="A player can order soldiers and vehicles and get them. The first part came with F19 (PR 411): the build panel lists units, `startUnit` takes the order, and they come out beside the building. Check each point below, and build what is still missing.",
   do=["Each finished barracks and vehicle factory has its own line of up to 5 and makes one unit at a time (B04). A second one works beside it at normal speed. The base it stands in pays from its own stock (EC22).",
       "What each can make comes from the unit data and the tech tree (B01) for the player's side: soldiers at the barracks, vehicles at the factory, harvesters, trucks and mobile mines among them. Locked units say what they need.",
       "Airfields make aircraft by the same rule, and a new plane starts parked on its airfield. Ships follow in NV04.",
@@ -1701,11 +1701,11 @@ A("AI07", "Difficulty levels", "S", ["AI06"], "Levels per Q25 differ in reaction
 A("AI08", "Headless AI vs AI harness", "M", ["AI01"], "Runs matches headless at max speed and reports winner, length, stats.", "3 seeds finish within 20 game minutes.")
 A("AI09", "Scripted micro: focus fire, retreat, kiting", "M", ["AI05"], "Unit-level tactics for the AI side.", "Sim test.")
 # From the second review for "please do a further review" (Markus, 27 Dec 2026)
-J("AI17", "Fault: the computer player builds seven buildings, then stands still for the rest of the match", "AI opponent", "src/ai", "M", ["AI02", "B16"],
+J("AI17", "Fault: the computer player builds seven buildings, then stands still for the rest of the match", "AI opponent", "src/ai", "M", ["AI02", "B04"],
   read=["src/ai/SkirmishMatchAI.js", "src/ai/buildOrders/buildOrders.js", "src/ecs/economy/MobileMineSystem.js", "src/ai/headless/HeadlessMatchRunner.js"],
   goal="In a real match the opponent digs, builds, trains and attacks. On 27 Dec 2026 it did nothing more after 90 seconds, for the 15 minutes that were watched: no soldier, no tank, 7 steel left. The other AI rows are done, but only the headless test matches show it, with rules of their own.",
   do=["It builds things twice. `_stepBaseBuilding` counts what is finished, in the line or waiting to be placed, but not what is going up on the map, so it ordered a second power plant, barracks and refinery and could no longer pay for the factory. Count what is going up too.",
-      "It never trains: a step of category `unit` is dropped. Send it as the same `BUILD` command that a player's barracks and factory take (B16), and keep training from what AI04 asks for once the opening is over.",
+      "It never trains: a step of category `unit` is dropped. Send it as the same `BUILD` command that a player's barracks and factory take (`startUnit` in BaseBuildingSystem), and keep training from what AI04 asks for once the opening is over.",
       "Its first mine went to concrete, was spent after 20 seconds, and nothing followed. Choose the seam by what the next step of the opening lacks, and build the next mine when one is spent. The rest of the economy is AI03.",
       "A step it can't pay for within a minute, with nothing coming in, is skipped for the next one it can pay for, so that it never waits for ever.",
       "The headless runner uses the same path as the real match, so that a test sees what a player sees."],
@@ -3953,7 +3953,7 @@ NOT_NEEDED = {
 RUN_CHOICES = [
     {
         "date": "2026-12-27", "job": "AI17", "question": "Which of the review's findings come first in the queue?",
-        "chose": "What makes a match playable (cancel, train units, an opponent that fights), then what looks wrong most often, then speed and size",
+        "chose": "What makes a match playable (an opponent that fights, cancelling and training units), then what looks wrong most often, then speed and size",
         "instead_of": ["In the order they were found", "Speed and size first"],
         "why": "Markus asked for the changes to be a priority, not for an order. An opponent that stands still spoils a match more than any picture. The list is FIRST in queue_data.py.",
     },
@@ -5216,7 +5216,7 @@ PRIORITY = [
 # Rows that come before everything else, in this order, each with the open rows it waits for. Markus, 27 Dec 2026, on the
 # reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
 # A row drops out by itself once it is done.
-FIRST = ["B15", "B16", "AI17", "M28", "U27", "C06", "C15", "C22", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+FIRST = ["AI17", "B15", "B16", "M28", "U27", "C06", "C15", "C22", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
          "RA10", "FW02", "M34", "GA-U22", "GA-U23"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.

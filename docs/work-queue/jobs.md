@@ -4490,7 +4490,7 @@ _Queue position 238 · size S · area src/ecs/building, src/ui_
 
 ## B16 | Barracks train infantry and vehicle factories build vehicles in a match
 
-**Goal:** A player can order soldiers and vehicles and get them. Today a barracks or factory makes nothing: `handleCommand` drops a `BUILD` order of category `unit`, and only the headless test matches train units.
+**Goal:** A player can order soldiers and vehicles and get them. The first part came with F19 (PR 411): the build panel lists units, `startUnit` takes the order, and they come out beside the building. Check each point below, and build what is still missing.
 
 **Read first:** `src/ecs/building/BaseBuildingSystem.js`; `src/ecs/building/ProductionQueue.js`; `src/ai/headless/HeadlessMatchRunner.js`; `src/ecs/EntityFactory.js`
 
@@ -5919,14 +5919,14 @@ _Queue position 314 · size M · area src/ai_
 
 **Do:**
 1. It builds things twice. `_stepBaseBuilding` counts what is finished, in the line or waiting to be placed, but not what is going up on the map, so it ordered a second power plant, barracks and refinery and could no longer pay for the factory. Count what is going up too.
-2. It never trains: a step of category `unit` is dropped. Send it as the same `BUILD` command that a player's barracks and factory take (B16), and keep training from what AI04 asks for once the opening is over.
+2. It never trains: a step of category `unit` is dropped. Send it as the same `BUILD` command that a player's barracks and factory take (`startUnit` in BaseBuildingSystem), and keep training from what AI04 asks for once the opening is over.
 3. Its first mine went to concrete, was spent after 20 seconds, and nothing followed. Choose the seam by what the next step of the opening lacks, and build the next mine when one is spent. The rest of the economy is AI03.
 4. A step it can't pay for within a minute, with nothing coming in, is skipped for the next one it can pay for, so that it never waits for ever.
 5. The headless runner uses the same path as the real match, so that a test sees what a player sees.
 
 **Gate:** Tests: no building is ordered twice, spent mine, unpayable step; each of the three fails without its fix. 5 seeds of the real `GameScene` systems without drawing: within 10 minutes every computer player owns a factory and 8 fighting units and has attacked once. GIF of an attack on the player's base.
 
-**Starts after:** AI02, B16
+**Starts after:** AI02, B04
 
 _Queue position 315 · size M · area src/ai_
 
