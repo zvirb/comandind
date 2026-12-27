@@ -1007,7 +1007,7 @@ J("UI01", "Small resource and power bar with icons", "Interface", "src/ui, src/s
       "Unpack, Refuel, Hunt and Air drop leave the bar and stand with the orders of the selected units (UI03). Until UI03 is built they show in a small row at the bottom, and only when the selected units can do them. The keys stay.",
       "Use the kit and the colours of the player's faction (src/ui/kit) and `hudLayout`, not styles written into GameScene. Numbers have equal width and nothing jumps when they change; long numbers are shortened (12.4k). Colour is never the only sign."],
   gate="Tests: locked resources, one and several bases, big numbers, the drawer. One row without wrapping at 1280 x 720 and 125% with all ten resources. Screenshots before and after at 1280 x 720 and 1920 x 1080 for the three factions.")
-UI("UI02", "Sidebar / command card with build tabs", "M", ["B04", "B15", "B16", "UI23"], "Every tile shows the thumbnail of UI23. Separate tabs for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: \"Seperate tabs\"), in one Build panel, on the right by default, with the keys Q, W, E, R and T (docs/design-system/in-play-menus.md; UI24 makes it movable). They replace the one long list on the left of today. What the list holds besides buildings gets a place too: a row of tools under the title with repair, sell, power range (O) and rally point, and power lines, sea cables, pipelines and railways as tiles in the Base tab. The power bars are in the resource bar (UI01), not here. A tab without its building is greyed out and says which one is missing. Cancel buttons stay (B15). Cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04).", "GIF.", ["Q11"])
+UI("UI02", "Sidebar / command card with build tabs", "M", ["B04", "B15", "B16", "UI23"], "Every tile shows the thumbnail of UI23. Separate tabs for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: \"Seperate tabs\"), in one Build panel, on the right by default, with the keys Q, W, E, R and T (docs/design-system/in-play-menus.md; UI24 makes it movable). They replace the one long list on the left of today. What the list holds besides buildings gets a place too: a row of tools under the title with repair, sell, power range (O) and rally point, and power lines, sea cables, pipelines and railways as tiles in the Base tab. The power bars are in the resource bar (UI01), not here. A tab without its building is greyed out and says which one is missing. Cancel buttons stay (B15). Cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04), so a tab with several of them has a row of small numbered buttons, one for each, with its progress: a click chooses the one that builds without moving the map, a double click goes there. Shift and click orders five. The tools row has the rally point.", "GIF.", ["Q11"])
 UI("UI03", "Selection panel with the orders", "M", ["U01"], "Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01). An order that the selection can't follow leaves its place empty. A selected building shows its health, its line, its rally point, sell and repair. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
 J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", "UI03", "GU-MOOD"], read=[EMO], decisions=["Q65"],
   goal="Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.",
@@ -1017,10 +1017,10 @@ J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", 
       "In the selection panel: four small bars with names, and one line that says why (`Lost 3 friends`). A panicking unit says it will carry out the last order.",
       "Shape and colour both tell feelings apart (DS22). Leave the selection ring, rank pips, health bars, group numbers and the learned glow (DS11) clear."],
   gate="Screenshots at 100% and 50% zoom of a battle with all four feelings; tests for which feeling shows.")
-UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, recipe cost with missing resources marked, build time, role, strong/weak against.", "Screenshot.")
+UI("UI04", "Tooltips with stats", "S", ["UI02"], "Hover shows name, recipe cost with missing resources marked, build time, role, strong/weak against. A tile has no room for a recipe of five materials, so it shows only the icon of the material that is short, and the full recipe stands in this box, with what this base has of each. The box opens within 80 ms beside the panel, never over the tiles, and stays while the pointer moves from tile to tile.", "Screenshot.")
 UI("UI05", "Alerts and announcer messages", "S", ["AU05"], "Base under attack, unit lost, building complete... with minimap ping and sound.", "Tests for alert throttling.")
 UI("UI06", "Main menu", "S", ["F07"], "Skirmish, Campaign (hidden until CM04), Multiplayer, Map editor, Settings, Credits, Quit per DS22.", "Screenshot.")
-UI("UI07", "Loading screen with real progress", "S", ["F07"], "Shows asset and map generation progress and a tip.", "Screenshot.")
+UI("UI07", "Loading screen with real progress", "S", ["F07"], "Shows asset and map generation progress in one bar, and a tip. Today it is the old PixiJS `MenuScreen` with gold Arial Black, and Esc does nothing: use the kit and the skin of the player's side, and let Esc go back to the setup, for which `SceneManager` has to allow loading to setup.", "Test for leaving while loading; screenshot.")
 UI("UI08", "Skirmish setup screen", "M", ["F07"], "Players, factions, colours, teams, AI difficulty, map, start credits, speed, win condition.", "Screenshot.")
 UI("UI09", "Settings: graphics, audio, controls", "M", ["F07"], "Volume sliders, scroll speed, UI scale, key rebinding saved locally.", "Tests for persistence.")
 UI("UI20", "Save, load and autosave in a skirmish", "M", ["E06", "UI10"], "Matches last two hours or more and are played over several sittings (Q72): named save slots with date, map and playing time, loading from the main menu and the pause menu, and an autosave every 5 minutes and when the page closes. Keep the last 3 autosaves. Say so plainly when the browser has no room left.", "Tests; save, reload the page and go on in the real game; screenshot.", ["Q72"])
@@ -1029,11 +1029,11 @@ J("UI10", "Menu in a match: resume, save, settings, surrender and exit", "Interf
   read=[MENUS, KEYS, "docs/design-system/screen-flows.md", "src/core/SaveLoad.js", "src/scenes/gameInput.js"],
   goal="A player can pause, save and leave a match. Today there is only a Pause button, `GameScene.saveMatch()` works but no button calls it, and the End key ends a match without a question.",
   do=["A Menu button in the bar and Esc open it. Esc first cancels what the player is doing (placing, a tool, the big map, the selection) and only then opens the menu; Esc again closes it. The match is paused while it is open, except online.",
-      "Entries: Resume, Save game, Load game, Settings, Restart, Surrender, Save and exit, Exit without saving. Restart, Surrender and Exit without saving ask first.",
+      "Entries: Resume, Save game, Load game, Settings, Restart, Surrender, Save and exit, Exit without saving. Restart, Surrender and Exit without saving ask first, in the dialog of the kit (UI33).",
       "Save into one slot in the browser (IndexedDB, since a big map is too much for localStorage), and show Continue with date, map and playing time in the main menu. UI20 adds named slots and autosaves to the same store. Say plainly when saving fails, and never leave the match then.",
       "Take the End key out."],
   gate="In the real game: save and exit, reload the page, Continue, same state hash. Tests for the order of Esc and for a failed save. Screenshots.")
-UI("UI11", "Victory/defeat and match stats", "S", ["GM02"], "Outcome, time, units built/lost, income graph.", "Screenshot.")
+UI("UI11", "Victory/defeat and match stats", "S", ["GM02"], "Outcome, time, units built, lost and destroyed, materials gathered by kind, when each tier was reached, and graphs of income and army value for every player. Uses the kit and the player's skin instead of the old PixiJS `MenuScreen`, which goes when UI07 no longer needs it either. A button looks at the battlefield again.", "Tests for the numbers; screenshots of victory and defeat.")
 # Markus, 27 Dec 2026: "please consider all keyboard shortcuts in game"
 J("UI12", "One key map for the whole match, without clashes", "Interface", "src/scenes/gameInput.js, src/ui, src/ecs/SelectionSystem.js", "M", ["DS-OK"],
   read=[KEYS, "docs/design-system/accessibility.md", "src/scenes/gameInput.js", "src/ui/settingsStore.js", "src/ui/SettingsScreen.js", "src/ui/BaseControls.js", "src/ecs/SelectionSystem.js", "src/core/InputHandler.js"],
@@ -1044,11 +1044,79 @@ J("UI12", "One key map for the whole match, without clashes", "Interface", "src/
       "`?` opens the list of keys, in groups, with the player's own keys. A new key set replaces keys that are stored under the old names; changes a player made stay.",
       "Ask before the page closes during a match. Close no browser tab by accident: no action uses Ctrl with W, T, N, R or Tab."],
   gate="Test that no two actions share a key at the same moment, in all three sets. Real browser test: change a key, reload, use it in a match; F5 to F12 do nothing in the game. Screenshot of the list.")
-UI("UI13", "Cursors in the game", "S", ["GU-CURSORS"], "Context cursors (move, attack, cannot, sell, repair, deploy, capture).", "GIF.")
+UI("UI13", "Cursors in the game", "S", ["GU-CURSORS"], "Context cursors (move, attack, cannot, sell, repair, deploy, capture). The canvas shows a crosshair all the time today, although src/theme/cursors.js has the set.", "GIF.")
 UI("UI14", "Tutorial skirmish", "M", ["GM02"], "Step-by-step scripted tutorial.", "Play-through GIF.", ["Q45"])
 UI("UI15", "Text ready for translation", "S", ["UI06"], "All UI strings from a strings file.", "Lint rule for raw strings.", ["Q44"])
 UI("UI16", "Touch controls", "M", ["U01"], "Tap select, drag box, two-finger pan/zoom.", "Tablet test.", ["Q36"])
 UI("UI17", "Credits and licences screen", "S", ["UI06"], "Credits for code, art, music, fonts.", "Screenshot.", ["Q39"])
+# From a review of all menus that Markus passed on, 27 Dec 2026 ("please consider what parts of the following to integrate
+# and add to the queue"). Every claim below was checked in the code first.
+J("UI28", "Fault: the map runs away while the pointer is on a menu", "Interface", "src/scenes/GameScene.js, src/scenes/gameInput.js, src/core/Camera.js", "S", ["DS-OK"],
+  read=["src/scenes/GameScene.js", "src/scenes/gameInput.js", "docs/design-system/gameplay-feel.md", "src/dev/CheatConsole.js"],
+  goal="Pointing at the build list or the resource bar never moves the map. Measured on 27 Dec 2026: with the pointer resting on the build list, the map ran 1,030 px to the left in 1.5 seconds. The base in view changes with it, so the list can change to another base under the pointer.",
+  do=["Edge scrolling follows only `mousemove` on the canvas, and its strip is 50 px wide, so a pointer that goes from there onto a menu leaves the speed set. Stop the camera when the pointer leaves the canvas for a menu, and when the browser window loses the focus.",
+      "Make the strip 16 px, as DS19 says, at the edge of the window itself. A menu that lies on the edge doesn't scroll, and the outermost 2 px of the window always do.",
+      "Keys keep scrolling while the pointer is on a menu.",
+      "Do it once for every panel, so that those of UI24 and the big map need nothing of their own. The workaround in CheatConsole goes."],
+  gate="Real browser test that fails without the fix: enter the list and the bar from each side, wait a second, the camera has not moved. Edge scrolling still works on all four sides.")
+J("UI29", "Settings that do what they say", "Interface", "src/ui/SettingsScreen.js, src/ui/settingsStore.js, src/core/Camera.js, src/scenes/GameScene.js", "M", ["DS-OK"],
+  read=["src/ui/settingsStore.js", "src/ui/SettingsScreen.js", "src/core/Camera.js", "docs/design-system/accessibility.md", "docs/design-system/screen-flows.md"],
+  goal="Every setting works at once, also in the middle of a match. Today these are stored and never read: scroll speed, edge scrolling, wheel direction, FPS, colour vision, health bars and shape cues. Reduced motion doesn't reach the camera, and the interface size doesn't reach the map or the top bar.",
+  do=["One place hands changes to whoever uses them. `Camera` already has the functions for speed, edge scrolling and reduced motion; nobody calls them.",
+      "Colour vision: change team, resource and warning colours to sets that stay apart (DS22), in the match and in the menus. Never a filter over the whole picture.",
+      "Health bars: smart, always or damaged only. FPS as a small figure without the debug tools.",
+      "Interface size also scales the map, the top bar and the map editor. Add full screen, and a short sample when a volume slider is let go.",
+      "Reset this page asks first (DS21).",
+      "Not here: keys are UI12, graphics levels P04 and P07, and the address and test of the advisor LL01. Until P04 is in, hide the quality choice, since it does nothing."],
+  gate="One test per setting that changes it in the settings and sees the effect in the game, and one that fails when a stored setting has no reader. Screenshots of each colour set.")
+J("UI30", "Overview of all bases", "Interface", "src/ui", "M", ["DS-OK", "UI24", "EC22"], decisions=["Q76"],
+  read=[MENUS, KEYS, "src/ui/BaseControls.js"],
+  goal="In a match of two hours a player sees all bases at once, without scrolling across the map for each.",
+  do=["A panel (UI24) with one row for each base: name, power, stocks as icons with numbers, what each building makes, damage, and what is wrong, such as a cut power line or an empty stock. Problems come first.",
+      "A click goes there. The name can be changed. The standing order can be seen and set once B11 is in.",
+      "The lines between the bases with what they carry, and a click to fix a direction or stop a material, as the game already allows on the line itself.",
+      "Opened with N then 5 and from the Menu. Works for one base and for ten."],
+  gate="Tests with one, three and ten bases, a cut line and a lost base; screenshots at 1280 x 720 and 1920 x 1080.")
+J("UI31", "Guide to your side: what you can build and how to get it", "Interface", "src/ui", "M", ["DS-OK", "B01", "F19"],
+  read=["docs/gameplay/units-1950.md", "src/data/gameData.js", "docs/design-system/build-tiles.md"],
+  goal="Players see why something is missing. The three sides differ on purpose, and a player who doesn't know that the Front has no radar takes it for a fault.",
+  do=["A tree of buildings, units and research by tier, made from the game's data, with thumbnails, costs and what each thing needs. What the player has is lit, and what comes next is marked.",
+      "At the top: what this side is good at, and what it lacks on purpose.",
+      "Opened from the Menu, from a locked tile in the build panel, and from the setup screen for every side.",
+      "Search by name. Good against and weak against come from the same data as UI04."],
+  gate="Test that everything in the data of each side is in its tree, and nothing else. Screenshots of the three sides.")
+J("UI32", "Setup screen that matches the game", "Interface", "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js", "M", ["DS-OK", "UI08", "F19"], decisions=["Q59", "Q26"],
+  read=["src/ui/SkirmishSetupScreen.js", "src/ui/skirmishSetupModel.js", "docs/design-system/screen-flows.md", "docs/gameplay/units-1950.md"],
+  goal="What a player chooses before a match is what they get.",
+  do=["Start credits go: nothing in the game costs credits. In their place: Few, Normal or Plenty of starting materials, which really set the first base's stock.",
+      "Each side has a short card: its idea, two strong points and what it lacks on purpose.",
+      "The map preview has the shape of the map (today every map is squeezed into 260 x 104). Clicking a numbered start takes it, for the player or for the row that is chosen. Default stays random.",
+      "The four speeds are those of DS19 (0.75, 1, 1.25 and 1.5). Don't change the tick rate.",
+      "A dropdown near the bottom opens upwards, and none is cut off.",
+      "Leave room for what other jobs add here: sea (NV08), ways to win (GM17 and its group), era (EX01)."],
+  gate="Tests that materials, start and speed reach the match. Screenshots with 2 and 8 players, a square and a long map, at 1280 x 720 and 125%.")
+J("UI33", "One look from the first second, and a main menu without dead ends", "Interface", "index.html, src/index.js, src/ui/MainMenu.js, src/core/SceneManager.js, src/ui/kit", "M", ["DS-OK"],
+  read=["index.html", "src/ui/MainMenu.js", "docs/design-system/logo-title-screen.md", "docs/design-system/screen-flows.md", "docs/design-system/motion.md"],
+  goal="The start looks like the rest of the game, and every button of the main menu does something or says why not.",
+  do=["The start screen in index.html is a green terminal bar in Courier. Give it the colours and fonts of the design system, with real progress, and take out the fixed wait of half a second.",
+      "Quit does nothing in a browser tab that the player opened, and DS21 has no such button: take it out. Multiplayer says why it is grey. Show the version.",
+      "The menu wears the skin of the side played last (DS21), and its picture is sharp on large screens.",
+      "Dialogs: one in the kit for all of them. The keyboard stays inside, Esc closes the top one only, and the focus goes back to where it was. Credits and the menu of UI10 use it, whichever comes first builds it.",
+      "Screens fade in 320 ms (DS17), or change at once with reduced motion. Buttons, tabs and drawers get their own quiet sounds from the present sound set."],
+  gate="Keyboard test of every dialog; test that no main menu button is without effect; screenshots of the start and the menu for the three skins at 1280 x 720 and 2560 x 1440.")
+J("M26", "Map editor: never lose work, real map sizes, pits and symmetry", "Map", "src/editor", "M", ["M10", "HM07"],
+  read=["src/editor/MapEditorScreen.js", "docs/design-system/controls.md"],
+  goal="Someone can make a real match map in the editor and doesn't lose it by a key press.",
+  do=["Esc leaves at once and throws unsaved work away. Ask first, and keep a draft in the browser that can be opened again.",
+      "Start with the sizes that matches use (128 to 512) instead of 48 x 36, and stay smooth at 512.",
+      "A tool for strip mines with their seams (HM07), and painting with symmetry: left and right, top and bottom, and turned for 2, 3, 4, 6 or 8 starts where the shape allows it.",
+      "Use the buttons and fields of the kit (DS08), so that skins and interface size work."],
+  gate="Tests: leaving with and without changes, draft, each symmetry, a pit that a match can mine; make a 256 x 256 map and play it. Screenshot.")
+J("F21", "Delete five interface files that nothing uses", "Foundation", "src/ui", "S", ["DS-OK"],
+  goal="`UIManager.js`, `ResourceEconomyUI.js`, `BuildingPlacementUI.js`, `VisualFeedbackSystem.js` and `SelectionRenderer.js` in src/ui are about 4,600 lines. Only UIManager imports the other four, and nothing imports UIManager. They still look like the real interface, so jobs start from the wrong file.",
+  do=["Check again that nothing loads them, dynamic imports and tests included, then delete them with tests that only cover them. Keep `UIUpdateManager.js`, which src/index.js uses.",
+      "Change rows and pages that name them to the files that do the work now (`BaseControls.js`, `GameScene.js`, `src/ecs/SelectionSystem.js`), such as QA16."],
+  gate="Build, tests and `npm run game-check` pass; the size of the build before and after.")
 # Markus, 27 Dec 2026: "build options need thumbnails of what each one is"
 J("UI23", "Thumbnails for everything you can build", "Interface", "src/ui, scripts/atlas", "S", ["DS-OK"],
   read=[MENUS, "docs/design-system/build-tiles.md", "src/ui/BaseControls.js", "src/ui/kit/cameo.js"],
@@ -1101,7 +1169,7 @@ J("UI26", "More browser windows on the same match", "Interface", "src/ui, src/re
 J("UI21", "RTS tactical navigation & selection UX: camera bookmarks, base/idle cycling, alert jump and subgroup Tab focus", "Interface",
   "src/ui, src/core/Camera.js", "M", ["DS-OK", "U01", "U02", "UI03", "UI05", "EC22"],
   goal="Essential RTS navigation and multi-unit micro controls for managing 2-hour multi-base matches on 256x256 to 1024x1024 maps.",
-  read=["docs/design-system/hud-layout.md", "docs/design-system/gameplay-feel.md", "src/ui/UIManager.js", "src/ecs/SelectionSystem.js"],
+  read=["docs/design-system/hud-layout.md", "docs/design-system/gameplay-feel.md", "src/ui/BaseControls.js", "src/ecs/SelectionSystem.js"],
   do=["Implement 4+ camera location bookmarks (`Shift+F1..F4` save, `F1..F4` jump; F5 would reload the page), **Cycle Bases / Jump to HQ** (`Backspace` / `Home`), and **Jump to Last Alert** (`Space`, `DS19` §4 `180 ms` eased glide or instant per setting).",
       "Add an **Idle Economy / Builder Finder** button & hotkey (`.`) cycling idle builders, harvesters, metal trucks, supply trucks and undeployed mobile mines/oil rigs.",
       "Add **Subgroup `Tab` / `Shift+Tab` Cycling** and portrait `Click` (isolate) / `Shift+Click` (remove) / `Ctrl+Click` (filter type) in the `UI03` selection panel so mixed armies can trigger specialist abilities without losing their group selection."],
@@ -1115,7 +1183,7 @@ J("UI22", "Replay Theatre browser, timeline scrubber, observer HUD and multi-tab
   gate="Tests for replay export/import, checkpoint scrubbing accuracy and Results graph data aggregation; screenshots of Observer Theatre and Results tabs.")
 
 # ---------------------------------------------------------------- Game modes
-J("GM01", "Skirmish rules: start credits, tech level, units", "Game modes", "src/game", "S", ["UI08"], goal="Setup options applied at match start.", gate="Tests.")
+J("GM01", "Skirmish rules: starting materials, tech level, units", "Game modes", "src/game", "S", ["UI08"], goal="Setup options applied at match start.", gate="Tests.")
 J("GM02", "Win and lose conditions", "Game modes", "src/game", "S", ["C07"], decisions=["Q24"], goal="Detect defeat per chosen condition; surrender.", gate="Tests.")
 J("GM03", "Free-for-all and teams", "Game modes", "src/game", "S", ["GM02"], decisions=["Q22", "Q23"], goal="Team colours, shared vision for allies, team victory.", gate="Tests.")
 J("GM16", "In-game diplomacy, dynamic alliances, shared vision toggles and resource tribute", "Game modes",
@@ -2366,7 +2434,7 @@ GSH = [
     ("GU-MOOD", "Rings for unit feelings", "A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md.", ["Q65"]),
     ("GU-CURSORS", "Cursor set", "Every cursor from DS07 at 1x and 2x.", []),
     ("GU-HUD", "HUD frame art", "Sidebar/command card frame, minimap frame, bars per DS09.", ["Q11", "Q51"]),
-    ("GU-LOGO", "Logo and title screen", "Per DS23.", []),
+    ("GU-LOGO", "Logo and title screen", "Per DS23: the emblem, the brass plate, and a slowly moving scene made from the game's own detailed models, in the skin of the side played last, sharp on large screens and still with reduced motion. It replaces the flat rectangles and triangles of `drawTitleBackdrop`.", []),
 ]
 for gid, title, goal, dec in GSH:
     GFX_IDS.append(gid)
@@ -4802,6 +4870,18 @@ RUN_CHOICES = [
         "chose": "B, solid: small flat pictures of the thing itself",
         "instead_of": ["A, lines, as in the design system now", "C, painted: with shading and a dark outline"],
         "why": "The easiest to recognise at the 20 px of the top bar. Shown side by side in the mock-up, and Markus can still change it.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI28", "question": "Which parts of the big menu review of 27 Dec go in the queue?",
+        "chose": "What was true in the code and not planned yet: UI28 to UI33, M26, F21, and additions to UI02, UI04, UI07, UI11, UI13 and GU-LOGO",
+        "instead_of": ["Everything in it", "Only the faults"],
+        "why": "Diplomacy (GM16), standing orders (B11), the advisor (LL01, LL03), saving (UI10, UI20) and replays (UI22) had jobs already. F1 to F5 for the tabs and a fixed right-hand sidebar don't fit the movable panels Markus asked for the same evening and the key map made for it.",
+    },
+    {
+        "date": "2026-12-27", "job": "UI32", "question": "What replaces the start credits on the setup screen?",
+        "chose": "Few, Normal or Plenty of starting materials",
+        "instead_of": ["An amount for each of the ten materials"],
+        "why": "Nothing costs credits any more, and one choice is quicker than ten numbers.",
     },
 ]
 
