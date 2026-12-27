@@ -195,6 +195,14 @@ Q("Q79", "Which new ways to win does the game get?",
   "Hold the junctions, Win the towns, and one win of its own per side. Cut off (starve every rival base of power and diesel) is not one of them.",
   blocks=["GM04", "GM06", "GM07", "GM08", "GM09", "GM10"])
 
+# Q80: Markus in chat, 27 Dec 2026 ("I want to make the superweapon of the syndicate throwing rocks...")
+Q("Q80", "What is the 2050 Syndicate's (GOS) superweapon?",
+  ["Throw an asteroid down: destroys enemies and creates a new resource mine",
+   "Orbital Resonance Lance (sweeping mirror beam)",
+   "Arc storm"], 0,
+  "The Syndicate wants more mining resources, so its Tier 4 Orbital Asteroid Uplink steers a captured mineral asteroid down onto the target, crushing enemy forces in the blast zone and cracking open a fresh steel-and-copper strip-mine seam for Mobile Mines (Markus, 27 Dec 2026).",
+  blocks=["SY18", "EX08", "EX11", "AI15"])
+
 Q("Q64", "May units with strong emotions disobey your orders?", ["Only when they panic", "Yes, any strong emotion", "Never"], 0,
   "A terrified unit runs for cover for a few seconds, then obeys again. Angry, proud and loyal units always obey.", blocks=["EM04"])
 
@@ -1209,14 +1217,14 @@ J("AI14", "AI mastery of the 1950s story arsenal: doctors, decoys, Computing Tru
       "GEC AI: screen unarmed `Computing Truck` behind `Precision Rangefinder Tanks` and stationary `Wire-Guided Missile Carriers` (`AB13`, `AB19`), flank on silent `Alpine Half-Track` crystal batteries (`AB19`), pair `Foam Tender` (`AB14`) with damaged Tier 3-4 hulls to prevent `AB09` cook-offs, fire `Splinter Missile` (`C10`) at scouted clusters while dispatching harvesters to clear `AB22` crystal off its own lines, and manage `EC24` free-to-billed town power switches."],
   gate="Headless sim tests per faction prove AI deploys its 1950s story specialists, fires and counters superweapons (decoys soaking darts, harvesters/burners clearing AB22 crystal, Foam Tender preventing cook-offs) and manages EC24 town contracts without fog cheating.")
 J("AI15", "2050 AI opponent doctrine: Reclamation Rigs, razor-vein routing, Ion Storm grounding, cargo-jet drops and sea-platforms", "AI opponent",
-  "src/ai", "M", ["AI13", "AI14", "EX02", "EX03", "EX04", "EX09", "EX10", "EX11", "EX12"], decisions=["Q14", "Q25", "Q64"],
+  "src/ai", "M", ["AI13", "AI14", "EX02", "EX03", "EX04", "EX09", "EX10", "EX11", "EX12"], decisions=["Q14", "Q25", "Q64", "Q80"],
   goal="Teach computer players in 2050 skirmish matches and all 4 Storyboard II scenario presets (EX13) to play NCZM, ERF and the wheeled/tracked/winged GOS roster by their updated 2050 rules.",
   read=["docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/factions-and-xeno-ecology-2050.md", "docs/expansion-2050/units-buildings-and-naval-2050.md", "src/ai/systems/AISystem.js"],
   do=["Task `U17` Reclamation Rigs by 2050 faction (`NCZM` thermobaric firebreaks ahead of heavy pushes, `ERF` Dead-Lattice soil reclamation for bounty and clear lanes, `GOS` seam overcharging and spore-vent capping) and keep harvest/attack routes >= 6 tiles clear of neutral `vitrified-fauna` nests (`EX12`) unless clearing them.",
       "Route wheeled `GOS` trucks (`LiDAR Recon Car`, `Eight-Wheel Security Carrier`, `Automatic Gun Truck`, `Microwave Air-Defence Truck`, `Particle-Beam Carrier`, `Relay and Battery Truck`, `Drone Launch Truck`, `Rocket Truck`) around `Amber` razor-vein thickets while sending steel-tracked `GOS` armour and `ERF` hovercraft straight through (`SY06`, `EX02`, `EX03`).",
       "React to `Ion Storm` forecasts (`EX02`): recall/ground `Orca` VTOLs, `Strike Drone Jets` and `Solar Wing Bombers`, keep `rf`-linked winged/quad drones inside `ew-rig` or `Relay and Battery Truck` (`SY10`) relay radii (`EX09`), and pivot `ERF` attacks to jam-proof `fiber-optic` FPVs and `USV` sea-drones.",
-      "Use 2050 support calls, superweapons and naval boarding: `GOS` `White Cargo Jet` 3-vehicle parachute drops onto unguarded flanks (`EX11`, `SY17`) and *Orbital Resonance Lance* aimed clear of `ERF` EW deflection domes, `ERF` *Catalytic Dead-Lattice Pulse* & amphibious *Helios-4* sea-platform boarding (`EX12`), and `NCZM` *Thermobaric Quarantine Barrage* + `MRSI` shoot-and-scoot (`EX10`)."],
-  gate="Headless 2050 sim tests prove AI avoids razor-veins with wheeled GOS units while crossing with tracked ones, shelters aircraft/drones during Ion Storms, executes White Cargo Jet parachute drops and boards offshore platforms without fog cheating.")
+      "Use 2050 support calls, superweapons and naval boarding: `GOS` `White Cargo Jet` 3-vehicle parachute drops onto unguarded flanks (`EX11`, `SY17`) and *Orbital Asteroid Drop* (`Q80`) aimed at high-value enemy clusters (clear of `ERF` EW scatter domes) where `GOS` can follow up with a `Mobile Mine` and `Metal Truck` escort to claim and mine the newly created asteroid ore seam, `ERF` *Catalytic Dead-Lattice Pulse* & amphibious *Helios-4* sea-platform boarding (`EX12`), and `NCZM` *Thermobaric Quarantine Barrage* + `MRSI` shoot-and-scoot (`EX10`)."],
+  gate="Headless 2050 sim tests prove AI avoids razor-veins with wheeled GOS units while crossing with tracked ones, shelters aircraft/drones during Ion Storms, executes White Cargo Jet parachute drops, fires Orbital Asteroid Drop and dispatches a Mobile Mine to tap a secured asteroid seam crater, and boards offshore platforms without fog cheating.")
 
 # ---------------------------------------------------------------- ML
 ML = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Unit learning (ML)", "src/ai (TensorFlow)", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -2099,9 +2107,9 @@ EX("EX07", "2050 edition graphics & stats: ERF evolved C&C land, air & naval ros
    goal="The drawings that exist for this faction (`b-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the ERF (`factionB`) evolved classic C&C units and buildings per `units-buildings-and-naval-2050.md`: MCV, Skimmer Harvester, **Delta Reclamation Rifleman** (T1) & **Dead-Lattice Catalyst Purger** (T2-3), Bazooka Raider, Saboteur Engineer, **Vehicle Hijacker & Salvage Commando**, Raider Buggy & **Wheeled ATGM UGV**, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Sonic-Catalyst Disruption Tank** (`b-special-2`), Mobile Artillery, **SSM Launcher Mk.II**, **Fiber-Optic FPV Swarm Van**, **Goliath Heavy Bombardment Quadcopter** & Whisper VTOL, Banshee Bomber, Chinook / Heavy Cargo Octocopter, C-17 Drop-Jet, **USV Sea-Drone Wolfpack** fleet with its **Converted Drone Carrier** (`N05`), Barracks, Airstrip, **Bio-Acoustic Reclamation Lab** (`b-tech`), SAM Site, Silo, **Obelisk of Light Mk.III**, **Missile Bunker** and Shipyard.",
    gate="`?debug=roster` shows the full 2050 ERF roster at every facing; schema valid; PR screenshots.")
 EX("EX08", "2050 edition graphics & stats: GOS 2050 wheeled, tracked, winged & naval roster",
-   "scripts/art/hd, art/2050/c, public/assets/data", "L", ["EX03", "EX04"] + [f"SY{i:02d}" for i in range(1, 18)],
-   goal="The rest of the Syndicate for 2050, after rows SY01-SY17 have drawn its vehicles and aircraft on wheels, tracks and wings (Markus, 27 Dec 2026: no pods). Point the 2050 list at the `c-2050-<role>` sprites and leave the first drawings (`c-<role>`, and its first buildings) in the repo. Stats for the whole GOS (`factionC`) list, and models and cameos for what still has none, per `units-buildings-and-naval-2050.md`: Corporate Security Guard, Anti-Armour Contractor, Engineer, Bio-Crystal Seeder / Hazmat Contractor, **Neural-Link Remote Override Specialist**, the tracked Reclamation Rig, the eight-wheeled Microwave Counter-Drone Truck, the eight-wheeled Rocket Truck, **Trimaran Drone-Boat** & Orbital-Relay Sea Fortress fleet with its **White Jet Carrier** (`N05`), **LINAC Particle-Beam Bastion**, Orbital Resonance Lance and Shipyard.",
-   gate="`?debug=roster` shows the full 2050 GOS roster, every vehicle and aircraft on wheels, tracks or wings, with no pods, hover skirts or legs; schema valid; PR screenshots.", decisions=["Q54"])
+   "scripts/art/hd, art/2050/c, public/assets/data", "L", ["EX03", "EX04"] + [f"SY{i:02d}" for i in range(1, 19)],
+   goal="The rest of the Syndicate for 2050, after rows SY01-SY18 have drawn its vehicles, aircraft and superweapon uplink on wheels, tracks, wings and clean ceramic telemetry mounts (Markus, 27 Dec 2026: no pods). Point the 2050 list at the `c-2050-<role>` sprites and leave the first drawings (`c-<role>`, and its first buildings) in the repo. Stats for the whole GOS (`factionC`) list, and models and cameos for what still has none, per `units-buildings-and-naval-2050.md`: Corporate Security Guard, Anti-Armour Contractor, Engineer, Bio-Crystal Seeder / Hazmat Contractor, **Neural-Link Remote Override Specialist**, the tracked Reclamation Rig, the eight-wheeled Microwave Counter-Drone Truck, the eight-wheeled Rocket Truck, **Trimaran Drone-Boat** & Orbital-Relay Sea Fortress fleet with its **White Jet Carrier** (`N05`), **LINAC Particle-Beam Bastion**, **Orbital Asteroid Uplink** (`c-2050-superweapon`, SY18) and Shipyard.",
+   gate="`?debug=roster` shows the full 2050 GOS roster, every vehicle and aircraft on wheels, tracks or wings, with no pods, hover skirts or legs; schema valid; PR screenshots.", decisions=["Q54", "Q80"])
 # The Syndicate on wheels, tracks and wings (Markus, 27 Dec 2026: "I don't like the pods as units for the syndicate. That is not
 # realistic. Wheels, tracks, wings are still the standard to keep. The syndicate just has a lot more money to play with").
 # New drawings get new ids, `c-2050-<role>`; the first drawings, `c-<role>`, stay in the repo ("dont remove any units or buildings already built").
@@ -2177,6 +2185,17 @@ for i, (uid, name, runs_on, size, look, instead) in enumerate(SYNDICATE, 2):
            if drawn else "It has no drawing yet, so nothing is replaced in the game.")],
       gate=f"`?debug=roster` shows `c-2050-{uid}` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; "
            + (f"a picture of `c-{uid}` and the new one side by side in the PR." if drawn else "screenshot in the PR."))
+SY_IDS.append("SY18")
+J("SY18", "2050 Syndicate building redraw: Orbital Asteroid Uplink (`superweapon`, 3x3)", "2050 expansion",
+  "scripts/art/hd, art/buildings/c-2050-superweapon, art/cameos/cameo-c-2050-superweapon", "S", ["SY01"],
+  read=SY_READ,
+  goal="Draw the 2050 Syndicate's Tier-4 `superweapon` building as the **Orbital Asteroid Uplink** (`c-2050-superweapon`, 3x3) that guides captured mineral asteroids down onto target coordinates (Q80).",
+  do=["Build a clean matte-white ceramic and burnished-copper 3x3 complex matching the SY01 palette: a low armored telemetry bunker, a heavy gimballed deep-space phased-array tracking dish, and a laser-transponder mast that locks skyward during `active`/`fire`.",
+      "Zero Tesla coils, lightning rings, pods, domes or legs. Team colour goes on flat hull/bunker panels (DS13), never on lights or dish faces.",
+      "Build it via `node scripts/art/hd/render-hd-buildings.mjs c-2050-superweapon` with build-up stages, idle, active/fire, unpowered, damaged, heavily damaged, destroyed rubble, team-colour mask and a DS10 cameo.",
+      "Keep the first drawing, `c-superweapon` (GEC Resonance Storm Spire), and its files untouched in the repo (60-building preservation rule). EX08 switches the 2050 GOS `superweapon` entry to `c-2050-superweapon`."],
+  gate="`?debug=roster` shows every state of `c-2050-superweapon` aligned to the 3x3 grid with 0 clipped cells and zero coils/pods; side-by-side screenshot with `c-superweapon` in the PR.",
+  decisions=["Q14", "Q80"])
 J("EX09", "2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability", "2050 expansion",
   "src/ecs", "M", ["EX01", "EX02", "EX04", "EM04"], decisions=["Q64"],
   goal="Implement 2050 uncrewed vehicle, winged relay/strike drone, quadcopter, fiber-optic FPV and USV rules from Storyboard II panels 2.3-3.3, 4.2 and factions-and-xeno-ecology-2050.md section 4.",
@@ -2193,14 +2212,14 @@ EX("EX10", "2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI
        "Add `GOS` Neural-Link Remote Override ability (`U22` specialist) that hijacks/redirects an enemy unmanned UGV (`crewed: false`) after a channelled link timer while having no effect on crewed `NCZM` tanks."],
    gate="Unit tests cover APS intercept & saturation, airburst C-UAS splash, MRSI 4-round timing and Remote Override vs unmanned and crewed targets.")
 J("EX11", "2050 superweapons and GOS parachute drops from cargo jets", "2050 expansion",
-  "src/ecs/combat, src/ecs/air", "M", ["EX02", "EX04", "C10", "U22", "SY17"], decisions=["Q14"],
+  "src/ecs/combat, src/ecs/air", "M", ["EX02", "EX04", "C10", "EC13", "U22", "SY17"], decisions=["Q14", "Q80"],
   goal="Implement the three asymmetric 2050 superweapons and the parachute drop of GOS machines from Storyboard II panels 1.4, 2.3, 4.2 and 4.3.",
   read=["docs/expansion-2050/README.md", "docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/units-buildings-and-naval-2050.md", "docs/expansion-2050/factions-and-xeno-ecology-2050.md"],
   do=["`NCZM` *Thermobaric Quarantine Barrage*: cluster rail-munitions that strip fortifications, sterilise Yellow/Amber crystal tiles into barren scorched firebreaks (90 s regrowth lock, partial salvage) and leave a brief heat/smoke hazard.",
       "`ERF` *Catalytic Dead-Lattice Pulse*: continent-calibrated sonic wave collapsing Cherenkovite tiles in radius into clean fertile earth (granting reclamation bounty), capping spore-vents and disrupting `GOS` crystal-powered structures/capacitors.",
-      "`GOS` *Orbital Resonance Lance*: 4-second sweeping orbital beam melting heavy armour/concrete and chain-detonating live Red Hyper-Cores, partially deflected/attenuated if firing into overlapping `ERF` EW/chaff domes (Panel 4.3 *Lance vs. Pulse*).",
+      "`GOS` *Orbital Asteroid Drop* (`Q80`): Tier-4 `Orbital Asteroid Uplink` (`c-2050-superweapon`) steers a captured mineral asteroid down onto the target with a `6 s` global warning and growing ground entry/shadow ellipse. Impact deals heavy kinetic + crater shockwave damage (destroying/crippling enemy buildings and units in the blast radius and chain-detonating live Red Hyper-Cores; overlapping `ERF` EW/Catalyst domes scatter terminal landing coordinates by `2-3` tiles as in Panel 4.3 *Falling Rock, Rising Pulse*), pushes surviving outer-rim units clear, clears destroyed rubble/trees/crystal on valid passable land at the crater floor, and spawns a fresh rich `steel` + `copper` strip-mine seam pocket (`EC13`/`EC18`/`EC23`) that any `Mobile Mine` and `Metal Truck` can immediately unpack on and mine (water, cliff, bridge or map-border hits deal full kinetic/tsunami splash damage without spawning invalid land seams or impassable traps).",
       "Add the `GOS` parachute drop as a support call: a white cargo jet (SY17) flies in from the map edge and drops three uncrewed vehicles on pallets under parachutes. Everyone sees the jet and the landing spots 6 s ahead. The jet and the falling pallets can be shot down, and a landing does no damage."],
-  gate="Deterministic sim tests for all three 2050 superweapons, EW lance deflection, Hyper-Core chain blast, and the parachute drop with the jet or a pallet shot down on the way; GIF of each.")
+  gate="Deterministic sim tests for all three 2050 superweapons, GOS asteroid enemy destruction + new mineable steel/copper seam creation (verifying a Mobile Mine unpacks and hauls from the asteroid crater), water/edge tile safety, EW terminal scatter, Hyper-Core chain blast, and the parachute drop with the jet or a pallet shot down on the way; GIF of each.")
 J("EX12", "2050 vitrified crystal fauna and capturable offshore orbital-uplink platforms", "2050 expansion",
   "src/ecs, src/mapgen", "M", ["EX02", "EX03", "M13"], decisions=["Q48", "Q66"],
   goal="Implement territorial non-sentient vitrified crystal fauna around Red Hyper-Cores and capturable offshore orbital-uplink sea-platforms (Helios-4) from Storyboard II Acts III-IV.",
@@ -2305,6 +2324,7 @@ ANSWERS = {
     "Q78": "Save it and resume together",
     # Q79: project chat, 27 Dec 2026: "Everything but cut off"
     "Q79": "Everything but Cut off",
+    "Q80": "Throw an asteroid down: destroys enemies and creates a new resource mine",
     "Q53": "Experimental tech: tesla coils and crystal-powered weapons; powerful but power-hungry and fragile",
 }
 
@@ -3036,6 +3056,18 @@ RUN_CHOICES = [
         "chose": "Update E10, P05, QA07, QA09-QA11 and R09-R11 for two-era isolation and story state, add QA13 for automated canon/no-pod lint + 42-panel Chronicle sync + 2050 two-ending E2E certification, and add R12 as the v2.0-rc 2050 Expansion Gold Master gate alongside R10 (v1.0-rc)",
         "instead_of": ["Block v1.0-rc R10 on 2050 expansion rows", "Rely on manual prose reviews to catch era or pod/coil drift"],
         "why": "Keeps the 1950s base-game v1.0.0 release path unblocked while giving the 2050 expansion and full two-era story automated CI and Gold Master certification.",
+    },
+    {
+        "date": "2026-12-27", "job": "EX11", "question": "What kind of mineable resource does the 2050 Syndicate Orbital Asteroid Drop create, and what happens on invalid terrain?",
+        "chose": "A rich neutral steel + copper strip-mine seam pocket on valid passable land for Mobile Mines (EC13) and Metal Trucks, clearing rubble and pushing surviving rim units clear so nothing traps; water, cliff, bridge and map-border hits deal full splash damage without spawning invalid land seams",
+        "instead_of": ["Spawn a Cherenkovite crystal field instead of solid ore seams", "Allow mining seams on water or impassable cliffs"],
+        "why": "A metallic asteroid naturally exposes rich iron/steel and copper seams that fit the existing EC13 Mobile Mine loop directly and avoid soft-locks or invalid terrain states.",
+    },
+    {
+        "date": "2026-12-27", "job": "SY18", "question": "How is the 2050 Syndicate superweapon building drawn now that it guides asteroid drops instead of firing an arc storm?",
+        "chose": "Add SY18 to draw a 3x3 Orbital Asteroid Uplink (`c-2050-superweapon`) in the SY01 white-ceramic/copper aesthetic while keeping the already-drawn `c-superweapon` untouched in the repo",
+        "instead_of": ["Overwrite `c-superweapon` in place", "Keep the Resonance Storm Spire model for an asteroid uplink"],
+        "why": "Preserves the first 60 drawn 2050 buildings as required while giving the 2050 GOS asteroid superweapon a readable, coil-free tracking dish and telemetry bunker.",
     },
 ]
 
