@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1361 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1368 rows.
 
 | File | What it is |
 |---|---|
@@ -46,6 +46,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Graphics levels (P04, P06, P07):** five levels from Very low to Ultra, each with its own size of every picture (downscaled copies), and an automatic choice from the computer's specs and a short drawing test (Markus, 27 Dec 2026).
 - **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
 - **Ways to win and a more realistic war (AI10-AI12, GM04-GM15, AB15, AB16, EC24-EC27, M15, U19):** five new wins (Q79), towns, junctions, fuel depots, soldiers and other help from friendly towns, weather, rail bridges, and computer players that lay lines first.
+- **Ground that changes (M19-M23, GT13, GV11):** tiles get wet, muddy, cracked, burnt, shelled and touched by crystal; vehicles leave tracks, many soldiers leave footprints, and busy ways become trails (Markus, 27 Dec 2026).
 - **Night and day (M16, B12, C12, U20, U21, AB17, AB18, FW05, AI12, GV09):** lights on or off per base, bombs that miss a dark one, and guards that get tired, engines heard in the dark, trip flares, star shells and night drops.
 - **Stats rows (SA-*, SB-*, SC-*, SN-*):** data only, one row per unit and per building per faction.
 - **System jobs:** Foundation, Engine, Map, Unit behaviour, Combat, Economy, Base building, Game modes, Campaign, Interface, Fog of war, AI opponent, Audio, Performance, Quality, Ollama advisor, Unit learning (ML), Multiplayer, 2050 expansion, Release.
