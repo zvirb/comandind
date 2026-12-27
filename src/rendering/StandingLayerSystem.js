@@ -176,6 +176,18 @@ export class StandingLayerSystem extends System {
             if (!entity.active || sprite.destroyed) continue;
             const color = this.teamColor(entity.getComponent(UnitComponent).faction);
             this.showShape(sprite, color);
+            if (sprite.workLayers) {
+                for (const slot of ["load", "tool", "hose"]) {
+                    const layer = sprite.workLayers[slot];
+                    if (!layer || !layer.visible || layer.destroyed) continue;
+                    this.showShape(layer, color, {
+                        x: sprite.x + layer.x * sprite.scale.x,
+                        y: sprite.y + layer.y * sprite.scale.y,
+                        scaleX: sprite.scale.x * layer.scale.x,
+                        scaleY: sprite.scale.y * layer.scale.y
+                    });
+                }
+            }
             if (sprite.turretSprites?.length) {
                 for (const turret of sprite.turretSprites) {
                     if (!turret.visible || turret.destroyed) continue;

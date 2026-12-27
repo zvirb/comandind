@@ -10,11 +10,16 @@
 import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
 import { BuildingComponent, SpriteComponent, TransformComponent } from "../ecs/Component.js";
+import { HarvesterComponent } from "../ecs/ResourceComponents.js";
+import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { TrainComponent } from "../ecs/economy/TransportSystem.js";
+import { AIR_STATES, AircraftComponent } from "../ecs/air/AirUnits.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
-import { matchSpriteIds } from "../data/gameData.js";
+import { FACTION_IDS, coveredIdOf, matchSpriteIds } from "../data/gameData.js";
 import { AtlasSprite } from "./AtlasSprite.js";
 import { buildingPicture, damageEffects } from "./effectLooks.js";
 import { SteppedValue } from "./steppedValue.js";
+import { cameraViewBounds, isPointInView } from "./vehicleMotion.js";
 import { windFlagPoints, windSmokeLean } from "../map/wind.js";
 
 /** Rubble fades over the end of its time. */
@@ -38,6 +43,11 @@ export class BuildingLookSystem extends System {
     constructor(world, {
         application,
         textures,
+        camera = null,
+        base = null,
+        economy = null,
+        repairs = null,
+        buildingDefs = null,
         teamColor = () => 0xffffff,
         tileSize = 48,
         getWind = () => world?.getWind?.() ?? null,
@@ -45,11 +55,14 @@ export class BuildingLookSystem extends System {
     }) {
         super(world);
         this.priority = 9.5; // before RenderingSystem, which applies tint and alpha
-        Object.assign(this, { application, textures, teamColor, tileSize, getWind, reducedMotion });
+        Object.assign(this, { application, textures, camera, base, economy, repairs, buildingDefs, teamColor, tileSize, getWind, reducedMotion });
         this.smoke = new Map(); // entity to { key, parts: [{ sprite, id, animation, x, y, baseScale }] }
         this.flags = new Map(); // entity to PIXI.Graphics pennant
         this.rubble = new Map(); // entity to its picture
         this.rising = new Map(); // entity to { progress, sprite, next, before } while it goes up or down
+        this.refiningUntil = new Map(); // refinery entityId -> simTimeMs when refining linger ends
+        this.stepMs = 0;
+        this.stats = { rendered: 0, culledOffScreen: 0 };
         this.container = new PIXI.Container();
         this.container.eventMode = "none";
         application.addToLayer(this.container, "effects");
@@ -64,6 +77,7 @@ export class BuildingLookSystem extends System {
         this.clearSmoke(entity);
         this.clearFlag(entity);
         this.clearRising(entity);
+        this.refiningUntil.delete(entity.id);
         this.rubble.get(entity)?.destroy({ children: true });
         this.rubble.delete(entity);
     }
@@ -91,10 +105,91 @@ export class BuildingLookSystem extends System {
         for (const sprite of [next, before]) if (sprite && !sprite.destroyed) sprite.destroy({ children: true });
     }
 
+    update(deltaTime) {
+        this.stepMs = deltaTime * 1000;
+    }
+
+    /** Gather ids of buildings currently making, researching, refining, or taking in cargo (U34). */
+    _collectWorkingBuildingIds(now) {
+        const workingIds = new Set();
+
+        if (this.base?.match?.construction) {
+            const match = this.base.match;
+            for (const faction of FACTION_IDS) {
+                if (!match.construction[faction]) continue;
+                const yard = this.base.yardOf(faction);
+                const yards = this.base.yardsOf(faction);
+                const yardLines = yard.queue.linesOf(yards.map((e) => e.id));
+                let researching = false;
+                for (const [yardId, line] of yardLines.entries()) {
+                    if (line.length > 0 && !line[0].paused) {
+                        workingIds.add(yardId);
+                        if (line[0].category === "upgrade") researching = true;
+                    }
+                }
+                if (researching) {
+                    for (const entity of this.entities) {
+                        if (!entity.active || entity.destroyed || entity.hasComponent(RubbleComponent)) continue;
+                        const b = entity.getComponent(BuildingComponent);
+                        if (!b || b.faction !== faction || b.constructing) continue;
+                        const def = this.buildingDefs?.get?.(b.buildingType) ?? null;
+                        if (b.buildingType === "tech" || (def && coveredIdOf(def, faction) === "tech")) {
+                            workingIds.add(entity.id);
+                        }
+                    }
+                }
+                for (const [cap, uq] of Object.entries(yard.unitQueues || {})) {
+                    const producers = this.base.producersOf(faction, cap);
+                    const pLines = uq.linesOf(producers.map((e) => e.id));
+                    for (const [pid, line] of pLines.entries()) {
+                        if (line.length > 0 && !line[0].paused) workingIds.add(pid);
+                    }
+                }
+            }
+        }
+
+        if (this.world?.entities) {
+            for (const entity of this.world.entities) {
+                if (!entity || !entity.active || entity.destroyed) continue;
+                const harvester = entity.getComponent(HarvesterComponent);
+                if (harvester?.state === "unloading" && harvester.homeRefineryId) {
+                    workingIds.add(harvester.homeRefineryId);
+                    this.refiningUntil.set(harvester.homeRefineryId, now + 4000);
+                }
+                const truck = entity.getComponent(MetalTruckComponent);
+                if (truck?.state === "unloading" && truck.homeRefineryId) {
+                    workingIds.add(truck.homeRefineryId);
+                    this.refiningUntil.set(truck.homeRefineryId, now + 4000);
+                }
+                const train = entity.getComponent(TrainComponent);
+                if (train && !train.moving && train.wait > 1.05) {
+                    const stationId = train.heading > 0 ? train.from : train.to;
+                    if (stationId) workingIds.add(stationId);
+                }
+                const air = entity.getComponent(AircraftComponent);
+                if (air && air.state === AIR_STATES.REARMING && air.homePadId) {
+                    workingIds.add(air.homePadId);
+                }
+            }
+        }
+
+        for (const [refId, until] of this.refiningUntil) {
+            if (until > now) workingIds.add(refId);
+            else this.refiningUntil.delete(refId);
+        }
+
+        return workingIds;
+    }
+
     render(interpolation = 1) {
         super.render(interpolation);
         if (this.destroyed) return;
         const wind = this.getWind?.() ?? null;
+        const now = (this.world?.simTimeMs ?? 0) + (interpolation - 1) * this.stepMs;
+        const view = cameraViewBounds(this.camera);
+        const workingIds = this._collectWorkingBuildingIds(now);
+        let rendered = 0;
+        let culledOffScreen = 0;
         for (const entity of this.entities) {
             const rubble = entity.getComponent(RubbleComponent);
             if (rubble) {
@@ -102,10 +197,28 @@ export class BuildingLookSystem extends System {
                 continue;
             }
             const building = entity.getComponent(BuildingComponent);
-            this.showStage(entity, building, interpolation);
+            const transform = entity.getComponent(TransformComponent);
+            const pad = Math.max(building.footprintWidth || 0, building.footprintHeight || 0);
+            if (!isPointInView(view, transform.x, transform.y, pad)) {
+                culledOffScreen++;
+                if (!building.constructing) this.clearRising(entity);
+                continue;
+            }
+            rendered++;
+            const working = Boolean(
+                building.working
+                || building.isProducing
+                || building.refining
+                || building.researching
+                || building.receivingCargo
+                || workingIds.has(entity.id)
+            );
+            this.showStage(entity, building, interpolation, { working, now });
             this.showSmoke(entity, building, wind);
             this.showFlag(entity, building, wind);
         }
+        this.stats.rendered = rendered;
+        this.stats.culledOffScreen = culledOffScreen;
     }
 
     /** Progress between two match steps, so a building rises at the speed of the screen. */
@@ -119,14 +232,14 @@ export class BuildingLookSystem extends System {
     }
 
     /** The right frames of the building's own sheet. */
-    showStage(entity, building, interpolation) {
+    showStage(entity, building, interpolation, { working = false, now = 0 } = {}) {
         const spriteComponent = entity.getComponent(SpriteComponent);
         const { sprite } = spriteComponent;
         if (!sprite) return;
         const stages = sprite.spriteDef?.animations.build?.frames[0].length ?? 0;
         const constructionProgress = this.progressOf(entity, building, interpolation);
         const { animation, frame, blend } = buildingPicture({
-            constructing: building.constructing, constructionProgress, damageState: building.damageState, powered: building.powered
+            constructing: building.constructing, constructionProgress, damageState: building.damageState, powered: building.powered, working
         }, stages || undefined);
         const isPlaceholder = stages === 0;
         if (building.constructing && isPlaceholder) {
@@ -134,14 +247,28 @@ export class BuildingLookSystem extends System {
         } else if (sprite.shownStage === "build" && isPlaceholder) {
             spriteComponent.alpha = 1;
         }
+        if (frame !== null && !isPlaceholder) {
+            if (sprite.shownStage !== animation) {
+                if (sprite.shownStage !== undefined || animation !== "idle") sprite.setAnimation?.(animation);
+                sprite.shownStage = animation;
+            }
+            sprite.gotoAndStop(frame);
+            if (sprite instanceof AtlasSprite) this.blendStages(entity, spriteComponent, { frame, blend, stages });
+            return;
+        }
+        if (sprite instanceof AtlasSprite) {
+            const anim = sprite.frameCount(animation) > 0 ? animation : "idle";
+            const count = sprite.frameCount(anim);
+            const fps = sprite.spriteDef?.animations?.[anim]?.fps || 6;
+            const f = count > 1 ? (Math.floor(now * fps / 1000) + entity.id) % count : 0;
+            sprite.showFrame(anim, f);
+            sprite.shownStage = anim;
+            return;
+        }
         if (sprite.shownStage !== animation) {
             // A sprite starts out idle, so it is left alone until something happens to it
             if (sprite.shownStage !== undefined || animation !== "idle") sprite.setAnimation?.(animation);
             sprite.shownStage = animation;
-        }
-        if (frame !== null && !isPlaceholder) {
-            sprite.gotoAndStop(frame);
-            if (sprite instanceof AtlasSprite) this.blendStages(entity, spriteComponent, { frame, blend, stages });
         }
     }
 

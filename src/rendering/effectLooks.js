@@ -95,14 +95,15 @@ export function impactPicture(weapon, pick = 0) {
  * Which frames of its sheet a building shows. `frame` is null when the animation runs by itself.
  * `blend` (0-1) is how far a rising building is from this stage to the next.
  */
-export function buildingPicture({ constructing, constructionProgress = 0, damageState, powered }, buildFrames = 8) {
+export function buildingPicture({ constructing, constructionProgress = 0, damageState, powered, working = false }, buildFrames = 8) {
     if (constructing) {
         const at = Math.min(1, Math.max(0, constructionProgress)) * buildFrames;
         const frame = Math.min(buildFrames - 1, Math.floor(at));
         return { animation: "build", frame, blend: at - frame };
     }
     if (damageState === "damaged" || damageState === "critical") return { animation: damageState, frame: null };
-    return { animation: powered === false ? "unpowered" : "idle", frame: null };
+    if (powered === false) return { animation: "unpowered", frame: null };
+    return { animation: working ? "active" : "idle", frame: null };
 }
 
 function hash(a, b) {
