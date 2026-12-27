@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1567 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1571 rows.
 
 | File | What it is |
 |---|---|
@@ -48,7 +48,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Second review (AI18, C22, M40; also C06, U07, EC23):** a computer player that trains and attacks, shots that can miss or hit a house in the way, sun shadows that fade at night (Markus, 27 Dec 2026).
 - **Building units and cancelling (B15, B16, UI02, EC31):** a cancel button on every order, soldiers from the barracks and vehicles from the factory in a match, and separate tabs for them. A refinery brings its harvester and a mine its truck (EC31; Markus, 27 Dec 2026).
 - **Menus during a match (UI01, UI10, UI12, UI23-UI27, GU-RES):** a small top bar with resource icons and both power bars, a menu to save and exit, one key map, thumbnails for everything you can build, panels that close, move, resize, snap and hide, a radar that opens into a big map, and more browser windows on one match (Markus, 27 Dec 2026). Keys: [`keyboard-shortcuts.md`](../gameplay/keyboard-shortcuts.md). See [`in-play-menus.md`](../design-system/in-play-menus.md).
-- **Menus: faults and gaps (UI28-UI33, M27, F21):** a map that runs away while the pointer is on a menu, settings that do nothing, an overview of all bases, a guide to each side, a setup screen that matches the game, one look from the first second, a map editor that keeps your work, and unused files gone. From a review that Markus passed on, 27 Dec 2026.
+- **Menus: faults and gaps (UI28-UI37, M27, F21):** a map that runs away while the pointer is on a menu, settings that do nothing, an overview of all bases, a guide to each side, a setup screen that matches the game, one look from the first second, a map editor that keeps your work, unused files gone, shared kit control fixes (hoverable disabled reasons, scrollbar-safe upward dropdowns, multi-resource cameos), starting tech tier & setup memory, DS21 failure recovery & load-race protection, and `?debug=ui` gallery sync. From a review that Markus passed on, 27 Dec 2026.
 - **Flares, gas, smog and fires (M31-M33, U28, C18-C21, EC32, AI16, AU13, GV15-GV20):** guards and units in trouble fire flares, gas and smog drift with the wind, grass and woods burn on by themselves, each with full animations and a reason to use it (docs/gameplay/flares-gas-smog-and-fire.md). Asked for by Markus, 27 Dec 2026.
 - **Planes at civilian airports (U29):** military planes refuel and are repaired at the airports of towns and cities. Asked for by Markus, 27 Dec 2026.
 - **Life in towns (TW01-TW13, AI17, AU14, AU15, GV21-GV23, GV30, GV31):** rules and ratios for how towns are laid out, people with a day of their own, hiding and cheering, a fire brigade, traffic with accidents, weddings, drunks and about 70 more events, pets, a building and a soldier per side for liaison, propaganda or advertising (docs/gameplay/life-in-towns.md), plus 24 standard civilian archetypes with deterministic per-resident visual variations, tint masks, and campaign portrait/callsign slots (`TW13`, `GV30`, `GV31`; docs/gameplay/characters-and-civilians.md). Asked for by Markus, 27 Dec 2026.
