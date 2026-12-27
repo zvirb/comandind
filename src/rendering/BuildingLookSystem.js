@@ -15,6 +15,7 @@ import { matchSpriteIds } from "../data/gameData.js";
 import { AtlasSprite } from "./AtlasSprite.js";
 import { buildingPicture, damageEffects } from "./effectLooks.js";
 import { SteppedValue } from "./steppedValue.js";
+import { windFlagPoints, windSmokeLean } from "../map/wind.js";
 
 /** Rubble fades over the end of its time. */
 const RUBBLE_FADE_MS = 3000;
@@ -24,13 +25,29 @@ const RUBBLE_Z = -0.5;
 const RUBBLE_ART_WIDTH = 80;
 /** A placeholder shape has no building stages, so it turns solid instead. */
 const PLACEHOLDER_ALPHA = 0.3;
+const FLAG_BUILDINGS = new Set(["hq", "barracks", "airfield", "radar"]);
+
+function hasRoofFlag(buildingType) {
+    if (typeof buildingType !== "string") return false;
+    return FLAG_BUILDINGS.has(buildingType)
+        || buildingType.startsWith("town-")
+        || buildingType.startsWith("civilian-");
+}
 
 export class BuildingLookSystem extends System {
-    constructor(world, { application, textures, teamColor = () => 0xffffff, tileSize = 48 }) {
+    constructor(world, {
+        application,
+        textures,
+        teamColor = () => 0xffffff,
+        tileSize = 48,
+        getWind = () => world?.getWind?.() ?? null,
+        reducedMotion = false
+    }) {
         super(world);
         this.priority = 9.5; // before RenderingSystem, which applies tint and alpha
-        Object.assign(this, { application, textures, teamColor, tileSize });
-        this.smoke = new Map(); // entity to { key, parts: [{ sprite, id, animation, x, y }] }
+        Object.assign(this, { application, textures, teamColor, tileSize, getWind, reducedMotion });
+        this.smoke = new Map(); // entity to { key, parts: [{ sprite, id, animation, x, y, baseScale }] }
+        this.flags = new Map(); // entity to PIXI.Graphics pennant
         this.rubble = new Map(); // entity to its picture
         this.rising = new Map(); // entity to { progress, sprite, next, before } while it goes up or down
         this.container = new PIXI.Container();
@@ -45,9 +62,19 @@ export class BuildingLookSystem extends System {
 
     onEntityRemoved(entity) {
         this.clearSmoke(entity);
+        this.clearFlag(entity);
         this.clearRising(entity);
         this.rubble.get(entity)?.destroy({ children: true });
         this.rubble.delete(entity);
+    }
+
+    clearFlag(entity) {
+        const flag = this.flags.get(entity);
+        if (flag) {
+            if (flag.parent) flag.parent.removeChild(flag);
+            flag.destroy();
+            this.flags.delete(entity);
+        }
     }
 
     clearSmoke(entity) {
@@ -67,6 +94,7 @@ export class BuildingLookSystem extends System {
     render(interpolation = 1) {
         super.render(interpolation);
         if (this.destroyed) return;
+        const wind = this.getWind?.() ?? null;
         for (const entity of this.entities) {
             const rubble = entity.getComponent(RubbleComponent);
             if (rubble) {
@@ -75,7 +103,8 @@ export class BuildingLookSystem extends System {
             }
             const building = entity.getComponent(BuildingComponent);
             this.showStage(entity, building, interpolation);
-            this.showSmoke(entity, building);
+            this.showSmoke(entity, building, wind);
+            this.showFlag(entity, building, wind);
         }
     }
 
@@ -151,7 +180,7 @@ export class BuildingLookSystem extends System {
         before.scale.set(scaleX * sprite.displayScale, scaleY * sprite.displayScale);
     }
 
-    showSmoke(entity, building) {
+    showSmoke(entity, building, wind = null) {
         const key = building.constructing ? "" : building.damageState;
         const shown = this.smoke.get(entity);
         if (!shown || shown.key !== key) {
@@ -162,20 +191,70 @@ export class BuildingLookSystem extends System {
                 .map((part) => {
                     const sprite = this.container.addChild(new PIXI.Sprite());
                     const { anchor: [ax, ay], displayScale = 1 } = this.textures.getSpriteConfig(part.id);
+                    const baseScale = part.scale * displayScale;
                     sprite.anchor.set(ax, ay);
-                    sprite.scale.set(part.scale * displayScale);
-                    return { ...part, sprite };
+                    sprite.scale.set(baseScale);
+                    return { ...part, sprite, baseScale };
                 });
             this.smoke.set(entity, { key, parts });
         }
         const { x, y } = entity.getComponent(TransformComponent);
-        this.smoke.get(entity).parts.forEach(({ sprite, id, animation, x: dx, y: dy }, i) => {
+        const lean = wind ? windSmokeLean(wind) : { skewX: 0, offsetX: 0, offsetY: 0, scaleY: 1 };
+        const factor = wind?.factor ?? 0;
+        const simTimeMs = this.world.simTimeMs ?? 0;
+        this.smoke.get(entity).parts.forEach(({ sprite, id, animation, x: dx, y: dy, baseScale }, i) => {
             const { frames, fps } = this.textures.getSpriteConfig(id).animations[animation];
             // Each plume is at its own point of the loop, so they don't puff together
-            const frame = (Math.floor(this.world.simTimeMs * fps / 1000) + entity.id + i * 3) % frames[0].length;
+            const frame = (Math.floor(simTimeMs * fps / 1000) + entity.id + i * 3) % frames[0].length;
             sprite.texture = this.textures.getFrameTexture(id, animation, frame);
-            sprite.position.set(x + dx, y + dy);
+            if (id === "fx-damage-smoke") {
+                const gust = !this.reducedMotion && factor > 0
+                    ? Math.sin(simTimeMs * 0.004 + entity.id + i) * 0.035 * factor
+                    : 0;
+                sprite.skew?.set?.(lean.skewX + gust, 0);
+                sprite.scale?.set?.(baseScale, baseScale * lean.scaleY);
+                sprite.position.set(x + dx + lean.offsetX, y + dy + lean.offsetY);
+            } else {
+                sprite.skew?.set?.(lean.skewX * 0.42, 0);
+                sprite.scale?.set?.(baseScale, baseScale);
+                sprite.position.set(x + dx + lean.offsetX * 0.3, y + dy + lean.offsetY * 0.3);
+            }
         });
+    }
+
+    /** Draw a team-coloured rooftop pennant that droops in calm air and streams downwind. */
+    showFlag(entity, building, wind = null) {
+        if (!building || building.constructing || !hasRoofFlag(building.buildingType)) {
+            this.clearFlag(entity);
+            return;
+        }
+        let flag = this.flags.get(entity);
+        if (!flag) {
+            flag = new PIXI.Graphics();
+            flag.eventMode = "none";
+            this.container.addChild(flag);
+            this.flags.set(entity, flag);
+        }
+        const { x, y } = entity.getComponent(TransformComponent);
+        const fw = building.footprintWidth || this.tileSize;
+        const fh = building.footprintHeight || this.tileSize;
+        const pts = windFlagPoints(wind, this.world.simTimeMs ?? 0, entity.id, this.reducedMotion);
+        flag.position.set(x + fw * 0.24, y - fh * 0.32);
+        flag.clear();
+        if (typeof flag.moveTo === "function" && typeof flag.lineTo === "function") {
+            flag.moveTo(0, 0).lineTo(0, -pts.mastHeight).stroke({ width: 2, color: 0x334155 });
+        }
+        if (typeof flag.poly === "function") {
+            const topY = -pts.mastHeight;
+            flag.poly([
+                pts.upperX, topY + pts.upperY,
+                pts.tipX, topY + pts.tipY,
+                pts.lowerX, topY + pts.lowerY
+            ]).fill({ color: this.teamColor(building.faction) }).stroke({ width: 1, color: 0x0f172a, alpha: 0.65 });
+        }
+        if (typeof flag.circle === "function") {
+            flag.circle(0, -pts.mastHeight, 2).fill({ color: 0xe2e8f0 });
+        }
     }
 
     /** The building's own ruin, or the shared heap when it has none. */

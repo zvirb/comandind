@@ -162,6 +162,9 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
     if (ground && ground.blockCount > 0 && typeof ground.hash === "function") {
         mixStr(`G:${ground.hash()};`);
     }
+    if (world?.wind) {
+        mixStr(`W:${world.wind.directionIndex},${world.wind.strengthIndex};`);
+    }
 
     return (hash >>> 0).toString(16).padStart(8, "0");
 }

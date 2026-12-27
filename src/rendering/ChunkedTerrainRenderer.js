@@ -25,6 +25,7 @@ import {
 } from "./terrainChunkMath.js";
 import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, treesOn } from "./terrainVariety.js";
 import { drawGroundDebugChunk } from "../dev/groundDebug.js";
+import { windTreeSkewX } from "../map/wind.js";
 
 /** How far, in tiles, one tile can change the blended edges around it. */
 const BLEND_REACH = 4;
@@ -40,6 +41,7 @@ export class ChunkedTerrainRenderer {
         this.grid = grid;
         this.ground = options.ground || null;
         this.debugGround = Boolean(options.debugGround);
+        this.wind = options.wind || null;
         this.chunkTiles = options.chunkTiles || DEFAULT_CHUNK_TILES;
         this.maxCachedChunks = Math.max(1, options.maxCachedChunks ?? DEFAULT_MAX_CACHED_CHUNKS);
         this.margin = options.margin ?? 0;
@@ -172,6 +174,19 @@ export class ChunkedTerrainRenderer {
         }
     }
 
+    /** Update map wind so trees lean downwind; redraws chunks only when direction or strength changes. */
+    setWind(wind) {
+        const prev = this.wind;
+        const same = prev && wind
+            && prev.directionIndex === wind.directionIndex
+            && prev.strengthIndex === wind.strengthIndex;
+        if (same || (!prev && !wind)) return;
+        this.wind = wind || null;
+        for (const key of this.chunks.keys()) {
+            this.dirtyChunks.add(key);
+        }
+    }
+
     /** Invalidate only the chunk(s) touching a changed ground-state tile (does not reset autotileGrid). */
     invalidateGroundTile(tx, ty) {
         if (!this.grid || tx < 0 || ty < 0 || tx >= this.grid.width || ty >= this.grid.height) return;
@@ -239,12 +254,16 @@ export class ChunkedTerrainRenderer {
             }
         }
         // What lies on the ground is below all trees
+        const treeSkew = windTreeSkewX(this.wind);
         plants.sort((a, b) => (a.sprite === b.sprite ? a.y - b.y : a.sprite === "n-ground" ? -1 : 1));
         return plants.flatMap(({ sprite, animation, pick, x, y, scale, tint }) => {
             const art = this.tileAtlas.getPlant(sprite, this.biome, animation, pick);
             if (!art) return [];
             const picture = new PIXI.Sprite({ texture: art.texture, tint, scale });
             picture.anchor.set(...art.anchor);
+            if (sprite === "n-trees" && treeSkew !== 0) {
+                picture.skew?.set?.(treeSkew, 0);
+            }
             picture.position.set((x - rect.x0) * tileSize, (y - rect.y0) * tileSize);
             return [picture];
         });
@@ -390,9 +409,11 @@ export class ChunkedTerrainRenderer {
         if (t === TERRAIN.TREES) {
             const cx0 = px + tileSize * (0.35 + (h % 0.3));
             const cy0 = py + tileSize * (0.38 + ((h * 7) % 0.24));
+            const leanX = (this.wind?.vx ?? 0) * 5;
+            const leanY = (this.wind?.vy ?? 0) * 3;
             g.circle(cx0 + 3, cy0 + 4, tileSize * 0.28).fill({ color: 0x141418, alpha: 0.28 });
-            g.circle(cx0, cy0, tileSize * 0.28).fill(entry.alt);
-            g.circle(cx0 - 3, cy0 - 3, tileSize * 0.16).fill({ color: entry.accent, alpha: 0.85 });
+            g.circle(cx0 + leanX * 0.65, cy0 + leanY * 0.65, tileSize * 0.28).fill(entry.alt);
+            g.circle(cx0 - 3 + leanX, cy0 - 3 + leanY, tileSize * 0.16).fill({ color: entry.accent, alpha: 0.85 });
         } else if (t === TERRAIN.CRYSTAL && !this.grid.depletedCrystals?.has(idx)) {
             const isRich = this.grid.richMask?.[idx] === 1;
             const crystalColor = isRich ? entry.richAccent : entry.accent;
