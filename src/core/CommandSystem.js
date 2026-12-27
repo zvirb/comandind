@@ -22,7 +22,16 @@ import {
     UnitComponent
 } from "../ecs/Component.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
-import { addCredits } from "../game/matchState.js";
+import { getFactionTradeRatio } from "../ecs/economy/trade.js";
+import { COMMODITY_IDS } from "../data/gameData.js";
+import { atBase, basesOf } from "../game/baseStocks.js";
+import {
+    addCredits,
+    burnFactionDiesel,
+    getFactionResources,
+    synthesizeFactionCleanEnergy,
+    tradeFactionResources
+} from "../game/matchState.js";
 
 /** All simulation command types. Selection is local and intentionally excluded. */
 export const COMMAND_TYPES = Object.freeze({
@@ -45,8 +54,12 @@ export const COMMAND_TYPES = Object.freeze({
     DEPLOY: "deploy",
     SUPERWEAPON: "superweapon",
     REFUEL: "refuel",
-    AIR_DROP: "air_drop"
+    AIR_DROP: "air_drop",
+    TRADE_RESOURCES: "trade_resources",
+    CONVERT_ENERGY: "convert_energy"
 });
+
+const VALID_ENERGY_MODES = Object.freeze(["dirty", "clean"]);
 
 const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
 export const VALID_STANCES = Object.freeze(["aggressive", "guard", "hold"]);
@@ -236,6 +249,20 @@ function sanitizePayload(type, rawPayload = {}) {
         };
     case COMMAND_TYPES.AIR_DROP:
         return { x: p.x, y: p.y };
+    case COMMAND_TYPES.TRADE_RESOURCES: {
+        const out = {
+            giveType: p.giveType,
+            receiveType: p.receiveType
+        };
+        if (p.count !== undefined) out.count = p.count;
+        if (p.baseId !== undefined && p.baseId !== null) out.baseId = p.baseId;
+        return out;
+    }
+    case COMMAND_TYPES.CONVERT_ENERGY: {
+        const out = { mode: p.mode };
+        if (p.baseId !== undefined && p.baseId !== null) out.baseId = p.baseId;
+        return out;
+    }
     default:
         return { ...p };
     }
@@ -365,6 +392,31 @@ export function validateCommand(cmd) {
         break;
     case COMMAND_TYPES.AIR_DROP:
         if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) errors.push("air_drop requires finite numeric x and y");
+        break;
+    case COMMAND_TYPES.TRADE_RESOURCES:
+        if (!COMMODITY_IDS.includes(p.giveType)) {
+            errors.push(`trade_resources giveType must be one of: ${COMMODITY_IDS.join(", ")}`);
+        }
+        if (!COMMODITY_IDS.includes(p.receiveType)) {
+            errors.push(`trade_resources receiveType must be one of: ${COMMODITY_IDS.join(", ")}`);
+        }
+        if (p.giveType && p.receiveType && p.giveType === p.receiveType) {
+            errors.push("trade_resources giveType and receiveType must be distinct");
+        }
+        if (p.count !== undefined && !isPosInt(p.count)) {
+            errors.push("trade_resources count must be a positive integer");
+        }
+        if (p.baseId !== undefined && p.baseId !== null && !isPosInt(p.baseId)) {
+            errors.push("trade_resources baseId must be a positive integer");
+        }
+        break;
+    case COMMAND_TYPES.CONVERT_ENERGY:
+        if (!VALID_ENERGY_MODES.includes(p.mode)) {
+            errors.push(`convert_energy mode must be one of: ${VALID_ENERGY_MODES.join(", ")}`);
+        }
+        if (p.baseId !== undefined && p.baseId !== null && !isPosInt(p.baseId)) {
+            errors.push("convert_energy baseId must be a positive integer");
+        }
         break;
     default:
         break;
@@ -879,6 +931,60 @@ export function executeCommand(command, context = {}) {
         };
         emit(event);
         return { ...base, ok: true, affectedIds: [], details: event };
+    }
+
+    case COMMAND_TYPES.TRADE_RESOURCES: {
+        if (!match) {
+            return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        }
+        const count = payload.count ?? 1;
+        const ratio = getFactionTradeRatio(world, playerId, { buildingDefs: context.buildingDefs });
+        const required = ratio * count;
+        const bases = basesOf(match, playerId);
+        const targetBase = (payload.baseId ? bases.find((b) => b.id === payload.baseId) : null) ?? bases[0] ?? null;
+        const ok = atBase(match, playerId, targetBase, (stock) => {
+            const pool = getFactionResources(stock, playerId);
+            if ((pool[payload.giveType] || 0) < required) return false;
+            for (let i = 0; i < count; i++) {
+                tradeFactionResources(stock, playerId, payload.giveType, payload.receiveType, ratio);
+            }
+            return true;
+        });
+        const details = {
+            giveType: payload.giveType,
+            receiveType: payload.receiveType,
+            count,
+            ratio,
+            required,
+            ...(targetBase ? { baseId: targetBase.id } : {})
+        };
+        if (!ok) {
+            return { ...base, ok: false, affectedIds: [], reason: "insufficient_resources", details };
+        }
+        emit({ type: COMMAND_TYPES.TRADE_RESOURCES, tick, playerId, ...details });
+        return { ...base, ok: true, affectedIds: [], details };
+    }
+
+    case COMMAND_TYPES.CONVERT_ENERGY: {
+        if (!match) {
+            return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        }
+        const bases = basesOf(match, playerId);
+        const targetBase = (payload.baseId ? bases.find((b) => b.id === payload.baseId) : null) ?? bases[0] ?? null;
+        const ok = atBase(match, playerId, targetBase, (stock) => (
+            payload.mode === "dirty"
+                ? burnFactionDiesel(stock, playerId)
+                : synthesizeFactionCleanEnergy(stock, playerId)
+        ));
+        const details = {
+            mode: payload.mode,
+            ...(targetBase ? { baseId: targetBase.id } : {})
+        };
+        if (!ok) {
+            return { ...base, ok: false, affectedIds: [], reason: "insufficient_resources", details };
+        }
+        emit({ type: COMMAND_TYPES.CONVERT_ENERGY, tick, playerId, ...details });
+        return { ...base, ok: true, affectedIds: [], details };
     }
 
     default:

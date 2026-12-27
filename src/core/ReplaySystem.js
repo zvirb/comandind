@@ -226,7 +226,7 @@ export class ReplayPlayer {
         const nextTick = this.currentTick + 1;
         const due = this.queue.drainForTick(nextTick);
         for (const cmd of due) {
-            executeCommand(cmd, { world, match, pathfindingSystem, enforceOwnership });
+            executeCommand(cmd, { ...context, world, match, pathfindingSystem, enforceOwnership });
         }
         const dt = 1 / this.replay.tickHz;
         world.stepFixedTick(dt);
