@@ -29,7 +29,7 @@ The top bar has its own font and blue colours in `GameScene.createResourceHud`. 
 ## 3. Panels
 
 - Five: resource bar, map, build, selection, alerts. One frame: 24 px title with name, pin and close.
-- The build panel holds the five tabs, and above them the tools: repair, sell, power range and rally point. Power lines, cables, pipes and railways are tiles in the Base tab.
+- The build panel holds the five tabs, each with an icon and its key ([tab-icons.js](tab-icons.js)) and with the name of the open one in words below, and above them the tools: repair, sell, power range and rally point. Power lines, cables, pipes and railways are tiles in the Base tab.
 - The selection panel holds the orders, with their keys. No order stands in the resource bar.
 - They snap within 26 px to edges, corners, the middle and each other. An outline shows where.
 - A corner resizes them. The map stays square, from 140 px to 60% of the window height. The build panel gets more columns, not larger tiles. Double click for the normal size.
