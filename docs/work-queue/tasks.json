@@ -2660,7 +2660,7 @@
     "E07",
     "M09"
    ],
-   "prompt": "## E10 | SDLC data durability: versioned save, map and replay schemas with forward migration\n\n**Goal:** Protect multi-hour skirmish saves (UI20), multi-day online matches (MP11), campaign carry-overs (CM01) and custom maps (M10) across game patches via versioned schemas and tested forward migrations.\n\n**Read first:** `src/core/SaveLoad.js`; `src/core/ReplaySystem.js`; `src/map/mapFormat.js`\n\n**Do:**\n1. Stamp every `.save.json`, `.replay.json` and `.map.json` envelope with `formatVersion`, `gameVersion`, `era` and payload checksum/stateHash.\n2. Build a pure migration runner (`migrateSave`, `migrateReplay`, `migrateMap`) stepping older versions forward sequentially, plus graceful error codes and readable UI refusal messages for truncated, corrupted or unsupported future-version files.\n3. Commit a golden compatibility fixture corpus under `tests/fixtures/migrations/` enforced in CI.\n\n**Gate:** Tests verify v1->current forward migration, checksum mismatch detection, corrupt-JSON graceful rejection and golden fixture loading in CI.\n\n**Starts after:** E06, E07, M09",
+   "prompt": "## E10 | SDLC data durability: versioned save, map and replay schemas with forward migration\n\n**Goal:** Protect multi-hour skirmish saves (UI20), multi-day online matches (MP11), sequential 3-chapter campaign carry-overs (CM01, CM04), 2050 story-choice scenarios (EX13) and custom maps (M10) across game patches via versioned schemas and tested forward migrations.\n\n**Read first:** `src/core/SaveLoad.js`; `src/core/ReplaySystem.js`; `src/map/mapFormat.js`\n\n**Do:**\n1. Stamp every `.save.json`, `.replay.json` and `.map.json` envelope with `formatVersion`, `gameVersion`, `era` (`classic` vs `2050`), campaign chapter/mission metadata (including `CM10` squad/evacuee/courier/truce state, `EC24` town free-period/billing state, `CM08` Codex unlocks and `EX13`'s irreversible ERF truth-or-silence choice) and payload checksum/stateHash.\n2. Build a pure migration runner (`migrateSave`, `migrateReplay`, `migrateMap`) stepping older versions forward sequentially across both eras without cross-contaminating `1950` and `2050` unit/sprite defs, plus graceful error codes and readable UI refusal messages for truncated, corrupted or unsupported future-version files.\n3. Commit a golden compatibility fixture corpus (1950 skirmish, 4-area campaign carry-over, online lockstep save and 2050 scenario save) under `tests/fixtures/migrations/` enforced in CI.\n\n**Gate:** Tests verify v1->current forward migration across 1950 and 2050 fixtures, campaign/choice state preservation, checksum mismatch detection, corrupt-JSON graceful rejection and golden fixture loading in CI.\n\n**Starts after:** E06, E07, M09",
    "decisions": []
   },
   {
@@ -5691,7 +5691,7 @@
     "U09",
     "C03"
    ],
-   "prompt": "## U25 | Building garrisoning, bunker clearing and APC firing slits\n\n**Goal:** Allow infantry to garrison civilian structures/bunkers and shoot from firing-port transports, while flame, chemical, breaching and squash-head weapons clear garrisons as described across units-1950.md and units-buildings-and-naval-2050.md.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Allow own infantry to enter neutral civilian buildings (`M13`) and garrisonable bunkers up to capacity, firing their weapons from inside while the structure absorbs standard kinetic hits; auto-eject survivors with damage if the building collapses (`C07`).\n2. Support `firingPorts: true` on designated transports (`UNCC Tracked Troop Carrier`, `2050 APC` / `GOS Domed Troop Carrier`) so embarked infantry fire while moving.\n3. Give flamethrowers (`Crystal Burner`), chemical projectors/neutralisers (`Alpine Hazmat Trooper`, `Pressurized Chemical Projector`), `Breaching Tank`, `Squash-Head Tank` (`AB13`) and `thermobaric` warheads bonus anti-garrison damage/clearing.\n\n**Gate:** Tests for garrison entry/fire/exit, building collapse ejection, APC firing ports and anti-garrison clearing weapons; GIF.\n\n**Starts after:** U09, C03, M13",
+   "prompt": "## U25 | Building garrisoning, bunker clearing and APC firing slits\n\n**Goal:** Allow infantry to garrison civilian structures/bunkers and shoot from firing-port transports, while flame, chemical, breaching and squash-head weapons clear garrisons as described across units-1950.md and units-buildings-and-naval-2050.md.\n\n**Read first:** `docs/gameplay/units-1950.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Allow own infantry to enter neutral civilian buildings (`M13`) and garrisonable bunkers up to capacity, firing their weapons from inside while the structure absorbs standard kinetic hits; auto-eject survivors with damage if the building collapses (`C07`).\n2. Support `firingPorts: true` on designated transports (`UNCC Tracked Troop Carrier`, `2050 NCZM/ERF APC` and `GOS Eight-Wheel Security Carrier`, SY06) so embarked infantry fire while moving.\n3. Give flamethrowers (`Crystal Burner`), chemical projectors/neutralisers (`Alpine Hazmat Trooper`, `Pressurized Chemical Projector`), `Breaching Tank`, `Squash-Head Tank` (`AB13`) and `thermobaric` warheads bonus anti-garrison damage/clearing.\n\n**Gate:** Tests for garrison entry/fire/exit, building collapse ejection, APC firing ports and anti-garrison clearing weapons; GIF.\n\n**Starts after:** U09, C03, M13",
    "decisions": []
   },
   {
@@ -6531,7 +6531,7 @@
     "DS-OK",
     "GT09"
    ],
-   "prompt": "## GV10 | Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays\n\n**Goal:** Illustrated panel art and animated vector theater-map layers for all 26 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.\n\n**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/mood-board.md`; `docs/design-system/colour-tokens.md`\n\n**Do:**\n1. Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for all 26 panels across Acts I-V in canonical order: Act I (1.1 Marsa Zarqa rooftop bolides & spinning compass, 1.2 Geneva floating magnet, two reports & crystal sprouting from broken dust, 1.3 UN health tent blue sickness & Council quarantine map, 1.4 multi-faith Cairo walkout & *TERRORISTS*/*HEROES* front pages, 1.5 split-level Geneva *CAUTION* press hall above a lab of smoking hand-built prototypes); Act II (2.1 Cyrenaica concrete belt, village walkout & the fisherman's tea with the UN commander, 2.2 dusk wadi harvester raid, 2.3 rainy-season Blueglass cracking Wall Sector Four, 2.4 rainy clean-up signing & wet blue UN turret bands on Geneva tanks); Act III (3.1 outside the shutting gate & multi-faith camp, 3.2 ambush shocked by blue-banded white Geneva tanks, 3.3 night camera viewfinder on cold smokeless furnaces & quay trucks marked as ash, 3.4 spinning *WHERE DOES IT GO?* front page & Geneva's empty UN seat); Act IV (4.1 wiping off UN bands on Cyrenaica crater rim & propellant cook-off, 4.2 stalemate map & one-day truce tent with three occupied chairs and overlaid maps, plus its second picture *The Compass Changes Hands*, 4.3 Zurich hotel split corridor & lapel-pin salesman, 4.4 *RESTRICTED* teletype energy manifest, 4.5 Splinter Missile dart split & crystal-choked street tap, 4.6 Valais Crystal Power Towers marching to Station One past a chained coal plant, 4.7 marble European switchboard with a child's thank-you card, darkening an unpaid capital, 4.8 `04:00` triple command desks & 18-year-old saboteur in snow); Act V (5.1 twelve lit Alpine valleys & `RING LOAD ABOVE LIMIT` tape, 5.2 cooling-station blast, Station One's dome opening & the railway-gun hit through it, 5.3 silent stratospheric cyan anvil plume, 5.4 three front pages, `1956-B` vault & Basel loose-brick powder tin, 5.5 1956-2049 global spore time-lapse with Basel brick inset -> `2050`).\n2. Preserve the recurring **empty chair** visual motif in panels 1.3, 1.4, 2.4, 3.4, 4.6 and 4.8 (contrasted with all three chairs occupied in 4.2); keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`.\n\n**Gate:** All 26 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.\n\n**Starts after:** DS-OK, F09, GT09",
+   "prompt": "## GV10 | Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays\n\n**Goal:** Illustrated panel art and animated vector theater-map layers for all 26 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.\n\n**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/mood-board.md`; `docs/design-system/colour-tokens.md`\n\n**Do:**\n1. Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for all 26 panels across Acts I-V in canonical order: Act I (1.1 Marsa Zarqa rooftop bolides & spinning compass, 1.2 Geneva floating magnet & two reports, 1.3 UN health tent blue sickness & Council quarantine map, 1.4 multi-faith Cairo walkout & *TERRORISTS*/*HEROES* front pages, 1.5 split-level Geneva *CAUTION* press hall above cabinet-computer & battery-van lab); Act II (2.1 Cyrenaica concrete belt & village walkout, 2.2 dusk wadi harvester raid, 2.3 rainy-season Blueglass cracking Wall Sector Four, 2.4 rainy clean-up signing & wet blue UN turret bands on Geneva tanks); Act III (3.1 outside the shutting gate & multi-faith camp, 3.2 ambush shocked by blue-banded white Geneva tanks, 3.3 night camera viewfinder on cold smokeless furnaces & *GENEVA* quay trucks, 3.4 spinning *WHERE DOES IT GO?* front page & Geneva's empty UN seat); Act IV (4.1 wiping off UN bands on Cyrenaica crater rim & propellant cook-off, 4.2 stalemate map & one-day truce tent with three occupied chairs and overlaid maps, 4.3 Zurich hotel split corridor & lapel-pin salesman, 4.4 *RESTRICTED* teletype energy manifest, 4.5 Splinter Missile dart split & crystal-choked street tap, 4.6 Valais Crystal Power Towers marching to Station One, 4.7 marble European switchboard darkening an unpaid capital, 4.8 `04:00` triple command desks & 18-year-old saboteur in snow); Act V (5.1 twelve lit Alpine valleys & `RING LOAD ABOVE LIMIT` tape, 5.2 zero-hour cooling-station blast & railway-gun hit on Station One, 5.3 silent stratospheric cyan anvil plume, 5.4 three front pages, `1956-B` vault & Basel loose-brick powder tin, 5.5 1956-2049 global spore time-lapse with Basel brick inset -> `2050`).\n2. Preserve the recurring **empty chair** visual motif in panels 1.3, 1.4, 2.4, 3.4, 4.6 and 4.8 (contrasted with all three chairs occupied in 4.2); keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`.\n\n**Gate:** All 26 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.\n\n**Starts after:** DS-OK, F09, GT09",
    "decisions": []
   },
   {
@@ -16522,7 +16522,7 @@
     "AU05",
     "DS18"
    ],
-   "prompt": "## AU09 | War Chronicle voiceovers and archival radio/newsreel foley\n\n**Goal:** Offline TTS voiceover lines and procedural Web Audio foley cues for all 26 panels of Storyboard I, all 19 panels (and both endings) of Storyboard II, and mid-mission campaign transmissions, matching DS18 era radio filters.\n\n**Decisions this job follows:** Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/design-system/audio-language.md`\n\n**Do:**\n1. Generate/synthesise voiceover clips for the storyboard narrators, civilians and faction speakers processed through distinct DS18 filters (Marsa Zarqa child & fisherman across 1947-1956, 1947-1956 London/Cairo/Geneva shortwave newsreels, UNCC doctors & warm tube radio, multi-faith NALF clipped aviation radio, GEC Young Chemist/salesman/chairman intercom, 2050 NCZM/ERF/GOS digital telemetry headsets including both Panel 3.5/4.4 ending branches).\n2. Synthesise key storyboard foley cues via Web Audio (Marsa Zarqa dawn harbour & delayed bolide boom, spinning levitating magnet ring, glassy cough, overlapping church bell & call to prayer, muffled press flashbulbs above computer relay clicks, whisper-quiet crystal-battery drive, night telephoto camera shutter & rotary news presses, truce-tent silence broken by three-language field telephones, teletype clatter, Splinter Missile whistle splitting into dart cracks, marble city switchboard handle drop & grid hum cutoff, three out-of-sync `04:00` clocks, twelve-tower turbine chord bending out of tune beside unread dot-printer ticks, 4-second silent stratospheric wind + crystalline chime, Basel loose brick & powder-tin scrape, 2050 Dead-Lattice sub-bass pulse, `1956-B` tape-reel spin and `2050-A` steel locker close).\n3. Route through the `Voices & Announcer` and `UI SFX` mixer buses (`AU01`) with clean subtitle sync metadata.\n\n**Gate:** Audio tests verify bus routing, -1.0 dBFS peak ceiling and subtitle cue timestamps; playable demo in `?debug=ui`.\n\n**Starts after:** AU01, AU05, DS18",
+   "prompt": "## AU09 | War Chronicle voiceovers and archival radio/newsreel foley\n\n**Goal:** Offline TTS voiceover lines and procedural Web Audio foley cues for all 26 panels of Storyboard I, all 16 panels (and both endings) of Storyboard II, and mid-mission campaign transmissions, matching DS18 era radio filters.\n\n**Decisions this job follows:** Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/design-system/audio-language.md`\n\n**Do:**\n1. Generate/synthesise voiceover clips for the storyboard narrators, civilians and faction speakers processed through distinct DS18 filters (Marsa Zarqa child & fisherman across 1947-1956, 1947-1956 London/Cairo/Geneva shortwave newsreels, UNCC doctors & warm tube radio, multi-faith NALF clipped aviation radio, GEC Young Chemist/salesman/chairman intercom, 2050 NCZM/ERF/GOS digital telemetry headsets including both Panel 3.4/4.4 ending branches).\n2. Synthesise key storyboard foley cues via Web Audio (Marsa Zarqa dawn harbour & delayed bolide boom, spinning levitating magnet ring, glassy cough, overlapping church bell & call to prayer, muffled press flashbulbs above computer relay clicks, whisper-quiet crystal-battery drive, night telephoto camera shutter & rotary news presses, truce-tent silence broken by three-language field telephones, teletype clatter, Splinter Missile whistle splitting into dart cracks, marble city switchboard handle drop & grid hum cutoff, three out-of-sync `04:00` clocks, twelve-tower turbine chord bending out of tune beside unread dot-printer ticks, 4-second silent stratospheric wind + crystalline chime, Basel loose brick & powder-tin scrape, 2050 Dead-Lattice sub-bass pulse, low-pass white cargo-jet turbine roar & parachute canopy snaps, `1956-B` tape-reel spin and `2050-A` steel locker close).\n3. Route through the `Voices & Announcer` and `UI SFX` mixer buses (`AU01`) with clean subtitle sync metadata.\n\n**Gate:** Audio tests verify bus routing, -1.0 dBFS peak ceiling and subtitle cue timestamps; playable demo in `?debug=ui`.\n\n**Starts after:** AU01, AU05, DS18",
    "decisions": [
     "Q38"
    ]
@@ -16696,7 +16696,7 @@
     "P02",
     "P03"
    ],
-   "prompt": "## P05 | SDLC performance & asset budget gate: bundle splitting, progressive atlas streaming and strict CI budgets\n\n**Goal:** Guarantee AAA boot speed, VRAM discipline and zero silent performance regressions via route-level code splitting, progressive asset streaming and blocking `--strict` CI benchmark gates.\n\n**Read first:** vite.config.prod.js; `scripts/bench/run-benchmark.mjs`; `src/dev/performanceBudget.js`; `.github/workflows/ci.yml`\n\n**Do:**\n1. Configure `vite.config.prod.js` manual/dynamic chunks so the Main Menu & Lobby boot payload stays under a strict KB budget (`< 2 s` interactive) while TensorFlow, Map Editor and match atlases load lazily on demand.\n2. Enforce per-match progressive atlas loading (`P02`) with hard VRAM budget assertions (`<= 256 MB` per active faction).\n3. Upgrade `.github/workflows/ci.yml` to run `npm run bench -- --strict` plus bundle-size & atlas-size budget checks that fail CI on regressions.\n\n**Gate:** CI fails on synthetic budget breach and passes on master; PR reports initial JS gzipped KB, cold-menu TTI and VRAM budget table.\n\n**Starts after:** P01, P02, P03",
+   "prompt": "## P05 | SDLC performance & asset budget gate: bundle splitting, progressive atlas streaming and strict CI budgets\n\n**Goal:** Guarantee AAA boot speed, VRAM discipline and zero silent performance regressions via route-level code splitting, progressive asset streaming and blocking `--strict` CI benchmark gates.\n\n**Read first:** vite.config.prod.js; `scripts/bench/run-benchmark.mjs`; `src/dev/performanceBudget.js`; `.github/workflows/ci.yml`\n\n**Do:**\n1. Configure `vite.config.prod.js` manual/dynamic chunks so the Main Menu & Lobby boot payload stays under a strict KB budget (`< 2 s` interactive) while TensorFlow, Map Editor and match atlases load lazily on demand.\n2. Enforce era-isolated (`classic` 1950s vs `2050`) and per-faction progressive atlas loading (`P02`) with hard VRAM budget assertions (`<= 256 MB` per active faction): a 1950s match never downloads 2050 atlases, a 2050 match loads `c-2050-*` wheeled/tracked/winged Syndicate sprites (`SY01`-`SY17`, `EX08`) and never loads superseded `c-*` pod sprites into match VRAM, and `GV10`/`EX13`/`AU09` War Chronicle plates & voice clips stream lazily per Act.\n3. Upgrade `.github/workflows/ci.yml` to run `npm run bench -- --strict` plus per-era bundle-size, Chronicle-media & atlas-size budget checks that fail CI on regressions.\n\n**Gate:** CI fails on synthetic budget breach and passes on master; PR reports initial JS gzipped KB, cold-menu TTI and VRAM budget table.\n\n**Starts after:** P01, P02, P03",
    "decisions": []
   },
   {
@@ -16810,7 +16810,7 @@
     "E07",
     "EC18"
    ],
-   "prompt": "## QA07 | SDLC reliability: deterministic command fuzzer and simulation invariant property suite\n\n**Goal:** Catch edge-case crashes, state desyncs and resource accounting bugs automatically by fuzzing the deterministic simulation with tens of thousands of seeded random and adversarial command sequences.\n\n**Read first:** `src/core/CommandSystem.js`; `src/core/SaveLoad.js`; `src/core/ReplaySystem.js`\n\n**Do:**\n1. Build a seeded property-based command fuzzer issuing 50,000+ mixed commands across multi-faction worlds (simultaneous capture + sell + lethal hit, rapid unpack/cancel, mine/seep depletion mid-load, fuel starvation, `growMap` shifts, disconnect/save/reload mid-tick).\n2. Assert world invariants every N ticks: zero uncaught exceptions, zero `NaN`/`Infinity` entity coordinates or velocities, zero negative stockpiles or NaN smog/emotions, no orphaned dock/pad reservations, and exact `hashSimState` equality across uninterrupted run vs mid-run save/reload vs replay playback.\n3. Add a fast seeded fuzz smoke pass to CI and a deep nightly/local mode (`npm run test:fuzz`).\n\n**Gate:** 50,000-command fuzz run passes with 0 invariant violations and 100% save/load/replay hash equivalence; reproducible seed reporter tested.\n\n**Starts after:** E03, E06, E07, EC18",
+   "prompt": "## QA07 | SDLC reliability: deterministic command fuzzer and simulation invariant property suite\n\n**Goal:** Catch edge-case crashes, state desyncs and resource accounting bugs automatically by fuzzing the deterministic simulation with tens of thousands of seeded random and adversarial command sequences.\n\n**Read first:** `src/core/CommandSystem.js`; `src/core/SaveLoad.js`; `src/core/ReplaySystem.js`\n\n**Do:**\n1. Build a seeded property-based command fuzzer issuing 50,000+ mixed commands across multi-faction 1950s and 2050 worlds (simultaneous capture + sell + lethal hit, rapid unpack/cancel, mine/seep depletion mid-load, fuel & `EC30` crystal-fuel starvation, `EC24` town free/billed/cut-off switches, `C10` Splinter Missile 24-dart splits & `AB22` crystal cleanup, `AB13` wire-guided LOS breaks, `AB19` Computing Truck/battery toggles, `GM10` 3-tower full-load cuts, `EX11` cargo-jet parachute shootdowns, `growMap` shifts, disconnect/save/reload mid-tick).\n2. Assert world invariants every N ticks: zero uncaught exceptions, zero `NaN`/`Infinity` entity coordinates or velocities, zero negative stockpiles or NaN smog/emotions/sickness caps (`AB20`), deterministic Splinter dart & parachute target ordering, no orphaned dock/pad/line reservations, and exact `hashSimState` equality across uninterrupted run vs mid-run save/reload vs replay playback.\n3. Add a fast seeded fuzz smoke pass to CI and a deep nightly/local mode (`npm run test:fuzz`).\n\n**Gate:** 50,000-command fuzz run passes with 0 invariant violations and 100% save/load/replay hash equivalence; reproducible seed reporter tested.\n\n**Starts after:** E03, E06, E07, EC18",
    "decisions": []
   },
   {
@@ -16836,7 +16836,7 @@
    "id": "QA09",
    "order": 904,
    "kind": "job",
-   "title": "SDLC visual regression & viewport matrix suite (1280x720 to ultrawide, 100%-125% UI scale, 3 skins)",
+   "title": "SDLC visual regression & viewport matrix suite (1280x720 to ultrawide, 100%-125% UI scale, 1950s & 2050 skins)",
    "group": "Quality",
    "area": "tests/e2e, .github/workflows",
    "size": "M",
@@ -16848,7 +16848,7 @@
     "UI11",
     "QA01"
    ],
-   "prompt": "## QA09 | SDLC visual regression & viewport matrix suite (1280x720 to ultrawide, 100%-125% UI scale, 3 skins)\n\n**Goal:** Prevent UI clipping, overlapping HUD blocks, broken faction skins or missing sprite placeholders across supported desktop viewports and UI scales.\n\n**Read first:** `docs/design-system/hud-layout.md`; `docs/design-system/screen-flows.md`; `docs/design-system/accessibility.md`\n\n**Do:**\n1. Build a Playwright E2E visual & layout assertion suite covering every `DS21` screen (`Main Menu`, `Skirmish Setup`, `Lobby`, `Settings`, `Loading`, `Match HUD`, `Pause`, `Results`, `?debug=ui`, `?debug=roster`) across `1280x720`, `1920x1080` and `2560x1080`, at `100%`, `112.5%` and `125%` UI scale across all 3 faction skins (`UNCC`, `NALF`, `GEC`).\n2. Assert zero bounding-box overlaps or viewport clipping, >= 70% playable battlefield area at `1280x720` (`DS09`), zero fallback error textures, and zero console/page/WebGL errors.\n\n**Gate:** Playwright matrix suite runs green in headless Chromium and uploads diff artifacts on failure.\n\n**Starts after:** UI01, UI02, UI03, UI10, UI11",
+   "prompt": "## QA09 | SDLC visual regression & viewport matrix suite (1280x720 to ultrawide, 100%-125% UI scale, 1950s & 2050 skins)\n\n**Goal:** Prevent UI clipping, overlapping HUD blocks, broken faction skins or missing sprite placeholders across supported desktop viewports and UI scales.\n\n**Read first:** `docs/design-system/hud-layout.md`; `docs/design-system/screen-flows.md`; `docs/design-system/accessibility.md`\n\n**Do:**\n1. Build a Playwright E2E visual & layout assertion suite covering every `DS21` screen (`Main Menu`, `Skirmish Setup` in both `1950` & `2050` eras, `Campaign`, `Chronicle & Codex` player `CM08`, `Lobby`, `Settings`, `Loading`, `Match HUD`, `Pause`, `Results`, `?debug=ui`, `?debug=roster`) across `1280x720`, `1920x1080` and `2560x1080`, at `100%`, `112.5%` and `125%` UI scale across all faction HUD skins (`UNCC`/`NALF`/`GEC` and 2050 `NCZM`/`ERF`/`GOS`).\n2. Assert zero bounding-box overlaps or viewport clipping, >= 70% playable battlefield area at `1280x720` (`DS09`), zero fallback error textures, and zero console/page/WebGL errors.\n\n**Gate:** Playwright matrix suite runs green in headless Chromium and uploads diff artifacts on failure.\n\n**Starts after:** UI01, UI02, UI03, UI10, UI11",
    "decisions": []
   },
   {
@@ -16865,7 +16865,7 @@
     "AU07",
     "QA09"
    ],
-   "prompt": "## QA10 | SDLC accessibility & colour-blind certification gate (DS22 compliance)\n\n**Goal:** Automate verification of every DS22 accessibility guarantee: WCAG AA contrast, keyboard-only navigation, colour-blind modes, reduced motion and audio peak limiting.\n\n**Read first:** `docs/design-system/accessibility.md`; `docs/design-system/colour-tokens.md`; `docs/design-system/audio-language.md`\n\n**Do:**\n1. Run automated contrast & ARIA/focus checks across all DOM screens and all 3 faction skins (`>= 4.5:1` body text, `>= 3.0:1` controls/icons, visible `2px` focus rings).\n2. Execute a 100% mouse-free keyboard-only E2E walkthrough (`Tab`, `Arrows`, `Enter`, `Esc`, hotkey rebind conflict swap/cancel).\n3. Verify `Deuteranopia`, `Protanopia`, `Tritanopia` and `High-Contrast Symbols` modes render redundant team numbers/pip shapes and resource icons, `Reduced Motion` halts camera shake/flashes/pulses, and master audio limiter clamps peaks at `<= -1.0 dBFS`.\n\n**Gate:** Automated a11y certification suite passes with 0 WCAG AA or DS22 violations; colour-blind simulation screenshots in PR.\n\n**Starts after:** UI09, UI12, AU07",
+   "prompt": "## QA10 | SDLC accessibility & colour-blind certification gate (DS22 compliance)\n\n**Goal:** Automate verification of every DS22 accessibility guarantee: WCAG AA contrast, keyboard-only navigation, colour-blind modes, reduced motion and audio peak limiting.\n\n**Read first:** `docs/design-system/accessibility.md`; `docs/design-system/colour-tokens.md`; `docs/design-system/audio-language.md`\n\n**Do:**\n1. Run automated contrast & ARIA/focus checks across all DOM screens and all 3 faction skins (`>= 4.5:1` body text, `>= 3.0:1` controls/icons, visible `2px` focus rings).\n2. Execute a 100% mouse-free keyboard-only E2E walkthrough (`Tab`, `Arrows`, `Enter`, `Esc`, hotkey rebind conflict swap/cancel, `CM08` War Chronicle panel/act navigation and `EX13` Panel 3.4 truth-or-silence choice modal).\n3. Verify `Deuteranopia`, `Protanopia`, `Tritanopia` and `High-Contrast Symbols` modes render redundant team numbers/pip shapes, resource icons, Cherenkovite tier overlays and pale-blue UN turret-band markers, `Reduced Motion` halts camera shake/flashes/pulses and switches `CM08` spinning newspapers/maps to clean static fades, and master audio limiter clamps match + `AU09` Chronicle peaks at `<= -1.0 dBFS`.\n\n**Gate:** Automated a11y certification suite passes with 0 WCAG AA or DS22 violations; colour-blind simulation screenshots in PR.\n\n**Starts after:** UI09, UI12, AU07",
    "decisions": []
   },
   {
@@ -16884,7 +16884,7 @@
     "CM06",
     "CM07"
    ],
-   "prompt": "## QA11 | SDLC content certification: automated playthrough of Tutorial and all 12 campaign missions\n\n**Goal:** Guarantee that the interactive Tutorial and every mission across all three 4-mission campaigns can be completed from start to finish without soft-locks, broken triggers or impassable map seams.\n\n**Decisions this job follows:** Q45, Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/work-queue/decisions.md`\n\n**Do:**\n1. Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions in story order (`CM05` UNCC Act II Missions 1-4 -> `CM06` NALF Act III Missions 5-8 -> `CM07` GEC Acts IV-V Missions 9-12 into the zero-hour catastrophe finale), carrying each chapter's saved base state, ranked veterans and 25% capped stockpiles across its 4 growing map areas (`1024x1024`).\n2. Verify every objective win/fail branch (including `CM10` squad-only starts, civilian evacuations, stealth night photography, film-courier extraction and `CM09` full-load tower countdown), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and `CM08` 5-Act briefing/epilogue transitions.\n\n**Gate:** Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.\n\n**Starts after:** CM05, CM06, CM07, UI14",
+   "prompt": "## QA11 | SDLC content certification: automated playthrough of Tutorial and all 12 campaign missions\n\n**Goal:** Guarantee that the interactive Tutorial and every mission across all three 4-mission campaigns can be completed from start to finish without soft-locks, broken triggers or impassable map seams.\n\n**Decisions this job follows:** Q45, Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/work-queue/decisions.md`\n\n**Do:**\n1. Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions in story order (`CM05` UNCC Act II Missions 1-4 -> `CM06` NALF Act III Missions 5-8 -> `CM07` GEC Acts IV-V Missions 9-12 into the zero-hour catastrophe finale), carrying each chapter's saved base state, ranked veterans and 25% capped stockpiles across its 4 growing map areas (`1024x1024`).\n2. Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, and Mission 12 `RING LOAD ABOVE LIMIT` override winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 26 `CM08` Act I-V panel unlocks.\n\n**Gate:** Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.\n\n**Starts after:** CM05, CM06, CM07, UI14",
    "decisions": [
     "Q45",
     "Q60"
@@ -17371,7 +17371,7 @@
     "EC09",
     "EX01"
    ],
-   "prompt": "## EX02 | 2050 edition: tiered Cherenkovite ecology, Ion Storms and 2050 Visceroids\n\n**Goal:** Implement 2050 Yellow/Amber/Red tiered crystal biomes, razor-vein thickets, seismic spore-vents, piezoelectric Ion Storms (grounding aircraft, boosting GOS power), and wild 2050 Visceroids that nobody controls (Q66).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Add contamination tier layer, creep tick and razor-vein/spore-vent hazards.\n2. Implement Ion Storm telegraph/active/dissipation cycle that forces VTOLs/Orcas to land and boosts GOS capacitor output.\n3. Wire wild Visceroid spawning and merging (`U26`); no faction tames them (Q66).\n\n**Gate:** Deterministic sim tests for creep, vents, Ion Storms and Visceroid merging.\n\n**Starts after:** EX01, EC09, U18",
+   "prompt": "## EX02 | 2050 edition: tiered Cherenkovite ecology, Ion Storms and 2050 Visceroids\n\n**Goal:** Implement 2050 Yellow/Amber/Red tiered crystal biomes, razor-vein thickets, seismic spore-vents, piezoelectric Ion Storms (grounding aircraft, boosting GOS power), and wild 2050 Visceroids that nobody controls (Q66).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Add contamination tier layer (`yellow`, `amber`, `red`), creep tick and `razor-vein` / `spore-vent` hazards — enforcing the `SY06` locomotion rule where `hover` craft and steel-tracked `GOS` vehicles bypass `razor-vein` slowdown/damage while wheeled `GOS` trucks suffer normal `35%` slowdown and `6 HP/s` damage.\n2. Implement Ion Storm telegraph/active/dissipation cycle that grounds fixed-wing and VTOL aircraft alike (`Orca` air wing, `Strike Drone Jet`, `Solar Wing Bomber`, `White Cargo Jet`) and boosts `GOS` capacitor/power output by `+25%`.\n3. Wire wild Visceroid spawning and merging (`U26`); no faction tames them (Q66).\n\n**Gate:** Deterministic sim tests for creep, vents, tracked-vs-wheeled GOS razor-vein rules, Ion Storm fixed-wing/VTOL grounding and Visceroid merging.\n\n**Starts after:** EX01, EC09, U18",
    "decisions": []
   },
   {
@@ -17406,7 +17406,7 @@
     "C03",
     "EX01"
    ],
-   "prompt": "## EX04 | 2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs\n\n**Goal:** Implement 2050 tactical roles: autonomous `U18` Drone Carriers, polymorphic `U17` Reclamation Rigs (firebreak/soil reclaim/crystal overcharge), `U19` C-UAS Microwave EW umbrella, and `B16` Sonic Inhibitor / Reclamation Post.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Add autonomous drone swarm lifecycle and carrier rebuild cooldown.\n2. Add faction-polymorphic tile actions for `U17` and storm-relay/microwave aura for `U19`.\n3. Add creep pushback / storm-harvest aura for `B16`.\n\n**Gate:** Unit tests cover drone rebuild, EW counter aura and reclamation tile transitions.\n\n**Starts after:** EX01, C03",
+   "prompt": "## EX04 | 2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs\n\n**Goal:** Implement 2050 tactical roles: autonomous `U18` Drone Carriers, polymorphic `U17` Reclamation Rigs (firebreak/soil reclaim/crystal overcharge), `U19` C-UAS Microwave EW umbrella, and `B16` Sonic Inhibitor / Reclamation Post.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Add autonomous drone swarm lifecycle and carrier rebuild cooldown (`ERF` `Fiber-Optic FPV Swarm Van` wire-guided loitering drones vs `GOS` `Drone Launch Truck` `SY15` launching 4 small winged recon/strike drones `c-2050-drone`, plus `NCZM` tracked breaching/wingman UGV).\n2. Add faction-polymorphic tile actions for `U17` and storm-relay/microwave aura for `U19` (`GOS` eight-wheeled `Microwave Air-Defence / Counter-Drone` panel and `Relay and Battery Truck` `SY10` powering/linking adjacent uncrewed vehicles).\n3. Add creep pushback / storm-harvest aura for `B16`.\n\n**Gate:** Unit tests cover drone rebuild, EW counter aura and reclamation tile transitions.\n\n**Starts after:** EX01, C03",
    "decisions": []
   },
   {
@@ -17748,7 +17748,7 @@
     "EX02",
     "EX04"
    ],
-   "prompt": "## EX09 | 2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability\n\n**Goal:** Implement 2050 unmanned UGV, quadcopter, FPV and USV rules from Storyboard II panels 2.3-3.1 and factions-and-xeno-ecology-2050.md section 4.\n\n**Decisions this job follows:** Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Add `crewed: false` and `linkType: 'rf' | 'fiber-optic' | 'autonomous'` to 2050 unit schema: unmanned units never accumulate fear, panic or morale penalties (`EM04`).\n2. Apply `2.0x` damage multiplier plus brief flight-controller/capacitor reboot stun from `hpm-cuas` High-Power Microwave weapons against `drone` and unmanned hulls (including fiber-optic FPVs).\n3. During active piezoelectric Ion Storms (`EX02`) or enemy RF-jamming umbrellas (`EX04`), unhardened `rf`-linked drones outside friendly `ew-rig` or `radar` relay radius lose target lock and enter holding hover, whereas `ERF` `fiber-optic` spool FPVs retain full guidance.\n\n**Gate:** Deterministic sim tests verify unmanned panic immunity, 2x HPM damage/stun, Ion Storm RF link loss inside vs outside relay aura, and fiber-optic jam immunity.\n\n**Starts after:** EX01, EX02, EX04, EM04",
+   "prompt": "## EX09 | 2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability\n\n**Goal:** Implement 2050 uncrewed vehicle, winged relay/strike drone, quadcopter, fiber-optic FPV and USV rules from Storyboard II panels 2.2-3.2, 4.2 and factions-and-xeno-ecology-2050.md section 4.\n\n**Decisions this job follows:** Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Add `crewed: false` and `linkType: 'rf' | 'fiber-optic' | 'autonomous'` to 2050 unit schema: unmanned units never accumulate fear, panic or morale penalties (`EM04`).\n2. Apply `2.0x` damage multiplier plus brief flight-controller/capacitor reboot stun from `hpm-cuas` High-Power Microwave weapons against `drone` and unmanned hulls (including fiber-optic FPVs).\n3. During active piezoelectric Ion Storms (`EX02`) or enemy RF-jamming umbrellas (`EX04`), unhardened `rf`-linked drones (`ERF` quads, `GOS` winged `c-2050-drone`s) outside friendly `ew-rig`, `Relay and Battery Truck` (`SY10`), winged relay drone or `radar` radius lose target lock and enter holding pattern, whereas `ERF` `fiber-optic` spool FPVs retain full guidance.\n\n**Gate:** Deterministic sim tests verify unmanned panic immunity, 2x HPM damage/stun, Ion Storm RF link loss inside vs outside relay aura, and fiber-optic jam immunity.\n\n**Starts after:** EX01, EX02, EX04, EM04",
    "decisions": [
     "Q64"
    ]
@@ -17766,7 +17766,7 @@
     "EX01",
     "EX04"
    ],
-   "prompt": "## EX10 | 2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI bursts and UGV remote override\n\n**Goal:** Implement 2050 weapon and countermeasure mechanics from Storyboard II panels 2.2-2.4, 3.3 and units-buildings-and-naval-2050.md.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Add deterministic roof Active Protection System (`aps`) charges on heavy 2050 armour/APCs that intercept incoming `atgm` / `fpv-loitering` projectiles on cooldown (with anti-FPV cage splash reduction), overwhelmed by coordinated salvo saturation.\n2. Add 35mm programmable airburst C-UAS flak splash against `drone` swarms and `MRSI` (Multiple Round Simultaneous Impact) 4-round rapid burst + shoot-and-scoot cooldown for 2050 rail-howitzers (`U23`).\n3. Add `GOS` Neural-Link Remote Override ability (`U22` specialist) that hijacks/redirects an enemy unmanned UGV (`crewed: false`) after a channelled link timer while having no effect on crewed `NCZM` tanks.\n\n**Gate:** Unit tests cover APS intercept & saturation, airburst C-UAS splash, MRSI 4-round timing and Remote Override vs unmanned and crewed targets.\n\n**Starts after:** EX01, C04, EX04",
+   "prompt": "## EX10 | 2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI bursts and UGV remote override\n\n**Goal:** Implement 2050 weapon and countermeasure mechanics from Storyboard II panels 2.1-2.3, 3.2 and units-buildings-and-naval-2050.md.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Add deterministic roof Active Protection System (`aps`) charges on heavy 2050 armour/APCs that intercept incoming `atgm` / `fpv-loitering` projectiles on cooldown (with anti-FPV cage splash reduction), overwhelmed by coordinated salvo saturation.\n2. Add 35mm programmable airburst C-UAS flak splash against `drone` swarms and `MRSI` (Multiple Round Simultaneous Impact) 4-round rapid burst + shoot-and-scoot cooldown for 2050 rail-howitzers (`U23`).\n3. Add `GOS` Neural-Link Remote Override ability (`U22` specialist) that hijacks/redirects an enemy unmanned UGV (`crewed: false`) after a channelled link timer while having no effect on crewed `NCZM` tanks.\n\n**Gate:** Unit tests cover APS intercept & saturation, airburst C-UAS splash, MRSI 4-round timing and Remote Override vs unmanned and crewed targets.\n\n**Starts after:** EX01, C04, EX04",
    "decisions": []
   },
   {
@@ -17779,11 +17779,13 @@
    "size": "M",
    "dependsOn": [
     "Q14",
+    "U22",
     "C10",
     "EX02",
-    "EX04"
+    "EX04",
+    "SY17"
    ],
-   "prompt": "## EX11 | 2050 superweapons and GOS parachute drops from cargo jets\n\n**Goal:** Implement the three asymmetric 2050 superweapons and the parachute drop of GOS machines from Storyboard II panels 1.4, 2.3, 4.2 and 4.3.\n\n**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. `NCZM` *Thermobaric Quarantine Barrage*: cluster rail-munitions that strip fortifications, sterilise Yellow/Amber crystal tiles into barren scorched firebreaks (90 s regrowth lock, partial salvage) and leave a brief heat/smoke hazard.\n2. `ERF` *Catalytic Dead-Lattice Pulse*: continent-calibrated sonic wave collapsing Cherenkovite tiles in radius into clean fertile earth (granting reclamation bounty), capping spore-vents and disrupting `GOS` crystal-powered structures/capacitors.\n3. `GOS` *Orbital Resonance Lance*: 4-second sweeping orbital beam melting heavy armour/concrete and chain-detonating live Red Hyper-Cores, partially deflected/attenuated if firing into overlapping `ERF` EW/chaff domes (Panel 4.3 *Lance vs. Pulse*).\n4. Add the `GOS` parachute drop as a support call: a white cargo jet (SY17) flies in from the map edge and drops three uncrewed vehicles on pallets under parachutes. Everyone sees the jet and the landing spots 6 s ahead. The jet and the falling pallets can be shot down, and a landing does no damage.\n\n**Gate:** Deterministic sim tests for all three 2050 superweapons, EW lance deflection, Hyper-Core chain blast, and the parachute drop with the jet or a pallet shot down on the way; GIF of each.\n\n**Starts after:** EX02, EX04, C10",
+   "prompt": "## EX11 | 2050 superweapons and GOS parachute drops from cargo jets\n\n**Goal:** Implement the three asymmetric 2050 superweapons and the parachute drop of GOS machines from Storyboard II panels 1.4, 2.2, 4.2 and 4.3.\n\n**Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. `NCZM` *Thermobaric Quarantine Barrage*: cluster rail-munitions that strip fortifications, sterilise Yellow/Amber crystal tiles into barren scorched firebreaks (90 s regrowth lock, partial salvage) and leave a brief heat/smoke hazard.\n2. `ERF` *Catalytic Dead-Lattice Pulse*: continent-calibrated sonic wave collapsing Cherenkovite tiles in radius into clean fertile earth (granting reclamation bounty), capping spore-vents and disrupting `GOS` crystal-powered structures/capacitors.\n3. `GOS` *Orbital Resonance Lance*: 4-second sweeping orbital beam melting heavy armour/concrete and chain-detonating live Red Hyper-Cores, partially deflected/attenuated if firing into overlapping `ERF` EW/chaff domes (Panel 4.3 *Lance vs. Pulse*).\n4. Add the `GOS` parachute drop as a support call: a white cargo jet (SY17) flies in from the map edge and drops three uncrewed vehicles on pallets under parachutes. Everyone sees the jet and the landing spots 6 s ahead. The jet and the falling pallets can be shot down, and a landing does no damage.\n\n**Gate:** Deterministic sim tests for all three 2050 superweapons, EW lance deflection, Hyper-Core chain blast, and the parachute drop with the jet or a pallet shot down on the way; GIF of each.\n\n**Starts after:** EX02, EX04, C10, U22, SY17",
    "decisions": [
     "Q14"
    ]
@@ -17803,15 +17805,44 @@
     "EX02",
     "EX03"
    ],
-   "prompt": "## EX12 | 2050 vitrified crystal fauna and capturable offshore orbital-uplink platforms\n\n**Goal:** Implement territorial non-sentient vitrified crystal fauna around Red Hyper-Cores and capturable offshore orbital-uplink sea-platforms (Helios-4) from Storyboard II Acts III-IV.\n\n**Decisions this job follows:** Q48, Q66 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Spawn non-sentient crystal-carapace `vitrified-fauna` nests strictly within 6 tiles of live Red Hyper-Cores (`Hostile` ecology toggle): aggro only on nearby harvesting/combat vibration, stampede outward into nearby flanks when an adjacent seismic spore-vent erupts (Panel 4.2), never capture buildings or march on bases, and grant veterancy XP when cleared.\n2. Add capturable offshore mega-platforms (`orbital-uplink-rig` like *Helios-4*, Panel 3.4) in deep-water maps that amphibious landing transports (`N02`) and engineers can board and capture for orbital sensor vision, clean power and downloading the `1956-B` deep-core resonance magnetic-tape vault locked by the GEC Chairman in 1956 (Storyboard I Panel 5.4, Storyboard II Panels 3.4-3.5).\n\n**Gate:** Deterministic sim tests for fauna nest leash, vent-eruption stampede and offshore platform amphibious boarding & capture.\n\n**Starts after:** EX02, EX03, M13",
+   "prompt": "## EX12 | 2050 vitrified crystal fauna and capturable offshore orbital-uplink platforms\n\n**Goal:** Implement territorial non-sentient vitrified crystal fauna around Red Hyper-Cores and capturable offshore orbital-uplink sea-platforms (Helios-4) from Storyboard II Acts III-IV.\n\n**Decisions this job follows:** Q48, Q66 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Spawn non-sentient crystal-carapace `vitrified-fauna` nests strictly within 6 tiles of live Red Hyper-Cores (`Hostile` ecology toggle): aggro only on nearby harvesting/combat vibration, stampede outward into nearby flanks when an adjacent seismic spore-vent erupts (Panel 4.2), never capture buildings or march on bases, and grant veterancy XP when cleared.\n2. Add capturable offshore mega-platforms (`orbital-uplink-rig` like *Helios-4*, Panel 3.3) in deep-water maps that amphibious landing transports (`N02`) and engineers can board and capture for orbital sensor vision, clean power and downloading the `1956-B` deep-core resonance magnetic-tape vault locked by the GEC Chairman in 1956 (Storyboard I Panel 5.4, Storyboard II Panels 3.3-3.4).\n\n**Gate:** Deterministic sim tests for fauna nest leash, vent-eruption stampede and offshore platform amphibious boarding & capture.\n\n**Starts after:** EX02, EX03, M13",
    "decisions": [
     "Q48",
     "Q66"
    ]
   },
   {
-   "id": "EX13",
+   "id": "AI15",
    "order": 963,
+   "kind": "job",
+   "title": "2050 AI opponent doctrine: Reclamation Rigs, razor-vein routing, Ion Storm grounding, cargo-jet drops and sea-platforms",
+   "group": "AI opponent",
+   "area": "src/ai",
+   "size": "M",
+   "dependsOn": [
+    "Q14",
+    "Q25",
+    "Q64",
+    "AI13",
+    "AI14",
+    "EX02",
+    "EX03",
+    "EX04",
+    "EX09",
+    "EX10",
+    "EX11",
+    "EX12"
+   ],
+   "prompt": "## AI15 | 2050 AI opponent doctrine: Reclamation Rigs, razor-vein routing, Ion Storm grounding, cargo-jet drops and sea-platforms\n\n**Goal:** Teach computer players in 2050 skirmish matches and all 4 Storyboard II scenario presets (EX13) to play NCZM, ERF and the wheeled/tracked/winged GOS roster by their updated 2050 rules.\n\n**Decisions this job follows:** Q14, Q25, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `src/ai/systems/AISystem.js`\n\n**Do:**\n1. Task `U17` Reclamation Rigs by 2050 faction (`NCZM` thermobaric firebreaks ahead of heavy pushes, `ERF` Dead-Lattice soil reclamation for bounty and clear lanes, `GOS` seam overcharging and spore-vent capping) and keep harvest/attack routes >= 6 tiles clear of neutral `vitrified-fauna` nests (`EX12`) unless clearing them.\n2. Route wheeled `GOS` trucks (`LiDAR Recon Car`, `Eight-Wheel Security Carrier`, `Automatic Gun Truck`, `Microwave Air-Defence Truck`, `Particle-Beam Carrier`, `Relay and Battery Truck`, `Drone Launch Truck`, `Rocket Truck`) around `Amber` razor-vein thickets while sending steel-tracked `GOS` armour and `ERF` hovercraft straight through (`SY06`, `EX02`, `EX03`).\n3. React to `Ion Storm` forecasts (`EX02`): recall/ground `Orca` VTOLs, `Strike Drone Jets` and `Solar Wing Bombers`, keep `rf`-linked winged/quad drones inside `ew-rig` or `Relay and Battery Truck` (`SY10`) relay radii (`EX09`), and pivot `ERF` attacks to jam-proof `fiber-optic` FPVs and `USV` sea-drones.\n4. Use 2050 support calls, superweapons and naval boarding: `GOS` `White Cargo Jet` 3-vehicle parachute drops onto unguarded flanks (`EX11`, `SY17`) and *Orbital Resonance Lance* aimed clear of `ERF` EW deflection domes, `ERF` *Catalytic Dead-Lattice Pulse* & amphibious *Helios-4* sea-platform boarding (`EX12`), and `NCZM` *Thermobaric Quarantine Barrage* + `MRSI` shoot-and-scoot (`EX10`).\n\n**Gate:** Headless 2050 sim tests prove AI avoids razor-veins with wheeled GOS units while crossing with tracked ones, shelters aircraft/drones during Ion Storms, executes White Cargo Jet parachute drops and boards offshore platforms without fog cheating.\n\n**Starts after:** AI13, AI14, EX02, EX03, EX04, EX09, EX10, EX11, EX12",
+   "decisions": [
+    "Q14",
+    "Q25",
+    "Q64"
+   ]
+  },
+  {
+   "id": "EX13",
+   "order": 964,
    "kind": "job",
    "title": "2050 Reclamation War Chronicle panels and skirmish scenario presets",
    "group": "2050 expansion",
@@ -17827,12 +17858,32 @@
     "EX11",
     "EX12"
    ],
-   "prompt": "## EX13 | 2050 Reclamation War Chronicle panels and skirmish scenario presets\n\n**Goal:** Add the 19-panel Storyboard II (2050: The Reclamation War) visual pack to the CM08 War Chronicle & Codex viewer plus 4 playable 2050 Skirmish Scenario presets matching Acts I-IV.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Generate the 19 Storyboard II keyframe & orbital/drone-HUD telemetry plates (including Panel 1.3 *The Tin Behind the Brick* in Basel with the two 1952 truce maps and the unread `COOLING STATIONS LOST` / `STATION ONE HIT` printer tail, plus both Panel 4.4 ending plates: *three chairs in grey dust* vs *`2050-A` steel locker*) and wire them with `AU09` cues into the `CM08` Chronicle & Codex viewer under the `2050 Reclamation War` tab.\n2. Build both endings of panel 4.4 and the ERF player's choice in panel 3.5, to tell the world about 1956 or keep it quiet (Markus, 27 Dec 2026). Save the choice with the match. The Chronicle viewer shows both endings side by side; the `Primary Crater Convergence` preset asks an ERF player before the battle, applies the table under panel 4.4 and plays the matching ending.\n3. Add 4 selectable 2050 Skirmish Scenario presets (`50th Parallel Frost Breach`, `Scorched Border & Proving Ground`, `Gibraltar & Helios-4 Sea-Platform`, `Primary Crater Convergence`) configuring map biome, sea mode, Xeno-Ecosystem intensity and starting forces without altering `VISION.md`'s campaign scope note.\n\n**Gate:** All 19 2050 panels and both endings play in Chronicle viewer; tests cover the choice, its saving and each ending; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.\n\n**Starts after:** EX06, EX07, EX08, EX09, EX11, EX12, CM08, GM05",
+   "prompt": "## EX13 | 2050 Reclamation War Chronicle panels and skirmish scenario presets\n\n**Goal:** Add the 16-panel Storyboard II (2050: The Reclamation War) visual pack to the CM08 War Chronicle & Codex viewer plus 4 playable 2050 Skirmish Scenario presets matching Acts I-IV.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Generate the 16 Storyboard II keyframe & orbital/drone-HUD telemetry plates (including Panel 1.3 *The Tin Behind the Brick* in Basel, Panel 1.4 coastal hangars loading rows of factory-new white cargo jets, Panel 2.2 *White Jets Over the Proving Ground* & Panel 4.2 parachute drops of tracked rail tanks and eight-wheeled carriers linking to winged relay drones, plus both Panel 4.4 ending plates: *three chairs in grey dust* vs *`2050-A` steel locker*) and wire them with `AU09` cues into the `CM08` Chronicle & Codex viewer under the `2050 Reclamation War` tab.\n2. Build both endings of panel 4.4 and the ERF player's choice in panel 3.4, to tell the world about 1956 or keep it quiet (Markus, 27 Dec 2026). Save the choice with the match. The Chronicle viewer shows both endings side by side; the `Primary Crater Convergence` preset asks an ERF player before the battle, applies the table under panel 4.4 and plays the matching ending.\n3. Add 4 selectable 2050 Skirmish Scenario presets (`50th Parallel Frost Breach`, `Scorched Border & Proving Ground`, `Gibraltar & Helios-4 Sea-Platform`, `Primary Crater Convergence`) configuring map biome, sea mode, Xeno-Ecosystem intensity and starting forces without altering `VISION.md`'s campaign scope note.\n\n**Gate:** All 16 2050 panels and both endings play in Chronicle viewer; tests cover the choice, its saving and each ending; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.\n\n**Starts after:** EX06, EX07, EX08, EX09, EX11, EX12, CM08, GM05",
+   "decisions": []
+  },
+  {
+   "id": "QA13",
+   "order": 965,
+   "kind": "job",
+   "title": "SDLC narrative, canon & two-era certification gate: no-pod/no-coil lint, 42-panel Chronicle sync and 2050 two-ending scenarios",
+   "group": "Quality",
+   "area": "tests/story, tests/e2e, scripts",
+   "size": "M",
+   "dependsOn": [
+    "CM08",
+    "AI15",
+    "AU09",
+    "GV10",
+    "EX08",
+    "EX11",
+    "EX13"
+   ],
+   "prompt": "## QA13 | SDLC narrative, canon & two-era certification gate: no-pod/no-coil lint, 42-panel Chronicle sync and 2050 two-ending scenarios\n\n**Goal:** Automate story-canon, era-authenticity and 2050 scenario/two-ending verification so neither data, sprites, briefings nor scenarios can drift from Storyboard I and Storyboard II.\n\n**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/gameplay/units-1950.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Add an automated CI canon & era compliance check (`npm run test:canon`) scanning `public/assets/data/*.json`, campaign/scenario files, Chronicle subtitles and generated encyclopedia text: enforce zero prohibited legacy faction/creature names, green-crystal names or legged vehicles; zero coils, lightning weapons, lasers, railguns, pods or protected red-cross emblems in `classic` 1950s defs (`AB20`, `GT12`); and in `2050` `GOS` (`factionC`) defs, verify all vehicles/aircraft resolve to `c-2050-*` wheeled/tracked/winged sprites (`SY01`-`SY17`, `EX08`) with zero pods, hover skirts, airships or wheeled razor-vein immunity (`SY06`).\n2. Verify Chronicle & Codex completeness (`CM08`): all 26 Storyboard I plates (`GV10`) and all 16 Storyboard II plates + both Panel 4.4 ending plates (`EX13`) exist, resolve valid `AU09` audio & non-overlapping subtitle cues (`<= -1.0 dBFS`), and preserve the recurring empty-chair / Basel-tin codex cross-links.\n3. Run automated headless + browser playthroughs of all 4 Storyboard II 2050 Skirmish Scenario presets (`EX13`), executing `Primary Crater Convergence` through **both** Panel 3.4/4.4 branches (*tell the world*: all-channel strip broadcast, one Mandate battery ceases fire, two southern towns leave ERF -> *three chairs in grey dust* ending; *keep it quiet*: towns hold, all Mandate guns fire -> *`2050-A` steel locker* ending).\n\n**Gate:** `npm run test:canon`, 42-panel Chronicle media/subtitle validation and all 4 2050 scenario playthroughs (including both endings) pass in CI with 0 violations or console errors.\n\n**Starts after:** CM08, GV10, AU09, EX08, EX11, EX13, AI15",
    "decisions": []
   },
   {
    "id": "R01",
-   "order": 964,
+   "order": 966,
    "kind": "job",
    "title": "Production build and hosting",
    "group": "Release",
@@ -17849,7 +17900,7 @@
   },
   {
    "id": "QA05",
-   "order": 965,
+   "order": 967,
    "kind": "job",
    "title": "Playtest round",
    "group": "Quality",
@@ -17863,7 +17914,7 @@
   },
   {
    "id": "R02",
-   "order": 966,
+   "order": 968,
    "kind": "job",
    "title": "Versioning and changelog",
    "group": "Release",
@@ -17877,7 +17928,7 @@
   },
   {
    "id": "R03",
-   "order": 967,
+   "order": 969,
    "kind": "job",
    "title": "Licence and attribution",
    "group": "Release",
@@ -17894,7 +17945,7 @@
   },
   {
    "id": "R04",
-   "order": 968,
+   "order": 970,
    "kind": "job",
    "title": "Landing page",
    "group": "Release",
@@ -17909,7 +17960,7 @@
   },
   {
    "id": "R05",
-   "order": 969,
+   "order": 971,
    "kind": "job",
    "title": "Crash and error reporting (opt-in)",
    "group": "Release",
@@ -17923,7 +17974,7 @@
   },
   {
    "id": "R06",
-   "order": 970,
+   "order": 972,
    "kind": "job",
    "title": "SDLC release pipeline: staging/canary preview deploys, build-stamp provenance and one-click rollback",
    "group": "Release",
@@ -17942,7 +17993,7 @@
   },
   {
    "id": "R07",
-   "order": 971,
+   "order": 973,
    "kind": "job",
    "title": "SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt",
    "group": "Release",
@@ -17963,7 +18014,7 @@
   },
   {
    "id": "R08",
-   "order": 972,
+   "order": 974,
    "kind": "job",
    "title": "SDLC multiplayer deployment: hardened Colyseus container, TLS reverse-proxy config, /healthz & graceful match drain",
    "group": "Release",
@@ -17982,7 +18033,7 @@
   },
   {
    "id": "R09",
-   "order": 973,
+   "order": 975,
    "kind": "job",
    "title": "SDLC documentation & community launch kit: generated faction encyclopedia, player manual and press kit",
    "group": "Release",
@@ -17995,14 +18046,14 @@
     "R04",
     "ST-ALL"
    ],
-   "prompt": "## R09 | SDLC documentation & community launch kit: generated faction encyclopedia, player manual and press kit\n\n**Goal:** Publish an always-accurate player manual, data-generated 1950s/2050 unit & building encyclopedia, open-source contributor guide and press screenshot kit alongside the landing page.\n\n**Decisions this job follows:** Q39 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/VISION.md`; `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`; `scripts/docs-site/pages.js`\n\n**Do:**\n1. Build a static generator script producing the Player Manual (controls, 10-resource logistics, strip-mine/oil-rig/power-line/railway handbook) and Faction Encyclopedia directly from `units.json`, `buildings.json` and `rules.json` so stats never drift from balance patches.\n2. Add `CONTRIBUTING.md`, architecture overview (`ECS`, lockstep determinism, HD PBR sprite pipeline) and custom map/replay sharing instructions (`Q39`).\n3. Add a press-kit media manifest with reproducible `game-check` high-DPI screenshots across all 3 factions and biomes.\n\n**Gate:** Docs generator runs cleanly in build, CI test verifies encyclopedia numbers match `public/assets/data/*.json`, and links check passes with 0 broken links.\n\n**Starts after:** R03, R04, ST-ALL, CM08",
+   "prompt": "## R09 | SDLC documentation & community launch kit: generated faction encyclopedia, player manual and press kit\n\n**Goal:** Publish an always-accurate player manual, data-generated 1950s/2050 unit & building encyclopedia, open-source contributor guide and press screenshot kit alongside the landing page.\n\n**Decisions this job follows:** Q39 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/VISION.md`; `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `scripts/docs-site/pages.js`\n\n**Do:**\n1. Build a static generator script producing the Player Manual (controls, 8-commodity + clean/dirty power/smog logistics, strip-mine/oil-rig/power-line/railway handbook, `EC24` town contracts & `EC30` crystal-fuel rules) and a two-era Faction Encyclopedia (`1950s First War` `UNCC`/`NALF`/`GEC` and `2050 Reclamation War` `NCZM`/`ERF`/wheeled-tracked-winged `GOS`) directly from `units.json`, `buildings.json` and `rules.json` so stats never drift from balance patches.\n2. Add `CONTRIBUTING.md`, architecture overview (`ECS`, lockstep determinism, HD PBR sprite pipeline) and custom map/replay sharing instructions (`Q39`).\n3. Add a press-kit media manifest with reproducible `game-check` high-DPI screenshots across all 3 factions and biomes.\n\n**Gate:** Docs generator runs cleanly in build, CI test verifies encyclopedia numbers match `public/assets/data/*.json`, and links check passes with 0 broken links.\n\n**Starts after:** R03, R04, ST-ALL, CM08",
    "decisions": [
     "Q39"
    ]
   },
   {
    "id": "R10",
-   "order": 974,
+   "order": 976,
    "kind": "job",
    "title": "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist",
    "group": "Release",
@@ -18027,12 +18078,12 @@
     "R08",
     "R09"
    ],
-   "prompt": "## R10 | SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist\n\n**Goal:** Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, cross-browser, playtest and multiplayer ops gate into one repeatable v1.0.0 release sign-off.\n\n**Read first:** `docs/VISION.md`; `docs/work-queue/review-rules.md`\n\n**Do:**\n1. Create `scripts/release/verify-gold-master.mjs` (`npm run release:verify`) executing and aggregating pass/fail evidence across: lint/typecheck (`F20`), unit/sim/fuzz suites (`QA02`, `QA07`), strict performance & bundle/VRAM budgets (`P05`), 45%-55% faction balance & 2-hour pacing (`QA03`, `QA06`), 4-hour soak (`QA08`), viewport/skin visual matrix (`QA09`), `DS22` accessibility (`QA10`), Tutorial + 12-mission campaign (`QA11`), security/CSP/SBOM (`QA12`), offline Service Worker (`R07`) and multiplayer server load/drain (`MP12`, `R08`).\n2. Require zero open P0/P1 issues, verify `VISION.md` goals `V1`-`V8` in a clean-room production build across Chrome, Firefox, Safari and Edge (`QA04`), and output a signed `release-manifest.json` ready for Markus's `v1.0.0` tag approval.\n\n**Gate:** `npm run release:verify` exits 0 on the release candidate commit and produces a complete green certification report.\n\n**Starts after:** R05, R06, R07, R08, R09, P04, P05",
+   "prompt": "## R10 | SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist\n\n**Goal:** Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, cross-browser, playtest and multiplayer ops gate into one repeatable v1.0.0 release sign-off.\n\n**Read first:** `docs/VISION.md`; `docs/work-queue/house-rules.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. Create `scripts/release/verify-gold-master.mjs` (`npm run release:verify`) executing and aggregating pass/fail evidence across: lint/typecheck (`F20`), unit/sim/fuzz suites (`QA02`, `QA07`), strict performance & bundle/VRAM budgets (`P05`), 45%-55% faction balance & 2-hour pacing (`QA03`, `QA06`), 4-hour soak (`QA08`), viewport/skin visual matrix (`QA09`), `DS22` accessibility (`QA10`), Tutorial + 12-mission campaign (`QA11`), 1950s canon/no-coil/no-red-cross verification and 26-panel Storyboard I Chronicle (`CM08`/`GV10`/`AU09`) completeness, security/CSP/SBOM (`QA12`), offline Service Worker (`R07`) and multiplayer server load/drain (`MP12`, `R08`).\n2. Require zero open P0/P1 issues, verify `VISION.md` goals `V1`-`V8` in a clean-room production build across Chrome, Firefox, Safari and Edge (`QA04`), and output a signed `release-manifest.json` ready for Markus's `v1.0.0` tag approval.\n\n**Gate:** `npm run release:verify` exits 0 on the release candidate commit and produces a complete green certification report.\n\n**Starts after:** R05, R06, R07, R08, R09, P04, P05",
    "decisions": []
   },
   {
    "id": "R11",
-   "order": 975,
+   "order": 977,
    "kind": "job",
    "title": "SDLC LiveOps: opt-in anonymised balance telemetry, hotfix branch workflow and save-compatibility regression loop",
    "group": "Release",
@@ -18043,10 +18094,31 @@
     "E10",
     "R10"
    ],
-   "prompt": "## R11 | SDLC LiveOps: opt-in anonymised balance telemetry, hotfix branch workflow and save-compatibility regression loop\n\n**Goal:** Sustain post-launch AAA quality across v1.0.x patches and the v2.0 2050 Expansion rollout with opt-in zero-PII balance telemetry, automated save/replay compatibility checks and a fast hotfix workflow.\n\n**Decisions this job follows:** Q39 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `src/core/SaveLoad.js`; `docs/VISION.md`\n\n**Do:**\n1. Extend `R05` opt-in reporting (default **Off**, zero personal identifiers or IP logging) to optionally submit anonymised post-match balance aggregates (faction matchup, win condition, duration, tier reach timestamps, crash/desync code) and provide an offline aggregation script turning reports into balance-drift tables (`QA03`/`QA06`).\n2. Define and script the `hotfix/*` patch release workflow: reproduces bug with regression test, runs `E10` golden save/replay compatibility corpus so live players' multi-hour saves never break, verifies `R06` staging smoke test, and publishes patch changelog (`R02`).\n\n**Gate:** Tests verify telemetry is 100% silent unless opted in, strips any unexpected fields, aggregates matchup stats accurately, and hotfix verification checks E10 save compatibility.\n\n**Starts after:** R10, E10",
+   "prompt": "## R11 | SDLC LiveOps: opt-in anonymised balance telemetry, hotfix branch workflow and save-compatibility regression loop\n\n**Goal:** Sustain post-launch AAA quality across v1.0.x patches and the v2.0 2050 Expansion rollout with opt-in zero-PII balance telemetry, automated save/replay compatibility checks and a fast hotfix workflow.\n\n**Decisions this job follows:** Q39 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `src/core/SaveLoad.js`; `docs/VISION.md`\n\n**Do:**\n1. Extend `R05` opt-in reporting (default **Off**, zero personal identifiers or IP logging) to optionally submit anonymised post-match balance aggregates (`era`: `classic` vs `2050`, active win modes `GM06`-`GM10`/`GM17`, faction matchup, win condition, duration, tier reach timestamps, 2050 scenario/choice aggregates and crash/desync code) and provide an offline aggregation script turning reports into balance-drift tables (`QA03`/`QA06`).\n2. Define and script the `hotfix/*` patch release workflow: reproduces bug with regression test, runs `E10` golden save/replay compatibility corpus so live players' multi-hour saves never break, verifies `R06` staging smoke test, and publishes patch changelog (`R02`).\n\n**Gate:** Tests verify telemetry is 100% silent unless opted in, strips any unexpected fields, aggregates matchup stats accurately, and hotfix verification checks E10 save compatibility.\n\n**Starts after:** R10, E10",
    "decisions": [
     "Q39"
    ]
+  },
+  {
+   "id": "R12",
+   "order": 978,
+   "kind": "job",
+   "title": "SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)",
+   "group": "Release",
+   "area": "scripts/release, tests/balance, docs",
+   "size": "M",
+   "dependsOn": [
+    "AI15",
+    "QA13",
+    "R10",
+    "EX05",
+    "EX06",
+    "EX07",
+    "EX08",
+    "EX10"
+   ],
+   "prompt": "## R12 | SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)\n\n**Goal:** Certify the standalone 2050 Reclamation War expansion (`NCZM`, `ERF` and wheeled/tracked/winged `GOS`) to the same AAA Gold Master standard as v1.0.0 without regressing the 1950s base game.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Create `scripts/release/verify-2050-expansion.mjs` (`npm run release:verify:2050`) aggregating: `QA13` canon/no-pod/42-panel Chronicle & two-ending scenario certification, 50-match 2050 AI vs AI balance (`NCZM`, `ERF`, `GOS` within 45%-55% win rate across Land and Coastal/Islands maps exercising `SY06` tracked-vs-wheeled razor-vein rules, `EX02` Ion Storms, `EX05` Orca Air Wing and `EX11` White Cargo Jet parachute drops), `P05` era-isolated VRAM/bundle budgets (confirming archived `c-*` pod atlases never load in 2050 matches) and `E10` cross-era save/replay forward-migration checks.\n2. Re-run `npm run release:verify` (`R10`) in the same pipeline to prove zero regressions to the 1950s base game and 12-mission campaign, then emit a signed `release-manifest-2050.json` for Markus's `v2.0.0` tag approval.\n\n**Gate:** `npm run release:verify:2050` and `npm run release:verify` both exit 0 with green 1950s + 2050 balance, VRAM, save-migration and canon reports.\n\n**Starts after:** R10, EX05, EX06, EX07, EX08, EX10, AI15",
+   "decisions": []
   }
  ]
 }
