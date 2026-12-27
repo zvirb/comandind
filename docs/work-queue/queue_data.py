@@ -420,6 +420,40 @@ J("M18", "Destructible and engineer-repairable road bridges, clearable forest/br
       "Allow heavy shells, napalm and dozer/breaching blades to clear destructible tree/brush props (`M12`)."],
   gate="Tests for road bridge demolition, NavMap dynamic rerouting, vehicle loss on collapse, engineer bridge restoration and prop clearing across save/load; GIF.")
 
+
+# Markus, 27 Dec 2026, "Yes" to adding the steel truss, pontoon and lifting bridges
+J("BR01", "Steel truss bridge: long, strong and lost one span at a time", "Map", "src/map, src/mapgen", "M", ["M18", "LM02"],
+  goal="The wide river crossing of the 1950s: the way across for whole armies, and the first thing both sides want to hold.",
+  do=["The generator puts truss bridges over rivers too wide for a plain bridge, on main roads only, 2 vehicle lanes wide so that builders (3x) fit. Small stone bridges carry nothing larger than a tank.",
+      "It has several spans of steel girders between stone piers. Each span has its own health and falls alone, with whatever stands on it; the piers stay.",
+      "Engineers mend it from either bank, one span after the other (M18). It has more health than a plain bridge: a few shells don't cut it, a bomb or a saboteur's charge under a span does.",
+      "Every start is as far from a bridge as the next, and there is always a second way across somewhere, a ford or another bridge."],
+  gate="Tests: spans fall and are mended singly, units on a falling span are lost, builders cross, equal distances on 5 seeds, saves; GIF.")
+J("BR02", "Pontoon bridge: engineers lay a crossing where there is none", "Unit behaviour", "src/ecs, src/map", "M", ["M18", "U12", "EC04"],
+  goal="An army can make its own way over a river. It is quick to lay, easy to break, and gives away where the attack comes.",
+  do=["Engineers of any side lay it from the bank they stand on to the bank opposite, up to 8 tiles, one floating piece about every 4 seconds, for steel and a little diesel. The player sees the line, the cost and the time before the order is given.",
+      "All land units can use it, one vehicle wide and at half speed. The very largest (builders, tier 4 tanks) can't; the cursor says so.",
+      "It is weak: any shell breaks a piece, and what is on that piece is lost. Engineers replace pieces, or take the bridge up again and get half of the steel back.",
+      "Ships can't pass a pontoon bridge. It can't be laid on the open sea, only on rivers and narrow channels.",
+      "Computer players lay one when every other way over is gone or guarded."],
+  gate="Tests: laying, a broken piece, taking it up, refused units and places, blocked ships, routes over it, saves; a headless match in which a computer player lays one; GIF.")
+J("BR03", "Lifting bridge: opens for ships, closes for trucks", "Map", "src/map, src/ecs", "M", ["M18", "NV02"],
+  goal="One place where the road and the ship channel cross. Whoever holds the control house decides who gets through.",
+  do=["Two steel towers with a road span between them that rises straight up. It takes 8 seconds each way and never moves while something is on it; a bell and a red lamp warn first.",
+      "Nobody's bridge works by itself: down for vehicles, up when a ship waits, and down again after it. Whoever comes first goes first.",
+      "An engineer captures the control house. The owner can leave it to work by itself for friends only, or lock it up or down. The order is a command (E03).",
+      "It is the one exception to the rule that bridges stop ships (NV02): routes of ships and vehicles may lead through it and count the wait.",
+      "Without power or with its control house destroyed it stays as it is. An engineer cranks it by hand, much slower.",
+      "Only maps with a channel or harbour mouth get one, at most two per map and as far from one player as from the next."],
+  gate="Tests: a ship and a convoy arriving together, friend and foe, locked up and down, no power, a fall with units on it, saves and replays; GIF.")
+J("BR04", "Drawings: steel truss, pontoon and lifting bridges", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09"],
+  read=["docs/design-system/building-art-spec.md", "docs/design-system/terrain-art-spec.md"],
+  goal="Three bridges of the 1950s in the realistic style, each told from the others by its outline.",
+  do=["`br-1950-truss`: grey riveted girders in triangles, stone piers, timber road. Ends, spans and piers join to any length, in both directions. States: whole, damaged, span fallen.",
+      "`br-1950-pontoon`: flat boats side by side with steel tracks across them, ropes to the banks. Pieces: bank ramp, boat, broken boat. They bob slightly.",
+      "`br-1950-lift`: two lattice towers with counterweights, a road span between them, a small control house with a side's flag. Animation up and down, red and green lamp, plus damaged and fallen.",
+      "Units on a bridge stay clearly visible: girders are thin, and the ones in front of a unit fade."],
+  gate="All pieces and states join without gaps in both directions in `?debug=roster`, with a tank and a gunboat for size; GIF of the lift; screenshots in the PR.")
 J("LM01", "Very large maps: sizes and limits", "Map", "public/assets/data/rules.json, src/mapgen", "M", ["M04"], decisions=["Q19", "Q61"],
   goal="Maps are very large (Markus, 26 Dec 2026: \"Maps will be very large\"). One size per player count (Q19), from data.",
   do=["Put the sizes in rules.json: 256x256 tiles for 1 to 2 players, 384x384 for 3 to 4, 512x512 for 5 to 8. 256x256 is also the size of one campaign area (CM02). The engine must hold 1024x1024.",
@@ -695,7 +729,7 @@ NV("NV02", "Ships sail: water routes, turning and collisions", "Unit behaviour",
    "Ships move by water only, on the `naval` movement class that TileMap and NavMap already have.",
    ["Routes by ship width, so that a cruiser never enters a channel narrower than itself. Long routes are planned in sectors, like land routes.",
     "Ships turn in an arc instead of on the spot, keep clear of each other, piers, naval yards and offshore oil rigs, and never overlap the shore.",
-    "Bridges stop ships. An order onto land sends the ship to the nearest water it can reach; an order to another sea with no way through is refused, with the reason."],
+    "Bridges stop ships, except a lifting bridge (BR03) that is up. An order onto land sends the ship to the nearest water it can reach; an order to another sea with no way through is refused, with the reason."],
    "Tests: each ship size takes a channel that fits and refuses one that is too narrow; 30 ships cross a 512x512 map without a jam; GIF.")
 NV("NV03", "Build on the coast: naval yard and pier placement", "Base building", "src/ecs/building, src/ui", "M", ["NV01", "B02"],
    "The naval yard and the pier can only stand on a coast, turned to face the water.",
@@ -2029,7 +2063,7 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
-GFX_IDS += ["GV10", "GV11", "GT12"]
+GFX_IDS += ["GV10", "GV11", "GT12", "BR04"]
 J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays", "Graphics: shared",
   "art/story, scripts/art", "M", ["DS-OK", "F09", "GT09"],
   goal="Illustrated panel art and animated vector theater-map layers for all 26 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.",
@@ -2134,6 +2168,7 @@ CV("CV13", "1950s city: offices, police, fire station and public buildings", "L"
 CV("CV14", "1950s city: car yard, petrol station, buses, trains and planes", "M", ["CV01"],
    "Everything a city needs to get around.",
    ["Draw `n-1950-car-yard` (3x2, a small office, strings of flags and rows of used cars), `n-1950-petrol-station` (2x2, two pumps under a roof), `n-1950-garage` (2x2, with a car wash), `n-1950-bus-station` (3x2), `n-1950-taxi-rank` (2x1), `n-1950-railway-station` (4x2, clock and platform) and `n-1950-civil-airfield` (4x3, tower, terminal and one propeller airliner).",
+    "Its runway, `n-1950-gravel-runway` (about 16x3, tiles that join): packed gravel, white edge stones, a windsock and oil lamps at night.",
     "Parked cars, a bus and a lorry are single props too, to stand along streets. Tanks can drive over cars.",
     "The petrol station has a `burning` state.", CITY_LOOK, ERA_1950])
 CV("CV15", "1950s city: zoo, amusement park, cinema and other days out", "L", ["CV01"],
@@ -2159,7 +2194,7 @@ CV("CV18", "Big towns and major cities laid out from districts", "M", ["CV09", "
     "A major city has 60 to 90 buildings: a centre with offices and public buildings, a main street, homes, one or two places for a day out, and work and waste at the edge downwind. By the sea it gets a fishing village, an industrial port or a ferry port. Never two of the same large place.",
     "At most one major city per map, only from 384x384 tiles up, as far from one player as from the next. Setup gets a choice: city on or off. The seed decides everything else.",
     "Main roads fit a builder (3x); side streets fit tanks but not builders. A railway and power lines can reach the edge.",
-    "It works as a big town for supply, trust and help (GM05, GM11 to GM15) and counts as one town for Win the towns (GM06). Petrol stations and fuel tanks burn when hit. Zoo animals can't be targeted.",
+    "It works as a big town for supply, trust and help (GM05, GM11 to GM15) and counts as one town for Win the towns (GM06). Petrol stations, fuel tanks and gas buildings burn when hit. Zoo animals can't be targeted.",
     "The city's pictures load only for a match that has a city (P02), and off-screen rides and lamps don't animate."],
    gate="Tests: the same seed gives the same city, equal distances on 5 seeds, builder and tank routes, no city on small maps, one town for GM06, saves; pathfinding times on 512x512 within the budget; 60 FPS over the city with 200 units and within the picture memory budget of P05; screenshots by day and night.",
    read=(), group="Map", area="src/mapgen, public/assets/data")
@@ -2184,6 +2219,7 @@ CV("CV22", "1950s big town: homes, clinic, freight and light industry", "L", ["C
    "Regional hubs of 2 to 4 floors: border garrison towns, depots and rail towns.",
    ["Homes and guests: workers' dormitory, villa, roadside inn. Public: small clinic (pale blue flag), bath house, covered market hall, bandstand. Shops for the street block of CV12: hardware shop, bookshop, chemist with a night bell.",
     "Freight: goods platform, siding with a signal box, lorry warehouse, weighbridge, concrete road bridge.",
+    "Gas: `n-1950-gasworks` (4x3) makes town gas from coal: brick retort house, coal heap and a round gas holder that rises and sinks in its frame, with a `burning` state.",
     "Work and supply: cannery, textile mill, timber yard, small water works, substation, fuel depot with round tanks (`burning` state), radio mast, water reservoir.",
     "The substation and the fuel depot here belong to the town. They look plainer than the ones that sides build, and carry no side's colour.", CITY_LOOK, ERA_1950])
 CV("CV23", "1950s major city: homes, government, university and faith", "L", ["CV01", "CV12", "CV13"],
@@ -2197,10 +2233,12 @@ CV("CV24", "1950s major city: money, hospitals, grand hotel and transport", "L",
    ["Money and trade: exchange with bank headquarters, company tower of glass and steel (twelve floors), shopping arcade, grand hotel (3x3, the one in Zurich where Geneva sells to both sides, panel 4.3).",
     "Health and safety: teaching hospital with three wings, isolation wing with its own gate, police headquarters, fire headquarters with six doors. No red cross or red crescent.",
     "Transport: grand central station (6x3, glass roof over the platforms), metro entrance, airport terminal with tower and two hangars, multi-storey car park, one flyover road.",
+    "Airport ground as tiles that join: `n-1950-concrete-runway` (about 24x4, numbers, centre line, edge lights), taxiway and apron. Vehicles drive over it; nothing can be built on it. Shell holes show as damage.",
     "Container cranes belong to 2050: the 1950s port of CV17 loads with hooks and nets.", CITY_LOOK, ERA_1950])
 CV("CV25", "1950s major city: heavy industry, power and culture", "L", ["CV01", "CV15", "CV16"],
    "The chimneys on one side of the city, and the opera on the other.",
    ["Industry and supply: city power plant with a turbine hall and stacks, steelworks, refinery and chemical works (both with a `burning` state), long freight warehouse, cold-storage hall, pumping station.",
+    "`n-1950-gas-refinery` (5x4), at the edge of a city or alone in the desert: tall thin columns, pipe racks, round pressure tanks and a flare stack that lights the ground at night. States add `burning`; it burns harder than a petrol station. It is scenery that burns, not a source of diesel.",
     "Culture: opera house, stadium (6x4), botanical garden with a glass house, grand bazaar (4x3, covered lanes).",
     "The power plant has a second look with cold stacks and a chain on the gate, for the time when Geneva owns it (panel 4.7).", CITY_LOOK, ERA_1950])
 CV("CV26", "1950s places of the story: loading bay, laboratory under the hill and Switching Hall", "M", ["CV01", "GT12"],
@@ -2217,7 +2255,7 @@ CV("CV27", "2050 places of the story: frost wall, field array, cleaning station 
 CV("CV28", "2050 big towns and major cities", "L", ["QA11", "CV19", "CV20", "CV22", "CV23", "CV24", "CV25"],
    "The buildings of CV21 to CV25 as they stand in 2050.",
    ["Reuse the 1950s blocks. Swap roofs, fronts and signs, and add the White Composite and Plain Concrete kits: solar roofs, cables, water tanks, heat pumps, sealed windows on the side of the crystal fields.",
-    "Draw new only what did not exist: container cranes and automatic quay, drone port, data hall, battery hall, grid control room, tall tower flats, wind turbines.",
+    "Draw new only what did not exist: longer runway with a drone pad, gas terminal with frosted tanks, container cranes and automatic quay, drone port, data hall, battery hall, grid control room, tall tower flats, wind turbines.",
     "Old landmarks stay and are worn: station, bazaar, opera, cathedral and grand mosque."], read=(WAR2,))
 GFX_IDS += [f"CV{i}" for i in range(21, 27)]
 
@@ -3883,6 +3921,18 @@ RUN_CHOICES = [
         "chose": "Only its tracked machines do; its wheeled ones are hurt like everyone's",
         "instead_of": ["All of them stay immune"],
         "why": "The rule came from the raised tracks, which are gone. Steel tracks can still take it, tyres can't.",
+    },
+    {
+        "date": "2026-12-27", "job": "BR03", "question": "May ships pass a lifting bridge, although bridges stop ships?",
+        "chose": "Yes, it is the one exception. It opens by itself for whoever comes first, and its owner can lock it",
+        "instead_of": ["It is only a drawing and never opens", "Small ships pass under every bridge"],
+        "why": "Markus said yes to a lifting bridge (27 Dec 2026), and opening for ships is what it is for. All other bridges keep the rule of NV02.",
+    },
+    {
+        "date": "2026-12-27", "job": "BR02", "question": "Who lays a pontoon bridge?",
+        "chose": "The engineers that every side already has",
+        "instead_of": ["A new bridge-laying truck for each side"],
+        "why": "No new unit to draw and balance, and every side can cross a river. A truck can be added later.",
     },
     {
         "date": "2026-12-27", "job": "CV21", "question": "How are about 170 civilian buildings made without modelling each one?",
