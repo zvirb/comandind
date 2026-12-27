@@ -65,6 +65,7 @@ import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/ind
 import { MatchSounds } from "../audio/MatchSounds.js";
 import { SupplyOverlay } from "../ui/SupplyOverlay.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
+import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
 import { log } from "../utils/logger.js";
 
 /** How long a message to the player stays on the screen. */
@@ -107,6 +108,7 @@ export class GameScene {
         this.airDropButton = null;
         this.base = null; // buildings and power lines, in matches with a map
         this.baseControls = null;
+        this.skirmishAI = null;
         this.christmas = null; // only while params.christmas is set
         this.playerFaction = FACTION_IDS[0];
         this.winCondition = "destroy-buildings";
@@ -374,6 +376,23 @@ export class GameScene {
                 onFocus: () => this.focusGame()
             });
         }
+        if (!params.christmas && !isSpriteTest() && this.base && Array.isArray(this.matchPlayers)) {
+            const skirmishAI = new SkirmishMatchAI({
+                world: this.world,
+                match: this.match,
+                commandSystem: this.commandSystem,
+                baseSystem: this.base,
+                powerSystem: this.power,
+                transportSystem: this.transport,
+                tileMap: this.tileMap,
+                stripMines: this.terrainRenderer?.grid?.stripMines || [],
+                players: this.matchPlayers,
+                humanPlayerFaction: this.playerFaction,
+                seed: this.mapSeed ?? 1,
+                buildOrders: gameData.buildOrders || null
+            });
+            if (skirmishAI.activeCount > 0) this.skirmishAI = skirmishAI;
+        }
         this.bindInput();
         this.createResourceHud();
         this.focusGame();
@@ -548,6 +567,7 @@ export class GameScene {
         this.contacts?.shiftPosition(shift);
         this.minimap?.setGrid(this.terrainRenderer.grid);
         if (this.economy) this.economy.grow(shift);
+        this.skirmishAI?.setStripMines(this.terrainRenderer.grid.stripMines || []);
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
         if (this.baseControls) this.baseControls.shiftPosition(shift);
         return shift;
@@ -809,6 +829,9 @@ export class GameScene {
         const steps = takeWorldSteps(this.match);
         // A step can end the match, which tears the world down
         for (let i = 0; i < steps && this.world; i++) {
+            if (this.skirmishAI) {
+                this.skirmishAI.update(1 / 15, { tick: this.world.tick });
+            }
             if (this.commandSystem) {
                 this.commandSystem.processTick(this.world.tick + 1, {
                     world: this.world,
@@ -1242,6 +1265,9 @@ export class GameScene {
 
         if (this.christmas) this.christmas.destroy();
         this.christmas = null;
+
+        if (this.skirmishAI) this.skirmishAI.destroy();
+        this.skirmishAI = null;
 
         if (this.baseControls) this.baseControls.destroy();
         this.baseControls = null;
