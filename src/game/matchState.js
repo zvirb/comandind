@@ -74,6 +74,7 @@ export function createMatchState({
         resources: Object.fromEntries(factions.map((id) => [id, createResourcePool(startingResources || {})])),
         pollution: 0,
         emissions: Object.fromEntries(factions.map((id) => [id, 0])),
+        surrendered: Object.fromEntries(factions.map((id) => [id, false])),
         startingUnits: Object.fromEntries(factions.map((id) => [id, [...STARTING_UNIT_LOADOUT]])),
         instantBuild: false,
         revealMap: false,
@@ -92,6 +93,22 @@ function assertFactionPool(match, faction) {
         throw new Error(`Unknown faction: ${faction}`);
     }
     return match.resources[faction];
+}
+
+/** Return true iff `faction` has surrendered this match. */
+export function hasFactionSurrendered(match, faction) {
+    return Boolean(match?.surrendered?.[faction]);
+}
+
+/** Mark `faction` as surrendered in `match`. Returns false if already surrendered. */
+export function markFactionSurrendered(match, faction) {
+    if (!match || !faction) return false;
+    if (!match.surrendered || typeof match.surrendered !== "object") {
+        match.surrendered = {};
+    }
+    if (match.surrendered[faction]) return false;
+    match.surrendered[faction] = true;
+    return true;
 }
 
 /** Add (or with a negative amount, take) credits; never below zero. Returns the new balance. */

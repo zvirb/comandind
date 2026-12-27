@@ -1,0 +1,42 @@
+{
+  "size": [
+    126,
+    126
+  ],
+  "anchor": [
+    0.5,
+    0.58
+  ],
+  "facings": 16,
+  "team": true,
+  "animations": {
+    "idle": {
+      "frames": 2,
+      "fps": 4,
+      "loop": true
+    },
+    "move": {
+      "frames": 2,
+      "fps": 10,
+      "loop": true
+    },
+    "fire": {
+      "frames": 2,
+      "fps": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 3,
+      "fps": 10,
+      "loop": false
+    },
+    "harvest": {
+      "frames": 3,
+      "fps": 8,
+      "loop": true
+    }
+  },
+  "density": 1,
+  "displayScale": 1,
+  "sizeFactor": 1.5
+}
