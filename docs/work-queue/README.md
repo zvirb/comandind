@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1457 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1460 rows.
 
 | File | What it is |
 |---|---|
@@ -27,7 +27,7 @@ Everything needed to take the game from today's repo (7 Dec 2026 review) to a fi
 | Held | Listed in `HOLDS` until its reason is gone |
 | Done | A merged `job/` PR names it in the title, or it is listed in `CLOSED` |
 
-`next` offers the groups in `PRIORITY` first, then the rows that free the most others. Merged `job/` branches stay on GitHub and don't block anything.
+`next` offers the rows in `FIRST` before all others, each with what it waits for, then the groups in `PRIORITY`, then the rows that free the most others. Merged `job/` branches stay on GitHub and don't block anything.
 
 When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every graphics and interface row keeps waiting.
 
@@ -45,6 +45,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Core RTS features & AAA SDLC (U24, B14, M18, UI21-UI22, GM16-GM17, AI13, GV11, AU10, E09-E10, F20, P05, QA07-QA12, QA15-QA16, MP12, R06-R11):** Scatter/Patrol/Escort/Hold Fire & hotkey conflict fix, primary factory/hold/repeat queue, destructible road bridges & clearable props, camera bookmarks/idle cycling/Tab subgroups, diplomacy/tribute, Regicide/Annihilation/Sudden Death win modes, Replay Theatre, tactical AI, persistence decals & ambience, WebGL context recovery, and automated SDLC gates (typecheck/determinism lint, versioned migrations, strict bundle/VRAM budgets, 50k command fuzzing, 4-hour soak, viewport/a11y/campaign/security/netcode-load certification, single-source-of-truth/duplicate-concept SARIF ratchets & metamorphic propagation, staging/offline/ops/docs, Gold Master `release:verify`, and LiveOps).
 - **Graphics levels (P04, P06, P07):** five levels from Very low to Ultra, each with its own size of every picture (downscaled copies), and an automatic choice from the computer's specs and a short drawing test (Markus, 27 Dec 2026).
 - **Built the wrong way round (M28-M30, U27, P08, P09, E11; also C15, RA03, RA10, CM02):** units that go behind buildings and trees, moving water, roads that read as roads, vehicles that turn and brake, no stutter when scrolling, smaller pictures and saves (Markus, 27 Dec 2026).
+- **Second review (AI18, C22, M40; also C06, U07, EC23):** a computer player that trains and attacks, shots that can miss or hit a house in the way, sun shadows that fade at night (Markus, 27 Dec 2026).
 - **Building units and cancelling (B15, B16, UI02, EC31):** a cancel button on every order, soldiers from the barracks and vehicles from the factory in a match, and separate tabs for them. A refinery brings its harvester and a mine its truck (EC31; Markus, 27 Dec 2026).
 - **Menus during a match (UI01, UI10, UI12, UI23-UI27, GU-RES):** a small top bar with resource icons and both power bars, a menu to save and exit, one key map, thumbnails for everything you can build, panels that close, move, resize, snap and hide, a radar that opens into a big map, and more browser windows on one match (Markus, 27 Dec 2026). Keys: [`keyboard-shortcuts.md`](../gameplay/keyboard-shortcuts.md). See [`in-play-menus.md`](../design-system/in-play-menus.md).
 - **Menus: faults and gaps (UI28-UI33, M27, F21):** a map that runs away while the pointer is on a menu, settings that do nothing, an overview of all bases, a guide to each side, a setup screen that matches the game, one look from the first second, a map editor that keeps your work, and unused files gone. From a review that Markus passed on, 27 Dec 2026.
