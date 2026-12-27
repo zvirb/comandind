@@ -139,9 +139,10 @@ export class BaseControls {
         this.lineList = el("div", { class: "base-panel__lines", role: "group", "aria-label": "Lay a line" }, ...Object.values(this.lineButtons));
         this.lineBox = el("div", { class: "base-panel__line", hidden: true });
         this.buildingBox = el("div", { class: "base-panel__building", id: "building-box", hidden: true });
+        this.title = el("h2", {}, "Build (B)");
         this.list = el("div", { class: "base-panel__list", id: "build-list" });
         this.panel = el("section", { class: "ui base-panel", id: "base-panel", "aria-label": "Build", "data-faction": this.faction },
-            el("div", { class: "ui-panel" }, el("h2", {}, "Build (B)"), this.powerBar, this.rangeButton, this.buildingBox, this.lineList, this.lineBox, this.list));
+            el("div", { class: "ui-panel" }, this.title, this.powerBar, this.rangeButton, this.buildingBox, this.lineList, this.lineBox, this.list));
         // Game keys are read from the canvas, so using the panel must not keep the focus
         this.panel.addEventListener("mousedown", (event) => event.preventDefault());
         this.panel.addEventListener("click", () => this.onFocus());
@@ -178,33 +179,40 @@ export class BaseControls {
 
     updateList() {
         const { queue, ready } = this.base.yardOf(this.faction);
+        const yards = this.base.yardsOf(this.faction);
+        const yard = this.localYard(yards);
+        const line = yard ? this.base.lineOf(this.faction, yard.id) : queue.items;
+        const place = yards.length > 1 ? `Headquarters ${yards.indexOf(yard) + 1} of ${yards.length}` : "Build (B)";
         const options = this.base.optionsOf(this.faction).filter(({ missing }) => missing.length === 0 || missing.length === 1);
         const upgrades = this.base.upgradeOptionsOf(this.faction).filter(({ missing }) => missing.length <= 1);
-        const [current] = queue.items;
+        const [current] = line;
         const percent = current ? Math.floor((current.progressMs / current.buildTimeMs) * 100) : 0;
-        const key = JSON.stringify([options, upgrades, queue.items.map(({ itemId }) => itemId), ready, percent, current?.pausedMessage, this.ghost.buildingType]);
+        const key = JSON.stringify([options, upgrades, line.map(({ itemId }) => itemId), queue.length, place, ready, percent, current?.pausedMessage, this.ghost.buildingType]);
         if (key === this.listKey) return;
         this.listKey = key;
+        this.title.textContent = place;
         const name = (id) => this.base.itemOf(id).name;
         const item = (category) => ({ id, unlocked, missing }) => {
             const isReady = ready.includes(id);
-            const waiting = queue.items.filter(({ itemId }) => itemId === id).length;
+            const waiting = line.filter(({ itemId }) => itemId === id).length;
+            // An upgrade counts for the whole side, so a second headquarters can't make it too
+            const elsewhere = category === "upgrade" && waiting === 0 && queue.items.some(({ itemId }) => itemId === id);
             const note = isReady ? "Ready: place it"
                 : !unlocked ? `Needs ${name(missing[0]).toLowerCase()}`
                     : current?.itemId === id ? (current.pausedMessage || `${percent}%`)
-                        : waiting > 0 ? `Waiting ${waiting}` : this.costText(this.base.itemOf(id).costs);
+                        : waiting > 0 ? `Waiting ${waiting}` : elsewhere ? "At another headquarters" : this.costText(this.base.itemOf(id).costs);
             const node = el("button", {
                 type: "button",
                 class: `base-item${isReady ? " is-ready" : ""}${current?.itemId === id ? " is-building" : ""}`,
                 style: `--progress: ${current?.itemId === id ? percent : 0}%`,
-                disabled: !unlocked && !isReady,
+                disabled: elsewhere || (!unlocked && !isReady),
                 [category === "upgrade" ? "data-upgrade" : "data-building"]: id,
                 "aria-pressed": this.ghost.buildingType === id ? "true" : undefined,
                 title: waiting > 0 ? "Right-click to cancel" : this.base.itemOf(id).text,
                 onclick: () => (isReady ? this.beginPlacing(id) : this.order(id, category)),
                 oncontextmenu: (event) => {
                     event.preventDefault();
-                    if (waiting > 0) this.send(COMMAND_TYPES.CANCEL_BUILD, { itemId: id });
+                    if (waiting > 0) this.send(COMMAND_TYPES.CANCEL_BUILD, { itemId: id, ...(yard && { buildingId: yard.id }) });
                 }
             }, el("span", { class: "base-item__name" }, name(id)), el("span", { class: "base-item__note" }, note));
             return node;
@@ -216,10 +224,14 @@ export class BaseControls {
         );
     }
 
-    /** The headquarters of the base in view builds and pays, or the oldest one when that base has none. */
-    order(itemId, category) {
+    /** The headquarters that the list is about: the one of the base in view, or the oldest one when that base has none. */
+    localYard(yards = this.base.yardsOf(this.faction)) {
         const depots = this.localBase()?.depots ?? [];
-        const yard = this.base.yardsOf(this.faction).find(({ id }) => depots.some((depot) => depot.id === id));
+        return yards.find(({ id }) => depots.some((depot) => depot.id === id)) ?? yards[0] ?? null;
+    }
+
+    order(itemId, category) {
+        const yard = this.localYard();
         this.send(COMMAND_TYPES.BUILD, { itemId, category, ...(yard && { buildingId: yard.id }) });
     }
 

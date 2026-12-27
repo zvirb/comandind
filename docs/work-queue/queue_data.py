@@ -825,7 +825,7 @@ NV("NV04", "Naval yard makes and repairs ships", "Base building", "src/ecs/build
    ["Ships get their own tab in the build menu. It is greyed out, with the reason, until the player owns a naval yard.",
     "A finished ship leaves on the water side and sails to the rally point. If its exit is blocked it waits, without losing the build.",
     "A damaged ship sent to a yard docks and is repaired for a price, one ship at a time per yard, others wait in line.",
-    "Extra yards speed up production like extra factories do."],
+    "Each yard builds one ship at a time, with up to 5 in its own line (B04). A second yard builds beside it."],
    "Tests for building, a blocked exit, rally points, repair and its cost; GIF.")
 NV("NV05", "Landing craft: load, land on a beach and unload", "Unit behaviour", "src/ecs", "M", ["NV02", "U09", "SZ05"],
    "Landing craft carry an army across the water and put it ashore on any beach, without a pier.",
@@ -875,7 +875,7 @@ B = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Base b
 B("B01", "Tech tree and prerequisites from data", "S", ["F08"], "Build options unlock by owned buildings and tier. Resources unlock with the tiers too (Q59): tier 1 needs only food, concrete, steel and dirty energy; diesel, copper, crystal and clean energy come in from tier 2 up. The vehicle that gathers a resource unlocks with it.", "Tests, including one that no tier 1 item costs a resource that is still locked.", ["Q17", "Q59"])
 B("B02", "Placement rules and ghost", "M", ["M01", "DS12"], "Footprint ghost green/red; must be near own buildings, on clear passable ground.", "Tests.")
 B("B03", "Construction progress and animation", "S", ["B02"], "Buildings build up in stages over build time.", "GIF.")
-B("B04", "Production queues", "M", ["EC04"], "Queue up to 5 per factory; extra factories speed up production.", "Tests.")
+B("B04", "Production queues", "M", ["EC04"], "A building makes one thing at a time (Markus, 27 Dec 2026: \"buildings can only build one at a time\"), with up to 5 in its own line. A second building of the same kind works beside it on its own line, and doesn't make the first one faster.", "Tests.")
 B("B05", "Rally points", "S", ["B04"], "Produced units go to the factory's rally point.", "Test.")
 B("B06", "Walls, wire and barricades", "S", ["B02", "EC05"], "Barriers that join their neighbours: UNCC Concrete Blast Wall with a gate (blocks movement and ground fire) and Barbed Wire (stops soldiers, tanks crush it), NALF Rubble Barricade (cheap, weak), GEC Reinforced Perimeter Wall with a gate (precast Alpine dragon-tooth barrier, blocks without needing electricity). Gates open for their owner's units.", "Tests.")
 B("B07", "Base defences", "S", ["C03", "EC05"], "Base defences target per weapon data. UNCC Pillbox, Twin Gun Battery and 40 mm Flak Pit, NALF Dug-in Gun and Quad Gun Pit, and GEC Autocannon Pillbox need no crystal power. GEC Oerlikon Radar Flak Post and Heavy Hypergolic Casemate are stronger and rely on base power for radar prediction. The Dug-in Gun is hidden until it fires (U14).", "Tests.")
@@ -948,7 +948,7 @@ FW("FW04", "Fog on minimap and hidden enemy units", "S", ["FW02", "M07"], "Minim
 # ---------------------------------------------------------------- UI implementation
 UI = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Interface", "src/ui", size, deps + ["DS-OK"], goal=goal, gate=gate, decisions=decisions)
 UI("UI01", "Resource and power bar", "S", ["EC04", "EC11", "EC12", "EC15", "DS27"], "Eight commodities (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`, `plastics`, `helium`), clean and dirty energy, smog, upkeep and the trade drawer per DS09 and DS27 (revealing unlocked tier resources cleanly per Q59). Replaces the first version of the bar in GameScene.", "Screenshot.")
-UI("UI02", "Sidebar / command card with build tabs", "M", ["B04"], "Build and unit tabs, cameos with progress, queue counts, disabled states per DS10.", "GIF.", ["Q11"])
+UI("UI02", "Sidebar / command card with build tabs", "M", ["B04"], "Build and unit tabs, cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04).", "GIF.", ["Q11"])
 UI("UI03", "Selection panel", "S", ["U01"], "Selected unit portraits, health, rank; multi-select grid.", "Screenshot.")
 J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", "UI03", "GU-MOOD"], read=[EMO], decisions=["Q65"],
   goal="Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.",
@@ -4509,6 +4509,12 @@ RUN_CHOICES = [
         "chose": "Tracks about 5 minutes, trails and crystal-touched ground about 10, mud about 3 after the rain, craters until something is built there",
         "instead_of": ["Everything fades within a minute", "Everything stays for the whole match"],
         "why": "Matches last two hours or more, so the ground should tell what happened lately without turning brown everywhere.",
+    },
+    {
+        "date": "2026-12-27", "job": "B04", "question": "What does a second headquarters or factory do, now that a building makes one thing at a time?",
+        "chose": "It has its own line of up to 5 and builds at the same time as the first, each at normal speed. When a building is lost, its unfinished orders go to the end of the oldest one's line",
+        "instead_of": ["Every extra building makes the one shared line 50% faster, as before", "Unfinished orders are lost with their building"],
+        "why": "Markus's rule is about each building. With one shared line, a headquarters short of materials also stopped the other base, although each base has its own stock.",
     },
 ]
 

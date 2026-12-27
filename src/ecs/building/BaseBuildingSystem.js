@@ -1,6 +1,7 @@
 /**
- * Building a base in a running match: the headquarters builds one building
- * after another, and a finished one waits until the player puts it down.
+ * Building a base in a running match: a headquarters builds one building after
+ * another, and a finished one waits until the player puts it down. A second
+ * headquarters has its own line and builds at the same time.
  * Lines between two buildings (see NetworkLines) are paid and put up at once.
  *
  * Each headquarters pays from the stock of its own base (see baseStocks.js).
@@ -22,7 +23,7 @@ import { addUpgrade, hasUpgrade, upgradeEffects, upgradesFor } from "../../game/
 import { LINE_REASONS, LinePostComponent, crosses, linesOf, planLine } from "../economy/NetworkLines.js";
 import { getResourceDisplayName } from "../economy/StockpileSpending.js";
 import { PLACEMENT_REASONS, evaluateBuildingPlacement, extractFriendlyBuildingFootprints } from "./placementRules.js";
-import { ProductionQueue, countActiveFactories } from "./ProductionQueue.js";
+import { ProductionQueue, activeProducers } from "./ProductionQueue.js";
 import { buildOptions, ownedBuildings } from "./techTree.js";
 
 export const BUILDER_TYPE = "hq";
@@ -33,7 +34,7 @@ const MIN_BUILD_SECONDS = 3;
 /** What the player reads when a building or a line can't be made. */
 export const BUILD_MESSAGES = Object.freeze({
     "no-headquarters": "Unpack your builder into a headquarters first.",
-    "queue-full": "The headquarters has five buildings waiting already.",
+    "queue-full": "This headquarters has five buildings waiting already.",
     [PLACEMENT_REASONS.OUT_OF_BOUNDS]: "That is off the map.",
     [PLACEMENT_REASONS.BLOCKED_TERRAIN]: "You can't build on this ground.",
     [PLACEMENT_REASONS.ELEVATION_MISMATCH]: "The ground is not level here.",
@@ -111,10 +112,12 @@ export class BaseBuildingSystem extends System {
 
     /** The headquarters that stand, oldest first. */
     yardsOf(faction) {
-        return [...this.entities].filter((entity) => {
-            const building = entity.getComponent(BuildingComponent);
-            return entity.active && building.faction === faction && building.buildingType === BUILDER_TYPE && !building.constructing;
-        }).sort((a, b) => a.id - b.id);
+        return activeProducers(this.entities, faction, BUILDER_TYPE).map((id) => this.world.getEntityById(id));
+    }
+
+    /** What a headquarters is building, and what waits behind it. */
+    lineOf(faction, yardId) {
+        return this.yardOf(faction).queue.linesOf(activeProducers(this.entities, faction, BUILDER_TYPE)).get(yardId) ?? [];
     }
 
     /** The base that pays for a queue entry: the one of the headquarters it was ordered at, else the oldest with one. */
@@ -195,7 +198,7 @@ export class BaseBuildingSystem extends System {
     handleCommand({ type, playerId: faction, ...order }) {
         if (!FACTION_IDS.includes(faction)) return false;
         if (type === COMMAND_TYPES.BUILD && order.category !== "unit") return this.startBuilding(faction, order.itemId, order.category, order.buildingId);
-        if (type === COMMAND_TYPES.CANCEL_BUILD) return this.cancelBuilding(faction, order.itemId);
+        if (type === COMMAND_TYPES.CANCEL_BUILD) return this.cancelBuilding(faction, order.itemId, order.buildingId);
         if (type === COMMAND_TYPES.PLACE_BUILDING) return this.placeBuilding(faction, order.buildingType, order.tileX, order.tileY);
         if (type === COMMAND_TYPES.BUILD_LINE) return this.buildLine(faction, order);
         if (type === COMMAND_TYPES.UPGRADE_BUILDING) return this.upgradeFarm(faction, order.entityId);
@@ -203,7 +206,7 @@ export class BaseBuildingSystem extends System {
         return false;
     }
 
-    /** `yardId` is the headquarters whose base pays; without it the oldest one does. */
+    /** `yardId` is the headquarters that builds it and whose base pays; without it the oldest one does. */
     startBuilding(faction, itemId, category = "building", yardId = null) {
         const yards = this.yardsOf(faction);
         if (yards.length === 0) return this.refuse(faction, "no-headquarters");
@@ -215,20 +218,23 @@ export class BaseBuildingSystem extends System {
             return this.refuse(faction, `Build first: ${names.join(", ")}.`);
         }
         const { queue, ready } = this.yardOf(faction);
-        if (queue.length + ready.length >= queue.maxLength) return this.refuse(faction, "queue-full");
+        const { id: payer } = yards.find(({ id }) => id === yardId) ?? yards[0];
+        if (this.lineOf(faction, payer).length + ready.length >= queue.maxLength) return this.refuse(faction, "queue-full");
         if (isUpgrade && queue.items.some((entry) => entry.itemId === itemId)) return false;
         const def = this.itemOf(itemId);
         return queue.enqueue({
             itemId,
             category,
-            payer: (yards.find(({ id }) => id === yardId) ?? yards[0]).id,
+            payer,
             costs: def.costs,
             buildTimeMs: this.match.instantBuild ? 1 : buildTimeMs(def)
         }).ok;
     }
 
-    cancelBuilding(faction, buildingType) {
-        return this.yardOf(faction).queue.cancel(this.match, buildingType, this.payFrom(faction)).ok;
+    /** With `yardId` only from the line of that headquarters. */
+    cancelBuilding(faction, buildingType, yardId = null) {
+        const line = yardId === null ? undefined : this.lineOf(faction, yardId);
+        return this.yardOf(faction).queue.cancel(this.match, buildingType, this.payFrom(faction), line).ok;
     }
 
     placeBuilding(faction, buildingType, tx, ty) {
@@ -315,7 +321,7 @@ export class BaseBuildingSystem extends System {
             if (!this.match.construction[faction]) continue;
             const { queue, ready } = this.yardOf(faction);
             if (queue.length === 0) continue;
-            const yards = countActiveFactories(this.entities, faction, BUILDER_TYPE);
+            const yards = activeProducers(this.entities, faction, BUILDER_TYPE);
             const { completed } = queue.update(deltaTime * 1000, this.match, yards, this.payFrom(faction));
             for (const { itemId, category } of completed) {
                 if (category === "upgrade") {
