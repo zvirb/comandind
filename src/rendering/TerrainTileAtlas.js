@@ -26,6 +26,16 @@ export class TerrainTileAtlas {
         return Boolean(this.atlases?.getSpriteConfig(`${sprite}-${biome}`));
     }
 
+    /** Whether `<sprite>-<biome>` exists in the loaded atlas manifest. */
+    hasSprite(sprite, biome) {
+        return Boolean(this.atlases?.getSpriteConfig(`${sprite}-${biome}`));
+    }
+
+    /** Texture for `<sprite>-<biome>` animation frame, or null when missing. */
+    getSpriteTexture(sprite, biome, animation, frame) {
+        return this.atlases?.getFrameTexture(`${sprite}-${biome}`, animation, frame) ?? null;
+    }
+
     /** Trees and ground details: a picture with its anchor, or null without art. `pick` in [0, 1) chooses the version. */
     getPlant(sprite, biome, animation, pick) {
         const id = `${sprite}-${biome}`;

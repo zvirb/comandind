@@ -23,12 +23,18 @@ import {
     selectChunksToEvict,
     tileHash
 } from "./terrainChunkMath.js";
-import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, treesOn } from "./terrainVariety.js";
+import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, tileRandom, treesOn } from "./terrainVariety.js";
 
 /** How far, in tiles, one tile can change the blended edges around it. */
 const BLEND_REACH = 4;
 /** Terrain with no tile of its own: it is drawn on top of the tile underneath. */
 const DRAWN_OVER = new Set([TERRAIN.TREES, TERRAIN.CRYSTAL, TERRAIN.BRIDGE]);
+/** Names matching `CLIFF_FRAME_INDEX` in `AutoTiler.js` and `n-cliffs-<biome>/sprite.json`. */
+const CLIFF_NAMES = [
+    "south", "north", "east", "west",
+    "corner-nw", "corner-ne", "corner-sw", "corner-se",
+    "ramp-south", "ramp-north", "ramp-east", "ramp-west"
+];
 /** The patches of light and dark ground: the size of their picture, and how large and strong it lies over the map. */
 const PATCH_PX = 256;
 const PATCH_LAYERS = [{ scale: 18.7, alpha: 1 }, { scale: 3.3, alpha: 0.5 }];
@@ -158,6 +164,13 @@ export class ChunkedTerrainRenderer {
             this.autotileGrid = { ...this.grid, cornerGrid: buildCornerGrid(this.grid) };
         }
         const tile = resolveAutotileTileAt(this.autotileGrid, tx, ty);
+        if (tile.animation === "cliff" && this.tileAtlas.hasSprite("n-cliffs", this.biome)) {
+            const animName = CLIFF_NAMES[tile.frame] || "south";
+            const versions = this.tileAtlas.frameCount(this.biome, animName, "n-cliffs");
+            const frame = versions > 0 ? Math.floor(tileRandom(tx, ty, 91) * versions) : 0;
+            const cliffTex = this.tileAtlas.getSpriteTexture("n-cliffs", this.biome, animName, frame);
+            if (cliffTex) return new PIXI.Sprite({ texture: cliffTex });
+        }
         let { animation, frame } = tile;
         if (animation === "water" && this.tileAtlas.frameCount(this.biome, "water-still")) animation = "water-still";
         const versions = this.tileAtlas.frameCount(this.biome, animation);
@@ -194,12 +207,18 @@ export class ChunkedTerrainRenderer {
      */
     _createPlants(rect) {
         const { tiles, width, height, tileSize } = this.grid;
+        const mineTiles = new Set();
+        for (const site of this.grid.stripMines || []) {
+            for (const pt of site.pitTiles || []) mineTiles.add(`${pt.x},${pt.y}`);
+            for (const rt of site.rampTiles || []) mineTiles.add(`${rt.x},${rt.y}`);
+        }
         const terrainAt = (x, y) => (x < 0 || y < 0 || x >= width || y >= height ? TERRAIN.CLIFF : tiles[y * width + x]);
         const plants = [];
         for (let ty = rect.y0 - VARIETY_REACH; ty < rect.y0 + rect.height + VARIETY_REACH; ty++) {
             for (let tx = rect.x0 - VARIETY_REACH; tx < rect.x0 + rect.width + VARIETY_REACH; tx++) {
                 if (tx < 0 || ty < 0 || tx >= width || ty >= height) continue;
                 const isWood = terrainAt(tx, ty) === TERRAIN.TREES;
+                if (!isWood && mineTiles.has(`${tx},${ty}`)) continue;
                 for (const plant of isWood ? treesOn(tx, ty, this.biome) : detailsOn(tx, ty, this.biome, terrainAt)) {
                     plants.push({ ...plant, sprite: isWood ? "n-trees" : "n-ground" });
                 }
@@ -245,7 +264,9 @@ export class ChunkedTerrainRenderer {
         const mapW = this.grid.width;
 
         const atlasSprites = [];
+        const cliffSprites = [];
         const drawnOver = [];
+        const has3dCliffs = this.tileAtlas?.hasSprite("n-cliffs", this.biome);
         for (let ly = 0; ly < rect.height; ly++) {
             const ty = rect.y0 + ly;
             const py = ly * tileSize;
@@ -261,7 +282,19 @@ export class ChunkedTerrainRenderer {
                 if (tileSprite) {
                     tileSprite.position.set(px, py);
                     tileSprite.setSize(tileSize);
-                    atlasSprites.push(tileSprite);
+                    if (t === TERRAIN.CLIFF && has3dCliffs) {
+                        const versions = this.tileAtlas.frameCount(this.biome, "ground");
+                        const groundTex = this.tileAtlas.getTexture(this.biome, "ground", plainVersion(tx, ty, Math.max(1, versions)));
+                        if (groundTex) {
+                            const groundSprite = new PIXI.Sprite({ texture: groundTex });
+                            groundSprite.position.set(px, py);
+                            groundSprite.setSize(tileSize);
+                            atlasSprites.push(groundSprite);
+                        }
+                        cliffSprites.push(tileSprite);
+                    } else {
+                        atlasSprites.push(tileSprite);
+                    }
                     if (DRAWN_OVER.has(t)) drawnOver.push({ t, px, py, idx, h: tileHash(tx, ty) });
                     continue;
                 }
@@ -314,7 +347,7 @@ export class ChunkedTerrainRenderer {
         this.renderer.render({ container: g, target: entry.texture, clear: true });
         let plants = [];
         if (atlasSprites.length > 0) {
-            this._stamp(entry.texture, [...atlasSprites, ...this._createPatches(rect, pxW, pxH)]);
+            this._stamp(entry.texture, [...atlasSprites, ...this._createPatches(rect, pxW, pxH), ...cliffSprites]);
             plants = this._createPlants(rect);
         }
         if (drawnOver.length > 0) {
@@ -329,9 +362,13 @@ export class ChunkedTerrainRenderer {
             this.renderer.render({ container: g, target: entry.texture, clear: false });
         }
         this._stamp(entry.texture, plants);
-        this._drawStripMinesOverlay(g, rect, tileSize);
         if (this.grid.stripMines && this.grid.stripMines.length > 0) {
-            this.renderer.render({ container: g, target: entry.texture, clear: false });
+            if (this.tileAtlas?.hasSprite("n-quarry", this.biome)) {
+                this._stamp(entry.texture, this._createStripMineSprites(rect));
+            } else {
+                this._drawStripMinesOverlay(g, rect, tileSize);
+                this.renderer.render({ container: g, target: entry.texture, clear: false });
+            }
         }
         if (this._drawMapFeaturesOverlay(g, rect, tileSize)) {
             this.renderer.render({ container: g, target: entry.texture, clear: false });
@@ -377,6 +414,118 @@ export class ChunkedTerrainRenderer {
             g.rect(px, py + 2, tileSize, 4).fill({ color: entry.accent, alpha: 0.65 });
             g.rect(px, py + tileSize - 6, tileSize, 4).fill({ color: entry.accent, alpha: 0.65 });
         }
+    }
+
+    /**
+     * Build 3D quarry sprites (`n-quarry-<biome>`) for stepped terraces, deeper
+     * pit floor, haul road corridor, 4-lane haul ramps, and embedded mineral
+     * seams in full / half-dug / empty states (RA04).
+     */
+    _createStripMineSprites(rect) {
+        const mines = this.grid.stripMines || [];
+        const { tileSize } = this.grid;
+        const sprites = [];
+        const inRect = (tx, ty) => tx >= rect.x0 && tx < rect.x0 + rect.width && ty >= rect.y0 && ty < rect.y0 + rect.height;
+        const pickSprite = (anim, frame, tx, ty) => {
+            const count = this.tileAtlas.frameCount(this.biome, anim, "n-quarry");
+            const idx = count > 0 ? Math.abs(frame) % count : 0;
+            const texture = this.tileAtlas.getSpriteTexture("n-quarry", this.biome, anim, idx);
+            if (!texture) return;
+            const sprite = new PIXI.Sprite({ texture });
+            sprite.position.set((tx - rect.x0) * tileSize, (ty - rect.y0) * tileSize);
+            sprite.setSize(tileSize, tileSize);
+            sprites.push(sprite);
+        };
+        const edgeDir = (nOpen, sOpen, wOpen, eOpen) => {
+            if (nOpen && wOpen) return "nw";
+            if (nOpen && eOpen) return "ne";
+            if (sOpen && wOpen) return "sw";
+            if (sOpen && eOpen) return "se";
+            if (nOpen) return "n";
+            if (sOpen) return "s";
+            if (wOpen) return "w";
+            if (eOpen) return "e";
+            return null;
+        };
+
+        for (const site of mines) {
+            if (
+                site.x + site.width < rect.x0 || site.x >= rect.x0 + rect.width ||
+                site.y + site.height < rect.y0 || site.y >= rect.y0 + rect.height
+            ) {
+                continue;
+            }
+            const depthByKey = new Map();
+            for (const pt of site.pitTiles || []) depthByKey.set(`${pt.x},${pt.y}`, pt.depth || 1);
+
+            const rampByKey = new Map();
+            const ramps = Array.isArray(site.ramps) && site.ramps.length > 0
+                ? site.ramps
+                : [{ direction: site.rampDirection || "south", tiles: site.rampTiles || [] }];
+            for (const ramp of ramps) {
+                const dir = ramp.direction || "south";
+                const horiz = dir === "east" || dir === "west";
+                const coords = [...new Set((ramp.tiles || []).map((t) => (horiz ? t.y : t.x)))].sort((a, b) => a - b);
+                for (const t of ramp.tiles || []) {
+                    const lane = Math.max(0, Math.min(3, coords.indexOf(horiz ? t.y : t.x)));
+                    rampByKey.set(`${t.x},${t.y}`, { direction: dir, lane });
+                }
+            }
+            const depthAt = (x, y) => {
+                const k = `${x},${y}`;
+                if (rampByKey.has(k)) return 2; // smooth mouth: never draw sheer wall across ramp entry
+                return depthByKey.get(k) || 0;
+            };
+
+            const seamByKey = new Map();
+            for (const seam of site.seamTiles || []) seamByKey.set(`${seam.x},${seam.y}`, seam);
+
+            const core = site.coreBounds || { x: site.centerX, y: site.centerY, width: 1, height: 1 };
+            const haulX = core.x + Math.floor(core.width / 2);
+            const haulY = core.y + Math.floor(core.height / 2);
+
+            for (const pt of site.pitTiles || []) {
+                if (!inRect(pt.x, pt.y)) continue;
+                const k = `${pt.x},${pt.y}`;
+                if (rampByKey.has(k)) continue;
+                const d = pt.depth || 1;
+                const nOpen = depthAt(pt.x, pt.y - 1) < d;
+                const sOpen = depthAt(pt.x, pt.y + 1) < d;
+                const wOpen = depthAt(pt.x - 1, pt.y) < d;
+                const eOpen = depthAt(pt.x + 1, pt.y) < d;
+                const dir = edgeDir(nOpen, sOpen, wOpen, eOpen);
+                const variant = Math.floor(tileRandom(pt.x, pt.y, 92) * 4);
+                if (d >= 2) {
+                    const isHaul = !dir && (pt.y === haulY && Math.abs(pt.x - haulX) <= Math.ceil(core.width / 2));
+                    pickSprite(dir ? `deep-${dir}` : (isHaul ? "haul-road" : "deep-floor"), variant, pt.x, pt.y);
+                } else {
+                    pickSprite(dir ? `bench-${dir}` : "bench-flat", variant, pt.x, pt.y);
+                }
+            }
+
+            for (const [k, info] of rampByKey.entries()) {
+                const [tx, ty] = k.split(",").map(Number);
+                if (!inRect(tx, ty)) continue;
+                pickSprite(`ramp-${info.direction}`, info.lane, tx, ty);
+            }
+
+            for (const seam of seamByKey.values()) {
+                if (!inRect(seam.x, seam.y)) continue;
+                const res = seam.resourceType || site.resourceType || "steel";
+                const d = depthByKey.get(`${seam.x},${seam.y}`) || 1;
+                const onWall = seam.band === "bench"
+                    || depthAt(seam.x, seam.y - 1) < d
+                    || depthAt(seam.x, seam.y + 1) < d
+                    || depthAt(seam.x - 1, seam.y) < d
+                    || depthAt(seam.x + 1, seam.y) < d;
+                const state = (seam.depleted || seam.amount <= 0 || seam.surface === "rock")
+                    ? 2
+                    : (seam.amount <= (seam.maxAmount || 1) * 0.55 ? 1 : 0);
+                const v = Math.floor(tileRandom(seam.x, seam.y, 93) * 2);
+                pickSprite(`seam-${res}-${onWall ? "wall" : "floor"}`, state * 2 + v, seam.x, seam.y);
+            }
+        }
+        return sprites;
     }
 
     /**
