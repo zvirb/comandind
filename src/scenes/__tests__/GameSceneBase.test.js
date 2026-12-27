@@ -22,7 +22,12 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     const canvas = document.createElement("canvas");
     const stage = new PIXI.Container();
     const camera = new Camera(stage, 800, 600);
+    const audio = {
+        now: () => performance.now(), play: jest.fn(), alarm: jest.fn(), setMood: jest.fn(), leaveMatch: jest.fn(),
+        enterMatch(match) { this.view = match.view; }
+    };
     const scene = new GameScene({}, {
+        audio,
         application: { stage, view: canvas, renderer: { render: jest.fn() }, layers: { terrain: new PIXI.Container() }, addToLayer: jest.fn() },
         camera,
         inputHandler: {
@@ -108,6 +113,13 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     expect(barracks.active).toBe(true);
     run(25);
     expect(barracks.active).toBe(false);
+
+    // All of it was heard, and a shot is too
+    expect(audio.setMood).toHaveBeenCalledWith("calm", { next: ["skirmish"] });
+    const shooter = scene.entityFactory.createUnit("main-tank", (base.x + 6) * T, (base.y + 8) * T, "factionA");
+    scene.projectileSystem.fire(shooter, barracks, { weapon: gameData.weapons.get("main-cannon"), damage: 1 });
+    const heard = audio.play.mock.calls.map(([id]) => id);
+    for (const id of ["ui-queued", "ui-ready", "building-placed", "ui-select", "building-sold", "weapon-main-cannon"]) expect(heard).toContain(id);
     const { costs } = scene.base.itemOf("barracks");
     expect(scene.match.resources.factionA.concrete).toBe(before.concrete + Math.floor(costs.concrete / 2));
     expect(find("#building-box").hidden).toBe(true);
@@ -143,4 +155,5 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
 
     scene.exit();
     expect(find("#base-panel")).toBeNull();
+    expect(audio.leaveMatch).toHaveBeenCalled();
 }, 30000);

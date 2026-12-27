@@ -14,6 +14,7 @@ import { UIUpdateManager } from './core/UIUpdateManager.js';
 import { SceneManager, SCENES, DEFAULT_TRANSITIONS } from './core/SceneManager.js';
 import { MainMenuScene, MapEditorScene, SkirmishSetupScene, LoadingScene, ResultsScene } from './scenes/menuScenes.js';
 import { GameScene } from './scenes/GameScene.js';
+import { GameAudio } from "./audio/GameAudio.js";
 import { isChristmasLink } from "./christmas/ChristmasMode.js";
 import { log, isDebugMode } from "./utils/logger.js";
 
@@ -33,6 +34,7 @@ class CommandAndIndependentThought {
         this.textureAtlasManager = null;
         this.uiUpdateManager = null;
         this.sceneManager = null;
+        this.audio = null;
         this.cheatConsole = null; // ?debug=1 only
         this.isInitialized = false;
         
@@ -99,6 +101,8 @@ class CommandAndIndependentThought {
             await this.textureAtlasManager.initialize();
 
             this.updateLoadingProgress(90, "Preparing scenes...");
+            this.audio = new GameAudio();
+            this.audio.start();
             this.sceneManager = this.createSceneManager();
             if (isDebugMode()) await this.createCheatConsole();
             
@@ -174,6 +178,7 @@ class CommandAndIndependentThought {
             textureAtlasManager: this.textureAtlasManager,
             performanceMonitor: this.performanceMonitor,
             uiUpdateManager: this.uiUpdateManager,
+            audio: this.audio,
             debug: isDebugMode(),
             christmas: isChristmasLink() // the Skirmish Setup screen can switch it
         };
@@ -241,6 +246,8 @@ class CommandAndIndependentThought {
                 });
             }
             
+            if (this.audio) this.audio.destroy();
+
             if (this.inputHandler && this.inputHandler.destroy) {
                 this.inputHandler.destroy();
             } else if (this.inputHandler && this.inputHandler.cleanup) {

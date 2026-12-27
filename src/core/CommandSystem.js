@@ -1000,10 +1000,13 @@ export class CommandSystem {
         this.recordHistory = recordHistory;
         this.queue = new CommandQueue();
         this.history = [];
+        this.onOrder = null; // told of every order given on this computer, for its sound
     }
 
     enqueue(type, payload, { tick = 0, playerId = this.defaultPlayerId, seq } = {}) {
-        return this.queue.enqueue(type, payload, { tick, playerId, seq });
+        const command = this.queue.enqueue(type, payload, { tick, playerId, seq });
+        this.onOrder?.(command);
+        return command;
     }
 
     schedule(command) {

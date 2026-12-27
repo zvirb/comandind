@@ -33,6 +33,17 @@ class ScreenScene {
         this.screen = null;
     }
 
+    /** The music of all menus. */
+    get mood() {
+        return { mood: "menu", next: ["calm"] };
+    }
+
+    /** A choice in a menu that is drawn on the canvas, whose buttons the page doesn't hear. */
+    choose(name) {
+        this.services.audio?.click();
+        this.go(name);
+    }
+
     go(name, params) {
         this.manager.change(name, params).catch((error) => {
             log.error(`Scene change to ${name} failed:`, error);
@@ -45,6 +56,8 @@ class ScreenScene {
 
     enter(params = {}) {
         this.params = params;
+        const { mood, ...how } = this.mood;
+        this.services.audio?.setMood(mood, how);
         this.screen = this.createScreen(params);
         this.screen.show();
     }
@@ -70,6 +83,7 @@ export class MainMenuScene extends ScreenScene {
             onSettings: () => {
                 if (this.settingsOverlay) return;
                 this.settingsOverlay = new SettingsScreen({
+                    onChange: (settings) => this.services.audio?.applySettings(settings),
                     onClose: () => {
                         if (this.settingsOverlay) {
                             this.settingsOverlay.destroy();
@@ -258,6 +272,12 @@ export class LoadingScene extends ScreenScene {
 }
 
 export class ResultsScene extends ScreenScene {
+    get mood() {
+        const { outcome } = this.params;
+        if (outcome === "won") return { mood: "victory", after: "menu" };
+        return outcome === "lost" ? { mood: "defeat", after: "menu" } : { mood: "menu" };
+    }
+
     createScreen(params) {
         const app = this.services.application;
         const outcome = params.outcome || "ended";
@@ -267,8 +287,8 @@ export class ResultsScene extends ScreenScene {
             title: params.title || "Match Over",
             subtitle: params.subtitle || `Result: ${outcome} | Time: ${seconds}s${seedNote}`,
             items: [
-                { label: "Play Again", onSelect: () => this.go(SCENES.SETUP) },
-                { label: "Main Menu", onSelect: () => this.go(SCENES.MENU) }
+                { label: "Play Again", onSelect: () => this.choose(SCENES.SETUP) },
+                { label: "Main Menu", onSelect: () => this.choose(SCENES.MENU) }
             ]
         });
     }

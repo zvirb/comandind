@@ -3417,6 +3417,24 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-27", "job": "AU06", "question": "How is the soundtrack made, with the original Command & Conquer's as the inspiration?",
+        "chose": "Eleven new songs written as notes in the code and played by a band of made-up instruments: industrial beats, funk and rock bass, distorted guitar, brass and choir",
+        "instead_of": ["An AI music service", "Free recordings from the internet"],
+        "why": "Follows Q37 (procedural and adaptive). It costs nothing, needs no account or licence, adds nothing to download, and the instruments can join in as a battle heats up.",
+    },
+    {
+        "date": "2026-12-27", "job": "AU03", "question": "Where do the sound effects come from?",
+        "chose": "Made by the game itself from recipes, in several versions each, while the menu shows",
+        "instead_of": ["Recorded sound libraries"],
+        "why": "No files, no licences to track in a public repo, and a new weapon gets a sound by changing a few numbers.",
+    },
+    {
+        "date": "2026-12-27", "job": "AU06", "question": "When does the music change?",
+        "chose": "Up within a bar once shots fall on screen or at the player's own units, up again in a great battle, and back down after 8 to 10 quiet seconds, at the end of a phrase",
+        "instead_of": ["A playlist that ignores the match"],
+        "why": "The design system asks for it (DS18). A duel far away between others changes nothing.",
+    },
+    {
         "date": "2026-12-27", "job": "P06", "question": "New renders for the five graphics levels, or downscaled copies?",
         "chose": "Downscaled copies, made automatically from today's full-size pictures, which stay the top level",
         "instead_of": ["Five separate renders of every unit and building"],
@@ -4422,6 +4440,8 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    # Built together for "please also add sound track and sound effect generation" (Markus, 27 Dec 2026).
+    **dict.fromkeys(["AU02", "AU03", "AU06", "AU07"], "the PR \"AU02, AU03, AU06, AU07: Soundtrack and sound effects\""),
     "DS-OK": "Markus signed off on 26 Dec 2026, on a decision card in the project thread \"Do all design system rows\"",
     # The 13 below were built together in PR #53, merged on Markus's word.
     "DS07": "PR #53",

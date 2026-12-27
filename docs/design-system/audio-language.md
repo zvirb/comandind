@@ -2,6 +2,10 @@
 
 **Status: approved by Markus.** Signed off on 26 December 2026. Audio jobs (`AU01`–`AU07`) build directly on these rules.
 
+<!-- preview: sounds -->
+
+**How it is built (27 December 2026).** The game makes every sound itself, in a background thread when it starts, so there are no sound files to download and nothing of anyone else's in it. Guns, explosions and buttons are recipes in [`effects.js`](../../src/audio/synth/effects.js); the eleven songs are written as notes in [`songs.js`](../../src/audio/music/songs.js), which also explains how to read and change them. Which sound belongs to which moment is in [`soundRules.js`](../../src/audio/soundRules.js). Listen to all of them with `?debug=ui&section=sounds`.
+
 **Decisions this page follows**
 
 | Question / Row | Decision | What it means for audio |
@@ -63,6 +67,7 @@ Weapon audio mirrors the weapon class coding from DS16/DS20 so players hear thre
 | **Precision gun (Geneva)** | Dry high crack, a relay click before it and one ringing glass note after | `350–600 ms` |
 | **Particle beam (Syndicate, 2050 only)** | Rising charge whine, then a short tearing hiss | `250–900 ms` |
 | **Small / Med / Large explosion** | Scaled sub-bass impact + filtered noise debris tail | `400 ms` / `850 ms` / `1,600 ms` |
+| **Vehicle destroyed** | Buckling metal over the explosion | `400 ms` |
 | **Infantry crush (`Q15`)** | Heavy track crunch + short low thud | `250 ms`, non-graphic |
 | **Hiding and coming out (`B`)** | Canvas and netting pulled over / thrown back; in 2050 a muted turbine hush | `300 ms` |
 | **Harvester crystal gather** | Subtle crystalline chime-scrape (very quiet background bed) | `400 ms`, low gain |
@@ -99,7 +104,9 @@ Neutral, clear mid-century broadcast/control-room announcer with crisp enunciati
 
 ## 6. Procedural / adaptive music moods (`Q37`, `AU06`)
 
-Built using Web Audio oscillators, filtered noise percussion and synthesized brass/bass envelopes — zero copyrighted tracks, tiny download size, seamless dynamic transitions synced to **4-bar phrase boundaries** (`~8 s` at `120 BPM`).
+Built using Web Audio oscillators, filtered noise percussion and synthesized brass/bass envelopes — zero copyrighted tracks, nothing to download, seamless dynamic transitions synced to **4-bar phrase boundaries** (`~8 s` at `120 BPM`).
+
+The original Command & Conquer soundtrack is the inspiration (Markus, 27 December 2026): its mix of industrial, funk, rock and electronic music, with a groove under it. Only the style is borrowed; no melody, sample or recording is.
 
 | Mood / Layer | Trigger | Tempo / Key feel | Instrumentation & texture |
 |---|---|---|---|
@@ -107,7 +114,7 @@ Built using Web Audio oscillators, filtered noise percussion and synthesized bra
 | **Build-up / Economy** | Active match, low combat | `104 BPM`, confident steady | Clockwork snare brush, warm upright/synth bass, subtle factory rhythm |
 | **Skirmish** | Active units exchanging fire | `118 BPM`, taut driving | Tight mechanical percussion, rhythmic muted brass stabs, active bassline |
 | **Climax / All-out** | Heavy army clash, Tier 4 / Superweapon live | `128 BPM`, urgent dramatic | Full layered drums, insistent brass motifs, high-voltage harmonic drone accent |
-| **Victory / Defeat** | Match end (`Results` screen) | One-shot stinger (`5–7 s`) | Victory: uplifting bold brass resolve · Defeat: descending muted horn & slowing turbine |
+| **Victory / Defeat** | Match end (`Results` screen) | One-shot ending (`9–13 s`) | Victory: uplifting bold brass resolve · Defeat: descending muted horn & slowing turbine |
 
 - **Transition hysteresis:** Intensity ramps up quickly (`1 bar`) when combat starts and eases back down slowly (`4–8 bars`) after fighting stops so music never whipsaws.
 - **Accessibility & player control (`DS22` / `UI09`):** Independent Music toggle + volume slider; mute-all hotkey (`M`); respects browser autoplay policy by unlocking AudioContext on first user gesture.

@@ -58,6 +58,7 @@ import {
 import { STORED_IDS, atBase } from "../game/baseStocks.js";
 import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
 import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/index.js";
+import { MatchSounds } from "../audio/MatchSounds.js";
 import { SupplyOverlay } from "../ui/SupplyOverlay.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { log } from "../utils/logger.js";
@@ -112,6 +113,7 @@ export class GameScene {
         this.pauseBanner = null;
         this.notice = null;
         this.noticeTimer = null;
+        this.sounds = null; // what the match sounds like, where the game has sound
         this.inputBindings = [];
         this.startedAt = 0;
         this.ending = false;
@@ -232,10 +234,16 @@ export class GameScene {
                 rules,
                 power: this.power,
                 progress: this.progress,
-                onRefused: toPlayer((message) => message),
-                onReady: (faction, id, category) => toPlayer(() => (category === "upgrade"
-                    ? `${rules.upgrades[id].name}: done. ${rules.upgrades[id].text}`
-                    : `${buildingDefs.get(id).name} is ready. Pick it in the build list and click the ground.`))(faction)
+                onRefused: toPlayer((message) => {
+                    this.services.audio?.play("ui-blocked");
+                    return message;
+                }),
+                onReady: (faction, id, category) => toPlayer(() => {
+                    this.services.audio?.play(category === "upgrade" ? "ui-upgrade" : "ui-ready");
+                    return category === "upgrade"
+                        ? `${rules.upgrades[id].name}: done. ${rules.upgrades[id].text}`
+                        : `${buildingDefs.get(id).name} is ready. Pick it in the build list and click the ground.`;
+                })(faction)
             });
             this.world.addSystem(this.base);
             this.transport = new TransportSystem(this.world, {
@@ -249,8 +257,11 @@ export class GameScene {
                 terrain: this.terrainRenderer,
                 entityFactory: this.entityFactory,
                 onRefused: (faction, message) => {
-                    if (faction === this.playerFaction) this.showNotice(message);
-                }
+                    if (faction !== this.playerFaction) return;
+                    this.services.audio?.play("ui-blocked");
+                    this.showNotice(message);
+                },
+                onDeployed: (entityId) => this.sounds?.deployed(entityId)
             });
             this.base.onFarmUpgraded = (farm) => this.economy.herds.stock(farm);
             if (!saved) this.economy.populate(this.mapData.resources, this.mapBiome);
@@ -269,6 +280,7 @@ export class GameScene {
         // Sprites go into the Application's layers for correct z-order
         this.world.addSystem(new RenderingSystem(this.world, application));
         this.showBattle(application, camera);
+        this.startSounds(camera);
 
         if (this.terrainRenderer && this.terrainRenderer.grid && typeof document !== "undefined") {
             this.minimap = new Minimap({
@@ -352,9 +364,43 @@ export class GameScene {
         });
         this.world.addSystem(effects);
         this.battleEffects = effects;
-        this.projectileSystem.onFire = (shot) => effects.shotFired(shot);
-        this.projectileSystem.onImpact = (impact) => effects.shotLanded(impact);
-        this.buildingDamageSystem.onDestroy = (fall) => effects.buildingFell(fall);
+        this.projectileSystem.onFire = (shot) => {
+            effects.shotFired(shot);
+            this.sounds?.shotFired(shot);
+        };
+        this.projectileSystem.onImpact = (impact) => {
+            effects.shotLanded(impact);
+            this.sounds?.shotLanded(impact);
+        };
+        this.buildingDamageSystem.onDestroy = (fall) => {
+            effects.buildingFell(fall);
+            this.sounds?.buildingFell(fall);
+        };
+    }
+
+    /** Let the match be heard: the music follows the fighting, sounds come from where things happen. */
+    startSounds(camera) {
+        const { audio, gameData } = this.services;
+        if (!audio) return;
+        audio.enterMatch({
+            faction: this.playerFaction,
+            view: () => ({ x: camera.x, y: camera.y, width: camera.screenWidth / camera.scale, height: camera.screenHeight / camera.scale }),
+            muteKeyTaken: () => Boolean(this.christmas) // the same key turns off its carols
+        });
+        if (this.params.christmas) {
+            audio.silence(); // it brings its own carols
+            return;
+        }
+        this.sounds = new MatchSounds({
+            audio,
+            world: this.world,
+            faction: this.playerFaction,
+            selection: this.selectionSystem,
+            power: this.power,
+            repairs: this.repairs,
+            isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
+        });
+        this.commandSystem.onOrder = (order) => this.sounds?.ordered(order);
     }
 
     saveMatch() {
@@ -595,6 +641,8 @@ export class GameScene {
 
     onSupplyEvent({ type, faction, unitType, reason }) {
         if (faction !== this.playerFaction) return;
+        const sound = { "fuel:empty": "ui-blocked", "air_drop:refused": "ui-blocked", "air_drop:sent": "supply-plane" }[type];
+        if (sound) this.services.audio?.play(sound);
         const name = this.services.gameData.getUnitInfo?.(unitType)?.name ?? "Vehicle";
         const fuel = this.supply.resourceFor(faction) === "diesel" ? "fuel" : "power";
         const message = {
@@ -693,6 +741,7 @@ export class GameScene {
         if (!this.world) return;
         this.updateResourceHud();
         if (this.baseControls) this.baseControls.update();
+        this.sounds?.update(Boolean(this.match.paused));
         if (this.services.debug) {
             if (performanceMonitor) performanceMonitor.update();
             this.updatePerformanceUI();
@@ -1086,6 +1135,8 @@ export class GameScene {
 
         if (this.baseControls) this.baseControls.destroy();
         this.baseControls = null;
+        this.sounds = null;
+        this.services.audio?.leaveMatch();
 
         // Destroys every system (SelectionSystem removes its input handlers
         // and graphics, RenderingSystem removes sprites) and every entity
