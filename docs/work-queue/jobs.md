@@ -16075,14 +16075,14 @@ _Queue position 884 · size S · area src/audio_
 
 ## AU09 | War Chronicle voiceovers and archival radio/newsreel foley
 
-**Goal:** Offline TTS voiceover lines and procedural Web Audio foley cues for all 26 panels of Storyboard I, all 16 panels (and both endings) of Storyboard II, and mid-mission campaign transmissions, matching DS18 era radio filters.
+**Goal:** Offline TTS voiceover lines and procedural Web Audio foley cues for all 26 panels of Storyboard I, all 19 panels (and both endings) of Storyboard II, and mid-mission campaign transmissions, matching DS18 era radio filters.
 
 **Decisions this job follows:** Q38 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/design-system/audio-language.md`
 
 **Do:**
-1. Generate/synthesise voiceover clips for the storyboard narrators, civilians and faction speakers processed through distinct DS18 filters (Marsa Zarqa child & fisherman across 1947-1956, 1947-1956 London/Cairo/Geneva shortwave newsreels, UNCC doctors & warm tube radio, multi-faith NALF clipped aviation radio, GEC Young Chemist/salesman/chairman intercom, 2050 NCZM/ERF/GOS digital telemetry headsets including both Panel 3.4/4.4 ending branches).
+1. Generate/synthesise voiceover clips for the storyboard narrators, civilians and faction speakers processed through distinct DS18 filters (Marsa Zarqa child & fisherman across 1947-1956, 1947-1956 London/Cairo/Geneva shortwave newsreels, UNCC doctors & warm tube radio, multi-faith NALF clipped aviation radio, GEC Young Chemist/salesman/chairman intercom, 2050 NCZM/ERF/GOS digital telemetry headsets including both Panel 3.5/4.4 ending branches).
 2. Synthesise key storyboard foley cues via Web Audio (Marsa Zarqa dawn harbour & delayed bolide boom, spinning levitating magnet ring, glassy cough, overlapping church bell & call to prayer, muffled press flashbulbs above computer relay clicks, whisper-quiet crystal-battery drive, night telephoto camera shutter & rotary news presses, truce-tent silence broken by three-language field telephones, teletype clatter, Splinter Missile whistle splitting into dart cracks, marble city switchboard handle drop & grid hum cutoff, three out-of-sync `04:00` clocks, twelve-tower turbine chord bending out of tune beside unread dot-printer ticks, 4-second silent stratospheric wind + crystalline chime, Basel loose brick & powder-tin scrape, 2050 Dead-Lattice sub-bass pulse, `1956-B` tape-reel spin and `2050-A` steel locker close).
 3. Route through the `Voices & Announcer` and `UI SFX` mixer buses (`AU01`) with clean subtitle sync metadata.
 
@@ -17173,7 +17173,7 @@ _Queue position 958 · size L · area scripts/art/hd, art/2050/c, public/assets/
 
 ## EX09 | 2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability
 
-**Goal:** Implement 2050 unmanned UGV, quadcopter, FPV and USV rules from Storyboard II panels 2.2-3.1 and factions-and-xeno-ecology-2050.md section 4.
+**Goal:** Implement 2050 unmanned UGV, quadcopter, FPV and USV rules from Storyboard II panels 2.3-3.1 and factions-and-xeno-ecology-2050.md section 4.
 
 **Decisions this job follows:** Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -17195,7 +17195,7 @@ _Queue position 959 · size M · area src/ecs_
 
 ## EX10 | 2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI bursts and UGV remote override
 
-**Goal:** Implement 2050 weapon and countermeasure mechanics from Storyboard II panels 2.1-2.3, 3.2 and units-buildings-and-naval-2050.md.
+**Goal:** Implement 2050 weapon and countermeasure mechanics from Storyboard II panels 2.2-2.4, 3.3 and units-buildings-and-naval-2050.md.
 
 **Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
 
@@ -17212,7 +17212,7 @@ _Queue position 960 · size M · area src/ecs/combat_
 
 ## EX11 | 2050 superweapons and GOS parachute drops from cargo jets
 
-**Goal:** Implement the three asymmetric 2050 superweapons and the parachute drop of GOS machines from Storyboard II panels 1.4, 2.2, 4.2 and 4.3.
+**Goal:** Implement the three asymmetric 2050 superweapons and the parachute drop of GOS machines from Storyboard II panels 1.4, 2.3, 4.2 and 4.3.
 
 **Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -17243,7 +17243,7 @@ _Queue position 961 · size M · area src/ecs/combat, src/ecs/air_
 
 **Do:**
 1. Spawn non-sentient crystal-carapace `vitrified-fauna` nests strictly within 6 tiles of live Red Hyper-Cores (`Hostile` ecology toggle): aggro only on nearby harvesting/combat vibration, stampede outward into nearby flanks when an adjacent seismic spore-vent erupts (Panel 4.2), never capture buildings or march on bases, and grant veterancy XP when cleared.
-2. Add capturable offshore mega-platforms (`orbital-uplink-rig` like *Helios-4*, Panel 3.3) in deep-water maps that amphibious landing transports (`N02`) and engineers can board and capture for orbital sensor vision, clean power and downloading the `1956-B` deep-core resonance magnetic-tape vault locked by the GEC Chairman in 1956 (Storyboard I Panel 5.4, Storyboard II Panels 3.3-3.4).
+2. Add capturable offshore mega-platforms (`orbital-uplink-rig` like *Helios-4*, Panel 3.4) in deep-water maps that amphibious landing transports (`N02`) and engineers can board and capture for orbital sensor vision, clean power and downloading the `1956-B` deep-core resonance magnetic-tape vault locked by the GEC Chairman in 1956 (Storyboard I Panel 5.4, Storyboard II Panels 3.4-3.5).
 
 **Gate:** Deterministic sim tests for fauna nest leash, vent-eruption stampede and offshore platform amphibious boarding & capture.
 
@@ -17257,16 +17257,16 @@ _Queue position 962 · size M · area src/ecs, src/mapgen_
 
 ## EX13 | 2050 Reclamation War Chronicle panels and skirmish scenario presets
 
-**Goal:** Add the 16-panel Storyboard II (2050: The Reclamation War) visual pack to the CM08 War Chronicle & Codex viewer plus 4 playable 2050 Skirmish Scenario presets matching Acts I-IV.
+**Goal:** Add the 19-panel Storyboard II (2050: The Reclamation War) visual pack to the CM08 War Chronicle & Codex viewer plus 4 playable 2050 Skirmish Scenario presets matching Acts I-IV.
 
 **Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
 
 **Do:**
-1. Generate the 16 Storyboard II keyframe & orbital/drone-HUD telemetry plates (including Panel 1.3 *The Tin Behind the Brick* in Basel with the two 1952 truce maps and the unread `COOLING STATIONS LOST` / `STATION ONE HIT` printer tail, plus both Panel 4.4 ending plates: *three chairs in grey dust* vs *`2050-A` steel locker*) and wire them with `AU09` cues into the `CM08` Chronicle & Codex viewer under the `2050 Reclamation War` tab.
-2. Build both endings of panel 4.4 and the ERF player's choice in panel 3.4, to tell the world about 1956 or keep it quiet (Markus, 27 Dec 2026). Save the choice with the match. The Chronicle viewer shows both endings side by side; the `Primary Crater Convergence` preset asks an ERF player before the battle, applies the table under panel 4.4 and plays the matching ending.
+1. Generate the 19 Storyboard II keyframe & orbital/drone-HUD telemetry plates (including Panel 1.3 *The Tin Behind the Brick* in Basel with the two 1952 truce maps and the unread `COOLING STATIONS LOST` / `STATION ONE HIT` printer tail, plus both Panel 4.4 ending plates: *three chairs in grey dust* vs *`2050-A` steel locker*) and wire them with `AU09` cues into the `CM08` Chronicle & Codex viewer under the `2050 Reclamation War` tab.
+2. Build both endings of panel 4.4 and the ERF player's choice in panel 3.5, to tell the world about 1956 or keep it quiet (Markus, 27 Dec 2026). Save the choice with the match. The Chronicle viewer shows both endings side by side; the `Primary Crater Convergence` preset asks an ERF player before the battle, applies the table under panel 4.4 and plays the matching ending.
 3. Add 4 selectable 2050 Skirmish Scenario presets (`50th Parallel Frost Breach`, `Scorched Border & Proving Ground`, `Gibraltar & Helios-4 Sea-Platform`, `Primary Crater Convergence`) configuring map biome, sea mode, Xeno-Ecosystem intensity and starting forces without altering `VISION.md`'s campaign scope note.
 
-**Gate:** All 16 2050 panels and both endings play in Chronicle viewer; tests cover the choice, its saving and each ending; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.
+**Gate:** All 19 2050 panels and both endings play in Chronicle viewer; tests cover the choice, its saving and each ending; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.
 
 **Starts after:** EX06, EX07, EX08, EX09, EX11, EX12, CM08, GM05
 
