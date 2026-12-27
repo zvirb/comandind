@@ -664,6 +664,11 @@ SHARED_1950 = {
         "B": ("Rocket Freighter", "A long cargo ship with its holds open and rows of rocket racks inside."),
         "C": ("Chemical-Rocket Cruiser", "A long high-speed cruiser carrying twin rapid-loading 120 mm hypergolic gun turrets and a stern rack of volatile chemical rockets."),
     },
+    "aircraft-carrier": {
+        "A": ("Fleet Carrier", "A long grey carrier with a slanted landing deck, a steam catapult, a square island bridge with radar and flak tubs along the edge. It carries jets, attack planes and a helicopter."),
+        "B": ("Merchant Carrier", "An old grain ship with a plank flight deck laid over its holds, a tiny bridge at the side, nets and patched rust. It carries four armed trainers."),
+        "C": ("Turboprop Carrier", "A short, trim slate-ivory carrier with a clean steel deck, a glazed control room and a radar mast. It carries four turboprop strike planes."),
+    },
     "substation": {
         "A": ("Transformer Yard", "Grey ribbed transformers on concrete behind a wire fence, under a steel gantry."),
         "B": ("Pole Transformers", "Three drum transformers on a timber frame, a switch box and a hand-painted warning sign."),
@@ -736,7 +741,7 @@ def units_page():
           "The offshore rig and its tanker are amphibious barges on wheels or tracks, like the US Army's 60 ton [BARC lighter of 1952](https://en.wikipedia.org/wiki/LARC-LX). Hover skirts came only in 1959.", ""]
     names = {"food-harvester": "Food harvester", "mine-truck": "Metal truck", "mobile-mine": "Mobile mine", "oil-rig": "Oil rig", "offshore-oil-rig": "Offshore oil rig",
              "tanker-barge": "Offshore tanker", "supply-truck": "Supply truck", "gunboat": "Gunboat (tier 1)", "landing-craft": "Landing craft (tier 1)",
-             "frigate": "Frigate (tier 3)", "cruiser": "Cruiser (tier 4)", "train": "Goods train"}
+             "frigate": "Frigate (tier 3)", "cruiser": "Cruiser (tier 4)", "aircraft-carrier": "Aircraft carrier (tier 4)", "train": "Goods train"}
     o += _table(["Job", "UNCC", "NALF", "GEC"], [[n] + [f"**{SHARED_1950[k][f][0]}.** {SHARED_1950[k][f][1]}" for f in "ABC"] for k, n in names.items()])
     o += ["## Sources", "",
           "Checked: [Egypt's arms deal of 1955](https://en.wikipedia.org/wiki/Egyptian%E2%80%93Czechoslovak_arms_deal) (T-34, MiG-15, Il-28), "
