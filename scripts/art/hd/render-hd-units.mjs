@@ -728,7 +728,7 @@ function saveDataUrl(dataUrl, destPath) {
 
 async function main() {
     const rawArgs = process.argv.slice(2);
-    const applyNewSizes = rawArgs.includes("--new-sizes");
+    const applyNewSizes = !rawArgs.includes("--old-sizes"); // Markus's sizes (SZ01) unless asked otherwise
     const args = rawArgs.filter((a) => !a.startsWith("--"));
     const targets = resolveTargets(args);
     if (targets.length === 0) {
