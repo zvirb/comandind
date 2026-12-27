@@ -7,6 +7,8 @@ import { BuildingComponent, SpriteComponent, TransformComponent } from "../../ec
 import { RubbleComponent } from "../../ecs/combat/BuildingDamageSystem.js";
 import { WEAPON_EFFECTS } from "../../theme/art.js";
 import { BattleEffectsSystem, MAX_EFFECTS } from "../BattleEffectsSystem.js";
+import { AtlasSprite } from "../AtlasSprite.js";
+import { SteppedValue } from "../steppedValue.js";
 import { BuildingLookSystem } from "../BuildingLookSystem.js";
 import { buildingPicture, collapseBlasts, damageEffects, explosionPicture, impactPicture, muzzlePicture, pieceAt, puffPicture, shotPicture } from "../effectLooks.js";
 
@@ -274,4 +276,59 @@ test("smoke comes and goes with the damage, and rubble with its time", () => {
     ruin.active = false;
     step();
     expect(layers.buildings.children).toHaveLength(0);
+});
+
+test("a number that changes once per match step is read evenly in between", () => {
+    const progress = new SteppedValue();
+    expect(progress.at(0.2, 1, 0.5)).toBe(0.2); // nothing before it yet
+    expect([0, 0.25, 0.5, 1].map((part) => progress.at(0.4, 2, part))).toEqual([0.2, 0.25, 0.30000000000000004, 0.4].map((n) => expect.closeTo(n)));
+    expect(progress.at(0.4, 3, 0.1)).toBeCloseTo(0.4); // it stood still, as on hold
+});
+
+test("a rising building fades from stage to stage without a jump or a hole", () => {
+    const { world, looks, layers } = setup();
+    const entity = world.createEntity();
+    const building = Object.assign(new BuildingComponent("factory", "factionA"), { constructing: true, constructionProgress: 0 });
+    const animations = { idle: { fps: 6, loop: true, frames: [[8]] }, build: { fps: 5, loop: false, frames: frames(8) } };
+    const textures = new Map(Array.from({ length: 9 }, (_, i) => [i, new PIXI.Texture()]));
+    const sprite = new AtlasSprite({ anchor: [0.5, 0.7], facings: 1, displayScale: 0.5, animations }, textures);
+    layers.buildings.addChild(sprite);
+    const spriteComponent = Object.assign(new SpriteComponent(sprite), { sprite });
+    entity.addComponent(new TransformComponent(100, 100));
+    entity.addComponent(spriteComponent);
+    entity.addComponent(building);
+    world.refreshEntity(entity);
+    world.render(1);
+
+    // How much of each of the eight pictures shows
+    const weights = () => {
+        const { next, before } = looks.rising.get(entity);
+        const seen = Array(8).fill(0);
+        seen[sprite.currentFrame] = 1;
+        if (next.visible) seen[next.currentFrame] = next.alpha;
+        if (before.visible) seen[before.currentFrame] = before.alpha;
+        return seen;
+    };
+    let shown = weights();
+    expect(shown).toEqual([1, 0, 0, 0, 0, 0, 0, 0]);
+    let largest = 0;
+    for (let tick = 1; tick <= 36; tick++) {
+        world.tick = tick;
+        building.constructionProgress = tick / 36;
+        for (const part of [0, 0.25, 0.5, 0.75, 1]) {
+            world.render(part);
+            const now = weights();
+            expect(Math.max(...now)).toBe(1); // one picture is always solid
+            largest = Math.max(largest, ...now.map((weight, i) => Math.abs(weight - shown[i])));
+            shown = now;
+        }
+    }
+    expect(largest).toBeLessThan(0.07);
+    expect(shown).toEqual([0, 0, 0, 0, 0, 0, 0, 1]); // the finished building
+    const { next, before } = looks.rising.get(entity);
+    expect(layers.buildings.getChildIndex(before)).toBeLessThan(layers.buildings.getChildIndex(sprite));
+
+    building.constructing = false;
+    world.render(1);
+    expect([next.destroyed, before.destroyed, looks.rising.size, sprite.animation]).toEqual([true, true, 0, "idle"]);
 });
