@@ -76,6 +76,22 @@ import { createCanvas } from "canvas";
 import { TERRAIN, TILE_FLAGS } from "../src/map/TileMap.js";
 import { createStripMineSite } from "../src/map/stripMines.js";
 import { ChunkedTerrainRenderer, resolveCliff8Animation } from "../src/rendering/ChunkedTerrainRenderer.js";
+import { buildTransitionShowcaseMap, resolveAutotileGrid } from "../src/mapgen/AutoTiler.js";
+import { skirmishTerrain } from "../src/mapgen/SkirmishTerrain.js";
+import {
+    ALL_DIRECTIONS,
+    CLIFF_TILE_SOCKETS,
+    OPPOSITE_DIRECTION,
+    QUARRY_RAMP_SOCKETS,
+    WANG_MASK_SOCKETS,
+    areCliffTilesCompatible,
+    areQuarryRampTilesCompatible,
+    areWangMasksCompatible,
+    findConnectingQuarryRampTiles,
+    selectConnectingCliffTile,
+    selectConnectingWangMask,
+    validateAutotileGridSockets
+} from "../src/mapgen/tileSockets.js";
 import { TerrainTileAtlas } from "../src/rendering/TerrainTileAtlas.js";
 import { TextureAtlasManager } from "../src/rendering/TextureAtlasManager.js";
 import { drawFrame as drawTerrainTemp } from "../art/shared/terrain-temperate/draw.js";
@@ -578,6 +594,210 @@ describe("Terrain seamlessness regression suite (GT13 + RA04 v2)", () => {
             expect(report.result).toBe("pass");
             expect(report.audit.ok).toBe(true);
             expect(report.audit.failed).toBe(0);
+        });
+    });
+
+    describe("7. Automatic neighbor-socket selection & full-map socket validation", () => {
+        test("exhaustive symmetry across 87x87x8 cliff pairs and 16x16x8 Wang mask pairs", () => {
+            const cliffIds = Object.keys(CLIFF_TILE_SOCKETS);
+            expect(cliffIds).toHaveLength(87);
+            for (const a of cliffIds) {
+                for (const b of cliffIds) {
+                    for (const dir of ALL_DIRECTIONS) {
+                        const opp = OPPOSITE_DIRECTION[dir];
+                        expect(areCliffTilesCompatible(a, dir, b, { strictTopology: true }))
+                            .toBe(areCliffTilesCompatible(b, opp, a, { strictTopology: true }));
+                        expect(areCliffTilesCompatible(a, dir, b, { strictTopology: false }))
+                            .toBe(areCliffTilesCompatible(b, opp, a, { strictTopology: false }));
+                    }
+                }
+            }
+            expect(WANG_MASK_SOCKETS).toHaveLength(16);
+            for (let a = 0; a < 16; a++) {
+                for (let b = 0; b < 16; b++) {
+                    for (const dir of ALL_DIRECTIONS) {
+                        expect(areWangMasksCompatible(a, dir, b))
+                            .toBe(areWangMasksCompatible(b, OPPOSITE_DIRECTION[dir], a));
+                    }
+                }
+            }
+        });
+
+        test("selectConnectingCliffTile, selectConnectingWangMask, and quarry ramp sockets resolve concrete neighbor joins", () => {
+            // L-bend connecting above (c5) and right (c10) -> c3
+            const lBend = selectConnectingCliffTile({ north: "c5", east: "c10" });
+            expect(lBend.id).toBe("c3");
+            expect(lBend.sockets.north).toBe("ridge-ns");
+            expect(lBend.sockets.north).toBe(CLIFF_TILE_SOCKETS.c5.sockets.south);
+            expect(lBend.sockets.east).toBe("ridge-ew");
+            expect(lBend.sockets.east).toBe(CLIFF_TILE_SOCKETS.c10.sockets.west);
+
+            // Outer SW plateau corner connecting above (west) and right (south or ramp-south)
+            expect(selectConnectingCliffTile({ north: "west", east: "south" }).id).toBe("corner-sw");
+            expect(selectConnectingCliffTile({ north: "west", east: "ramp-south" }, { strictTopology: false }).id).toBe("corner-sw");
+
+            // Concave inner SW plateau bend -> c127
+            expect(selectConnectingCliffTile({
+                west: "south", south: "west", north: "plateau", east: "plateau"
+            }).id).toBe("c127");
+
+            // 1-tile spur joining a west plateau escarpment -> c111
+            expect(selectConnectingCliffTile({
+                north: "west", south: "west", east: "plateau", west: "c10"
+            }).id).toBe("c111");
+
+            // 45° diagonal link between c64 (NW) and c16 (SE) -> c80
+            expect(selectConnectingCliffTile({ nw: "c64", se: "c16" }).id).toBe("c80");
+
+            // Ramp selection with preferRamp
+            const rampPick = selectConnectingCliffTile(
+                { west: "south", east: "south", north: "plateau", south: "ground" },
+                { preferRamp: true }
+            );
+            expect(rampPick.id).toBe("ramp-south");
+            expect(rampPick.isRamp).toBe(true);
+
+            // Wang mask selection matching north & east neighbors (and rejecting contradictory corner)
+            const wangPick = selectConnectingWangMask({ north: 12, east: 9 });
+            expect(wangPick).toBeTruthy();
+            expect(wangPick.mask).toBe(7);
+            expect(areWangMasksCompatible(wangPick.mask, "north", 12)).toBe(true);
+            expect(areWangMasksCompatible(wangPick.mask, "east", 9)).toBe(true);
+            expect(selectConnectingWangMask({ north: 12, east: 6 })).toBeNull();
+
+            // Quarry 3-stage x 4-lane ramp & haul-track socket chain
+            expect(Object.keys(QUARRY_RAMP_SOCKETS).length).toBeGreaterThanOrEqual(54);
+            expect(areQuarryRampTilesCompatible("ground", "south", "ramp-north:s0:l1")).toBe(true);
+            expect(areQuarryRampTilesCompatible("ramp-north:s0:l1", "south", "ramp-north:s1:l1")).toBe(true);
+            expect(areQuarryRampTilesCompatible("ramp-north:s1:l1", "south", "ramp-north:s1:l1")).toBe(true);
+            expect(areQuarryRampTilesCompatible("ramp-north:s1:l1", "south", "ramp-north:s2:l1")).toBe(true);
+            expect(areQuarryRampTilesCompatible("ramp-north:s2:l1", "south", "haul-track:0")).toBe(true);
+            expect(areQuarryRampTilesCompatible("haul-track:0", "south", "deep-floor")).toBe(true);
+            for (let lane = 0; lane < 3; lane++) {
+                expect(areQuarryRampTilesCompatible(`ramp-north:s1:l${lane}`, "east", `ramp-north:s1:l${lane + 1}`)).toBe(true);
+            }
+            expect(findConnectingQuarryRampTiles({ north: "ramp-north:s2:l1", south: "deep-floor" })).toContain("haul-track:0");
+        });
+
+        test("rendered multi-tile cliff assemblies chosen purely by selectConnectingCliffTile have zero overlap and continuous rock", () => {
+            const cfg = readSpriteJson("n-cliffs-desert");
+            const drawer = CLIFF_DRAWERS.desert;
+            const renderAssembly = (placements, junctions = []) => {
+                const cols = Math.max(...placements.map((p) => p[1])) + 1;
+                const rows = Math.max(...placements.map((p) => p[2])) + 1;
+                const bufW = cols * TILE;
+                const bufH = rows * TILE;
+                const acc = new Uint16Array(bufW * bufH);
+                const c = createCanvas(bufW, bufH);
+                const ctx = c.getContext("2d");
+                for (const [anim, tx, ty] of placements) {
+                    const total = cfg.animations[anim]?.frames ?? 1;
+                    const data = renderData(drawer, CLIFF_SIZE, anim, 0, total);
+                    const ox = tx * TILE - 8;
+                    const oy = ty * TILE - 8;
+                    for (let py = 0; py < CLIFF_SIZE; py++) {
+                        const gy = oy + py;
+                        if (gy < 0 || gy >= bufH) continue;
+                        for (let px = 0; px < CLIFF_SIZE; px++) {
+                            const gx = ox + px;
+                            if (gx < 0 || gx >= bufW) continue;
+                            acc[gy * bufW + gx] += data[(py * CLIFF_SIZE + px) * 4 + 3];
+                        }
+                    }
+                    ctx.drawImage(renderCanvas(drawer, CLIFF_SIZE, anim, 0, total), ox, oy);
+                }
+                let maxAcc = 0;
+                for (let i = 0; i < acc.length; i++) if (acc[i] > maxAcc) maxAcc = acc[i];
+                expect(maxAcc).toBeLessThanOrEqual(255);
+                const img = ctx.getImageData(0, 0, bufW, bufH).data;
+                for (const [jx, jy] of junctions) {
+                    let solid = 0;
+                    for (let dy = -3; dy <= 3; dy++) {
+                        for (let dx = -3; dx <= 3; dx++) {
+                            if (img[((jy + dy) * bufW + (jx + dx)) * 4 + 3] >= 220) solid++;
+                        }
+                    }
+                    expect(solid).toBeGreaterThanOrEqual(45);
+                }
+            };
+
+            const bend = selectConnectingCliffTile({ north: "c5", east: "c10" });
+            renderAssembly([["c5", 0, 0], [bend.id, 0, 1], ["c10", 1, 1]], [[24, 48], [48, 72]]);
+
+            const swCorner = selectConnectingCliffTile({ north: "west", east: "ramp-south" }, { strictTopology: false });
+            const seCorner = selectConnectingCliffTile({ west: "ramp-south" }, { strictTopology: false });
+            renderAssembly([["west", 0, 0], [swCorner.id, 0, 1], ["ramp-south", 1, 1], [seCorner.id === "corner-se" ? "corner-se" : "south", 2, 1]]);
+
+            const concave = selectConnectingCliffTile({ west: "south", south: "west", north: "plateau", east: "plateau" });
+            renderAssembly([["south", 0, 0], [concave.id, 1, 0], ["west", 1, 1]]);
+        });
+
+        test("validateAutotileGridSockets passes with zero mismatches on showcase and procedural skirmish maps", () => {
+            const showcase = buildTransitionShowcaseMap();
+            const showcaseRes = resolveAutotileGrid(showcase);
+            const showcaseValidation = validateAutotileGridSockets(showcase, showcaseRes);
+            expect(showcaseValidation.ok).toBe(true);
+            expect(showcaseValidation.mismatches).toHaveLength(0);
+            expect(showcaseValidation.checkedEdges).toBeGreaterThan(200);
+
+            const makeNoise = (seed) => {
+                const hash = (x, y) => {
+                    const xi = Math.floor(x);
+                    const yi = Math.floor(y);
+                    const fx = x - xi;
+                    const fy = y - yi;
+                    const sx = fx * fx * (3 - 2 * fx);
+                    const sy = fy * fy * (3 - 2 * fy);
+                    const h = (ix, iy) => {
+                        let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+                        n = (n ^ (n >>> 13)) >>> 0;
+                        n = Math.imul(n, 1274126177) >>> 0;
+                        return ((n ^ (n >>> 16)) >>> 0) / 2147483648 - 1;
+                    };
+                    const top = h(xi, yi) * (1 - sx) + h(xi + 1, yi) * sx;
+                    const bot = h(xi, yi + 1) * (1 - sx) + h(xi + 1, yi + 1) * sx;
+                    return top * (1 - sy) + bot * sy;
+                };
+                return hash;
+            };
+
+            for (const [playerCount, climate, seed] of [
+                [2, "temperate", 101],
+                [4, "desert", 202],
+                [2, "arctic", 303]
+            ]) {
+                const map2d = skirmishTerrain({
+                    width: 64,
+                    height: 64,
+                    playerCount,
+                    climate,
+                    noise: {
+                        elevation: makeNoise(seed),
+                        moisture: makeNoise(seed + 17),
+                        temperature: makeNoise(seed + 31),
+                        detail: makeNoise(seed + 53)
+                    }
+                });
+                const resolved = resolveAutotileGrid(map2d);
+                const validation = validateAutotileGridSockets(map2d, resolved);
+                expect({ playerCount, climate, ok: validation.ok, mismatches: validation.mismatches.slice(0, 5) })
+                    .toEqual({ playerCount, climate, ok: true, mismatches: [] });
+                expect(validation.checkedEdges).toBeGreaterThan(7000);
+            }
+        });
+
+        test("check-tile-seams CLI supports --check-sockets and --match-cliff", () => {
+            const script = path.join(process.cwd(), ".agents/skills/terrain-tile-fitting/scripts/check-tile-seams.mjs");
+            const checkRaw = execFileSync("node", [script, "--check-sockets"], { encoding: "utf8" });
+            const checkReport = JSON.parse(checkRaw);
+            expect(checkReport.result).toBe("pass");
+            expect(checkReport.sockets.ok).toBe(true);
+            expect(checkReport.sockets.failures).toEqual([]);
+
+            const matchRaw = execFileSync("node", [script, "--match-cliff", "north=c5,east=c10"], { encoding: "utf8" });
+            const matchReport = JSON.parse(matchRaw);
+            expect(matchReport.result).toBe("pass");
+            expect(matchReport.matchCliff.selected).toBe("c3");
         });
     });
 });

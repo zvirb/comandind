@@ -76,9 +76,27 @@ Displacing `y = h` alone under a 45° camera shears tile edges apart. Compensate
 - On outer rim tiles (`0 < benchMask < 15`), shift the seam toward the centroid of set `benchMask` corners: `offset = (centroid - 0.5) * 0.54 * tileSize`.
 - In `ChunkedTerrainRenderer`, gather both skirted `n-cliffs` and shifted wall seams across a `1`-tile margin around each chunk rect so chunk boundaries are invisible.
 
-### 7. Workflow & Browser Verification
-1. Run `check-tile-seams.mjs --all-terrain` and `--contact-sheet /tmp/seam-contact-<climate>.png` after regenerating sheets.
-2. Run `npx jest --ci tests/terrainSeamlessnessRegression.test.js` (covers all 128 Wang pairs per layer, organic strip mines across all 4 ramp directions, zero outside-ground seam spill, diagonal cliff miters, zero double-alpha overlap, and chunk-boundary invariance).
+### 7. Automatic Neighbor-Socket Tile Selection (`src/mapgen/tileSockets.js`)
+Every tile piece has an explicit directional socket on all 4 sides and 4 corners so callers never hard-code neighbor lookup tables or guess which cliff/ramp/mask connects next to which:
+- **Cliffs (`CLIFF_TILE_SOCKETS`, 87 entries)**: 81 valid 8-neighbor cliff codes (`0..254`), 4 ramps (`ramp-{north,south,east,west}` using canonical flank codes `206, 59, 157, 103`), `"plateau"` (`code === 255`), and `"ground"`. Cardinal sockets are `"open"`, `"ridge-{ns,ew}"`, `"rim-{north,south,east,west}"`, or `"plateau-{ns,ew}"`; corner sockets are `"open"`, `"diag-bridge"`, or `"plateau-2x2"`.
+- **Dual-grid 16-corner Wang masks (`WANG_MASK_SOCKETS`, `0..15`)**: `north="${tl}-${tr}"`, `east="${tr}-${br}"`, `south="${bl}-${br}"`, `west="${tl}-${bl}"` (used by `terrain-*` transitions and `n-quarry-*` `bench-m*` / `deep-m*`).
+- **Quarry ramps & tracks (`QUARRY_RAMP_SOCKETS`)**: `ramp-{dir}:s{0..2}:l{0..3}` + `haul-track:{0..3}` + `"ground"` + `"deep-floor"`, guaranteeing `ground -> mouth(0) -> grade(1)* -> toe(2) -> haul-track -> deep-floor` with exact lane-0..3 transverse joins.
+- Worked neighbor queries:
+  - `{ north: "c5", east: "c10" }` → **`"c3"`** (`north="ridge-ns"` matches `c5.south`; `east="ridge-ew"` matches `c10.west`).
+  - `{ north: "west", east: "south" }` → **`"corner-sw"`** (`north="rim-west"`, `east="rim-south"`, also compatible with `ramp-south`).
+  - `{ west: "south", south: "west", north: "plateau", east: "plateau" }` → **`"c127"`** (concave inner bend).
+  - `{ nw: "c64", se: "c16" }` → **`"c80"`** (`diag-bridge` on both `nw` and `se`).
+- Reuse `resolveCliffTileAt`, `selectConnectingCliffTile`, `findConnectingCliffTiles`, `areCliffTilesCompatible`, `buildWfcRulesFromCliffSockets`, `buildWfcRulesFromWangSockets`, and `validateAutotileGridSockets` from `src/mapgen/tileSockets.js` (also re-exported from `src/mapgen/AutoTiler.js` and `src/mapgen/index.js`).
+- Verify or query sockets directly from the CLI:
+  ```bash
+  node .agents/skills/terrain-tile-fitting/scripts/check-tile-seams.mjs --check-sockets
+  node .agents/skills/terrain-tile-fitting/scripts/check-tile-seams.mjs --match-cliff "north=c5,east=c10"
+  node .agents/skills/terrain-tile-fitting/scripts/check-tile-seams.mjs --match-wang "north=12,east=9"
+  ```
+
+### 8. Workflow & Browser Verification
+1. Run `check-tile-seams.mjs --all-terrain` (includes `--check-sockets`) and `--contact-sheet /tmp/seam-contact-<climate>.png` after regenerating sheets.
+2. Run `npx jest --ci tests/terrainSeamlessnessRegression.test.js` (covers all 128 Wang pairs per layer, organic strip mines across all 4 ramp directions, zero outside-ground seam spill, diagonal cliff miters, zero double-alpha overlap, chunk-boundary invariance, and full-map neighbor-socket validation).
 3. Capture live match views with `game-check.mjs` — pass `--size WxH`, `--full-page`, `--overwrite`, `--name <file>` (never `--viewport`). Check BOTH an organic strip mine (`--seed 1 --climate desert --look 217,140`) and a diagonal cliff ridge (`--seed 1 --climate temperate --look 103,43`).
 4. Visually inspect every PNG (`1×` and `4×`) with `view_file` before running `publish-shots.mjs`.
 

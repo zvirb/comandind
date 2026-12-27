@@ -11,6 +11,7 @@ import * as PIXI from "pixi.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
 import { buildCornerGrid, resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
+import { computeDualCornerMaskAt, quarryMaskToAnimation, resolveCliffTileAt } from "../mapgen/tileSockets.js";
 import {
     BIOME_PALETTES,
     DEFAULT_CHUNK_TILES,
@@ -38,17 +39,6 @@ const CLIFF_NAMES = [
     "corner-nw", "corner-ne", "corner-sw", "corner-se",
     "ramp-south", "ramp-north", "ramp-east", "ramp-west"
 ];
-/** Classic DS15 plateau-rim names mapped from their 8-neighbor topology code. */
-const CLIFF_CLASSIC_BY_CODE = Object.freeze({
-    59: "south",
-    206: "north",
-    157: "east",
-    103: "west",
-    70: "corner-nw",
-    140: "corner-ne",
-    35: "corner-sw",
-    25: "corner-se"
-});
 /** The patches of light and dark ground: the size of their picture, and how large and strong it lies over the map. */
 const PATCH_PX = 256;
 const PATCH_LAYERS = [{ scale: 18.7, alpha: 1 }, { scale: 3.3, alpha: 0.5 }];
@@ -60,34 +50,7 @@ const PATCH_LAYERS = [{ scale: 18.7, alpha: 1 }, { scale: 3.3, alpha: 0.5 }];
  * bends, ridges, T-junctions, concave corners, and diagonal cliff links.
  */
 export function resolveCliff8Animation(isSolidAt, isRampAt, x, y, width, height, explicitVariant = null, explicitDir = null) {
-    if (explicitVariant && CLIFF_NAMES.includes(explicitVariant)) return explicitVariant;
-    const inBounds = (nx, ny) => nx >= 0 && nx < width && ny >= 0 && ny < height;
-    const solid = (nx, ny) => inBounds(nx, ny) && Boolean(isSolidAt(nx, ny));
-    const n = solid(x, y - 1);
-    const e = solid(x + 1, y);
-    const s = solid(x, y + 1);
-    const w = solid(x - 1, y);
-
-    if (isRampAt && isRampAt(x, y)) {
-        if (explicitDir === "north" || explicitDir === "south" || explicitDir === "east" || explicitDir === "west") {
-            return `ramp-${explicitDir}`;
-        }
-        if (n && s && !(w && e)) return (!w && e) ? "ramp-west" : "ramp-east";
-        return (!n && s) ? "ramp-north" : "ramp-south";
-    }
-
-    const nw = solid(x - 1, y - 1);
-    const ne = solid(x + 1, y - 1);
-    const se = solid(x + 1, y + 1);
-    const sw = solid(x - 1, y + 1);
-    const cNW = (n === w) && nw ? 1 : 0;
-    const cNE = (n === e) && ne ? 1 : 0;
-    const cSE = (s === e) && se ? 1 : 0;
-    const cSW = (s === w) && sw ? 1 : 0;
-    const code = (n ? 1 : 0) | (e ? 2 : 0) | (s ? 4 : 0) | (w ? 8 : 0)
-        | (cNW ? 16 : 0) | (cNE ? 32 : 0) | (cSE ? 64 : 0) | (cSW ? 128 : 0);
-    if (code === 255) return null;
-    return CLIFF_CLASSIC_BY_CODE[code] || `c${code}`;
+    return resolveCliffTileAt(isSolidAt, isRampAt, x, y, width, height, explicitVariant, explicitDir)?.animation ?? null;
 }
 
 export class ChunkedTerrainRenderer {
@@ -281,20 +244,7 @@ export class ChunkedTerrainRenderer {
         }
         const tile = resolveAutotileTileAt(this.autotileGrid, tx, ty);
         if (tile.animation === "cliff" && this.tileAtlas.hasSprite("n-cliffs", this.biome)) {
-            const { tiles, width, height, flags, plateaus, rampDirections, cliffVariants } = this.grid;
-            const idx = ty * width + tx;
-            const isSolidAt = (nx, ny) => {
-                const ni = ny * width + nx;
-                return tiles[ni] === TERRAIN.CLIFF
-                    || (flags ? (flags[ni] & TILE_FLAGS.RAMP) !== 0 : false)
-                    || (plateaus ? plateaus[ni] === 1 : false);
-            };
-            const isRampAt = (nx, ny) => Boolean(flags && (flags[ny * width + nx] & TILE_FLAGS.RAMP) !== 0);
-            let animName = resolveCliff8Animation(
-                isSolidAt, isRampAt, tx, ty, width, height,
-                cliffVariants ? cliffVariants.get(idx) : null,
-                rampDirections ? rampDirections.get(idx) : null
-            );
+            let animName = tile.cliffAnim;
             if (!animName) {
                 const versions = this.tileAtlas.frameCount(this.biome, "ground");
                 const groundTex = this.tileAtlas.getTexture(this.biome, "ground", plainVersion(tx, ty, Math.max(1, versions)));
@@ -675,18 +625,7 @@ export class ChunkedTerrainRenderer {
             const depthByKey = new Map();
             for (const pt of site.pitTiles || []) depthByKey.set(`${pt.x},${pt.y}`, pt.depth || 1);
             const rawDepthAt = (x, y) => depthByKey.get(`${x},${y}`) || 0;
-            const cornerOf = (cx, cy, minDepth) => (
-                rawDepthAt(cx - 1, cy - 1) >= minDepth
-                && rawDepthAt(cx, cy - 1) >= minDepth
-                && rawDepthAt(cx - 1, cy) >= minDepth
-                && rawDepthAt(cx, cy) >= minDepth
-            ) ? 1 : 0;
-            const maskAt = (tx, ty, minDepth) => (
-                cornerOf(tx, ty, minDepth)
-                | (cornerOf(tx + 1, ty, minDepth) << 1)
-                | (cornerOf(tx + 1, ty + 1, minDepth) << 2)
-                | (cornerOf(tx, ty + 1, minDepth) << 3)
-            );
+            const maskAt = (tx, ty, minDepth) => computeDualCornerMaskAt(rawDepthAt, tx, ty, minDepth);
 
             const rampByKey = new Map();
             const haulQueue = new Map();
@@ -729,11 +668,12 @@ export class ChunkedTerrainRenderer {
                     const v4 = Math.floor(tileRandom(tx, ty, 92) * 4);
                     const v2 = v4 & 1;
                     if (deepMask === 15) {
-                        pickSprite("deep-floor", v4, tx, ty);
+                        pickSprite(quarryMaskToAnimation("deep", deepMask), v4, tx, ty);
                     } else {
-                        if (benchMask === 15) pickSprite("bench-flat", v4, tx, ty);
-                        else if (benchMask > 0) pickSprite(`bench-m${benchMask}`, v2, tx, ty);
-                        if (deepMask > 0) pickSprite(`deep-m${deepMask}`, v2, tx, ty);
+                        const benchAnim = quarryMaskToAnimation("bench", benchMask);
+                        if (benchAnim) pickSprite(benchAnim, benchMask === 15 ? v4 : v2, tx, ty);
+                        const deepAnim = quarryMaskToAnimation("deep", deepMask);
+                        if (deepAnim) pickSprite(deepAnim, v2, tx, ty);
                     }
                 }
             }
