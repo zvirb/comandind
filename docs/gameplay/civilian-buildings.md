@@ -55,7 +55,9 @@ In 2050 the same districts look 94 years older (`CV19`, `CV20`): the petrol stat
 
 `CV18` is the rule that builds big towns and cities out of these districts. A map has one to three big towns and at most one major city, the latter only on larger maps and in missions, as far from one player as from the next.
 
-**What they do in a match.** They are a place to fight in and to protect: soldiers take cover in the solid ones, and streets decide where tanks can go. A city feeds, trusts and helps like a big town (`GM05`, `GM11` to `GM15`). Only one kind does something of its own: petrol stations, fuel tanks, the gasworks and the gas refinery burn when hit. Zoo animals can't be targeted, and they are led to safety when shooting comes near.
+**Airports.** Military planes land there to refuel and be repaired (`U29`): light ones on the small airfield, all of them at the large airport.
+
+**What they do in a match.** They are a place to fight in and to protect: soldiers take cover in the solid ones, and streets decide where tanks can go. A city feeds, trusts and helps like a big town (`GM05`, `GM11` to `GM15`). Besides airports, only one kind does something of its own: petrol stations, fuel tanks, the gasworks and the gas refinery burn when hit. Zoo animals can't be targeted, and they are led to safety when shooting comes near.
 
 ## The full roster by size of place
 
