@@ -443,6 +443,19 @@ export class BaseBuildingSystem extends System {
                 .map(([id, amount]) => `${Math.ceil(amount)} ${getResourceDisplayName(id).toLowerCase()}`);
         });
         if (short) return this.refuse(faction, `This line needs ${short.join(" and ")} more at this base.`);
+        for (const oldPost of plan.retiredPosts || []) {
+            if (oldPost.getComponent(BuildingComponent)?.blocksGround) {
+                this.tileMap.clearBuildingOccupancy(oldPost.id);
+            }
+            oldPost.active = false;
+        }
+        for (const { entity, index } of plan.reusedPosts || []) {
+            const postComp = entity.getComponent(LinePostComponent);
+            if (postComp) {
+                postComp.index = index;
+                postComp.tiles = plan.tiles;
+            }
+        }
         for (const { index, tx, ty } of plan.posts) {
             const post = this.putUp(this.rules.lines[kind].post, faction, { tx, ty, width: 1, height: 1 });
             post.addComponent(new LinePostComponent(kind, plan.from, plan.to, index, plan.tiles));
@@ -450,7 +463,9 @@ export class BaseBuildingSystem extends System {
         }
         // Posts that stood already learn where the new ones went
         const line = linesOf(this.world, faction).find(({ from, to, kind: k }) => k === kind && from === plan.from && to === plan.to);
-        for (const post of line.posts.values()) post.getComponent(LinePostComponent).tiles = plan.tiles;
+        if (line) {
+            for (const post of line.posts.values()) post.getComponent(LinePostComponent).tiles = plan.tiles;
+        }
         if (this.power) this.power.dirty = true;
         return true;
     }
