@@ -17074,8 +17074,24 @@
    ]
   },
   {
-   "id": "LL01",
+   "id": "CU05",
    "order": 915,
+   "kind": "job",
+   "title": "2050 mission pieces: aiming beacon, first dish, Catalyst Array, Helios-4 and the wall's sensors",
+   "group": "Graphics: shared",
+   "area": "art/shared, scripts/art/hd",
+   "size": "M",
+   "dependsOn": [
+    "F09",
+    "QA11",
+    "DS-OK"
+   ],
+   "prompt": "## CU05 | 2050 mission pieces: aiming beacon, first dish, Catalyst Array, Helios-4 and the wall's sensors\n\n**Goal:** The things that the 2050 missions are fought over and that nobody can build. EX14 gives them their rules.\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/building-art-spec.md`\n\n**Do:**\n1. `Aiming beacon`: a white crate on a pallet that comes down by parachute and unfolds into a low tripod with a flat antenna and its own battery. States: crate, unfolding, on, locked, off and broken. It guides the Syndicate's superweapon in its last mission (panels 4.2 and 4.3); normal matches don't need one.\n2. `Bypass rig`: a small add-on drawn on top of any building: a car battery, a circuit board, loose cable and tape (CU01).\n3. `Alvarez's shed and first dish` (panels 1.2 and 2.1: running, dark), and the `Catalyst Array` at the crater, one large dish ring with cables and masts (panels 4.1 to 4.3: charging, firing, damaged).\n4. `Helios-4`: the steel platform at sea with sea walls, landing ramps, mast and vault deck (panels 3.4 and 3.5: working, boarded, dark), as the drawing for the `orbital-uplink-rig` of EX12.\n5. `Wall sensor mast` with ice on it, for the frozen wall (panel 1.1: on, off, broken).\n\n**Gate:** Every piece and state previews in `?debug=roster` with 0 clipped cells, beside a main tank for size; screenshots in the PR.\n\n**Starts after:** DS-OK, F09",
+   "decisions": []
+  },
+  {
+   "id": "LL01",
+   "order": 916,
    "kind": "job",
    "title": "Ollama client and settings",
    "group": "Ollama advisor",
@@ -17092,7 +17108,7 @@
   },
   {
    "id": "LL02",
-   "order": 916,
+   "order": 917,
    "kind": "job",
    "title": "Game state summariser",
    "group": "Ollama advisor",
@@ -17107,7 +17123,7 @@
   },
   {
    "id": "LL03",
-   "order": 917,
+   "order": 918,
    "kind": "job",
    "title": "Advisor panel",
    "group": "Ollama advisor",
@@ -17124,7 +17140,7 @@
   },
   {
    "id": "LL04",
-   "order": 918,
+   "order": 919,
    "kind": "job",
    "title": "One-click 'do it' build orders",
    "group": "Ollama advisor",
@@ -17142,7 +17158,7 @@
   },
   {
    "id": "LL05",
-   "order": 919,
+   "order": 920,
    "kind": "job",
    "title": "Offline fallback",
    "group": "Ollama advisor",
@@ -17156,7 +17172,7 @@
   },
   {
    "id": "LL06",
-   "order": 920,
+   "order": 921,
    "kind": "job",
    "title": "LLM strategy for the AI opponent",
    "group": "Ollama advisor",
@@ -17174,7 +17190,7 @@
   },
   {
    "id": "ML01",
-   "order": 921,
+   "order": 922,
    "kind": "job",
    "title": "Decision doc for learning approach",
    "group": "Unit learning (ML)",
@@ -17191,7 +17207,7 @@
   },
   {
    "id": "ML02",
-   "order": 922,
+   "order": 923,
    "kind": "job",
    "title": "Observation and action interface",
    "group": "Unit learning (ML)",
@@ -17205,7 +17221,7 @@
   },
   {
    "id": "ML03",
-   "order": 923,
+   "order": 924,
    "kind": "job",
    "title": "Reward functions",
    "group": "Unit learning (ML)",
@@ -17219,7 +17235,7 @@
   },
   {
    "id": "ML04",
-   "order": 924,
+   "order": 925,
    "kind": "job",
    "title": "Training harness",
    "group": "Unit learning (ML)",
@@ -17234,7 +17250,7 @@
   },
   {
    "id": "ML05",
-   "order": 925,
+   "order": 926,
    "kind": "job",
    "title": "Inference off the main thread",
    "group": "Unit learning (ML)",
@@ -17248,7 +17264,7 @@
   },
   {
    "id": "ML06",
-   "order": 926,
+   "order": 927,
    "kind": "job",
    "title": "Live adaptation within a match",
    "group": "Unit learning (ML)",
@@ -17265,7 +17281,7 @@
   },
   {
    "id": "ML07",
-   "order": 927,
+   "order": 928,
    "kind": "job",
    "title": "Visual indicators for learned units",
    "group": "Unit learning (ML)",
@@ -17283,7 +17299,7 @@
   },
   {
    "id": "ML08",
-   "order": 928,
+   "order": 929,
    "kind": "job",
    "title": "Evaluation against scripted micro",
    "group": "Unit learning (ML)",
@@ -17297,7 +17313,7 @@
   },
   {
    "id": "MP01",
-   "order": 929,
+   "order": 930,
    "kind": "job",
    "title": "Desync detection",
    "group": "Multiplayer",
@@ -17311,7 +17327,7 @@
   },
   {
    "id": "MP02",
-   "order": 930,
+   "order": 931,
    "kind": "job",
    "title": "Server rooms",
    "group": "Multiplayer",
@@ -17330,7 +17346,7 @@
   },
   {
    "id": "MP03",
-   "order": 931,
+   "order": 932,
    "kind": "job",
    "title": "Lobby UI",
    "group": "Multiplayer",
@@ -17348,7 +17364,7 @@
   },
   {
    "id": "QA12",
-   "order": 932,
+   "order": 933,
    "kind": "job",
    "title": "SDLC security, CSP hardening, untrusted file sanitisation and SBOM supply-chain gate",
    "group": "Quality",
@@ -17368,7 +17384,7 @@
   },
   {
    "id": "MP04",
-   "order": 933,
+   "order": 934,
    "kind": "job",
    "title": "Lockstep command transport",
    "group": "Multiplayer",
@@ -17386,7 +17402,7 @@
   },
   {
    "id": "MP05",
-   "order": 934,
+   "order": 935,
    "kind": "job",
    "title": "Latency handling",
    "group": "Multiplayer",
@@ -17400,7 +17416,7 @@
   },
   {
    "id": "MP06",
-   "order": 935,
+   "order": 936,
    "kind": "job",
    "title": "Disconnect and reconnect",
    "group": "Multiplayer",
@@ -17417,7 +17433,7 @@
   },
   {
    "id": "MP07",
-   "order": 936,
+   "order": 937,
    "kind": "job",
    "title": "In-game chat and pings",
    "group": "Multiplayer",
@@ -17431,7 +17447,7 @@
   },
   {
    "id": "MP08",
-   "order": 937,
+   "order": 938,
    "kind": "job",
    "title": "Spectator mode",
    "group": "Multiplayer",
@@ -17445,7 +17461,7 @@
   },
   {
    "id": "MP09",
-   "order": 938,
+   "order": 939,
    "kind": "job",
    "title": "Player identity",
    "group": "Multiplayer",
@@ -17462,7 +17478,7 @@
   },
   {
    "id": "MP10",
-   "order": 939,
+   "order": 940,
    "kind": "job",
    "title": "Server deployment",
    "group": "Multiplayer",
@@ -17479,7 +17495,7 @@
   },
   {
    "id": "MP11",
-   "order": 940,
+   "order": 941,
    "kind": "job",
    "title": "Save an online match and resume it another day",
    "group": "Multiplayer",
@@ -17504,7 +17520,7 @@
   },
   {
    "id": "MP12",
-   "order": 941,
+   "order": 942,
    "kind": "job",
    "title": "SDLC multiplayer ops: server command authority, rate limiting, fault injection and 50-room load gate",
    "group": "Multiplayer",
@@ -17525,7 +17541,7 @@
   },
   {
    "id": "EX01",
-   "order": 942,
+   "order": 943,
    "kind": "job",
    "title": "2050 edition: era selector ('classic' vs '2050') and data schema",
    "group": "2050 expansion",
@@ -17543,7 +17559,7 @@
   },
   {
    "id": "EX02",
-   "order": 943,
+   "order": 944,
    "kind": "job",
    "title": "2050 edition: tiered Cherenkovite ecology, Ion Storms and 2050 Visceroids",
    "group": "2050 expansion",
@@ -17559,7 +17575,7 @@
   },
   {
    "id": "EX03",
-   "order": 944,
+   "order": 945,
    "kind": "job",
    "title": "2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)",
    "group": "2050 expansion",
@@ -17579,7 +17595,7 @@
   },
   {
    "id": "EX04",
-   "order": 945,
+   "order": 946,
    "kind": "job",
    "title": "2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs",
    "group": "2050 expansion",
@@ -17594,7 +17610,7 @@
   },
   {
    "id": "EX05",
-   "order": 946,
+   "order": 947,
    "kind": "job",
    "title": "2050 edition graphics & stats: NCZM Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)",
    "group": "2050 expansion",
@@ -17614,7 +17630,7 @@
   },
   {
    "id": "EX06",
-   "order": 947,
+   "order": 948,
    "kind": "job",
    "title": "2050 edition graphics & stats: NCZM evolved C&C land & naval roster",
    "group": "2050 expansion",
@@ -17629,7 +17645,7 @@
   },
   {
    "id": "EX07",
-   "order": 948,
+   "order": 949,
    "kind": "job",
    "title": "2050 edition graphics & stats: ERF evolved C&C land, air & naval roster",
    "group": "2050 expansion",
@@ -17644,7 +17660,7 @@
   },
   {
    "id": "SY01",
-   "order": 949,
+   "order": 950,
    "kind": "job",
    "title": "2050 Syndicate on wheels, tracks and wings: shared parts and look",
    "group": "2050 expansion",
@@ -17659,7 +17675,7 @@
   },
   {
    "id": "SY02",
-   "order": 950,
+   "order": 951,
    "kind": "job",
    "title": "2050 Syndicate redraw: LiDAR Recon Car (`scout`, six wheels)",
    "group": "2050 expansion",
@@ -17673,7 +17689,7 @@
   },
   {
    "id": "SY03",
-   "order": 951,
+   "order": 952,
    "kind": "job",
    "title": "2050 Syndicate redraw: Compact Combat Vehicle (`light-tank`, two tracks)",
    "group": "2050 expansion",
@@ -17687,7 +17703,7 @@
   },
   {
    "id": "SY04",
-   "order": 952,
+   "order": 953,
    "kind": "job",
    "title": "2050 Syndicate redraw: Rail Combat Vehicle (`main-tank`, two tracks)",
    "group": "2050 expansion",
@@ -17701,7 +17717,7 @@
   },
   {
    "id": "SY05",
-   "order": 953,
+   "order": 954,
    "kind": "job",
    "title": "2050 Syndicate redraw: Twin-Rail Heavy Tank (`heavy-tank`, two wide tracks)",
    "group": "2050 expansion",
@@ -17715,7 +17731,7 @@
   },
   {
    "id": "SY06",
-   "order": 954,
+   "order": 955,
    "kind": "job",
    "title": "2050 Syndicate redraw: Eight-Wheel Security Carrier (`apc`, eight wheels)",
    "group": "2050 expansion",
@@ -17729,7 +17745,7 @@
   },
   {
    "id": "SY07",
-   "order": 955,
+   "order": 956,
    "kind": "job",
    "title": "2050 Syndicate redraw: Automatic Gun Truck (`artillery`, eight wheels)",
    "group": "2050 expansion",
@@ -17743,7 +17759,7 @@
   },
   {
    "id": "SY08",
-   "order": 956,
+   "order": 957,
    "kind": "job",
    "title": "2050 Syndicate redraw: Microwave Air-Defence Truck (`aa`, eight wheels)",
    "group": "2050 expansion",
@@ -17757,7 +17773,7 @@
   },
   {
    "id": "SY09",
-   "order": 957,
+   "order": 958,
    "kind": "job",
    "title": "2050 Syndicate redraw: Particle-Beam Carrier (`special-1`, eight wheels)",
    "group": "2050 expansion",
@@ -17771,7 +17787,7 @@
   },
   {
    "id": "SY10",
-   "order": 958,
+   "order": 959,
    "kind": "job",
    "title": "2050 Syndicate redraw: Relay and Battery Truck (`special-2`, eight wheels)",
    "group": "2050 expansion",
@@ -17785,7 +17801,7 @@
   },
   {
    "id": "SY11",
-   "order": 959,
+   "order": 960,
    "kind": "job",
    "title": "2050 Syndicate redraw: Magnetic Drum Harvester (`harvester`, two wide tracks)",
    "group": "2050 expansion",
@@ -17799,7 +17815,7 @@
   },
   {
    "id": "SY12",
-   "order": 960,
+   "order": 961,
    "kind": "job",
    "title": "2050 Syndicate redraw: Crawler Factory (`builder`, four track units)",
    "group": "2050 expansion",
@@ -17813,7 +17829,7 @@
   },
   {
    "id": "SY13",
-   "order": 961,
+   "order": 962,
    "kind": "job",
    "title": "2050 Syndicate redraw: Strike Drone Jet (`air`, wings)",
    "group": "2050 expansion",
@@ -17827,7 +17843,7 @@
   },
   {
    "id": "SY14",
-   "order": 962,
+   "order": 963,
    "kind": "job",
    "title": "2050 Syndicate redraw: Solar Wing Bomber (`bomber`, wings)",
    "group": "2050 expansion",
@@ -17841,7 +17857,7 @@
   },
   {
    "id": "SY15",
-   "order": 963,
+   "order": 964,
    "kind": "job",
    "title": "2050 Syndicate drawing: Drone Launch Truck (`drone-carrier`, eight wheels)",
    "group": "2050 expansion",
@@ -17855,7 +17871,7 @@
   },
   {
    "id": "SY16",
-   "order": 964,
+   "order": 965,
    "kind": "job",
    "title": "2050 Syndicate drawing: Amphibious Assault Vehicle (`hover-assault`, two tracks)",
    "group": "2050 expansion",
@@ -17869,7 +17885,7 @@
   },
   {
    "id": "SY17",
-   "order": 965,
+   "order": 966,
    "kind": "job",
    "title": "2050 Syndicate drawing: White Cargo Jet (`chinook-carryall`, wings)",
    "group": "2050 expansion",
@@ -17883,7 +17899,7 @@
   },
   {
    "id": "SY18",
-   "order": 966,
+   "order": 967,
    "kind": "job",
    "title": "2050 Syndicate building redraw: Orbital Asteroid Uplink (`superweapon`, 3x3)",
    "group": "2050 expansion",
@@ -17902,7 +17918,7 @@
   },
   {
    "id": "EX08",
-   "order": 967,
+   "order": 968,
    "kind": "job",
    "title": "2050 edition graphics & stats: GOS 2050 wheeled, tracked, winged & naval roster",
    "group": "2050 expansion",
@@ -17940,7 +17956,7 @@
   },
   {
    "id": "EX09",
-   "order": 968,
+   "order": 969,
    "kind": "job",
    "title": "2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability",
    "group": "2050 expansion",
@@ -17959,8 +17975,74 @@
    ]
   },
   {
+   "id": "CU01",
+   "order": 970,
+   "kind": "job",
+   "title": "2050 sabotage team and bypass rig: switch a building off, and keep it running",
+   "group": "2050 expansion",
+   "area": "src/ecs",
+   "size": "M",
+   "dependsOn": [
+    "U14",
+    "QA11",
+    "EX08"
+   ],
+   "prompt": "## CU01 | 2050 sabotage team and bypass rig: switch a building off, and keep it running\n\n**Goal:** The Syndicate's quiet war (Storyboard II panels 2.1 and 2.5) works in every 2050 match: its Sabotage Team switches buildings off, and engineers of the other two sides answer with a home-made bypass rig.\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. `sabotage-team` (Syndicate only, tier 2, two people, no guns): in plain work clothes it stays unseen until an enemy unit is within 3 tiles, a detector covers it, or it starts to work. It can't walk through walls or closed gates.\n2. Its one action takes 8 s beside an enemy building and switches it off for 60 s: no production, power, radar or shots. The building takes no damage, its owner gets an alert, and the same building can't be switched off again for 3 minutes.\n3. `bypass rig`: an action of the Mandate's and the Front's engineers, 5 s and a little copper. The building then ignores a switch-off, from a team or from a mission script, but works 10% slower. It switches a dark building back on at once. Heavy damage breaks the rig, and the owner can take it off.\n4. Computer players guard their power plants against teams and fit rigs after the first switch-off. Every number is data, so that balance runs can change it.\n\n**Gate:** Deterministic tests for being seen, the 8 s and 60 s timers, the 3 minute pause, the rig before and after a switch-off, the rig breaking, and save and reload; GIF.\n\n**Starts after:** EX08, U14",
+   "decisions": []
+  },
+  {
+   "id": "CU02",
+   "order": 971,
+   "kind": "job",
+   "title": "2050 Syndicate drawing: Sabotage Team and hired guards without a badge",
+   "group": "2050 expansion",
+   "area": "scripts/art/hd/models, art/units/c-2050-sabotage-team, art/units/c-2050-hired-guard",
+   "size": "S",
+   "dependsOn": [
+    "F09",
+    "QA11",
+    "SY01"
+   ],
+   "prompt": "## CU02 | 2050 Syndicate drawing: Sabotage Team and hired guards without a badge\n\n**Goal:** The people the Syndicate sends before its white machines (Storyboard II panel 2.1).\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`\n\n**Do:**\n1. `c-2050-sabotage-team`: two people in plain dark work overalls with a tool bag and a tablet, no weapons and no helmets. `idle`, `move`, `work` (kneeling at a cabinet), `death` and a cameo.\n2. `c-2050-hired-guard`: a guard in a new grey jacket with a short rifle and no badge. It is the Corporate Security Guard with other clothes and the same stats, for missions only.\n3. They carry no side's colour in missions that call for it. In normal matches the team shows its owner's colour to its owner and to anyone who has spotted it.\n\n**Gate:** `?debug=roster` shows both at every facing with 0 clipped cells, told apart from each other and from civilians at 100% zoom; screenshot in the PR.\n\n**Starts after:** SY01, F09",
+   "decisions": []
+  },
+  {
+   "id": "CU03",
+   "order": 972,
+   "kind": "job",
+   "title": "2050 neutral building: desalination plant",
+   "group": "2050 expansion",
+   "area": "public/assets/data, art/buildings/n-2050-desalination-plant, src/mapgen",
+   "size": "S",
+   "dependsOn": [
+    "F09",
+    "M13",
+    "QA11",
+    "EX01"
+   ],
+   "prompt": "## CU03 | 2050 neutral building: desalination plant\n\n**Goal:** A plant on the coast that turns sea water into drinking and field water. Whoever holds it feeds the towns (Storyboard II panel 2.5), in missions and on normal 2050 maps with a coast.\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/building-art-spec.md`\n\n**Do:**\n1. Draw `n-2050-desalination-plant`, 3x2 tiles: a white hall with rows of filter tubes, two round water tanks and a pipe into the sea. States: working, dark (switched off, doors shut), damaged and ruin.\n2. Nobody can build it. An engineer captures it like the other neutral buildings (M13), and it then brings its owner a small steady amount of food. It can be switched off and fitted with a bypass rig (CU01).\n3. The map generator places at most one per start position, always on a shore, the same number for every player.\n\n**Gate:** Tests for capture, food income and placement on a shore; screenshot of all four states on a coast map.\n\n**Starts after:** EX01, M13, F09",
+   "decisions": []
+  },
+  {
+   "id": "CU04",
+   "order": 973,
+   "kind": "job",
+   "title": "2050 civilians: evacuation bus, refugee boat, families and dockworkers",
+   "group": "2050 expansion",
+   "area": "public/assets/data, art/units",
+   "size": "M",
+   "dependsOn": [
+    "F09",
+    "CM10",
+    "QA11",
+    "EX03"
+   ],
+   "prompt": "## CU04 | 2050 civilians: evacuation bus, refugee boat, families and dockworkers\n\n**Goal:** The people whom the three campaigns are about. Missions only: no side builds them, and they never appear in normal matches.\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`\n\n**Do:**\n1. `n-2050-evacuation-bus`: an ordinary high-wheeled electric bus with snow chains and a yellow light, for up to 12 civilians. Unarmed, thin sheet metal, roads twice as fast as snow (Mandate mission 2, panel 2.2).\n2. `n-2050-refugee-boat`: a small open fishing boat full of people, without a flag. Slow, unarmed and on no side: units never fire at it by themselves, only on an order (Mandate mission 3, panel 3.3).\n3. `n-2050-family`, `n-2050-dockworker` and `n-2050-farmer`: groups in winter and in summer clothes. They reuse the evacuee rules of CM10: walk, board, flee and get off.\n\n**Gate:** Tests: board, drive, unload, and no unit fires at the boat without an order; every drawing in `?debug=roster`; screenshots in the PR.\n\n**Starts after:** CM10, EX03, F09",
+   "decisions": []
+  },
+  {
    "id": "EX10",
-   "order": 969,
+   "order": 974,
    "kind": "job",
    "title": "2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI bursts and UGV remote override",
    "group": "2050 expansion",
@@ -17976,7 +18058,7 @@
   },
   {
    "id": "EX11",
-   "order": 970,
+   "order": 975,
    "kind": "job",
    "title": "2050 superweapons and GOS parachute drops from cargo jets",
    "group": "2050 expansion",
@@ -18000,7 +18082,7 @@
   },
   {
    "id": "EX12",
-   "order": 971,
+   "order": 976,
    "kind": "job",
    "title": "2050 vitrified crystal fauna and capturable offshore orbital-uplink platforms",
    "group": "2050 expansion",
@@ -18021,7 +18103,7 @@
   },
   {
    "id": "AI15",
-   "order": 972,
+   "order": 977,
    "kind": "job",
    "title": "2050 AI opponent doctrine: Reclamation Rigs, razor-vein routing, Ion Storm grounding, cargo-jet drops and sea-platforms",
    "group": "AI opponent",
@@ -18052,7 +18134,7 @@
   },
   {
    "id": "EX13",
-   "order": 973,
+   "order": 978,
    "kind": "job",
    "title": "2050 Reclamation War Chronicle panels and skirmish scenario presets",
    "group": "2050 expansion",
@@ -18073,7 +18155,7 @@
   },
   {
    "id": "QA13",
-   "order": 974,
+   "order": 979,
    "kind": "job",
    "title": "SDLC narrative, canon & two-era certification gate: no-pod/no-coil lint, 45-panel Chronicle sync and 2050 two-ending scenarios",
    "group": "Quality",
@@ -18093,7 +18175,7 @@
   },
   {
    "id": "EX14",
-   "order": 975,
+   "order": 980,
    "kind": "job",
    "title": "2050 campaign rules: a shared choice, sabotage unseen, families to move and guns that refuse",
    "group": "2050 expansion",
@@ -18104,16 +18186,21 @@
     "CM10",
     "QA11",
     "EX09",
+    "CU01",
+    "CU02",
+    "CU03",
+    "CU04",
+    "CU05",
     "EX11",
     "EX12",
     "EX13"
    ],
-   "prompt": "## EX14 | 2050 campaign rules: a shared choice, sabotage unseen, families to move and guns that refuse\n\n**Goal:** Add the mission rules that only the three 2050 campaigns need, on top of CM01 to CM04 and CM10.\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Keep one answer for all three campaigns: whether the Front told the world about 1956 (panel 3.5). The last missions of the Mandate and the Syndicate read it from the player's latest Front campaign, or use 'kept quiet' if there is none. Let the player see which answer counts.\n2. Sabotage without open war (panel 2.1): copy data, cut power and leave. Being seen raises an alarm, and too many alarms lose the mission.\n3. Families who leave slowly: every bus sent costs time, and burning ground with people still near it lowers the trust of nearby towns.\n4. Scripted refusal: named batteries stop firing at a set moment, and the player picks one of three ways to go on. It is an event of the mission file. In all other play units disobey only when they panic (Q64; Markus, 26 Dec 2026).\n5. The Syndicate's superweapon (EX11) fires once per campaign, needs a clear sky and a powered aiming beacon near the target, and can be stopped by destroying the beacon. Skirmish keeps the EX11 rules.\n6. Rationed supplies: a mission can lower the ammunition and fuel that arrive as time runs.\n\n**Gate:** Deterministic tests for each rule: both answers and no answer reach the last missions, an alarm count loses, a bus arrives late, a battery refuses and each way on works, the superweapon fires once and only with its beacon.\n\n**Starts after:** CM10, EX09, EX11, EX12, EX13, NV11",
+   "prompt": "## EX14 | 2050 campaign rules: a shared choice, sabotage unseen, families to move and guns that refuse\n\n**Goal:** Add the mission rules that only the three 2050 campaigns need, on top of CM01 to CM04 and CM10.\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Keep one answer for all three campaigns: whether the Front told the world about 1956 (panel 3.5). The last missions of the Mandate and the Syndicate read it from the player's latest Front campaign, or use 'kept quiet' if there is none. Let the player see which answer counts.\n2. Sabotage without open war (panel 2.1): copy data, cut power and leave. Being seen raises an alarm, and too many alarms lose the mission.\n3. Families who leave slowly: every bus sent costs time, and burning ground with people still near it lowers the trust of nearby towns.\n4. Scripted refusal: named batteries stop firing at a set moment, and the player picks one of three ways to go on. It is an event of the mission file. In all other play units disobey only when they panic (Q64; Markus, 26 Dec 2026).\n5. The Syndicate's superweapon (EX11) fires once per campaign, needs a clear sky and a powered aiming beacon near the target, and can be stopped by destroying the beacon. Skirmish keeps the EX11 rules.\n6. Rationed supplies: a mission can lower the ammunition and fuel that arrive as time runs.\n\n**Gate:** Deterministic tests for each rule: both answers and no answer reach the last missions, an alarm count loses, a bus arrives late, a battery refuses and each way on works, the superweapon fires once and only with its beacon.\n\n**Starts after:** CM10, EX09, EX11, EX12, EX13, NV11, CU01, CU02, CU03, CU04, CU05",
    "decisions": []
   },
   {
    "id": "EX15",
-   "order": 976,
+   "order": 981,
    "kind": "job",
    "title": "2050 campaign of Faction A, the Mandate: 4 missions",
    "group": "2050 expansion",
@@ -18133,7 +18220,7 @@
   },
   {
    "id": "EX16",
-   "order": 977,
+   "order": 982,
    "kind": "job",
    "title": "2050 campaign of Faction C, the Syndicate: 4 missions",
    "group": "2050 expansion",
@@ -18153,7 +18240,7 @@
   },
   {
    "id": "EX17",
-   "order": 978,
+   "order": 983,
    "kind": "job",
    "title": "2050 campaign of Faction B, the Reclamation Front: 4 missions",
    "group": "2050 expansion",
@@ -18173,7 +18260,7 @@
   },
   {
    "id": "QA14",
-   "order": 979,
+   "order": 984,
    "kind": "job",
    "title": "Play through all 12 missions of the 2050 campaigns",
    "group": "Quality",
@@ -18190,7 +18277,7 @@
   },
   {
    "id": "R01",
-   "order": 980,
+   "order": 985,
    "kind": "job",
    "title": "Production build and hosting",
    "group": "Release",
@@ -18207,7 +18294,7 @@
   },
   {
    "id": "QA05",
-   "order": 981,
+   "order": 986,
    "kind": "job",
    "title": "Playtest round",
    "group": "Quality",
@@ -18221,7 +18308,7 @@
   },
   {
    "id": "R02",
-   "order": 982,
+   "order": 987,
    "kind": "job",
    "title": "Versioning and changelog",
    "group": "Release",
@@ -18235,7 +18322,7 @@
   },
   {
    "id": "R03",
-   "order": 983,
+   "order": 988,
    "kind": "job",
    "title": "Licence and attribution",
    "group": "Release",
@@ -18252,7 +18339,7 @@
   },
   {
    "id": "R04",
-   "order": 984,
+   "order": 989,
    "kind": "job",
    "title": "Landing page",
    "group": "Release",
@@ -18267,7 +18354,7 @@
   },
   {
    "id": "R05",
-   "order": 985,
+   "order": 990,
    "kind": "job",
    "title": "Crash and error reporting (opt-in)",
    "group": "Release",
@@ -18281,7 +18368,7 @@
   },
   {
    "id": "R06",
-   "order": 986,
+   "order": 991,
    "kind": "job",
    "title": "SDLC release pipeline: staging/canary preview deploys, build-stamp provenance and one-click rollback",
    "group": "Release",
@@ -18300,7 +18387,7 @@
   },
   {
    "id": "R07",
-   "order": 987,
+   "order": 992,
    "kind": "job",
    "title": "SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt",
    "group": "Release",
@@ -18321,7 +18408,7 @@
   },
   {
    "id": "R08",
-   "order": 988,
+   "order": 993,
    "kind": "job",
    "title": "SDLC multiplayer deployment: hardened Colyseus container, TLS reverse-proxy config, /healthz & graceful match drain",
    "group": "Release",
@@ -18340,7 +18427,7 @@
   },
   {
    "id": "R09",
-   "order": 989,
+   "order": 994,
    "kind": "job",
    "title": "SDLC documentation & community launch kit: generated faction encyclopedia, player manual and press kit",
    "group": "Release",
@@ -18360,7 +18447,7 @@
   },
   {
    "id": "R10",
-   "order": 990,
+   "order": 995,
    "kind": "job",
    "title": "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist",
    "group": "Release",
@@ -18390,7 +18477,7 @@
   },
   {
    "id": "R11",
-   "order": 991,
+   "order": 996,
    "kind": "job",
    "title": "SDLC LiveOps: opt-in anonymised balance telemetry, hotfix branch workflow and save-compatibility regression loop",
    "group": "Release",
@@ -18408,7 +18495,7 @@
   },
   {
    "id": "R12",
-   "order": 992,
+   "order": 997,
    "kind": "job",
    "title": "SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)",
    "group": "Release",

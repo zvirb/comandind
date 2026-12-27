@@ -165,6 +165,19 @@ Every unit slot manifests distinctly per faction — never recolours:
 | B17 | `silo` | **Cherenkovite (Blueglass) Silo** | T1 | `2×2` | `150–200` | `260–360` | `0` | Extra commodity storage; spills/transfers stored value if destroyed or captured |
 | B18 | `obelisk` | **Obelisk of Light Mk.III / Vulcan-Rail Bastion / LINAC Particle Bastion** | T3–T4 | `2×2` | `1,500–1,900` | `700–900` | `-100` *(GOS: `-140`)* | Iconic high-power charging defence tower (`ERF`: **Obelisk of Light Mk.III** catalytic laser; `NCZM`: **Vulcan-Rail Bastion**; `GOS`: **LINAC Particle-Beam Tower** — `c-spore-tower` reframed as a grounded CERN-lineage tower) |
 
+### 5.1 What the three campaigns add (queue rows `CU01`–`CU05`, after the First War campaigns)
+
+On top of the 31 shared roles and 18 buildings. Markus picked *"Yes, after the First War campaigns"* for building the 2050 campaigns (27 Dec 2026), so nobody starts these rows before that.
+
+| What | Whose | Where it appears | What it does | Scene |
+|---|---|---|---|---|
+| **Sabotage Team** (`sabotage-team`) | `GOS` only, T2 | Normal matches and missions | Two unarmed people in work clothes, unseen until somebody is close. Switches a building off for `60 s` without damage. | 2.1 |
+| **Bypass rig** | Engineers of `NCZM` and `ERF` | Normal matches and missions | A car battery, a circuit board and tape. The building ignores a switch-off but works `10%` slower. | 2.5 |
+| **Desalination plant** | Neutral, captured by engineers | Coast maps and missions | Turns sea water into field water: a small steady amount of food. | 2.5 |
+| **Hired guard without a badge** | `GOS` | Missions only | The Corporate Security Guard in a plain grey jacket, same stats. | 2.1 |
+| **Aiming beacon** | `GOS` | Missions only | Guides the superweapon in the Syndicate's last mission. Normal matches don't need one. | 4.2, 4.3 |
+| **Evacuation bus**, **refugee boat**, families, dockworkers, farmers | Nobody | Missions only | Unarmed. No unit fires at the boat without an order. | 2.2, 2.5, 3.3 |
+
 ---
 
 ## 6. Autonomy, Learning & Veterancy Integration (`V2`, `V3`, `Q27`)
