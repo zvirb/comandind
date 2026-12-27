@@ -5,6 +5,7 @@ import { areEnemies } from "./combat/targeting.js";
 import { canHunt, isHunter } from "./economy/HerdSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
+import { barAlpha } from "../theme/art.js";
 import { STATUS_COLORS, toPixi } from "../theme/colors.js";
 import {
     DEFAULT_DOUBLE_CLICK_MS,
@@ -72,6 +73,14 @@ export class SelectionSystem extends System {
         this.selectionGraphics.label = "selection";
         if (stage && typeof stage.addChild === "function") {
             stage.addChild(this.selectionGraphics);
+        }
+
+        // Rings lie on the ground, so they go below the units and never cross one out
+        this.ringGraphics = this.selectionGraphics;
+        if (options.unitsLayer && options.unitsLayer.parent === stage) {
+            this.ringGraphics = new PIXI.Container();
+            this.ringGraphics.label = "selection-rings";
+            stage.addChildAt(this.ringGraphics, stage.getChildIndex(options.unitsLayer));
         }
 
         // Selection box graphics
@@ -490,15 +499,15 @@ export class SelectionSystem extends System {
                 selectionBox.moveTo(hw - a, hh).lineTo(hw, hh).lineTo(hw, hh - a);
                 selectionBox.stroke({ width: lineW, color: col, alpha });
             };
-            drawBrackets(spec.strokeWidth + 1.5, 0x0b0d10, 0.72);
-            drawBrackets(spec.strokeWidth, ringColor, 1);
+            drawBrackets(spec.strokeWidth + 1.5, 0x0b0d10, spec.haloAlpha);
+            drawBrackets(spec.strokeWidth, ringColor, spec.alpha);
         } else {
-            selectionBox.ellipse(0, 0, spec.rx, spec.ry).stroke({ width: spec.strokeWidth + 1.5, color: 0x0b0d10, alpha: 0.72 });
-            selectionBox.ellipse(0, 0, spec.rx, spec.ry).stroke({ width: spec.strokeWidth, color: ringColor });
+            selectionBox.ellipse(0, 0, spec.rx, spec.ry).stroke({ width: spec.strokeWidth + 1.5, color: 0x0b0d10, alpha: spec.haloAlpha });
+            selectionBox.ellipse(0, 0, spec.rx, spec.ry).stroke({ width: spec.strokeWidth, color: ringColor, alpha: spec.alpha });
         }
         selectionBox.position.set(transform.x, transform.y);
         selectable.selectionBox = selectionBox;
-        this.selectionGraphics.addChild(selectionBox);
+        (spec.kind === "ellipse" ? this.ringGraphics : this.selectionGraphics).addChild(selectionBox);
 
         const health = entity.getComponent(HealthComponent);
         if (health) {
@@ -519,6 +528,7 @@ export class SelectionSystem extends System {
             healthBar.addChild(bgBar);
             healthBar.addChild(fillBar);
             healthBar.position.set(transform.x, transform.y);
+            healthBar.alpha = barAlpha(pct);
             selectable.healthBar = healthBar;
             this.selectionGraphics.addChild(healthBar);
         }
@@ -532,7 +542,7 @@ export class SelectionSystem extends System {
         if (!selectable) return;
         
         if (selectable.selectionBox) {
-            this.selectionGraphics.removeChild(selectable.selectionBox);
+            selectable.selectionBox.removeFromParent();
             selectable.selectionBox = null;
         }
         
@@ -750,6 +760,7 @@ export class SelectionSystem extends System {
                             const spec = getSelectionShapeSpec(entity);
                             const pct = Math.max(0, Math.min(1, health.getHealthPercentage()));
                             const { color: fillColor } = toPixi(getHealthBarColor(pct));
+                            selectable.healthBar.alpha = barAlpha(pct);
                             fillBar.clear();
                             fillBar.rect(-spec.hp.width / 2, spec.hp.offsetY, spec.hp.width * pct, spec.hp.height).fill(fillColor);
                         }
@@ -790,6 +801,8 @@ export class SelectionSystem extends System {
         this.clearSelection();
         
         // Clean up graphics
+        if (this.ringGraphics !== this.selectionGraphics) this.ringGraphics.destroy({ children: true });
+        this.ringGraphics = null;
         if (this.selectionGraphics) {
             this.selectionGraphics.destroy({ children: true });
             if (this.stage && this.stage.children.includes(this.selectionGraphics)) {

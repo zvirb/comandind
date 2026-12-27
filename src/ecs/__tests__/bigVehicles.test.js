@@ -94,7 +94,7 @@ test("ring, health bar and click area cover the vehicle, turned with its heading
     const builder = make("builder", 10, 10);
     const { x, y } = at(builder);
     const spec = getSelectionShapeSpec(builder);
-    expect(spec).toMatchObject({ kind: "ellipse", rx: 100, ry: 64 });
+    expect(spec).toMatchObject({ kind: "ellipse", rx: 102, ry: 66 });
     expect(spec.hp.offsetY).toBeLessThan(-96);
     expect(entityContainsPoint(builder, x + 90, y + 50)).toBe(true);
     expect(entityContainsPoint(builder, x, y + 90)).toBe(false);
@@ -102,7 +102,7 @@ test("ring, health bar and click area cover the vehicle, turned with its heading
     expect(entityContainsPoint(builder, x, y + 90)).toBe(true);
     expect(entityContainsPoint(builder, x + 90, y)).toBe(false);
     // Ordinary units keep theirs
-    expect(getSelectionShapeSpec(make("main-tank", 20, 10)).rx).toBe(28);
+    expect(getSelectionShapeSpec(make("main-tank", 20, 10)).rx).toBe(34);
 });
 
 test("a big vehicle keeps others off its ground", () => {
