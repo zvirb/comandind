@@ -18016,7 +18016,7 @@
     "EX11",
     "EX12"
    ],
-   "prompt": "## EX13 | 2050 Reclamation War Chronicle panels and skirmish scenario presets\n\n**Goal:** Add the 19-panel Storyboard II (2050: The Reclamation War) visual pack to the CM08 War Chronicle & Codex viewer plus 4 playable 2050 Skirmish Scenario presets matching Acts I-IV.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Generate the 19 Storyboard II keyframe & orbital/drone-HUD telemetry plates (including Panel 1.3 *The Tin Behind the Brick* in Basel, Panel 1.4 coastal hangars loading rows of factory-new white cargo jets, Panel 2.3 *White Jets Over the Proving Ground* & Panel 4.2 parachute drops of tracked rail tanks and eight-wheeled carriers linking to winged relay drones, plus both Panel 4.4 ending plates: *three chairs in grey dust* vs *`2050-A` steel locker*) and wire them with `AU09` cues into the `CM08` Chronicle & Codex viewer under the `2050 Reclamation War` tab.\n2. Build both endings of panel 4.4 and the ERF player's choice in panel 3.5, to tell the world about 1956 or keep it quiet (Markus, 27 Dec 2026). Save the choice with the match. The Chronicle viewer shows both endings side by side; the `Primary Crater Convergence` preset asks an ERF player before the battle, applies the table under panel 4.4 and plays the matching ending.\n3. Add 4 selectable 2050 Skirmish Scenario presets (`50th Parallel Frost Breach`, `Scorched Border & Proving Ground`, `Gibraltar & Helios-4 Sea-Platform`, `Primary Crater Convergence`) configuring map biome, sea mode, Xeno-Ecosystem intensity and starting forces without altering `VISION.md`'s campaign scope note.\n\n**Gate:** All 19 2050 panels and both endings play in Chronicle viewer; tests cover the choice, its saving and each ending; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.\n\n**Starts after:** EX06, EX07, EX08, EX09, EX11, EX12, CM08, GM05",
+   "prompt": "## EX13 | 2050 Reclamation War Chronicle panels and skirmish scenario presets\n\n**Goal:** Add the 19-panel Storyboard II (2050: The Reclamation War) visual pack to the CM08 War Chronicle & Codex viewer plus 4 playable 2050 Skirmish Scenario presets matching Acts I-IV.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`\n\n**Do:**\n1. Generate the 19 Storyboard II keyframe & orbital/drone-HUD telemetry plates (including Panel 1.3 *The Tin Behind the Brick* in Basel, Panel 1.4 coastal hangars loading rows of factory-new white cargo jets, Panel 2.3 *White Jets Over the Proving Ground* & Panel 4.2 parachute drops of tracked rail tanks and eight-wheeled carriers linking to winged relay drones, plus both Panel 4.4 ending plates: *three chairs in grey dust* vs *`2050-A` steel locker*) and wire them with `AU09` cues into the `CM08` Chronicle & Codex viewer under the `2050 Reclamation War` tab.\n2. Build both endings of panel 4.4 and the ERF player's choice in panel 3.5, to tell the world about 1956 or keep it quiet (Markus, 27 Dec 2026). Save the choice with the match. The Chronicle viewer shows both endings side by side; the `Primary Crater Convergence` preset asks an ERF player before the battle, applies the table under panel 4.4 and plays the matching ending.\n3. Add 4 selectable 2050 Skirmish Scenario presets (`50th Parallel Frost Breach`, `Scorched Border & Proving Ground`, `Gibraltar & Helios-4 Sea-Platform`, `Primary Crater Convergence`) configuring map biome, sea mode, Xeno-Ecosystem intensity and starting forces as single battles beside the 2050 campaigns (EX15 to EX17).\n\n**Gate:** All 19 2050 panels and both endings play in Chronicle viewer; tests cover the choice, its saving and each ending; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.\n\n**Starts after:** EX06, EX07, EX08, EX09, EX11, EX12, CM08, GM05",
    "decisions": []
   },
   {
@@ -18040,8 +18040,105 @@
    "decisions": []
   },
   {
-   "id": "R01",
+   "id": "EX14",
    "order": 973,
+   "kind": "job",
+   "title": "2050 campaign rules: a shared choice, sabotage unseen, families to move and guns that refuse",
+   "group": "2050 expansion",
+   "area": "src/campaign, src/ecs",
+   "size": "M",
+   "dependsOn": [
+    "NV11",
+    "CM10",
+    "QA11",
+    "EX09",
+    "EX11",
+    "EX12",
+    "EX13"
+   ],
+   "prompt": "## EX14 | 2050 campaign rules: a shared choice, sabotage unseen, families to move and guns that refuse\n\n**Goal:** Add the mission rules that only the three 2050 campaigns need, on top of CM01 to CM04 and CM10.\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Keep one answer for all three campaigns: whether the Front told the world about 1956 (panel 3.5). The last missions of the Mandate and the Syndicate read it from the player's latest Front campaign, or use 'kept quiet' if there is none. Let the player see which answer counts.\n2. Sabotage without open war (panel 2.1): copy data, cut power and leave. Being seen raises an alarm, and too many alarms lose the mission.\n3. Families who leave slowly: every bus sent costs time, and burning ground with people still near it lowers the trust of nearby towns.\n4. Scripted refusal: named batteries stop firing at a set moment, and the player picks one of three ways to go on. It is an event of the mission file. In all other play units disobey only when they panic (Q64; Markus, 26 Dec 2026).\n5. The Orbital Lance fires once per campaign, needs a clear sky and a powered aiming beacon near the target, and can be stopped by destroying the beacon. Skirmish keeps the EX11 rules.\n6. Rationed supplies: a mission can lower the ammunition and fuel that arrive as time runs.\n\n**Gate:** Deterministic tests for each rule: both answers and no answer reach the last missions, an alarm count loses, a bus arrives late, a battery refuses and each way on works, the lance fires once and only with its beacon.\n\n**Starts after:** CM10, EX09, EX11, EX12, EX13, NV11",
+   "decisions": []
+  },
+  {
+   "id": "EX15",
+   "order": 974,
+   "kind": "job",
+   "title": "2050 campaign of Faction A, the Mandate: 4 missions",
+   "group": "2050 expansion",
+   "area": "src/campaign",
+   "size": "L",
+   "dependsOn": [
+    "Q57",
+    "Q58",
+    "EX06",
+    "EX14"
+   ],
+   "prompt": "## EX15 | 2050 campaign of Faction A, the Mandate: 4 missions\n\n**Goal:** The Frozen Line: Crack in the Frost, The Fifty-Kilometre Ash, Chokepoint Gibraltar, Ridge Above the Crater. Four missions on one map that grows to four areas, as told at the end of Storyboard II.\n\n**Decisions this job follows:** Q57, Q58 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and a new area on the side that fits the story.\n2. Let the missions suit how the side plays: holding ground with crewed heavy armour and guns, and moving people out of the way.\n3. The base, ranked units and part of the stockpile carry over by the same rules as in the First War campaigns (CM01, CM02).\n4. Give the last mission both versions, for a truth that was told and one that was kept quiet.\n\n**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.\n\n**Starts after:** EX14, EX06",
+   "decisions": [
+    "Q57",
+    "Q58"
+   ]
+  },
+  {
+   "id": "EX16",
+   "order": 975,
+   "kind": "job",
+   "title": "2050 campaign of Faction C, the Syndicate: 4 missions",
+   "group": "2050 expansion",
+   "area": "src/campaign",
+   "size": "L",
+   "dependsOn": [
+    "Q57",
+    "Q58",
+    "EX08",
+    "EX15"
+   ],
+   "prompt": "## EX16 | 2050 campaign of Faction C, the Syndicate: 4 missions\n\n**Goal:** Market Correction: Quiet Audit, White Drop, Helios-4 Blackout, Orbital Override. Four missions on one map that grows to four areas, as told at the end of Storyboard II.\n\n**Decisions this job follows:** Q57, Q58 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and a new area on the side that fits the story.\n2. Let the missions suit how the side plays: sabotage and money first, then few, costly machines without crews on wheels, tracks and wings.\n3. The base, ranked units and part of the stockpile carry over by the same rules as in the First War campaigns (CM01, CM02).\n4. Give the last mission both versions, for a truth that was told and one that was kept quiet.\n\n**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.\n\n**Starts after:** EX15, EX08",
+   "decisions": [
+    "Q57",
+    "Q58"
+   ]
+  },
+  {
+   "id": "EX17",
+   "order": 976,
+   "kind": "job",
+   "title": "2050 campaign of Faction B, the Reclamation Front: 4 missions",
+   "group": "2050 expansion",
+   "area": "src/campaign",
+   "size": "L",
+   "dependsOn": [
+    "Q57",
+    "Q58",
+    "EX07",
+    "EX16"
+   ],
+   "prompt": "## EX17 | 2050 campaign of Faction B, the Reclamation Front: 4 missions\n\n**Goal:** Soil and Signal: First Frequency, Glass Thread, Ninety Seconds, Eight Minutes to Dust. Four missions on one map that grows to four areas, as told at the end of Storyboard II.\n\n**Decisions this job follows:** Q57, Q58 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and a new area on the side that fits the story.\n2. Let the missions suit how the side plays: cheap drones, hovercraft and landing craft, on borrowed power.\n3. The base, ranked units and part of the stockpile carry over by the same rules as in the First War campaigns (CM01, CM02).\n4. Give the last mission both versions, for a truth that was told and one that was kept quiet.\n\n**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.\n\n**Starts after:** EX16, EX07",
+   "decisions": [
+    "Q57",
+    "Q58"
+   ]
+  },
+  {
+   "id": "QA14",
+   "order": 977,
+   "kind": "job",
+   "title": "Play through all 12 missions of the 2050 campaigns",
+   "group": "Quality",
+   "area": "tests/campaign",
+   "size": "M",
+   "dependsOn": [
+    "QA11",
+    "EX15",
+    "EX16",
+    "EX17"
+   ],
+   "prompt": "## QA14 | Play through all 12 missions of the 2050 campaigns\n\n**Goal:** Prove that every 2050 mission can be won and lost, from start to finish, with both answers to the Front's choice.\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Extend the QA11 runner to EX15, EX16 and EX17. Play the last mission of each side with the truth told, kept quiet and never decided.\n2. Check that a base, ranked units and stockpile carry over, and that a new Front campaign replaces the old answer.\n\n**Gate:** The runner finishes all 12 missions and every version of the last ones without errors or dead ends; summary table in the PR.\n\n**Starts after:** EX15, EX16, EX17",
+   "decisions": []
+  },
+  {
+   "id": "R01",
+   "order": 978,
    "kind": "job",
    "title": "Production build and hosting",
    "group": "Release",
@@ -18058,7 +18155,7 @@
   },
   {
    "id": "QA05",
-   "order": 974,
+   "order": 979,
    "kind": "job",
    "title": "Playtest round",
    "group": "Quality",
@@ -18072,7 +18169,7 @@
   },
   {
    "id": "R02",
-   "order": 975,
+   "order": 980,
    "kind": "job",
    "title": "Versioning and changelog",
    "group": "Release",
@@ -18086,7 +18183,7 @@
   },
   {
    "id": "R03",
-   "order": 976,
+   "order": 981,
    "kind": "job",
    "title": "Licence and attribution",
    "group": "Release",
@@ -18103,7 +18200,7 @@
   },
   {
    "id": "R04",
-   "order": 977,
+   "order": 982,
    "kind": "job",
    "title": "Landing page",
    "group": "Release",
@@ -18118,7 +18215,7 @@
   },
   {
    "id": "R05",
-   "order": 978,
+   "order": 983,
    "kind": "job",
    "title": "Crash and error reporting (opt-in)",
    "group": "Release",
@@ -18132,7 +18229,7 @@
   },
   {
    "id": "R06",
-   "order": 979,
+   "order": 984,
    "kind": "job",
    "title": "SDLC release pipeline: staging/canary preview deploys, build-stamp provenance and one-click rollback",
    "group": "Release",
@@ -18151,7 +18248,7 @@
   },
   {
    "id": "R07",
-   "order": 980,
+   "order": 985,
    "kind": "job",
    "title": "SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt",
    "group": "Release",
@@ -18172,7 +18269,7 @@
   },
   {
    "id": "R08",
-   "order": 981,
+   "order": 986,
    "kind": "job",
    "title": "SDLC multiplayer deployment: hardened Colyseus container, TLS reverse-proxy config, /healthz & graceful match drain",
    "group": "Release",
@@ -18191,7 +18288,7 @@
   },
   {
    "id": "R09",
-   "order": 982,
+   "order": 987,
    "kind": "job",
    "title": "SDLC documentation & community launch kit: generated faction encyclopedia, player manual and press kit",
    "group": "Release",
@@ -18211,7 +18308,7 @@
   },
   {
    "id": "R10",
-   "order": 983,
+   "order": 988,
    "kind": "job",
    "title": "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist",
    "group": "Release",
@@ -18241,7 +18338,7 @@
   },
   {
    "id": "R11",
-   "order": 984,
+   "order": 989,
    "kind": "job",
    "title": "SDLC LiveOps: opt-in anonymised balance telemetry, hotfix branch workflow and save-compatibility regression loop",
    "group": "Release",
@@ -18259,7 +18356,7 @@
   },
   {
    "id": "R12",
-   "order": 985,
+   "order": 990,
    "kind": "job",
    "title": "SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)",
    "group": "Release",
@@ -18273,7 +18370,8 @@
     "EX06",
     "EX07",
     "EX08",
-    "EX10"
+    "EX10",
+    "QA14"
    ],
    "prompt": "## R12 | SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)\n\n**Goal:** Certify the standalone 2050 Reclamation War expansion (`NCZM`, `ERF` and wheeled/tracked/winged `GOS`) to the same AAA Gold Master standard as v1.0.0 without regressing the 1950s base game.\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Create `scripts/release/verify-2050-expansion.mjs` (`npm run release:verify:2050`) aggregating: `QA13` canon/no-pod/45-panel Chronicle & two-ending scenario certification, 50-match 2050 AI vs AI balance (`NCZM`, `ERF`, `GOS` within 45%-55% win rate across Land and Coastal/Islands maps exercising `SY06` tracked-vs-wheeled razor-vein rules, `EX02` Ion Storms, `EX05` Orca Air Wing and `EX11` White Cargo Jet parachute drops), `P05` era-isolated VRAM/bundle budgets (confirming archived `c-*` pod atlases never load in 2050 matches) and `E10` cross-era save/replay forward-migration checks.\n2. Re-run `npm run release:verify` (`R10`) in the same pipeline to prove zero regressions to the 1950s base game and 12-mission campaign, then emit a signed `release-manifest-2050.json` for Markus's `v2.0.0` tag approval.\n\n**Gate:** `npm run release:verify:2050` and `npm run release:verify` both exit 0 with green 1950s + 2050 balance, VRAM, save-migration and canon reports.\n\n**Starts after:** R10, EX05, EX06, EX07, EX08, EX10, AI15",
    "decisions": []
