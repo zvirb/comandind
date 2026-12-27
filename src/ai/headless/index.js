@@ -1,1 +1,7 @@
-export { runHeadlessMatch, runHeadlessBatch } from "./HeadlessMatchRunner.js";
+export {
+    runHeadlessMatch,
+    runHeadlessBatch,
+    runHeadlessMatchesParallel,
+    runHeadlessBatchParallel,
+    summarizeHeadlessMatches
+} from "./HeadlessMatchRunner.js";

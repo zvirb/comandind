@@ -64,12 +64,6 @@ export class BlossomTreeComponent extends Component {
     }
 }
 
-function getEntityPosition(entity) {
-    const transform = entity.getComponent(TransformComponent);
-    if (!transform) return null;
-    return { x: transform.x, y: transform.y };
-}
-
 /** Deterministic ring-1 then ring-2 candidate offsets around a Blossom Tree. */
 function buildSpreadOffsets(radiusTiles) {
     const offsets = [];
@@ -106,7 +100,28 @@ export class ResourceFieldSystem extends System {
         this.onSeedCrystal = onSeedCrystal;
         this.onDepletedChange = onDepletedChange;
         this.knownDepleted = new Set();
+        this.nodeEntries = new Map();
+        this.treeEntries = new Map();
         this.priority = 35;
+    }
+
+    matchesEntity(entity) {
+        return entity.hasComponent(TransformComponent)
+            && (entity.hasComponent(ResourceNodeComponent) || entity.hasComponent(BlossomTreeComponent));
+    }
+
+    onEntityAdded(entity) {
+        const pos = entity.getComponent(TransformComponent);
+        if (!pos) return;
+        const node = entity.getComponent(ResourceNodeComponent);
+        if (node) this.nodeEntries.set(entity.id, { entity, node, pos });
+        const tree = entity.getComponent(BlossomTreeComponent);
+        if (tree) this.treeEntries.set(entity.id, { entity, tree, pos });
+    }
+
+    onEntityRemoved(entity) {
+        this.nodeEntries.delete(entity.id);
+        this.treeEntries.delete(entity.id);
     }
 
     /** The map grew and is drawn again, so every used-up node has to be reported again. */
@@ -117,8 +132,8 @@ export class ResourceFieldSystem extends System {
     /** Tell the renderer which nodes ran out or came back since the last step. */
     reportDepleted(nodeEntries) {
         if (!this.onDepletedChange) return;
-        for (const { node, pos } of nodeEntries) {
-            if (!pos || node.depleted === this.knownDepleted.has(node)) continue;
+        for (const { entity, node, pos } of nodeEntries) {
+            if (!entity.active || !pos || node.depleted === this.knownDepleted.has(node)) continue;
             if (node.depleted) this.knownDepleted.add(node);
             else this.knownDepleted.delete(node);
             this.onDepletedChange(pos, node.depleted);
@@ -129,12 +144,13 @@ export class ResourceFieldSystem extends System {
         if (!Number.isFinite(deltaTime) || deltaTime <= 0) return;
 
         const multiplier = this.getRegrowthMultiplier ? Math.max(0, this.getRegrowthMultiplier()) : 1;
-        const nodeEntries = this._collectResourceNodes();
+        const nodeEntries = this.nodeEntries.values();
 
         // 1. Natural continuous regrowth on partially harvested regrowing nodes (Q08).
         // Depleted tiles at 0 do not self-revive without a Blossom Tree seed pulse.
         if (multiplier > 0) {
-            for (const { node } of nodeEntries) {
+            for (const { entity, node } of nodeEntries) {
+                if (!entity.active) continue;
                 if (
                     node.regrows
                     && !node.rich
@@ -147,25 +163,21 @@ export class ResourceFieldSystem extends System {
             }
         }
 
-        this.reportDepleted(nodeEntries);
+        if (this.onDepletedChange) this.reportDepleted(this.nodeEntries.values());
 
         // 2. Blossom Tree regrowth boost and periodic seeding pulses.
-        const trees = this.world.getEntitiesWith(BlossomTreeComponent, TransformComponent);
-        if (!trees || trees.length === 0) return;
+        if (this.treeEntries.size === 0) return;
 
-        for (const treeEntity of trees) {
-            if (!treeEntity.active) continue;
-            const tree = treeEntity.getComponent(BlossomTreeComponent);
-            const treePos = getEntityPosition(treeEntity);
-            if (!tree || !treePos) continue;
+        for (const { entity: treeEntity, tree, pos: treePos } of this.treeEntries.values()) {
+            if (!treeEntity.active || !tree || !treePos) continue;
 
             const effectiveTileSize = tree.tileSize || this.tileSize;
             const maxDist = tree.radiusTiles * effectiveTileSize;
 
             // Boost nearby active regrowing crystal nodes continuously.
             if (multiplier > 0 && tree.regrowBoostPerSecond > 0) {
-                for (const entry of nodeEntries) {
-                    if (!this._isEligibleCrystalTarget(entry, treePos, maxDist)) continue;
+                for (const entry of this.nodeEntries.values()) {
+                    if (!entry.entity.active || !this._isEligibleCrystalTarget(entry, treePos, maxDist)) continue;
                     if (entry.node.currentAmount > 0 && entry.node.currentAmount < entry.node.maxAmount) {
                         entry.node.addAmount(tree.regrowBoostPerSecond * multiplier * deltaTime);
                     }
@@ -180,23 +192,15 @@ export class ResourceFieldSystem extends System {
                 if (multiplier <= 0) continue;
 
                 const seedAmount = tree.seedAmount * multiplier;
-                this._applySeedPulse(tree, treePos, maxDist, effectiveTileSize, seedAmount, nodeEntries);
+                this._applySeedPulse(tree, treePos, maxDist, effectiveTileSize, seedAmount, this._collectResourceNodes());
             }
         }
     }
 
     _collectResourceNodes() {
-        const entities = this.world.getEntitiesWith(ResourceNodeComponent);
         const entries = [];
-        for (const entity of entities) {
-            if (!entity.active) continue;
-            const node = entity.getComponent(ResourceNodeComponent);
-            if (!node) continue;
-            entries.push({
-                entity,
-                node,
-                pos: getEntityPosition(entity)
-            });
+        for (const entry of this.nodeEntries.values()) {
+            if (entry.entity.active) entries.push(entry);
         }
         return entries;
     }
@@ -204,8 +208,10 @@ export class ResourceFieldSystem extends System {
     _isEligibleCrystalTarget(entry, treePos, maxDist) {
         const { node, pos } = entry;
         if (!pos || node.resourceType !== "crystal" || !node.regrows || node.rich) return false;
+        const limit = maxDist + 1e-6;
+        if (Math.abs(pos.x - treePos.x) > limit || Math.abs(pos.y - treePos.y) > limit) return false;
         const dist = Math.hypot(pos.x - treePos.x, pos.y - treePos.y);
-        return dist <= maxDist + 1e-6;
+        return dist <= limit;
     }
 
     _applySeedPulse(tree, treePos, maxDist, effectiveTileSize, seedAmount, nodeEntries) {

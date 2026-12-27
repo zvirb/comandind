@@ -49,3 +49,24 @@ export function isInWeaponRange(weapon, distance) {
 export function flightTime(weapon, distance) {
     return weapon.projectile.type === PROJECTILES.INSTANT ? 0 : distance / weapon.projectile.speed;
 }
+
+/**
+ * Copy combat stats from a definition's weapon onto the definition so the rest
+ * of the game can read `damage`, `range` (tiles) and `attackSpeed` (shots per
+ * second) directly, and the whole weapon as `weaponInfo`. Unarmed definitions
+ * get `damage: 0` and `weaponInfo: null`.
+ *
+ * @param {Map<string, object>} defs - normalized unit or building definitions
+ * @param {Map<string, object>} weapons - normalized weapon definitions
+ * @returns {Map<string, object>} new map; inputs are not changed
+ */
+export function resolveWeapons(defs, weapons) {
+    const out = new Map();
+    for (const [id, def] of defs) {
+        const weapon = def.weapon ? weapons.get(def.weapon) : null;
+        out.set(id, weapon
+            ? { ...def, damage: weapon.damage, range: weapon.range, attackSpeed: fireRate(weapon), weaponInfo: weapon }
+            : { ...def, damage: 0, range: 0, attackSpeed: 0, weaponInfo: null });
+    }
+    return out;
+}

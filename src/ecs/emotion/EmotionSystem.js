@@ -22,7 +22,7 @@ import {
     computePanicLine,
     doesUnitFeel,
     stepEmotionState
-} from "./emotionRules.js";
+} from "./emotionDefaults.js";
 import { choosePanicDestination, snapshotCurrentOrder } from "./panic.js";
 
 /**
