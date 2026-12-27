@@ -17,3 +17,12 @@ export {
     doesUnitFeel,
     canUnitPanic
 } from "./emotionRules.js";
+export {
+    isUnitPanicking,
+    isUnitFleeingInPanic,
+    isOrderDeferredInPanic,
+    buildSavedUnitOrder,
+    snapshotCurrentOrder,
+    formatUnitPanicStatus,
+    choosePanicDestination
+} from "./panic.js";

@@ -36,6 +36,15 @@ export class TerrainTileAtlas {
         return this.atlases?.getFrameTexture(`${sprite}-${biome}`, animation, frame) ?? null;
     }
 
+    /** Size and anchor metadata for `<sprite>-<biome>`, defaulting to `[48, 48]` and `[0, 0]`. */
+    getSpriteMeta(sprite, biome) {
+        const cfg = this.atlases?.getSpriteConfig(`${sprite}-${biome}`);
+        return {
+            size: cfg?.size ?? [48, 48],
+            anchor: cfg?.anchor ?? [0, 0]
+        };
+    }
+
     /** Trees and ground details: a picture with its anchor, or null without art. `pick` in [0, 1) chooses the version. */
     getPlant(sprite, biome, animation, pick) {
         const id = `${sprite}-${biome}`;

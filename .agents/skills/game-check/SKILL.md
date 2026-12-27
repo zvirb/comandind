@@ -24,6 +24,8 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 | Animal art | `"roster?view=animals&anim=walk"` |
 | Design system parts | `"ui?section=hud"` |
 
+For an animated match GIF (for jobs that ask for a GIF), use `node .agents/skills/game-check/scripts/record-gif.mjs --out <file.gif> --frames 20 --step-ms 250 --setup <setup.js>`.
+
 For a before shot, run it with `--root <a checkout of master>` and a different `--out`. Don't run two checks with `--build` in the same checkout at once: they share `dist/`.
 
 ## Reading the result

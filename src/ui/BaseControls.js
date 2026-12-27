@@ -13,11 +13,12 @@ import { FACTION_IDS, canEndLine, producerCapabilityForUnit, resolveForFaction }
 import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { BuildingComponent, SpriteComponent, TransformComponent } from "../ecs/Component.js";
+import { BuildingComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
 import { LinePostComponent, distanceToPath, linesOf } from "../ecs/economy/NetworkLines.js";
+import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 import { herdText } from "../game/livestock.js";
 import { FARM_TIERS } from "../game/resources.js";
@@ -480,8 +481,33 @@ export class BaseControls {
         };
     }
 
+    /** The player's one selected unit, when no building is selected. */
+    selectedUnit() {
+        const [entity, ...others] = this.selectionSystem.selectedEntities;
+        if (!entity?.active || others.length > 0) return null;
+        const unit = entity.getComponent(UnitComponent);
+        return unit?.faction === this.faction ? entity : null;
+    }
+
     updateBuildingBox() {
         const entity = this.selectedBuilding();
+        if (!entity) {
+            const unitEntity = this.selectedUnit();
+            const panicText = unitEntity ? formatUnitPanicStatus(unitEntity, this.world.simTimeMs) : null;
+            const unitKey = JSON.stringify(["unit", unitEntity?.id ?? null, panicText]);
+            if (unitKey === this.boxKey) return;
+            this.boxKey = unitKey;
+            this.buildingBox.hidden = !panicText;
+            if (panicText) {
+                const unitType = unitEntity.getComponent(UnitComponent)?.unitType || "Unit";
+                const label = this.base.itemOf(unitType)?.name || unitType;
+                this.buildingBox.replaceChildren(
+                    el("strong", {}, label),
+                    el("p", { id: "unit-panic-status", class: "is-refused", role: "status" }, panicText)
+                );
+            }
+            return;
+        }
         if (entity?.id !== this.sellAsked) this.sellAsked = null;
         const { buildingType, costs, repairing } = entity?.getComponent(BuildingComponent) ?? {};
         const canSell = Boolean(entity && this.progress?.canSell(entity));

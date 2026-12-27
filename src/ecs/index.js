@@ -168,5 +168,12 @@ export {
     getCombatEmotionModifiers,
     applyCombatModifierPermille,
     doesUnitFeel,
-    canUnitPanic
+    canUnitPanic,
+    isUnitPanicking,
+    isUnitFleeingInPanic,
+    isOrderDeferredInPanic,
+    buildSavedUnitOrder,
+    snapshotCurrentOrder,
+    formatUnitPanicStatus,
+    choosePanicDestination
 } from "./emotion/index.js";
