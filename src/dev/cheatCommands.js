@@ -1,9 +1,10 @@
 import { FACTION_IDS, RESOURCE_IDS } from "../data/gameData.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
-import { UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
 import { SPECIES } from "../game/livestock.js";
 import { addCredits, addFactionResource, addPollution, getMatchSmogTier, MIN_SPEED, MAX_SPEED } from "../game/matchState.js";
 import { getDayNightClock, getRoundSteps } from "../game/dayNight.js";
+import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
 
 /**
  * Commands for the developer cheat console. Pure logic, no DOM.
@@ -185,6 +186,82 @@ export const COMMANDS = {
                 { mode: scene.match.timeOfDay, rules }
             );
             return `Time: ${clock.hudText}`;
+        }
+    },
+    wind: {
+        usage: "wind [forecast|auto|<E|SE|S|SW|W|NW|N|NE> [calm|breeze|strong]]",
+        help: "Inspect or change the map wind, or jump to a forecast turn",
+        run(scene, [arg1, arg2]) {
+            const seed = scene.mapSeed ?? 1;
+            const rules = scene.services?.gameData?.rules?.wind;
+            const tick = Math.trunc(scene.world?.tick ?? 0);
+
+            if (!arg1) {
+                const wind = scene.getWind?.() ?? getWind(seed, Math.max(0, tick + (scene.match.windOffsetSteps || 0)), { ...rules, override: scene.match.windOverride || null });
+                return `Wind: ${wind.hudText}`;
+            }
+
+            const lower = arg1.toLowerCase();
+            if (lower === "auto") {
+                scene.match.windOverride = null;
+                scene.match.windOffsetSteps = 0;
+            } else if (lower === "forecast") {
+                scene.match.windOverride = null;
+                let chosen = null;
+                const probe = getWind(seed, 0, rules);
+                for (let epoch = 0; epoch < 32; epoch++) {
+                    const targetStep = epoch * probe.epochSteps + Math.max(0, probe.epochSteps - Math.round(40 * (probe.epochSteps / (4 * 60))));
+                    const sample = getWind(seed, targetStep, rules);
+                    if (sample.strengthIndex >= 1 && sample.dx !== 0 && sample.next.directionIndex !== sample.directionIndex) {
+                        chosen = targetStep;
+                        break;
+                    }
+                }
+                if (chosen === null) chosen = probe.epochSteps - 600;
+                scene.match.windOffsetSteps = chosen - tick;
+            } else {
+                const dir = WIND_DIRECTIONS.find((d) => d.id.toLowerCase() === lower || d.label.toLowerCase() === lower);
+                if (!dir) {
+                    throw new CheatError(`Unknown wind direction "${arg1}". Use forecast, auto, or one of: ${WIND_DIRECTIONS.map((d) => d.id).join(", ")}`);
+                }
+                const str = arg2 ? arg2.toLowerCase() : "strong";
+                if (!WIND_STRENGTHS.includes(str)) {
+                    throw new CheatError(`Unknown wind strength "${arg2}". Use one of: ${WIND_STRENGTHS.join(", ")}`);
+                }
+                scene.match.windOverride = { direction: dir.id, strength: str };
+            }
+
+            const wind = scene.windSystem?.refresh?.() ?? scene.getWind?.() ?? getWind(seed, Math.max(0, tick + (scene.match.windOffsetSteps || 0)), { ...rules, override: scene.match.windOverride || null });
+            scene.terrainRenderer?.setWind?.(wind);
+            scene.updateResourceHud?.();
+            return `Wind: ${wind.hudText}`;
+        }
+    },
+    build: {
+        usage: "build <building> [a|b|c] [healthPercent]",
+        help: "Place a finished building near view centre (optionally damaged)",
+        run(scene, [buildingId, faction, healthPct = "100"]) {
+            const ids = scene.services.gameData.getAvailableBuildings().map((b) => b.id);
+            if (!ids.includes(buildingId)) {
+                throw new CheatError(`${buildingId ? `Unknown building "${buildingId}"` : "Which building?"}. Buildings: ${ids.join(", ")}`);
+            }
+            const side = parseFaction(faction);
+            const pct = parseNumber(healthPct, { name: "healthPercent", min: 1, max: 100 });
+            const { camera } = scene.services;
+            const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
+            const entity = scene.entityFactory.createBuilding(buildingId, centre.x + 110, centre.y + 10, side);
+            if (!entity) throw new CheatError(`Could not place building "${buildingId}"`);
+            const building = entity.getComponent(BuildingComponent);
+            if (building) {
+                building.constructing = false;
+                building.constructionProgress = 1;
+            }
+            const health = entity.getComponent(HealthComponent);
+            if (health && pct < 100) {
+                health.currentHealth = Math.max(1, Math.round((health.maxHealth * pct) / 100));
+            }
+            scene.buildingDamageSystem?.update?.();
+            return `Built ${buildingId} for ${side} at ${pct}% HP`;
         }
     },
     win: {

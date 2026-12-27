@@ -36,6 +36,7 @@ import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
 import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
 import { VolatileComponent } from "./combat/volatility.js";
+import { EmotionComponent, doesUnitFeel } from "./emotion/index.js";
 import { SPECIES, YOUNG_SIZE, animalSpriteId, grownShare } from "../game/livestock.js";
 import { log } from "../utils/logger.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
@@ -105,6 +106,13 @@ export class EntityFactory {
             if (unit.isHeavy === undefined) unit.isHeavy = hasUnitCapability(info, "heavy");
             if (unit.deploysTo === undefined && unit.isBuilder) {
                 unit.deploysTo = info.deploysTo || headquartersIdForFaction(this.gameData.buildings, unit.faction);
+            }
+            if (!entity.hasComponent(EmotionComponent) && doesUnitFeel(info, this.gameData.emotions)) {
+                entity.addComponent(new EmotionComponent({
+                    unitId: entity.id,
+                    simTimeMs: this.world.simTimeMs,
+                    rules: this.gameData.emotions
+                }));
             }
         }
         const building = entity.getComponent(BuildingComponent);
@@ -200,6 +208,13 @@ export class EntityFactory {
         if (unitInfo.supply) entity.addComponent(new SupplySourceComponent({ ...unitInfo.supply, stock: unitInfo.supply.capacity }));
         if (unitInfo.volatility && (!unitInfo.volatility.factions || unitInfo.volatility.factions.includes(faction))) {
             entity.addComponent(new VolatileComponent(unitInfo.volatility));
+        }
+        if (doesUnitFeel(unitInfo, this.gameData.emotions)) {
+            entity.addComponent(new EmotionComponent({
+                unitId: entity.id,
+                simTimeMs: this.world.simTimeMs,
+                rules: this.gameData.emotions
+            }));
         }
 
         // Only a unit that can shoot guards a post: the leash would pull a truck back from its work

@@ -508,6 +508,15 @@ export class CombatSystem extends System {
         const damage = health.takeDamage(hitOn(combat, target), combat.damageType);
         log.debug(`Entity ${attacker.id} attacked Entity ${target.id} for ${damage} damage`);
 
+        this.world?.emotionSystem?.recordDamage({
+            attackerId: attacker.id,
+            attackerSide: sideOf(attacker),
+            target,
+            damage,
+            maxHealth: health.maxHealth,
+            killed: health.isDead
+        });
+
         if (health.isDead) {
             log.debug(`Entity ${target.id} was destroyed`);
             target.active = false; // the World removes it at the end of this step

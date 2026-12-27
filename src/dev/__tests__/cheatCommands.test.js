@@ -1,5 +1,5 @@
 import { FuelComponent } from "../../ecs/supply/fuel.js";
-import { UnitComponent } from "../../ecs/Component.js";
+import { BuildingComponent, HealthComponent, UnitComponent } from "../../ecs/Component.js";
 import { runCheat, COMMANDS, MAX_SPAWN } from "../cheatCommands.js";
 import { createMatchState } from "../../game/matchState.js";
 
@@ -149,6 +149,47 @@ describe("time", () => {
         expect(runCheat("time 18", scene)).toEqual({ ok: true, text: expect.stringContaining("Night") });
         expect(runCheat("time", scene).ok).toBe(false);
         expect(runCheat("time nope", scene).ok).toBe(false);
+    });
+});
+
+describe("wind", () => {
+    test("sets direction/strength override, jumps to forecast, resets auto, and validates input", () => {
+        scene.mapSeed = 7;
+        scene.world = { tick: 0 };
+        expect(runCheat("wind", scene).ok).toBe(true);
+        expect(runCheat("wind E strong", scene)).toEqual({ ok: true, text: "Wind: E Strong" });
+        expect(scene.match.windOverride).toEqual({ direction: "E", strength: "strong" });
+        expect(runCheat("wind SW calm", scene)).toEqual({ ok: true, text: "Wind: Calm (SW)" });
+        expect(runCheat("wind forecast", scene)).toEqual({ ok: true, text: expect.stringContaining("→") });
+        expect(scene.match.windOverride).toBeNull();
+        expect(runCheat("wind auto", scene).ok).toBe(true);
+        expect(scene.match.windOffsetSteps).toBe(0);
+        expect(runCheat("wind sideways", scene).ok).toBe(false);
+        expect(runCheat("wind E hurricane", scene).ok).toBe(false);
+    });
+});
+
+describe("build", () => {
+    test("places a completed building with requested health percentage", () => {
+        const building = new BuildingComponent("hq", "factionA");
+        building.constructing = true;
+        building.constructionProgress = 0.2;
+        const health = new HealthComponent(200);
+        const entity = {
+            getComponent: (type) => (type === BuildingComponent ? building : type === HealthComponent ? health : null)
+        };
+        scene.services.gameData.getAvailableBuildings = () => [{ id: "hq" }];
+        scene.services.camera = { screenWidth: 1280, screenHeight: 720, screenToWorld: () => ({ x: 500, y: 400 }) };
+        scene.entityFactory = { createBuilding: jest.fn(() => entity) };
+        scene.buildingDamageSystem = { update: jest.fn() };
+
+        expect(runCheat("build hq b 45", scene)).toEqual({ ok: true, text: "Built hq for factionB at 45% HP" });
+        expect(scene.entityFactory.createBuilding).toHaveBeenCalledWith("hq", 610, 410, "factionB");
+        expect(building.constructing).toBe(false);
+        expect(building.constructionProgress).toBe(1);
+        expect(health.currentHealth).toBe(90);
+        expect(scene.buildingDamageSystem.update).toHaveBeenCalled();
+        expect(runCheat("build nope", scene).ok).toBe(false);
     });
 });
 

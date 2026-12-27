@@ -79,6 +79,8 @@ export function createMatchState({
         revealMap: false,
         timeOfDay: timeOfDay === "day" || timeOfDay === "night" ? timeOfDay : "cycle",
         timeOffsetSteps: Math.trunc(Number(timeOffsetSteps) || 0),
+        windOffsetSteps: 0,
+        windOverride: null,
         speed: Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed)),
         paused: Boolean(paused),
         stepCarry: 0
