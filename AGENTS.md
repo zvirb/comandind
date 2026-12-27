@@ -8,3 +8,4 @@ This applies to every agent working in this repo, including Claude Code and Anti
 4. Never end a run with a question. Take the option you would recommend and record it, except for the few kinds of decision that stay with Markus (see "When a job needs a decision" in the house rules).
 5. To open the game in a browser, check it for errors or take a screenshot, use [`.agents/skills/game-check/SKILL.md`](.agents/skills/game-check/SKILL.md).
 6. When you write a script or step sequence that you or another agent will plausibly need again, keep it as a small CLI inside the relevant skill in `.agents/skills` and update its `SKILL.md` to call it, instead of leaving it in the session. This does not override any security or approval rule.
+7. When drawing or changing terrain tiles, cliffs, shores, roads, craters, excavations or ground overlays, follow [`.agents/skills/terrain-tile-fitting/SKILL.md`](.agents/skills/terrain-tile-fitting/SKILL.md).
