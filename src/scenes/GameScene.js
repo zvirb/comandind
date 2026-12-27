@@ -68,6 +68,7 @@ import {
     stepInterpolation
 } from "../game/matchState.js";
 import { STORED_IDS } from "../game/baseStocks.js";
+import { collectSideAssets, evaluateMatchOutcome } from "../game/winConditions.js";
 import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
 import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/index.js";
@@ -138,6 +139,8 @@ export class GameScene {
         this.clockHudBadge = null;
         this.windHudBadge = null;
         this.pauseButton = null;
+        this.surrenderButton = null;
+        this.surrenderDialog = null;
         this.pauseBanner = null;
         this.notice = null;
         this.noticeTimer = null;
@@ -148,6 +151,9 @@ export class GameScene {
         this.cleanupContextListeners = null;
         this.startedAt = 0;
         this.ending = false;
+        this.participatingSides = new Set();
+        this.eliminatedSides = new Set();
+        this.result = null;
     }
 
     /** `params.savedMatch` is what saveMatch() returned; the match then goes on from there. */
@@ -158,6 +164,9 @@ export class GameScene {
         this.params = params;
         this.startedAt = Date.now();
         this.ending = false;
+        this.participatingSides = new Set();
+        this.eliminatedSides = new Set();
+        this.result = null;
         this.contextLost = Boolean(application?.isContextLost?.());
         this.autoPausedForContextLoss = false;
         if (textureAtlasManager && typeof application?.setTextureAtlasManager === "function") {
@@ -410,6 +419,16 @@ export class GameScene {
             }
         } else if (!isSpriteTest() && !params.christmas && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
             this.spawnStartingUnits();
+        }
+        if (!params.christmas && !isSpriteTest()) {
+            const initialAssets = collectSideAssets(this.world, {
+                buildingDefs: gameData?.buildings,
+                unitDefs: gameData?.units
+            });
+            for (const side of initialAssets.keys()) this.participatingSides.add(side);
+            for (const [side, did] of Object.entries(this.match?.surrendered || {})) {
+                if (did) this.participatingSides.add(side);
+            }
         }
         this.dayNight?.refreshNow();
 
@@ -699,6 +718,10 @@ export class GameScene {
         });
 
         bind("keydown", (event) => {
+            if (this.surrenderDialog && event.key === "Escape") {
+                this.closeSurrenderDialog();
+                return;
+            }
             if (this.christmas) this.christmas.onKeyDown(event);
             if (this.baseControls?.onKeyDown(event)) return;
             const scroll = keyScroll(event.key, camera.getEffectiveKeySpeed());
@@ -917,15 +940,146 @@ export class GameScene {
         return animals;
     }
 
-    endMatch(outcome) {
+    /** Submit a deterministic surrender command for `faction` (unpausing in single-player so it executes immediately). */
+    surrender(faction = this.playerFaction) {
+        if (!this.world || !this.commandSystem || !faction || this.ending) return false;
+        if (this.isSinglePlayerMatch() && faction === this.playerFaction && this.match?.paused) {
+            setMatchPaused(this.match, false);
+            this.updatePauseUi();
+        }
+        this.commandSystem.enqueue(COMMAND_TYPES.SURRENDER, {}, {
+            tick: this.world.tick + 1,
+            playerId: faction
+        });
+        return true;
+    }
+
+    /** Close the surrender confirmation dialog if open. */
+    closeSurrenderDialog() {
+        if (this.surrenderDialog?.parentNode) {
+            this.surrenderDialog.parentNode.removeChild(this.surrenderDialog);
+        }
+        this.surrenderDialog = null;
+    }
+
+    /** Open the DS21 confirmation dialog before surrendering the current match. */
+    promptSurrender() {
+        if (typeof document === "undefined" || !document.body || this.ending) return;
+        this.closeSurrenderDialog();
+
+        const backdrop = document.createElement("div");
+        backdrop.id = "surrender-confirm-dialog";
+        backdrop.setAttribute("role", "alertdialog");
+        backdrop.setAttribute("aria-modal", "true");
+        backdrop.setAttribute("aria-labelledby", "surrender-dialog-title");
+        backdrop.style.cssText = [
+            "position:fixed",
+            "inset:0",
+            "display:flex",
+            "align-items:center",
+            "justify-content:center",
+            "background:rgba(2,6,23,0.72)",
+            "z-index:950"
+        ].join(";");
+
+        const panel = document.createElement("div");
+        panel.style.cssText = [
+            "min-width:280px",
+            "padding:20px 24px",
+            "background:#0f172a",
+            "border:1px solid rgba(148,163,184,0.45)",
+            "border-radius:10px",
+            "color:#f8fafc",
+            "font-family:monospace",
+            "box-shadow:0 20px 40px rgba(0,0,0,0.5)"
+        ].join(";");
+
+        const title = document.createElement("div");
+        title.id = "surrender-dialog-title";
+        title.textContent = "Surrender this match?";
+        title.style.cssText = "font-size:16px;font-weight:700;margin-bottom:16px;text-align:center;";
+
+        const actions = document.createElement("div");
+        actions.style.cssText = "display:flex;gap:10px;justify-content:center;";
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.id = "surrender-cancel-btn";
+        cancelBtn.type = "button";
+        cancelBtn.textContent = "Keep playing";
+        cancelBtn.style.cssText = "background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:6px;padding:7px 14px;cursor:pointer;font-family:monospace;font-size:13px;";
+        cancelBtn.addEventListener("click", () => {
+            this.closeSurrenderDialog();
+            this.focusGame();
+        });
+
+        const confirmBtn = document.createElement("button");
+        confirmBtn.id = "surrender-confirm-btn";
+        confirmBtn.type = "button";
+        confirmBtn.textContent = "Surrender";
+        confirmBtn.style.cssText = "background:#991b1b;color:#fef2f2;border:1px solid #ef4444;border-radius:6px;padding:7px 14px;cursor:pointer;font-family:monospace;font-size:13px;";
+        confirmBtn.addEventListener("click", () => {
+            this.closeSurrenderDialog();
+            this.surrender();
+        });
+
+        actions.appendChild(cancelBtn);
+        actions.appendChild(confirmBtn);
+        panel.appendChild(title);
+        panel.appendChild(actions);
+        backdrop.appendChild(panel);
+        document.body.appendChild(backdrop);
+        this.surrenderDialog = backdrop;
+        cancelBtn.focus?.();
+    }
+
+    /** Evaluate win/lose conditions and end the match once only one team (or none) survives. */
+    checkMatchOutcome() {
+        if (!this.world || this.ending || this.christmas || isSpriteTest()) return null;
+        const verdict = evaluateMatchOutcome({
+            world: this.world,
+            match: this.match,
+            winCondition: this.winCondition,
+            players: this.matchPlayers,
+            playerFaction: this.playerFaction,
+            knownSides: this.participatingSides,
+            singlePlayer: this.isSinglePlayerMatch(),
+            buildingDefs: this.services.gameData?.buildings,
+            unitDefs: this.services.gameData?.units
+        });
+        for (const side of verdict.defeatedSides) {
+            if (!this.eliminatedSides.has(side)) {
+                this.eliminatedSides.add(side);
+                if (!verdict.over && side !== this.playerFaction) {
+                    const name = this.services.gameData?.factions?.get?.(side)?.name || side;
+                    this.showNotice(`${name} defeated.`);
+                }
+            }
+        }
+        if (verdict.over) {
+            this.endMatch(verdict.outcome, {
+                winner: verdict.winner,
+                winningSides: verdict.winningSides,
+                reason: verdict.reason,
+                winCondition: verdict.winCondition
+            });
+        }
+        return verdict;
+    }
+
+    endMatch(outcome, details = {}) {
         if (this.ending) return;
         this.ending = true;
+        this.closeSurrenderDialog();
         const durationMs = Date.now() - this.startedAt;
         const summary = this.christmas ? this.christmas.results() : {};
         const seed = this.mapSeed !== null ? this.mapSeed : undefined;
-        this.manager.change(SCENES.RESULTS, { outcome, durationMs, seed, ...summary }).catch((error) => {
-            log.error("Failed to show results:", error);
-        });
+        const payload = { outcome, durationMs, seed, ...summary, ...details };
+        this.result = payload;
+        if (typeof this.manager?.change === "function") {
+            this.manager.change(SCENES.RESULTS, payload).catch((error) => {
+                log.error("Failed to show results:", error);
+            });
+        }
     }
 
     update(deltaTime) {
@@ -933,7 +1087,7 @@ export class GameScene {
         camera.update(deltaTime);
         const steps = takeWorldSteps(this.match);
         // A step can end the match, which tears the world down
-        for (let i = 0; i < steps && this.world; i++) {
+        for (let i = 0; i < steps && this.world && !this.ending; i++) {
             if (this.skirmishAI) {
                 this.skirmishAI.update(1 / 15, { tick: this.world.tick });
             }
@@ -961,6 +1115,7 @@ export class GameScene {
             }
             this.world.update(deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
+            this.checkMatchOutcome();
         }
         if (!this.world) return;
         this.updateResourceHud();
@@ -1291,6 +1446,18 @@ export class GameScene {
             bar.appendChild(this.airDropButton);
         }
         bar.appendChild(pauseBtn);
+        if (!this.christmas) {
+            const surrenderBtn = document.createElement("button");
+            surrenderBtn.id = "surrender-btn";
+            surrenderBtn.type = "button";
+            surrenderBtn.textContent = "Surrender";
+            surrenderBtn.style.cssText = `${btnStyle}background:#7f1d1d;border-color:#b91c1c;color:#fef2f2;`;
+            surrenderBtn.addEventListener("click", () => {
+                this.promptSurrender();
+            });
+            this.surrenderButton = surrenderBtn;
+            bar.appendChild(surrenderBtn);
+        }
 
         if (this.params?.fromEditor) {
             const editorBtn = document.createElement("button");
@@ -1544,6 +1711,7 @@ export class GameScene {
     }
 
     removeResourceHud() {
+        this.closeSurrenderDialog();
         if (this.resourceHud && this.resourceHud.parentNode) {
             this.resourceHud.parentNode.removeChild(this.resourceHud);
         }
@@ -1556,6 +1724,7 @@ export class GameScene {
         this.clockHudBadge = null;
         this.windHudBadge = null;
         this.pauseButton = null;
+        this.surrenderButton = null;
         this.airDropButton = null;
         this.tradeButton = null;
         this.pauseBanner = null;

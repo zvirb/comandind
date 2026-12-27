@@ -34,6 +34,7 @@ import {
     synthesizeFactionCleanEnergy,
     tradeFactionResources
 } from "../game/matchState.js";
+import { surrenderSide } from "../game/winConditions.js";
 
 /** All simulation command types. Selection is local and intentionally excluded. */
 export const COMMAND_TYPES = Object.freeze({
@@ -58,7 +59,8 @@ export const COMMAND_TYPES = Object.freeze({
     REFUEL: "refuel",
     AIR_DROP: "air_drop",
     TRADE_RESOURCES: "trade_resources",
-    CONVERT_ENERGY: "convert_energy"
+    CONVERT_ENERGY: "convert_energy",
+    SURRENDER: "surrender"
 });
 
 const VALID_ENERGY_MODES = Object.freeze(["dirty", "clean"]);
@@ -265,6 +267,8 @@ function sanitizePayload(type, rawPayload = {}) {
         if (p.baseId !== undefined && p.baseId !== null) out.baseId = p.baseId;
         return out;
     }
+    case COMMAND_TYPES.SURRENDER:
+        return {};
     default:
         return { ...p };
     }
@@ -385,6 +389,8 @@ export function validateCommand(cmd) {
         break;
     case COMMAND_TYPES.DEPLOY:
         validateEntityIds(p, errors);
+        break;
+    case COMMAND_TYPES.SURRENDER:
         break;
     case COMMAND_TYPES.SUPERWEAPON:
         if (!isNonEmptyString(p.weaponId)) errors.push("superweapon requires non-empty weaponId");
@@ -1033,6 +1039,19 @@ export function executeCommand(command, context = {}) {
         }
         emit({ type: COMMAND_TYPES.CONVERT_ENERGY, tick, playerId, ...details });
         return { ...base, ok: true, affectedIds: [], details };
+    }
+
+    case COMMAND_TYPES.SURRENDER: {
+        if (!match && !world) {
+            return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        }
+        const res = surrenderSide(playerId, { match, world });
+        if (!res.ok) {
+            return { ...base, ok: false, affectedIds: [], reason: res.reason };
+        }
+        const details = { faction: playerId, destroyedIds: res.destroyedIds };
+        emit({ type: COMMAND_TYPES.SURRENDER, tick, playerId, ...details });
+        return { ...base, ok: true, affectedIds: res.destroyedIds, details };
     }
 
     default:
