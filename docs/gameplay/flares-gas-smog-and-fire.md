@@ -10,9 +10,18 @@ Each has a reason to use it, a price, and an answer. All follow one wind (`M28`)
 | **Red flare** | A unit in trouble calls guards nearby for help | Shows a weak spot | Holding flares | `U27` | `GV15` |
 | **Green flare** | Marks a place for own aircraft and supply drops | Shows the place to everyone | Holding flares | `U27` | `GV15` |
 | **Poison gas** | Drives soldiers out of bunkers, trenches and hollows | Drifts back when the wind turns, and towns never forget it | Masks, walking out, rain, foam, closed vehicles | `C18` | `GV16` |
+| **Gas leak** | Shelling a rival's chemical works or crystal store sends a wall of gas through his troops | Yours leak too, and a gassed town blames you | Repairing in the 10 seconds of warning, running out sideways, masks, building it downwind | `C19` | `GV16` |
 | **Smog** | Hides a base from aircraft and tanks from view | Less food, coughing soldiers, angry towns | Clean power, rain, strong wind, bombing the plants | `EC32` | `GV17` |
 | **Grass fire** | Clears tall grass, burns a rival's wheat, closes a field for half a minute, makes smoke | Burns your own side downwind as well | Roads, water, wet ground, dug strips, beating it out, foam | `M29` | `GV18` |
 | **Bush fire** | Forces raiders and guns out of a wood, closes a flank for minutes | Jumps roads in strong wind, may reach a base or a town | Cleared gaps, foam, rain, a fire lit on purpose | `M30` | `GV19` |
+
+## Which buildings leak
+
+| Gas | Buildings | Danger |
+|---|---|---|
+| **Crystal gas** | Refineries, crystal stores, Pressurized Reagent Silo. Not the Lead-Lined Vault | Hurts and kills, and leaves crystal sickness |
+| **Chlorine and ammonia** | Chemical works, cold stores, waterworks | Hurts and kills, the farthest reach |
+| **Town gas** | Gasworks, gas refinery | Explodes when it meets a spark |
 
 Computer players use them by the same rules (`AI16`), and each has its own sound (`AU13`).
 
