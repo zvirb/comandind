@@ -37,7 +37,7 @@ import { BaseControls } from "../ui/BaseControls.js";
 import { Minimap } from "../ui/Minimap.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
-import { shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
+import { shiftBolideCrater, shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
 import { prefersReducedMotion } from "../theme/css.js";
@@ -221,10 +221,16 @@ export class GameScene {
             { playerFaction: this.playerFaction }
         );
         this.world.addSystem(this.selectionSystem);
-        this.world.addSystem(new CombatSystem(this.world));
+        this.world.addSystem(new CombatSystem(this.world, null, {
+            tileMap: this.tileMap,
+            rimRangeBonusTiles: gameData.rules.bolideAnomaly?.rimRangeBonusTiles ?? 1
+        }));
         this.projectileSystem = new ProjectileSystem(this.world, {
             tileSize: gameData.getTileSize(),
-            friendlyFire: gameData.rules.friendlyFire
+            friendlyFire: gameData.rules.friendlyFire,
+            tileMap: this.tileMap,
+            getCraters: () => this.terrainRenderer?.grid?.bolideCraters || this.tileMap?.bolideCraters || [],
+            anomalyRules: gameData.rules.bolideAnomaly
         });
         this.world.addSystem(this.projectileSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
@@ -312,7 +318,8 @@ export class GameScene {
                 getMap: () => this.terrainRenderer.grid,
                 isOn: hasRadar,
                 onSpotted: () => this.services.audio?.play("ui-radar"),
-                dayNight: this.dayNight
+                dayNight: this.dayNight,
+                anomalyRules: gameData.rules.bolideAnomaly
             });
             this.minimap = new Minimap({
                 grid: this.terrainRenderer.grid,
@@ -468,6 +475,7 @@ export class GameScene {
             stripMines: grid?.stripMines,
             dieselSeeps: grid?.dieselSeeps,
             marineOilSeeps: grid?.marineOilSeeps,
+            bolideCraters: grid?.bolideCraters,
             meta: {
                 params: {
                     playerFaction,
@@ -494,11 +502,11 @@ export class GameScene {
         this.dayNight?.refreshNow();
     }
 
-    /** What the renderer draws for the match's tile map, with the mines, seeps and trees on it. */
-    tileGridWith({ stripMines, dieselSeeps, marineOilSeeps, blossomTrees }) {
+    /** What the renderer draws for the match's tile map, with the mines, seeps, craters and trees on it. */
+    tileGridWith({ stripMines, dieselSeeps, marineOilSeeps, bolideCraters = [], blossomTrees }) {
         const grid = mapDataToTileGrid(this.tileMap);
         // A copy, because Blossom Trees add crystals to the picture
-        return { ...grid, tiles: grid.tiles.slice(), stripMines, dieselSeeps, marineOilSeeps, blossomTrees };
+        return { ...grid, tiles: grid.tiles.slice(), stripMines, dieselSeeps, marineOilSeeps, bolideCraters, blossomTrees };
     }
 
     /**
@@ -532,17 +540,20 @@ export class GameScene {
      * `ground` is a TileMap of the new size, or null for open ground; everything
      * stays on the ground it was on.
      */
-    growMap(direction, ground = null, stripMines = [], dieselSeeps = [], marineOilSeeps = []) {
+    growMap(direction, ground = null, stripMines = [], dieselSeeps = [], marineOilSeeps = [], bolideCraters = []) {
         const old = this.terrainRenderer.grid;
         const shift = growMap(this.tileMap, direction, ground);
         this.world.shiftPosition(shift);
         this.commandSystem.shiftPosition(shift);
         this.services.camera.shiftPosition(shift);
         const moved = (list, move) => (list || []).map((item) => move(item, shift));
+        const nextCraters = [...moved(old.bolideCraters, shiftBolideCrater), ...bolideCraters];
+        this.tileMap.bolideCraters = nextCraters;
         this.terrainRenderer.setMap(this.tileGridWith({
             stripMines: [...moved(old.stripMines, shiftStripMineSite), ...stripMines],
             dieselSeeps: [...moved(old.dieselSeeps, shiftDieselSeep), ...dieselSeeps],
             marineOilSeeps: [...moved(old.marineOilSeeps, shiftMarineOilSeep), ...marineOilSeeps],
+            bolideCraters: nextCraters,
             blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree))
         }));
         this.contacts?.shiftPosition(shift);
