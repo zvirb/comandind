@@ -413,6 +413,7 @@ export class GameScene {
                 transportSystem: this.transport,
                 tileMap: this.tileMap,
                 stripMines: this.terrainRenderer?.grid?.stripMines || [],
+                startingPositions: this.mapData?.startingPositions || [],
                 players: this.matchPlayers,
                 humanPlayerFaction: this.playerFaction,
                 seed: this.mapSeed ?? 1,
@@ -612,6 +613,7 @@ export class GameScene {
         this.contacts?.shiftPosition(shift);
         this.minimap?.setGrid(this.terrainRenderer.grid);
         if (this.economy) this.economy.grow(shift);
+        this.skirmishAI?.shiftPosition(shift);
         this.skirmishAI?.setStripMines(this.terrainRenderer.grid.stripMines || []);
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
         if (this.baseControls) this.baseControls.shiftPosition(shift);
