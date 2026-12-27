@@ -5864,7 +5864,7 @@ _Queue position 402 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Goal:** Every soldier of both wars stands on one shared figure made of square blocks, so all of them look like toy figures. One better figure lifts them all.
 
-**Read first:** `docs/design-system/art-redraws.md`; `docs/design-system/unit-art-spec.md`; `docs/gameplay/units-1950.md`
+**Read first:** `docs/work-queue/art-redraws.md`; `docs/design-system/unit-art-spec.md`; `docs/gameplay/units-1950.md`
 
 **Do:**
 1. Write a new figure beside `scripts/art/hd/infantry-rig.mjs`: rounded and tapered arms, legs and chest, a neck, hands with fingers around the weapon, knees and elbows that bend, a head at real scale (a grown man is about seven and a half heads tall), folds in the cloth, straps and pouches.
@@ -5883,7 +5883,7 @@ _Queue position 403 · size L · area scripts/art/hd, art/units_
 
 **Goal:** Trees are circles on a stick and rocks are flat outlines, beside vehicles that are full 3D models.
 
-**Read first:** `docs/design-system/art-redraws.md`; `docs/design-system/terrain-art-spec.md`
+**Read first:** `docs/work-queue/art-redraws.md`; `docs/design-system/terrain-art-spec.md`
 
 **Do:**
 1. For each climate, 6 trees and bushes and 4 rocks: oak, birch, pine and hedge; date palm, acacia, thorn bush and dry grass; snowy fir, bare birch and frozen shrub. Trees get leaf clusters and a trunk with branches, each in a standing, burnt and felled state.
@@ -5901,7 +5901,7 @@ _Queue position 404 · size M · area art/shared, scripts/art/hd_
 
 **Goal:** The crystal is what the whole story is about, and it is a flat icon. The Blossom Tree looks like a blue lollipop.
 
-**Read first:** `docs/design-system/art-redraws.md`; `docs/design-system/terrain-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
+**Read first:** `docs/work-queue/art-redraws.md`; `docs/design-system/terrain-art-spec.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
 **Do:**
 1. Common Cherenkovite as broad pale blue prisms and the rich kind as tall violet-blue spires, both see-through with light inside, growing in 12 steps out of cracked ground. Keep the colours of GT09.
@@ -5920,7 +5920,7 @@ _Queue position 405 · size M · area art/shared, scripts/art/hd_
 
 **Goal:** A strip mine should look like a hole in the ground. In a match it is a black shape with small squares on its edge.
 
-**Read first:** `docs/design-system/art-redraws.md`; `docs/design-system/terrain-art-spec.md`
+**Read first:** `docs/work-queue/art-redraws.md`; `docs/design-system/terrain-art-spec.md`
 
 **Do:**
 1. Terraces that step down with real shadow, a haul road with wheel tracks, loose rubble at the foot of each step, and a pit floor that is darker the deeper it is.
@@ -5939,7 +5939,7 @@ _Queue position 406 · size L · area art/shared, scripts/art/hd_
 
 **Goal:** What lies on the ground after a battle and around a farm still belongs to the old flat set.
 
-**Read first:** `docs/design-system/art-redraws.md`; `docs/design-system/terrain-art-spec.md`
+**Read first:** `docs/work-queue/art-redraws.md`; `docs/design-system/terrain-art-spec.md`
 
 **Do:**
 1. Wrecks of a light car, a truck, a tank and a heavy tank: burnt steel, turret blown off, one wheel gone. A fallen aircraft. Rubble for each size of building. Leave explosions, fire and smoke to the effects work.
@@ -5957,7 +5957,7 @@ _Queue position 407 · size M · area art/shared, scripts/art/hd_
 
 **Goal:** In a match, roofs and whole vehicles turn into flat blue or red patches, so good models look unfinished. The colour mask of a building is drawn without any light on it, and some masks cover most of the roof.
 
-**Read first:** `docs/design-system/art-redraws.md`; `docs/design-system/building-art-spec.md`; `docs/design-system/unit-art-spec.md`
+**Read first:** `docs/work-queue/art-redraws.md`; `docs/design-system/building-art-spec.md`; `docs/design-system/unit-art-spec.md`
 
 **Do:**
 1. In `render-hd-buildings.mjs`, light the mask like `render-hd-units.mjs` does (its white material keeps bumps and shadow) instead of using a plain white one, so seams and shade stay visible under the colour.
@@ -6182,7 +6182,7 @@ _Queue position 956 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Goal:** Six machines of the Equatorial Reclamation Front and one Mandate tank were made from very few parts: a box, a red lid and a gun.
 
-**Read first:** `docs/design-system/art-redraws.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
+**Read first:** `docs/work-queue/art-redraws.md`; `docs/design-system/unit-art-spec.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
 
 **Do:**
 1. Draw anew as `b-2050-apc`, `b-2050-main-tank`, `b-2050-heavy-tank`, `b-2050-builder`, `b-2050-artillery`, `b-2050-bomber` and `a-2050-special-1`, with the jobs and sizes the 2050 list gives them. Point `units-2050.json` at them.

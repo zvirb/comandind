@@ -2261,7 +2261,7 @@ GFX_IDS += [f"CV{i}" for i in range(12, 18)]
 REDRAW_LOOK = "Build it as 3D models with the same materials, sun and camera as the vehicles (`scripts/art/hd/`), not as flat shapes with a thick black outline. Bevel or round what is round in real life, and put wear, dirt and small parts where a real one has them."
 REDRAW_GATE = "Before and after beside a 1950s tank and building, at game size and four times larger, on grass, sand and snow; `?debug=roster` shows 0 clipped cells; `npm run atlas` stays inside the texture budget; screenshots in the PR."
 def RA(id, title, size, deps, goal, do, area="art/shared, scripts/art/hd", read=("docs/design-system/terrain-art-spec.md",), gate=REDRAW_GATE):
-    J(id, title, "Graphics: shared", area, size, deps, goal=goal, read=["docs/design-system/art-redraws.md", *read], do=[*do, REDRAW_LOOK], gate=gate)
+    J(id, title, "Graphics: shared", area, size, deps, goal=goal, read=["docs/work-queue/art-redraws.md", *read], do=[*do, REDRAW_LOOK], gate=gate)
 RA("RA01", "Redraw all soldiers with real human shapes", "L", ["F09"],
    "Every soldier of both wars stands on one shared figure made of square blocks, so all of them look like toy figures. One better figure lifts them all.",
    ["Write a new figure beside `scripts/art/hd/infantry-rig.mjs`: rounded and tapered arms, legs and chest, a neck, hands with fingers around the weapon, knees and elbows that bend, a head at real scale (a grown man is about seven and a half heads tall), folds in the cloth, straps and pouches.",
