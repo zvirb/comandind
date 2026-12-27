@@ -63,7 +63,7 @@ describe("automatic targets", () => {
 
     test("own units, crystals and wild herds are left alone", () => {
         const tank = unit("main-tank", 0);
-        const others = [unit("main-tank", 1), factory.createResource(at(1), at(1)), factory.createWildGame(at(-1), at(0))];
+        const others = [unit("main-tank", 1), factory.createResource(at(1), at(1)), factory.createAnimal("deer", at(-1), at(0))];
         const before = others.map(healthOf);
         run(4);
         expect(targetOf(tank)).toBeNull();

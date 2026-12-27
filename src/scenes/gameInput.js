@@ -18,6 +18,8 @@ export const isUnpackKey = plainKey("u");
 export const isRefuelKey = plainKey("f");
 /** Choose where a plane drops fuel. */
 export const isAirDropKey = plainKey("g");
+/** Send the selected units with guns to hunt. */
+export const isHuntKey = plainKey("h");
 
 const KEY_AXES = {
     ArrowLeft: ["x", -1], a: ["x", -1], A: ["x", -1],

@@ -419,15 +419,14 @@ export class ChunkedTerrainRenderer {
     }
 
     /**
-     * Draw diesel seeps (+ 2x2 Mine pad), wild herds, and green-field Blossom
+     * Draw diesel seeps (+ 2x2 Mine pad) and green-field Blossom
      * Trees overlapping this chunk (HM05).
      */
     _drawMapFeaturesOverlay(g, rect, tileSize) {
         const seeps = this.grid.dieselSeeps || [];
         const marineSeeps = this.grid.marineOilSeeps || [];
-        const herds = this.grid.wildHerds || [];
         const trees = this.grid.blossomTrees || [];
-        if (seeps.length === 0 && marineSeeps.length === 0 && herds.length === 0 && trees.length === 0) return false;
+        if (seeps.length === 0 && marineSeeps.length === 0 && trees.length === 0) return false;
 
         g.clear();
         let drew = false;
@@ -487,21 +486,6 @@ export class ChunkedTerrainRenderer {
                 g.circle(vx, vy, rad * 1.65).fill({ color: 0x0ea5e9, alpha: 0.28 }).stroke({ width: 1.5, color: 0x7dd3fc, alpha: 0.9 });
                 g.circle(vx, vy, rad * 0.8).fill({ color: 0x7dd3fc, alpha: 0.7 }).stroke({ width: 1, color: 0xe0f2fe, alpha: 0.95 });
                 g.circle(vx - rad * 0.28, vy - rad * 0.28, Math.max(1.5, rad * 0.28)).fill({ color: 0xffffff, alpha: 0.9 });
-            }
-        }
-
-        for (const herd of herds) {
-            if (!inRect(herd.x, herd.y, herd.width, herd.height)) continue;
-            drew = true;
-            const baseX = herd.x * tileSize - originX;
-            const baseY = herd.y * tileSize - originY;
-            const offsets = [[0.45, 0.5], [1.2, 0.45], [0.7, 1.35], [1.45, 1.25]];
-            for (const [ox, oy] of offsets.slice(0, herd.animalCount)) {
-                const ax = baseX + ox * tileSize;
-                const ay = baseY + oy * tileSize;
-                g.circle(ax + 2, ay + 3, tileSize * 0.16).fill({ color: 0x141418, alpha: 0.3 });
-                g.circle(ax, ay, tileSize * 0.16).fill({ color: 0xb88b5a, alpha: 0.95 });
-                g.circle(ax + 4, ay - 2, tileSize * 0.08).fill({ color: 0xead2b5, alpha: 0.9 });
             }
         }
 

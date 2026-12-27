@@ -256,7 +256,7 @@ function drawPasture(ctx, frame) {
     }
 }
 
-function drawSheep(ctx, x, y, phase, flip = 1) {
+export function drawSheep(ctx, x, y, phase, flip = 1) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(flip, 1);
@@ -291,7 +291,7 @@ function drawSheep(ctx, x, y, phase, flip = 1) {
     ctx.restore();
 }
 
-function drawHen(ctx, x, y, phase) {
+export function drawHen(ctx, x, y, phase) {
     ctx.save();
     ctx.translate(x, y);
     groundShadow(ctx, 0, 2.5, 3.2, 1.4, 0.32);
@@ -315,7 +315,7 @@ function drawHen(ctx, x, y, phase) {
     ctx.restore();
 }
 
-function drawPig(ctx, x, y, phase, flip = 1) {
+export function drawPig(ctx, x, y, phase, flip = 1) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(flip, 1);
@@ -382,7 +382,7 @@ function drawGoat(ctx, x, y, phase) {
     ctx.restore();
 }
 
-function drawCow(ctx, x, y, phase, brown, flip = 1) {
+export function drawCow(ctx, x, y, phase, brown, flip = 1) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(flip, 1);
@@ -458,7 +458,7 @@ function drawLivestock(ctx, frame) {
     }
 }
 
-function drawHerdAnimal(ctx, x, y, opts, phase) {
+export function drawHerdAnimal(ctx, x, y, opts, phase) {
     const { body, leg, horn, antler, flip = 1, scale = 1 } = opts;
     ctx.save();
     ctx.translate(x, y);
@@ -523,14 +523,16 @@ function drawHerdAnimal(ctx, x, y, opts, phase) {
     ctx.restore();
 }
 
+/** The deer, gazelles and reindeer of the three climates. */
+export const WILD_COLORS = {
+    temperate: { body: "#A47244", leg: "#4D321C", horn: "#E6DAC2", antler: true },
+    desert: { body: "#D9C398", leg: "#6F593A", horn: "#2E2924", antler: false },
+    winter: { body: "#7D858E", leg: "#3E434A", horn: "#D7DFE6", antler: true }
+};
+
 function drawWildHerd(ctx, frame, biome) {
     const f = Math.max(0, Math.min(2, frame | 0));
-    const palettes = {
-        temperate: { body: "#A47244", leg: "#4D321C", horn: "#E6DAC2", antler: true },
-        desert: { body: "#D9C398", leg: "#6F593A", horn: "#2E2924", antler: false },
-        winter: { body: "#7D858E", leg: "#3E434A", horn: "#D7DFE6", antler: true }
-    };
-    const p = palettes[biome];
+    const p = WILD_COLORS[biome];
     drawHerdAnimal(ctx, 16, 20, { ...p, flip: 1, scale: 0.92 }, (f + 1) % 3);
     drawHerdAnimal(ctx, 31, 24, { ...p, flip: -1, scale: 0.78 }, f);
     drawHerdAnimal(ctx, 21, 34, { ...p, flip: 1, scale: 1.0 }, (f + 2) % 3);

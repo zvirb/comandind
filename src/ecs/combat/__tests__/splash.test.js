@@ -112,15 +112,15 @@ describe("area damage", () => {
         expect(lost(neutral)).toBeGreaterThan(0);
     });
 
-    test("leaves aircraft and crystals alone", () => {
+    test("leaves aircraft and crystals alone, but not animals", () => {
         const system = projectiles();
         const target = unit("main-tank", 6);
         const plane = unit("air", 6);
         const crystal = factory.createResource(at(6), at(0));
-        const herd = factory.createWildGame(at(6), at(0));
+        const herd = factory.createAnimal("deer", at(6), at(0));
         shoot(system, unit("artillery", 0, "factionA"), target);
-        expect([plane, crystal, herd].map(lost)).toEqual([0, 0, 0]);
-        expect(impacts[0].hits).toHaveLength(1);
+        expect([plane, crystal].map(lost)).toEqual([0, 0]);
+        expect(impacts[0].hits.map((hit) => hit.target)).toEqual([target, herd]);
     });
 
     test("hits a building once, from its nearest edge", () => {

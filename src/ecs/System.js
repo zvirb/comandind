@@ -15,6 +15,7 @@ import {
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { THREAT, areEnemies, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
 import { TargetGrid } from "./combat/TargetGrid.js";
+import { AnimalComponent } from "./ResourceComponents.js";
 import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
 import { checkVolatileCookOff, checkVolatileMisfire, detonateVolatile } from "./combat/volatility.js";
 
@@ -425,6 +426,10 @@ export class CombatSystem extends System {
         // A unit that ran out of fuel let go of its target, not of the order
         if (!combat.target) combat.target = this.world.getEntityById(targetId);
         const { target } = combat;
+        if (target?.id === targetId && !target.active && target.hasComponent(AnimalComponent)) {
+            combat.target = null; // HerdSystem points the hunter at the next animal when this step ends
+            return true;
+        }
         if (target?.id !== targetId || !target.active || hitOn(combat, target) <= 0) {
             if (!command.nextCommand()) command.clearCommands();
             return false;

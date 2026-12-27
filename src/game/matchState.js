@@ -155,11 +155,6 @@ export function synthesizeFactionCleanEnergy(match, faction, options) {
     return result.ok;
 }
 
-/** Gather immediate food from hunting wild game. */
-export function huntFactionFood(match, faction, amount = 4) {
-    return addResource(assertFactionPool(match, faction), "food", Math.max(0, Math.floor(amount)));
-}
-
 /** Execute a Catan-style bank trade for `faction` (default 4:1). Returns true on success. */
 export function tradeFactionResources(match, faction, giveType, receiveType, ratio = DEFAULT_TRADE_RATIO) {
     return tradeResources(assertFactionPool(match, faction), giveType, receiveType, ratio);

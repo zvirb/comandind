@@ -2,6 +2,7 @@ import * as PIXI from "pixi.js";
 import { System } from "./System.js";
 import { SelectableComponent, TransformComponent, HealthComponent, CommandComponent, MovementComponent } from "./Component.js";
 import { areEnemies } from "./combat/targeting.js";
+import { canHunt, isHunter } from "./economy/HerdSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { STATUS_COLORS, toPixi } from "../theme/colors.js";
@@ -255,6 +256,11 @@ export class SelectionSystem extends System {
             this.showCommandMarker(worldPos.x, worldPos.y, "attack");
             return;
         }
+        if (this.commandSystem && target && canHunt(this.world, this.playerFaction, target) && this.selectedHunters().length > 0) {
+            this.orderHunt(target, false, event.shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "attack");
+            return;
+        }
 
         // Issue move command to selected units
         if (this.selectedEntities.size > 0) {
@@ -265,6 +271,16 @@ export class SelectionSystem extends System {
         }
     }
     
+    selectedHunters() {
+        return [...this.selectedEntities].filter(isHunter);
+    }
+
+    /** Send the selected units with guns after an animal, and with `on` after the rest of its herd too. */
+    orderHunt(target, on, queued = false) {
+        const entityIds = this.selectedHunters().map((entity) => entity.id);
+        this.commandSystem.enqueue(COMMAND_TYPES.ATTACK, { entityIds, targetId: target.id, hunt: on, queued }, { tick: this.world.tick + 1 });
+    }
+
     /**
      * Handle mouse move
      */

@@ -18,6 +18,9 @@ import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
 import { LinePostComponent, distanceToPath, linesOf } from "../ecs/economy/NetworkLines.js";
+import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
+import { herdText } from "../game/livestock.js";
+import { FARM_TIERS } from "../game/resources.js";
 import { networkAt } from "../ecs/economy/PowerNetwork.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
 import { PlacementGhost } from "./PlacementGhost.js";
@@ -63,8 +66,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, transport, commandSystem, selectionSystem, faction, onNotice = () => {}, onFocus = () => {} }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, transport, commandSystem, selectionSystem, faction, onNotice, onFocus });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, onNotice = () => {}, onFocus = () => {} }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, onNotice, onFocus });
         this.rangeOn = false;
         this.picked = null; // key of the line whose orders are open
         this.tool = null; // "place" or "line"
@@ -328,6 +331,25 @@ export class BaseControls {
         return building?.faction === this.faction && !building.selling ? entity : null;
     }
 
+    /** What the box says of a farm that stands: its herd and its next tier. */
+    farmStatus(entity) {
+        const farm = entity?.getComponent(FarmComponent);
+        if (!farm || !this.herds || entity.getComponent(BuildingComponent).constructing) return null;
+        const animals = this.herds.animalsOf(entity.id).map((animal) => animal.getComponent(AnimalComponent).species);
+        const { name, herd: { room } } = FARM_TIERS[farm.tier];
+        const next = FARM_TIERS[farm.tier + 1];
+        return {
+            text: animals.length > 0
+                ? `${name}. Feeds ${herdText(animals)} (room for ${room}).`
+                : `${name}. No animals yet. Wild herds that come near will stay.`,
+            next: next && {
+                name: next.name,
+                cost: next.upgradeCost,
+                offer: `Room for ${next.herd.room} animals behind a fence, one born every ${next.herd.birthSeconds} seconds, and ${herdText(next.livestock)} to start with.`
+            }
+        };
+    }
+
     updateBuildingBox() {
         const entity = this.selectedBuilding();
         if (entity?.id !== this.sellAsked) this.sellAsked = null;
@@ -336,14 +358,26 @@ export class BaseControls {
         const canRepair = Boolean(entity && this.repairs?.isDamaged(entity));
         const price = canRepair ? this.costText(repairCost(entity, this.repairs.rules)) : "";
         const waiting = canRepair && this.repairs.states.get(entity) === REPAIR_STATES.WAITING;
-        const key = JSON.stringify([entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing]);
+        const farm = this.farmStatus(entity);
+        const key = JSON.stringify([entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !canSell && !canRepair;
+        this.buildingBox.hidden = !canSell && !canRepair && !farm;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs));
         const asked = this.sellAsked === entity.id;
         const nodes = [el("strong", {}, this.base.itemOf(buildingType).name)];
+        if (farm) {
+            nodes.push(el("p", { id: "farm-status" }, farm.text));
+            if (farm.next) {
+                const upgrade = button({
+                    label: `Upgrade: ${farm.next.name}`, wide: true,
+                    onClick: () => this.send(COMMAND_TYPES.UPGRADE_BUILDING, { entityId: entity.id })
+                });
+                upgrade.id = "farm-upgrade-btn";
+                nodes.push(el("p", {}, `${farm.next.offer} It takes ${this.costText(farm.next.cost)}.`), upgrade);
+            }
+        }
         if (canRepair) {
             const note = waiting ? `Repair waits for materials: ${price} to go.` : price ? `A full repair takes ${price}.` : "The rest of the repair is free.";
             const repair = button({

@@ -23,13 +23,11 @@ import {
     upgradeFarmState,
     calculateFarmFoodYield,
     generateFarmFieldRing,
-    huntWildGame,
     formatCost
 } from "../resources.js";
 import {
     MineComponent,
-    FarmComponent,
-    WildGameComponent
+    FarmComponent
 } from "../../ecs/ResourceComponents.js";
 
 describe("10-resource dieselpunk + New Energies core (EC15)", () => {
@@ -169,26 +167,23 @@ describe("on-site mines near resource deposits", () => {
     });
 });
 
-describe("farms, grain fields, livestock upgrades and hunting", () => {
+describe("farms, grain fields, and pasture upgrades", () => {
     test("farms progress from grain fields -> green pastures/livestock -> cattle ranch", () => {
         const farm = createFarmState(10, 10);
         expect(farm.tier).toBe(1);
         expect(farm.fieldType).toBe("grain-field");
-        expect(farm.livestock).toEqual([]);
-        expect(farm.fields.every((f) => f.fieldType === "grain-field" && f.animalType === null)).toBe(true);
+        expect(farm.fields.every((f) => f.fieldType === "grain-field")).toBe(true);
 
         const pool = createResourcePool({ food: 20, concrete: 20, steel: 20, copper: 10, "clean-energy": 10 });
         expect(upgradeFarmState(farm, pool).ok).toBe(true);
         expect(farm.tier).toBe(2);
         expect(farm.fieldType).toBe("green-pasture");
-        expect(farm.livestock).toEqual(["sheep", "pigs", "poultry"]);
-        expect(farm.fields.some((f) => f.fieldType === "green-pasture" && f.animalType === "sheep")).toBe(true);
+        expect(new Set(farm.fields.map((f) => f.fieldType))).toEqual(new Set(["grain-field", "green-pasture"]));
 
         expect(upgradeFarmState(farm, pool).ok).toBe(true);
         expect(farm.tier).toBe(3);
         expect(farm.fieldType).toBe("cattle-pasture");
-        expect(farm.livestock).toContain("cattle");
-        expect(farm.fields.some((f) => f.fieldType === "cattle-pasture" && f.animalType === "cattle")).toBe(true);
+        expect(farm.fields.some((f) => f.fieldType === "cattle-pasture")).toBe(true);
 
         expect(upgradeFarmState(farm, pool)).toEqual({ ok: false, reason: "max-tier" });
     });
@@ -200,18 +195,5 @@ describe("farms, grain fields, livestock upgrades and hunting", () => {
 
         const fields = generateFarmFieldRing(0, 0, 1, 3, 3);
         expect(fields.length).toBeGreaterThan(0);
-    });
-
-    test("WildGameComponent supports hunting until depleted", () => {
-        const herd = { species: "deer", amount: 8, depleted: false };
-        expect(huntWildGame(herd, { maxTake: 5 })).toBe(5);
-        expect(herd.amount).toBe(3);
-        expect(huntWildGame(herd, { maxTake: 5 })).toBe(3);
-        expect(herd.depleted).toBe(true);
-        expect(huntWildGame(herd, { maxTake: 5 })).toBe(0);
-
-        const comp = new WildGameComponent("bison", 12);
-        expect(comp.hunt(1, 4)).toBe(4);
-        expect(comp.amount).toBe(8);
     });
 });

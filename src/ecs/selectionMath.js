@@ -13,6 +13,7 @@ import {
     TransformComponent,
     UnitComponent
 } from "./Component.js";
+import { AnimalComponent } from "./ResourceComponents.js";
 import { SIGNAL_COLORS, STATUS_COLORS } from "../theme/colors.js";
 
 export const DRAG_THRESHOLD_PX = 5;
@@ -53,7 +54,7 @@ export function isOwnSelectable(entity, playerFaction = null) {
     if (!entity || !entity.active || entity.destroyed) return false;
     const transform = entity.getComponent(TransformComponent);
     const selectable = entity.getComponent(SelectableComponent);
-    if (!transform || !selectable) return false;
+    if (!transform || !selectable || entity.hasComponent(AnimalComponent)) return false;
 
     const health = entity.getComponent(HealthComponent);
     if (health && (health.isDead || health.currentHealth <= 0)) return false;

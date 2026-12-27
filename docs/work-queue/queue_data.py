@@ -4174,6 +4174,36 @@ RUN_CHOICES = [
         "instead_of": ["Scaffolding, which needs a drawing for every building"],
         "why": "It uses signs the design system already has, and it works for every building and vehicle at once.",
     },
+    {
+        "date": "2026-12-27", "job": "EC14", "question": "How do farms breed animals, and what stops them from filling the map?",
+        "chose": "Each tier has room for a number of animals and a pace of birth: 5 and 90 seconds, 10 and 45, 18 and 30. When a farm is full, the oldest animal becomes food for the base",
+        "instead_of": ["Endless growth", "Births stop when the farm is full"],
+        "why": "Markus wants herds to replicate by the farm's upgrades. A limit keeps the game fast, and the surplus makes a full farm worth having.",
+    },
+    {
+        "date": "2026-12-27", "job": "EC14", "question": "Where do the animals of a farm live?",
+        "chose": "Tier 1 has open fields where wild animals wander in. Tiers 2 and 3 have a fenced pasture with one gate on the south and east sides, and wheat on the others. The fence stops animals, not vehicles",
+        "instead_of": ["A fence that the player draws", "A fence that also blocks vehicles"],
+        "why": "One piece of ground can have one fence, and a base stays easy to drive through.",
+    },
+    {
+        "date": "2026-12-27", "job": "EC14", "question": "Who brings the food in while there is no food harvester (HM03)?",
+        "chose": "The farm sends its harvest and its surplus meat to the nearest base by itself",
+        "instead_of": ["Food waits on the fields until HM03 is built"],
+        "why": "A farm would do nothing in a match until then. HM03 can take this over.",
+    },
+    {
+        "date": "2026-12-27", "job": "EC14", "question": "How does hunting work now that the free food button is gone?",
+        "chose": "Hunt (H) sends the selected units with guns after the nearest wild herd until it is gone. A right click shoots one animal. The food goes to the hunter's nearest base",
+        "instead_of": ["Units shoot animals by themselves", "A hunter has to carry the meat home"],
+        "why": "Units that shoot by themselves would wipe out the herds that farms need.",
+    },
+    {
+        "date": "2026-12-27", "job": "EC14", "question": "Which animals come with a ranch? The plan named cattle, sheep and horses.",
+        "chose": "Cattle only, beside the sheep, pigs and hens of tier 2",
+        "instead_of": ["Horses too"],
+        "why": "There is no drawing of a horse yet.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -4244,4 +4274,5 @@ CLOSED = {
     "B03": "PR \"C17, B03, EC06: Shots, explosions, building stages, damage and selling in a match\"",
     "EC06": "PR \"C17, B03, EC06: Shots, explosions, building stages, damage and selling in a match\"",
     "C08": "PR \"C08: Repair buildings and vehicles\"",
+    "EC14": "Farms with herds that walk, breed and are hunted",
 }
