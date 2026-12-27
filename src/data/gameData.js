@@ -99,16 +99,6 @@ export function matchSpriteIds(factionId, entityId) {
     return [...new Set([STAND_INS_1950.get(shared), spriteIdFor(factionId, entityId, BASE_GAME_ART), shared].filter(Boolean))];
 }
 
-/** Sprites and cameos in `ids` that a 1950s match never draws, because a 1950s one in `ids` covers them. */
-export function coveredSpriteIds(ids) {
-    const present = new Set(ids);
-    return new Set(ids.filter((id) => {
-        const cameo = id.startsWith("cameo-") ? "cameo-" : "";
-        const shared = id.slice(cameo.length);
-        return present.has(cameo + STAND_INS_1950.get(shared)) || present.has(`${cameo}${shared.replace("-", `-${BASE_GAME_ART}-`)}`);
-    }));
-}
-
 /**
  * Describe the coloured placeholder shape drawn for an entity until its
  * graphics row lands.

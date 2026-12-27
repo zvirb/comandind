@@ -1,6 +1,6 @@
 import * as PIXI from "pixi.js";
 import { AtlasSprite } from "./AtlasSprite.js";
-import { coveredSpriteIds } from "../data/gameData.js";
+import { matchArtIds } from "../data/matchArt.js";
 import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, spriteFrameIndexes, spritePages } from "./atlasManifest.js";
 
 /**
@@ -14,10 +14,17 @@ export class TextureAtlasManager {
      * @param {object} [options]
      * @param {typeof fetch} [options.fetchFn]
      * @param {(url: string) => Promise<PIXI.Texture>} [options.loadTexture]
+     * @param {(url: string) => Promise<void>} [options.unloadTexture]
      */
-    constructor({ fetchFn = (...args) => fetch(...args), loadTexture = (url) => PIXI.Assets.load(url) } = {}) {
+    constructor({
+        fetchFn = (...args) => fetch(...args),
+        loadTexture = (url) => PIXI.Assets.load(url),
+        unloadTexture = (url) => PIXI.Assets.unload(url)
+    } = {}) {
         this.fetchFn = fetchFn;
         this.loadTexture = loadTexture;
+        this.unloadTexture = unloadTexture;
+        this.lastSwap = Promise.resolve();
         this.manifest = null;
         this.pages = new Map(); // page index -> Promise<PIXI.Texture>
         this.sprites = new Map(); // sprite id -> Map(frame index -> PIXI.Texture)
@@ -43,16 +50,52 @@ export class TextureAtlasManager {
         return this.manifest ? Object.keys(this.manifest.sprites) : [];
     }
 
-    /** The sprites a match draws: a 2050 drawing is left out once its unit has a 1950s one, to save texture memory. */
-    getMatchSpriteIds() {
+    /** The sprites a match can draw: the shared ones and those of its sides (see matchArtIds). */
+    getMatchSpriteIds(match) {
         const ids = this.getSpriteIds();
-        const replaced = coveredSpriteIds(ids);
-        return ids.filter((id) => !replaced.has(id));
+        return [...ids.filter((id) => this.manifest.sprites[id].group === "shared"), ...matchArtIds(ids, match)];
     }
 
-    /** Load the pages these sprites need (all that a match draws by default). Never rejects. */
-    async loadSprites(ids = this.getMatchSpriteIds()) {
+    /** Load the pages these sprites need. Never rejects. */
+    async loadSprites(ids = this.getSpriteIds()) {
         await Promise.all(ids.map((id) => this.loadSprite(id)));
+    }
+
+    /**
+     * Load these sprites and give back the memory of all others. Only while nothing on screen uses them: between matches.
+     * One call waits for the one before it, so a player who leaves a loading screen and starts again gets the second match's art.
+     */
+    loadOnlySprites(ids) {
+        const swap = this.lastSwap.then(async () => {
+            await this.releaseOthers(ids);
+            await this.loadSprites(ids);
+        });
+        this.lastSwap = swap;
+        return swap;
+    }
+
+    async releaseOthers(ids) {
+        const keep = new Set(ids);
+        const pages = new Set(ids.flatMap((id) => {
+            const sprite = this.manifest?.sprites[id];
+            return sprite ? spritePages(this.manifest, sprite) : [];
+        }));
+        for (const [id, textures] of this.sprites) {
+            if (keep.has(id)) continue;
+            textures.forEach((texture) => texture.destroy());
+            this.sprites.delete(id);
+        }
+        const unused = [...this.pages.keys()].filter((index) => !pages.has(index));
+        unused.forEach((index) => this.pages.delete(index));
+        try {
+            await Promise.all(unused.map((index) => this.unloadTexture(this.pageUrl(index))));
+        } catch (error) {
+            console.warn("Could not free the art of the last match:", error);
+        }
+    }
+
+    pageUrl(index) {
+        return `${ATLAS_BASE_PATH}/${this.manifest.pages[index].image}`;
     }
 
     async loadSprite(id) {
@@ -74,7 +117,7 @@ export class TextureAtlasManager {
 
     loadPage(index) {
         if (!this.pages.has(index)) {
-            const page = this.loadTexture(`${ATLAS_BASE_PATH}/${this.manifest.pages[index].image}`);
+            const page = this.loadTexture(this.pageUrl(index));
             this.pages.set(index, page);
             // Let a later match retry a page that failed.
             page.catch(() => this.pages.delete(index));

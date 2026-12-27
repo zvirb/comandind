@@ -137,9 +137,31 @@ test("the sprite test opens only with ?debug=sprites", () => {
     expect(isSpriteTest("")).toBe(false);
 });
 
-test("a match leaves out a 2050 drawing once its unit has a 1950s one", () => {
+test("a new match loads its own art and frees the last one's, one load after the other", async () => {
+    const calls = [];
+    const manager = new TextureAtlasManager({
+        fetchFn: okFetch,
+        loadTexture: async (url) => {
+            calls.push(`load ${url.at(-5)}`);
+            return pageTexture();
+        },
+        unloadTexture: async (url) => calls.push(`free ${url.at(-5)}`)
+    });
+    await manager.initialize();
+    await Promise.all([manager.loadOnlySprites(["a-tank"]), manager.loadOnlySprites(["a-hut"])]);
+    expect(calls).toEqual(["load 0", "free 0", "load 1"]);
+    expect([manager.getSpriteConfig("a-tank"), manager.createAnimatedSprite("a-tank")]).toEqual([null, null]);
+    expect(manager.getSpriteConfig("a-hut")).not.toBeNull();
+    await manager.loadOnlySprites(["a-hut", "a-tank"]);
+    expect(calls.slice(3)).toEqual(["load 0"]);
+});
+
+test("a match's sprites are the shared ones and those of its sides", () => {
     const manager = new TextureAtlasManager();
-    const sprites = Object.fromEntries(["a-1950-patrol-car", "a-scout", "b-scout", "a-apc", "cameo-a-1950-patrol-car", "cameo-a-scout", "a-hq", "a-1950-builder", "a-builder"].map((id) => [id, {}]));
-    manager.manifest = { sprites };
-    expect(manager.getMatchSpriteIds()).toEqual(["a-1950-patrol-car", "b-scout", "a-apc", "cameo-a-1950-patrol-car", "a-hq", "a-1950-builder"]);
+    const group = (id) => (id.startsWith("cameo-") ? "cameos" : id.startsWith("terrain-") ? "shared" : "units");
+    manager.manifest = {
+        sprites: Object.fromEntries(["a-1950-patrol-car", "a-scout", "b-scout", "c-scout", "cameo-a-scout", "terrain-winter"].map((id) => [id, { group: group(id) }]))
+    };
+    expect(manager.getMatchSpriteIds({ factions: ["factionA", "factionB"], defs: [{ id: "scout" }] }))
+        .toEqual(["terrain-winter", "a-1950-patrol-car", "b-scout"]);
 });

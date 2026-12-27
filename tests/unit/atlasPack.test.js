@@ -120,6 +120,18 @@ describe("buildAtlases", () => {
         expect(report.totalBytes).toBe(written.reduce((sum, f) => sum + fs.statSync(path.join(outDir, f)).size, 0));
     });
 
+    test("sprites of different bundles never share a page", async () => {
+        for (const id of ["a-x", "b-x", "a-y"]) {
+            write(`units/${id}/sprite.json`, { ...config, facings: 1, team: false });
+            write(`units/${id}/idle/0-0.png`, png("#ff0000", 2, 3, 4, id === "a-y" ? 6 : 5));
+        }
+        const { manifest } = await buildAtlases({ artDir, outDir, importModule, bundleFor: (group, id) => `${group}-${id[0]}` });
+        const imageOf = (id) => manifest.pages[manifest.frames[manifest.sprites[id].animations.idle.frames[0][0]][0]].image;
+        expect(imageOf("a-x")).toMatch(/^units-a-0-/);
+        expect(imageOf("a-y")).toBe(imageOf("a-x"));
+        expect(imageOf("b-x")).toMatch(/^units-b-0-/);
+    });
+
     test("reports every art problem and leaves the old output alone", async () => {
         fs.mkdirSync(outDir);
         fs.writeFileSync(path.join(outDir, "manifest.json"), "old");

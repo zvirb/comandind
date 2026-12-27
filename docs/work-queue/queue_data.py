@@ -3101,4 +3101,5 @@ CLOSED = {
     "SZ05": "Built in the project thread \"Give big vehicles their real size\", from a claude/ branch",
     "EC21": "Built in the project thread \"Add power range and transport networks\", from a claude/ branch",
     "EC22": "Built in the project thread \"Add power range and transport networks\", from a claude/ branch",
+    "P02": "PR \"P02: Load only the art a match can show\"",
 }

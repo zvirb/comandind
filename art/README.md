@@ -4,6 +4,8 @@ Unit and building art uses the Three.js HD PBR sprite pipeline (`scripts/art/hd/
 
 One folder per sprite: `art/<group>/<sprite-id>/`. In `units` and `buildings` the id must match the game data, e.g. `a-main-tank` is Faction A's `main-tank`. Other groups accept any id.
 
+A match loads only what it can show (`src/data/matchArt.js`): the drawings of its sides that a definition in `public/assets/data` uses, the 1950s one before the 2050 one, plus everything in `shared`. Ships, naval yards and piers are loaded on maps with a sea. New art without a definition is packed on `-unused` pages and costs a match nothing. `npm run atlas` prints the download and texture memory per match.
+
 ## sprite.json
 
 ```json

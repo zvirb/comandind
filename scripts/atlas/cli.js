@@ -5,26 +5,51 @@ import { fileURLToPath, pathToFileURL } from "url";
 import { buildAtlases } from "./buildAtlases.js";
 import { formatBytes } from "./pack.js";
 import { BUILDING_ROLES } from "../art/buildingCatalog.js";
+import { spritePages } from "../../src/rendering/atlasManifest.js";
+import { matchArtIds } from "../../src/data/matchArt.js";
 import { ROSTER_1950 } from "../../src/data/roster1950.js";
 import { BASE_GAME_ART, FACTION_IDS, NEUTRAL_FACTION, normalizeDefinitions, spriteIdFor } from "../../src/data/gameData.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
+const readDefinitions = (name) => normalizeDefinitions(JSON.parse(fs.readFileSync(path.join(root, `public/assets/data/${name}.json`), "utf8")));
+const definitions = { units: readDefinitions("units"), buildings: readDefinitions("buildings") };
+const defs = [...definitions.units.values(), ...definitions.buildings.values()];
+
 const spriteIds = (name, extraRoles = []) => {
-    const raw = JSON.parse(fs.readFileSync(path.join(root, `public/assets/data/${name}.json`), "utf8"));
-    const ids = [...new Set([...normalizeDefinitions(raw).keys(), ...extraRoles])];
+    const ids = [...new Set([...definitions[name].keys(), ...extraRoles])];
     return new Set([
         ...[...FACTION_IDS, NEUTRAL_FACTION].flatMap((faction) => ids.map((id) => spriteIdFor(faction, id))),
         ...Object.entries(ROSTER_1950).flatMap(([prefix, kinds]) => Object.keys(kinds[name]).map((id) => `${prefix}-${BASE_GAME_ART}-${id}`))
     ]);
 };
 
+// Each side has pages of its own, its ships and docks others again, and the drawings that no match shows yet are apart from both.
+const drawings = ["units", "buildings"].flatMap((group) => fs.readdirSync(path.join(root, "art", group)));
+const shown = matchArtIds(drawings, { defs });
+const shownOnLand = matchArtIds(drawings, { defs, sea: false });
+const bundleFor = (group, id) => {
+    if (!definitions[group]) return group;
+    const use = shownOnLand.has(id) ? "" : shown.has(id) ? "-sea" : "-unused";
+    return `${group}-${id.split("-")[0]}${use}`;
+};
+
+/** What one match loads: the pages of its sides and the shared ones. */
+function matchSize({ manifest, report }, match) {
+    const shared = Object.keys(manifest.sprites).filter((id) => manifest.sprites[id].group === "shared");
+    const ids = [...shared, ...matchArtIds(Object.keys(manifest.sprites), { defs, ...match })];
+    const pages = [...new Set(ids.flatMap((id) => spritePages(manifest, manifest.sprites[id])))].map((index) => report.pages[index]);
+    const sum = (size) => formatBytes(pages.reduce((total, page) => total + size(page), 0));
+    return `${sum((page) => page.bytes)} download, ${sum((page) => page.width * page.height * 4)} texture memory`;
+}
+
 try {
-    const { report } = await buildAtlases({
+    const { manifest, report } = await buildAtlases({
         artDir: path.join(root, "art"),
         outDir: path.join(root, "public/assets/atlases"),
         importModule: (file) => import(pathToFileURL(file).href),
-        knownIds: { units: spriteIds("units"), buildings: spriteIds("buildings", BUILDING_ROLES) }
+        knownIds: { units: spriteIds("units"), buildings: spriteIds("buildings", BUILDING_ROLES) },
+        bundleFor
     });
     for (const { id, group, frames, placeholder } of report.sprites) {
         console.log(`  ${group}/${id}: ${frames} frames${placeholder ? " (placeholder art)" : ""}`);
@@ -35,6 +60,12 @@ try {
     console.log(`Atlases: ${report.sprites.length} sprites, ${report.pages.length} pages, `
         + `${formatBytes(report.totalBytes)} download (manifest ${formatBytes(report.manifestBytes)}), `
         + `${formatBytes(report.textureBytes)} texture memory`);
+    FACTION_IDS.forEach((faction, index) => {
+        const factions = [faction, FACTION_IDS[(index + 1) % FACTION_IDS.length]];
+        for (const sea of [false, true]) {
+            console.log(`Match of ${factions.join(" and ")}, ${sea ? "with a sea" : "on land"}: ${matchSize({ manifest, report }, { factions, sea })}`);
+        }
+    });
 } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
