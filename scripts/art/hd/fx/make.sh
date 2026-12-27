@@ -11,8 +11,9 @@ shift
 python=${PYTHON:-python3.11}
 gcc -shared -fPIC $(python3.12-config --includes) "$here/solver-fix.c" -o "$work/solver-fix.so" -ldl
 if [ $# -eq 0 ]; then
-    set -- $("$python" -c "import sys; sys.path.insert(0, '$here'); import catalog; print(*[e['id'] + '-' + e['animation'] for e in catalog.EFFECTS])")
+    set -- $("$python" -c "import sys; sys.path.insert(0, '$here'); import catalog; print(*[e['id'] + '-' + e['animation'] for e in catalog.EFFECTS if e['layers']])")
 fi
 printf '%s\n' "$@" | LD_PRELOAD="$work/solver-fix.so" xargs -P 3 -I{} blender -b -P "$here/simulate.py" -- "$work" {} | grep -a "^simulated"
 "$python" "$here/render.py" "$work" "$@" | grep "^rendered"
+"$python" "$here/shells.py" "$work" | grep "^rendered"
 "$python" "$here/pack.py" "$work"

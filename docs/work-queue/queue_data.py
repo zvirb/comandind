@@ -2112,7 +2112,7 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
-GFX_IDS += ["GV10", "GV11", "GV12", "GT12", "BR04"]
+GFX_IDS += ["GV10", "GV11", "GV12", "GV13", "GT12", "BR04"]
 J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays", "Graphics: shared",
   "art/story, scripts/art", "M", ["DS-OK", "F09", "GT09"],
   goal="Illustrated panel art and animated vector theater-map layers for all 28 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.",
@@ -2133,6 +2133,12 @@ J("GV12", "Realistic explosions, fire and smoke, in many versions", "Graphics: s
   goal="Replace the flat explosions, fires and smoke of GV03 and GV04 with ones simulated in Blender, in the light and camera angle of the HD buildings, with several versions of each and a real `huge` explosion.",
   read=["docs/design-system/effects.md", "art/README.md"],
   do=["Simulate and render the effects in `scripts/art/hd/fx/catalog.py`, and show them in matches with thrown pieces and firelight drawn live."],
+  gate="Shown in a running match on grass; short recording in the PR.")
+J("GV13", "Realistic gun flashes, shells, rockets and gun smoke, in many versions", "Graphics: shared",
+  "scripts/art/hd/fx, art/shared, src/rendering", "S", ["DS16", "GV01", "GV02", "GV12"],
+  goal="Replace the flat gun flashes and shots of GV01 and GV02 with ones that match the explosions of GV12.",
+  read=["docs/design-system/effects.md", "art/README.md"],
+  do=["Simulate the gun smoke, compute the flames, render shells and rockets from 3D models, and show them in matches turned to the direction of the shot."],
   gate="Shown in a running match on grass; short recording in the PR.")
 J("GT12", "Campaign set-piece props: Station One dome, Alpine cooling station, smokeless furnace, truce tent and evacuees", "Graphics: shared",
   "art/shared", "M", ["DS-OK", "F09", "GT09"],
@@ -4302,6 +4308,12 @@ RUN_CHOICES = [
         "instead_of": ["Unity's or Kenney's free effect pictures (CC0)", "A particle library such as RevoltFX (MIT)", "Simulating fire live in the browser"],
         "why": "Ours match the camera and sunlight of the buildings, and take no graphics power away from the battle.",
     },
+    {
+        "date": "2026-12-27", "job": "GV13", "question": "How high do shells of tank guns fly in the picture? The engine lets them climb like artillery.",
+        "chose": "Almost flat. Only artillery shells and bombs climb high, with a shadow on the ground. Where and when shells hit stays the same",
+        "instead_of": ["Every shell in a high arc, as before"],
+        "why": "Real tank guns shoot almost straight, and it tells tanks and artillery apart.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -4374,4 +4386,5 @@ CLOSED = {
     "C08": "PR \"C08: Repair buildings and vehicles\"",
     "EC14": "Farms with herds that walk, breed and are hunted",
     "GV12": "PR \"GV12: Realistic explosions, fire and smoke, in many versions\"",
+    "GV13": "PR \"GV13: Realistic gun flashes, shells and rockets\"",
 }

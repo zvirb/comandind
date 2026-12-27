@@ -17,20 +17,26 @@
 
 | Family | Weapons | Projectile | Colour | Told apart without colour by |
 |---|---|---|---|---|
-| **Ballistic** | `rifle`, `machine-gun`, `light-gun` | Three short tracers | Brass yellow | Several thin lines |
-| **Explosive** | `light-cannon`, `main-cannon`, `turret-gun`, `heavy-cannon`, `artillery-shell`, `bomb` | One dark shell with a hot tail | Orange | One solid block |
-| **Rocket** | `rocket`, `air-missile` | Light body on a smoke trail | Orange flame, grey smoke | The trail |
+| **Ballistic** | `rifle`, `machine-gun`, `light-gun` | Three streaks of light, white at the front and thin behind | Brass yellow | Several thin lines |
+| **Explosive** | `light-cannon`, `main-cannon`, `turret-gun`, `heavy-cannon`, `artillery-shell`, `bomb` | One dark steel shell with a hot tail. Tank guns shoot almost flat. Lobbed shells and bombs have no tail: they tip over in flight above their shadow | Orange | One solid block |
+| **Rocket** | `rocket`, `air-missile` | A finned body with a burning jet, on a smoke trail | Orange flame, grey smoke | The trail |
 | **Flak** | `flak`, `aa-missile` | Strings of dark dots, or a trail | Pale grey-white | Puffs in the air |
 | **Arc** | `arc`, `beam` | Joins gun and target at once | Electric blue-white | A line from end to end |
 
 Heavier weapons have longer and wider projectiles and bigger flashes. The exact px values are in `WEAPON_EFFECTS` in `src/theme/art.js`.
 
+Shells, bombs and rockets are small 3D models. They are drawn at twice their size, pointing to the right, and the game turns them.
+
 Projectiles never take the team colour: what a weapon does matters more than who owns it, and the units already show that.
 
 ## 2. Muzzle flash
 
-- Two frames, 80 ms in all, 6 px (rifle) to 28 px (heavy cannon) long.
-- Drawn at the barrel's end for each of the 16 facings.
+- The flame shows for about 80 ms and is 6 px (rifle) to 28 px (heavy cannon) long, torn into tongues with a pale core.
+- Cannons, rockets and flak leave simulated smoke for 340 to 640 ms, at most 60% solid. Rifles and machine guns leave none.
+- Cannons and flak light the ground for a moment.
+- Drawn pointing to the right and turned to the direction of the shot, from the end of the barrel.
+- Heavy guns also blow to both sides, through their muzzle brake. A rocket's fire comes out of the back of its launcher.
+- Three or four versions of each, so a row of guns doesn't flash in step.
 - Bombs have none.
 
 ## 3. Explosions
@@ -72,7 +78,7 @@ Times are at Medium game speed and follow the speed setting.
 - The white flash covers at most 55% of the explosion's radius.
 - One spot never flashes more than three times a second. An arc changes shape at most three times a second.
 - Smoke is never more than 60% solid, so a unit can be seen behind it. Only the smoke of an explosion that still burns may be thicker.
-- At most 200 effects at once, and 300 thrown pieces. Past that, sparks go first, then debris, then smoke. Projectiles always show.
+- At most 200 effects at once, 300 thrown pieces and 400 puffs of rocket smoke. Past that, sparks go first, then debris, then smoke. Projectiles always show.
 - Nothing is drawn where the player can't see.
 
 ## 6. Reduced motion

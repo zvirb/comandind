@@ -1,9 +1,11 @@
-/**
- * Weapon projectiles and trails across all five DS16 families (GV02 / DS16 §1).
- */
+/** Bullets, shells, bombs, rockets and their smoke, pointing to the right (DS16 §1). Made with scripts/art/hd/fx. */
 
-import { drawProjectileEffect } from "../../../scripts/art/fxProjectiles.js";
+import { drawArcBeam } from "../../../scripts/art/fxArcs.js";
+import { createStripDrawer } from "../../../scripts/art/sliceSheet.js";
+
+const drawStrip = createStripDrawer("fx-projectiles");
 
 export function drawFrame(ctx, info) {
-    drawProjectileEffect(ctx, info);
+    if (info.animation === "arc-beam") drawArcBeam(ctx, info);
+    else drawStrip(ctx, info);
 }

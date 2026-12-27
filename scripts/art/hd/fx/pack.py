@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
-import catalog
+import catalog, flashes
 
 work = sys.argv[1]
 art = os.path.join(here, "../../../../art/shared")
@@ -65,6 +65,38 @@ def finish_blast(frames):
     return out
 
 
+def finish_shot(frames, effect, count):
+    """Gun smoke, thinner than that of an explosion, with the flame over its first moments."""
+    out = []
+    size = round(effect["px"] * catalog.VIEW)
+    y, x = (np.mgrid[0:size, 0:size] + 0.5) / size * 2 - 1
+    near = np.clip((0.93 - np.maximum(np.hypot(x, y * 0.8), np.abs(x))) / 0.4, 0, 1)[..., None]  # gone before it meets the wall of its box
+    for i in range(count):
+        f = np.zeros((size, size, 4))
+        if frames:
+            u = i / (count - 1)
+            f = frames[i] * near
+            f[..., :3] = np.minimum(f[..., :3] * 1.4, f[..., 3:])  # powder smoke is pale
+            f = f * (0.58 * (1 - 0.8 * ramp(0.35, 1, u)))
+        if effect["id"] == "fx-muzzle-flash" and i < 3:
+            f = flashes.over(flashes.muzzle(effect["animation"][:-2], effect["layers"][0]["seed"] if frames else effect["seed"], i, size, effect["px"]), f)
+        out.append(f)
+    return out if not frames or (out[-1][..., 3] > 0.06).sum() > 12 else finish_shot(frames[:-1], effect, count - 1)
+
+
+def shells():
+    """Shells with what burns behind them, and the light of bullets."""
+    size, strips = catalog.FRAME["fx-projectiles"], {}
+    for name in catalog.SHELLS:
+        a = np.asarray(Image.open(os.path.join(work, "shells", f"{name}.png")).convert("RGBA")).astype(float) / 255
+        body = flashes.shrink(np.dstack([a[..., :3] * a[..., 3:], a[..., 3]]))
+        length, half, count = catalog.TAILS.get(name, (0, 0, 1))
+        tail = -catalog.SHELLS[name][1] / 2
+        strips[name] = [flashes.over(body, flashes.jet(size, tail + 1.5, length, half, 50 + i)) if length else body for i in range(count)]
+    strips["tracer"] = [flashes.tracers(size, *weight) for weight in catalog.TRACERS]
+    return strips
+
+
 def flame_colours(f):
     """Dark red where a flame is thin, then orange, with a pale core only where it is thickest (DS16)."""
     alpha = np.clip(f[..., 3] * 1.25, 0, 1)
@@ -107,7 +139,7 @@ def glow():
 sprites = {}
 for effect in catalog.EFFECTS:
     frames = load(effect)
-    if not frames:
+    if not frames and effect["layers"]:
         print("not rendered yet:", effect["id"], effect["animation"])
         continue
     sprite = sprites.setdefault(effect["id"], {"animations": {}, "boxes": {}})
@@ -119,18 +151,30 @@ for effect in catalog.EFFECTS:
         about = {"frames": len(frames), "fps": effect["fps"], "loop": True}
         offset = (0, 0)
     else:
-        frames = finish_blast(frames)
-        size, ground = frames[0].shape[0], 0.5 if effect["animation"].startswith("air") else 0.66
-        sprite.update(size=[catalog.FRAME] * 2, anchor=[0.5, 0.66])
-        clear = {12: 0.5, 24: 0.9, 44: 1.4, 84: 2.2}[effect["radius"]]
+        blast = effect["id"] == "fx-explosions"
+        frames = finish_blast(frames) if blast else finish_shot(frames, effect, effect["frames"])
+        size, ground = frames[0].shape[0], 0.5 if effect.get("middle") else 0.66
+        box, anchor = catalog.FRAME[effect["id"]], 0.66 if blast else 0.5
+        sprite.update(size=[box] * 2, anchor=[0.5, anchor])
+        clear = effect["ms"] / 1000 if "ms" in effect else {12: 0.5, 24: 0.9, 44: 1.4, 84: 2.2}[effect["radius"]]
         about = {"frames": len(frames), "fps": round(len(frames) / clear, 2), "loop": False}
-        offset = (round(catalog.FRAME / 2 - size / 2), round(catalog.FRAME * 0.66 - size * ground))
+        offset = (round(box / 2 - size / 2), round(box * anchor - size * ground))
     sprite["animations"][effect["animation"]] = about
     sprite.setdefault("strips", {})[effect["animation"]] = (np.stack([to_image(f) for f in frames]), offset)
 
 if "fx-explosions" in sprites:
     sprites["fx-explosions"]["animations"]["glow"] = {"frames": 1, "fps": 1, "loop": False}
     sprites["fx-explosions"]["strips"]["glow"] = (np.stack([to_image(f) for f in glow()]), (112, round(352 * 0.66) - 64))
+
+if "fx-projectiles" in sprites:
+    for name, frames in shells().items():
+        sprites["fx-projectiles"]["animations"][name] = {"frames": len(frames), "fps": 12, "loop": name in catalog.TAILS}
+        sprites["fx-projectiles"]["strips"][name] = (np.stack([to_image(f) for f in frames]), (0, 0))
+
+# Arcs and beams belong to 2050 and are still drawn by code (scripts/art/fxArcs.js)
+for id, name in (("fx-muzzle-flash", "arc"), ("fx-projectiles", "arc-beam")):
+    if id in sprites:
+        sprites[id]["animations"][name] = {"frames": 2, "fps": 12, "loop": name == "arc-beam"}
 
 for id, sprite in sprites.items():
     folder = os.path.join(art, id)

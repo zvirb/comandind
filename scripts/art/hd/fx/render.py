@@ -60,7 +60,7 @@ def render(effect):
     eye = bpy.data.objects.new("camera", camera)
     scene.collection.objects.link(eye)
     # The spot on the ground sits at 85% (loops), 66% (blasts) or half (in the air) of the frame's height
-    anchor = 0.85 if loop else 0.5 if effect["animation"].startswith("air") else 0.66
+    anchor = 0.85 if loop else 0.5 if effect.get("middle") else 0.66
     lift = (anchor - 0.5) * across * height / width / math.cos(math.pi / 4)
     eye.location, eye.rotation_euler = (0, -10, 10 + lift), (math.pi / 4, 0, 0)
     scene.camera = eye
@@ -96,7 +96,7 @@ def render(effect):
             cloud.materials.append(mat)
             body = bpy.data.objects.new("cloud", cloud)
             wide = catalog.BOX.get(layer["sim"], (4, 4))[0]
-            floor = -2 if layer["sim"] == "flak" else -0.05
+            floor = -2 if effect.get("middle") else -0.05
             body.matrix_world = Matrix.Translation((-wide / 2, -wide / 2, floor))
             if layer["sim"] == "plume":  # the wind blows to the right (DS16)
                 lean = Matrix.Identity(4)

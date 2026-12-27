@@ -11,16 +11,20 @@ import { System } from "../ecs/System.js";
 import { BuildingComponent, MovementComponent } from "../ecs/Component.js";
 import { halfSize } from "../ecs/combat/targeting.js";
 import { PROJECTILES } from "../ecs/combat/weapons.js";
-import { facingForRotation } from "./atlasManifest.js";
-import { collapseBlasts, explosionPicture, impactPicture, muzzlePicture, pieceAt, shotPicture } from "./effectLooks.js";
+import { collapseBlasts, explosionPicture, impactPicture, muzzlePicture, pieceAt, puffPicture, shotPicture } from "./effectLooks.js";
 
 export const MAX_EFFECTS = 200;
-const MUZZLE_MS = 80;
 /** A bullet hits at once in the engine; its streak takes this long at most, and the hit shows when it arrives. */
 const MAX_TRACER_MS = 120;
 const TRACER_PX_PER_MS = 4;
 /** Pieces of all explosions together. They are the first thing to go when there is too much to draw. */
 const MAX_PIECES = 300;
+/** Smoke behind rockets: how many puffs there may be, one for every so many px, and how long each shows. */
+const MAX_PUFFS = 400;
+const PUFF_PX = 5;
+const PUFF_MS = 700;
+/** The shadow of a shell or bomb high above the ground. */
+const SHADOW = Object.freeze({ id: "fx-explosions", animation: "glow", scale: 0.11 });
 const PIECE = 0x2b2622;
 const HOT_PIECE = 0xffa040;
 /** The light a fire throws on the ground around it: how strong, and how many radii wide. */
@@ -34,6 +38,7 @@ export class BattleEffectsSystem extends System {
         this.priority = 11;
         Object.assign(this, { textures, camera, projectiles, tileSize, reducedMotion });
         this.effects = []; // { picture, x, y, start, ms, ... } in match time
+        this.puffs = [];
         this.sprites = []; // reused from frame to frame
         this.count = 0; // of all effects so far, to tell their versions apart
         this.tracerMs = 0;
@@ -62,8 +67,11 @@ export class BattleEffectsSystem extends System {
         const angle = Math.atan2(targetY - y, targetX - x);
         const reach = this.muzzleReach(attacker);
         const from = { x: x + Math.cos(angle) * reach, y: y + Math.sin(angle) * reach };
-        const flash = muzzlePicture(weapon);
-        if (flash) this.add({ picture: { ...flash, facing: facingForRotation(angle, 16) }, ...from, ms: MUZZLE_MS });
+        const flash = muzzlePicture(weapon, this.nextVersion());
+        if (flash) {
+            const { ms, burst, ...picture } = flash;
+            this.add({ picture, burst, ...from, rotation: angle, ms });
+        }
         if (type !== PROJECTILES.INSTANT) return;
         const ms = Math.min(MAX_TRACER_MS, Math.max(0, Math.hypot(targetX - x, targetY - y) - reach) / TRACER_PX_PER_MS);
         this.tracerMs = ms;
@@ -129,14 +137,15 @@ export class BattleEffectsSystem extends System {
     }
 
     /** Put one picture on the screen. */
-    draw({ id, animation, facing = 0, scale = 1 }, frame, x, y, rotation = 0) {
+    draw({ id, animation, scale = 1, light = false }, frame, x, y, rotation = 0) {
         if (!this.isOnScreen(x, y)) return null;
-        const texture = this.textures?.getFrameTexture(id, animation, frame, facing);
+        const texture = this.textures?.getFrameTexture(id, animation, frame, 0);
         if (!texture) return null; // the art is not loaded
         const sprite = this.nextSprite(texture, x, y, rotation);
         const { anchor = [0.5, 0.5] } = this.textures.getSpriteConfig(id) ?? {};
         sprite.anchor.set(...anchor);
         sprite.scale.set(scale);
+        if (light) sprite.blendMode = "add";
         return sprite;
     }
 
@@ -177,8 +186,15 @@ export class BattleEffectsSystem extends System {
         const now = this.world.simTimeMs + (interpolation - 1) * stepMs;
         this.used = 0;
         this.pieces = 0;
+        const running = (effect) => now < effect.start + effect.ms;
+        this.effects = this.effects.filter(running);
+        this.puffs = this.puffs.filter(running);
+        for (const { picture, x, y, start, ms, rotation } of this.puffs) {
+            const count = this.framesOf(picture);
+            const puff = now >= start && this.draw(picture, Math.min(count - 1, Math.floor((now - start) / ms * count)), x, y, rotation);
+            if (puff) puff.alpha = 0.65; // they lie over each other
+        }
         this.drawShots(now, (interpolation - 1) * this.stepSeconds);
-        this.effects = this.effects.filter((effect) => now < effect.start + effect.ms);
         for (const effect of this.effects) {
             const { picture, x, y, start, ms } = effect;
             if (now < start) continue;
@@ -191,7 +207,7 @@ export class BattleEffectsSystem extends System {
             const count = this.framesOf(picture);
             // The first frame of an explosion is a white flash, which reduced motion leaves out
             const first = this.reducedMotion && picture.id === "fx-explosions" ? 1 : 0;
-            this.draw(picture, Math.max(first, Math.min(count - 1, Math.floor(part * count))), x, y);
+            this.draw(picture, Math.max(first, Math.min(count - 1, Math.floor(part * count))), x, y, effect.rotation);
             if (effect.burst) this.drawPieces(effect, now - start);
         }
         for (let i = this.used; i < this.sprites.length; i++) this.sprites[i].visible = false;
@@ -204,16 +220,41 @@ export class BattleEffectsSystem extends System {
             if (flown < this.tileSize * 0.4) continue; // still in the barrel
             const picture = shotPicture(shot.weapon);
             const frame = picture.frame ?? Math.floor(Math.max(0, now) / 80) % this.framesOf(picture);
-            this.draw(picture, frame, shot.x + shot.vx * lag, shot.y + shot.vy * lag - shot.z, shot.rotation);
+            const x = shot.x + shot.vx * lag;
+            const y = shot.y + shot.vy * lag;
+            let { rotation } = shot;
+            const { arc = 1 } = picture;
+            if (shot.z > 0) {
+                const shadow = this.draw(SHADOW, 0, x, y);
+                if (shadow) Object.assign(shadow, { tint: 0x000000, alpha: 0.45 });
+                // It points up on the way up and down on the way down
+                const climb = 4 * shot.peakHeight * arc * (1 - 2 * shot.traveled / shot.totalDistance) * shot.speedPx / shot.totalDistance;
+                rotation = Math.atan2(shot.vy - climb, shot.vx);
+            }
+            this.draw(picture, frame, x, y - shot.z * arc, rotation);
         }
     }
 
+    /** Rockets leave a puff of smoke every few px of their way. */
     update(deltaTime) {
         this.stepSeconds = deltaTime;
+        for (const { weapon, traveled, speedPx, x, y, rotation } of this.projectiles.getActiveProjectiles()) {
+            if (!shotPicture(weapon).smokes || !this.isOnScreen(x, y)) continue;
+            const before = Math.max(0, traveled - speedPx * deltaTime);
+            for (let at = Math.ceil((before + 1) / PUFF_PX) * PUFF_PX; at <= traveled; at += PUFF_PX) {
+                if (this.puffs.length >= MAX_PUFFS) this.puffs.shift();
+                const back = traveled - at + PUFF_PX; // behind the flame
+                const pick = this.nextVersion();
+                this.puffs.push({
+                    picture: puffPicture(pick), x: x - Math.cos(rotation) * back, y: y - Math.sin(rotation) * back, rotation: pick % 6,
+                    start: this.world.simTimeMs - back / speedPx * 1000, ms: PUFF_MS
+                });
+            }
+        }
     }
 
     shiftPosition({ x = 0, y = 0 }) {
-        for (const effect of this.effects) {
+        for (const effect of [...this.effects, ...this.puffs]) {
             effect.x += x;
             effect.y += y;
             if (effect.toX !== undefined) {
@@ -226,6 +267,7 @@ export class BattleEffectsSystem extends System {
     destroy() {
         super.destroy();
         this.effects.length = 0;
+        this.puffs.length = 0;
         this.sprites.length = 0;
         this.container.destroy({ children: true });
     }
