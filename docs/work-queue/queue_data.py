@@ -2256,6 +2256,58 @@ CV("CV20", "2050 city: days out, waste, work and ports", "L", ["QA11", "CV10", "
    ["Draw as `n-2050-...`: zoo that shelters animals from the crystal zones; amusement park, half of it closed; cinema; hotel; sports hall; indoor farm; waste grounds that sort old machines and batteries, with a sealed hall for crystal waste; wind-powered factory; building site with a robot crane.",
     "On the water: fishing village on floats, industrial port with container cranes, and ferry port with an electric ferry.", CITY_LOOK], read=(WAR2,))
 GFX_IDS += [f"CV{i}" for i in range(12, 18)]
+# Markus, 27 Dec 2026, on the art page: "Many of those are still terrible, not generated properly". Each picture was then looked at large, on its own
+# 3D model or drawing. RA01 to RA06 redraw the ones that are poor themselves; CV02 to CV08 redraw the flat houses, church, laboratory and hospital.
+REDRAW_LOOK = "Build it as 3D models with the same materials, sun and camera as the vehicles (`scripts/art/hd/`), not as flat shapes with a thick black outline. Bevel or round what is round in real life, and put wear, dirt and small parts where a real one has them."
+REDRAW_GATE = "Before and after beside a 1950s tank and building, at game size and four times larger, on grass, sand and snow; `?debug=roster` shows 0 clipped cells; `npm run atlas` stays inside the texture budget; screenshots in the PR."
+def RA(id, title, size, deps, goal, do, area="art/shared, scripts/art/hd", read=("docs/design-system/terrain-art-spec.md",), gate=REDRAW_GATE):
+    J(id, title, "Graphics: shared", area, size, deps, goal=goal, read=["docs/work-queue/art-redraws.md", *read], do=[*do, REDRAW_LOOK], gate=gate)
+RA("RA01", "Redraw all soldiers with real human shapes", "L", ["F09"],
+   "Every soldier of both wars stands on one shared figure made of square blocks, so all of them look like toy figures. One better figure lifts them all.",
+   ["Write a new figure beside `scripts/art/hd/infantry-rig.mjs`: rounded and tapered arms, legs and chest, a neck, hands with fingers around the weapon, knees and elbows that bend, a head at real scale (a grown man is about seven and a half heads tall), folds in the cloth, straps and pouches.",
+    "Same functions and poses as the old one, so that models only change their import. Kneeling and lying down look like it, and walking has at least four different steps.",
+    "Move the 1950s soldiers over first (`ls scripts/art/hd/models/*-1950-*`), then the 2050 ones that are still in use. The Front's headscarf hangs as cloth instead of two red triangles on the cheeks.",
+    "Keep the old figure as `infantry-rig-blocks.mjs`; no model file is deleted."],
+   area="scripts/art/hd, art/units", read=("docs/design-system/unit-art-spec.md", "docs/gameplay/units-1950.md"))
+RA("RA02", "Redraw trees, rocks and ruins in 3D for all three climates", "M", ["GT04"],
+   "Trees are circles on a stick and rocks are flat outlines, beside vehicles that are full 3D models.",
+   ["For each climate, 6 trees and bushes and 4 rocks: oak, birch, pine and hedge; date palm, acacia, thorn bush and dry grass; snowy fir, bare birch and frozen shrub. Trees get leaf clusters and a trunk with branches, each in a standing, burnt and felled state.",
+    "Ruins: a broken wall, a burnt-out car, a collapsed roof and a shell hole with rubble.",
+    "Write to new sprite ids (`n-trees-temperate` and so on), point the map at them and keep the files of GT04."])
+RA("RA03", "Redraw the crystals, the Blossom Tree and the oil seep in 3D", "M", ["GT09"],
+   "The crystal is what the whole story is about, and it is a flat icon. The Blossom Tree looks like a blue lollipop.",
+   ["Common Cherenkovite as broad pale blue prisms and the rich kind as tall violet-blue spires, both see-through with light inside, growing in 12 steps out of cracked ground. Keep the colours of GT09.",
+    "The Blossom Tree is a dead tree that crystal has grown through, with glowing pods that open and let dust out.",
+    "Diesel seep: thick black oil with a rainbow edge that bubbles slowly, on land and at sea.",
+    "A soft glow on the ground that GV09 can light at night."],
+   read=("docs/design-system/terrain-art-spec.md", "docs/expansion-2050/storyboard-1950-first-war.md"))
+RA("RA04", "Redraw strip mines, metal seams and cliffs in 3D", "L", ["GT01", "GT02", "GT03"],
+   "A strip mine should look like a hole in the ground. In a match it is a black shape with small squares on its edge.",
+   ["Terraces that step down with real shadow, a haul road with wheel tracks, loose rubble at the foot of each step, and a pit floor that is darker the deeper it is.",
+    "Seams that lie in the rock wall and floor, not on top of it: steel ore in rust red and grey bands, copper in green and orange, limestone for concrete in pale layers. Each has a full, half-dug and empty state.",
+    "The same rock shapes for the cliffs of all three climates.",
+    "Matches use these tiles instead of the plain shapes. Units still reach every seam by the ramp."],
+   read=("docs/design-system/terrain-art-spec.md",))
+RA("RA05", "Redraw wrecks, rubble, fields, crates and the supply plane in 3D", "M", ["GV05", "GV07", "GT07"],
+   "What lies on the ground after a battle and around a farm still belongs to the old flat set.",
+   ["Wrecks of a light car, a truck, a tank and a heavy tank: burnt steel, turret blown off, one wheel gone. A fallen aircraft. Rubble for each size of building. Leave explosions, fire and smoke to the effects work.",
+    "Wheat in six steps from ploughed earth to bales, and pasture with a wooden fence and a trough. Animals are moving creatures with their own job, so leave them out.",
+    "Supply plane, parachute, crate and drums as 1950s models."])
+RA("RA06", "Redraw the plainest 2050 vehicles that stay in use", "L", ["QA11"],
+   "Six machines of the Equatorial Reclamation Front and one Mandate tank were made from very few parts: a box, a red lid and a gun.",
+   ["Draw anew as `b-2050-apc`, `b-2050-main-tank`, `b-2050-heavy-tank`, `b-2050-builder`, `b-2050-artillery`, `b-2050-bomber` and `a-2050-special-1`, with the jobs and sizes the 2050 list gives them. Point `units-2050.json` at them.",
+    "Hatches, sights, road wheels, hoses, stowage, armour blocks and worn paint, at least as detailed as `b-scout` and `a-aa`. Red is a stripe or a mark, not a whole roof.",
+    "Keep the old files. The Syndicate's machines have their own jobs (SY01 to SY17)."],
+   area="scripts/art/hd/models, art/units", read=("docs/design-system/unit-art-spec.md", "docs/expansion-2050/units-buildings-and-naval-2050.md"))
+RA("RA07", "Player colour that keeps light, wear and detail", "M", ["F09"],
+   "In a match, roofs and whole vehicles turn into flat blue or red patches, so good models look unfinished. The colour mask of a building is drawn without any light on it, and some masks cover most of the roof.",
+   ["In `render-hd-buildings.mjs`, light the mask like `render-hd-units.mjs` does (its white material keeps bumps and shadow) instead of using a plain white one, so seams and shade stay visible under the colour.",
+    "Keep the coloured area under about 15% of what is visible: a stripe, a band, a flag, a door. The UN's construction crawler, the ore works and the blast wall are the worst now.",
+    "In `autoTagLegacyTeamMeshes`, stop picking whole roof plates on older vehicles; choose narrow parts.",
+    "Render the masks again for everything still in use. Models and base pictures don't change."],
+   area="scripts/art/hd, art/buildings, art/units", read=("docs/design-system/building-art-spec.md", "docs/design-system/unit-art-spec.md"),
+   gate="One base of each side in a match in blue, red and yellow, before and after; owner still clear at 50% zoom; the mask of every sprite covers 5% to 15% of its opaque pixels, checked by a test; screenshots in the PR.")
+GFX_IDS += ["RA07"] + [f"RA0{i}" for i in range(1, 6)]
 # Markus, 27 Dec 2026: "a comprehensive building roster broken down by settlement scale" (villages, big towns, major cities, and buildings of
 # the story), with the tip to build modular kits. CV21 to CV28 hold what the rows above did not have yet; the list page maps every item.
 CV("CV21", "1950s villages: small trades, faith, water and the edge of the village", "M", ["CV01"],
@@ -3975,6 +4027,12 @@ RUN_CHOICES = [
         "chose": "Only its tracked machines do; its wheeled ones are hurt like everyone's",
         "instead_of": ["All of them stay immune"],
         "why": "The rule came from the raised tracks, which are gone. Steel tracks can still take it, tyres can't.",
+    },
+    {
+        "date": "2026-12-27", "job": "RA01", "question": "Which existing drawings are poor enough to be drawn again?",
+        "chose": "All soldiers, everything flat on the ground (trees, rocks, crystals, mines, wrecks), and seven very plain 2050 vehicles",
+        "instead_of": ["Draw every unit and building again", "Only the pictures on the art page"],
+        "why": "Markus called many pictures terrible (27 Dec 2026). Seen large, the 1950s vehicles and most buildings hold up; these don't. Old files stay in the repo.",
     },
     {
         "date": "2026-12-27", "job": "BR03", "question": "May ships pass a lifting bridge, although bridges stop ships?",
