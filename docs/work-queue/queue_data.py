@@ -2031,6 +2031,56 @@ J("EC35", "An hour of work without a single order", "Economy", "tests, scripts",
       "A short version of 10 minutes belongs to the usual checks, so that a later change that stops the harvesters is noticed at once. File every fault found as a new row."],
   gate="In peace no worker stands still for more than 60 seconds while there is work it can reach; after a raid all that survived work again within 2 minutes. Table in the PR.")
 
+# ---- Work you can see and hear (Markus, 27 Dec 2026: "we need queue rows dealing with animations of harvesting, mining, trucks and harvestors being filled and
+# emptied and sounds associated with each" and "extrapolate further what other animations and behaviours we need when considering the other units and other resources")
+SHOW = "docs/gameplay/working-animations.md"
+J("U34", "Fault: vehicles and buildings never play most of the animations they have", "Unit behaviour", "src/rendering, src/ecs/EntityFactory.js", "M", ["C17"], read=[SHOW, "src/rendering/AtlasSprite.js", "src/rendering/InfantryLookSystem.js", "src/rendering/BuildingLookSystem.js", "src/rendering/effectLooks.js"],
+  goal="What is already drawn is seen in a match. Today `EntityFactory` gives every vehicle its `move` animation and nothing changes it: tracks run while a tank stands still, and `harvest`, `fire`, `deploy` and `death` are never shown. Buildings never show `active`.",
+  do=["Like InfantryLookSystem for soldiers, choose the picture of every vehicle, ship and aircraft from its state: `idle` when it stands, `move` at a speed that fits its own, `fire` at each shot, `harvest` while it gathers, `deploy` while it unpacks, `death` before the wreck (C06).",
+      "Buildings play `active` while they make, refine, research or take in cargo, and stop when they have no power or are damaged.",
+      "A vehicle without a picture falls back to the nearest one it has. With C15 the turret keeps its own direction.",
+      "Leave room for the layers of EC36: load, tool, hose.",
+      "Pictures follow the state of the match and never change it. Only what is on screen is worked out."],
+  gate="Tests: the right picture for each state and each kind, missing pictures, pause, speed, off screen. 60 FPS with 300 vehicles in view. GIF from a running match: a tank that stops, a harvester at work, a refinery that starts up.")
+J("EC36", "Filling and emptying in steps that picture and sound can follow", "Economy", "src/ecs/economy, src/ecs/HarvesterAISystem.js, src/rendering", "M", ["U34", "U30"], read=[SHOW, "src/ecs/economy/RefineryDockQueue.js", "src/ecs/economy/MobileMineSystem.js", "src/ecs/economy/MetalTruckSystem.js"],
+  goal="Everybody sees how full a vehicle is and what it carries, and cargo moves bit by bit instead of all at once.",
+  do=["Every vehicle that carries something tells its steps: arriving, backing up, filling, closing, driving loaded, docking, emptying, leaving; with the kind of cargo and how full it is.",
+      "Unload in portions while the dock runs, so that the load falls as the stock rises. A refinery lost halfway keeps what was handed over, and the vehicle keeps the rest. The total and the time stay as they are.",
+      "In a dock, at a mine and at a crane, vehicles back up to their place instead of turning on the spot. If there is no room, they do it as now.",
+      "Draw the load as a layer above the vehicle in four steps for the kind of cargo, the working tool and hose as layers too, and a simple stand-in where a picture is missing. A bucket of the mine lands in the truck that stands there.",
+      "Send an event for each step and each portion, for sounds (AU18) and effects (GV37)."],
+  gate="Tests: steps in order for each kind of vehicle, portions add up to the load, loss of either side halfway, save in the middle, same income as before. GIF of one full trip of a harvester and of a metal truck.")
+J("EC37", "Every resource behaves like itself", "Economy", "src/ecs/economy, src/game", "M", ["EC36", "C18", "C19", "EC28"], read=[SHOW, "docs/gameplay/flares-gas-smog-and-fire.md", "docs/gameplay/power-and-transport.md"],
+  goal="It matters what is on the truck and what lies in the store: a lorry of diesel is another target than one of stone.",
+  do=["A table in the data for each resource: weight, how well it burns, what happens when its carrier or store is hit, how far it can be seen at night.",
+      "Ore and stone are heavy: a full truck drives about 15% slower. Diesel burns and leaks (C23), grain and its dust catch fire easily, plastics burn with poisonous smoke, helium never burns, crystal glows and leaves a few shards on the ground, animals run off and can be caught again.",
+      "Small things only, no new chores for the player: nothing that lies in a base spoils by itself, except that copper stored without a guard near an unfriendly town loses a little.",
+      "Say it in the panel of the vehicle in one short line with the icon of the resource."],
+  gate="Tests: each resource when its carrier, store and train are hit; speed full and empty; runaway animals; copper; saves and replays. 5 headless matches: income changes by less than 5%. GIF of six carriers hit by the same shell.")
+J("U35", "Crews do something: getting in, loading, digging in, and passing time", "Unit behaviour", "src/ecs, src/rendering", "M", ["U34", "U09", "U07"], read=[SHOW, "docs/gameplay/unit-emotions.md"],
+  goal="Units look inhabited, and work that takes time in the game can be seen.",
+  do=["Soldiers walk to the door or ramp and climb in one after another, and get out the same way. The door stays open that long.",
+      "Units that carry few shots show it: rocket rails empty one by one, the crew loads new ones; howitzers drive their spade in before the first shot and pull it out before they leave; planes are rearmed on their pad. Use the times the rules already have.",
+      "Soldiers who stay put for 30 seconds pile up a little cover: sandbags, a scrape, branches. It gives a small protection and is lost when they move.",
+      "With nothing to do for a minute, crews open hatches, sit on the hull, smoke, write, wipe the gun, kick a ball. An order, a shot or an enemy ends it at once. Pictures only, never the same ones side by side.",
+      "Nothing of it delays an order by more than the time that boarding already takes."],
+  gate="Tests: boarding order, shots left, spade, cover comes and goes, idle scenes end within a quarter of a second, orders not delayed, saves and replays. GIF of a camp that is alarmed.")
+AS_AU = ["docs/gameplay/working-animations.md", "docs/design-system/audio-language.md", "src/audio/MatchSounds.js", "src/audio/synth/effects.js"]
+J("AU18", "Sounds of harvesting, mining, filling and emptying", "Audio", "src/audio", "M", ["EC36"], read=AS_AU,
+  goal="With closed eyes you can tell a wheat harvest from a mine and a full truck from an empty one. Today there is one soft crystal sound and nothing for mines, trucks or refineries.",
+  do=["Getting it: crystals that crack and hum, reaper and chaff, animals on the ramp, steam shovel, rock drill and belt, drilling, the creak of the pump beam, a spent mine that runs down and stops.",
+      "Filling: a bucket of ore that lands in steel, lighter when the truck is nearly full, grain that pours, diesel gurgling with a rising tone, helium bottles that clank, straps and a tailgate.",
+      "Driving: an engine under load when full, rattling when empty; air brakes, backing up with a shout of the guide.",
+      "Emptying: the tipper's hydraulics, ore, stone, crystal and grain sliding, hoses, a hopper that shuts. Then the refinery's crusher, boiler and belt for as long as it works.",
+      "The three sides sound different: heavy and even for the UN, patched and rattling for the Front, quiet and exact for Geneva. At least three versions of each short sound. They come with the events of EC36, by the rules of the page."],
+  gate="Every sound is told apart from a list in a blind test by a listener or, without one, by measured differences, with that said in the PR. Tests: at the right step, limits, zoom, fog, pause, mute, loudness under the battle. Recording of one full trip of each kind.")
+J("AU19", "Sounds of the other units and buildings at work", "Audio", "src/audio", "M", ["AU18", "AU10", "U35"], read=AS_AU,
+  goal="Repairing, building, loading and flying have sounds of their own too.",
+  do=["Units: welding and winch, crane and slab, foam, smoke boiler, canvas unfolding, fuel hose, mine detector, bandages and calm words, shells into the breech, rockets onto rails, spade into the earth, hatches, climbing in, engine starts, wheels up, bomb doors, rotor, bow ramp, anchor, coupling, steam and whistle.",
+      "Buildings: factory presses, boilers and turbines whose hum follows the load, radar motor, laboratory relays, farm, field hospital, cranes at pier and station, lift of the carrier.",
+      "Same rules as AU18, and quieter than it: the ear should find harvests and danger first."],
+  gate="As AU18, with a list of every unit and building and its sounds in the PR, and none left silent without a reason.")
+
 # ---- Night and day, and lights off against aircraft
 J("M16", "Night and day", "Map", "src/game, src/rendering", "M", ["E01", "FW01", "UI08"],
   goal="Day turns to night and back during a match. At night everyone sees less far, and light decides what can be seen.",
@@ -2223,20 +2273,6 @@ J("AI18", "Fault: the computer player builds seven buildings, then stands still 
       "A step it can't pay for within a minute, with nothing coming in, is skipped for the next one it can pay for, so that it never waits for ever.",
       "The headless runner uses the same path as the real match, so that a test sees what a player sees."],
   gate="Tests: no building is ordered twice, spent mine, unpayable step; each of the three fails without its fix. 5 seeds of the real `GameScene` systems without drawing: within 10 minutes every computer player owns a factory and 8 fighting units and has attacked once. GIF of an attack on the player's base.")
-J("AI30", "Computer players keep their vehicles fuelled", "AI opponent", "src/ai", "S", ["AI18"],
-  read=["src/ecs/supply/SupplySystem.js", "docs/gameplay/fuel-and-supply.md", "src/ai/SkirmishMatchAI.js"],
-  goal="A computer player's cars and tanks don't stand empty in front of your base. Seen on 27 Dec 2026 (seed 5): a car holds fuel for 200 tiles, the enemy base is 180 tiles away, so after the first attack its cars stay there for good.",
-  do=["Send a supply truck behind each attack wave, and a new one when it is lost.",
-      "Vehicles that can still reach the headquarters go back before they run empty.",
-      "Fetch vehicles that stand empty, by truck or by air drop, once no enemy is near them."],
-  gate="Tests. 5 seeds of `GameSceneAIMatch`, 15 minutes each: no vehicle of the computer player stands empty for more than two minutes while it owns a supply truck."),
-J("AI31", "Headless test matches use the systems of the real match", "AI opponent", "src/ai/headless", "M", ["AI18"],
-  read=["src/ai/headless/HeadlessMatchRunner.js", "scripts/ai/run-headless.mjs", "src/scenes/__tests__/GameSceneAIMatch.test.js"],
-  goal="A headless match shows what a player would see. The runner of AI08 has rules, costs and build times of its own, so its matches looked fine while the real computer player stood still for 15 minutes. AI18 plays a real match in its test instead, but only against a player who does nothing.",
-  do=["Run two or more computer players through BaseBuildingSystem, the economy and combat of a real match, without drawing.",
-      "Keep the output of `scripts/ai/run-headless.mjs`, so that balance reports go on working.",
-      "Remove the rules that only the headless runner has."],
-  gate="Same seed, same result twice. 10 matches between computer players: both sides attack in each."),
 J("AI10", "Computer players lay power lines, pipelines and railways", "AI opponent", "src/ai", "L", ["AI02", "EC21", "EC22"], read=[TRANSPORT, "src/ecs/economy/NetworkLines.js", "src/game/lineOrders.js"],
   goal="Computer players link their bases, guard the links and mend them. Most new ways to win (GM06 to GM10) are hollow against an opponent that can't, so this comes first.",
   do=["Link a new base with power first, then diesel, then rail, by the same orders and costs as a player. Let the game suggest the path, and choose another one when it was cut there twice.",
@@ -2400,7 +2436,6 @@ J("P04", "Five graphics levels the player can choose, from Very low to Ultra", "
   goal="Settings > Display offers Auto, Very low, Low, Medium, High and Ultra, and each level really changes how much the graphics card has to do. Markus, 27 Dec 2026: \"5 levels of detail so that users can select the level of graphics accelleration their computer is capable of\".",
   do=["Today's `display.quality` (low, medium, high) is saved but nothing reads it. Replace it with the five levels plus `auto`. Saved `low` and `medium` keep their name; saved `high` was the default, so it becomes `auto`.",
       "One table, `src/rendering/graphicsLevels.js`, holds every difference. Starting values, for Very low / Low / Medium / High / Ultra: the picture set of that name (`P06`); drawing resolution 0.75 / 1 / 1 / up to 1.5 / up to 2 times, never above the screen's own; edge smoothing off / off / on / on / on; particles 25 / 50 / 75 / 100 / 100%; ground marks and wreck smoke none / few / normal / all / all; frame limit 30 / 60 / 60 / 60 / 60.",
-      "On Very low, trees are painted into the ground again (`treesStand: false` for `ChunkedTerrainRenderer`): standing trees (`M28`) cost no processor time worth naming, but a screen full of wood takes about three times as long to paint without a graphics card.",
       "The levels never change what a player can know or do: same view distance, zoom, fog, health bars, shots, warnings and superweapon marks on every level. The simulation never reads the level, so players on different levels stay in step online.",
       "Changes apply at once where possible. Those that need new pictures load behind a short progress bar; edge smoothing may wait for a restart, and the setting says so.",
       "Later effects (`M15` weather, `M16` night, `GV11` ground marks) read this table and add a column of their own instead of a new setting."],
@@ -3187,6 +3222,16 @@ GSH = [
     ("GV27", "Things for the twenty more ideas", "For C23 and WL01 to WL20: jets of burning diesel from a broken pipe and an oil slick on water; a squad's dog that sniffs, points and barks; saplings and hedge in four stages; a bucket chain; signposts and a soldier turning one; a pigeon with its basket; soldiers with raised hands and a fenced camp; a dam whole, cracked and broken, with the wave and floating debris; wells and an oasis; steam, flat tyre, thrown track and a crew at work; tide flats; a trophy; a small memorial. No blood.", []),
     ("GV28", "Pictures of pollution and of cleaning up", "For PL01 to PL12: people with masks, coughing, with a hand on the wall; grey washing, closed shutters, a full waiting room, a family with suitcases; filters, a tall chimney, a measuring post, an inspector with a case; brown leaves and bare woods in three steps, worn stone figures, rust on parked vehicles; coloured rivers, slicks, dead fish, floating barriers, people cleaning a beach; the yellow-black great smog; thin ice and high water. Each also in its clean state. No blood and no suffering children.", []),
     ("GV29", "Clearing rubble, fire hoses and taking wrecks apart", "For C24, WL06 and EC33: soldiers of each side who hand on bricks, push a barrow, sweep and dig somebody out; two who roll out a hose, spray and lean against the pressure; a hose point with a sand box; the water jet and its steam from GV20; rubble in four steps down to bare ground; wrecks of light and heavy tanks, trucks and aircraft cut up in three steps, with torch sparks and loaded scrap.", []),
+    ("GV32", "Animations: crystal harvesters at work, filled and emptied", "The three crystal harvesters: the UN's toothed scoop, the Front's quick grab under a tarpaulin, Geneva's rotary jaws and sealed drums. Working loop of 8 pictures, blue load in four steps, lids, unloading at the dock, and the crystal field getting smaller in steps where they cut. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
+    ("GV33", "Animations: food harvesters, fields and animals being loaded", "Combine, tractor with cart and Geneva's machine: turning reaper, grain that pours into the trailer, a ramp with animals walking up and heads behind the slats, loads in four steps for grain and for animals, unloading of both. Wheat falls in rows and leaves stubble. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
+    ("GV34", "Animations: mines that dig, metal trucks that are filled and tipped", "Steam shovel, drill and blast truck and Geneva's mine: unpacking, digging in rhythm of 12 pictures, the bucket or belt over the truck, a heap that grows beside it, full, waiting and spent looks. Metal trucks: ore, copper, stone and oil drums in four steps, springs that sink, tailgate, tipper up and down, for all three sides. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
+    ("GV35", "Animations: oil rigs, sea rigs, tankers and hoses", "Rigs of the three sides: derrick up, drilling, the nodding pump, flare, tank gauge; sea rigs that lower their legs and sway in the waves; tankers with hose, gauge and helium racks on land and afloat; the hose between any vehicle and a tank; a rig that stops. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
+    ("GV36", "Animations: refineries, stores, farms and stations taking in and working goods", "For every refinery: a hopper for ore and stone, a shielded one for crystal, a granary door, a pen, a pipe for diesel, a rack for bottles; crusher, belt, boiler and chimney at work. Stores, silos and tanks that fill in four steps. Petrochemical works with sacks and drums, power stations by load, cranes at piers and stations that lift crates. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
+    ("GV37", "Effects: dust, chips, chaff, spills and steam of work", "Small effects for EC36: crystal splinters with a blue flash, chaff, ore dust in red, green and white, stones that jump off a full truck, diesel drips and puddles, hiss of helium, steam, welding sparks, sawdust, wheel spray and mud by the ground, exhaust that is darker under load. Each in three versions and at two sizes, within the limits of docs/design-system/effects.md.", []),
+    ("GV38", "Animations: building, repairing, supply and special vehicles", "Builders and Wall Layer with crane and slab; Recovery Tank and Salvage Mechanic with winch, tow bar and torch; Wreck Cutter, Scrap Truck and Alloy Reclaimer with claw and scrap in four steps; supply trucks with hose; Foam Tender, Smoke Truck, Decoy Truck unfolding, Computing Truck and Rangefinder Car with turning antenna. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
+    ("GV39", "Animations: tanks, guns and rocket carriers firing and reloading", "Recoil of the barrel, breech smoke, casings, hatches, commander looking out; howitzers and mortars with spade and raised barrel; rocket trucks whose rails empty one by one and are loaded again; the wire missile and its empty tube; flak barrels in turn; turrets that jam or sag when badly hit. Barrel and turret are the layers of C15. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
+    ("GV40", "Animations: soldiers who reload, climb in, dig in, heal, repair and rest", "For every kind of soldier: reload, throw, climb in and out, dig in, kneel behind cover, carry a crate or a wounded friend. By trade: bandage, mine detector, torch, satchel charge, flame, spray, mortar, field glasses, handset. At rest: sit, smoke, write, sleep, wipe the rifle, warm the hands. Nothing bloody.", []),
+    ("GV41", "Animations: aircraft, ships and trains", "Aircraft: propeller or jet starting, taxiing, wheels, bomb doors, cargo door, rearming on the pad, a smoking engine, the airship at its mast. Ships: bow ramp, turrets, crane, deck crew, anchor, leaning when hit, carrier lift. Trains: coupling, steam, wagons loaded in four steps with each material, open doors. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
     ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
     ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23 and M26, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail, and for M26 a trail half grown over, tracks half filled with snow or blown sand, ruts full of water, and burns and craters dusted with snow. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES.", []),
@@ -4550,14 +4595,6 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
-        "job": "AI18",
-        "question": "How does a computer player find you?",
-        "chose": "It knows the starting places of the map, as every player does, and sends one unit to look",
-        "instead_of": ["It always knows where you are", "It searches the whole map square by square"],
-        "why": "It plays by the same fog as you, and still attacks within about five minutes.",
-        "date": "2026-12-27",
-    },
-    {
         "date": "2026-12-27", "job": "AI18", "question": "Which of the review's findings come first in the queue?",
         "chose": "What makes a match playable (an opponent that fights, cancelling and training units), then what looks wrong most often, then speed and size",
         "instead_of": ["In the order they were found", "Speed and size first"],
@@ -4580,12 +4617,6 @@ RUN_CHOICES = [
         "chose": "A faint shape in the owner's colour over the hidden part",
         "instead_of": ["Hide them completely", "Make the building or tree see-through"],
         "why": "Units stay easy to find and command, and the buildings keep their look. Tried in a running match before it was queued.",
-    },
-    {
-        "date": "2026-12-27", "job": "M28", "question": "How often are units, buildings and trees put in order?",
-        "chose": "Every second step of the game, about 7 times a second",
-        "instead_of": ["Every step", "Every frame"],
-        "why": "A unit moves about 7 px in that time, so nobody sees it, and a new order makes the graphics card's list new each time.",
     },
     {
         "date": "2026-12-27", "job": "U27", "question": "How fast do vehicles turn and speed up?",
@@ -5941,6 +5972,18 @@ RUN_CHOICES = [
         "instead_of": ["It goes back to work after a moment, as now"],
         "why": "Otherwise there is no way to keep one out of a battle.",
     },
+    {
+        "date": "2026-12-27", "job": "GV32", "question": "How is a full vehicle drawn?",
+        "chose": "The empty vehicle once, and the load above it as a layer of its own in four steps",
+        "instead_of": ["A whole set of pictures for each step", "Only empty and full"],
+        "why": "A whole set for each step would multiply the memory, and weaker computers are already short of it.",
+    },
+    {
+        "date": "2026-12-27", "job": "EC37", "question": "Do goods in a store go bad?",
+        "chose": "No, resources only differ when they are carried, hit or seen",
+        "instead_of": ["Food spoils and crystal decays with time"],
+        "why": "Matches last two hours. Goods that go bad would be a chore that nobody asked for.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -5960,7 +6003,7 @@ PRIORITY = [
 # Rows that come before everything else, in this order, each with the open rows it waits for. Markus, 27 Dec 2026, on the
 # reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
 # A row drops out by itself once it is done.
-FIRST = ["GM02", "AI30", "B15", "B16", "U27", "C06", "C15", "C22", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+FIRST = ["AI18", "B15", "B16", "M28", "U27", "C06", "C15", "C22", "U34", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
          "RA10", "FW02", "M40", "GA-U22", "GA-U23"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
@@ -6022,7 +6065,5 @@ CLOSED = {
     "EC14": "Farms with herds that walk, breed and are hunted",
     "GV12": "PR \"GV12: Realistic explosions, fire and smoke, in many versions\"",
     "GV13": "PR \"GV13: Realistic gun flashes, shells and rockets\"",
-    "AI18": "PR \"AI18: The computer player trains and attacks\"",
-    "M28": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }
