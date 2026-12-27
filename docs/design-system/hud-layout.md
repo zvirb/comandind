@@ -35,7 +35,7 @@
 |---|---|---|
 | **Top bar** | Full width × 40 px | Credits, power made and needed, upkeep and army size, match time, Menu |
 | **Sidebar** | 240 px wide, or 268 px from 1600 px window width | Everything below |
-| **Minimap** | Square, up to 30% of the window height | Black until radar works. Each team has its own pip shape. |
+| **Minimap** | Square, up to 30% of the window height | Not on the screen until the player has a working radar building: finished, with power, and not being sold (Markus, 27 Dec 2026: "radar is only visible when the building exists"). Each team has its own pip shape. |
 | **Tools** | 32 px high, four buttons | Repair, sell, power on or off, rally point |
 | **Tabs** | 28 px high, five tabs | Base, Def, Inf, Veh, Air. `F1` to `F5`. |
 | **Build tiles** | Three columns, 4:3 tiles | See `DS10`. Scrolls by whole rows. |

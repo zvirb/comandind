@@ -880,7 +880,7 @@ B("B04", "Production queues", "M", ["EC04"], "Queue up to 5 per factory; extra f
 B("B05", "Rally points", "S", ["B04"], "Produced units go to the factory's rally point.", "Test.")
 B("B06", "Walls, wire and barricades", "S", ["B02", "EC05"], "Barriers that join their neighbours: UNCC Concrete Blast Wall with a gate (blocks movement and ground fire) and Barbed Wire (stops soldiers, tanks crush it), NALF Rubble Barricade (cheap, weak), GEC Reinforced Perimeter Wall with a gate (precast Alpine dragon-tooth barrier, blocks without needing electricity). Gates open for their owner's units.", "Tests.")
 B("B07", "Base defences", "S", ["C03", "EC05"], "Base defences target per weapon data. UNCC Pillbox, Twin Gun Battery and 40 mm Flak Pit, NALF Dug-in Gun and Quad Gun Pit, and GEC Autocannon Pillbox need no crystal power. GEC Oerlikon Radar Flak Post and Heavy Hypergolic Casemate are stronger and rely on base power for radar prediction. The Dug-in Gun is hidden until it fires (U14).", "Tests.")
-B("B08", "Radar, listening post and fire-control station unlock the minimap", "S", ["M07", "EC05"], "The minimap needs a working, powered radar building. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches it off.", "Test per faction.")
+B("B08", "What each side's radar building does besides the minimap", "S", ["M07", "EC05"], "Built already: the minimap is only on the screen while the player has a finished radar building with power (`hasWorkingRadar` in src/ecs/building/radar.js; Markus, 27 Dec 2026: radar is only visible when the building exists). Still to build is what each side's own building adds. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches these off too.", "Test per faction.")
 B("B09", "Smugglers' Airstrip: vehicles delivered by cargo plane", "S", ["B04", "U13"], "The Front builds its own cars and trucks in the Desert Workshop, but buys tanks, tank hunters and jets abroad: a Propeller Cargo Plane flies them in and drops them off on the Smugglers' Airstrip. Shoot the plane down and the order is lost.", "Test and GIF.")
 
 # ---- Long matches (Markus, 27 Dec 2026: Q72-Q74, Q76)
@@ -3490,6 +3490,12 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-27", "job": "B08", "question": "What is in the minimap's place while the player has no working radar?",
+        "chose": "Nothing: the map and its frame go away, and clicks there reach the battlefield",
+        "instead_of": ["A black square, as the interface design said"],
+        "why": "Markus, 27 Dec 2026: radar is only visible when the building exists.",
+    },
     {
         "date": "2026-12-27", "job": "AU06", "question": "How is the soundtrack made, with the original Command & Conquer's as the inspiration?",
         "chose": "Eleven new songs written as notes in the code and played by a band of made-up instruments: industrial beats, funk and rock bass, distorted guitar, brass and choir",
