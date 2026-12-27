@@ -27,10 +27,10 @@ import {
 import { BASE_REACH_TILES, atBase, baseAt, baseOfDepot, basesOf } from "../../game/baseStocks.js";
 import { setLineOrder } from "../../game/lineOrders.js";
 import { canFactionAfford, getFactionResources, spendFactionResources } from "../../game/matchState.js";
-import { getMissingResources } from "../../game/resources.js";
+import { getMissingResources, normalizeCost } from "../../game/resources.js";
 import { addUpgrade, hasUpgrade, upgradeEffects, upgradesFor } from "../../game/upgrades.js";
 import { LINE_REASONS, LinePostComponent, crosses, linesOf, planLine } from "../economy/NetworkLines.js";
-import { getResourceDisplayName } from "../economy/StockpileSpending.js";
+import { cancelStagedBuild, getResourceDisplayName } from "../economy/StockpileSpending.js";
 import { PLACEMENT_REASONS, evaluateBuildingPlacement, extractFriendlyBuildingFootprints } from "./placementRules.js";
 import { ProductionQueue } from "./ProductionQueue.js";
 import { buildOptions, ownedBuildings } from "./techTree.js";
@@ -101,16 +101,38 @@ export class BaseBuildingSystem extends System {
         if (!match.construction) match.construction = {};
     }
 
-    /** The faction's `{ queue, ready, unitQueues? }`: what is being built, and finished building types to put down. */
+    /** The faction's `{ queue, ready, readyEntries, unitQueues? }`: what is being built, and finished building types to put down. */
     yardOf(faction) {
         const all = this.match.construction;
         const producerType = headquartersIdForFaction(this.buildingDefs, faction);
         if (!all[faction]) {
-            all[faction] = { queue: new ProductionQueue({ faction, producerType }), ready: [] };
+            all[faction] = { queue: new ProductionQueue({ faction, producerType }), ready: [], readyEntries: [] };
         } else if (!(all[faction].queue instanceof ProductionQueue)) { // from a saved match
             all[faction].queue = Object.assign(new ProductionQueue({ faction, producerType }), all[faction].queue);
         }
+        this.syncReadyEntries(faction, all[faction]);
         return all[faction];
+    }
+
+    /** Keep `yard.readyEntries` aligned 1-to-1 with `yard.ready` (including legacy saves/tests). */
+    syncReadyEntries(faction, yard = this.match.construction[faction]) {
+        if (!yard) return [];
+        if (!Array.isArray(yard.ready)) yard.ready = [];
+        if (!Array.isArray(yard.readyEntries)) yard.readyEntries = [];
+        const aligned = yard.readyEntries.length === yard.ready.length
+            && yard.ready.every((itemId, i) => yard.readyEntries[i]?.itemId === itemId);
+        if (aligned) return yard.readyEntries;
+        const pool = [...yard.readyEntries];
+        yard.readyEntries = yard.ready.map((itemId) => {
+            const idx = pool.findIndex((entry) => entry?.itemId === itemId);
+            if (idx >= 0) return pool.splice(idx, 1)[0];
+            return {
+                itemId,
+                payer: null,
+                paid: normalizeCost(this.itemOf(itemId)?.costs)
+            };
+        });
+        return yard.readyEntries;
     }
 
     /** The faction's unit production queue for a producer capability (e.g. `build-vehicles`). */
@@ -361,10 +383,11 @@ export class BaseBuildingSystem extends System {
         }).ok;
     }
 
-    /** With `buildingId` only from the line of that headquarters or unit producer. */
+    /** With `buildingId` cancels from that headquarters or unit producer first, then falls back to ready buildings. */
     cancelBuilding(faction, itemId, buildingId = null) {
+        const yard = this.yardOf(faction);
         const yardLine = buildingId === null || buildingId === undefined ? undefined : this.lineOf(faction, buildingId);
-        if (this.yardOf(faction).queue.cancel(this.match, itemId, this.payFrom(faction), yardLine).ok) return true;
+        if (yard.queue.cancel(this.match, itemId, this.payFrom(faction), yardLine).ok) return true;
         const unitDef = this.unitDefs?.get(itemId);
         if (unitDef) {
             const capability = producerCapabilityForUnit(unitDef);
@@ -372,16 +395,42 @@ export class BaseBuildingSystem extends System {
             return this.unitQueueOf(faction, capability)
                 .cancel(this.match, itemId, this.payFrom(faction), unitLine).ok;
         }
-        return false;
+        this.syncReadyEntries(faction, yard);
+        let readyIndex = -1;
+        if (buildingId !== null && buildingId !== undefined) {
+            for (let i = yard.readyEntries.length - 1; i >= 0; i--) {
+                if (yard.readyEntries[i].itemId === itemId && yard.readyEntries[i].payer === buildingId) {
+                    readyIndex = i;
+                    break;
+                }
+            }
+        }
+        if (readyIndex < 0) {
+            for (let i = yard.readyEntries.length - 1; i >= 0; i--) {
+                if (yard.readyEntries[i].itemId === itemId) {
+                    readyIndex = i;
+                    break;
+                }
+            }
+        }
+        if (readyIndex < 0) return false;
+        yard.ready.splice(readyIndex, 1);
+        const [entry] = yard.readyEntries.splice(readyIndex, 1);
+        const paid = normalizeCost(entry.paid);
+        this.payFrom(faction)(this.match, entry, (stock) => cancelStagedBuild(stock, { faction, paid }));
+        return true;
     }
 
     placeBuilding(faction, buildingType, tx, ty) {
-        const { ready } = this.yardOf(faction);
+        const yard = this.yardOf(faction);
+        this.syncReadyEntries(faction, yard);
+        const { ready, readyEntries } = yard;
         const index = ready.indexOf(buildingType);
         if (index < 0 || !Number.isInteger(tx) || !Number.isInteger(ty)) return false;
         const check = this.evaluate(faction, buildingType, tx, ty);
         if (!check.valid) return this.refuse(faction, check.reason);
         ready.splice(index, 1);
+        readyEntries.splice(index, 1);
         const entity = this.putUp(buildingType, faction, check.footprint);
         this.progress?.start(entity);
         return true;
@@ -508,12 +557,18 @@ export class BaseBuildingSystem extends System {
             if (queue.length > 0) {
                 const yardIds = this.yardsOf(faction).map(({ id }) => id);
                 const { completed } = queue.update(deltaTime * 1000, this.match, yardIds, this.payFrom(faction));
-                for (const { itemId, category } of completed) {
+                for (const { itemId, category, payer, build } of completed) {
                     if (category === "upgrade") {
                         addUpgrade(this.match, faction, itemId);
                         if (this.power) this.power.dirty = true;
                     } else {
+                        this.syncReadyEntries(faction, yard);
                         ready.push(itemId);
+                        yard.readyEntries.push({
+                            itemId,
+                            payer,
+                            paid: normalizeCost(build?.paid || this.itemOf(itemId)?.costs)
+                        });
                     }
                     this.onReady?.(faction, itemId, category);
                 }

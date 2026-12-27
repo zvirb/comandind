@@ -23,12 +23,8 @@ import {
     selectChunksToEvict,
     tileHash
 } from "./terrainChunkMath.js";
-<<<<<<< Updated upstream
 import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, tileRandom, treesOn } from "./terrainVariety.js";
-=======
-import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, treesOn } from "./terrainVariety.js";
 import { multiplyTint } from "../game/dayNight.js";
->>>>>>> Stashed changes
 import { drawGroundDebugChunk } from "../dev/groundDebug.js";
 import { windTreeSkewX } from "../map/wind.js";
 
@@ -290,11 +286,8 @@ export class ChunkedTerrainRenderer {
             for (let tx = rect.x0 - VARIETY_REACH; tx < rect.x0 + rect.width + VARIETY_REACH; tx++) {
                 if (tx < 0 || ty < 0 || tx >= width || ty >= height) continue;
                 const isWood = terrainAt(tx, ty) === TERRAIN.TREES;
-<<<<<<< Updated upstream
                 if (!isWood && mineTiles.has(`${tx},${ty}`)) continue;
-=======
                 if (isWood && this.treesStand) continue;
->>>>>>> Stashed changes
                 for (const plant of isWood ? treesOn(tx, ty, this.biome) : detailsOn(tx, ty, this.biome, terrainAt)) {
                     plants.push({ ...plant, sprite: isWood ? "n-trees" : "n-ground" });
                 }
