@@ -73,7 +73,7 @@ Across all three factions in 2050, **UGVs, Full-Size Quadcopters, FPV Swarms, an
 ### Playstyle & asymmetric mechanics
 - **Core fantasy:** Surgical technological dominance from orbit, sea, and costly uncrewed vehicles. Devastating Cherenkovite beam DPS, superior microwave C-UAS/EW screening, and seamless Ion Storm capacitor synergy — provided the player defends a fragile, power-hungry network.
 - **Economy & ecology interaction:** Magnetically siphoned high-efficiency harvesters; **Reclamation Rigs** (`U17`) act as **Crystal Resonance Seeders** that *overcharge* Yellow/Amber patches into denser short-term yield seams and accelerate local regrowth for sustained harvesting and power bonuses (never harmful to friendly GOS hulls).
-- **Superweapon (`Q14` toggle):** *Orbital Resonance Lance* — ground uplink station aligning a low-Earth collector mirror to focus a sweeping high-energy beam onto the battlefield for `4 s`, melting heavy armour and concrete structures (and triggering volatile chain blasts if it crosses live Red Hyper-Cores).
+- **Superweapon (`Q14` toggle, `Q80`):** *Orbital Asteroid Drop* — ground **Orbital Asteroid Uplink** station steering a captured metallic mining asteroid out of parking orbit onto the battlefield after a `6 s` atmospheric re-entry telegraph, obliterating enemy fortifications and armour in the impact zone (and chain-detonating live Red Hyper-Cores) while cracking open a fresh rich `steel`-and-`copper` strip-mine seam pocket where `Mobile Mines` can immediately unpack and extract ore.
 - **Strengths:** Highest burst DPS and anti-armour penetration; steel-tracked vehicles ignore rough terrain and razor-vein penalties (wheeled ones don't); gains **`+25%` capacitor charge / power surplus during Ion Storms**; unmatched EW and precision orbital reach.
 - **Weaknesses:** Fragile chassis and high unit costs; acute power-grid vulnerability (`Q16` brownouts cripple turrets, beam arrays, and EW domes); high visibility makes tracked crystal rigs and uplink ships prime targets for ERF drone swarms and NCZM railguns.
 
@@ -95,7 +95,7 @@ Across all three factions in 2050, **UGVs, Full-Size Quadcopters, FPV Swarms, an
 | **Silhouette geometry** | Wide, angular NBC composite slabs | Sleek wedges, hover skirts, drone pods | Long low smooth white hulls, long thin wings, trimarans |
 | **Locomotion focus** | Heavy tracked + **Orca** tilt-duct VTOLs | Hover-amphibious + high-speed hydrofoils | Tracks, wheels and wings + parachute drops from cargo jets |
 | **Reclamation Rig (`U17`)** | Thermobaric firebreak burner | Sonic-catalytic soil reclaimer | Resonance crystal overcharger |
-| **Superweapon (`Q14`)** | *Thermobaric Quarantine Barrage* | *Catalytic Dead-Lattice Pulse* | *Orbital Resonance Lance* |
+| **Superweapon (`Q14`)** | *Thermobaric Quarantine Barrage* | *Catalytic Dead-Lattice Pulse* | *Orbital Asteroid Drop* (crater + new ore mine) |
 | **Ion Storm interaction** | Standard (insulated, air grounded) | Minor sensor loss (EW relays mitigate) | **`+25%` power & beam charge boost** |
 | **Primary strength** | Durability, walls, rail/firepower | Speed, hover access, swarms, reclamation | Burst beam DPS, EW, storm synergy |
 | **Primary weakness** | Slow, costly, terrain-constrained | Low HP, relies on micro & flanking | Power-hungry, fragile, high-value targets |

@@ -23,7 +23,7 @@ flowchart LR
 ### 2050 Global Strategic Zones
 - **Clean-Zone North (above 50°N):** Temperate & sub-polar grain belts defended by **Northern Clean-Zone Mandate (`NCZM`)** continental NBC walls, heavy composite armour, and thermobaric firebreaks.
 - **Equatorial & Subtropical Basins (Amber/Red Bands):** Billions surviving in walled coastal deltas, island chains, and cleared highland valleys led by the **Equatorial Reclamation Front (`ERF`)**.
-- **Alpine Arcologies, Offshore Platforms & Low-Earth Orbit:** **Geneva-Orbital Syndicate (`GOS`)** controls sealed high-altitude power relays, sea-based launch/uplink rigs, and orbital beam/mining assets.
+- **Alpine Arcologies, Offshore Platforms & Low-Earth Orbit:** **Geneva-Orbital Syndicate (`GOS`)** controls sealed high-altitude power relays, sea-based launch/uplink rigs, and orbital tug & asteroid-mining assets.
 - **What the Syndicate drives:** Wheels, tracks and wings, like everybody else, and no pods. Its machines are newer, cleaner and far more expensive, because it has far more money (Markus, 27 December 2026).
 - **Blue-Water Ocean Lifelines:** The only remaining large-scale contamination-free bulk freight corridors linking continents.
 
@@ -103,7 +103,7 @@ The Front's successors find the copy that the young Geneva chemist hid in Storyb
 ### Panel 2.4 — *Three-Way Map Fracture*
 - **Date & Location:** 19 March 2050 — Global Strategic Projection
 - **Framing Type:** Theater World Map
-- **Visual Composition & Lighting:** Clean tactical overlay showing Earth's seas now alive with blinking maritime convoy vectors while landward interiors darken beneath pulsing magenta-and-cyan **Ion Storm Fronts**. NCZM pushes solid steel wedges south into Europe and Central Asia; ERF widens coastal and riverine hover pockets; GOS locks a tight ring of satellite beams around its North Atlantic and Mediterranean sea-platforms.
+- **Visual Composition & Lighting:** Clean tactical overlay showing Earth's seas now alive with blinking maritime convoy vectors while landward interiors darken beneath pulsing magenta-and-cyan **Ion Storm Fronts**. NCZM pushes solid steel wedges south into Europe and Central Asia; ERF widens coastal and riverine hover pockets; GOS locks a tight ring of orbital telemetry and mining-tug tracks around its North Atlantic and Mediterranean sea-platforms.
 - **Audio / SFX:** Soft electronic map ticks; rolling distant thunder echoing inside the atmospheric weather forecast audio track.
 - **VO / Dialogue:**
   > **SITUATION REPORT:** *"Within three weeks, Operation Scorched Border severed overland corridors across Europe. Now the spring storm season is building over the Red Zones — and nobody owns the sky inside a piezoelectric storm."*
@@ -141,12 +141,12 @@ The Front's successors find the copy that the young Geneva chemist hid in Storyb
 ### Panel 3.4 — *The Vault Opens*
 - **Date & Location:** 26 April 2050 (+3 min) — Platform Data Vault & Orbit
 - **Framing Type:** Split Screen (Interior Vault / Low-Earth Orbit)
-- **Visual Composition & Lighting:** Left: rain-slick ERF engineer plugging a heavy ruggedized fibre cable into an untouched century-old **brass-and-bakelite 1956 GEC magnetic-tape vault** encased behind modern glass; progress bar races green across a wrist pad. Right: inside orbit, GOS directors watch the vault-tamper warning bloom crimson as massive kinetic/beam launch doors slide open along the station belly.
+- **Visual Composition & Lighting:** Left: rain-slick ERF engineer plugging a heavy ruggedized fibre cable into an untouched century-old **brass-and-bakelite 1956 GEC magnetic-tape vault** encased behind modern glass; progress bar races green across a wrist pad. Right: inside orbit, GOS directors watch the vault-tamper warning bloom crimson as heavy orbital mass-tug clamps release a captured dark-iron mining asteroid into a de-orbit burn track.
 - **Audio / SFX:** High-speed tape-reel spin blended with solid-state drive hum; crisp completion beep; cold orbital hydraulic slide.
 - **VO / Dialogue:**
   > **ERF ENGINEER:** *"Archive verified — full 1956 deep-core harmonics downloaded. Transmit to the fleet!"*
   > **YOUNG ERF CHEMIST (holding the strip from the tin against the screen):** *"It matches, to the second. All three of us did it. Do we tell them?"*
-  > **GOS ORBITAL COMMAND:** *"We lost Helios-4. No more proxies. Align the primary orbital lance over the Mediterranean crater and wait for their array to surface."*
+  > **GOS ORBITAL COMMAND:** *"We lost Helios-4. No more proxies. Put a captured mining rock on a de-orbit burn over the Mediterranean crater — smash their array and we'll strip-mine the crater ourselves."*
 
 **The player's choice.** The vault proves that the strip from the tin (1.3) is real. An ERF player now decides, for everyone: **tell the world** or **keep it quiet**. Neither answer is marked as the right one, and the game says only that it can't be taken back. A player who commands another side doesn't get the choice: the ERF keeps quiet, and the first either of the others hears of it is a rumour (Markus, 27 December 2026).
 
@@ -171,14 +171,14 @@ The Front's successors find the copy that the young Geneva chemist hid in Storyb
 - **Audio / SFX:** Deafening layered symphony of railguns, VTOL rotors, beam discharge, orbital sonic booms, screeching tectonic vent steam, and guttural chittering crystal-fauna impacts.
 - **VO / Dialogue:**
   > **NCZM COMMANDER:** *"Battery One, drop thermobarics on the headland ridge — stop the broadcast!"*
-  > **GOS ORBITAL LINK:** *"Orbital lance lock in sixty seconds. Target the central acoustic mast."*
+  > **GOS ORBITAL LINK:** *"Asteroid de-orbit burn locked — impact in sixty seconds. Target the central acoustic mast."*
   > **ERF COMMANDER:** *"EW rigs forward! Screen the array, rally every veteran hull on the seawall — two minutes left!"*
 
-### Panel 4.3 — *Lance vs. Pulse*
+### Panel 4.3 — *Falling Rock, Rising Pulse*
 - **Date & Location:** 18 May 2050 (+7 min 55 sec) — Primary Crater Rim
 - **Framing Type:** Dramatic Hero Keyframe
-- **Visual Composition & Lighting:** Razor-thin split second at maximum visual tension. A blinding needle-sharp **GOS Orbital Resonance Lance** pierces down from zenith toward the glowing orange-white rim of the ERF Catalyst Array — just as ERF's coastal cruisers, EW domes, and veteran drone carriers throw every interceptor and chaff/microwave burst skyward to bend the terminal phase away by metres. The array dish flares blinding amber-white; the shockwave meets the orbital beam mid-air in a towering dome of steam and shattered cyan shards.
-- **Audio / SFX:** Rising harmonic whine cutting straight to a crisp deafening pressure clap, followed by cascading silence as thousands of tons of brittle crystal crack in chain reaction.
+- **Visual Composition & Lighting:** Razor-thin split second at maximum visual tension. A white-hot captured **GOS mining asteroid** streaks down out of zenith trailing ablative fire, plasma wake, and twin sonic cones toward the glowing orange-white rim of the ERF Catalyst Array — just as ERF's coastal cruisers, EW domes, and veteran drone carriers throw every rail-interceptor and microwave burst skyward to spoof its terminal trim fins and shave its entry path by metres. The array dish flares blinding amber-white; its upward harmonic shockwave meets the falling nickel-iron rock above the headland, deflecting the main mass into the basalt shelf beside the seawall in a towering dome of steam, freshly exposed metallic ore seams, and shattered cyan shards.
+- **Audio / SFX:** Screaming Mach-20 atmospheric re-entry roar meeting a rising harmonic whine, cutting straight to a deafening bedrock impact clap, followed by cascading silence as thousands of tons of brittle crystal crack in chain reaction.
 - **VO / Dialogue:**
   > **NO DIALOGUE — Pure visual & audio peak (3 seconds).**
 
