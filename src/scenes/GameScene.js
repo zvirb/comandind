@@ -777,6 +777,7 @@ export class GameScene {
         if (this.minimap) this.minimap.update();
         this.world.render(stepInterpolation(this.match, interpolation));
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
+        this.baseControls?.render(stepInterpolation(this.match, interpolation));
         if (this.christmas) this.christmas.render();
     }
 

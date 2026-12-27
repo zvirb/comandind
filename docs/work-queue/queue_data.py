@@ -4521,6 +4521,12 @@ RUN_CHOICES = [
         "why": "Real tank guns shoot almost straight, and it tells tanks and artillery apart.",
     },
     {
+        "date": "2026-12-27", "job": "B03", "question": "How does a building rise smoothly with only eight pictures of it going up?",
+        "chose": "Each picture fades into the next one, all the way up and also when it is sold",
+        "instead_of": ["Draw 24 pictures per building", "Keep the eight steps"],
+        "why": "It works at once for all buildings, and adds nothing to the download. More pictures would triple that part of the building art.",
+    },
+    {
         "date": "2026-12-27", "job": "M19", "question": "Which changes of the ground affect play, and which only change its look?",
         "chose": "Only mud affects play: it slows wheels most, soldiers a little and tracks least. Burns, craters, crystal-touched ground, tracks and trails change the look only",
         "instead_of": ["Craters slow or block vehicles and give soldiers cover", "Trails make units faster", "Nothing affects play"],
