@@ -8,6 +8,8 @@ import {
 } from "../Component.js";
 import { NEUTRAL_FACTION } from "../../data/gameData.js";
 import { damageAgainst } from "./damage.js";
+import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
+import { isAirEntity, tileElevationOf, traceDirectFireObstacle } from "./lineOfFire.js";
 
 /**
  * Who a unit or building may shoot, and who it shoots first.
@@ -64,15 +66,47 @@ export function distanceToEdge(fromX, fromY, { x, y, halfW, halfH }) {
  * from elevated terrain such as a bolide crater rim (M17).
  */
 export function elevationRangeBonus(attacker, target, tileMap = null, rimRangeBonusTiles = 1) {
-    if (!tileMap || typeof tileMap.getElevation !== "function" || !rimRangeBonusTiles) return 0;
-    if (attacker.getComponent(MovementComponent)?.movementClass === "air") return 0;
+    if (!tileMap || (typeof tileMap.getElevation !== "function" && !tileMap.elevation) || !rimRangeBonusTiles) return 0;
+    if (isAirEntity(attacker)) return 0;
     const tileSize = tileMap.tileSize || 48;
     const aPos = attacker.getComponent(TransformComponent);
     const tPos = target.getComponent(TransformComponent);
     if (!aPos || !tPos) return 0;
-    const aElev = tileMap.getElevation(Math.floor(aPos.x / tileSize), Math.floor(aPos.y / tileSize));
-    const tElev = tileMap.getElevation(Math.floor(tPos.x / tileSize), Math.floor(tPos.y / tileSize));
-    return aElev > tElev ? (aElev - tElev) * rimRangeBonusTiles * tileSize : 0;
+    const aElev = tileElevationOf(tileMap, Math.floor(aPos.x / tileSize), Math.floor(aPos.y / tileSize));
+    const tElev = tileElevationOf(tileMap, Math.floor(tPos.x / tileSize), Math.floor(tPos.y / tileSize));
+    return aElev > tElev ? rimRangeBonusTiles * tileSize : 0;
+}
+
+/**
+ * True iff `attacker` has a clear line of fire to `target`.
+ * Indirect arcing weapons (`trajectory: 'ballistic'`) and air-layer engagements
+ * always bypass terrain cliffs and concrete blast walls.
+ */
+export function hasDirectLineOfFire(attacker, target, {
+    tileMap = null,
+    world = null,
+    wallLookup = undefined,
+    tileSize = 48
+} = {}) {
+    const combat = attacker?.getComponent?.(CombatComponent);
+    const unitType = attacker?.getComponent?.(UnitComponent)?.unitType ?? null;
+    if (weaponTrajectory(combat?.weapon, unitType) === TRAJECTORIES.BALLISTIC) return true;
+    if (isAirEntity(attacker) || isAirEntity(target)) return true;
+    const aPos = attacker?.getComponent?.(TransformComponent);
+    const tPos = target?.getComponent?.(TransformComponent);
+    if (!aPos || !tPos) return true;
+    return traceDirectFireObstacle({
+        startX: aPos.x,
+        startY: aPos.y,
+        endX: tPos.x,
+        endY: tPos.y,
+        attacker,
+        target,
+        tileMap,
+        world,
+        wallLookup,
+        tileSize: tileMap?.tileSize || tileSize
+    }) === null;
 }
 
 /** Whether a target is neither too far for the attacker's weapon nor too close. */

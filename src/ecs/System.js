@@ -13,7 +13,8 @@ import {
     BuildingComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { THREAT, areEnemies, elevationRangeBonus, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
+import { THREAT, areEnemies, elevationRangeBonus, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
+import { buildWallLookup } from "./combat/lineOfFire.js";
 import { TargetGrid } from "./combat/TargetGrid.js";
 import { AnimalComponent } from "./ResourceComponents.js";
 import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
@@ -383,6 +384,25 @@ export class CombatSystem extends System {
         this.projectileSystem = projectileSystem;
         this.tileMap = tileMap;
         this.rimRangeBonusTiles = rimRangeBonusTiles;
+        this.wallLookup = null;
+    }
+
+    getWallLookup() {
+        if (!this.wallLookup) {
+            const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+            this.wallLookup = buildWallLookup(this.world, this.tileMap, tileSize);
+        }
+        return this.wallLookup;
+    }
+
+    canFireAt(attacker, target) {
+        const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+        return hasDirectLineOfFire(attacker, target, {
+            tileMap: this.tileMap,
+            world: this.world,
+            wallLookup: this.getWallLookup(),
+            tileSize
+        });
     }
 
     getProjectileSystem() {
@@ -400,6 +420,7 @@ export class CombatSystem extends System {
     
     update() {
         this.targets = null; // positions changed since the last step
+        this.wallLookup = null;
         for (const entity of this.entities) {
             if (!entity.active) continue;
             const combat = entity.getComponent(CombatComponent);
@@ -417,7 +438,7 @@ export class CombatSystem extends System {
             const ordered = this.followAttackOrder(entity, combat);
             if (!ordered) combat.target = this.chooseTarget(entity, combat);
 
-            if (combat.target && combat.canAttack() && (!ordered || isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles))) {
+            if (combat.target && combat.canAttack() && (!ordered || (isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles) && this.canFireAt(entity, combat.target)))) {
                 this.performAttack(entity, combat.target);
             }
         }
@@ -445,9 +466,10 @@ export class CombatSystem extends System {
             return false;
         }
 
+        const inClearRange = isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles) && this.canFireAt(entity, target);
         const movement = entity.getComponent(MovementComponent);
-        if (!movement) return isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles);
-        if (isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles)) {
+        if (!movement) return inClearRange;
+        if (inClearRange) {
             if (movement.isMoving) movement.stop();
         } else if (combat.simNow() >= combat.nextChaseTime) {
             const { x, y } = target.getComponent(TransformComponent);
@@ -467,7 +489,12 @@ export class CombatSystem extends System {
             ? this.world.canSeeEntity(sideOf(entity), target)
             : true;
         // Sides first: a dead target's object may already be something else (ObjectPool)
-        const keeps = target?.active && areEnemies(entity, target) && canSee && hitOn(combat, target) > 0 && isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles);
+        const keeps = target?.active
+            && areEnemies(entity, target)
+            && canSee
+            && hitOn(combat, target) > 0
+            && isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles)
+            && this.canFireAt(entity, target);
         if (!keeps) return this.findTarget(entity);
         const threat = threatOf(entity, target);
         if (threat === THREAT.DANGER || !combat.canAttack()) return target;
@@ -486,13 +513,14 @@ export class CombatSystem extends System {
         if (this.tileMap && this.rimRangeBonusTiles > 0 && entity.getComponent(MovementComponent)?.movementClass !== "air") {
             const tileSize = this.tileMap.tileSize || 48;
             const elev = this.tileMap.getElevation(Math.floor(x / tileSize), Math.floor(y / tileSize));
-            if (elev > 0) maxBonus = elev * this.rimRangeBonusTiles * tileSize;
+            if (elev > 0) maxBonus = this.rimRangeBonusTiles * tileSize;
         }
         return this.targets.bestEnemy(side, x, y, range + maxBonus, (target, distance) => {
             if (canSee && !this.world.canSeeEntity(side, target)) return Infinity;
             if (maxBonus > 0 && distance > range + elevationRangeBonus(entity, target, this.tileMap, this.rimRangeBonusTiles)) {
                 return Infinity;
             }
+            if (!this.canFireAt(entity, target)) return Infinity;
             return targetCost(entity, target, distance);
         });
     }
