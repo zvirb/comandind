@@ -26,7 +26,8 @@
 | **Units** | `A` attack-move · `S` stop · `G` guard or escort · `H` hold position · `Y` hold fire · `L` patrol · `X` scatter · `U` unpack or unload · `F` refuel · `J` hunt · `K` air drop |
 | **Selection** | `1` to `9` group, with `Ctrl` set it, twice go there · `Ctrl` + `A` all units · `Tab` next type in the group · `.` next idle builder or truck · `Shift` + click add, or queue an order |
 | **Flares** | `I` fires a white flare at the pointer, `Shift` and `I` a green one (`U27`) |
-| **Free** | `D` `Z` and `F6` to `F8`, `F10` |
+| **Ships** | `Z` the Ships tab, on maps with a sea (`UI02`) |
+| **Free** | `D` and `F6` to `F8`, `F10` |
 
 ## 3. Rules
 
