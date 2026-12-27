@@ -20,7 +20,7 @@ Expands the 5 core `armour.json` classes to cleanly cover drones, hovercraft, an
 | `hover` | Hover / Amphibious | Hover Assault (`U20`), select ERF rigs | No | Glides over rivers, surf, flooded basins & razor-veins with zero penalty. |
 | `drone` | Autonomous Drone | Loitering munitions, recon/PD micro-drones (`U18`) | No | Tiny profile; vulnerable to `c-uas-microwave` / flak; grounded outside EW relay in Ion Storms. |
 | `aircraft` | VTOL / Aircraft | **Orca Mk.IV** / Apache / Gyro (`U14`), **Orca Bomber** (`U16`), **Orca Carryall / Chinook** (`U24`), **A-10II / C-17** (`U25`) | No | Flies above terrain & sea; **grounded** inside active piezoelectric Ion Storms. |
-| `naval` | Blue-Water Vessel | **NCZM Missile Gunboat**, Landing Transport, Corvette, Capital Ship (`N01`–`N04`) | No | Ocean/deep-river navigation layer; immune to land storms/veins. |
+| `naval` | Blue-Water Vessel | **NCZM Missile Gunboat**, Landing Transport, Corvette, Capital Ship (`N01`–`N05`) | No | Ocean/deep-river navigation layer; immune to land storms/veins. |
 | `structure` | Structure | Buildings, walls, seawalls, shipyards, defences | No | Fixed footprint; turrets/radar/EW offline during brownout (`Q16`). |
 
 ---
@@ -47,7 +47,7 @@ Values are baseline `versus` multipliers (`damage = baseDamage × versus[targetA
 
 ---
 
-## 3. Complete 30-unit role envelopes (`U01`–`U26` + `N01`–`N04`)
+## 3. Complete 31-unit role envelopes (`U01`–`U26` + `N01`–`N05`)
 
 ### 3.1 Evolved Core Roles (`U01`–`U16`)
 
@@ -98,7 +98,7 @@ Ensures **100% of original Command & Conquer (Tiberian Dawn) units** have a play
 | U25 | `airstrike-support` | **A-10II Warthog & C-17 Drop-Jet** | Support | `air` / `aircraft` | *support call* | `300–420` | `58–70` | `pass` | `splash` | Off-map support passes: **NCZM A-10II Thunderbolt / Aurora Strike Jet** (twin-pass plasma-napalm strike called from `B07`) / **ERF C-17 Stealth Cargo Drop-Jet** (`B06` Airstrip vehicle delivery). |
 | U26 | `visceroid` | **Visceroid** (wild, neutral) | T2–T3 | `creature` / `heavy` | `550–750` | `340–520` | `14–20` | `1.8–2.5` | `2.6–3.4` *(corrosive)* | Nobody controls them (Q66): wild small/large **Visceroids** spawned from unprotected infantry killed in Amber/Red Cherenkovite zones or by Chem Troopers (two small merge into one large). |
 
-### 3.4 New 2050 Blue-Water Naval Roles (`N01`–`N04`)
+### 3.4 New 2050 Blue-Water Naval Roles (`N01`–`N05`)
 
 | # | Role ID | Name | Tier | Class / Armour | Cost band | HP band | Speed band | Range | DPS/100cr *(pref.)* | Core Tactical Job |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -106,6 +106,7 @@ Ensures **100% of original Command & Conquer (Tiberian Dawn) units** have a play
 | N02 | `amphibious-transport` | Landing Transport | T2 | `naval` / `naval` | `700–850` | `520–680` | `22–30` | `3.5` *(PD)* | — | Carries `6` infantry OR `2` heavy / `3` light vehicles across deep water; beaches cleanly on shore tiles. |
 | N03 | `missile-corvette` | Missile Corvette | T2–T3 | `naval` / `naval` | `1,050–1,300` | `580–760` | `24–32` | `7.5–9.0` | `2.4–3.3` | Fleet AA + EW/anti-ship escort; protects transports & littoral push. |
 | N04 | `naval-capital` | Capital Cruiser | T4 | `naval` / `naval` | `2,200–2,700` | `1,400–1,900` | `15–21` | `10.5–13.0` | `1.9–2.7` *(siege)* | Long-range offshore bombardment ship / mobile sea-control fortress. |
+| N05 | `aircraft-carrier` | Aircraft Carrier | T4 | `naval` / `naval` | `2,600–3,200` | `1,300–1,700` | `15–21` | `4.0` *(PD)* | — | Airfield that sails: carries `4–6` of its side's own aircraft, which start, land, refuel and rearm aboard. Little to defend itself, so it needs escorts. |
 
 ---
 
@@ -137,6 +138,7 @@ Every unit slot manifests distinctly per faction — never recolours:
 | **N02 Landing Transport** | Reinforced bow-ramp heavy steel landing craft (highest HP) | Fast wide-deck **Air-Cushion Hover Ferry** | Enclosed **Catamaran Drop-Barge** with autonomous gantry cranes |
 | **N03 Missile Corvette** | Heavy VLS **35mm Airburst Littoral Frigate** | Fast **Stealth Anti-Ship Corvette** with sea-skimming salvos | **Trimaran HPM-Screen Corvette** with anti-drone microwave dome |
 | **N04 Capital Cruiser** | **Railgun Bombardment Cruiser** (longest shore-siege range) | **USV / Drone-Carrier Cruiser** (launches sea-drone & quadcopter waves) | **Orbital-Relay Sea Fortress** (boosts Orbital Lance precision & charges faster in storms) |
+| **N05 Aircraft Carrier** | **Orca Carrier**: broad armoured crewed deck for `6` Orcas | **Converted Drone Carrier**: container ship with a flight deck for `5` heavy quadcopters, cheap and quickly rebuilt | **White Jet Carrier**: smooth white hull without a crew on deck, for `5` Strike Drone Jets (`U14`) |
 
 ---
 
@@ -158,7 +160,7 @@ Every unit slot manifests distinctly per faction — never recolours:
 | B12 | `wall` | **Sandbag / Chain-Link / Concrete Seawall Gate** | T1 | `1×1` | `55–85` | `240–380` | `0` | Blocks movement AND **halts Tier 1 crystal creep** |
 | B13 | `airfield` | **Orca Helipad / VTOL Airfield** | T3 | `3×2` | `1,850–2,250` | `800–1,000` | `-35` | Produces, re-arms & **shelters** **Orca Mk.IV**, **Orca Strike Bomber**, **Orca Carryall**, `U14`/`U16`/`U24` during storms |
 | B14 | `superweapon` | **Ion Cannon Uplink / Missile Bunker / Orbital Lance Uplink** | T4 | `3×3` | `4,800–5,800` | `1,250–1,650` | `-160` *(GOS: `-240`)* | **NCZM Ion Cannon**, **ERF** Nuclear/Catalyst Missile, **GOS Orbital Resonance Lance** (`Q14` toggle, `5 min` cooldown) |
-| B15 | `shipyard` | Naval Shipyard | T1–T2 | `3×4` *(coastal)* | `1,600–1,950` | `1,050–1,350` | `-40` | Half-shore/half-water placement; produces & repairs `N01`–`N04` (incl. **NCZM Missile Gunboat Mk.III**) |
+| B15 | `shipyard` | Naval Shipyard | T1–T2 | `3×4` *(coastal)* | `1,600–1,950` | `1,050–1,350` | `-40` | Half-shore/half-water placement; produces & repairs `N01`–`N05` (incl. **NCZM Missile Gunboat Mk.III**) |
 | B16 | `reclamation-post` | **Sonic Inhibitor / Reclamation & Coastal Post** | T2 | `2×2` | `850–1,050` | `560–720` | `-35` | Local environmental aura: pushes back Yellow creep (`ERF`/`NCZM`) or harvests storm power (`GOS`); doubles as short-range coastal defence beacon |
 | B17 | `silo` | **Cherenkovite (Blueglass) Silo** | T1 | `2×2` | `150–200` | `260–360` | `0` | Extra commodity storage; spills/transfers stored value if destroyed or captured |
 | B18 | `obelisk` | **Obelisk of Light Mk.III / Vulcan-Rail Bastion / LINAC Particle Bastion** | T3–T4 | `2×2` | `1,500–1,900` | `700–900` | `-100` *(GOS: `-140`)* | Iconic high-power charging defence tower (`ERF`: **Obelisk of Light Mk.III** catalytic laser; `NCZM`: **Vulcan-Rail Bastion**; `GOS`: **LINAC Particle-Beam Tower** — `c-spore-tower` reframed as a grounded CERN-lineage tower) |
@@ -172,7 +174,7 @@ Every unit slot manifests distinctly per faction — never recolours:
   - `U17 reclamation-rig`: gains XP from clearing Amber/Red tiles and capping spore-vents -> Rank 5 clears `+30%` faster and grants `+25%` bonus credit salvage.
   - `U18 drone-carrier`: gains XP from kills scored by its drones -> Rank 5 spawns `+1` bonus drone cap and `-20%` rebuild cooldown.
   - `U19 ew-rig`: gains XP from disabling drones/missiles -> Rank 5 expands EW & Ion Storm relay aura by `+2` tiles.
-  - `N01`–`N04` naval craft: standard damage/reload/HP/self-repair curve across Ranks 1–5.
+  - `N01`–`N05` naval craft: standard damage/reload/HP/self-repair curve across Ranks 1–5.
 - **ML / Live Adaptation (`Q28`–`Q29`):** Veteran units visibly glow with subtle rank pips (`Q29`) and adapt engagement distance automatically (e.g., experienced hover raiders automatically disengage out of `U19` microwave range or `razor-vein` edges when low HP).
 
 ---
