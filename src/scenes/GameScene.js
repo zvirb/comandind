@@ -15,6 +15,7 @@ import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
+import { RadarContacts } from "../fog/RadarContacts.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
@@ -94,6 +95,7 @@ export class GameScene {
         this.tileMap = null; // the ground units drive on
         this.terrainRenderer = null;
         this.minimap = null;
+        this.contacts = null; // which enemies the radar map may show
         this.economy = null; // mines, trucks, harvesters and crystals, in matches with a map
         this.transport = null; // pipelines and trains
         this.supply = null; // fuel, supply trucks and air drops, in matches with a map
@@ -284,12 +286,22 @@ export class GameScene {
         this.startSounds(camera);
 
         if (this.terrainRenderer && this.terrainRenderer.grid && typeof document !== "undefined") {
+            const hasRadar = () => hasWorkingRadar(this.power.entities, this.playerFaction);
+            this.contacts = new RadarContacts({
+                world: this.world,
+                faction: this.playerFaction,
+                getMap: () => this.terrainRenderer.grid,
+                isOn: hasRadar,
+                onSpotted: () => this.services.audio?.play("ui-radar")
+            });
             this.minimap = new Minimap({
                 grid: this.terrainRenderer.grid,
                 world: this.world,
                 camera,
                 selectionSystem: this.selectionSystem,
-                isVisible: () => hasWorkingRadar(this.power.entities, this.playerFaction)
+                isVisible: hasRadar,
+                contacts: this.contacts,
+                reducedMotion: loadSettings().accessibility.reducedMotion || prefersReducedMotion()
             });
         }
 
@@ -487,6 +499,7 @@ export class GameScene {
             marineOilSeeps: [...moved(old.marineOilSeeps, shiftMarineOilSeep), ...marineOilSeeps],
             blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree))
         }));
+        this.contacts?.shiftPosition(shift);
         this.minimap?.setGrid(this.terrainRenderer.grid);
         if (this.economy) this.economy.grow(shift);
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
@@ -743,6 +756,7 @@ export class GameScene {
         if (!this.world) return;
         this.updateResourceHud();
         if (this.baseControls) this.baseControls.update();
+        if (!this.match.paused) this.contacts?.update(deltaTime);
         this.sounds?.update(Boolean(this.match.paused));
         if (this.services.debug) {
             if (performanceMonitor) performanceMonitor.update();
@@ -763,6 +777,7 @@ export class GameScene {
         if (this.minimap) this.minimap.update();
         this.world.render(stepInterpolation(this.match, interpolation));
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
+        this.baseControls?.render(stepInterpolation(this.match, interpolation));
         if (this.christmas) this.christmas.render();
     }
 
@@ -1157,6 +1172,7 @@ export class GameScene {
         if (this.minimap) {
             this.minimap.destroy();
             this.minimap = null;
+            this.contacts = null;
         }
         if (this.terrainRenderer) {
             this.terrainRenderer.destroy();

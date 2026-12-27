@@ -101,7 +101,7 @@ describe("PowerGrid (EC05, Q16)", () => {
         const match = createMatchState({ startingResources: { food: 100, steel: 100 } });
         const queue = new ProductionQueue({ faction: "factionA", producerType: "barracks" });
         queue.enqueue({ itemId: "rifle", category: "unit", costs: { food: 2, steel: 1 }, buildTimeMs: 4000 });
-        queue.update(4000 * critical.productionSpeedMultiplier, match, 1);
-        expect(queue.getStatus().active.progress).toBeCloseTo(0.25, 3);
+        queue.update(4000 * critical.productionSpeedMultiplier, match, [1]);
+        expect(queue.items[0].progressMs / 4000).toBeCloseTo(0.25, 3);
     });
 });

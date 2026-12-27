@@ -91,10 +91,16 @@ test("the start goods are in the first base, and the second one can't spend them
     game.order(COMMAND_TYPES.BUILD, { itemId: "barracks", category: "building", buildingId: game.out.id });
     game.run(20);
     expect(game.base.yardOf("factionA").queue.items[0].paused).toBe(true);
-    game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "barracks" });
+    // The first headquarters builds on, though the second one waits for materials
     game.order(COMMAND_TYPES.BUILD, { itemId: "barracks", category: "building", buildingId: game.home.id });
     game.run(20);
     expect(game.base.yardOf("factionA").ready).toEqual(["barracks"]);
+    expect(game.base.lineOf("factionA", game.home.id)).toEqual([]);
+    expect(game.base.lineOf("factionA", game.out.id)).toHaveLength(1);
+    game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "barracks", buildingId: game.home.id });
+    expect(game.base.lineOf("factionA", game.out.id)).toHaveLength(1);
+    game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "barracks", buildingId: game.out.id });
+    expect(game.base.lineOf("factionA", game.out.id)).toEqual([]);
     const total = game.match.resources.factionA;
     expect(goods(game)[0].concrete).toBe(total.concrete);
     expect(total.concrete).toBeLessThan(100);

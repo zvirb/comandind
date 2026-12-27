@@ -12,7 +12,7 @@
 import { COMMAND_TYPES, CommandSystem } from "../../core/CommandSystem.js";
 import { DEFAULT_SIM_TICK_HZ } from "../../core/GameLoop.js";
 import { createSeededRng } from "../../core/seededRandom.js";
-import { ProductionQueue } from "../../ecs/building/ProductionQueue.js";
+import { ProductionQueue, activeProducers } from "../../ecs/building/ProductionQueue.js";
 import {
     BuildingComponent,
     HealthComponent,
@@ -416,16 +416,18 @@ export function runHeadlessMatch({
             const { entity: targetBuilding } = pickNearestEntity(st.baseX, st.baseY, enemyBuildings);
             st.ai.blackboard.set("enemyTarget", targetBuilding ? { targetId: targetBuilding.id } : null);
 
+            const hasRoom = (producer) => Boolean(st.queues[producer])
+                && st.queues[producer].freeProducer(activeProducers(myBuildings, f, producer)) !== null;
             st.ai.blackboard.set("ownedCounts", ownedCounts);
             st.ai.blackboard.set("queuedCounts", { ...st.queuedCounts });
             st.ai.blackboard.set("completedBuildings", completedBuildings);
-            st.ai.blackboard.set("canEnqueue", (producer) => st.queues[producer] && !st.queues[producer].isFull);
+            st.ai.blackboard.set("canEnqueue", hasRoom);
 
             // Continuous post-opening army training
             let nextArmyUnit = null;
-            if (completedBuildings.has("factory") && !st.queues.factory.isFull) {
+            if (hasRoom("factory")) {
                 nextArmyUnit = "scout";
-            } else if (completedBuildings.has("barracks") && !st.queues.barracks.isFull) {
+            } else if (hasRoom("barracks")) {
                 nextArmyUnit = "rifle";
             }
             st.ai.blackboard.set("nextArmyUnit", nextArmyUnit);
@@ -449,8 +451,10 @@ export function runHeadlessMatch({
                     ? "hq"
                     : (def.class === "infantry" ? "barracks" : "factory");
                 const queue = st.queues[producer];
-                if (queue && !queue.isFull) {
+                const payer = queue?.freeProducer(activeProducers(buildings.get(cmd.playerId) || [], cmd.playerId, producer)) ?? null;
+                if (payer !== null) {
                     const enq = queue.enqueue({
+                        payer,
                         itemId,
                         category,
                         costs: def.costs,
@@ -478,10 +482,7 @@ export function runHeadlessMatch({
 
             for (const [producer, queue] of Object.entries(st.queues)) {
                 if (!completedTypes.has(producer)) continue;
-                const factoryCount = myBuildings.filter(
-                    (e) => e.getComponent(BuildingComponent).buildingType === producer
-                ).length;
-                const update = queue.update(SIM_TICK_MS * (st.productionSpeedMultiplier || 1), match, factoryCount);
+                const update = queue.update(SIM_TICK_MS * (st.productionSpeedMultiplier || 1), match, activeProducers(myBuildings, f, producer));
                 for (const done of update.completed) {
                     st.queuedCounts[done.itemId] = Math.max(0, (st.queuedCounts[done.itemId] || 1) - 1);
                     const ox = rng.nextFloat(-65, 65);

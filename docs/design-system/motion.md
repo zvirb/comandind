@@ -62,6 +62,7 @@ Move and rally take 450 ms, attack 600 ms and a refusal 300 ms. See `DS12`.
 - **Never wait for motion.** A click works from the first frame of an animation.
 - **Move one thing at a time** in the interface.
 - **Animate position and opacity.** Animating size or layout makes the page slow.
+- **Building progress glides.** The bar on a build button moves in every picture, and a rising building fades from each of its stages to the next. Both read the match between two steps, so nothing waits for the next refresh.
 - **Numbers jump.** Credits don't roll up, because players read them while spending.
 
 ## 7. Reduced motion
