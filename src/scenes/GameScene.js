@@ -312,7 +312,9 @@ export class GameScene {
             this.power = new PowerSystem(this.world, { buildingDefs, tileSize: this.tileMap.tileSize, match: this.match, rules });
             this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs }));
             this.world.addSystem(this.power);
-            this.pollutionSystem = new PollutionSystem(this.world, { match: this.match, buildingDefs });
+            this.pollutionSystem = new PollutionSystem(this.world, {
+                match: this.match, buildingDefs, rules: rules.smog, getMap: () => this.tileMap
+            });
             this.world.addSystem(this.pollutionSystem);
             this.progress = new BuildingProgressSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs });
             this.world.addSystem(this.progress);

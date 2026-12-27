@@ -12,13 +12,16 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  PUPPETEER_SKIP_DOWNLOAD: "1"
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+# Side by side, because pull requests here go out of date when their checks take longer than the next merge.
+# `check` is the one that a merge waits for: it passes only when all the others did.
 jobs:
-  check:
+  lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      PUPPETEER_SKIP_DOWNLOAD: "1"
-      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,8 +31,18 @@ jobs:
       - run: python3 -m unittest discover -s docs/work-queue
       - run: npm ci
       - run: npm run lint
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
       - run: npm run build
-      - run: npx jest --ci
       - name: Run performance benchmark
         run: npm run bench -- --out benchmark-results.json
       - name: Store benchmark results
@@ -38,3 +51,28 @@ jobs:
           name: performance-benchmark
           path: benchmark-results.json
           retention-days: 30
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx jest --ci --shard=${{ matrix.shard }}/3
+
+  check:
+    if: always()
+    needs: [lint, build, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every other job passed
+        run: test "${{ needs.lint.result }} ${{ needs.build.result }} ${{ needs.test.result }}" = "success success success"

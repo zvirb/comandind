@@ -215,6 +215,12 @@
     ],
     "engineerReach": 1.5
   },
+  "smog": {
+    "clearMinutes": 10,
+    "smogPerDirt": 2.1,
+    "airTiles": 65536,
+    "corrosionStopsAt": 0.65
+  },
   "unitSpeedScale": 2.8,
   "vehicleHandling": {
     "weights": {

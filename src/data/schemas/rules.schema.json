@@ -423,6 +423,18 @@
         }
       }
     },
+    "smog": {
+      "type": "object",
+      "required": ["clearMinutes", "smogPerDirt", "airTiles", "corrosionStopsAt"],
+      "additionalProperties": false,
+      "description": "How the match-wide smog fills and clears (PollutionSystem).",
+      "properties": {
+        "clearMinutes": { "type": "number", "minimum": 1, "description": "Minutes in which wind and rain take away about two thirds of the smog." },
+        "smogPerDirt": { "type": "number", "exclusiveMinimum": 0, "description": "Where smog settles for each point of pollutionRate that runs all the time, on a map of airTiles." },
+        "airTiles": { "type": "integer", "minimum": 1, "description": "Map size in tiles for which smogPerDirt holds. Four times the map takes four times the dirt." },
+        "corrosionStopsAt": { "type": "number", "minimum": 0, "maximum": 1, "description": "Share of a building's health that smog never eats into." }
+      }
+    },
     "unitSpeedScale": {
       "type": "number",
       "exclusiveMinimum": 0,

@@ -90,6 +90,8 @@ Every ground and marine site reads cleanly at `1×` zoom in all three biomes (`t
 
 Match-wide smog (`0–100`) is raised by burning `diesel` (`burnDieselForDirtyEnergy`: `2 diesel → 3 dirty-energy, +3 pollution`) and **Petrochemical Plant** cracking, and scrubbed by `clean-energy` synthesis (`synthesizeCleanEnergy`: `1 copper + 1 crystal → 3 clean-energy, -2 pollution`), clean power plants (`-1` smog/load), and *Scrubbed Cracking & Pipeline* tech (`-50%` smog from diesel & cracking).
 
+**How it fills and clears (`smog` in `rules.json`).** Wind and rain take away the same share of the smog all the time, about two thirds in 10 minutes. Smog therefore settles where the dirt that bases make equals what the air takes away: about 15 with one base of three dirty power plants and a refinery on a 256 x 256 map, haze from three such bases, acid smog from five and the crisis from six or seven. A map four times as big takes four times the dirt. Corrosion stops at 65% of a building's health.
+
 | Smog tier | Pollution | Visual haze overlay | Sight penalty | Crystal regrowth | Harvest mult. | Farm yield mult. | Dirty plant output | Corrosion / tick |
 |---|---|---|---|---|---|---|---|---|
 | **Clean Skies** | `0–29` | None (`0%` opacity, cool sky tint `#38BDF8` gauge) | `0` tiles | `1.00×` | `1.00×` | `1.00×` | `1.00×` | `0` |
