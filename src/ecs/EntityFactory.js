@@ -37,7 +37,7 @@ import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
 import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
 import { VolatileComponent } from "./combat/volatility.js";
 import { EmotionComponent, doesUnitFeel } from "./emotion/index.js";
-import { SPECIES, YOUNG_SIZE, grownShare } from "../game/livestock.js";
+import { SPECIES, YOUNG_SIZE, animalSpriteId, grownShare } from "../game/livestock.js";
 import { log } from "../utils/logger.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 
@@ -323,7 +323,8 @@ export class EntityFactory {
 
     /** A picture for an animal. It has no side, so no colour of one. */
     createAnimalSprite(species) {
-        return this.textureAtlasManager?.createAnimatedSprite("livestock", `${species}-graze`)
+        return this.textureAtlasManager?.createAnimatedSprite(animalSpriteId(species), "graze")
+            ?? this.textureAtlasManager?.createAnimatedSprite("livestock", `${species}-graze`)
             ?? new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture("resource", "food"), roundPixels: true });
     }
 
@@ -332,8 +333,9 @@ export class EntityFactory {
         const { health } = SPECIES[species];
         const animal = new AnimalComponent(species, options);
         const size = YOUNG_SIZE + (1 - YOUNG_SIZE) * grownShare(animal.age);
+        const heading = ((((animal.seed | 0) * 2654435761) >>> 0) / 4294967296 * 2 - 1) * Math.PI;
         const entity = this.world.createEntity();
-        entity.addComponent(new TransformComponent(x, y, 0, size, size));
+        entity.addComponent(new TransformComponent(x, y, heading, size, size));
         entity.addComponent(new HealthComponent(health));
         entity.addComponent(new SelectableComponent(8)); // so that a hunter can be sent after it
         entity.addComponent(animal);

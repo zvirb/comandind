@@ -8,19 +8,32 @@
  * Pure numbers, no PIXI or DOM. HerdSystem runs them.
  */
 
-/** Speeds are in tiles a second. `food` is what a grown animal gives; a young one gives half. */
+/** Speeds are in tiles a second. `food` is what a grown animal gives; a young one gives half. `stridePx` is screen px per walk cycle. */
 export const SPECIES = Object.freeze({
-    deer: Object.freeze({ name: "deer", food: 4, health: 60, walk: 0.55, run: 2.4 }),
-    gazelle: Object.freeze({ name: "gazelles", food: 4, health: 60, walk: 0.55, run: 2.4 }),
-    reindeer: Object.freeze({ name: "reindeer", food: 4, health: 60, walk: 0.55, run: 2.4 }),
-    sheep: Object.freeze({ name: "sheep", food: 2, health: 40, walk: 0.4, run: 1.5 }),
-    pig: Object.freeze({ name: "pigs", food: 3, health: 45, walk: 0.35, run: 1.3 }),
-    hen: Object.freeze({ name: "hens", food: 1, health: 10, walk: 0.35, run: 1.3 }),
-    cow: Object.freeze({ name: "cattle", food: 6, health: 90, walk: 0.35, run: 1.3 })
+    deer: Object.freeze({ name: "deer", food: 4, health: 60, walk: 0.55, run: 2.4, stridePx: 22 }),
+    gazelle: Object.freeze({ name: "gazelles", food: 4, health: 60, walk: 0.55, run: 2.4, stridePx: 22 }),
+    reindeer: Object.freeze({ name: "reindeer", food: 4, health: 60, walk: 0.55, run: 2.4, stridePx: 22 }),
+    kangaroo: Object.freeze({ name: "kangaroos", food: 4, health: 65, walk: 0.6, run: 2.6, stridePx: 26 }),
+    sheep: Object.freeze({ name: "sheep", food: 2, health: 40, walk: 0.4, run: 1.5, stridePx: 16 }),
+    pig: Object.freeze({ name: "pigs", food: 3, health: 45, walk: 0.35, run: 1.3, stridePx: 15 }),
+    hen: Object.freeze({ name: "hens", food: 1, health: 10, walk: 0.35, run: 1.3, stridePx: 11 }),
+    goat: Object.freeze({ name: "goats", food: 2, health: 42, walk: 0.45, run: 1.7, stridePx: 16 }),
+    cow: Object.freeze({ name: "cattle", food: 6, health: 90, walk: 0.35, run: 1.3, stridePx: 20 }),
+    horse: Object.freeze({ name: "horses", food: 5, health: 85, walk: 0.5, run: 2.3, stridePx: 24 }),
+    camel: Object.freeze({ name: "camels", food: 6, health: 95, walk: 0.45, run: 1.9, stridePx: 24 }),
+    dog: Object.freeze({ name: "dogs", food: 1, health: 35, walk: 0.55, run: 2.3, stridePx: 17 })
 });
 
 /** The game that lives wild on each kind of map. */
-export const WILD_SPECIES = Object.freeze({ temperate: "deer", desert: "gazelle", winter: "reindeer" });
+export const WILD_SPECIES = Object.freeze({
+    temperate: "deer",
+    desert: "gazelle",
+    winter: "reindeer",
+    "western-australia": "kangaroo"
+});
+
+/** Atlas sprite id for the 16-facing 3D animal sheet of a species (RA12). */
+export const animalSpriteId = (species) => `n-animal-${species}`;
 
 /** Animals this near a farm smell the feed and come, as long as it has room. */
 export const FEED_REACH_TILES = 12;

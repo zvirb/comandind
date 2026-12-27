@@ -32,7 +32,9 @@ test("a sea is one large stretch of water, not many ponds", () => {
 
 test("a match loads the terrain and plants of its own climate only", () => {
     expect(["terrain-desert", "n-trees-winter", "fx-fire"].map(climateOf)).toEqual(["desert", "winter", null]);
-    expect(["n-trees-winter", "n-trees-desert", "fx-fire"].filter((id) => suitsClimate(id, "winter"))).toEqual(["n-trees-winter", "fx-fire"]);
+    expect(["n-animal-deer", "n-animal-camel", "n-animal-reindeer", "n-animal-cow"].map(climateOf)).toEqual(["temperate", "desert", "winter", null]);
+    expect(["n-trees-winter", "n-trees-desert", "fx-fire", "n-animal-reindeer", "n-animal-deer", "n-animal-cow"].filter((id) => suitsClimate(id, "winter")))
+        .toEqual(["n-trees-winter", "fx-fire", "n-animal-reindeer", "n-animal-cow"]);
     expect(suitsClimate("n-trees-desert")).toBe(true);
 
     expect(matchClimate({ mapData: { metadata: { climate: "arctic" } } })).toBe("winter");
