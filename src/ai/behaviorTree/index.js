@@ -72,3 +72,9 @@ export {
     UnitMicroActionNode,
     createUnitMicroNode
 } from "../tactics/index.js";
+export {
+    findBuildingPlacementNearBase,
+    LineNetworkController,
+    LineNetworkActionNode,
+    createLineNetworkNode
+} from "../logistics/LineNetworkController.js";
