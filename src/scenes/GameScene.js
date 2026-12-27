@@ -15,6 +15,7 @@ import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
+import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
@@ -287,7 +288,8 @@ export class GameScene {
                 grid: this.terrainRenderer.grid,
                 world: this.world,
                 camera,
-                selectionSystem: this.selectionSystem
+                selectionSystem: this.selectionSystem,
+                isVisible: () => hasWorkingRadar(this.power.entities, this.playerFaction)
             });
         }
 
