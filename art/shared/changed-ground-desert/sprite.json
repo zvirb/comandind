@@ -1,0 +1,89 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "damp": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "wet": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "mud": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "cracked-dry": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "frozen-ruts": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "scorched": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "ash-regrowth": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "churned": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "crater-small-dry": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "crater-small-wet": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "crater-large-dry": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "crater-large-wet": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "crystal-blight": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "trampled": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    },
+    "bare-trail": {
+      "frames": 12,
+      "fps": 1,
+      "loop": false
+    }
+  }
+}
