@@ -37,6 +37,7 @@ describe("skirmishSetupModel", () => {
         expect(setup.startingCredits).toBe(5000);
         expect(setup.speedId).toBe("medium");
         expect(setup.winCondition).toBe("destroy-buildings");
+        expect(setup.timeOfDay).toBe("cycle");
         expect(setup.superweapons).toBe(true);
 
         const colors = new Set(setup.slots.map((s) => s.colorIndex));
@@ -104,6 +105,7 @@ describe("skirmishSetupModel", () => {
             speedId: "fast",
             startingCredits: 10000,
             winCondition: "destroy-hq",
+            timeOfDay: "day",
             superweapons: false
         });
         setup.slots[0].faction = RANDOM_FACTION_ID;
@@ -123,6 +125,7 @@ describe("skirmishSetupModel", () => {
         expect(launchA.speed).toBe(2);
         expect(launchA.startingCredits).toBe(10000);
         expect(launchA.winCondition).toBe("destroy-hq");
+        expect(launchA.timeOfDay).toBe("day");
         expect(launchA.superweapons).toBe(false);
         expect(["factionA", "factionB", "factionC"]).toContain(launchA.playerFaction);
         expect(launchA.players[2].aiDifficulty).toBe("brutal");

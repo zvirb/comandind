@@ -38,8 +38,8 @@ export class RadarContacts {
      * @param {() => boolean} [options.isOn] - whether the player has a radar; without one nothing is reported
      * @param {(ping: {x: number, y: number}) => void} [options.onSpotted]
      */
-    constructor({ world, faction, getMap, isOn = () => true, onSpotted = () => {} }) {
-        Object.assign(this, { world, faction, getMap, isOn, onSpotted });
+    constructor({ world, faction, getMap, isOn = () => true, onSpotted = () => {}, dayNight = null }) {
+        Object.assign(this, { world, faction, getMap, isOn, onSpotted, dayNight });
         this.grid = null;
         this.time = 0;
         this.nextLook = 0;
@@ -63,7 +63,6 @@ export class RadarContacts {
 
     look() {
         const { width, height, tileSize } = this.getMap();
-        if (this.grid?.width !== width || this.grid?.height !== height) this.grid = new VisibilityGrid(width, height);
         const ours = [];
         const others = [];
         for (const entity of this.world.entities) {
@@ -71,8 +70,13 @@ export class RadarContacts {
             const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
             if (owner) (owner.faction === this.faction ? ours : others).push(entity);
         }
-        this.grid.syncEntities(ours, { tileSize, getSightRadius: (entity) => sightOf(entity, tileSize) });
-        this.visible = new Set(others.filter((entity) => this.isInSight(entity, tileSize)).map((entity) => entity.id));
+        if (this.dayNight) {
+            this.visible = new Set(others.filter((entity) => this.dayNight.canSeeEntity(this.faction, entity)).map((entity) => entity.id));
+        } else {
+            if (this.grid?.width !== width || this.grid?.height !== height) this.grid = new VisibilityGrid(width, height);
+            this.grid.syncEntities(ours, { tileSize, getSightRadius: (entity) => sightOf(entity, tileSize) });
+            this.visible = new Set(others.filter((entity) => this.isInSight(entity, tileSize)).map((entity) => entity.id));
+        }
 
         this.pings = this.pings.filter((ping) => this.time - ping.time < PING_SECONDS);
         const first = this.lastSeen === null;

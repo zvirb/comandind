@@ -44,6 +44,7 @@ export class ChunkedTerrainRenderer {
         this.patches = null; // the picture of light and dark patches for the current climate
         this.autotileGrid = null; // the grid with its blended corners, made when first drawn
         this.biome = normalizeBiome(options.biome ?? grid?.biome);
+        this.tint = 0xffffff;
         this.container = new PIXI.Container();
         this.container.label = "chunked-terrain";
         this.chunks = new Map();
@@ -66,6 +67,15 @@ export class ChunkedTerrainRenderer {
 
         this.setMap(grid);
         renderer?.runners?.contextChange.add(this);
+    }
+
+    /** Tint all cached terrain chunks (e.g. cool blue at night in M16). */
+    setTint(tint = 0xffffff) {
+        if (tint === this.tint) return;
+        this.tint = tint;
+        for (const entry of this.chunks.values()) {
+            entry.sprite.tint = tint;
+        }
     }
 
     /** The graphics card dropped its memory and PixiJS has a new context: draw the chunks again. */
@@ -288,6 +298,7 @@ export class ChunkedTerrainRenderer {
         if (!entry) {
             const texture = PIXI.RenderTexture.create({ width: pxW, height: pxH, resolution: 1 });
             const sprite = new PIXI.Sprite({ texture, roundPixels: true }); // no seams between chunks
+            sprite.tint = this.tint;
             sprite.x = rect.x0 * tileSize;
             sprite.y = rect.y0 * tileSize;
             this.container.addChild(sprite);
