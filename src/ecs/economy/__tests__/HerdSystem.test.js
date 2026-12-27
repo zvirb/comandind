@@ -130,7 +130,7 @@ describe("on a farm", () => {
 
     test.each([
         [2, ["hen", "hen", "pig", "pig", "sheep", "sheep"], 16],
-        [3, ["cow", "cow", "cow", "hen", "hen", "pig", "pig", "sheep", "sheep"], 27]
+        [3, ["cow", "cow", "cow", "hen", "hen", "horse", "horse", "pig", "pig", "sheep", "sheep"], 27]
     ])("tier %i: brings its animals, and they never leave the pen", (tier, kinds, tiles) => {
         const game = newGame();
         const farm = game.farm(tier);
@@ -139,14 +139,18 @@ describe("on a farm", () => {
         expect(pen.tiles).toHaveLength(tiles);
         const inside = new Set(pen.tiles);
         const seen = new Set();
+        const headings = new Set();
         game.run(60, () => {
             for (const entity of game.animals(farm)) {
                 const tile = tileOf(game.map, entity);
                 expect(inside.has(tile)).toBe(true);
+                expect(at(entity).scaleX).toBeGreaterThan(0);
+                headings.add(Math.round(at(entity).rotation * 100));
                 seen.add(tile);
             }
         });
         expect(seen.size).toBeGreaterThan(8);
+        expect(headings.size).toBeGreaterThan(4);
     });
 
     test("wild animals walk into the pen through its gate", () => {

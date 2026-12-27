@@ -4,6 +4,7 @@
  */
 
 import { FACTION_IDS } from "../../data/gameData.js";
+import { getSmogTier } from "../../game/resources.js";
 import { upgradeEffects } from "../../game/upgrades.js";
 import { BuildingComponent, TransformComponent } from "../Component.js";
 import { System } from "../System.js";
@@ -23,6 +24,7 @@ export class PowerSystem extends System {
         this.factions = factions;
         Object.assign(this, { match, rules }); // for upgrades; without them there are none
         this.byFaction = new Map();
+        this.lastSmogTierId = null;
         this.dirty = true;
     }
 
@@ -77,6 +79,8 @@ export class PowerSystem extends System {
 
     refresh() {
         this.dirty = false;
+        const pollution = this.match?.pollution ?? 0;
+        this.lastSmogTierId = getSmogTier(pollution).id;
         for (const faction of this.factions) {
             const airLinks = this.airLinksOf(faction);
             const power = computePowerNetworks({
@@ -84,6 +88,7 @@ export class PowerSystem extends System {
                 faction,
                 buildingDefs: this.buildingDefs,
                 tileSize: this.tileSize,
+                pollution,
                 links: [
                     ...["power-line", "sea-cable"].flatMap((kind) => standingLinks(this.world, faction, kind)),
                     ...airLinks
@@ -97,6 +102,7 @@ export class PowerSystem extends System {
     }
 
     update() {
-        if (this.dirty || this.world.tick % POWER_CHECK_STEPS === 0) this.refresh();
+        const tierChanged = getSmogTier(this.match?.pollution ?? 0).id !== this.lastSmogTierId;
+        if (this.dirty || tierChanged || this.world.tick % POWER_CHECK_STEPS === 0) this.refresh();
     }
 }

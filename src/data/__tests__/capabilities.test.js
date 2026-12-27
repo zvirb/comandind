@@ -41,6 +41,7 @@ import armourRaw from "../../../public/assets/data/armour.json";
 import factionsRaw from "../../../public/assets/data/factions.json";
 import rulesRaw from "../../../public/assets/data/rules.json";
 import emotionsRaw from "../../../public/assets/data/emotions.json";
+import townRulesRaw from "../../../public/assets/data/town-rules.json";
 import buildOrdersRaw from "../../../public/assets/data/buildOrders.json";
 
 function toMap(raw) {
@@ -127,7 +128,8 @@ describe("F19 capabilities and per-faction rosters", () => {
             armour: armourRaw,
             factions: factionsRaw,
             rules: rulesRaw,
-            emotions: emotionsRaw
+            emotions: emotionsRaw,
+            "town-rules": townRulesRaw
         });
         expect(errors).toEqual([]);
     });

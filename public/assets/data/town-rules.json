@@ -1,0 +1,392 @@
+{
+    "_note": "Town layout rules, ratios, climate/era modifiers, and drawn frame-rate limits (TW01, docs/gameplay/life-in-towns.md). Percentages are whole integers for deterministic simulation.",
+    "frameBudget": {
+        "maxDrawnPeopleGlobal": 120,
+        "maxDrawnVehiclesGlobal": 48,
+        "maxDrawnAnimalsGlobal": 40,
+        "qualityScalePercent": {
+            "low": 50,
+            "medium": 75,
+            "high": 100
+        }
+    },
+    "streets": {
+        "mainRoadWidthTiles": 3,
+        "sideStreetWidthTiles": 2,
+        "alleyWidthTiles": 1,
+        "lampSpacingMainTiles": 4,
+        "lampSpacingSideTiles": 6,
+        "treeSpacingAvenueTiles": 3,
+        "benchPerSquareTiles": 6,
+        "gardenShareOfHomesPercent": {
+            "village": 80,
+            "small-town": 65,
+            "big-town": 40,
+            "major-city": 15
+        },
+        "parking": {
+            "kerbBayLengthTiles": 1,
+            "squareMaxParkedCars": 4,
+            "cityLotShareOfCarsPercent": 45,
+            "kerbShareOfCarsPercent": 55
+        },
+        "growthModes": [
+            "organic-radial",
+            "planned-grid",
+            "hybrid-core-and-grid"
+        ]
+    },
+    "sizes": {
+        "village": {
+            "buildings": { "min": 8, "typical": 10, "max": 11 },
+            "growthMode": "organic-radial",
+            "categorySharesPercent": {
+                "homes": 65,
+                "shopsAndInns": 10,
+                "workFarmsAndStores": 15,
+                "publicAndFaith": 10,
+                "daysOut": 0
+            },
+            "requiredCounts": {
+                "homes": { "min": 4, "max": 9 },
+                "townHall": { "min": 1, "max": 1 },
+                "faith": { "min": 1, "max": 1 },
+                "waterSupply": { "min": 1, "max": 2 },
+                "school": { "min": 0, "max": 1 },
+                "shopsAndInns": { "min": 1, "max": 2 },
+                "workFarmsAndStores": { "min": 1, "max": 3 },
+                "daysOut": { "min": 0, "max": 1 }
+            },
+            "fireBrigade": { "stations": 0, "engines": 0, "handPumps": 1 },
+            "population": {
+                "storyResidentsPerHome": 5,
+                "noonOutdoorTarget": 10,
+                "midnightOutdoorRange": [0, 1],
+                "maxDrawnPeople": 14
+            },
+            "vehicles1950": {
+                "carsPer10Homes": 1,
+                "noonDrivingSharePercent": 20,
+                "bicycles": 2,
+                "cartsAndTractors": 2,
+                "buses": 0,
+                "maxDrawnVehicles": 5
+            },
+            "animals1950": {
+                "dogsAndCats": 3,
+                "pigeonsAndBirds": 1,
+                "chickensAndDucks": 4,
+                "goatsAndDonkeys": 2,
+                "maxDrawnAnimals": 10
+            }
+        },
+        "small-town": {
+            "buildings": { "min": 12, "typical": 14, "max": 16 },
+            "growthMode": "organic-radial",
+            "categorySharesPercent": {
+                "homes": 55,
+                "shopsAndInns": 15,
+                "workFarmsAndStores": 15,
+                "publicAndFaith": 15,
+                "daysOut": 0
+            },
+            "requiredCounts": {
+                "homes": { "min": 6, "max": 11 },
+                "townHall": { "min": 1, "max": 1 },
+                "faith": { "min": 1, "max": 1 },
+                "waterSupply": { "min": 1, "max": 2 },
+                "school": { "min": 1, "max": 1 },
+                "shopsAndInns": { "min": 2, "max": 4 },
+                "workFarmsAndStores": { "min": 1, "max": 4 },
+                "daysOut": { "min": 0, "max": 1 }
+            },
+            "fireBrigade": { "stations": 0, "engines": 0, "handPumps": 1 },
+            "population": {
+                "storyResidentsPerHome": 5,
+                "noonOutdoorTarget": 20,
+                "midnightOutdoorRange": [1, 2],
+                "maxDrawnPeople": 24
+            },
+            "vehicles1950": {
+                "carsPer10Homes": 2,
+                "noonDrivingSharePercent": 25,
+                "bicycles": 3,
+                "cartsAndTractors": 2,
+                "buses": 1,
+                "maxDrawnVehicles": 8
+            },
+            "animals1950": {
+                "dogsAndCats": 4,
+                "pigeonsAndBirds": 2,
+                "chickensAndDucks": 2,
+                "goatsAndDonkeys": 1,
+                "maxDrawnAnimals": 10
+            }
+        },
+        "big-town": {
+            "buildings": { "min": 20, "typical": 28, "max": 35 },
+            "growthMode": "hybrid-core-and-grid",
+            "categorySharesPercent": {
+                "homes": 50,
+                "shopsAndInns": 20,
+                "workFarmsAndStores": 14,
+                "publicAndFaith": 12,
+                "daysOut": 4
+            },
+            "requiredCounts": {
+                "homes": { "min": 10, "max": 22 },
+                "townHall": { "min": 1, "max": 1 },
+                "faith": { "min": 1, "max": 2 },
+                "waterSupply": { "min": 1, "max": 2 },
+                "school": { "min": 1, "max": 2 },
+                "shopsAndInns": { "min": 3, "max": 9 },
+                "workFarmsAndStores": { "min": 2, "max": 7 },
+                "daysOut": { "min": 1, "max": 3 }
+            },
+            "fireBrigade": { "stations": 1, "engines": 2, "handPumps": 0 },
+            "population": {
+                "storyResidentsPerHome": 12,
+                "noonOutdoorTarget": 40,
+                "midnightOutdoorRange": [3, 5],
+                "maxDrawnPeople": 45
+            },
+            "vehicles1950": {
+                "carsPer10Homes": 4,
+                "noonDrivingSharePercent": 30,
+                "bicycles": 4,
+                "cartsAndTractors": 2,
+                "buses": 1,
+                "maxDrawnVehicles": 16
+            },
+            "animals1950": {
+                "dogsAndCats": 6,
+                "pigeonsAndBirds": 5,
+                "chickensAndDucks": 1,
+                "goatsAndDonkeys": 0,
+                "maxDrawnAnimals": 14
+            }
+        },
+        "major-city": {
+            "buildings": { "min": 60, "typical": 75, "max": 90 },
+            "growthMode": "hybrid-core-and-grid",
+            "categorySharesPercent": {
+                "homes": 45,
+                "shopsAndInns": 22,
+                "workFarmsAndStores": 16,
+                "publicAndFaith": 10,
+                "daysOut": 7
+            },
+            "requiredCounts": {
+                "homes": { "min": 25, "max": 48 },
+                "townHall": { "min": 1, "max": 1 },
+                "faith": { "min": 2, "max": 4 },
+                "waterSupply": { "min": 1, "max": 3 },
+                "school": { "min": 2, "max": 4 },
+                "shopsAndInns": { "min": 10, "max": 24 },
+                "workFarmsAndStores": { "min": 7, "max": 18 },
+                "daysOut": { "min": 3, "max": 8 }
+            },
+            "fireBrigade": { "stations": 2, "engines": 4, "handPumps": 0 },
+            "population": {
+                "storyResidentsPerHome": 30,
+                "noonOutdoorTarget": 90,
+                "midnightOutdoorRange": [8, 12],
+                "maxDrawnPeople": 95
+            },
+            "vehicles1950": {
+                "carsPer10Homes": 6,
+                "noonDrivingSharePercent": 35,
+                "bicycles": 5,
+                "cartsAndTractors": 3,
+                "buses": 3,
+                "maxDrawnVehicles": 30
+            },
+            "animals1950": {
+                "dogsAndCats": 9,
+                "pigeonsAndBirds": 10,
+                "chickensAndDucks": 0,
+                "goatsAndDonkeys": 0,
+                "maxDrawnAnimals": 22
+            }
+        }
+    },
+    "climates": {
+        "temperate": {
+            "householdMultiplierPercent": 100,
+            "carsMultiplierPercent": 100,
+            "bicyclesMultiplierPercent": 100,
+            "cartsAndPackAnimalsMultiplierPercent": 100,
+            "middayOutdoorMultiplierPercent": 100,
+            "eveningOutdoorMultiplierPercent": 100,
+            "gardenMultiplierPercent": 100,
+            "petsAndLivestockNote": "Hens on village edge, dogs in yards, pigeons on civic roofs"
+        },
+        "desert": {
+            "householdMultiplierPercent": 115,
+            "carsMultiplierPercent": 60,
+            "bicyclesMultiplierPercent": 75,
+            "cartsAndPackAnimalsMultiplierPercent": 150,
+            "middayOutdoorMultiplierPercent": 65,
+            "eveningOutdoorMultiplierPercent": 130,
+            "gardenMultiplierPercent": 45,
+            "petsAndLivestockNote": "Harbour and alley cats, goats and donkeys on village lanes, gulls by coastal quays"
+        },
+        "winter": {
+            "householdMultiplierPercent": 95,
+            "carsMultiplierPercent": 75,
+            "bicyclesMultiplierPercent": 40,
+            "cartsAndPackAnimalsMultiplierPercent": 110,
+            "middayOutdoorMultiplierPercent": 85,
+            "eveningOutdoorMultiplierPercent": 60,
+            "gardenMultiplierPercent": 55,
+            "petsAndLivestockNote": "Barn cattle and sheep kept indoors in deep snow, mountain dogs, fewer street birds"
+        }
+    },
+    "coastalModifier": {
+        "minWaterfrontBuildingsBySize": {
+            "village": 1,
+            "small-town": 2,
+            "big-town": 3,
+            "major-city": 4
+        },
+        "gullsAndHarbourCatsBonus": 3
+    },
+    "eras": {
+        "1950": {
+            "householdMultiplierPercent": 100,
+            "carsMultiplierPercent": 100,
+            "bicyclesMultiplierPercent": 100,
+            "cartsMultiplierPercent": 100,
+            "busesMultiplierPercent": 100,
+            "electricAndAutonomousSharePercent": 0,
+            "dirtyIndustryShareOfWorkPercent": 50
+        },
+        "2050": {
+            "householdMultiplierPercent": 85,
+            "carsMultiplierPercent": 220,
+            "bicyclesMultiplierPercent": 125,
+            "cartsMultiplierPercent": 25,
+            "busesMultiplierPercent": 160,
+            "electricAndAutonomousSharePercent": 80,
+            "dirtyIndustryShareOfWorkPercent": 30
+        }
+    },
+    "hourlyOutdoorPercent": {
+        "midnight": 10,
+        "dawn": 35,
+        "morning": 85,
+        "noon": 100,
+        "afternoon": 90,
+        "evening": 75,
+        "night": 25
+    },
+    "weatherOutdoorPercent": {
+        "sunny": 100,
+        "cloudy": 90,
+        "rain": 35,
+        "snow": 45,
+        "heatwave": 55,
+        "storm": 10
+    },
+    "conditions": {
+        "normal": {
+            "outdoorPeoplePercent": 100,
+            "drivingVehiclesPercent": 100,
+            "parkedVehiclesPercent": 100,
+            "openShopsPercent": 100,
+            "animalsOutdoorPercent": 100,
+            "queueAtFoodAndHall": false,
+            "streetLampsLit": true,
+            "nightExtraDropPercent": 0
+        },
+        "hungry": {
+            "outdoorPeoplePercent": 75,
+            "drivingVehiclesPercent": 60,
+            "parkedVehiclesPercent": 95,
+            "openShopsPercent": 45,
+            "animalsOutdoorPercent": 60,
+            "queueAtFoodAndHall": true,
+            "streetLampsLit": true,
+            "nightExtraDropPercent": 0
+        },
+        "dark": {
+            "outdoorPeoplePercent": 80,
+            "drivingVehiclesPercent": 70,
+            "parkedVehiclesPercent": 100,
+            "openShopsPercent": 55,
+            "animalsOutdoorPercent": 90,
+            "queueAtFoodAndHall": false,
+            "streetLampsLit": false,
+            "nightExtraDropPercent": 60
+        },
+        "shot-at": {
+            "outdoorPeoplePercent": 5,
+            "drivingVehiclesPercent": 0,
+            "parkedVehiclesPercent": 90,
+            "openShopsPercent": 0,
+            "animalsOutdoorPercent": 15,
+            "queueAtFoodAndHall": false,
+            "streetLampsLit": true,
+            "nightExtraDropPercent": 100
+        },
+        "abandoned": {
+            "outdoorPeoplePercent": 0,
+            "drivingVehiclesPercent": 0,
+            "parkedVehiclesPercent": 25,
+            "openShopsPercent": 0,
+            "animalsOutdoorPercent": 35,
+            "queueAtFoodAndHall": false,
+            "streetLampsLit": false,
+            "nightExtraDropPercent": 100
+        }
+    },
+    "placementRules": {
+        "zones": [
+            "square",
+            "main-street",
+            "residential",
+            "edge",
+            "downwind",
+            "waterfront"
+        ],
+        "zoneRoles": {
+            "square": ["town-hall", "faith", "water-supply", "market", "cafe", "monument"],
+            "main-street": ["shop", "inn", "bank", "post-office", "fire-station", "police-station", "cinema"],
+            "residential": ["home", "school", "clinic", "hospital", "park", "garden"],
+            "edge": ["farm", "barn", "windmill", "water-tower", "cemetery", "sports-ground", "airfield", "camp-site", "warehouse"],
+            "downwind": ["coal-plant", "gasworks", "waste-plant", "factory", "steelworks", "chemical-works", "scrapyard", "fuel-depot", "rail-yard"],
+            "waterfront": ["quay", "boat-shed", "customs-house", "ferry-port", "lighthouse"]
+        },
+        "mustBeNear": [
+            { "role": "town-hall", "target": "square", "maxDistanceTiles": 3 },
+            { "role": "faith", "target": "square", "maxDistanceTiles": 4 },
+            { "role": "water-supply", "target": "square", "maxDistanceTiles": 4 },
+            { "role": "school", "target": "home", "maxDistanceTiles": 6 },
+            { "role": "fire-station", "target": "main-road", "maxDistanceTiles": 2 },
+            { "role": "dirty-work", "target": "railway-or-edge", "maxDistanceTiles": 6 }
+        ],
+        "mustNotBeNear": [
+            { "role": "dirty-work", "forbidden": "home", "minDistanceTiles": 8 },
+            { "role": "dirty-work", "forbidden": "school", "minDistanceTiles": 10 },
+            { "role": "dirty-work", "forbidden": "hospital", "minDistanceTiles": 10 },
+            { "role": "dirty-work", "forbidden": "square", "minDistanceTiles": 8 },
+            { "role": "cemetery", "forbidden": "water-supply", "minDistanceTiles": 6 },
+            { "role": "airfield", "forbidden": "square", "minDistanceTiles": 12 }
+        ],
+        "requireDirtyWorkDownwind": true,
+        "uniqueLargeRoles": [
+            "town-hall",
+            "cathedral",
+            "grand-mosque",
+            "hospital",
+            "university",
+            "stadium",
+            "opera",
+            "parliament",
+            "zoo",
+            "amusement-park",
+            "airport",
+            "main-station"
+        ]
+    }
+}

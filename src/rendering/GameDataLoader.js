@@ -36,6 +36,7 @@ export class GameDataLoader {
         this.factions = new Map();
         this.rules = {};
         this.emotions = {};
+        this.townRules = {};
         this.textures = new Map();
         this.retiredTextures = [];
         this.reloadListeners = new Set();
@@ -71,6 +72,7 @@ export class GameDataLoader {
         this.factions = normalizeDefinitions(raw.factions);
         this.rules = raw.rules || {};
         this.emotions = raw.emotions || {};
+        this.townRules = raw["town-rules"] || {};
         this.loaded = true;
         return this;
     }
