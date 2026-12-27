@@ -14,3 +14,5 @@ export {
     saveAudioSettings
 } from "./audioSettings.js";
 export { AudioEngine } from "./AudioEngine.js";
+export { GameAudio } from "./GameAudio.js";
+export { MatchSounds } from "./MatchSounds.js";

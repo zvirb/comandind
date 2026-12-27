@@ -35,7 +35,7 @@ export class AudioEngine {
         this.unlocked = false;
 
         this.sounds = new Map(); // id -> { id, bus, baseVolume, loop, howl }
-        this.activeEffectInstances = []; // FIFO list of { id, soundId, howl }
+        this.activeEffectInstances = []; // world sounds under way, oldest first: { id, soundId, howl, scale, priority }
 
         this.syncAllGains();
     }
@@ -132,31 +132,43 @@ export class AudioEngine {
         return entry;
     }
 
-    /** Play a registered sound on its bus, enforcing world-SFX voice cap. */
-    play(id, { volumeScale = 1, pan = null } = {}) {
+    /**
+     * Play a registered sound on its bus. When all world voices are in use, the
+     * least important one makes room, among equals the quietest and then the
+     * oldest; a sound that matters less than all of them is not played.
+     */
+    play(id, { volumeScale = 1, pan = null, priority = 1 } = {}) {
         const entry = this.sounds.get(id);
         if (!entry || !entry.howl) return null;
 
+        const scale = clampVolume(volumeScale, 1);
         if (entry.bus === "effects" && this.activeEffectInstances.length >= this.maxWorldVoices) {
-            const oldest = this.activeEffectInstances.shift();
-            if (oldest?.howl && typeof oldest.howl.stop === "function") {
-                oldest.howl.stop(oldest.soundId);
-            }
+            const least = this.activeEffectInstances.reduce((a, b) => (
+                b.priority < a.priority || (b.priority === a.priority && b.scale < a.scale) ? b : a
+            ));
+            if (priority < least.priority) return null;
+            this.dropInstance(least);
+            if (typeof least.howl.stop === "function") least.howl.stop(least.soundId);
         }
 
-        const effective = entry.baseVolume * clampVolume(volumeScale, 1) * this.getEffectiveGain(entry.bus);
-        if (typeof entry.howl.volume === "function") {
-            entry.howl.volume(effective);
-        }
         const soundId = typeof entry.howl.play === "function" ? entry.howl.play() : 0;
+        if (typeof entry.howl.volume === "function") {
+            entry.howl.volume(entry.baseVolume * scale * this.getEffectiveGain(entry.bus), soundId);
+        }
         if (pan !== null && Number.isFinite(pan) && typeof entry.howl.stereo === "function") {
             const clampedPan = Math.min(1, Math.max(-1, pan));
             entry.howl.stereo(clampedPan, soundId);
         }
         if (entry.bus === "effects" && soundId !== null && soundId !== undefined) {
-            this.activeEffectInstances.push({ id, soundId, howl: entry.howl });
+            const instance = { id, soundId, howl: entry.howl, scale, priority };
+            this.activeEffectInstances.push(instance);
+            if (!entry.loop && typeof entry.howl.once === "function") entry.howl.once("end", () => this.dropInstance(instance), soundId);
         }
         return soundId;
+    }
+
+    dropInstance(instance) {
+        this.activeEffectInstances = this.activeEffectInstances.filter((other) => other !== instance);
     }
 
     /** Stop one registered sound. */
@@ -199,6 +211,12 @@ export class AudioEngine {
                 : this.getEffectiveGain(entry.bus);
             if (entry.howl && typeof entry.howl.volume === "function") {
                 entry.howl.volume(entry.baseVolume * busGain);
+            }
+        }
+        // What is far away stays quieter than the rest
+        for (const { id, soundId, howl, scale } of this.activeEffectInstances) {
+            if (scale < 1 && typeof howl.volume === "function") {
+                howl.volume(this.sounds.get(id).baseVolume * scale * this.getEffectiveGain("effects"), soundId);
             }
         }
     }

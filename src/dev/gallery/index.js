@@ -16,11 +16,12 @@ import * as world from "./worldSection.js";
 import * as buildings from "./buildingsSection.js";
 import * as terrain from "./terrainSection.js";
 import * as effects from "./effectsSection.js";
+import * as sounds from "./soundsSection.js";
 
 /** Section id -> { title, row, render(view) }. The docs pages name these ids. */
 export const SECTIONS = Object.freeze({
     ...foundations.sections, ...interfaceSections.sections, ...hud.sections, ...world.sections,
-    ...buildings.sections, ...terrain.sections, ...effects.sections, ...screens.sections
+    ...buildings.sections, ...terrain.sections, ...effects.sections, ...sounds.sections, ...screens.sections
 });
 
 const VISION = { off: "Full colour", deuteranopia: "Deuteranopia", protanopia: "Protanopia", tritanopia: "Tritanopia", grey: "Greyscale" };

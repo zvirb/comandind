@@ -131,4 +131,28 @@ describe("AudioEngine (AU01)", () => {
         expect(() => engine.register("bad", { bus: "master" })).toThrow(/must use bus/i);
         engine.destroy();
     });
+
+    test("the least important sound makes room when all voices are in use", () => {
+        const engine = new AudioEngine({ howler: createMockHowler(), createHowl: createMockHowl, storage: createMockStorage(), maxWorldVoices: 2 });
+        const big = engine.register("big", {}).howl;
+        const small = engine.register("small", {}).howl;
+        engine.play("small", { priority: 0 });
+        engine.play("big", { priority: 3 });
+        engine.play("big", { priority: 3 });
+        expect(small.stop).toHaveBeenCalledWith(1);
+        expect(engine.play("small", { priority: 0 })).toBeNull();
+        expect(big.stop).not.toHaveBeenCalled();
+    });
+
+    test("a sound that has ended frees its voice, and a distant one stays quiet when a volume changes", () => {
+        const engine = new AudioEngine({ howler: createMockHowler(), createHowl: createMockHowl, storage: createMockStorage() });
+        let end;
+        const howl = { ...createMockHowl(), once: (event, callback) => { end = callback; } };
+        engine.register("shot", { howl });
+        const id = engine.play("shot", { volumeScale: 0.5 });
+        engine.setVolume("effects", 1);
+        expect(howl.volume).toHaveBeenLastCalledWith(0.5 * engine.getEffectiveGain("effects"), id);
+        end();
+        expect(engine.activeEffectInstances).toEqual([]);
+    });
 });

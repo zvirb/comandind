@@ -1,0 +1,194 @@
+/**
+ * Everything the game plays (AU02, AU03, AU06, AU07): effects and music are
+ * made in the browser when the game starts, so there are no sound files. Every
+ * call is safe where there is no sound, as in the tests.
+ */
+
+import { Howler } from "howler";
+import { loadSettings, saveSettings } from "../ui/settingsStore.js";
+import { AUDIO_BUSES, MIN_WEAPON_RETRIGGER_MS } from "./audioSettings.js";
+import { AudioEngine } from "./AudioEngine.js";
+import { TakesSound } from "./TakesSound.js";
+import { MusicPlayer } from "./music/MusicPlayer.js";
+import { hearFrom, priorityOf } from "./soundRules.js";
+import { SOUND_EFFECTS } from "./synth/effects.js";
+import { SoundMaker } from "./synth/SoundMaker.js";
+import { createLimiter } from "./synth/webAudio.js";
+import { log } from "../utils/logger.js";
+
+/** Buttons sound a little different for each side (DS18). */
+const CLICKS = Object.freeze({ factionA: "ui-click-a", factionB: "ui-click-b", factionC: "ui-click-c" });
+const CLICKABLE = "button, [role=button], [role=tab], [role=option], [role=switch], input[type=checkbox], summary";
+/** How long a shot may wait for the one before it, when many guns fire at once. */
+const MAX_ROLL_MS = 260;
+const ALERT_DUCK_MS = 1600;
+const MUSIC_FADE_SECONDS = 0.15;
+
+/** Howler has one output for the whole page, so the limiter goes in once. */
+let limited = null;
+function limitOutput(howler) {
+    if (limited === howler.ctx) return;
+    limited = howler.ctx;
+    const { input, output } = createLimiter(howler.ctx);
+    howler.masterGain.disconnect();
+    howler.masterGain.connect(input);
+    output.connect(howler.ctx.destination);
+}
+
+/** The buttons of a page that is typed into keep their letters. */
+export function isTyping(target) {
+    return Boolean(target?.isContentEditable || target?.matches?.("input:not([type=checkbox]):not([type=range]), textarea, select"));
+}
+
+export class GameAudio {
+    constructor({ howler = Howler, maker = null, storage, now = () => performance.now(), seed = Date.now() } = {}) {
+        Object.assign(this, { storage, now });
+        howler.autoSuspend = false; // our sounds are not Howler's own, so it would think that nothing plays
+        this.engine = new AudioEngine({ howler, storage, settings: loadSettings(storage).sound });
+        this.context = howler.ctx ?? null;
+        this.output = howler.masterGain ?? null;
+        this.maker = maker;
+        this.seed = seed;
+        this.music = null;
+        this.view = null; // () => the part of the map on the screen
+        this.faction = null;
+        this.freeAt = new Map(); // id -> when it may start again
+        this.listeners = [];
+        this.duckTimer = null;
+        this.muteKeyTaken = () => false;
+    }
+
+    /** Have all effects made and listen for the first click, before which browsers allow no sound. */
+    start(target = window) {
+        this.listen(target);
+        if (!this.context || !this.output) return Promise.resolve();
+        limitOutput({ ctx: this.context, masterGain: this.output });
+        this.maker ??= new SoundMaker();
+        const make = (jobs) => this.maker.make(jobs);
+        const bus = this.context.createGain();
+        bus.gain.value = 0;
+        bus.connect(this.output);
+        const fade = (level) => bus.gain.setTargetAtTime(level, this.context.currentTime, MUSIC_FADE_SECONDS);
+        this.engine.register("music", { bus: "music", loop: true, howl: { volume: fade } });
+        this.engine.syncAllGains();
+        this.music = new MusicPlayer({ context: this.context, destination: bus, make, seed: this.seed });
+        return this.makeEffects(make).catch((error) => log.error("Sound effects could not be made:", error));
+    }
+
+    /** In small orders, buttons first, so the music of the menu doesn't wait for every explosion. */
+    async makeEffects(make) {
+        const all = Object.entries(SOUND_EFFECTS).sort(([, a], [, b]) => (b.bus === "ui") - (a.bus === "ui"));
+        for (const [id, { bus, volume, versions }] of all) {
+            const jobs = Array.from({ length: versions }, (_, version) => ({ key: version, effect: id, version }));
+            const takes = await make(jobs);
+            if (this.destroyed) return;
+            this.engine.register(id, { bus, volume, howl: new TakesSound(this.context, this.output, [...takes.values()]) });
+        }
+    }
+
+    listen(target) {
+        const on = (type, handler) => {
+            target.addEventListener(type, handler, true);
+            this.listeners.push(() => target.removeEventListener(type, handler, true));
+        };
+        const unlock = () => this.engine.unlock();
+        on("pointerdown", unlock);
+        on("keydown", (event) => {
+            unlock();
+            this.onKeyDown(event);
+        });
+        on("click", ({ target: node }) => {
+            const control = node?.closest?.(CLICKABLE);
+            if (control && !control.disabled) this.click();
+        });
+        // Nobody wants a war in a tab they can't see
+        on("visibilitychange", () => {
+            if (document.hidden) this.context?.suspend?.();
+            else if (this.engine.unlocked) this.context?.resume?.();
+        });
+    }
+
+    onKeyDown({ code, repeat, ctrlKey, metaKey, altKey, target }) {
+        if (repeat || ctrlKey || metaKey || altKey || isTyping(target) || this.muteKeyTaken()) return;
+        const settings = loadSettings(this.storage);
+        if (code !== settings.hotkeys.mute) return;
+        settings.sound.muted = !this.engine.isMuted();
+        saveSettings(settings, this.storage);
+        this.applySettings(settings);
+    }
+
+    /** Take over the volumes from the settings screen. */
+    applySettings({ sound }) {
+        for (const bus of AUDIO_BUSES) this.engine.setVolume(bus, sound.volumes[bus]);
+        this.engine.setMuted(sound.muted);
+    }
+
+    /**
+     * Play a sound. With `at` it comes from that spot of the map: from the side
+     * it lies on, quieter outside the screen and not at all far away.
+     * @returns {boolean} whether it is heard
+     */
+    play(id, { at = null, volume = 1, carries = false } = {}) {
+        const effect = SOUND_EFFECTS[id];
+        if (!effect) throw new Error(`Unknown sound: ${id}`);
+        const heard = at && this.view ? hearFrom(this.view(), at, { carries }) : { pan: null, gain: 1 };
+        if (!heard || !this.isAudible()) return false;
+        const now = this.now();
+        // The same sound twice in an instant is only louder, not more. A volley from many guns rolls instead.
+        const waitMs = (this.freeAt.get(id) ?? -Infinity) - now;
+        if (waitMs > (at && effect.rolls ? MAX_ROLL_MS : 0)) return false;
+        const how = { volumeScale: volume * heard.gain, pan: heard.pan, priority: priorityOf(id) };
+        if (waitMs > 0) setTimeout(() => this.engine.play(id, how), waitMs);
+        else if (this.engine.play(id, how) === null) return false;
+        this.freeAt.set(id, Math.max(now, now + waitMs) + (effect.gapMs ?? MIN_WEAPON_RETRIGGER_MS));
+        return true;
+    }
+
+    /** Sounds that start while the output stands still would all be heard at once later. */
+    isAudible() {
+        return this.context?.state === "running" && !this.engine.isMuted();
+    }
+
+    click() {
+        this.play(CLICKS[this.faction] ?? "ui-click-a");
+    }
+
+    /** A sound the player must not miss: music and battle step back for it. */
+    alarm(id) {
+        if (!this.play(id)) return false;
+        clearTimeout(this.duckTimer);
+        this.engine.setDucking({ alertActive: true });
+        this.duckTimer = setTimeout(() => this.engine.setDucking({ alertActive: false }), ALERT_DUCK_MS);
+        return true;
+    }
+
+    /** Which music plays: a mood of songs.js. `next` are moods that may follow soon. */
+    setMood(mood, { after = null, next = [] } = {}) {
+        this.music?.setMood(mood, { after });
+        this.music?.prepare([mood, after, ...next].filter((name) => name && name !== mood));
+    }
+
+    /** A match: whose buttons they are, and what part of the map is on the screen. */
+    enterMatch({ faction, view, muteKeyTaken = () => false }) {
+        Object.assign(this, { faction, view, muteKeyTaken });
+    }
+
+    leaveMatch() {
+        this.engine.stopBus("effects");
+        Object.assign(this, { faction: null, view: null, muteKeyTaken: () => false });
+    }
+
+    silence() {
+        this.music?.stop();
+    }
+
+    destroy() {
+        this.destroyed = true;
+        clearTimeout(this.duckTimer);
+        for (const remove of this.listeners) remove();
+        this.listeners = [];
+        this.music?.destroy();
+        this.maker?.destroy();
+        this.engine.destroy();
+    }
+}

@@ -46,12 +46,14 @@ export class MatchEconomy {
      * @param {object} options
      * @param {object} options.terrain - ChunkedTerrainRenderer; its grid holds the match's own mines and seeps
      * @param {(faction: string, message: string) => void} [options.onRefused]
+     * @param {(entityId: number) => void} [options.onDeployed] something has unpacked, or packed up
      */
-    constructor({ world, match, tileMap, terrain, entityFactory, onRefused = null }) {
+    constructor({ world, match, tileMap, terrain, entityFactory, onRefused = null, onDeployed = null }) {
         this.world = world;
         this.tileMap = tileMap;
         this.terrain = terrain;
         this.onRefused = onRefused;
+        this.onDeployed = onDeployed;
         const { tileSize } = tileMap;
         const onEvent = (event) => this.handleEvent(event);
         const { stripMines, dieselSeeps } = terrain.grid;
@@ -186,6 +188,7 @@ export class MatchEconomy {
             this.terrain.invalidateTile(event.tx, event.ty);
             return;
         }
+        if (["mcv:deployed", "yard:packed", "mobile-mine:unpacked"].includes(event.type)) this.onDeployed?.(event.entityId);
         const message = event.reason && REFUSAL_MESSAGES[event.reason];
         if (!message || !this.onRefused) return;
         const entity = this.world.getEntityById(event.entityId);
