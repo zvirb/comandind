@@ -41,13 +41,22 @@ export class WreckLookSystem extends System {
         this.requiredComponents = [TransformComponent, WreckComponent];
         Object.assign(this, { application, textures, camera, getWind, reducedMotion });
         this.wrecks = new Map(); // entity -> { sprite, fire, smoke, fireAnim, smokeAnim }
+        this.revealDelays = new Map(); // entity -> simTimeMs when wreck begins fading in
         this.scorches = []; // { sprite, start }
         this.container = new PIXI.Container();
         this.container.eventMode = "none";
         application.addToLayer(this.container, "effects");
     }
 
+    /** Defer revealing a burnt wreck until the dying vehicle's sheet animation finishes (U34). */
+    delayWreck(wreckEntity, delayMs = 320) {
+        if (!wreckEntity || delayMs <= 0) return;
+        const now = this.world?.simTimeMs ?? 0;
+        this.revealDelays.set(wreckEntity, now + delayMs);
+    }
+
     onEntityRemoved(entity) {
+        this.revealDelays.delete(entity);
         const entry = this.wrecks.get(entity);
         if (!entry) return;
         entry.sprite?.destroy?.({ children: true });
@@ -138,7 +147,18 @@ export class WreckLookSystem extends System {
             const entry = this.wrecks.get(entity) || this._createWreckEntry(entity, wreck);
             const age = Math.max(0, now - wreck.createdAtMs);
             const left = wreck.durationMs > 0 ? Math.max(0, wreck.durationMs - age) : WRECK_FADE_MS;
-            const alpha = wreck.durationMs > 0 ? Math.min(1, left / WRECK_FADE_MS) : 1;
+            let revealFactor = 1;
+            const revealAt = this.revealDelays.get(entity);
+            if (revealAt !== undefined) {
+                if (now < revealAt) {
+                    revealFactor = 0;
+                } else if (now < revealAt + 120) {
+                    revealFactor = (now - revealAt) / 120;
+                } else {
+                    this.revealDelays.delete(entity);
+                }
+            }
+            const alpha = (wreck.durationMs > 0 ? Math.min(1, left / WRECK_FADE_MS) : 1) * revealFactor;
 
             if (entry.sprite) {
                 entry.sprite.position?.set?.(transform.x, transform.y);
@@ -204,6 +224,7 @@ export class WreckLookSystem extends System {
 
     destroy() {
         for (const entity of [...this.wrecks.keys()]) this.onEntityRemoved(entity);
+        this.revealDelays.clear();
         for (const { sprite } of this.scorches) sprite?.destroy?.({ children: true });
         this.scorches.length = 0;
         super.destroy();

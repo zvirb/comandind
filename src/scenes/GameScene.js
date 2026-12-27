@@ -32,6 +32,7 @@ import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
+import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
@@ -358,7 +359,10 @@ export class GameScene {
                     this.services.audio?.play("ui-blocked");
                     this.showNotice(message);
                 },
-                onDeployed: (entityId) => this.sounds?.deployed(entityId)
+                onDeployed: (entityId, event) => {
+                    this.sounds?.deployed(entityId);
+                    this.vehicleLooks?.notifyDeployed(event);
+                }
             });
             this.base.onFarmUpgraded = (farm) => this.economy.herds.stock(farm);
             if (!saved) this.economy.populate(this.mapData.resources, this.mapBiome);
@@ -507,7 +511,17 @@ export class GameScene {
         const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
         const getWind = () => this.getWind();
         this.world.addSystem(new BuildingLookSystem(this.world, {
-            application, textures, tileSize, teamColor: (faction) => gameData.getFactionColor(faction), getWind, reducedMotion
+            application,
+            textures,
+            camera,
+            base: this.base,
+            economy: this.economy,
+            repairs: this.repairs,
+            buildingDefs: gameData.buildings,
+            tileSize,
+            teamColor: (faction) => gameData.getFactionColor(faction),
+            getWind,
+            reducedMotion
         }));
         this.world.addSystem(new InfantryLookSystem(this.world, {
             application, textures, isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
@@ -516,6 +530,15 @@ export class GameScene {
             application, textures, camera, getWind, reducedMotion
         });
         this.world.addSystem(wreckLooks);
+        this.vehicleLooks = new VehicleLookSystem(this.world, {
+            application,
+            textures,
+            camera,
+            isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry",
+            unitDefs: gameData.units,
+            wreckLooks
+        });
+        this.world.addSystem(this.vehicleLooks);
         if (this.economy) this.world.addSystem(new FarmLookSystem(this.world, { application, textures, herds: this.economy.herds, tileMap: this.tileMap, biome: this.mapBiome }));
         if (this.dayNight) {
             this.nightLook = new NightLookSystem(this.world, {
@@ -552,6 +575,7 @@ export class GameScene {
         if (this.unitDeathSystem) {
             this.unitDeathSystem.onUnitDeath = (death) => {
                 effects.unitDied(death);
+                this.vehicleLooks?.notifyUnitDeath(death);
                 if (!death.isInfantry) {
                     wreckLooks.addScorch({ x: death.x, y: death.y, heavy: death.wreckClass === "heavy" });
                 }

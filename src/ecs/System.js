@@ -324,16 +324,9 @@ export class RenderingSystem extends System {
     }
 
     renderTurretSprites(entity, hullSprite, transform) {
-        const movement = entity.getComponent(MovementComponent);
         const combat = entity.getComponent(CombatComponent);
         const isDeadAnim = hullSprite.animation === "death";
-        if (!isDeadAnim) {
-            const desiredAnim = movement?.isMoving ? "move" : "idle";
-            if (hullSprite.animation !== desiredAnim && hullSprite.frameCount(desiredAnim) > 0) {
-                hullSprite.setAnimation(desiredAnim);
-            }
-        }
-        const simNow = this.world?.simTimeMs ?? 0;
+        const simNow = hullSprite._lookTimeMs ?? this.world?.simTimeMs ?? 0;
         const tileSize = this.tileSize ?? this.world?.tileMap?.tileSize ?? 48;
         const hullScale = hullSprite.displayScale || 1;
         const hullFacings = hullSprite.spriteDef?.facings ?? 16;
@@ -369,7 +362,7 @@ export class RenderingSystem extends System {
             if (age >= 0 && age < 180 && fireCount > 0) {
                 const frameIdx = Math.min(fireCount - 1, Math.floor((age / 180) * fireCount));
                 turretSprite.showFrame("fire", frameIdx);
-            } else {
+            } else if (turretSprite.frameCount("idle") > 0) {
                 turretSprite.showFrame("idle", 0);
             }
         }
