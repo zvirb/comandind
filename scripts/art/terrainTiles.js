@@ -154,18 +154,21 @@ function materialSeed(material) {
     return (idx + 1) * 1013 + 7919;
 }
 
+/** Grain that differs between the versions of a tile but not between two draws of one. */
+let grainSeed = 0;
+
 /**
- * Sample periodic base RGB for a material at macro cell `(cx, cy)`.
- * Tone modulation stays inside +-4.2% (strictly below DS15 §1's 8% cap).
+ * RGB of a material at macro cell `(cx, cy)`: its colour with a fine grain of
+ * +-2.4% (strictly below DS15 §1's 8% cap). The grain has no shape of its own,
+ * so any two tiles fit and no pattern shows up tile after tile. Broad light and
+ * dark patches are laid over the whole map by `src/rendering/terrainVariety.js`.
  */
 function sampleMaterialRgb(palette, material, cx, cy) {
-    const baseHex = palette[material];
-    const [br, bg, bb] = hexToRgb(baseHex);
-    const seed = materialSeed(material);
-    const coarse = periodicNoise((cx / MACRO_GRID) * 4, (cy / MACRO_GRID) * 4, 4, seed);
-    const fine = periodicNoise((cx / MACRO_GRID) * 8, (cy / MACRO_GRID) * 8, 8, seed + 37);
-    const tone = 1 + ((coarse * 0.65 + fine * 0.35) - 0.5) * 0.068;
-    return [br * tone, bg * tone, bb * tone];
+    const seed = materialSeed(material) + grainSeed;
+    const fine = hash2D(cx, cy, seed);
+    const soft = (hash2D(cx >> 1, cy >> 1, seed + 37) + hash2D((cx + 1) >> 1, (cy + 1) >> 1, seed + 71)) / 2;
+    const tone = 1 + (fine * 0.55 + soft * 0.45 - 0.5) * 0.048;
+    return hexToRgb(palette[material]).map((v) => v * tone);
 }
 
 function fillCell(ctx, cx, cy, r, g, b) {
@@ -192,10 +195,12 @@ function drawPlainVariantDetails(ctx, palette, material, variant) {
     const darker = [base[0] * 0.96, base[1] * 0.96, base[2] * 0.96];
     const lighter = [base[0] * 1.04, base[1] * 1.04, base[2] * 1.04];
     const seed = materialSeed(material) + variant * 311 + 17;
+    // Of every four versions two are nearly bare and two have more on them
+    const amount = [0.35, 0.6, 1, 1.5][variant % 4];
 
     if (material === "ground") {
         // Subtle 2x2 / 4x2 olive grass blade tufts
-        const tufts = 5 + (variant % 3);
+        const tufts = Math.round(7 * amount);
         for (let i = 0; i < tufts; i++) {
             const cx = 3 + Math.floor(hash2D(i, variant, seed) * (MACRO_GRID - 7));
             const cy = 3 + Math.floor(hash2D(variant, i, seed + 19) * (MACRO_GRID - 7));
@@ -207,7 +212,7 @@ function drawPlainVariantDetails(ctx, palette, material, variant) {
         }
     } else if (material === "earth") {
         // Small muted soil pebbles & furrow flecks
-        const flecks = 6 + (variant % 2);
+        const flecks = Math.round(8 * amount);
         for (let i = 0; i < flecks; i++) {
             const cx = 3 + Math.floor(hash2D(i, variant, seed + 5) * (MACRO_GRID - 7));
             const cy = 3 + Math.floor(hash2D(variant, i, seed + 23) * (MACRO_GRID - 7));
@@ -220,7 +225,7 @@ function drawPlainVariantDetails(ctx, palette, material, variant) {
         }
     } else if (material === "shore") {
         // Damp sand ripple bands running horizontally
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < Math.round(5 * amount); i++) {
             const cx = 3 + Math.floor(hash2D(i, variant, seed + 9) * (MACRO_GRID - 10));
             const cy = 3 + Math.floor(hash2D(variant, i, seed + 41) * (MACRO_GRID - 6));
             const len = 2 + (i % 2);
@@ -239,12 +244,20 @@ function drawPlainVariantDetails(ctx, palette, material, variant) {
             const c = i % 2 === 0 ? lighter : darker;
             fillCell(ctx, cx, cy, c[0], c[1], c[2]);
         }
-        // Subtle faint dashed centre-line mark only on variant 1 & 3 (still muted)
-        if (variant === 1 || variant === 3) {
-            const mark = hexToRgb(palette.roadMarking);
-            for (let cx = 6; cx < 18; cx += 6) {
-                fillCell(ctx, cx, 11, mark[0], mark[1], mark[2]);
-                fillCell(ctx, cx + 1, 11, mark[0], mark[1], mark[2]);
+        // A crack, or a patch of newer tarmac, on the versions with more on them
+        if (variant % 4 === 2) {
+            let cy = 6 + Math.floor(hash2D(variant, 1, seed) * 12);
+            for (let cx = 4; cx < 20; cx++) {
+                fillCell(ctx, cx, cy, base[0] * 0.93, base[1] * 0.93, base[2] * 0.93);
+                cy = clamp(cy + Math.floor(hash2D(cx, variant, seed + 3) * 3) - 1, 3, MACRO_GRID - 4);
+            }
+        } else if (variant % 4 === 3) {
+            const [x0, y0] = [4 + Math.floor(hash2D(variant, 2, seed) * 6), 4 + Math.floor(hash2D(variant, 3, seed) * 6)];
+            for (let cy = y0; cy < y0 + 8; cy++) {
+                for (let cx = x0; cx < x0 + 9; cx++) {
+                    const k = 0.965 + hash2D(cx, cy, seed) * 0.02;
+                    fillCell(ctx, cx, cy, base[0] * k, base[1] * k, base[2] * k);
+                }
             }
         }
     }
@@ -296,13 +309,30 @@ function drawWaterTile(ctx, palette, frame, frames) {
     }
 }
 
+/** Still water for matches: many versions, each with its own few crests and room around them, so no rows of waves show up. */
+function drawStillWater(ctx, palette, variant) {
+    drawBaseMaterial(ctx, palette, "water");
+    const water = hexToRgb(palette.water);
+    const crest = hexToRgb(palette.waterWave);
+    for (let i = 0; i < [0, 1, 3, 4][variant % 4]; i++) {
+        const length = 3 + Math.floor(hash2D(i, variant, 911) * 5);
+        const cx = 2 + Math.floor(hash2D(i, variant, 912) * (MACRO_GRID - 4 - length));
+        const cy = 2 + Math.floor(hash2D(i, variant, 913) * (MACRO_GRID - 5));
+        for (let k = 0; k < length; k++) {
+            const rise = k > length * 0.3 && k < length * 0.75 ? 0 : 1;
+            const t = (k === 0 || k === length - 1 ? 0.25 : 0.5) * (0.6 + hash2D(i, variant, 914) * 0.4);
+            fillCell(ctx, cx + k, cy + rise, ...water.map((v, c) => v + (crest[c] - v) * t));
+        }
+    }
+}
+
 /**
  * Corner-blended transition tile (DS15 §2):
  * mask = topLeft*1 + topRight*2 + bottomRight*4 + bottomLeft*8.
  * Boundary crosses every tile side at its exact midpoint (24 px), with edge-
  * pinned organic wobble (<= 5.5 px) inside the tile.
  */
-function drawTransitionTile(ctx, palette, lowMat, highMat, mask) {
+function drawTransitionTile(ctx, palette, lowMat, highMat, mask, version = 0) {
     const tl = (mask & 1) ? 1 : 0;
     const tr = (mask & 2) ? 1 : 0;
     const br = (mask & 4) ? 1 : 0;
@@ -317,7 +347,7 @@ function drawTransitionTile(ctx, palette, lowMat, highMat, mask) {
         return;
     }
 
-    const pairSeed = materialSeed(lowMat) * 3 + materialSeed(highMat) * 7;
+    const pairSeed = materialSeed(lowMat) * 3 + materialSeed(highMat) * 7 + version * 5557;
     const isShoreEdge = lowMat === "water" && highMat === "shore";
 
     for (let cy = 0; cy < MACRO_GRID; cy++) {
@@ -560,8 +590,15 @@ export function drawTerrainTile(ctx, biomeName, { animation, frame = 0, frames =
         throw new Error(`Unknown terrain biome palette: ${biomeName}`);
     }
 
+    grainSeed = animation === "cliff" ? 0 : frame * 6151;
+
     if (animation === "water") {
         drawWaterTile(ctx, palette, frame, frames);
+        return;
+    }
+
+    if (animation === "water-still") {
+        drawStillWater(ctx, palette, frame);
         return;
     }
 
@@ -578,7 +615,7 @@ export function drawTerrainTile(ctx, biomeName, { animation, frame = 0, frames =
 
     const pair = TRANSITION_PAIRS.find(([low, high]) => `${low}-${high}` === animation);
     if (pair) {
-        drawTransitionTile(ctx, palette, pair[0], pair[1], frame & 15);
+        drawTransitionTile(ctx, palette, pair[0], pair[1], frame & 15, frame >> 4); // the 16 masks, then the same again with other edges
         return;
     }
 

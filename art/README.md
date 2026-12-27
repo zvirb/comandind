@@ -39,6 +39,8 @@ Sprites are never rotated by the game: a moving unit shows its nearest facing.
 - **Drawn in code:** a `draw.js` exporting `drawFrame(ctx, info)`, called once per frame and layer with a blank canvas. `info` holds `layer` (`"base"` or `"team"`), `animation`, `facing`, `facings`, `angle` (radians clockwise from up), `frame`, `frames`, `width` and `height`.
 
 - **Simulated effects:** explosions, fire, smoke, gun flashes and shots (`shared/fx-explosions`, `fx-fire`, `fx-damage-smoke`, `fx-muzzle-flash`, `fx-projectiles`) are strips made in Blender. Change `scripts/art/hd/fx/catalog.py` and run `scripts/art/hd/fx/make.sh`, which says what it needs. The strips are committed, so nobody else needs Blender.
+- **Trees, bushes and ground details** (`shared/n-trees-<climate>`, `n-ground-<climate>`) are 3D models grown from random seeds. For more of them, raise a count in `CATALOG` in `scripts/art/hd/nature/plants.mjs` and run `node scripts/art/hd/nature/render-nature.mjs`. A new kind also needs a weight in `src/rendering/terrainVariety.js`.
+- **One climate only:** a shared sprite whose name ends in `-temperate`, `-desert` or `-winter` loads only in matches of that climate.
 
 **Team mask:** paint the team-coloured parts in white or greys on transparency. The game multiplies them by the faction colour and draws them over the base frame.
 

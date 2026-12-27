@@ -10,7 +10,7 @@ Checked on 27 December 2026 by looking at every drawing large: 3D models at 960 
 | 2050 buildings of the Mandate and the Front that stay in use | Good enough | none |
 | Player colour on all of them, seen in a match | Poor: flat patches that hide the model | RA07 |
 | All soldiers, 1950s and 2050 | Poor: square blocks, toy proportions | RA01 |
-| Trees, rocks, ruins | Poor: flat shapes with a thick outline | RA02 |
+| Trees, rocks, ruins | Poor: flat shapes with a thick outline. Living trees are redrawn (M12) | RA02 |
 | Crystals, oil seep | Poor: flat icons | RA03 |
 | Spore trees (Blossom Trees) | Poor: a blue lollipop. Become diseased, leafless trees, as Markus asked | RA10 |
 | Strip mines, seams, cliffs | Poor: no depth | RA04 |

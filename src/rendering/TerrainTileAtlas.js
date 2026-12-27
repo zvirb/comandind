@@ -15,4 +15,21 @@ export class TerrainTileAtlas {
     getTexture(biome, animation, frame) {
         return this.atlases.getFrameTexture(`terrain-${biome}`, animation, frame);
     }
+
+    /** How many pictures there are of an animation, 0 when the sprite is missing. `sprite` is `terrain`, `n-trees` or `n-ground`. */
+    frameCount(biome, animation, sprite = "terrain") {
+        return this.atlases?.getSpriteConfig(`${sprite}-${biome}`)?.animations[animation]?.frames[0]?.length ?? 0;
+    }
+
+    /** `sprite` is `n-trees` or `n-ground`. */
+    hasPlants(sprite, biome) {
+        return Boolean(this.atlases?.getSpriteConfig(`${sprite}-${biome}`));
+    }
+
+    /** Trees and ground details: a picture with its anchor, or null without art. `pick` in [0, 1) chooses the version. */
+    getPlant(sprite, biome, animation, pick) {
+        const id = `${sprite}-${biome}`;
+        const texture = this.atlases?.getFrameTexture(id, animation, Math.floor(pick * this.frameCount(biome, animation, sprite)));
+        return texture ? { texture, anchor: this.atlases.getSpriteConfig(id).anchor } : null;
+    }
 }

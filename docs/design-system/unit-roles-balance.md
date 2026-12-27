@@ -73,6 +73,8 @@ Baseline `versus` multipliers (damage dealt = `baseDamage × versus[targetArmour
   - Glass-cannon / fragile specialists (`rocket`, `artillery`, `special-2`): **`2.8 – 4.2` effective DPS / 100 cr**, offset by low HP or short range.
   - Heavy / durable anchors (`main-tank`, `heavy-tank`): **`1.4 – 2.2` effective DPS / 100 cr**, offset by high HP & crush.
 
+- **Speed:** the numbers compare units with each other. A match multiplies them by `unitSpeedScale` in `rules.json` (2.8) to get pixels a second on 48 px tiles, so a main tank (18) drives about one tile a second, the pace the map sizes and match lengths were chosen for.
+
 | # | Role ID | Name | Tier | Class / Armour | Cost band | HP band | Speed band | Range (tiles) | DPS / 100 cr *(pref.)* | Core job |
 |---|---|---|---|---|---|---|---|---|---|---|
 | U01 | `builder` | Builder vehicle | T1 | `vehicle` / `heavy` | `1,400–1,700` | `550–750` | `16–22` | — | — | Deploys into HQ; expands base |

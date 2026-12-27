@@ -1,7 +1,8 @@
 /** Which sprites a match can draw, so that it loads no others. Plain logic: the game and the atlas packer both use it. */
 import { ROSTER_1950 } from "./roster1950.js";
 import { FACTION_IDS, matchSpriteIds } from "./gameData.js";
-import { TERRAIN } from "../map/TileMap.js";
+import { BIOMES, TERRAIN } from "../map/TileMap.js";
+import { normalizeBiome } from "../rendering/terrainChunkMath.js";
 
 /** Naval yards and piers, by their shared and their 1950s ids: the 1950s ones are drawn once per direction of the coast. */
 const COAST_BUILDINGS = new Set(["naval-yard", "pier", ...Object.values(ROSTER_1950).flatMap(({ buildings }) =>
@@ -35,6 +36,24 @@ export function hasSea({ tiles, width }) {
         if (body.length >= needed) return true;
     }
     return false;
+}
+
+/** The climate a shared drawing belongs to (`n-trees-winter`), or null for one that every map can show. */
+export function climateOf(spriteId) {
+    return BIOMES.find((biome) => spriteId.endsWith(`-${biome}`)) ?? null;
+}
+
+/** Whether a map of this climate can show a shared drawing. Without a climate the answer is always yes. */
+export function suitsClimate(spriteId, climate = null) {
+    const own = climateOf(spriteId);
+    return !own || !climate || own === climate;
+}
+
+/** The climate of the map a match is played on, or null while it isn't known yet. */
+export function matchClimate({ savedMatch, mapData, mapId, biome } = {}) {
+    const map = savedMatch ? JSON.parse(savedMatch).tileMap : mapData;
+    if (map) return normalizeBiome(map.metadata?.climate ?? map.biome);
+    return mapId && !biome ? null : normalizeBiome(biome);
 }
 
 /** The sides in a match, from the parameters it starts with. The map editor and the sprite test always use the first two. */

@@ -19,11 +19,15 @@ jest.mock("pixi.js", () => {
         destroy() {}
     }
     class MockSprite {
-        constructor({ texture }) { this.texture = texture; this.x = 0; this.y = 0; this.visible = true; this.parent = null; this.position = { set: (x, y) => { this.x = x; this.y = y; } }; }
+        constructor({ texture }) { this.texture = texture; this.x = 0; this.y = 0; this.visible = true; this.parent = null; this.anchor = { set: () => {} }; this.position = { set: (x, y) => { this.x = x; this.y = y; } }; }
         setSize() {}
         destroy() {}
     }
+    class MockTexture { destroy() {} }
     return {
+        TilingSprite: MockSprite,
+        CanvasSource: class {},
+        Texture: MockTexture,
         Container: MockContainer,
         Graphics: MockGraphics,
         Sprite: MockSprite,
@@ -314,8 +318,15 @@ describe("ChunkedTerrainRenderer bounded cache & growing maps (LM03 gate)", () =
 });
 
 describe("Drawn terrain tiles in a match", () => {
-    /** An atlas manager that has loaded temperate art only, as the game has today. */
-    function temperateAtlas() {
+    // jsdom has no canvas pictures, and the light and dark patches are drawn on one
+    beforeEach(() => jest.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+        createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+        putImageData: () => {}
+    }));
+    afterEach(() => jest.restoreAllMocks());
+
+    /** An atlas manager that has loaded temperate art only. */
+    function temperateAtlas({ plants = false } = {}) {
         const atlases = new TextureAtlasManager();
         const animations = {};
         const textures = new Map();
@@ -329,14 +340,22 @@ describe("Drawn terrain tiles in a match", () => {
         }
         atlases.manifest = { sprites: { "terrain-temperate": { animations } } };
         atlases.sprites.set("terrain-temperate", textures);
+        if (plants) {
+            for (const [id, kinds] of Object.entries({ "n-trees-temperate": ["oak", "autumn", "birch", "pine", "poplar", "bush"], "n-ground-temperate": ["tuft", "tallgrass", "leaves", "twigs", "log", "stump", "mushrooms", "pebbles", "stones"] })) {
+                atlases.manifest.sprites[id] = { anchor: [0.4, 0.6], animations: Object.fromEntries(kinds.map((kind, i) => [kind, { frames: [[i]] }])) };
+                atlases.sprites.set(id, new Map(kinds.map((kind, i) => [i, `${id}:${kind}`])));
+            }
+        }
         return new TerrainTileAtlas(atlases);
     }
 
-    function drawnTiles(biome, tiles = new Uint8Array(16 * 16).fill(TERRAIN.GROUND)) {
+    function drawnTiles(biome, tiles = new Uint8Array(16 * 16).fill(TERRAIN.GROUND), art = {}) {
         const drawn = [];
-        const renderer = { render: ({ container }) => drawn.push(...(container.children || []).map((s) => s.texture)) };
+        const pictures = (container) => (container.children || []).map((s) => s.texture);
+        // Tiles and plants are strings here, the patches of light and dark ground are not
+        const renderer = { render: ({ container }) => drawn.push(...pictures(container).filter((t) => typeof t === "string")) };
         const grid = { width: 16, height: 16, tileSize: 48, biome, tiles, stripMines: [] };
-        const terrain = new ChunkedTerrainRenderer(renderer, grid, { tileAtlas: temperateAtlas() });
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, { tileAtlas: temperateAtlas(art) });
         terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
         return { drawn, terrain };
     }
@@ -354,6 +373,16 @@ describe("Drawn terrain tiles in a match", () => {
     test("keeps the plain colours for a biome without art", () => {
         expect(drawnTiles("desert").drawn).toHaveLength(0);
         expect(drawnTiles("winter").drawn).toHaveLength(0);
+    });
+
+    test("draws a tree on every forest tile, over the ground", () => {
+        const tiles = new Uint8Array(16 * 16).fill(TERRAIN.GROUND);
+        tiles[20] = tiles[21] = tiles[36] = TERRAIN.TREES;
+        const { drawn } = drawnTiles("temperate", tiles, { plants: true });
+        const trees = drawn.filter((t) => t.startsWith("n-trees"));
+        expect(trees.length).toBeGreaterThanOrEqual(3);
+        expect(drawn.findIndex((t) => t.startsWith("n-"))).toBe(256);
+        expect(drawn.slice(-trees.length)).toEqual(trees);
     });
 
     test("a changed tile redraws with new blends", () => {

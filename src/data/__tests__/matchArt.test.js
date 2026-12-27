@@ -1,4 +1,4 @@
-import { hasSea, matchArtIds, matchFactions, needsSea } from "../matchArt.js";
+import { climateOf, hasSea, matchArtIds, matchClimate, matchFactions, needsSea, suitsClimate } from "../matchArt.js";
 import { TERRAIN } from "../../map/TileMap.js";
 
 describe("the art a match loads", () => {
@@ -28,4 +28,17 @@ test("a sea is one large stretch of water, not many ponds", () => {
     expect(hasSea(map((x) => x < 2))).toBe(true); // 80 of 1600 tiles
     expect(hasSea(map((x) => x === 0 || x === 39))).toBe(false); // as much water, but in two halves on either side
     expect(hasSea(map(() => false))).toBe(false);
+});
+
+test("a match loads the terrain and plants of its own climate only", () => {
+    expect(["terrain-desert", "n-trees-winter", "fx-fire"].map(climateOf)).toEqual(["desert", "winter", null]);
+    expect(["n-trees-winter", "n-trees-desert", "fx-fire"].filter((id) => suitsClimate(id, "winter"))).toEqual(["n-trees-winter", "fx-fire"]);
+    expect(suitsClimate("n-trees-desert")).toBe(true);
+
+    expect(matchClimate({ mapData: { metadata: { climate: "arctic" } } })).toBe("winter");
+    expect(matchClimate({ mapData: { biome: "desert" } })).toBe("desert");
+    expect(matchClimate({ savedMatch: JSON.stringify({ tileMap: { biome: "winter" } }) })).toBe("winter");
+    expect(matchClimate({ biome: "desert" })).toBe("desert");
+    expect(matchClimate({ mapId: "first" })).toBeNull();
+    expect(matchClimate()).toBe("temperate");
 });
