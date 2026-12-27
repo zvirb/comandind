@@ -2319,11 +2319,13 @@ RA("RA01", "Redraw all soldiers with real human shapes", "L", ["F09"],
     "Move the 1950s soldiers over first (`ls scripts/art/hd/models/*-1950-*`), then the 2050 ones that are still in use. The Front's headscarf hangs as cloth instead of two red triangles on the cheeks.",
     "Keep the old figure as `infantry-rig-blocks.mjs`; no model file is deleted."],
    area="scripts/art/hd, art/units", read=("docs/design-system/unit-art-spec.md", "docs/gameplay/units-1950.md"))
-RA("RA02", "Redraw trees, rocks and ruins in 3D for all three climates", "M", ["GT04"],
-   "Trees are circles on a stick and rocks are flat outlines, beside vehicles that are full 3D models.",
-   ["For each climate, 6 trees and bushes and 4 rocks: oak, birch, pine and hedge; date palm, acacia, thorn bush and dry grass; snowy fir, bare birch and frozen shrub. Trees get leaf clusters and a trunk with branches, each in a standing, burnt and felled state.",
-    "Ruins: a broken wall, a burnt-out car, a collapsed roof and a shell hole with rubble.",
-    "Write to new sprite ids (`n-trees-temperate` and so on), point the map at them and keep the files of GT04."])
+RA("RA02", "Draw boulders, ruins, and burnt and felled trees in 3D for all three climates", "M", ["GT04", "M12"],
+   "M12 gave matches 88 living trees and bushes and 156 small ground details. Large rocks and ruins are still flat outlines that no match shows, and a forest looks the same after a battle.",
+   ["For each climate, 10 or more large rocks: single boulders, groups and flat outcrops, none alike.",
+    "Burnt and felled versions of the trees in `scripts/art/hd/nature/plants.mjs`, at least 4 of each per climate. Grow them from seeds with the same tools, so that light, size and colours match.",
+    "Ruins: 3 or more each of a broken wall, a burnt-out car, a collapsed roof and a shell hole with rubble.",
+    "Write to new sprite ids (`n-rocks-temperate`, `n-ruins-temperate` and so on). A name that ends in the climate loads only in matches of that climate. Place rocks and ruins through `src/rendering/terrainVariety.js`; what blocks movement must also block it on the map. Keep the files of GT04, and don't draw the living trees again."],
+   area="art/shared, scripts/art/hd, src/rendering")
 RA("RA03", "Redraw the crystals and the oil seep in 3D", "M", ["GT09"],
    "The crystal is what the whole story is about, and it is a flat icon.",
    ["Common Cherenkovite as broad pale blue prisms and the rich kind as tall violet-blue spires, both see-through with light inside, growing in 12 steps out of cracked ground. Keep the colours of GT09.",
@@ -2384,6 +2386,18 @@ RA("RA10", "Spore trees (Blossom Trees) as diseased, leafless trees", "S", ["GT0
    area="art/shared, scripts/art/hd, src/rendering", read=("docs/design-system/terrain-art-spec.md", "docs/expansion-2050/storyboard-1950-first-war.md", "src/rendering/ChunkedTerrainRenderer.js"),
    gate=REDRAW_GATE + " Also a screenshot from a running match in each climate, with a spore tree beside healthy trees.")
 GFX_IDS += ["RA07", "RA08", "RA10"] + [f"RA0{i}" for i in range(1, 6)]
+# Markus, 27 Dec 2026, with a request for more kinds of terrain: Western Australia "as an example for bonus missions". Bonus missions wait until the
+# first campaign can be played, as he asked for the second campaign the same day.
+RA("RA11", "Western Australia terrain set for bonus missions", "L", ["M12", "RA02", "RA04", "CM05"],
+   "A fourth climate with a look of its own: deep iron-red earth, bleached white quartz sand, pink lakes and reef-blue sea.",
+   ["Tiles: red pindan earth, orange gravel, white quartz sand, grey-green spinifex plain, pink salt lake with a white crust, reef water that goes from turquoise to deep blue, red dirt road. 16 versions of plain ground, 3 of every edge, as `scripts/art/terrainTiles.js` makes for the other climates.",
+    "Plants from seeds in `scripts/art/hd/nature/plants.mjs`: ghost gum, boab, mulga, grass tree, banksia, spinifex rings, wildflower carpets in pink, white and yellow. At least 28 trees and bushes and 45 ground details.",
+    "Rocks: banded red ironstone, domes like beehives, limestone pinnacles, termite mounds.",
+    "Real colours there are stronger than in the other climates. Keep the ground quiet enough that units of every player colour stand out at 50% zoom.",
+    "Add the climate to `BIOMES`, to the map generator and editor, and to `WOODS`, `DETAILS` and the patch colours in `src/rendering/terrainVariety.js`. Only matches in this climate load it."],
+   area="art/shared, scripts/art, src/rendering, src/map, src/mapgen", read=("docs/design-system/terrain-art-spec.md", "src/rendering/terrainVariety.js"),
+   gate="A match on a generated map in this climate, with coast, salt lake, bush and base; units of all player colours still stand out; `npm run atlas` stays inside the texture budget; screenshots in the PR.")
+GFX_IDS += ["RA11"]
 # Markus, 27 Dec 2026: "a comprehensive building roster broken down by settlement scale" (villages, big towns, major cities, and buildings of
 # the story), with the tip to build modular kits. CV21 to CV28 hold what the rows above did not have yet; the list page maps every item.
 CV("CV21", "1950s villages: small trades, faith, water and the edge of the village", "M", ["CV01"],
@@ -3417,6 +3431,30 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-27", "job": "M12", "question": "Who makes the many trees, bushes and ground details?",
+        "chose": "Code grows them as 3D models from random seeds, in the thread where Markus asked. Rocks, ruins, burnt and felled trees stay in RA02",
+        "instead_of": ["Queue all of it for drawing by hand"],
+        "why": "A seed gives as many different trees as wanted, all in the same light, and raising a number makes more.",
+    },
+    {
+        "date": "2026-12-27", "job": "M12", "question": "Are tiles and trees mirrored or turned to get more versions?",
+        "chose": "No. Each version is drawn on its own, and trees differ a little in size, place and tint",
+        "instead_of": ["Mirror and turn them"],
+        "why": "The sun always comes from the same side, so a mirrored tree would throw its shadow the wrong way.",
+    },
+    {
+        "date": "2026-12-27", "job": "M12", "question": "How busy is open ground?",
+        "chose": "About one tile in four has something small on it, more in meadows and beside forests, and nothing beside roads and water",
+        "instead_of": ["Something on every tile"],
+        "why": "Markus's notes ask for quiet ground on most tiles, so that units stand out.",
+    },
+    {
+        "date": "2026-12-27", "job": "RA11", "question": "When is the Western Australia set for bonus missions made?",
+        "chose": "After the first campaign can be played",
+        "instead_of": ["Now, beside the first campaign"],
+        "why": "Markus asked for the first campaign to be playable before the second is started, and bonus missions come later still.",
+    },
+    {
         "date": "2026-12-27", "job": "P06", "question": "New renders for the five graphics levels, or downscaled copies?",
         "chose": "Downscaled copies, made automatically from today's full-size pictures, which stay the top level",
         "instead_of": ["Five separate renders of every unit and building"],
@@ -4415,10 +4453,7 @@ DRAW_TIER.update(_TIER_2050)
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
-HOLDS = {
-    "M12": {"reason": "being built in the project thread about terrain variety, on a claude/ branch. That pull request removes this entry", "until": None},
-    "RA02": {"reason": "being built in the project thread about terrain variety, on a claude/ branch. That pull request removes this entry", "until": None},
-}
+HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
@@ -4462,4 +4497,5 @@ CLOSED = {
     "EC14": "Farms with herds that walk, breed and are hunted",
     "GV12": "PR \"GV12: Realistic explosions, fire and smoke, in many versions\"",
     "GV13": "PR \"GV13: Realistic gun flashes, shells and rockets\"",
+    "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }

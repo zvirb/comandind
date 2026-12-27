@@ -20,7 +20,9 @@ These are block-outs that show the rules, not final art.
 
 - A tile is **48 × 48 px**, square on screen, though height is drawn in the three-quarter view.
 - Ground is quiet: at most 8% light and dark change inside one material, and no detail smaller than 2 px. Units must stand out.
-- Each plain tile has four versions, picked from the map position, so repeats don't show.
+- Nothing may look repeated. Plain ground and earth have 16 versions, shore, road and still water 8 or more, and every blended edge 3. Of every four versions, the first two are nearly bare and are drawn on three of four tiles; the last two carry a feature.
+- What makes one place differ from another is laid over the tiles, by `src/rendering/terrainVariety.js`: soft light and dark patches 5 to 20 tiles wide, trees in woods of one main kind, and small ground details, which leave most tiles empty. All of it follows from the map position, so every player sees the same.
+- Trees, bushes and ground details grow from random seeds (`scripts/art/hd/nature/plants.mjs`). Never mirror or turn one: its shadow would fall the wrong way.
 
 `tileSize` in `public/assets/data/rules.json` is 48, the same as `DEFAULT_TILE_SIZE` in `src/map/TileMap.js`. Building footprints and weapon ranges are measured in these tiles.
 

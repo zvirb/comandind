@@ -6,7 +6,7 @@ import { buildAtlases } from "./buildAtlases.js";
 import { formatBytes } from "./pack.js";
 import { BUILDING_ROLES } from "../art/buildingCatalog.js";
 import { spritePages } from "../../src/rendering/atlasManifest.js";
-import { matchArtIds } from "../../src/data/matchArt.js";
+import { climateOf, matchArtIds, suitsClimate } from "../../src/data/matchArt.js";
 import { ROSTER_1950 } from "../../src/data/roster1950.js";
 import { BASE_GAME_ART, FACTION_IDS, NEUTRAL_FACTION, normalizeDefinitions, spriteIdFor } from "../../src/data/gameData.js";
 
@@ -24,19 +24,19 @@ const spriteIds = (name, extraRoles = []) => {
     ]);
 };
 
-// Each side has pages of its own, its ships and docks others again, and the drawings that no match shows yet are apart from both.
+// Each side has pages of its own, its ships and docks others again, and the drawings that no match shows yet are apart from both. Shared art of one climate has pages of its own too.
 const drawings = ["units", "buildings"].flatMap((group) => fs.readdirSync(path.join(root, "art", group)));
 const shown = matchArtIds(drawings, { defs });
 const shownOnLand = matchArtIds(drawings, { defs, sea: false });
 const bundleFor = (group, id) => {
-    if (!definitions[group]) return group;
+    if (!definitions[group]) return climateOf(id) ? `${group}-${climateOf(id)}` : group;
     const use = shownOnLand.has(id) ? "" : shown.has(id) ? "-sea" : "-unused";
     return `${group}-${id.split("-")[0]}${use}`;
 };
 
 /** What one match loads: the pages of its sides and the shared ones. */
 function matchSize({ manifest, report }, match) {
-    const shared = Object.keys(manifest.sprites).filter((id) => manifest.sprites[id].group === "shared");
+    const shared = Object.keys(manifest.sprites).filter((id) => manifest.sprites[id].group === "shared" && suitsClimate(id, match.climate));
     const ids = [...shared, ...matchArtIds(Object.keys(manifest.sprites), { defs, ...match })];
     const pages = [...new Set(ids.flatMap((id) => spritePages(manifest, manifest.sprites[id])))].map((index) => report.pages[index]);
     const sum = (size) => formatBytes(pages.reduce((total, page) => total + size(page), 0));
@@ -60,10 +60,11 @@ try {
     console.log(`Atlases: ${report.sprites.length} sprites, ${report.pages.length} pages, `
         + `${formatBytes(report.totalBytes)} download (manifest ${formatBytes(report.manifestBytes)}), `
         + `${formatBytes(report.textureBytes)} texture memory`);
+    // Every size below is for a grassland map; the pages of the other climates are about as large
     FACTION_IDS.forEach((faction, index) => {
         const factions = [faction, FACTION_IDS[(index + 1) % FACTION_IDS.length]];
         for (const sea of [false, true]) {
-            console.log(`Match of ${factions.join(" and ")}, ${sea ? "with a sea" : "on land"}: ${matchSize({ manifest, report }, { factions, sea })}`);
+            console.log(`Match of ${factions.join(" and ")}, ${sea ? "with a sea" : "on land"}: ${matchSize({ manifest, report }, { factions, sea, climate: "temperate" })}`);
         }
     });
 } catch (error) {

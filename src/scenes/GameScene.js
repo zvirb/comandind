@@ -34,7 +34,7 @@ import { Minimap } from "../ui/Minimap.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
 import { shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
-import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
+import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
 import { prefersReducedMotion } from "../theme/css.js";
 import { loadSettings } from "../ui/settingsStore.js";
@@ -450,7 +450,7 @@ export class GameScene {
     loadSeaArt() {
         const { textureAtlasManager, gameData } = this.services;
         const defs = [...gameData.getAvailableUnits(), ...gameData.getAvailableBuildings()].filter((def) => needsSea(def.id, def));
-        return textureAtlasManager?.loadSprites(textureAtlasManager.getMatchSpriteIds({ factions: matchFactions(this.params), defs }));
+        return textureAtlasManager?.loadSprites(textureAtlasManager.getMatchSpriteIds({ factions: matchFactions(this.params), climate: normalizeBiome(this.mapBiome), defs }));
     }
 
     /** Give the canvas the keyboard, since that is where game keys are read. */
