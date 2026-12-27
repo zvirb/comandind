@@ -50,6 +50,13 @@ export function normalizeSpriteConfig(raw) {
             else errors.push(`${key} must be a positive number`);
         }
     }
+    if (src.turretPivot !== undefined) {
+        if (Array.isArray(src.turretPivot) && src.turretPivot.length === 2 && src.turretPivot.every((v) => typeof v === "number" && Number.isFinite(v))) {
+            config.turretPivot = [...src.turretPivot];
+        } else {
+            errors.push("turretPivot must be [rightPx, backPx] finite numbers");
+        }
+    }
 
     return { config, errors };
 }

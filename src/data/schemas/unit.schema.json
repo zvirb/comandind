@@ -115,12 +115,91 @@
         "x-ref": "buildings"
       }
     },
+    "hasTurret": {
+      "type": "boolean",
+      "description": "True for turreted vehicles, false for casemate/fixed-gun hulls that must rotate to aim."
+    },
+    "casemateFactions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "x-ref": "factions"
+      },
+      "description": "Factions for which this shared role id uses a casemate hull-aimed mount instead of a rotating turret."
+    },
+    "turretTraverseRate": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Turret traverse speed in degrees per second, overriding weight/faction defaults."
+    },
+    "fireArcDeg": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 360,
+      "description": "Total firing arc in degrees centered on the hull or mount rest heading."
+    },
+    "turrets": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Optional independent turret mounts for multi-turret ships and vehicles.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "traverseRate": { "type": "number", "exclusiveMinimum": 0 },
+          "fireArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
+          "restAngleDeg": { "type": "number" },
+          "offsetX": { "type": "number" },
+          "offsetY": { "type": "number" },
+          "spriteId": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "stationaryFire": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Modifiers rewarding stationary firing vs firing on the move.",
+      "properties": {
+        "reloadMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+        "rangeBonusTiles": { "type": "number", "minimum": 0 },
+        "movingCooldownMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+        "movingDispersionTiles": { "type": "number", "minimum": 0 },
+        "factionOverrides": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "reloadMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+              "rangeBonusTiles": { "type": "number", "minimum": 0 },
+              "movingCooldownMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+              "movingDispersionTiles": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "flankArmour": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Per-unit override for directional front/side/rear damage multipliers.",
+      "properties": {
+        "frontArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
+        "sideArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
+        "frontMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+        "sideMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+        "rearMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
     "movementClass": {
       "enum": [
         "infantry",
         "wheeled",
         "tracked",
-        "air"
+        "air",
+        "naval"
       ],
       "description": "Which terrain the unit can cross. Left out: infantry and air by class, vehicles tracked."
     },

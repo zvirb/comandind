@@ -8,6 +8,7 @@ import {
 } from "../Component.js";
 import { NEUTRAL_FACTION } from "../../data/gameData.js";
 import { damageAgainst } from "./damage.js";
+import { stationaryRangeBonusPx } from "./turretAndFlank.js";
 
 /**
  * Who a unit or building may shoot, and who it shoots first.
@@ -76,12 +77,14 @@ export function elevationRangeBonus(attacker, target, tileMap = null, rimRangeBo
 }
 
 /** Whether a target is neither too far for the attacker's weapon nor too close. */
-export function isInRange(attacker, target, tileMap = null, rimRangeBonusTiles = 1) {
+export function isInRange(attacker, target, tileMap = null, rimRangeBonusTiles = 1, speedThresholdPx = 2) {
     const { x, y } = attacker.getComponent(TransformComponent);
     const at = target.getComponent(TransformComponent);
     const { range, minRange } = attacker.getComponent(CombatComponent);
     const distance = distanceToEdge(x, y, { x: at.x, y: at.y, ...halfSize(target) });
-    const bonus = elevationRangeBonus(attacker, target, tileMap, rimRangeBonusTiles);
+    const tileSize = tileMap?.tileSize || 48;
+    const bonus = elevationRangeBonus(attacker, target, tileMap, rimRangeBonusTiles)
+        + stationaryRangeBonusPx(attacker, tileSize, speedThresholdPx);
     return distance <= range + bonus && distance >= minRange;
 }
 
