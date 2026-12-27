@@ -12,6 +12,7 @@ import warheadSchema from "./schemas/warhead.schema.json";
 import armourSchema from "./schemas/armour.schema.json";
 import factionSchema from "./schemas/faction.schema.json";
 import rulesSchema from "./schemas/rules.schema.json";
+import emotionsSchema from "./schemas/emotions.schema.json";
 import { validateSchema, show } from "./schemaValidator.js";
 import { lockedCostErrors } from "../ecs/building/techTree.js";
 import { fireRate, weaponFieldErrors } from "../ecs/combat/weapons.js";
@@ -22,7 +23,7 @@ export const ID_PATTERN = /^[A-Za-z][A-Za-z0-9]*(-[a-z0-9]+)*$/;
 
 /**
  * Every data file, in load order. `collection: true` files are `{ id: definition }`
- * maps checked entry by entry; `rules` is one object.
+ * maps checked entry by entry; `rules` and `emotions` are single objects.
  */
 export const DATA_SCHEMAS = Object.freeze({
     units: { schema: unitSchema, collection: true },
@@ -31,10 +32,26 @@ export const DATA_SCHEMAS = Object.freeze({
     warheads: { schema: warheadSchema, collection: true },
     armour: { schema: armourSchema, collection: true },
     factions: { schema: factionSchema, collection: true },
-    rules: { schema: rulesSchema, collection: false }
+    rules: { schema: rulesSchema, collection: false },
+    emotions: { schema: emotionsSchema, collection: false }
 });
 
 export const SCHEMA_FILES = Object.freeze(Object.keys(DATA_SCHEMAS));
+
+function emotionCrossFieldErrors(data) {
+    const out = [];
+    if (data?.bounds && Number.isInteger(data.bounds.min) && Number.isInteger(data.bounds.max)) {
+        if (data.bounds.min >= data.bounds.max) {
+            out.push({ path: "bounds.min", message: `must be less than bounds.max (${data.bounds.max}), got ${data.bounds.min}` });
+        }
+    }
+    if (data?.steadyNerve && Number.isInteger(data.steadyNerve.minPercent) && Number.isInteger(data.steadyNerve.maxPercent)) {
+        if (data.steadyNerve.minPercent > data.steadyNerve.maxPercent) {
+            out.push({ path: "steadyNerve.minPercent", message: `must be at most steadyNerve.maxPercent (${data.steadyNerve.maxPercent}), got ${data.steadyNerve.minPercent}` });
+        }
+    }
+    return out;
+}
 
 function isPlainObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -72,6 +89,9 @@ export function validateGameData(raw = {}) {
 
         if (!collection) {
             for (const error of validateSchema(data, schema, { refs })) errors.push({ file, ...error });
+            if (name === "emotions") {
+                for (const error of emotionCrossFieldErrors(data)) errors.push({ file, ...error });
+            }
             continue;
         }
 

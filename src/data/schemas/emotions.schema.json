@@ -1,0 +1,188 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Emotions",
+    "description": "Unit emotion rules and integer tuning numbers in emotions.json (docs/gameplay/unit-emotions.md).",
+    "type": "object",
+    "required": [
+        "stepMs",
+        "bounds",
+        "defaults",
+        "thresholds",
+        "steadyNerve",
+        "panic",
+        "events",
+        "step",
+        "combatModifiers",
+        "eligibility"
+    ],
+    "additionalProperties": false,
+    "properties": {
+        "stepMs": { "type": "integer", "minimum": 50, "maximum": 5000 },
+        "bounds": {
+            "type": "object",
+            "required": ["min", "max"],
+            "additionalProperties": false,
+            "properties": {
+                "min": { "type": "integer", "minimum": 0 },
+                "max": { "type": "integer", "minimum": 1 }
+            }
+        },
+        "defaults": {
+            "type": "object",
+            "required": ["fear", "anger", "restingPride", "startingLoyalty"],
+            "additionalProperties": false,
+            "properties": {
+                "fear": { "type": "integer", "minimum": 0, "maximum": 1000 },
+                "anger": { "type": "integer", "minimum": 0, "maximum": 1000 },
+                "restingPride": { "type": "integer", "minimum": 0, "maximum": 1000 },
+                "startingLoyalty": { "type": "integer", "minimum": 0, "maximum": 1000 }
+            }
+        },
+        "thresholds": {
+            "type": "object",
+            "required": ["shakenFear", "strongFeeling", "strongLoyalty", "panicBase", "panicLoyaltyPermille"],
+            "additionalProperties": false,
+            "properties": {
+                "shakenFear": { "type": "integer", "minimum": 0, "maximum": 1000 },
+                "strongFeeling": { "type": "integer", "minimum": 0, "maximum": 1000 },
+                "strongLoyalty": { "type": "integer", "minimum": 0, "maximum": 1000 },
+                "panicBase": { "type": "integer", "minimum": 0, "maximum": 1000 },
+                "panicLoyaltyPermille": { "type": "integer", "minimum": 0, "maximum": 1000 }
+            }
+        },
+        "steadyNerve": {
+            "type": "object",
+            "required": ["minPercent", "maxPercent"],
+            "additionalProperties": false,
+            "properties": {
+                "minPercent": { "type": "integer", "minimum": 1, "maximum": 200 },
+                "maxPercent": { "type": "integer", "minimum": 1, "maximum": 200 }
+            }
+        },
+        "panic": {
+            "type": "object",
+            "required": ["maxDurationMs", "recoveryFear", "cooldownMs", "coverSearchTiles", "calmFriendGroupCount"],
+            "additionalProperties": false,
+            "properties": {
+                "maxDurationMs": { "type": "integer", "minimum": 500, "maximum": 60000 },
+                "recoveryFear": { "type": "integer", "minimum": 0, "maximum": 1000 },
+                "cooldownMs": { "type": "integer", "minimum": 0, "maximum": 120000 },
+                "coverSearchTiles": { "type": "integer", "minimum": 1, "maximum": 64 },
+                "calmFriendGroupCount": { "type": "integer", "minimum": 1, "maximum": 32 }
+            }
+        },
+        "events": {
+            "type": "object",
+            "required": [
+                "hitFearAtFullHealth",
+                "friendDiesRadiusTiles",
+                "friendDiesFear",
+                "friendDiesAnger",
+                "friendPanicsRadiusTiles",
+                "friendPanicsFear",
+                "ownKillPride",
+                "ownKillFearDelta",
+                "rankLoyaltyGain",
+                "rankRestingPrideGain"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "hitFearAtFullHealth": { "type": "integer", "minimum": 0, "maximum": 2000 },
+                "friendDiesRadiusTiles": { "type": "integer", "minimum": 1, "maximum": 32 },
+                "friendDiesFear": { "type": "integer", "minimum": 0, "maximum": 1000 },
+                "friendDiesAnger": { "type": "integer", "minimum": 0, "maximum": 1000 },
+                "friendPanicsRadiusTiles": { "type": "integer", "minimum": 1, "maximum": 32 },
+                "friendPanicsFear": { "type": "integer", "minimum": 0, "maximum": 1000 },
+                "ownKillPride": { "type": "integer", "minimum": 0, "maximum": 1000 },
+                "ownKillFearDelta": { "type": "integer", "minimum": -1000, "maximum": 0 },
+                "rankLoyaltyGain": { "type": "integer", "minimum": 0, "maximum": 200 },
+                "rankRestingPrideGain": { "type": "integer", "minimum": 0, "maximum": 200 }
+            }
+        },
+        "step": {
+            "type": "object",
+            "required": [
+                "outnumberedRadiusTiles",
+                "outnumberedMaxFear",
+                "calmFriendsRadiusTiles",
+                "calmFriendsMaxCount",
+                "calmFriendFearRelief",
+                "calmFriendFearReliefEnemyNear",
+                "enemyNearRadiusTiles",
+                "fearFadeClear",
+                "fearFadeEnemyNear",
+                "angerFade",
+                "prideToRestStep",
+                "strongPrideFearGrowthPercent"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "outnumberedRadiusTiles": { "type": "integer", "minimum": 1, "maximum": 32 },
+                "outnumberedMaxFear": { "type": "integer", "minimum": 0, "maximum": 500 },
+                "calmFriendsRadiusTiles": { "type": "integer", "minimum": 1, "maximum": 32 },
+                "calmFriendsMaxCount": { "type": "integer", "minimum": 0, "maximum": 32 },
+                "calmFriendFearRelief": { "type": "integer", "minimum": 0, "maximum": 200 },
+                "calmFriendFearReliefEnemyNear": { "type": "integer", "minimum": 0, "maximum": 200 },
+                "enemyNearRadiusTiles": { "type": "integer", "minimum": 1, "maximum": 32 },
+                "fearFadeClear": { "type": "integer", "minimum": 0, "maximum": 500 },
+                "fearFadeEnemyNear": { "type": "integer", "minimum": 0, "maximum": 500 },
+                "angerFade": { "type": "integer", "minimum": 0, "maximum": 500 },
+                "prideToRestStep": { "type": "integer", "minimum": 0, "maximum": 500 },
+                "strongPrideFearGrowthPercent": { "type": "integer", "minimum": 0, "maximum": 100 }
+            }
+        },
+        "combatModifiers": {
+            "type": "object",
+            "required": [
+                "shakenRofDeltaPercent",
+                "strongAngerRofDeltaPercent",
+                "strongPrideDamageDeltaPercent",
+                "maxModifierPercent"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "shakenRofDeltaPercent": { "type": "integer", "minimum": -100, "maximum": 0 },
+                "strongAngerRofDeltaPercent": { "type": "integer", "minimum": 0, "maximum": 100 },
+                "strongPrideDamageDeltaPercent": { "type": "integer", "minimum": 0, "maximum": 100 },
+                "maxModifierPercent": { "type": "integer", "minimum": 0, "maximum": 100 }
+            }
+        },
+        "eligibility": {
+            "type": "object",
+            "required": [
+                "classes",
+                "neverPanicCapabilities",
+                "neverPanicUnitIds",
+                "excludedUnitIds",
+                "pauseInTransport",
+                "excludeUnpackedRigs"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "classes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "enum": ["infantry", "vehicle", "air", "naval"] }
+                },
+                "neverPanicCapabilities": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": { "type": "string", "minLength": 1 }
+                },
+                "neverPanicUnitIds": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": { "type": "string", "minLength": 1 }
+                },
+                "excludedUnitIds": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": { "type": "string", "minLength": 1 }
+                },
+                "pauseInTransport": { "type": "boolean" },
+                "excludeUnpackedRigs": { "type": "boolean" }
+            }
+        }
+    }
+}
