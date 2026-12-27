@@ -89,6 +89,17 @@ export function matchArtIds(spriteIds, { factions = FACTION_IDS, defs, sea = tru
         const list = bareStubs
             ? rosterForFaction(wanted, faction)
             : [...rosterForFaction(units, faction, "units"), ...rosterForFaction(buildings, faction, "buildings")];
-        return list.map((def) => matchSpriteIds(faction, def.id, def).find((id) => drawn.has(id))).filter(Boolean);
+        return list.flatMap((def) => {
+            const picked = matchSpriteIds(faction, def.id, def).find((id) => drawn.has(id));
+            if (!picked) return [];
+            const extras = [];
+            if (drawn.has(`${picked}-turret`)) extras.push(`${picked}-turret`);
+            if (Array.isArray(def.turrets)) {
+                for (const mount of def.turrets) {
+                    if (mount?.spriteId && drawn.has(mount.spriteId)) extras.push(mount.spriteId);
+                }
+            }
+            return [picked, ...extras];
+        });
     }));
 }

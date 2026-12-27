@@ -92,6 +92,10 @@
       "type": "boolean",
       "description": "False for parts that are not ordered by themselves, such as the pylons of a power line."
     },
+    "flat": {
+      "type": "boolean",
+      "description": "Units stand on it instead of behind it, such as a landing pad"
+    },
     "blocksGround": {
       "type": "boolean",
       "description": "False for tracks and pipes: vehicles drive over them."

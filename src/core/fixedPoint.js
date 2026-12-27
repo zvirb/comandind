@@ -149,7 +149,10 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         }
         const c = entity.getComponent?.("CombatComponent");
         if (c) {
-            mixStr(`C:${Math.trunc(c.lastAttackTime)},${Math.trunc(c.ammo)}|`);
+            const multi = Array.isArray(c.turrets) && c.turrets.length > 0
+                ? `,${c.turrets.map((tr) => tr.fRotation ?? 0).join(",")}`
+                : "";
+            mixStr(`C:${Math.trunc(c.lastAttackTime)},${Math.trunc(c.ammo)},${c.fTurretRotation ?? 0}${multi}|`);
         }
         const a = entity.getComponent?.("AIComponent");
         if (a) {
@@ -158,7 +161,7 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         const em = entity.getComponent?.("EmotionComponent");
         if (em) {
             const orderTag = em.savedOrder ? (em.savedOrder.type ?? String(em.savedOrder)) : "n";
-            mixStr(`E:${Math.trunc(em.fear)},${Math.trunc(em.anger)},${Math.trunc(em.pride)},${Math.trunc(em.loyalty)},${Math.trunc(em.panickingUntilMs || 0)},${Math.trunc(em.panicCooldownUntilMs || 0)},${orderTag}|`);
+            mixStr(`E:${Math.trunc(em.fear)},${Math.trunc(em.anger)},${Math.trunc(em.pride)},${Math.trunc(em.loyalty)},${Math.trunc(em.panickingUntilMs || 0)},${Math.trunc(em.panicCooldownUntilMs || 0)},${em.cornered ? 1 : 0},${orderTag}|`);
         }
         mixStr(";");
     }

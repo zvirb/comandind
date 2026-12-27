@@ -16,6 +16,39 @@
 import { TERRAIN, TILE_FLAGS } from '../map/TileMap.js';
 import { tilesOf } from './TileIds.js';
 import { createSeededRng } from '../core/seededRandom.js';
+import {
+    CLIFF_TILE_SOCKETS,
+    WANG_MASK_SOCKETS,
+    areCliffTilesCompatible,
+    areWangMasksCompatible,
+    buildWfcRulesFromCliffSockets,
+    buildWfcRulesFromWangSockets,
+    cliffCodeToAnimName,
+    cliffTopologyCode,
+    findConnectingCliffTiles,
+    findConnectingWangMasks,
+    resolveCliffTileAt,
+    selectConnectingCliffTile,
+    selectConnectingWangMask,
+    validateAutotileGridSockets
+} from "./tileSockets.js";
+
+export {
+    CLIFF_TILE_SOCKETS,
+    WANG_MASK_SOCKETS,
+    areCliffTilesCompatible,
+    areWangMasksCompatible,
+    buildWfcRulesFromCliffSockets,
+    buildWfcRulesFromWangSockets,
+    cliffCodeToAnimName,
+    cliffTopologyCode,
+    findConnectingCliffTiles,
+    findConnectingWangMasks,
+    resolveCliffTileAt,
+    selectConnectingCliffTile,
+    selectConnectingWangMask,
+    validateAutotileGridSockets
+};
 
 /** DS15 §2 material order (low to high). Only adjacent tiers meet on a tile. */
 export const DS15_MATERIAL_ORDER = Object.freeze(['water', 'shore', 'ground', 'earth', 'road']);
@@ -189,10 +222,11 @@ export function raiseRoadShoulders(cornerGrid, materialGrid, width, height) {
     return cornerGrid;
 }
 
-/** Rock with rock on all four sides is the top of a plateau: it shows ground, not another cliff face. */
+/** Rock surrounded by solid rock/plateau on all eight neighbors (`code === 255`) is flat plateau top. */
 function isEnclosed(isSolidAt, x, y, width, height) {
     return x > 0 && y > 0 && x < width - 1 && y < height - 1
-        && isSolidAt(x, y - 1) && isSolidAt(x, y + 1) && isSolidAt(x - 1, y) && isSolidAt(x + 1, y);
+        && isSolidAt(x, y - 1) && isSolidAt(x, y + 1) && isSolidAt(x - 1, y) && isSolidAt(x + 1, y)
+        && isSolidAt(x - 1, y - 1) && isSolidAt(x + 1, y - 1) && isSolidAt(x + 1, y + 1) && isSolidAt(x - 1, y + 1);
 }
 
 /** The finished corner grid of a whole map, for `resolveAutotileTileAt` (`grid.cornerGrid`). */
@@ -366,6 +400,7 @@ export function resolveAutotileGrid(input) {
         'earth-road': new Set()
     };
     const cliffVariantsSeen = new Set();
+    const cliffAnimsSeen = new Set();
     const biomeEdgesSeen = new Set();
 
     const isSolidAt = (nx, ny) => {
@@ -390,15 +425,23 @@ export function resolveAutotileGrid(input) {
             }
 
             if (ramps[idx] === 1 && (hasAdjacentCliff(x, y) || (rampDirections && rampDirections.has(idx)))) {
+                const explicitDir = rampDirections ? rampDirections.get(idx) : null;
                 const frame = resolveCliffFrame(
                     isSolidAt, isRampAt, x, y, width, height,
-                    null, rampDirections ? rampDirections.get(idx) : null
+                    null, explicitDir
+                );
+                const cliffInfo = resolveCliffTileAt(
+                    isSolidAt, isRampAt, x, y, width, height,
+                    null, explicitDir
                 );
                 counts.ramps++;
                 cliffVariantsSeen.add(CLIFF_FRAME_NAMES[frame]);
+                if (cliffInfo.animation) cliffAnimsSeen.add(cliffInfo.animation);
                 tiles[idx] = {
                     animation: 'cliff',
                     frame,
+                    cliffAnim: cliffInfo.animation,
+                    cliffCode: cliffInfo.code,
                     kind: 'ramp',
                     mask: 0,
                     lowMaterial: 'ground',
@@ -410,15 +453,23 @@ export function resolveAutotileGrid(input) {
             }
 
             if (cliffs[idx] === 1 && !isEnclosed(isSolidAt, x, y, width, height)) {
+                const explicitVariant = cliffVariants ? cliffVariants.get(idx) : null;
                 const frame = resolveCliffFrame(
                     isSolidAt, isRampAt, x, y, width, height,
-                    cliffVariants ? cliffVariants.get(idx) : null, null
+                    explicitVariant, null
+                );
+                const cliffInfo = resolveCliffTileAt(
+                    isSolidAt, isRampAt, x, y, width, height,
+                    explicitVariant, null
                 );
                 counts.cliffs++;
                 cliffVariantsSeen.add(CLIFF_FRAME_NAMES[frame]);
+                if (cliffInfo.animation) cliffAnimsSeen.add(cliffInfo.animation);
                 tiles[idx] = {
                     animation: 'cliff',
                     frame,
+                    cliffAnim: cliffInfo.animation,
+                    cliffCode: cliffInfo.code,
                     kind: 'cliff',
                     mask: 0,
                     lowMaterial: 'ground',
@@ -480,6 +531,7 @@ export function resolveAutotileGrid(input) {
                 Object.entries(transitionMasks).map(([k, s]) => [k, [...s].sort((a, b) => a - b)])
             ),
             cliffs: [...cliffVariantsSeen].sort(),
+            cliffAnims: [...cliffAnimsSeen].sort(),
             biomeEdges: [...biomeEdgesSeen].sort()
         }
     };
@@ -522,19 +574,51 @@ export function resolveAutotileTileAt(grid, x, y) {
         || (rampDirs && rampDirs.has(idx))
     );
     if (isRamp) {
+        const explicitDir = rampDirs ? rampDirs.get(idx) : null;
         const frame = resolveCliffFrame(
             isSolidAt, isRampAt, x, y, width, height,
-            null, rampDirs ? rampDirs.get(idx) : null
+            null, explicitDir
         );
-        return { animation: 'cliff', frame, kind: 'ramp', mask: 0, lowMaterial: 'ground', highMaterial: 'ground', biome, biomeEdge };
+        const cliffInfo = resolveCliffTileAt(
+            isSolidAt, isRampAt, x, y, width, height,
+            null, explicitDir
+        );
+        return {
+            animation: 'cliff',
+            frame,
+            cliffAnim: cliffInfo.animation,
+            cliffCode: cliffInfo.code,
+            kind: 'ramp',
+            mask: 0,
+            lowMaterial: 'ground',
+            highMaterial: 'ground',
+            biome,
+            biomeEdge
+        };
     }
 
     if (isCliffAt(x, y) && !isEnclosed(isSolidAt, x, y, width, height)) {
+        const explicitVariant = cliffVars ? cliffVars.get(idx) : null;
         const frame = resolveCliffFrame(
             isSolidAt, isRampAt, x, y, width, height,
-            cliffVars ? cliffVars.get(idx) : null, null
+            explicitVariant, null
         );
-        return { animation: 'cliff', frame, kind: 'cliff', mask: 0, lowMaterial: 'ground', highMaterial: 'ground', biome, biomeEdge };
+        const cliffInfo = resolveCliffTileAt(
+            isSolidAt, isRampAt, x, y, width, height,
+            explicitVariant, null
+        );
+        return {
+            animation: 'cliff',
+            frame,
+            cliffAnim: cliffInfo.animation,
+            cliffCode: cliffInfo.code,
+            kind: 'cliff',
+            mask: 0,
+            lowMaterial: 'ground',
+            highMaterial: 'ground',
+            biome,
+            biomeEdge
+        };
     }
 
     let c0, c1, c2, c3;

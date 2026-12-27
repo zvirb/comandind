@@ -13,7 +13,8 @@
         "events",
         "step",
         "combatModifiers",
-        "eligibility"
+        "eligibility",
+        "loyalty"
     ],
     "additionalProperties": false,
     "properties": {
@@ -182,6 +183,32 @@
                 },
                 "pauseInTransport": { "type": "boolean" },
                 "excludeUnpackedRigs": { "type": "boolean" }
+            }
+        },
+        "loyalty": {
+            "type": "object",
+            "required": [
+                "repairedDelta",
+                "nearHqRadiusTiles",
+                "nearHqIntervalMs",
+                "nearHqDelta",
+                "missionWonDelta",
+                "friendlyFireDelta",
+                "hqLostDelta",
+                "zeroFoodIntervalMs",
+                "zeroFoodDelta"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "repairedDelta": { "type": "integer", "minimum": 1, "maximum": 100 },
+                "nearHqRadiusTiles": { "type": "integer", "minimum": 1, "maximum": 64 },
+                "nearHqIntervalMs": { "type": "integer", "minimum": 500, "maximum": 120000 },
+                "nearHqDelta": { "type": "integer", "minimum": 1, "maximum": 100 },
+                "missionWonDelta": { "type": "integer", "minimum": 1, "maximum": 100 },
+                "friendlyFireDelta": { "type": "integer", "minimum": -100, "maximum": -1 },
+                "hqLostDelta": { "type": "integer", "minimum": -100, "maximum": -1 },
+                "zeroFoodIntervalMs": { "type": "integer", "minimum": 500, "maximum": 120000 },
+                "zeroFoodDelta": { "type": "integer", "minimum": -100, "maximum": -1 }
             }
         }
     }

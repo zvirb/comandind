@@ -473,7 +473,8 @@ export class Application {
         this.layers.buildings.label = "buildings";
         this.layers.buildings.sortableChildren = true;
         
-        this.layers.units = new PIXI.Container();
+        // Units, buildings and trees, in the order in which they stand (M28). Its own render group, so sorting it leaves the rest alone
+        this.layers.units = new PIXI.Container({ isRenderGroup: true });
         this.layers.units.label = "units";
         this.layers.units.sortableChildren = true;
         

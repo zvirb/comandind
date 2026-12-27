@@ -1,6 +1,10 @@
 /**
- * Headless Playwright + Three.js WebGL renderer for RA04 3D cliffs (`n-cliffs-<climate>`)
- * and 3D strip-mine quarry / embedded mineral seams (`n-quarry-<climate>`).
+ * Headless Playwright + Three.js WebGL renderer for RA04 (v2):
+ *  - `n-cliffs-<climate>`: 64x64, anchor [0.5, 0.5] (8 px skirt around 48x48 tile),
+ *    102 frames/climate (81 valid 8-neighbor codes + 4 graded ramps).
+ *  - `n-quarry-<climate>`: 48x48, anchor [0, 0], 152 frames/climate
+ *    (14 bench masks, 14 deep masks, flat/deep floors, 3-stage x 4-lane ramps,
+ *    haul-track overlays, and embedded steel/copper/concrete wall & floor seams).
  *
  * Outputs compact PNG sheets backed by `createRowDrawer` from `scripts/art/sliceSheet.js`.
  *
@@ -12,30 +16,47 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { chromium } from "playwright";
 import { createCanvas, Image } from "canvas";
+import {
+    CLIFF_PX,
+    TILE_PX,
+    cliffCodeToAnimName,
+    listValidCliffCodes
+} from "./quarryCliffs.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../../../..");
-const TILE_PX = 48;
 const SUPERSAMPLE = 2;
 const CLIMATES = ["temperate", "desert", "winter"];
 
+const TWO_VERSION_CODES = new Set([0, 5, 10, 80, 160, 59, 206, 157, 103, 70, 140, 35, 25]);
+const CLIFF_RAMP_NAMES = ["ramp-south", "ramp-north", "ramp-east", "ramp-west"];
+
 const CLIFF_ANIMS = [
-    ["south", 4], ["north", 4], ["east", 4], ["west", 4],
-    ["corner-nw", 2], ["corner-ne", 2], ["corner-sw", 2], ["corner-se", 2],
-    ["ramp-south", 2], ["ramp-north", 2], ["ramp-east", 2], ["ramp-west", 2]
+    ...listValidCliffCodes().map((code) => ({
+        name: cliffCodeToAnimName(code),
+        code,
+        count: TWO_VERSION_CODES.has(code) ? 2 : 1,
+        isRamp: false
+    })),
+    ...CLIFF_RAMP_NAMES.map((name) => ({
+        name,
+        code: null,
+        count: 2,
+        isRamp: true
+    }))
 ];
 
-const QUARRY_DIRS = ["n", "s", "e", "w", "nw", "ne", "sw", "se"];
+const MASK_LIST = Array.from({ length: 14 }, (_, i) => i + 1);
 const QUARRY_ANIMS = [
-    ...QUARRY_DIRS.map((d) => [`bench-${d}`, 2, "quarry"]),
+    ...MASK_LIST.map((m) => [`bench-m${m}`, 2, "quarry"]),
     ["bench-flat", 4, "quarry"],
-    ...QUARRY_DIRS.map((d) => [`deep-${d}`, 2, "quarry"]),
+    ...MASK_LIST.map((m) => [`deep-m${m}`, 2, "quarry"]),
     ["deep-floor", 4, "quarry"],
-    ["haul-road", 4, "quarry"],
-    ["ramp-north", 4, "quarry"],
-    ["ramp-south", 4, "quarry"],
-    ["ramp-east", 4, "quarry"],
-    ["ramp-west", 4, "quarry"],
+    ["haul-track", 4, "quarry"],
+    ["ramp-north", 12, "quarry"],
+    ["ramp-south", 12, "quarry"],
+    ["ramp-east", 12, "quarry"],
+    ["ramp-west", 12, "quarry"],
     ...["steel", "copper", "concrete"].flatMap((res) => [
         [`seam-${res}-wall`, 6, "seam", res, "wall"],
         [`seam-${res}-floor`, 6, "seam", res, "floor"]
@@ -68,7 +89,7 @@ renderer.toneMappingExposure = 1.08;
 function makeScene(isColor) {
     const scene = new THREE.Scene();
     if (isColor) {
-        scene.add(new THREE.HemisphereLight(0xb8c7d9, 0x4a443c, 0.96));
+        scene.add(new THREE.HemisphereLight(0xb8c7d9, 0x4a443c, 0.98));
         const sun = new THREE.DirectionalLight(0xfff5e4, 2.25);
         sun.position.set(-10, 14, -8);
         sun.castShadow = true;
@@ -165,6 +186,19 @@ function dataUrlToImage(url) {
     });
 }
 
+function shouldClipCliffPixel(x, y, meta) {
+    if (x === 0 || x === CLIFF_PX - 1 || y === 0 || y === CLIFF_PX - 1) return true;
+    if (meta.clipW && x < 8) return true;
+    if (meta.clipE && x >= 56) return true;
+    if (meta.clipN && y < 8) return true;
+    if (meta.clipS && y >= 56) return true;
+    if (meta.seDiag && x >= 48 && y >= 48 && (x + y > 111)) return true;
+    if (meta.nwDiag && x < 16 && y < 16 && (x + y < 16)) return true;
+    if (meta.swDiag && x < 16 && y >= 48 && (y - x > 48)) return true;
+    if (meta.neDiag && x >= 48 && y < 16 && (y - x < -47)) return true;
+    return false;
+}
+
 function combineAndDownsample(colorImg, maskImg, cols, rows, cellPx, outPx, jobMetaByCell) {
     const rawW = cols * cellPx;
     const rawH = rows * cellPx;
@@ -194,7 +228,7 @@ function combineAndDownsample(colorImg, maskImg, cols, rows, cellPx, outPx, jobM
                 for (let x = 0; x < outPx; x++) {
                     const isBorder = isBorderY || x === 0 || x === outPx - 1;
                     const di = ((ry * outPx + y) * outW + (rx * outPx + x)) * 4;
-                    if (meta.zeroBorder && isBorder) {
+                    if ((meta.zeroBorder && isBorder) || (meta.cliffClip && shouldClipCliffPixel(x, y, meta))) {
                         dst[di] = dst[di + 1] = dst[di + 2] = dst[di + 3] = 0;
                         continue;
                     }
@@ -250,37 +284,74 @@ function buildCliffSpec(climate) {
     const jobs = [];
     const animations = {};
     const meta = new Map();
-    CLIFF_ANIMS.forEach(([variant, count], row) => {
-        animations[variant] = { frames: count, fps: 1, loop: false };
-        for (let version = 0; version < count; version++) {
-            const opaque = variant.startsWith("ramp-");
+    const cols = 2; // max 2 versions per row matches createRowDrawer cleanly!
+    CLIFF_ANIMS.forEach((entry, row) => {
+        animations[entry.name] = { frames: entry.count, fps: 1, loop: false };
+        const c = entry.code;
+        let clipMeta;
+        if (entry.isRamp) {
+            const horiz = entry.name === "ramp-east" || entry.name === "ramp-west";
+            clipMeta = {
+                opaque: false,
+                cliffClip: true,
+                clipW: !horiz,
+                clipE: !horiz,
+                clipN: horiz,
+                clipS: horiz,
+                nwDiag: false,
+                neDiag: false,
+                seDiag: false,
+                swDiag: false
+            };
+        } else {
+            const n = (c & 1) !== 0;
+            const e = (c & 2) !== 0;
+            const s = (c & 4) !== 0;
+            const w = (c & 8) !== 0;
+            clipMeta = {
+                opaque: false,
+                cliffClip: true,
+                clipN: n,
+                clipE: e,
+                clipS: s,
+                clipW: w,
+                nwDiag: !n && !w && (c & 16) !== 0,
+                neDiag: !n && !e && (c & 32) !== 0,
+                seDiag: !s && !e && (c & 64) !== 0,
+                swDiag: !s && !w && (c & 128) !== 0
+            };
+        }
+        for (let version = 0; version < entry.count; version++) {
             // Identical geometry seed across all 3 climates!
+            const seed = entry.isRamp ? 4500 + row * 197 : 2000 + c * 31;
             jobs.push({
                 kind: "cliff",
                 climate,
-                variant,
+                variant: entry.name,
+                code: c,
                 version,
                 row,
                 col: version,
-                opaque,
-                seed: 2000 + row * 197
+                opaque: false,
+                seed
             });
-            meta.set(`${row},${version}`, { opaque, zeroBorder: false });
+            meta.set(`${row},${version}`, clipMeta);
         }
     });
-    return { cols: 4, rows: CLIFF_ANIMS.length, jobs, animations, meta };
+    return { tilePx: CLIFF_PX, anchor: [0.5, 0.5], cols, rows: CLIFF_ANIMS.length, jobs, animations, meta };
 }
 
 function buildQuarrySpec(climate, cIdx) {
     const jobs = [];
     const animations = {};
     const meta = new Map();
+    const cols = 12; // ramp-* has 12 frames (stage 0..2 x lane 0..3)
     QUARRY_ANIMS.forEach((entry, row) => {
         const [name, count, kind, resource, placement] = entry;
         animations[name] = { frames: count, fps: 1, loop: false };
-        const isBenchEdge = name.startsWith("bench-") && name !== "bench-flat";
         const isSeam = kind === "seam";
-        const opaque = !isBenchEdge && !isSeam;
+        const isFlatFloor = name === "bench-flat" || name === "deep-floor";
+        const opaque = isFlatFloor;
         for (let frame = 0; frame < count; frame++) {
             if (isSeam) {
                 const state = Math.floor(frame / 2);
@@ -313,7 +384,7 @@ function buildQuarrySpec(climate, cIdx) {
             }
         }
     });
-    return { cols: 6, rows: QUARRY_ANIMS.length, jobs, animations, meta };
+    return { tilePx: TILE_PX, anchor: [0, 0], cols, rows: QUARRY_ANIMS.length, jobs, animations, meta };
 }
 
 const ALL_TARGETS = [
@@ -347,8 +418,9 @@ try {
 
     for (const [id, makeSpec] of targets) {
         const spec = makeSpec();
-        const cellPx = TILE_PX * SUPERSAMPLE;
+        const cellPx = spec.tilePx * SUPERSAMPLE;
         const t0 = Date.now();
+        // Batch rows for n-cliffs (85 rows x 2 cols x 128 px = 256 x 10880 -> fine, ~2.8M px)
         const raw = await page.evaluate((arg) => window.renderSheetBatch(arg), {
             jobs: spec.jobs,
             cellPx,
@@ -356,19 +428,19 @@ try {
             rows: spec.rows
         });
         const [colorImg, maskImg] = await Promise.all([dataUrlToImage(raw.color), dataUrlToImage(raw.mask)]);
-        const png = combineAndDownsample(colorImg, maskImg, spec.cols, spec.rows, cellPx, TILE_PX, spec.meta);
+        const png = combineAndDownsample(colorImg, maskImg, spec.cols, spec.rows, cellPx, spec.tilePx, spec.meta);
         const dir = path.join(ROOT, "art/shared", id);
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, "sheet.png"), png);
         fs.writeFileSync(path.join(dir, "draw.js"), drawFile(id));
         fs.writeFileSync(path.join(dir, "sprite.json"), `${JSON.stringify({
-            size: [TILE_PX, TILE_PX],
-            anchor: [0, 0],
+            size: [spec.tilePx, spec.tilePx],
+            anchor: spec.anchor,
             facings: 1,
             team: false,
             animations: spec.animations
         }, null, 2)}\n`);
-        console.log(`${id}: ${spec.jobs.length} frames @ ${TILE_PX}x${TILE_PX}, ${Math.round(png.length / 1024)} KB (${Date.now() - t0} ms)`);
+        console.log(`${id}: ${spec.jobs.length} frames @ ${spec.tilePx}x${spec.tilePx}, ${Math.round(png.length / 1024)} KB (${Date.now() - t0} ms)`);
     }
 } finally {
     await browser.close();

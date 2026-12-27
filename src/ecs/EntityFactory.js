@@ -13,6 +13,7 @@ import {
     CommandComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
+import { STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import {
     FACTION_IDS,
     RESOURCE_IDS,
@@ -23,9 +24,12 @@ import {
     hasUnitCapability,
     headquartersIdForFaction,
     matchSpriteIds,
+    handlingOf,
+    turretHandlingOf,
     movementClassOf,
     navWidthOf
 } from "../data/gameData.js";
+import { toFixed } from "../core/fixedPoint.js";
 import {
     ResourceNodeComponent,
     FarmComponent,
@@ -74,12 +78,39 @@ export class EntityFactory {
         const spriteId = matchSpriteIds(faction, id, def)
             .find((candidate) => this.textureAtlasManager?.getSpriteConfig?.(candidate));
         if (spriteId) {
+            const teamColor = this.gameData.getFactionColor(faction);
             const animated = this.textureAtlasManager.createAnimatedSprite(
                 spriteId,
                 kind === "unit" ? "move" : "idle",
-                { teamColor: this.gameData.getFactionColor(faction) }
+                { teamColor }
             );
-            if (animated) return animated;
+            if (animated) {
+                if (kind === "unit" && animated instanceof AtlasSprite) {
+                    const mounts = Array.isArray(def?.turrets) && def.turrets.length > 0 ? def.turrets : null;
+                    if (mounts) {
+                        const turretSprites = [];
+                        for (const mount of mounts) {
+                            const tId = mount.spriteId || `${spriteId}-turret`;
+                            if (!this.textureAtlasManager?.getSpriteConfig?.(tId)) continue;
+                            const turretChild = this.textureAtlasManager.createAnimatedSprite(tId, "idle", { teamColor });
+                            if (!turretChild) continue;
+                            turretChild.turretMountTiles = { offsetX: mount.offsetX || 0, offsetY: mount.offsetY || 0 };
+                            animated.allowChildren = true;
+                            animated.addChild(turretChild);
+                            turretSprites.push(turretChild);
+                        }
+                        if (turretSprites.length > 0) animated.turretSprites = turretSprites;
+                    } else if (this.textureAtlasManager?.getSpriteConfig?.(`${spriteId}-turret`)) {
+                        const turretChild = this.textureAtlasManager.createAnimatedSprite(`${spriteId}-turret`, "idle", { teamColor });
+                        if (turretChild) {
+                            animated.allowChildren = true;
+                            animated.addChild(turretChild);
+                            animated.turretSprites = [turretChild];
+                        }
+                    }
+                }
+                return animated;
+            }
         }
         return new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture(kind, id, faction), roundPixels: true });
     }
@@ -104,6 +135,7 @@ export class EntityFactory {
             if (unit.isBuilder === undefined) unit.isBuilder = hasUnitCapability(info, "builder");
             if (unit.isEngineer === undefined) unit.isEngineer = hasUnitCapability(info, "engineer");
             if (unit.isHeavy === undefined) unit.isHeavy = hasUnitCapability(info, "heavy");
+            if (unit.flankArmour === undefined) unit.flankArmour = info.flankArmour ?? null;
             if (unit.deploysTo === undefined && unit.isBuilder) {
                 unit.deploysTo = info.deploysTo || headquartersIdForFaction(this.gameData.buildings, unit.faction);
             }
@@ -129,6 +161,12 @@ export class EntityFactory {
         }
     }
 
+    /** What stands up shares a layer with the units (M28); what units stand on (`flat` in buildings.json, and rails and pipes) lies below them. */
+    layerOf(buildingId) {
+        const { flat = false, blocksGround = true } = this.gameData.getBuildingInfo(buildingId) || {};
+        return flat || !blocksGround ? "buildings" : STANDING_LAYER;
+    }
+
     /** Give a unit, building or animal that has no picture, such as one from a saved match, its sprite. */
     addSprite(entity) {
         this.hydrateCapabilities(entity);
@@ -142,8 +180,7 @@ export class EntityFactory {
         const owner = unit || entity.getComponent(BuildingComponent);
         if (!owner || entity.hasComponent(SpriteComponent)) return entity;
         const sprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, owner.faction);
-        // Buildings render beneath units but above terrain
-        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), unit ? "units" : "buildings"));
+        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), unit ? STANDING_LAYER : this.layerOf(owner.buildingType)));
         return this.world.refreshEntity(entity);
     }
 
@@ -162,6 +199,7 @@ export class EntityFactory {
         const movement = new MovementComponent();
         movement.movementClass = movementClassOf(unitInfo);
         movement.navWidth = navWidthOf(unitInfo);
+        Object.assign(movement, handlingOf(unitInfo, faction, this.gameData.rules));
         if (unitInfo.speed !== undefined) movement.speed = unitInfo.speed * (this.gameData.rules?.unitSpeedScale ?? DEFAULT_SPEED_SCALE);
 
         entity.addComponent(new TransformComponent(x, y));
@@ -175,6 +213,7 @@ export class EntityFactory {
         unitComp.isBuilder = hasUnitCapability(unitInfo, "builder");
         unitComp.isEngineer = hasUnitCapability(unitInfo, "engineer");
         unitComp.isHeavy = hasUnitCapability(unitInfo, "heavy");
+        unitComp.flankArmour = unitInfo.flankArmour ?? null;
         if (unitInfo.deploysTo) unitComp.deploysTo = unitInfo.deploysTo;
         else if (unitComp.isBuilder) unitComp.deploysTo = headquartersIdForFaction(this.gameData.buildings, faction);
         entity.addComponent(unitComp);
@@ -219,7 +258,31 @@ export class EntityFactory {
 
         // Only a unit that can shoot guards a post: the leash would pull a truck back from its work
         if (unitInfo.damage && unitInfo.damage > 0) {
-            entity.addComponent(this.createCombat(unitInfo));
+            const combat = this.createCombat(unitInfo);
+            const handling = turretHandlingOf(unitInfo, faction, this.gameData.rules);
+            const transform = entity.getComponent(TransformComponent);
+            combat.hasTurret = handling.hasTurret;
+            combat.turretTraverseRate = handling.turretTraverseRate;
+            combat.fireArcDeg = handling.fireArcDeg;
+            combat.stationaryFire = handling.stationaryFire;
+            combat.turretRotation = transform.rotation;
+            if (Array.isArray(handling.turrets) && handling.turrets.length > 0) {
+                combat.turrets = handling.turrets.map((mount) => {
+                    const restAngleRad = ((mount.restAngleDeg || 0) * Math.PI) / 180;
+                    return {
+                        id: mount.id,
+                        traverseRate: mount.traverseRate,
+                        fireArcDeg: mount.fireArcDeg,
+                        restAngleRad,
+                        offsetX: mount.offsetX || 0,
+                        offsetY: mount.offsetY || 0,
+                        spriteId: mount.spriteId || null,
+                        fRotation: toFixed(transform.rotation + restAngleRad),
+                        lastAttackTime: 0
+                    };
+                });
+            }
+            entity.addComponent(combat);
             const ai = new AIComponent("guard");
             ai.spawnX = x;
             ai.spawnY = y;
@@ -246,8 +309,7 @@ export class EntityFactory {
         const entity = this.world.createEntity();
 
         entity.addComponent(new TransformComponent(x, y));
-        // Buildings render beneath units but above terrain.
-        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), "buildings"));
+        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), this.layerOf(buildingId)));
         entity.addComponent(new HealthComponent(buildingInfo.health || 200, buildingInfo.armour));
         const buildingComp = new BuildingComponent(buildingId, faction, buildingInfo.cost || 0);
         if (buildingInfo.costs) buildingComp.costs = { ...buildingInfo.costs };
@@ -278,11 +340,16 @@ export class EntityFactory {
         }
 
         if (buildingInfo.damage && buildingInfo.damage > 0) {
-            entity.addComponent(this.createCombat(buildingInfo));
+            const combat = this.createCombat(buildingInfo);
+            if (buildingInfo.id === "turret" || hasBuildingCapability(buildingInfo, "turret") || buildingInfo.hasTurret !== false) {
+                combat.hasTurret = true;
+                combat.turretTraverseRate = buildingInfo.turretTraverseRate ?? 200;
+            }
+            entity.addComponent(combat);
             const ai = new AIComponent("guard");
             ai.spawnX = x;
             ai.spawnY = y;
-            ai.alertRadius = entity.getComponent(CombatComponent).range;
+            ai.alertRadius = combat.range;
             entity.addComponent(ai);
         }
 

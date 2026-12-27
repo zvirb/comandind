@@ -9,7 +9,10 @@ import path from "path";
 jest.mock("pixi.js", () => {
     class MockContainer {
         constructor() { this.children = []; this.position = { set: jest.fn() }; this.scale = { set: jest.fn() }; this.visible = true; }
-        addChild(c) { this.children.push(c); return c; }
+        addChild(c) { this.children.push(c); c.parent = this; return c; }
+        addChildAt(c, i) { this.children.splice(i, 0, c); c.parent = this; return c; }
+        getChildIndex(c) { return this.children.indexOf(c); }
+        removeFromParent() { this.parent?.removeChild(this); this.parent = null; }
         removeChild(c) { const i = this.children.indexOf(c); if (i !== -1) this.children.splice(i, 1); return c; }
         destroy() { this.children = []; }
     }
@@ -158,8 +161,8 @@ describe("U01 selection hit-testing and DS11 geometry", () => {
         const air = spawnUnit(world, 0, 0, { unitType: "air" });
         const bld = spawnBuilding(world, 0, 0, { width: 144, height: 144 });
 
-        expect(getSelectionShapeSpec(inf)).toMatchObject({ kind: "ellipse", rx: 10, ry: 6, color: SIGNAL_COLORS["signal-select"] });
-        expect(getSelectionShapeSpec(hvy)).toMatchObject({ kind: "ellipse", rx: 36, ry: 22, cornerTicks: true });
+        expect(getSelectionShapeSpec(inf)).toMatchObject({ kind: "ellipse", rx: 12, ry: 7, color: SIGNAL_COLORS["signal-select"] });
+        expect(getSelectionShapeSpec(hvy)).toMatchObject({ kind: "ellipse", rx: 44, ry: 27 });
         expect(getSelectionShapeSpec(air)).toMatchObject({ kind: "ellipse", dashed: true });
         expect(getSelectionShapeSpec(bld)).toMatchObject({ kind: "brackets", width: 144, height: 144, arm: 10 });
 
@@ -240,5 +243,48 @@ describe("U01 selection hit-testing and DS11 geometry", () => {
         expect(sys.getPerformanceStats().spatialQueries).toBeGreaterThan(0);
 
         sys.destroy();
+    });
+});
+
+describe("rings and bars stay out of the way", () => {
+    const setup = () => {
+        const { Container } = jest.requireMock("pixi.js");
+        const stage = new Container();
+        const [buildings, units] = [stage.addChild(new Container()), stage.addChild(new Container())];
+        const world = new World();
+        const sys = new SelectionSystem(world, null, null, stage, null, null, { playerFaction: "factionA", unitsLayer: units });
+        return { stage, buildings, units, world, sys };
+    };
+
+    test("a unit's ring lies above the buildings and below every unit, its bar on top", () => {
+        const { stage, buildings, units, world, sys } = setup();
+        const tank = spawnUnit(world, 10, 10);
+        sys.selectEntity(tank);
+        const { selectionBox, healthBar } = tank.getComponent(SelectableComponent);
+        expect(stage.children).toEqual([buildings, sys.ringGraphics, units, sys.selectionGraphics]);
+        expect(selectionBox.parent).toBe(sys.ringGraphics);
+        expect(healthBar.parent).toBe(sys.selectionGraphics);
+
+        sys.clearSelection();
+        expect(sys.ringGraphics.children).toEqual([]);
+        sys.destroy();
+    });
+
+    test("a building's brackets stay on top of the building", () => {
+        const { world, sys } = setup();
+        const hq = spawnBuilding(world, 200, 200);
+        sys.selectEntity(hq);
+        expect(hq.getComponent(SelectableComponent).selectionBox.parent).toBe(sys.selectionGraphics);
+    });
+
+    test("a full bar is fainter than a damaged one", () => {
+        const { world, sys } = setup();
+        const tank = spawnUnit(world, 10, 10);
+        sys.selectEntity(tank);
+        const { healthBar } = tank.getComponent(SelectableComponent);
+        expect(healthBar.alpha).toBeLessThan(1);
+        tank.getComponent(HealthComponent).currentHealth = 50;
+        sys.update(16);
+        expect(healthBar.alpha).toBe(1);
     });
 });

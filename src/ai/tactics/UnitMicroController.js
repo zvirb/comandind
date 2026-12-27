@@ -24,6 +24,7 @@ import {
     UnitComponent
 } from "../../ecs/Component.js";
 import { distanceToEdge, halfSize, hitOn, sideOf } from "../../ecs/combat/targeting.js";
+import { EmotionComponent } from "../../ecs/emotion/EmotionComponent.js";
 import { sightOf } from "../../fog/RadarContacts.js";
 import { NodeStatus, TreeNode } from "../behaviorTree/TreeNode.js";
 
@@ -154,13 +155,14 @@ function resolveCandidateStep(origin, dirX, dirY, stepLen, movementClass, tileMa
     return null;
 }
 
-function toEnemySnapshot(entity, { isBuilding = false } = {}) {
+function toEnemySnapshot(entity, { isBuilding = false, simTimeMs = 0 } = {}) {
     const transform = entity.getComponent(TransformComponent);
     const health = entity.getComponent(HealthComponent);
     const combat = entity.getComponent(CombatComponent);
     const movement = entity.getComponent(MovementComponent);
     const unit = entity.getComponent(UnitComponent);
     const building = entity.getComponent(BuildingComponent);
+    const em = !isBuilding ? entity.getComponent(EmotionComponent) : null;
     const { halfW, halfH } = halfSize(entity);
 
     return {
@@ -179,6 +181,7 @@ function toEnemySnapshot(entity, { isBuilding = false } = {}) {
         minRange: combat ? (combat.minRange || 0) : 0,
         damage: combat ? (combat.weapon?.damage ?? combat.damage ?? 0) : 0,
         canAttack: Boolean(combat && (building?.powered !== false) && !building?.constructing),
+        panicking: Boolean(em && em.panickingUntilMs > simTimeMs),
         combat,
         entity
     };
@@ -223,6 +226,7 @@ export function extractMicroSnapshot(world, faction, {
             const combat = entity.getComponent(CombatComponent);
             const movement = entity.getComponent(MovementComponent);
             const cmdComp = entity.getComponent(CommandComponent);
+            const em = entity.getComponent(EmotionComponent);
             if (!unit || !combat || unit.canMove === false || unit.canAttack === false) continue;
 
             const attackSpeed = Math.max(0.01, Number(combat.attackSpeed) || 1);
@@ -253,6 +257,8 @@ export function extractMicroSnapshot(world, faction, {
                 currentTargetId: activeTargetId,
                 currentCommand: cmdComp?.currentCommand ?? null,
                 canAttack: true,
+                panicking: Boolean(em && em.panickingUntilMs > simTimeMs),
+                fear: em ? em.fear : 0,
                 combat,
                 entity
             });
@@ -285,7 +291,7 @@ export function extractMicroSnapshot(world, faction, {
         }
         if (!isVisible) continue;
 
-        const snap = toEnemySnapshot(entity, { isBuilding });
+        const snap = toEnemySnapshot(entity, { isBuilding, simTimeMs });
         enemyTargets.push(snap);
         if (!isBuilding) {
             enemyUnits.push(snap);
@@ -672,6 +678,7 @@ export class UnitMicroController {
 
         const sortedUnits = [...friendlyUnits].sort((a, b) => a.id - b.id);
         for (const unit of sortedUnits) {
+            if (unit.panicking) continue;
             const wasRetreating = this.retreatingIds.has(unit.id);
             if (this.enableRetreat) {
                 const retreat = evaluateUnitRetreat(unit, enemyUnits, {

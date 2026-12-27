@@ -150,6 +150,14 @@ export {
     RubbleComponent,
     BuildingDamageSystem
 } from "./combat/BuildingDamageSystem.js";
+export {
+    DEFAULT_WRECK_DURATION_MS,
+    DEFAULT_MAX_WRECKS,
+    WRECK_CLASSES,
+    WreckComponent,
+    classifyUnitDeath,
+    UnitDeathSystem
+} from "./combat/UnitDeathSystem.js";
 export { splashShare, splashHits } from "./combat/splash.js";
 export {
     EmotionComponent,
@@ -168,5 +176,14 @@ export {
     getCombatEmotionModifiers,
     applyCombatModifierPermille,
     doesUnitFeel,
-    canUnitPanic
+    canUnitPanic,
+    exportUnitLoyaltyState,
+    restoreUnitLoyaltyState,
+    isUnitPanicking,
+    isUnitFleeingInPanic,
+    isOrderDeferredInPanic,
+    buildSavedUnitOrder,
+    snapshotCurrentOrder,
+    formatUnitPanicStatus,
+    choosePanicDestination
 } from "./emotion/index.js";

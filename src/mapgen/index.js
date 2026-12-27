@@ -16,6 +16,21 @@ import AutoTiler, {
     resolveAutotileGrid,
     resolveAutotileTileAt
 } from './AutoTiler.js';
+import {
+    CLIFF_TILE_SOCKETS,
+    WANG_MASK_SOCKETS,
+    QUARRY_RAMP_SOCKETS,
+    resolveCliffTileAt,
+    areCliffTilesCompatible,
+    findConnectingCliffTiles,
+    selectConnectingCliffTile,
+    areWangMasksCompatible,
+    findConnectingWangMasks,
+    selectConnectingWangMask,
+    buildWfcRulesFromCliffSockets,
+    buildWfcRulesFromWangSockets,
+    validateAutotileGridSockets
+} from "./tileSockets.js";
 import ResourcePlacer from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
@@ -78,6 +93,19 @@ export {
     computeCornerMask,
     resolveAutotileGrid,
     resolveAutotileTileAt,
+    CLIFF_TILE_SOCKETS,
+    WANG_MASK_SOCKETS,
+    QUARRY_RAMP_SOCKETS,
+    resolveCliffTileAt,
+    areCliffTilesCompatible,
+    findConnectingCliffTiles,
+    selectConnectingCliffTile,
+    areWangMasksCompatible,
+    findConnectingWangMasks,
+    selectConnectingWangMask,
+    buildWfcRulesFromCliffSockets,
+    buildWfcRulesFromWangSockets,
+    validateAutotileGridSockets,
     ResourcePlacer,
     SymmetricGenerator,
     MapValidator

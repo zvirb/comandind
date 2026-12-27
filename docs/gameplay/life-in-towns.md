@@ -13,10 +13,12 @@
 | Many more events: every day, feast days, troubles, the war | `TW08`, `TW09`, `TW10` |
 | Liaison, propaganda and advertising | `TW11`, `AI17`, `AU15` |
 | Pets, stray animals and village chickens | `TW12` |
-| Pictures and animations | `TW07`, `GV21`, `GV22`, `GV23` |
+| Standard civilian archetypes and visual/vocal variations | `TW13`, `GV30`, `VO07` |
+| Pictures and animations | `TW07`, `GV21`, `GV22`, `GV23`, `GV30` |
+| Ambulances, police, civil flights and people at work ([page](civil-services-and-flights.md)) | `TW14` to `TW17` |
 | Sounds | `AU14` |
 
-The buildings themselves are in [civilian-buildings.md](civilian-buildings.md).
+The buildings themselves are in [civilian-buildings.md](civilian-buildings.md), and the 24 civilian archetypes, per-resident variations, and 57 campaign characters are in [characters-and-civilians.md](characters-and-civilians.md).
 
 ## Real 1950s places behind the numbers
 

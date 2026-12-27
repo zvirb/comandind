@@ -428,6 +428,67 @@
       "exclusiveMinimum": 0,
       "description": "Pixels a second for each point of a unit's speed in units.json."
     },
+    "vehicleHandling": {
+      "type": "object",
+      "required": ["weights", "factions"],
+      "additionalProperties": false,
+      "description": "How heavy vehicles feel: degrees they turn a second, seconds to full speed and to a stop. `factions` multiplies these.",
+      "properties": {
+        "weights": {
+          "type": "object",
+          "required": ["light", "medium", "heavy", "air"],
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "turnRate": { "type": "number", "exclusiveMinimum": 0 },
+              "turretTraverseRate": { "type": "number", "exclusiveMinimum": 0 },
+              "accelTime": { "type": "number", "exclusiveMinimum": 0 },
+              "brakeTime": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        },
+        "factions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "turnRate": { "type": "number", "exclusiveMinimum": 0 },
+              "turretTraverseRate": { "type": "number", "exclusiveMinimum": 0 },
+              "accelTime": { "type": "number", "exclusiveMinimum": 0 },
+              "brakeTime": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "combat": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Turret traverse, casemate fire arc, stationary fire, and directional flank armour defaults (C15).",
+      "properties": {
+        "defaultCasemateArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
+        "turretFireToleranceDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 180 },
+        "movingSpeedThresholdPx": { "type": "number", "minimum": 0 },
+        "flankArmour": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "armourTypes": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "x-ref": "armour" }
+            },
+            "frontArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
+            "sideArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
+            "frontMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+            "sideMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+            "rearMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    },
     "startingCredits": {
       "type": "integer",
       "minimum": 0

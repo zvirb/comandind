@@ -74,15 +74,23 @@ Weapon audio mirrors the weapon class coding from DS16/DS20 so players hear thre
 
 ---
 
-## 4. Unit voice tone & TTS pipeline (`Q38`, `AU04`)
+## 4. Unit voice tone & TTS pipeline (`Q38`, `AU04`, `VO05`)
 
-**Voices are made with Google's Gemini, by Antigravity** (Markus, 27 December 2026: "Please use gemini to generate the voices (i.e. use antigravity)"; rows `VO05` and `VO06`). They are generated offline into short compressed `.ogg`/`.mp3` clips (or pre-baked audio bank) with deterministic radio-filter EQ so no runtime external API is required.
+Voices are generated **offline** by [`scripts/audio/voices.mjs`](../../scripts/audio/voices.mjs) using the 25-role cast in [`scripts/audio/voice-cast.json`](../../scripts/audio/voice-cast.json) — a hybrid pipeline pairing **Google Gemini 3.8 TTS** (`gemini-3.8-flash-tts`, fallback `gemini-3.8-flash-lite-tts` on `429`) for flagship radio broadcasts, the HQ announcer, and featured commanders with local **Kokoro-82M ONNX** ([`scripts/audio/kokoro_synth.py`](../../scripts/audio/kokoro_synth.py)) for bulk soldiers, tank crews, engineers, and townspeople. The game plays static audio files only and never calls Gemini at runtime.
+
+- **Formats & loudness:** Every line is silence-trimmed, passed through its DS18 radio/headset/intercom/AM-radio filter chain, leveled to **`-16 LUFS`** with a peak limiter safely below **`-1.0 dBFS`** (`alimiter=limit=0.80:level=disabled`), and encoded to both **Opus (`.ogg`, 32 kbps mono)** and **AAC (`.m4a`, 48 kbps mono, Safari fallback)** under `public/assets/audio/voices/` with `manifest.json`.
+- **Caching & cost estimate:** `voices.mjs` hashes each line's text, role, engine, voice config, style, and filter so re-runs skip unchanged lines; `--dry-run` prints line counts, character counts, and estimated Gemini API cost before calling the service.
+- **API key safety:** `GEMINI_API_KEY` is read solely from the process environment and never written to the repo, logs, or manifests.
+- **Google Gemini API Terms review (reviewed 27 December 2026):** Per the [Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms): Google states *"Google won't claim ownership over that content"* for generated outputs. The under-18 restriction applies to live *"API Clients"* integrating the service; this game never calls Gemini at runtime and ships pre-rendered static audio files only. The in-game Credits screen (`src/ui/MainMenu.js`) discloses that spoken voices and radio broadcasts are AI-generated offline.
 
 | Faction | Persona & cadence | Radio / EQ filter | Sample line tone |
 |---|---|---|---|
-| **Faction A** (*UN Containment Command*) | Steady, grounded, gruff crew commander; deliberate pace | Bandpass `300 Hz–3.0 kHz`, warm tube saturation, faint mic click | *"Orders received."*, *"Armour moving."*, *"Holding the line."* |
-| **Faction B** (*Non-Aligned Liberation Front*) | Crisp, fast, clipped test-pilot / raider; cool under pressure | Bandpass `400 Hz–3.6 kHz`, light squelch hiss, clean compression | *"On the wire."*, *"Moving fast."*, *"Going dark."* |
+| **Faction A** (*UN Containment Command*) | Steady, grounded, gruff crew commander; deliberate pace | Bandpass `300 Hz–3.0 kHz`, warm tube compression | *"Orders received."*, *"Armour moving."*, *"Holding the line."* |
+| **Faction B** (*Non-Aligned Liberation Front*) | Crisp, fast, clipped test-pilot / raider; cool under pressure | Bandpass `400 Hz–3.6 kHz`, tight compression | *"On the wire."*, *"Moving fast."*, *"Going dark."* |
 | **Faction C** (*Geneva Energetics Commission*) | Precise, brisk, calm 1950s laboratory engineer | Bandpass `350 Hz–3.8 kHz`, subtle room intercom resonance | *"Output nominal."*, *"Range confirmed."*, *"The machine agrees."* |
+| **Town AM Radio** | 1950s newsreaders, callers, and sponsored ads | Bandpass `280 Hz–3.2 kHz`, soft pink-noise static bed (`normalize=0`) | *"Good evening, listeners."*, *"Free for the first six months."* |
+| **Announcer Booth** | Calm, crisp mid-century control-room announcer | Bandpass `120 Hz–6.5 kHz`, clean broadcast compression | *"Construction complete."*, *"Low power."* |
+| **Townspeople** | Grounded street chatter (adults; light adult voice for youth) | `80 Hz` high-pass, even loudness | *"Bread is a penny dearer today."* |
 
 - **Standard event bank:** `select` (3 variants), `move` (3), `attack` (3), `under-fire` (1), `promoted` (1), `deploy` (1 for builder), `capture` (1 for engineer).
 - **Cooldown throttle:** At least **`2.5 s`** between unit voice lines; selecting a mixed group plays the highest-tier/frontmost unit's line only. Never stack two unit acknowledgements simultaneously.

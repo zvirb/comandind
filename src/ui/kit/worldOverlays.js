@@ -4,7 +4,7 @@
  * and clear it every frame. Coordinates are world px at 1.0x zoom.
  */
 import { MARKER } from "../../theme/motion.js";
-import { SIZE_CLASSES, TILE, healthToken } from "../../theme/art.js";
+import { RING_ALPHA, RING_HALO_ALPHA, SIZE_CLASSES, TILE, barAlpha, healthToken } from "../../theme/art.js";
 import { PIXI_COLORS } from "../../theme/pixi.js";
 
 const HALO = PIXI_COLORS["color-void"].color;
@@ -42,17 +42,12 @@ export function drawSelectionRing(g, x, y, sizeClass, mode = "selected") {
     const { rx, ry, stroke } = SIZE_CLASSES[sizeClass];
     const dashed = mode === "enemy" || mode === "ally";
     const color = token({ enemy: "signal-attack", ally: "signal-ally" }[mode] || "signal-select");
-    const alpha = mode === "hover" ? 0.55 : 1;
-    for (const line of [{ width: stroke + 2, color: HALO, alpha: 0.72 * alpha }, { width: stroke, color, alpha }]) {
+    const strength = mode === "hover" ? 0.55 : 1;
+    const alpha = RING_ALPHA * strength;
+    for (const line of [{ width: stroke + 1.5, color: HALO, alpha: RING_HALO_ALPHA * strength }, { width: stroke, color, alpha }]) {
         if (dashed || sizeClass === "air" || sizeClass === "bomber") dashedEllipse(g, x, y, rx, ry, 12);
         else g.ellipse(x, y, rx, ry);
         g.stroke(line);
-    }
-    if (sizeClass === "heavy") {
-        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-            g.moveTo(x + dx * rx, y + dy * ry).lineTo(x + dx * (rx + 5), y + dy * (ry + 5));
-        }
-        g.stroke({ width: stroke, color, alpha });
     }
 }
 
@@ -70,7 +65,7 @@ export function drawBuildingBrackets(g, x, y, tilesWide, tilesHigh, mode = "sele
     const h = tilesHigh * TILE;
     const arm = 10;
     const color = token(mode === "enemy" ? "signal-attack" : "signal-select");
-    for (const [width, c, a] of [[4.5, HALO, 0.72], [2.5, color, mode === "hover" ? 0.55 : 1]]) {
+    for (const [width, c, a] of [[3.5, HALO, 0.4], [2, color, mode === "hover" ? 0.55 : 0.85]]) {
         for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]]) {
             g.moveTo(cx + sx * arm, cy).lineTo(cx, cy).lineTo(cx, cy + sy * arm);
         }
@@ -78,12 +73,13 @@ export function drawBuildingBrackets(g, x, y, tilesWide, tilesHigh, mode = "sele
     }
 }
 
-/** Bar centred on x with its top at y. */
+/** Bar centred on x with its top at y. A full one is fainter. */
 export function drawBar(g, x, y, width, height, fraction, name = healthToken(fraction)) {
     const left = Math.round(x - width / 2);
     const f = Math.min(1, Math.max(0, fraction));
-    g.rect(left - 1, y - 1, width + 2, height + 2).fill(token("status-hp-track"));
-    if (f > 0) g.rect(left, y, Math.max(1, Math.round(width * f)), height).fill(token(name));
+    const alpha = barAlpha(f);
+    g.rect(left - 1, y - 1, width + 2, height + 2).fill({ color: token("status-hp-track"), alpha });
+    if (f > 0) g.rect(left, y, Math.max(1, Math.round(width * f)), height).fill({ color: token(name), alpha });
 }
 
 export function drawHealthBar(g, x, y, sizeClass, fraction) {

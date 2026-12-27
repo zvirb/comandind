@@ -178,6 +178,7 @@ export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}
                     ...(config.density !== undefined ? { density: config.density } : {}),
                     ...(config.displayScale !== undefined ? { displayScale: config.displayScale } : {}),
                     ...(config.sizeFactor !== undefined ? { sizeFactor: config.sizeFactor } : {}),
+                    ...(config.turretPivot !== undefined ? { turretPivot: config.turretPivot } : {}),
                     ...(config.placeholder ? { placeholder: true } : {}),
                     animations
                 };

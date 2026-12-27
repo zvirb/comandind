@@ -22,19 +22,20 @@ import {
     movementClassOf,
     navWidthOf,
     producerCapabilityForUnit,
+    resolveForFaction,
     rosterForFaction
 } from "../../data/gameData.js";
 import { BASE_REACH_TILES, atBase, baseAt, baseOfDepot, basesOf } from "../../game/baseStocks.js";
 import { setLineOrder } from "../../game/lineOrders.js";
 import { canFactionAfford, getFactionResources, spendFactionResources } from "../../game/matchState.js";
-import { getMissingResources } from "../../game/resources.js";
+import { getMissingResources, normalizeCost } from "../../game/resources.js";
 import { addUpgrade, hasUpgrade, upgradeEffects, upgradesFor } from "../../game/upgrades.js";
 import { LINE_REASONS, LinePostComponent, crosses, linesOf, planLine } from "../economy/NetworkLines.js";
-import { getResourceDisplayName } from "../economy/StockpileSpending.js";
+import { cancelStagedBuild, getResourceDisplayName } from "../economy/StockpileSpending.js";
 import { PLACEMENT_REASONS, evaluateBuildingPlacement, extractFriendlyBuildingFootprints } from "./placementRules.js";
 import { ProductionQueue } from "./ProductionQueue.js";
 import { buildOptions, ownedBuildings } from "./techTree.js";
-import { findUnitExit } from "./unitExit.js";
+import { findAirfieldSpot, findUnitExit } from "./unitExit.js";
 
 export const BUILDER_TYPE = "hq";
 /** DS20: about one second of building for every 80 credits, never under 3 seconds. */
@@ -101,16 +102,38 @@ export class BaseBuildingSystem extends System {
         if (!match.construction) match.construction = {};
     }
 
-    /** The faction's `{ queue, ready, unitQueues? }`: what is being built, and finished building types to put down. */
+    /** The faction's `{ queue, ready, readyEntries, unitQueues? }`: what is being built, and finished building types to put down. */
     yardOf(faction) {
         const all = this.match.construction;
         const producerType = headquartersIdForFaction(this.buildingDefs, faction);
         if (!all[faction]) {
-            all[faction] = { queue: new ProductionQueue({ faction, producerType }), ready: [] };
+            all[faction] = { queue: new ProductionQueue({ faction, producerType }), ready: [], readyEntries: [] };
         } else if (!(all[faction].queue instanceof ProductionQueue)) { // from a saved match
             all[faction].queue = Object.assign(new ProductionQueue({ faction, producerType }), all[faction].queue);
         }
+        this.syncReadyEntries(faction, all[faction]);
         return all[faction];
+    }
+
+    /** Keep `yard.readyEntries` aligned 1-to-1 with `yard.ready` (including legacy saves/tests). */
+    syncReadyEntries(faction, yard = this.match.construction[faction]) {
+        if (!yard) return [];
+        if (!Array.isArray(yard.ready)) yard.ready = [];
+        if (!Array.isArray(yard.readyEntries)) yard.readyEntries = [];
+        const aligned = yard.readyEntries.length === yard.ready.length
+            && yard.ready.every((itemId, i) => yard.readyEntries[i]?.itemId === itemId);
+        if (aligned) return yard.readyEntries;
+        const pool = [...yard.readyEntries];
+        yard.readyEntries = yard.ready.map((itemId) => {
+            const idx = pool.findIndex((entry) => entry?.itemId === itemId);
+            if (idx >= 0) return pool.splice(idx, 1)[0];
+            return {
+                itemId,
+                payer: null,
+                paid: normalizeCost(this.itemOf(itemId)?.costs)
+            };
+        });
+        return yard.readyEntries;
     }
 
     /** The faction's unit production queue for a producer capability (e.g. `build-vehicles`). */
@@ -141,7 +164,8 @@ export class BaseBuildingSystem extends System {
     producersOf(faction, capability) {
         return [...this.entities].filter((entity) => {
             const building = entity.getComponent(BuildingComponent);
-            return entity.active && building.faction === faction && !building.constructing
+            return entity.active && !entity.destroyed && building.faction === faction && !building.constructing && !building.selling
+                && !entity.getComponent(HealthComponent)?.isDead
                 && hasBuildingCapability(building.buildingType, capability, this.buildingDefs);
         }).sort((a, b) => a.id - b.id);
     }
@@ -204,14 +228,15 @@ export class BaseBuildingSystem extends System {
     }
 
     /** The base that pays for a queue entry: the one of the producer it was ordered at, else the oldest with one. */
-    payingBase(faction, { payer }) {
+    payingBase(faction, { payer, payerX = null, payerY = null }) {
         const direct = baseOfDepot(this.match, faction, payer);
         if (direct) return direct;
         const at = payer !== null && payer !== undefined
             ? this.world.getEntityById(payer)?.getComponent(TransformComponent)
             : null;
-        if (at) {
-            const near = baseAt(this.match, faction, at.x, at.y, BASE_REACH_TILES * (this.tileMap?.tileSize || 48));
+        const pos = at || (Number.isFinite(payerX) && Number.isFinite(payerY) ? { x: payerX, y: payerY } : null);
+        if (pos) {
+            const near = baseAt(this.match, faction, pos.x, pos.y, BASE_REACH_TILES * (this.tileMap?.tileSize || 48));
             if (near) return near;
         }
         return baseOfDepot(this.match, faction, this.yardsOf(faction)[0]?.id)
@@ -315,7 +340,10 @@ export class BaseBuildingSystem extends System {
         const option = (isUpgrade ? this.upgradeOptionsOf(faction) : this.optionsOf(faction)).find(({ id }) => id === itemId);
         if (!option) return false;
         if (!option.unlocked) {
-            const names = option.missing.map((id) => this.buildingDefs.get(id)?.name || id);
+            const names = option.missing.map((id) => {
+                const resolved = resolveForFaction(id, "buildings", faction, this.buildingDefs) || id;
+                return this.buildingDefs.get(resolved)?.name || id;
+            });
             return this.refuse(faction, `Build first: ${names.join(", ")}.`);
         }
         const { queue, ready } = this.yardOf(faction);
@@ -337,7 +365,10 @@ export class BaseBuildingSystem extends System {
         const option = this.unitOptionsOf(faction).find(({ id }) => id === itemId);
         if (!option) return false;
         if (!option.unlocked) {
-            const names = option.missing.map((id) => this.buildingDefs.get(id)?.name || id);
+            const names = option.missing.map((id) => {
+                const resolved = resolveForFaction(id, "buildings", faction, this.buildingDefs) || id;
+                return this.buildingDefs.get(resolved)?.name || id;
+            });
             return this.refuse(faction, `Build first: ${names.join(", ")}.`);
         }
         const def = this.unitDefs.get(itemId);
@@ -346,25 +377,30 @@ export class BaseBuildingSystem extends System {
         if (producers.length === 0) return this.refuse(faction, "no-producer");
         const queue = this.unitQueueOf(faction, capability);
         const producerIds = producers.map(({ id }) => id);
-        const payer = producerId !== null && producerId !== undefined
-            ? (producerIds.includes(producerId) ? producerId : producers[0].id)
+        const payer = producerId !== null && producerId !== undefined && producerIds.includes(producerId)
+            ? producerId
             : queue.freeProducer(producerIds);
         if (payer === null || this.unitLineOf(faction, capability, payer).length >= queue.maxLength) {
             return this.refuse(faction, "unit-queue-full");
         }
+        const producerEntity = producers.find(({ id }) => id === payer) ?? producers[0];
+        const at = producerEntity?.getComponent(TransformComponent);
         return queue.enqueue({
             itemId,
             category: "unit",
             payer,
+            payerX: at?.x ?? null,
+            payerY: at?.y ?? null,
             costs: def.costs,
             buildTimeMs: this.match.instantBuild ? 1 : buildTimeMs(def)
         }).ok;
     }
 
-    /** With `buildingId` only from the line of that headquarters or unit producer. */
+    /** With `buildingId` cancels from that headquarters or unit producer first, then falls back to ready buildings. */
     cancelBuilding(faction, itemId, buildingId = null) {
+        const yard = this.yardOf(faction);
         const yardLine = buildingId === null || buildingId === undefined ? undefined : this.lineOf(faction, buildingId);
-        if (this.yardOf(faction).queue.cancel(this.match, itemId, this.payFrom(faction), yardLine).ok) return true;
+        if (yard.queue.cancel(this.match, itemId, this.payFrom(faction), yardLine).ok) return true;
         const unitDef = this.unitDefs?.get(itemId);
         if (unitDef) {
             const capability = producerCapabilityForUnit(unitDef);
@@ -372,16 +408,42 @@ export class BaseBuildingSystem extends System {
             return this.unitQueueOf(faction, capability)
                 .cancel(this.match, itemId, this.payFrom(faction), unitLine).ok;
         }
-        return false;
+        this.syncReadyEntries(faction, yard);
+        let readyIndex = -1;
+        if (buildingId !== null && buildingId !== undefined) {
+            for (let i = yard.readyEntries.length - 1; i >= 0; i--) {
+                if (yard.readyEntries[i].itemId === itemId && yard.readyEntries[i].payer === buildingId) {
+                    readyIndex = i;
+                    break;
+                }
+            }
+        }
+        if (readyIndex < 0) {
+            for (let i = yard.readyEntries.length - 1; i >= 0; i--) {
+                if (yard.readyEntries[i].itemId === itemId) {
+                    readyIndex = i;
+                    break;
+                }
+            }
+        }
+        if (readyIndex < 0) return false;
+        yard.ready.splice(readyIndex, 1);
+        const [entry] = yard.readyEntries.splice(readyIndex, 1);
+        const paid = normalizeCost(entry.paid);
+        this.payFrom(faction)(this.match, entry, (stock) => cancelStagedBuild(stock, { faction, paid }));
+        return true;
     }
 
     placeBuilding(faction, buildingType, tx, ty) {
-        const { ready } = this.yardOf(faction);
+        const yard = this.yardOf(faction);
+        this.syncReadyEntries(faction, yard);
+        const { ready, readyEntries } = yard;
         const index = ready.indexOf(buildingType);
         if (index < 0 || !Number.isInteger(tx) || !Number.isInteger(ty)) return false;
         const check = this.evaluate(faction, buildingType, tx, ty);
         if (!check.valid) return this.refuse(faction, check.reason);
         ready.splice(index, 1);
+        readyEntries.splice(index, 1);
         const entity = this.putUp(buildingType, faction, check.footprint);
         this.progress?.start(entity);
         return true;
@@ -395,34 +457,83 @@ export class BaseBuildingSystem extends System {
         );
     }
 
-    spawnProducedUnit(faction, itemId, producer) {
+    /** Power state for a unit producer building (stops at 0 speed when unpowered). */
+    producerPowerStatus(entity) {
+        const building = entity?.getComponent(BuildingComponent);
+        if (!entity || !building) return { online: false, speed: 0, message: "Paused: no power" };
+        if (this.power) {
+            const status = this.power.statusOf(entity);
+            if (!status.online || building.powered === false) {
+                return { online: false, speed: 0, message: "Paused: no power" };
+            }
+            return { online: true, speed: Math.max(0, Number(status.speed) || 1), message: "" };
+        }
+        if (building.powered === false) return { online: false, speed: 0, message: "Paused: no power" };
+        return { online: true, speed: 1, message: "" };
+    }
+
+    /** Cancel and fully refund queued units belonging to destroyed or selling producers. */
+    refundLostUnitProducers(faction) {
+        const queues = this.match.construction[faction]?.unitQueues;
+        if (!queues) return;
+        for (const capability of Object.keys(queues)) {
+            const unitQueue = this.unitQueueOf(faction, capability);
+            if (unitQueue.length === 0) continue;
+            const standingIds = new Set(this.producersOf(faction, capability).map(({ id }) => id));
+            const kept = [];
+            for (const entry of unitQueue.items) {
+                if (entry.payer !== null && entry.payer !== undefined && !standingIds.has(entry.payer)) {
+                    this.payFrom(faction)(this.match, entry, (stock) => cancelStagedBuild(stock, entry.build));
+                } else {
+                    kept.push(entry);
+                }
+            }
+            unitQueue.items = kept;
+        }
+    }
+
+    /** Try to spawn a finished unit beside its producer (or parked on its airfield). Returns null when blocked. */
+    trySpawnProducedUnit(faction, itemId, producer) {
         const def = this.unitDefs.get(itemId);
         const tileSize = this.tileMap?.tileSize || 48;
         let spot = null;
         const at = producer?.getComponent(TransformComponent);
         const building = producer?.getComponent(BuildingComponent);
+        const isAir = def && movementClassOf(def) === "air";
         if (at && building) {
             const width = Math.max(1, Math.round((building.footprintWidth || tileSize) / tileSize));
             const height = Math.max(1, Math.round((building.footprintHeight || tileSize) / tileSize));
             const tx = Math.round(at.x / tileSize - width / 2);
             const ty = Math.round(at.y / tileSize - height / 2);
-            if (this.pathfinding?.nav && def) {
+            if (isAir) {
+                spot = findAirfieldSpot({ building: { tx, ty, width, height }, tileSize, entities: this.world.entities });
+                if (!spot) return null;
+            } else if (this.pathfinding?.nav && def) {
                 spot = findUnitExit({
                     nav: this.pathfinding.nav,
                     building: { tx, ty, width, height },
                     movement: { movementClass: movementClassOf(def), navWidth: navWidthOf(def) },
                     entities: this.world.entities
                 });
-            }
-            if (!spot) {
+                if (!spot) return null;
+            } else {
                 spot = { x: at.x, y: at.y + (building.footprintHeight || tileSize) / 2 + tileSize * 0.75 };
             }
         } else {
             spot = { x: tileSize, y: tileSize };
         }
-        return this.playerFaction === faction && this.entityFactory.createPlayerUnit
+        const unit = this.playerFaction === faction && this.entityFactory.createPlayerUnit
             ? this.entityFactory.createPlayerUnit(itemId, spot.x, spot.y, faction)
             : this.entityFactory.createUnit(itemId, spot.x, spot.y, faction);
+        if (unit && isAir && producer) {
+            const unitComp = unit.getComponent("UnitComponent");
+            if (unitComp) unitComp.parkedAirfieldId = producer.id;
+        }
+        return unit;
+    }
+
+    spawnProducedUnit(faction, itemId, producer) {
+        return this.trySpawnProducedUnit(faction, itemId, producer);
     }
 
     buildLine(faction, order) {
@@ -508,27 +619,54 @@ export class BaseBuildingSystem extends System {
             if (queue.length > 0) {
                 const yardIds = this.yardsOf(faction).map(({ id }) => id);
                 const { completed } = queue.update(deltaTime * 1000, this.match, yardIds, this.payFrom(faction));
-                for (const { itemId, category } of completed) {
+                for (const { itemId, category, payer, build } of completed) {
                     if (category === "upgrade") {
                         addUpgrade(this.match, faction, itemId);
                         if (this.power) this.power.dirty = true;
                     } else {
+                        this.syncReadyEntries(faction, yard);
                         ready.push(itemId);
+                        yard.readyEntries.push({
+                            itemId,
+                            payer,
+                            paid: normalizeCost(build?.paid || this.itemOf(itemId)?.costs)
+                        });
                     }
                     this.onReady?.(faction, itemId, category);
                 }
             }
+            this.refundLostUnitProducers(faction);
             for (const capability of Object.keys(yard.unitQueues || {})) {
                 const unitQueue = this.unitQueueOf(faction, capability);
                 if (unitQueue.length === 0) continue;
                 const producers = this.producersOf(faction, capability);
+                const producerById = new Map(producers.map((p) => [p.id, p]));
                 const producerIds = producers.map(({ id }) => id);
-                const { completed } = unitQueue.update(deltaTime * 1000, this.match, producerIds, this.payFrom(faction));
-                for (const { itemId, payer } of completed) {
-                    const producer = producers.find(({ id }) => id === payer) ?? producers[0] ?? null;
-                    this.spawnProducedUnit(faction, itemId, producer);
-                    this.onReady?.(faction, itemId, "unit");
-                }
+                if (producerIds.length === 0) continue;
+                unitQueue.update(deltaTime * 1000, this.match, producerIds, this.payFrom(faction), {
+                    speedOf: (producerId, line) => {
+                        const status = this.producerPowerStatus(producerById.get(producerId));
+                        if (!status.online) {
+                            if (line[0]) {
+                                line[0].paused = true;
+                                line[0].pausedMessage = status.message;
+                            }
+                            return 0;
+                        }
+                        if (line[0]?.pausedMessage === "Paused: no power") {
+                            line[0].paused = false;
+                            line[0].pausedMessage = null;
+                        }
+                        return status.speed;
+                    },
+                    canComplete: (entry, producerId) => {
+                        const producer = producerById.get(producerId) ?? producers[0] ?? null;
+                        const unit = this.trySpawnProducedUnit(faction, entry.itemId, producer);
+                        if (!unit) return false;
+                        this.onReady?.(faction, entry.itemId, "unit");
+                        return true;
+                    }
+                });
             }
         }
     }

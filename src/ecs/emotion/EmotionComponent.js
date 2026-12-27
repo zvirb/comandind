@@ -1,5 +1,5 @@
 import { Component } from "../Component.js";
-import { DEFAULT_EMOTION_RULES, createInitialEmotionState } from "./emotionRules.js";
+import { DEFAULT_EMOTION_RULES, createInitialEmotionState } from "./emotionDefaults.js";
 
 /**
  * Per-unit emotion state (EM02). All fields are plain integers or JSON-safe
@@ -25,8 +25,13 @@ export class EmotionComponent extends Component {
         this.nextThinkTimeMs = Math.trunc(Number(simTimeMs) || 0) + ((Math.max(0, Math.trunc(Number(unitId) || 0)) * 73) % stepMs);
         this.panickingUntilMs = 0;
         this.panicCooldownUntilMs = 0;
+        this.cornered = false;
+        this.coverTarget = null;
         this.savedOrder = null;
         this.inTransport = false;
+        this.repairLoyaltyEligible = false;
+        this.repairLoyaltyAwarded = false;
+        this.nextHqLoyaltyTimeMs = Math.trunc(Number(simTimeMs) || 0) + (r.loyalty?.nearHqIntervalMs ?? 10000);
         return this;
     }
 }

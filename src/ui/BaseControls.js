@@ -13,11 +13,12 @@ import { FACTION_IDS, canEndLine, producerCapabilityForUnit, resolveForFaction }
 import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { BuildingComponent, SpriteComponent, TransformComponent } from "../ecs/Component.js";
+import { BuildingComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
 import { LinePostComponent, distanceToPath, linesOf } from "../ecs/economy/NetworkLines.js";
+import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 import { herdText } from "../game/livestock.js";
 import { FARM_TIERS } from "../game/resources.js";
@@ -178,14 +179,34 @@ export class BaseControls {
         }
     }
 
+    cancelOrder(itemId, owner = null, category = "building") {
+        const { queue, ready } = this.base.yardOf(this.faction);
+        const activeLine = category === "building"
+            ? (owner ? this.base.lineOf(this.faction, owner.id) : queue.items)
+            : [];
+        const queuedHere = activeLine.some((entry) => entry.itemId === itemId);
+        const readyCount = ready.filter((id) => id === itemId).length;
+        this.send(COMMAND_TYPES.CANCEL_BUILD, { itemId, ...(owner && { buildingId: owner.id }) });
+        if (category === "building" && this.tool === "place" && this.ghost.buildingType === itemId && !queuedHere && readyCount <= 1) {
+            this.endTool();
+        }
+    }
+
     updateList() {
         const { queue, ready } = this.base.yardOf(this.faction);
+        if (this.tool === "place" && !ready.includes(this.ghost.buildingType)) {
+            this.endTool();
+            return;
+        }
         const yards = this.base.yardsOf(this.faction);
         const yard = this.localYard(yards);
         const line = yard ? this.base.lineOf(this.faction, yard.id) : queue.items;
         const place = yards.length > 1 ? `Headquarters ${yards.indexOf(yard) + 1} of ${yards.length}` : "Build (B)";
         const options = this.base.optionsOf(this.faction).filter(({ missing }) => missing.length === 0 || missing.length === 1);
-        const units = this.base.unitOptionsOf(this.faction).filter(({ missing }) => missing.length <= 1);
+        const units = this.base.unitOptionsOf(this.faction).filter(({ id, missing }) => (
+            missing.length <= 1
+            || this.base.producersOf(this.faction, producerCapabilityForUnit(this.base.unitDefs.get(id))).length > 0
+        ));
         const upgrades = this.base.upgradeOptionsOf(this.faction).filter(({ missing }) => missing.length <= 1);
         const unitLines = Object.fromEntries(
             [...new Set(units.map(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id))))].map((cap) => {
@@ -206,34 +227,39 @@ export class BaseControls {
         this.unitProgress = new Map();
         this.unitSteppers ??= new Map();
         this.title.textContent = place;
-        const name = (id) => this.base.itemOf(id).name;
+        const name = (id) => this.base.itemOf(id)?.name || id;
+        const missingLabel = (missing) => missing
+            .map((m) => name(resolveForFaction(m, "buildings", this.faction, this.base.buildingDefs) || m).toLowerCase())
+            .join(" and ");
         const item = (category) => ({ id, unlocked, missing }) => {
             const isUnit = category === "unit";
             const cap = isUnit ? producerCapabilityForUnit(this.base.unitDefs.get(id)) : null;
             const prod = isUnit ? unitLines[cap]?.prod : null;
             const activeLine = isUnit ? (unitLines[cap]?.line ?? []) : line;
             const [activeItem] = activeLine;
-            const isReady = !isUnit && ready.includes(id);
+            const readyCount = isUnit ? 0 : ready.filter((readyId) => readyId === id).length;
+            const isReady = readyCount > 0;
             const waiting = activeLine.filter(({ itemId }) => itemId === id).length;
+            const canCancel = waiting > 0 || isReady;
             // An upgrade counts for the whole side, so a second headquarters can't make it too
             const elsewhere = category === "upgrade" && waiting === 0 && queue.items.some(({ itemId }) => itemId === id);
             const note = isReady ? "Ready: place it"
-                : !unlocked ? `Needs ${name(missing[0]).toLowerCase()}`
+                : !unlocked ? `Needs ${missingLabel(missing)}`
                     : activeItem?.itemId === id ? (activeItem.pausedMessage || "")
                         : waiting > 0 ? `Waiting ${waiting}` : elsewhere ? "At another headquarters" : this.costText(this.base.itemOf(id).costs);
             const attr = isUnit ? "data-unit" : category === "upgrade" ? "data-upgrade" : "data-building";
             const cancelOwner = isUnit ? prod : yard;
             const node = el("button", {
                 type: "button",
-                class: `base-item${isReady ? " is-ready" : ""}${activeItem?.itemId === id ? " is-building" : ""}`,
+                class: `base-item${isReady ? " is-ready" : ""}${activeItem?.itemId === id ? " is-building" : ""}${canCancel ? " has-cancel" : ""}`,
                 disabled: elsewhere || (!unlocked && !isReady),
                 [attr]: id,
                 "aria-pressed": this.ghost.buildingType === id ? "true" : undefined,
-                title: waiting > 0 ? "Right-click to cancel" : this.base.itemOf(id).text,
+                title: canCancel ? "Right-click or press × to cancel" : this.base.itemOf(id).text,
                 onclick: () => (isReady ? this.beginPlacing(id) : this.order(id, category)),
                 oncontextmenu: (event) => {
                     event.preventDefault();
-                    if (waiting > 0) this.send(COMMAND_TYPES.CANCEL_BUILD, { itemId: id, ...(cancelOwner && { buildingId: cancelOwner.id }) });
+                    if (canCancel) this.cancelOrder(id, cancelOwner, category);
                 }
             }, el("span", { class: "base-item__name" }, name(id)), el("span", { class: "base-item__note" }, note));
             if (isUnit) {
@@ -253,12 +279,35 @@ export class BaseControls {
                 this.progressEntry = current;
                 this.building = { node, note: isReady || current.pausedMessage ? null : node.querySelector(".base-item__note") };
             }
-            return node;
+            const cancelBtn = canCancel ? el("button", {
+                type: "button",
+                class: "base-item__cancel",
+                "data-cancel": id,
+                title: `Cancel ${name(id)}`,
+                "aria-label": `Cancel ${name(id)}`,
+                onclick: (event) => {
+                    event.stopPropagation();
+                    this.cancelOrder(id, cancelOwner, category);
+                },
+                oncontextmenu: (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.cancelOrder(id, cancelOwner, category);
+                }
+            }, "×") : null;
+            return el("div", { class: "base-item-row" }, node, cancelBtn);
         };
+        const infantry = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-infantry");
+        const vehicles = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-vehicles");
+        const aircraft = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-air");
         this.list.replaceChildren(
             ...options.map(item("building")),
-            ...(units.length > 0 ? [el("h3", {}, "Units")] : []),
-            ...units.map(item("unit")),
+            ...(infantry.length > 0 ? [el("h3", {}, "Infantry")] : []),
+            ...infantry.map(item("unit")),
+            ...(vehicles.length > 0 ? [el("h3", {}, "Vehicles")] : []),
+            ...vehicles.map(item("unit")),
+            ...(aircraft.length > 0 ? [el("h3", {}, "Aircraft")] : []),
+            ...aircraft.map(item("unit")),
             ...(upgrades.length > 0 ? [el("h3", {}, "Transport upgrades")] : []),
             ...upgrades.map(item("upgrade"))
         );
@@ -282,8 +331,10 @@ export class BaseControls {
     /** What the queue holds, to redraw the list as soon as something starts or is done. */
     queueKey() {
         const { queue, ready, unitQueues = {} } = this.base.yardOf(this.faction);
-        const unitIds = Object.entries(unitQueues).map(([cap, uq]) => `${cap}:${uq.items.map(({ id }) => id)}`).join(";");
-        return `${queue.items.map(({ id }) => id)}/${ready.length}/${unitIds}`;
+        const unitIds = Object.entries(unitQueues)
+            .map(([cap, uq]) => `${cap}:${uq.items.map(({ id, pausedMessage }) => `${id}:${pausedMessage || ""}`)}`)
+            .join(";");
+        return `${queue.items.map(({ id, pausedMessage }) => `${id}:${pausedMessage || ""}`)}/${ready.length}/${unitIds}`;
     }
 
     /** The headquarters that the list is about: the one of the base in view, or the oldest one when that base has none. */
@@ -292,14 +343,22 @@ export class BaseControls {
         return yards.find(({ id }) => depots.some((depot) => depot.id === id)) ?? yards[0] ?? null;
     }
 
-    /** The unit producer of `capability` in view, or the oldest one. */
+    /** The unit producer of `capability` nearest the middle of the screen (oldest on tie). */
     localProducer(capability) {
         const producers = this.base.producersOf(this.faction, capability);
+        if (producers.length <= 1) return producers[0] ?? null;
         const centre = this.centre();
-        return producers.find((entity) => {
+        let best = producers[0];
+        let bestDist = Infinity;
+        for (const entity of producers) {
             const at = entity.getComponent(TransformComponent);
-            return at && Math.hypot(at.x - centre.x, at.y - centre.y) <= BASE_REACH_TILES * this.tileMap.tileSize;
-        }) ?? producers[0] ?? null;
+            const d = at ? Math.hypot(at.x - centre.x, at.y - centre.y) : Infinity;
+            if (d < bestDist) {
+                best = entity;
+                bestDist = d;
+            }
+        }
+        return best;
     }
 
     order(itemId, category) {
@@ -445,8 +504,33 @@ export class BaseControls {
         };
     }
 
+    /** The player's one selected unit, when no building is selected. */
+    selectedUnit() {
+        const [entity, ...others] = this.selectionSystem.selectedEntities;
+        if (!entity?.active || others.length > 0) return null;
+        const unit = entity.getComponent(UnitComponent);
+        return unit?.faction === this.faction ? entity : null;
+    }
+
     updateBuildingBox() {
         const entity = this.selectedBuilding();
+        if (!entity) {
+            const unitEntity = this.selectedUnit();
+            const panicText = unitEntity ? formatUnitPanicStatus(unitEntity, this.world.simTimeMs) : null;
+            const unitKey = JSON.stringify(["unit", unitEntity?.id ?? null, panicText]);
+            if (unitKey === this.boxKey) return;
+            this.boxKey = unitKey;
+            this.buildingBox.hidden = !panicText;
+            if (panicText) {
+                const unitType = unitEntity.getComponent(UnitComponent)?.unitType || "Unit";
+                const label = this.base.itemOf(unitType)?.name || unitType;
+                this.buildingBox.replaceChildren(
+                    el("strong", {}, label),
+                    el("p", { id: "unit-panic-status", class: "is-refused", role: "status" }, panicText)
+                );
+            }
+            return;
+        }
         if (entity?.id !== this.sellAsked) this.sellAsked = null;
         const { buildingType, costs, repairing } = entity?.getComponent(BuildingComponent) ?? {};
         const canSell = Boolean(entity && this.progress?.canSell(entity));
