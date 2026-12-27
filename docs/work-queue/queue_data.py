@@ -4415,7 +4415,10 @@ DRAW_TIER.update(_TIER_2050)
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
-HOLDS = {}
+HOLDS = {
+    "M12": {"reason": "being built in the project thread about terrain variety, on a claude/ branch. That pull request removes this entry", "until": None},
+    "RA02": {"reason": "being built in the project thread about terrain variety, on a claude/ branch. That pull request removes this entry", "until": None},
+}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
