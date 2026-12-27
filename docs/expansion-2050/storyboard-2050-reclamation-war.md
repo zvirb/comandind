@@ -1,5 +1,7 @@
 # Storyboard II — 2050: The Reclamation War
 
+**Cover tagline:** *Ninety-four years after the Station One catastrophe.*
+
 **Format:** Unified 4-Act War Chronicle (19 panels; the war runs from February to November 2050). Mixes global satellite contamination telemetry, live combat-drone HUD feeds, command-desk briefings across all three realigned 2050 blocs, and multi-domain land/sea/air/storm set-pieces.
 
 **Tone & aesthetic:** Grounded Hard-SF 2050 military informed by modern 2020s warfare — utilitarian NBC-sealed composite armour, active protection systems (APS), tracked & wheeled **UGVs** (unmanned ground vehicles), **full-size tactical quadcopters/octocopters**, **fiber-optic FPV loitering swarms**, **USV sea-drones**, electrothermal-chemical **railguns**, **CERN-lineage neutral particle beams**, and **High-Power Microwave (`HPM`)** C-UAS arrays fighting across a planet whose **Cherenkovite** (*Blueglass*) xeno-ecology is blind, non-sentient, and violently territorial. No cartoon Tesla lightning tanks.
@@ -44,7 +46,7 @@ One face for each side comes back in every act, so that each big event happens t
 
 **The white coat.** Nour hangs her coat over the back of the chair beside Alvarez whenever she works late. We see it in 1.2, 2.1 and 3.2, and then in the last picture of one of the two endings. It rhymes with 1956, when the young Geneva chemist laid her own white coat over an empty chair, walked out and hid the tin (Storyboard I, 5.4). She taught in the Basel laboratory afterwards, and her students taught Alvarez. They kept a custom of hers without knowing where it came from: *you leave your coat on the chair if you mean to come back.*
 
-**What comes back from the first war.** Four things link the two stories: the **tin**, the **white coat**, the fisherman's **compass**, and the words **"It's morning." "No."** (Storyboard I, 1.1 and 5.2). Each of them gets its answer in Act IV.
+**What comes back from the first war.** Four things link the two stories: the **tin**, the **white coat**, the fisherman's **compass**, and the words **"It's morning." "No."** (Storyboard I, 1.1 and 5.2), answered in 2050 with **"Look. It's morning." "For real this time."** (4.4). Each of them gets its answer in Act IV.
 
 ## Why the Syndicate does not simply win
 
@@ -262,7 +264,7 @@ An ERF player now decides, for everyone: **tell the world** or **keep it quiet**
   > **ERF COMMANDER:** *"EW rigs forward! Screen the array, rally every veteran hull on the seawall — two minutes left!"*
 
 ### Panel 4.3 — *Lance vs. Pulse*
-- **Date & Location:** 23 November 2050 (+7 min 55 sec) — Primary Crater Rim
+- **Date & Location:** 23 November 2050 (+7 min 57 sec — 3 seconds before completion) — Primary Crater Rim
 - **Framing Type:** Dramatic Hero Keyframe
 - **Visual Composition & Lighting:** Razor-thin split second at maximum visual tension. A blinding needle-sharp **GOS Orbital Resonance Lance** pierces down from zenith toward the glowing orange-white rim of the ERF Catalyst Array — just as ERF's coastal cruisers, EW domes, and veteran drone carriers throw every interceptor and chaff/microwave burst skyward to bend the terminal phase away by metres. The array dish flares blinding amber-white; the shockwave meets the orbital beam mid-air in a towering dome of steam and shattered cyan shards. For a few frames we see only the compass on the control desk: the needle spins, slows, and stops at north.
 - **Audio / SFX:** Rising harmonic whine cutting straight to a crisp deafening pressure clap, followed by cascading silence as thousands of tons of brittle crystal crack in chain reaction.
@@ -276,15 +278,15 @@ An ERF player now decides, for everyone: **tell the world** or **keep it quiet**
 - **Audio / SFX:** Slow gentle wind over quiet surf; faint metallic cooling ticks; single distant gull cry — breaking silence over a century. Warm low brass + subtle synth cadence swells briefly to close.
 - **VO / Dialogue:**
   > **A SOLDIER ON THE HARBOUR WALL:** *"Look. It's morning."*
-  > **NOUR (looking at the compass, which points north):** *"Yes. This time it is."*
-  > **EPILOGUE NARRATOR (calm, grounded):** *"At the Primary Crater, the broadcast worked. For the first time in the ninety-four years since the catastrophe, the Blueglass died faster than it grew. Yet across six continents, billions of tons still remain — and nobody agrees who owns the soil that comes back next. Choose your command."*
+  > **NOUR (looking at the compass, settled due north):** *"For real this time."*
+  > **EPILOGUE NARRATOR (calm, grounded):** *"At the Primary Crater, the broadcast worked. For the first time in the ninety-four years since the Station One catastrophe, the Blueglass died faster than it grew. Yet across six continents, billions of tons still remain — and nobody agrees who owns the soil that comes back next. Choose your command."*
 
 The crystal dies in both endings. What changes is the last picture before the camera rises.
 
-| | **If you told** | **If you kept it quiet** |
+| | **Ending 2050-A — Tell the World** | **Ending 2050-B — Keep it Quiet** |
 |---|---|---|
 | **During the battle (4.2)** | The strip is read out on every channel in October. The Syndicate calls it a forgery, until engineers from three countries drill the crater and count the rings. Captain Sadyk's Battery One stops firing, because its gunners have read the line about the guns. Two southern towns leave the ERF, because they have read the line about the cooling. The harbour town from 2.5 is one of them. | Nobody hesitates. The towns stand behind the ERF, and all of the Mandate's guns keep firing, Sadyk's too. |
-| **The last picture** | A table in the grey dust with three chairs. Captain Sadyk sits down, then Nour, with the compass on the table between them. The third chair is still empty, and Jonas Weller is walking towards it. He has resigned. | The commander is carried on shoulders. Behind the crowd an officer locks the tin in a steel locker marked *2050-A*. Nour's coat hangs over the back of her chair, as on every late night. This time she is gone. Alvarez stands beside it and does not cheer. |
+| **The last picture** | A table in the grey dust with three chairs. Captain Sadyk sits down, then Nour, with the settled compass on the table between them. The third chair is still empty, and Jonas Weller is walking towards it. He has resigned. | The commander is carried on shoulders. Behind the crowd an officer locks the tin in a steel locker marked *2050-B* (matching the *1956-B* vault tape on *Helios-4*). Nour's white coat hangs draped over her empty chair, as on every late night. This time she is gone. Alvarez stands beside it and does not cheer. |
 | **The last words** | **SADYK:** *"Is it true?"* **NOUR:** *"All of it. Ours too."* | **NOUR:** *"People should know."* **COMMANDER:** *"They won. There is nothing to add."* |
 | **What it costs** | The ERF is no longer the side that did nothing wrong. | The same secret as in 1956, with a new owner. |
 
