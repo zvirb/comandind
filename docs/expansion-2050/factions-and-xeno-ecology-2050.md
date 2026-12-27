@@ -1,6 +1,6 @@
 # 2050 Faction Identity Sheets & Hostile Xeno-Ecosystem
 
-**Status: Expansion design specification (draft).** Extends the approved 1950s visual pillars (`DS01`) and faction identity sheets (`DS02`) forward 100 years to **2050 — The Reclamation War**, where **Grounded Hard-SF 2050 Military** engineering meets a blind, non-sentient **Cherenkovite** (*Blueglass*) planetary xeno-ecosystem.
+**Status: Active 2050 Expansion design specification.** Extends the approved 1950s visual pillars (`DS01`) and faction identity sheets (`DS02`) forward 100 years to **2050 — The Reclamation War**, where **Grounded Hard-SF 2050 Military** engineering meets a blind, non-sentient **Cherenkovite** (*Blueglass*) planetary xeno-ecosystem.
 
 ---
 

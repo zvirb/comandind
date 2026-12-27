@@ -1,6 +1,6 @@
 # Cherenkovite Century — 2050 Expansion Master Plan
 
-**Status: Design bible & unit specification draft (for Markus's review).** Does not alter `docs/VISION.md` or commit the repository to campaign engine work until Markus schedules implementation rows.
+**Status: Active 2050 Expansion design bible & specification (queued in `EX01`–`EX20`, `SY01`–`SY18`, `CU01`–`CU05`, `G*-X/Y*`, `S*-X/Y*`, `QA13`–`QA14`, `R12`).** Does not alter `docs/VISION.md`.
 
 This directory defines the lore timeline, narrative storyboards, 2050 faction evolution, hostile xeno-ecosystem mechanics, and full standalone 2050 land/air/hover/naval roster for **Command & Independent Thought**.
 
@@ -151,7 +151,7 @@ Unified panel-by-panel timeline linking Storyboard I (26 panels, 1947–1956) an
 
 ## Phased implementation roadmap (future work-queue epics)
 
-These phases are **proposed future epics**, not active queue rows. No code or `queue_data.py` rows are changed by this document.
+These six implementation phases are now scheduled as active work-queue rows (`EX01`–`EX20`, `SY01`–`SY18`, `CU01`–`CU05`, per-unit/building `G*-X/Y*` & `S*-X/Y*` rows, `QA13`–`QA14`, and `R12`), sequenced after the 1950s First War base game.
 
 | Phase | Proposed Epic | Core Deliverables | Key Technical Dependencies |
 |---|---|---|---|
