@@ -98,6 +98,11 @@ class Order(unittest.TestCase):
         rs = rows(row("R1", group="Release"), row("R2", ["R1"], group="Release"), row("A1", group="Audio"), row("E01"))
         self.assertEqual(queue(rs, PRIORITY=[["Engine"], ["*"], ["Release"]]).ready(), ["E01", "A1", "R1"])
 
+    def test_first_beats_priority_and_brings_the_rows_it_waits_for(self):
+        rs = rows(row("E01"), row("E02", ["E01"]), row("A1", group="Audio"), row("A2", ["A1"], group="Audio"), row("A3", group="Audio"))
+        self.assertEqual(queue(rs, PRIORITY=[["Engine"]]).ready(), ["E01", "A1", "A3"])
+        self.assertEqual(queue(rs, PRIORITY=[["Engine"]], FIRST=["A3", "A2"]).ready(), ["A3", "A1", "E01"])
+
     def test_row_handed_back_twice_goes_last(self):
         rs = rows(row("E01"), row("E02", ["E01"]), row("E03"))
         back = [pr(n, "E01: x", merged=False) for n in (1, 2)]

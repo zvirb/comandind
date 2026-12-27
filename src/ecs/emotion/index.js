@@ -1,3 +1,5 @@
+export { EmotionComponent } from "./EmotionComponent.js";
+export { EmotionSystem } from "./EmotionSystem.js";
 export {
     DEFAULT_EMOTION_RULES,
     validateEmotionData,
