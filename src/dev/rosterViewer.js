@@ -11,6 +11,7 @@
  */
 
 import { ROSTER_1950 } from "../data/roster1950.js";
+import { turretScreenOffset } from "../ecs/combat/turretAndFlank.js";
 import { TEAM_COLORS } from "../theme/colors.js";
 
 const FACTION_META = [
@@ -123,7 +124,8 @@ export async function openRosterViewer() {
         view: params.get("view") || "overview",
         anim: params.get("anim") || "idle",
         set: ["1950", "2050"].includes(params.get("set")) ? params.get("set") : "both",
-        team: Math.max(0, Math.min(TEAM_COLORS.length - 1, Number(params.get("team") ?? 0) || 0))
+        team: Math.max(0, Math.min(TEAM_COLORS.length - 1, Number(params.get("team") ?? 0) || 0)),
+        turretOffset: ((Math.trunc(Number(params.get("turretOffset") ?? 0)) || 0) % 16 + 16) % 16
     };
 
     const root = document.createElement("div");
@@ -210,6 +212,7 @@ export async function openRosterViewer() {
         bar.appendChild(mkGroup("Anim", animItems, state.anim, (k) => { state.anim = k; render(); }));
 
         bar.appendChild(mkGroup("Set", [["both", "Both"], ["1950", "1950s"], ["2050", "2050"]], state.set, (k) => { state.set = k; render(); }));
+        bar.appendChild(mkGroup("Turret", [[0, "0°"], [2, "+45°"], [4, "+90°"], [6, "+135°"]], state.turretOffset, (k) => { state.turretOffset = k; render(); }));
 
         const tg = document.createElement("div");
         tg.className = "rv-group";
@@ -411,6 +414,24 @@ export async function openRosterViewer() {
             return;
         }
 
+        const drawUnitWithTurret = (ctx, id, sprite, animName, facing, frameIdx, tintHex, opts) => {
+            drawCompositeFrame(ctx, manifest, pages, sprite, animName, facing, frameIdx, tintHex, opts);
+            const turret = manifest.sprites[`${id}-turret`];
+            if (!turret || animName === "death") return;
+            const scale = opts?.scale ?? 1;
+            const off = turretScreenOffset(turret.turretPivot || [0, 0], facing, sprite.facings);
+            const tFacing = (facing + state.turretOffset) % turret.facings;
+            const tAnim = turret.animations[animName] ? animName : "idle";
+            const relScale = (turret.displayScale || 1) / (sprite.displayScale || 1);
+            const tScale = scale * relScale;
+            drawCompositeFrame(ctx, manifest, pages, turret, tAnim, tFacing, frameIdx, tintHex, {
+                ...opts,
+                scale: tScale,
+                dx: (opts?.dx ?? 0) + (sprite.anchor[0] * sprite.size[0] + off.x) * scale - turret.anchor[0] * turret.size[0] * tScale,
+                dy: (opts?.dy ?? 0) + (sprite.anchor[1] * sprite.size[1] + off.y) * scale - turret.anchor[1] * turret.size[1] * tScale
+            });
+        };
+
         if (state.faction === "all") {
             const grid = document.createElement("div");
             grid.className = "rv-compare-grid";
@@ -435,7 +456,7 @@ export async function openRosterViewer() {
                         const c = document.createElement("canvas");
                         c.width = Math.round(sprite.size[0] * ds);
                         c.height = Math.round(sprite.size[1] * ds);
-                        drawCompositeFrame(c.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: state.view === "silhouette", scale: ds });
+                        drawUnitWithTurret(c.getContext("2d"), id, sprite, state.anim, 3, 0, tintHex, { silhouette: state.view === "silhouette", scale: ds });
                         cell.appendChild(c);
                         const cameo = manifest.sprites[`cameo-${id}`];
                         if (cameo && state.view !== "silhouette") {
@@ -473,7 +494,7 @@ export async function openRosterViewer() {
                     const scale = Math.min(1, 56 / Math.max(sprite.size[0], sprite.size[1]));
                     c.width = Math.round(sprite.size[0] * scale);
                     c.height = Math.round(sprite.size[1] * scale);
-                    drawCompositeFrame(c.getContext("2d"), manifest, pages, sprite, state.anim, facing, 0, tintHex, { scale });
+                    drawUnitWithTurret(c.getContext("2d"), id, sprite, state.anim, facing, 0, tintHex, { scale });
                     row.appendChild(c);
                 }
                 list.appendChild(row);
@@ -507,14 +528,14 @@ export async function openRosterViewer() {
             const c100 = document.createElement("canvas");
             c100.width = gw;
             c100.height = gh;
-            drawCompositeFrame(c100.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil, scale: ds });
+            drawUnitWithTurret(c100.getContext("2d"), id, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil, scale: ds });
             box.appendChild(c100);
 
             // 50% game scale
             const c50 = document.createElement("canvas");
             c50.width = Math.round(gw * 0.5);
             c50.height = Math.round(gh * 0.5);
-            drawCompositeFrame(c50.getContext("2d"), manifest, pages, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil, scale: ds * 0.5 });
+            drawUnitWithTurret(c50.getContext("2d"), id, sprite, state.anim, 3, 0, tintHex, { silhouette: isSil, scale: ds * 0.5 });
             box.appendChild(c50);
 
             row.appendChild(box);

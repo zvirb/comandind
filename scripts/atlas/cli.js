@@ -18,10 +18,14 @@ const defs = [...definitions.units.values(), ...definitions.buildings.values()];
 
 const spriteIds = (name, extraRoles = []) => {
     const ids = [...new Set([...definitions[name].keys(), ...extraRoles])];
-    return new Set([
+    const base = [
         ...[...FACTION_IDS, NEUTRAL_FACTION].flatMap((faction) => ids.map((id) => spriteIdFor(faction, id))),
         ...Object.entries(ROSTER_1950).flatMap(([prefix, kinds]) => Object.keys(kinds[name]).map((id) => `${prefix}-${BASE_GAME_ART}-${id}`))
-    ]);
+    ];
+    if (name === "units") {
+        return new Set([...base, ...base.map((id) => `${id}-turret`)]);
+    }
+    return new Set(base);
 };
 
 // Each side has pages of its own, its ships and docks others again, and the drawings that no match shows yet are apart from both. Shared art of one climate has pages of its own too.

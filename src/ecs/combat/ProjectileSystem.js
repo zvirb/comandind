@@ -20,6 +20,7 @@ import {
     tileElevationOf,
     traceDirectFireObstacle
 } from "./lineOfFire.js";
+import { computeMovementDispersion, directionalArmourMultiplier } from "./turretAndFlank.js";
 
 /**
  * Pooled projectile simulation for instant, ballistic, and homing weapons (C04).
@@ -51,6 +52,7 @@ export function createProjectileRecord() {
         target: null,
         targetId: null,
         damage: 0,
+        damageScale: 1,
         damageType: "normal",
         canAttackGround: true,
         canAttackAir: false,
@@ -90,6 +92,7 @@ export function resetProjectileRecord(p) {
     p.target = null;
     p.targetId = null;
     p.damage = 0;
+    p.damageScale = 1;
     p.damageType = "normal";
     p.canAttackGround = true;
     p.canAttackAir = false;
@@ -132,7 +135,8 @@ export class ProjectileSystem extends System {
         friendlyFire = true,
         tileMap = null,
         getCraters = null,
-        anomalyRules = null
+        anomalyRules = null,
+        combatRules = null
     } = {}) {
         super(world);
         this.priority = 3.5;
@@ -141,6 +145,7 @@ export class ProjectileSystem extends System {
         this.tileMap = tileMap;
         this.getCraters = typeof getCraters === "function" ? getCraters : null;
         this.anomalyRules = anomalyRules;
+        this.combatRules = combatRules;
         this.targets = null; // TargetGrid of step `targetsTick`
         this.targetsTick = -1;
         this.wallLookup = null;
@@ -206,7 +211,7 @@ export class ProjectileSystem extends System {
      * Instant weapons deal damage immediately; ballistic and homing weapons
      * acquire a pooled projectile that travels and detonates on arrival.
      */
-    fire(attacker, target, combat = attacker?.getComponent(CombatComponent)) {
+    fire(attacker, target, combat = attacker?.getComponent(CombatComponent), options = {}) {
         if (!attacker || !target || !combat) return null;
         const startTransform = attacker.getComponent(TransformComponent);
         const targetTransform = target.getComponent(TransformComponent);
@@ -216,21 +221,35 @@ export class ProjectileSystem extends System {
         const type = weapon?.projectile?.type ?? PROJECTILES.INSTANT;
         const unitType = attacker.getComponent(UnitComponent)?.unitType ?? null;
         const trajectory = weaponTrajectory(weapon, unitType);
-        const sx = startTransform.x;
-        const sy = startTransform.y;
+        const sx = options.originX ?? startTransform.x;
+        const sy = options.originY ?? startTransform.y;
+        const damageScale = options.damageScale ?? 1;
         const tx = targetTransform.x;
         const ty = targetTransform.y;
         const startElevation = hasElevationData(this.tileMap)
             ? tileElevationOf(this.tileMap, Math.floor(sx / this.tileSize), Math.floor(sy / this.tileSize))
             : 0;
 
+        const projectileId = this.nextProjectileId++;
+        const moveScatter = computeMovementDispersion({
+            attacker,
+            targetX: tx,
+            targetY: ty,
+            combat,
+            tileSize: this.tileSize,
+            shotSeq: projectileId,
+            speedThresholdPx: this.combatRules?.movingSpeedThresholdPx ?? 2
+        });
+
         if (type === PROJECTILES.INSTANT) {
+            const aimX = tx + moveScatter.dx;
+            const aimY = ty + moveScatter.dy;
             const obs = trajectory === TRAJECTORIES.DIRECT
                 ? traceDirectFireObstacle({
                     startX: sx,
                     startY: sy,
-                    endX: tx,
-                    endY: ty,
+                    endX: aimX,
+                    endY: aimY,
                     startElevation,
                     attacker,
                     target,
@@ -244,7 +263,7 @@ export class ProjectileSystem extends System {
                 this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: obs.x, targetY: obs.y });
                 const attackerSide = sideOf(attacker);
                 const snapshot = {
-                    id: this.nextProjectileId++,
+                    id: projectileId,
                     type: PROJECTILES.INSTANT,
                     trajectory,
                     blockedBy: obs.kind,
@@ -254,9 +273,12 @@ export class ProjectileSystem extends System {
                     attackerId: attacker.id,
                     attackerSide,
                     damage: combat.damage,
+                    damageScale,
                     damageType: combat.damageType,
                     canAttackGround: weapon ? canTarget(weapon, LAYERS.GROUND) : combat.canAttackGround,
                     canAttackAir: weapon ? canTarget(weapon, LAYERS.AIR) : combat.canAttackAir,
+                    startX: sx,
+                    startY: sy,
                     x: obs.x,
                     y: obs.y
                 };
@@ -279,7 +301,7 @@ export class ProjectileSystem extends System {
 
             this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: tx, targetY: ty });
             const snapshot = {
-                id: this.nextProjectileId++,
+                id: projectileId,
                 type: PROJECTILES.INSTANT,
                 trajectory,
                 blockedBy: null,
@@ -289,19 +311,29 @@ export class ProjectileSystem extends System {
                 attackerId: attacker.id,
                 attackerSide: sideOf(attacker),
                 damage: combat.damage,
+                damageScale,
                 damageType: combat.damageType,
                 canAttackGround: weapon ? canTarget(weapon, LAYERS.GROUND) : combat.canAttackGround,
                 canAttackAir: weapon ? canTarget(weapon, LAYERS.AIR) : combat.canAttackAir,
-                x: tx,
-                y: ty
+                startX: sx,
+                startY: sy,
+                x: aimX,
+                y: aimY
             };
-            const hitEntity = isTargetAlive(target, target.id) ? target : null;
+            let hitEntity = isTargetAlive(target, target.id) ? target : null;
+            if (hitEntity && moveScatter.dispersed) {
+                const edgeDist = distanceToEdge(aimX, aimY, {
+                    x: tx,
+                    y: ty,
+                    ...halfSize(target)
+                });
+                if (edgeDist > BALLISTIC_HIT_RADIUS) hitEntity = null;
+            }
             const impact = this._resolveImpact(snapshot, hitEntity);
             return { type: PROJECTILES.INSTANT, trajectory, hit: hitEntity !== null, impact };
         }
 
         this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: tx, targetY: ty });
-        const projectileId = this.nextProjectileId++;
         const craters = this.getCraters ? this.getCraters() : (this.tileMap?.bolideCraters || []);
         const scatter = computeGuidanceScatter({
             attacker,
@@ -314,8 +346,10 @@ export class ProjectileSystem extends System {
             shotSeq: projectileId,
             rules: this.anomalyRules
         });
-        const aimX = tx + scatter.dx;
-        const aimY = ty + scatter.dy;
+        const scatterX = scatter.dx + moveScatter.dx;
+        const scatterY = scatter.dy + moveScatter.dy;
+        const aimX = tx + scatterX;
+        const aimY = ty + scatterY;
 
         const speedTiles = weapon?.projectile?.speed ?? 12;
         const speedPx = Math.max(1, speedTiles * this.tileSize);
@@ -338,6 +372,7 @@ export class ProjectileSystem extends System {
         p.target = target;
         p.targetId = target.id;
         p.damage = combat.damage;
+        p.damageScale = damageScale;
         p.damageType = combat.damageType;
         p.canAttackGround = weapon ? canTarget(weapon, LAYERS.GROUND) : combat.canAttackGround;
         p.canAttackAir = weapon ? canTarget(weapon, LAYERS.AIR) : combat.canAttackAir;
@@ -348,8 +383,8 @@ export class ProjectileSystem extends System {
         p.startY = sy;
         p.targetX = aimX;
         p.targetY = aimY;
-        p.scatterX = scatter.dx;
-        p.scatterY = scatter.dy;
+        p.scatterX = scatterX;
+        p.scatterY = scatterY;
         p.speedPx = speedPx;
         p.totalDistance = dist;
         p.traveled = 0;
@@ -617,9 +652,23 @@ export class ProjectileSystem extends System {
      * the obstacle. `hits` in the result lists all of them.
      */
     _resolveImpact(shot, hitEntity) {
-        const found = shot.weapon?.splash && !shot.blockedBy
-            ? splashHits(shot, this._targetGrid(), { tileSize: this.tileSize, friendlyFire: this.friendlyFire })
-            : hitEntity ? [{ target: hitEntity, damage: hitOn(shot, hitEntity) }] : [];
+        const damageScale = shot.damageScale ?? 1;
+        let found;
+        let flankZone = "front";
+        let flankMultiplier = 1;
+        if (shot.weapon?.splash && !shot.blockedBy) {
+            found = splashHits(shot, this._targetGrid(), { tileSize: this.tileSize, friendlyFire: this.friendlyFire });
+            if (damageScale !== 1) {
+                found = found.map(({ target, damage }) => ({ target, damage: damage > 0 ? Math.max(1, Math.round(damage * damageScale)) : 0 }));
+            }
+        } else if (hitEntity) {
+            const flank = directionalArmourMultiplier(shot, hitEntity, this.combatRules);
+            flankZone = flank.zone;
+            flankMultiplier = flank.multiplier;
+            found = [{ target: hitEntity, damage: hitOn(shot, hitEntity, damageScale * flankMultiplier) }];
+        } else {
+            found = [];
+        }
         const hits = [];
         for (const { target, damage } of found) {
             if (!target.active || damage <= 0) continue;
@@ -660,6 +709,8 @@ export class ProjectileSystem extends System {
             weapon: shot.weapon,
             damage: direct?.damage ?? 0,
             killed: direct?.killed ?? false,
+            flankZone,
+            flankMultiplier,
             hits
         };
 
