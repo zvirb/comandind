@@ -15,6 +15,9 @@ import {
 } from "../mapgen/index.js";
 import { generateInBackground } from "../mapgen/generateInBackground.js";
 import { RANDOM_MAP_ID, loadHandmadeMapData } from "../map/mapPool.js";
+import { hasSea, matchFactions } from "../data/matchArt.js";
+import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
+import { TileMap } from "../map/TileMap.js";
 import { log } from "../utils/logger.js";
 
 /**
@@ -171,9 +174,15 @@ export class SkirmishSetupScene extends ScreenScene {
     }
 }
 
+function mapHasSea({ mapData, savedMatch }) {
+    const saved = savedMatch && JSON.parse(savedMatch).tileMap;
+    const map = saved ? TileMap.fromJSON(saved) : mapData;
+    return Boolean(map) && hasSea(mapDataToTileGrid(map));
+}
+
 /**
- * Loading: loads sprite atlases and generates the skirmish map from the
- * chosen seed on a worker thread (M04, LM01), then enters the game.
+ * Loading: loads the art of the sides in the match and generates the skirmish
+ * map from the chosen seed on a worker thread (M04, LM01), then enters the game.
  */
 export class LoadingScene extends ScreenScene {
     createScreen(params = {}) {
@@ -196,11 +205,19 @@ export class LoadingScene extends ScreenScene {
         this.load();
     }
 
-    async load() {
-        await this.services.textureAtlasManager.loadSprites();
-        // The player may have left while the images were loading
-        if (!this.screen) return;
+    /** Load the art this match can show, and free the last match's. */
+    loadArt(sea) {
+        const { textureAtlasManager, gameData } = this.services;
+        return textureAtlasManager.loadOnlySprites(textureAtlasManager.getMatchSpriteIds({
+            factions: matchFactions(this.params),
+            defs: [...gameData.getAvailableUnits(), ...gameData.getAvailableBuildings()],
+            sea
+        }));
+    }
 
+    async load() {
+        // While the map is made, load what every map needs. Ships and docks follow if it has a sea.
+        const art = this.loadArt(false);
         const nextParams = { ...this.params };
         if (!nextParams.christmas && !nextParams.mapData) {
             if (nextParams.mapId && nextParams.mapId !== RANDOM_MAP_ID) {
@@ -233,6 +250,9 @@ export class LoadingScene extends ScreenScene {
             }
         }
 
+        await art;
+        // The player may have left in the meantime
+        if (this.screen && mapHasSea(nextParams)) await this.loadArt(true);
         if (this.screen) this.go(SCENES.GAME, nextParams);
     }
 }
