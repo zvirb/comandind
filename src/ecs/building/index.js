@@ -9,9 +9,7 @@ export {
 } from "./techTree.js";
 export {
     MAX_QUEUE_PER_FACTORY,
-    EXTRA_FACTORY_BONUS,
-    productionSpeedMultiplier,
-    countActiveFactories,
+    activeProducers,
     ProductionQueue
 } from "./ProductionQueue.js";
 export { findUnitExit } from "./unitExit.js";

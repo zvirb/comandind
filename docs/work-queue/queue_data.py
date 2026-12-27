@@ -448,7 +448,7 @@ J("M17", "Bolide impact craters and magnetic compass-anomaly zones", "Map",
       "Add a deterministic magnetic anomaly radius inside each bolide crater floor (`rules.json`) that scrambles unhardened radar/minimap unit blips and adds mild ballistic guidance scatter while leaving optical rangefinders (`GEC`) and direct line-of-sight unaffected.",
       "Persist bolide craters in `mapFormat.js`, `SaveLoad.js`, `growMap.js` and `ChunkedTerrainRenderer.js`, and validate reachability and fairness in `MapValidator.js`."],
   gate="10 seeds across 2, 4, 6 and 8 players pass MapValidator with equal crater-core value within 5%; deterministic tests for radar/guidance anomaly vs optical immunity; screenshot of a glowing crater basin.")
-J("M18", "Destructible and engineer-repairable road bridges, clearable forest/brush props and terrain craters", "Map",
+J("M18", "Destructible and engineer-repairable road bridges and clearable forest/brush props", "Map",
   "src/map, src/ecs, src/rendering", "M", ["M03", "M12", "U12", "C05"],
   goal="Make map road/river vehicle bridges, trees and destructible props tactical terrain: artillery or saboteurs can blow road bridges to sever ground crossings and engineers can rebuild them. Rail bridges and tunnels are handled separately.",
   read=["src/map/TileMap.js", "src/pathfinding/NavMap.js", "src/rendering/ChunkedTerrainRenderer.js"],
@@ -458,6 +458,52 @@ J("M18", "Destructible and engineer-repairable road bridges, clearable forest/br
   gate="Tests for road bridge demolition, NavMap dynamic rerouting, vehicle loss on collapse, engineer bridge restoration and prop clearing across save/load; GIF.")
 
 
+# Markus, 27 Dec 2026: "tiles can be damaged, burnt, effected by crystals, wet, dry, when muddy leaves tracks from vehicles or if lots of troops
+# trapes through it then it leaves footprints or trail paths." M19 stores it, M20 to M23 change it, GT13 is the pictures and GV11 shows them in matches.
+J("M19", "Ground that remembers: wet, burnt, shelled, crystal-touched and worn tiles", "Map", "src/map, src/core/SaveLoad.js", "M", ["M01", "LM02", "E06"],
+  read=["src/map/TileMap.js", "src/map/growMap.js", "src/core/SaveLoad.js", "docs/design-system/terrain-art-spec.md"],
+  goal="Every tile can change during a match and keeps the change: how wet it is, how burnt, how shelled, how far crystal has got into it, and how worn it is by wheels, tracks and boots. This row only stores it; M20 to M23 make it happen.",
+  do=["One `GroundState` beside `TileMap`, with five values from 0 to 255 per tile and one function to change each. A tile can be several things at once, for example burnt and wet. The terrain type itself never changes, so placement rules stay as they are.",
+      "Keep it small on the largest maps (2048 x 2048): store blocks of 32 x 32 tiles and make a block only when something in it changes. Healing and drying go through the changed blocks a few at a time, never the whole map in one step.",
+      "It is part of the simulation: same seed and same orders give the same ground. Saves hold the changed blocks only, a growing map moves them along, and the match's checksum covers them.",
+      "Water, bridges and cliffs take no marks, and roads take only burns and shell marks. A new building clears the ground under it.",
+      "Tell the renderer which tiles changed, so that only those are drawn again. `?debug=ground` colours the five values and lets you set them with the mouse, so that GV11 can be built before M20 to M23 are."],
+  gate="Tests: same seed gives the same ground, save and load, growing in all eight directions, a building clearing its tiles. On a 2048 x 2048 map with 500 moving units it costs less than 0.5 ms per game step; print the memory it uses. Screenshot of the debug view.")
+J("M20", "Wet ground, mud and dry ground", "Map", "src/map, src/pathfinding, public/assets/data/rules.json", "M", ["M19"],
+  read=["src/map/TileMap.js", "src/pathfinding/NavMap.js", "docs/expansion-2050/storyboard-1950-first-war.md"],
+  goal="Rain makes the ground wet, soft ground turns to mud when vehicles churn it, and sun dries it until it cracks.",
+  do=["Five steps: cracked dry, normal, damp, wet, mud. Plain ground and earth turn to mud when they are wet and driven on; sand soaks the water up and only gets darker; roads get wet but never muddy.",
+      "Each climate starts at its own step: desert dry, temperate normal, winter frozen. Frozen ground doesn't turn to mud. Ground beside a river or lake is always damp.",
+      "Weather (M15) calls one function with the amount of rain. First numbers: about a minute of rain until it is wet, and about 3 minutes of dry weather until it is normal again.",
+      "Mud slows wheels most, soldiers a little and tracks least; a road is always the safe way. This is the 'soft ground' of M15: one number per movement class that movement asks for, in `rules.json`. Routes avoid mud when a detour is faster, without planning every route again whenever a tile changes."],
+  gate="Tests: wetting and drying over time per climate, speeds per movement class, routes around mud, saves; a match with 500 units stays inside the frame budget. Screenshot of the same place dry, wet and muddy.")
+J("M21", "Shelled and burnt ground", "Map", "src/map, src/ecs/combat", "S", ["M19", "C05", "C17"],
+  read=["src/ecs/combat/ProjectileSystem.js", "src/ecs/combat/splash.js", "docs/design-system/effects.md"],
+  goal="A place that was fought over looks like it for a long time: craters where shells land, black earth where it burnt.",
+  do=["Every explosion adds shell damage around the point where it lands, by its size: rifle fire nothing, a tank shell a small mark, artillery and bombs a crater, and a superweapon a wide area. Several hits on one tile add up, from churned earth to deep craters.",
+      "Fire burns the ground: flame weapons, napalm (C11), burning wrecks and exploding fuel. Grass, wheat and brush burn black, sand and rock only darken, and wet ground burns less. Fire does not spread by itself from tile to tile.",
+      "Burnt grass grows back slowly, first grey, then patchy green; rain speeds that up. Craters stay until something is built on them, and fill with water when it rains.",
+      "Marks change the look only. Craters don't block or slow anybody, and you can build on them."],
+  gate="Tests: marks per weapon size, adding up, burning per kind of ground and wetness, growing back, saves. Screenshot of one place before, during and 5 minutes after a battle.")
+J("M22", "Ground touched by crystal", "Map", "src/map, src/ecs/economy", "S", ["M19", "EC01"],
+  read=["src/ecs/economy/ResourceFieldSystem.js", "docs/expansion-2050/storyboard-1950-first-war.md"],
+  goal="Cherenkovite changes the ground it grows in, so that you see where it is, where it was and where it is going.",
+  do=["Ground under and beside a crystal field slowly turns: grass goes grey and brittle, then thin blue veins run through the earth. The longer and denser the crystal, the stronger and the wider, up to 3 tiles from the field.",
+      "It starts on a tile before crystal spreads there (EC29), as a warning. Splinter Missile patches (AB22) and crystal gas (C10) leave it too, once they are built.",
+      "When the crystal is harvested or burnt off, the ground recovers over about 10 minutes, from the edge inwards.",
+      "The look only: what hurts soldiers and walls is the crystal itself (EC09, EC29)."],
+  gate="Tests: reach and strength by density, warning before spread, recovery after harvesting, saves. Screenshot of a field, its edge, and a place that was harvested clean.")
+J("M23", "Vehicle tracks, footprints and worn trails", "Map", "src/map, src/ecs", "M", ["M19", "M20", "U03"],
+  read=["src/ecs/PathfindingSystem.js", "src/ecs/selectionMath.js", "docs/design-system/effects.md"],
+  goal="Where vehicles and many soldiers go, it shows. In mud a vehicle leaves its tracks at once; soldiers leave footprints when a lot of them pass, and a way that is used again and again becomes a trail.",
+  do=["When a unit enters a tile, add wear by its weight and remember the direction it went, when, and which side it belongs to (U26 needs that). Count per tile crossed, not per step of the simulation.",
+      "Mud: every vehicle leaves ruts, tracked ones two ribbed bands and wheeled ones two narrow lines, as far apart as that vehicle is wide. One soldier leaves nothing that lasts there; from about 10 soldiers in a short time there are footprints.",
+      "Snow takes marks all the time (Markus, 27 Dec 2026: \"snow should also leave tracks all the time\"): it need not be wet or muddy, every vehicle leaves tracks and even a single soldier leaves footprints. They fade like other tracks, and falling snow (M15) covers them sooner.",
+      "Sand works like mud but lighter. On normal ground only heavy vehicles press the grass flat for a while.",
+      "Trails: tiles crossed many times lose their grass and become a bare path that follows the way units really take, for example from the mine to the refinery. In rain a trail turns to mud first. When mud dries, the ruts stay hard in it until the next rain.",
+      "Unused tracks fade after about 5 minutes and trails after about 10; rain washes footprints away. Aircraft and ships leave nothing.",
+      "Players see the marks as they last saw that ground, so tracks can give away a hidden route once you scout it, but never through the fog. A trail does not make anybody faster."],
+  gate="Tests: one vehicle against one soldier in mud, 10 soldiers, one vehicle and one soldier on dry frozen snow, a trail after repeated trips, fading, washing away, no marks on roads and water, nothing shown through fog, saves. GIF of trucks wearing a trail between a mine and a refinery, of tanks crossing mud, and of a tank and a lone soldier crossing snow.")
 # Markus, 27 Dec 2026, "Yes" to adding the steel truss, pontoon and lifting bridges
 J("BR01", "Steel truss bridge: long, strong and lost one span at a time", "Map", "src/map, src/mapgen", "M", ["M18", "LM02"],
   goal="The wide river crossing of the 1950s: the way across for whole armies, and the first thing both sides want to hold.",
@@ -780,7 +826,7 @@ NV("NV04", "Naval yard makes and repairs ships", "Base building", "src/ecs/build
    ["Ships get their own tab in the build menu. It is greyed out, with the reason, until the player owns a naval yard.",
     "A finished ship leaves on the water side and sails to the rally point. If its exit is blocked it waits, without losing the build.",
     "A damaged ship sent to a yard docks and is repaired for a price, one ship at a time per yard, others wait in line.",
-    "Extra yards speed up production like extra factories do."],
+    "Each yard builds one ship at a time, with up to 5 in its own line (B04). A second yard builds beside it."],
    "Tests for building, a blocked exit, rally points, repair and its cost; GIF.")
 NV("NV05", "Landing craft: load, land on a beach and unload", "Unit behaviour", "src/ecs", "M", ["NV02", "U09", "SZ05"],
    "Landing craft carry an army across the water and put it ashore on any beach, without a pier.",
@@ -830,11 +876,11 @@ B = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Base b
 B("B01", "Tech tree and prerequisites from data", "S", ["F08"], "Build options unlock by owned buildings and tier. Resources unlock with the tiers too (Q59): tier 1 needs only food, concrete, steel and dirty energy; diesel, copper, crystal and clean energy come in from tier 2 up. The vehicle that gathers a resource unlocks with it.", "Tests, including one that no tier 1 item costs a resource that is still locked.", ["Q17", "Q59"])
 B("B02", "Placement rules and ghost", "M", ["M01", "DS12"], "Footprint ghost green/red; must be near own buildings, on clear passable ground.", "Tests.")
 B("B03", "Construction progress and animation", "S", ["B02"], "Buildings build up in stages over build time.", "GIF.")
-B("B04", "Production queues", "M", ["EC04"], "Queue up to 5 per factory; extra factories speed up production.", "Tests.")
+B("B04", "Production queues", "M", ["EC04"], "A building makes one thing at a time (Markus, 27 Dec 2026: \"buildings can only build one at a time\"), with up to 5 in its own line. A second building of the same kind works beside it on its own line, and doesn't make the first one faster.", "Tests.")
 B("B05", "Rally points", "S", ["B04"], "Produced units go to the factory's rally point.", "Test.")
 B("B06", "Walls, wire and barricades", "S", ["B02", "EC05"], "Barriers that join their neighbours: UNCC Concrete Blast Wall with a gate (blocks movement and ground fire) and Barbed Wire (stops soldiers, tanks crush it), NALF Rubble Barricade (cheap, weak), GEC Reinforced Perimeter Wall with a gate (precast Alpine dragon-tooth barrier, blocks without needing electricity). Gates open for their owner's units.", "Tests.")
 B("B07", "Base defences", "S", ["C03", "EC05"], "Base defences target per weapon data. UNCC Pillbox, Twin Gun Battery and 40 mm Flak Pit, NALF Dug-in Gun and Quad Gun Pit, and GEC Autocannon Pillbox need no crystal power. GEC Oerlikon Radar Flak Post and Heavy Hypergolic Casemate are stronger and rely on base power for radar prediction. The Dug-in Gun is hidden until it fires (U14).", "Tests.")
-B("B08", "Radar, listening post and fire-control station unlock the minimap", "S", ["M07", "EC05"], "The minimap needs a working, powered radar building. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches it off.", "Test per faction.")
+B("B08", "What each side's radar building does besides the minimap", "S", ["M07", "EC05"], "Built already: the minimap is only on the screen while the player has a finished radar building with power (`hasWorkingRadar` in src/ecs/building/radar.js; Markus, 27 Dec 2026: radar is only visible when the building exists). Still to build is what each side's own building adds. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches these off too.", "Test per faction.")
 B("B09", "Smugglers' Airstrip: vehicles delivered by cargo plane", "S", ["B04", "U13"], "The Front builds its own cars and trucks in the Desert Workshop, but buys tanks, tank hunters and jets abroad: a Propeller Cargo Plane flies them in and drops them off on the Smugglers' Airstrip. Shoot the plane down and the order is lost.", "Test and GIF.")
 
 # ---- Long matches (Markus, 27 Dec 2026: Q72-Q74, Q76)
@@ -903,7 +949,7 @@ FW("FW04", "Fog on minimap and hidden enemy units", "S", ["FW02", "M07"], "Minim
 # ---------------------------------------------------------------- UI implementation
 UI = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Interface", "src/ui", size, deps + ["DS-OK"], goal=goal, gate=gate, decisions=decisions)
 UI("UI01", "Resource and power bar", "S", ["EC04", "EC11", "EC12", "EC15", "DS27"], "Eight commodities (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`, `plastics`, `helium`), clean and dirty energy, smog, upkeep and the trade drawer per DS09 and DS27 (revealing unlocked tier resources cleanly per Q59). Replaces the first version of the bar in GameScene.", "Screenshot.")
-UI("UI02", "Sidebar / command card with build tabs", "M", ["B04"], "Build and unit tabs, cameos with progress, queue counts, disabled states per DS10.", "GIF.", ["Q11"])
+UI("UI02", "Sidebar / command card with build tabs", "M", ["B04"], "Build and unit tabs, cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04).", "GIF.", ["Q11"])
 UI("UI03", "Selection panel", "S", ["U01"], "Selected unit portraits, health, rank; multi-select grid.", "Screenshot.")
 J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", "UI03", "GU-MOOD"], read=[EMO], decisions=["Q65"],
   goal="Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.",
@@ -1062,9 +1108,9 @@ J("EC27", "What goes dark first when power runs short", "Economy", "src/ecs/econ
       "Lights (B12) are one of the groups. Buildings come back in the reverse order, and don't flicker when power is just about enough.",
       "The panel says what is dark and why. Changing the order is a command (E03)."],
   gate="Tests for the order, for coming back without flicker, for two bases with different orders and for saves; screenshot.")
-J("M15", "Weather with a forecast", "Map", "src/map, src/game", "M", ["LM01", "U13", "FU01", "EC01", "FW01"],
+J("M15", "Weather with a forecast", "Map", "src/map, src/game", "M", ["M20", "LM01", "U13", "FU01", "EC01", "FW01"],
   goal="Weather changes the war for everybody alike, and is announced a few minutes ahead, so it is a chance to plan and not bad luck.",
-  do=["Sandstorm (desert): aircraft stay grounded or turn back, and everyone sees less far, which suits raiders. Snow (winter): wheels slow down and burn more, tracks a little, trains not at all. Rain: soft ground slows wheels, and crystal grows faster, as in the story. Overcast: nothing by day, but no moon at night (M16).",
+  do=["Sandstorm (desert): aircraft stay grounded or turn back, and everyone sees less far, which suits raiders. Snow (winter): wheels slow down and burn more, tracks a little, trains not at all. Rain: the ground gets wet and muddy, which slows wheels (M20 has the rules, call it), and crystal grows faster, as in the story. Overcast: nothing by day, but no moon at night (M16).",
       "The whole match's weather follows from the map's seed. A forecast on the screen shows what comes in the next minutes. At setup: on or off.",
       "Each effect is one number that movement, sight, fuel and growth ask for. Don't write weather into each of those systems."],
   gate="Tests per kind of weather, for the same seed giving the same weather, the forecast being right, and saves; screenshot.")
@@ -1164,6 +1210,15 @@ J("AB18", "Star shells: artillery that fires light", "Unit behaviour", "src/ecs"
   do=["An order on guns that shell: a flare hangs over the target for 30 seconds, lights a wide circle for every side, and does no damage. It uses the same light as the aircraft flare of C12.",
       "It may be fired at ground that nobody sees. The gun gives away its own place, as with any shot at night."],
   gate="Tests: guns hit what the light shows and lose it when it goes out, the gun is given away, replays; GIF.")
+# Markus, 27 Dec 2026: "soldiers who can see tracks become more vigilent when they spot them"
+J("U26", "Soldiers who spot strange tracks become more vigilant", "Unit behaviour", "src/ecs", "S", ["M23", "U20", "U14", "FW01"], read=["docs/gameplay/unit-emotions.md"],
+  goal="Fresh tracks or footprints that their own side didn't make tell soldiers that somebody is near, so they pay more attention.",
+  do=["Only soldiers on foot, and only marks that they can see now: inside their own sight, not under fog, and less than about 5 minutes old. Tracks of their own side and of allies don't count, or troops near their base would always be on alert.",
+      "First guess: for one minute they shake off the tiredness of U20, fire the first shot sooner, and notice hidden units from a quarter further away. Seeing the same tracks again doesn't start it over; new ones do. Higher ranks spot tracks from further off and stay vigilant for longer.",
+      "It works by day too. Vigilance is not a feeling and changes no orders: nobody walks off to follow the tracks.",
+      "Show a small mark over the squad and a quiet sound once, for the owner only. It doesn't say who made the tracks or how many there were. Computer players follow the same rules.",
+      "Check a few squads per step through the changed tiles near them, never every squad against the whole map."],
+  gate="Tests: own, allied and enemy tracks, old and fresh ones, fog, rank, wearing off, no endless alert beside one track, saves and replays; a hidden raider noticed earlier because of his tracks in snow. GIF.")
 J("U21", "Night drops beside three lamps", "Unit behaviour", "src/ecs", "M", ["M16", "U13", "FU01", "U09"], read=[U50, "docs/gameplay/fuel-and-supply.md"],
   goal="Cargo planes drop supplies or soldiers by night beside three lamps that the player's people set out.",
   do=["Any soldier can set out three lamps on open ground. At night a drop lands right beside them, and anywhere from close to far off without them. By day drops work as now.",
@@ -2139,6 +2194,7 @@ GSH = [
     ("GV09", "Effects: light at night", "For M16, B12 and C12: lit windows and yard lamps per building, the glow of a base from afar, shaded headlamps, the beam of the Searchlight Tower, a flare on its parachute, and firelight. Everything must also look right switched off.", []),
     ("GT10", "The five junctions", "For GM07: the rail junction, port, dam, oil terminal and radio station, each neutral or with a side's flag.", []),
     ("GT11", "Fuel depot, rail bridge and tunnel mouths", "For EC25 and EC26: the forward fuel depot empty to full, and the rail bridge and tunnel mouth whole and blown up.", []),
+    ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand, straight, curved and crossing, and footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the resource, energy and smog icons from DS27.", []),
     ("GU-MOOD", "Rings for unit feelings", "A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md.", ["Q65"]),
     ("GU-CURSORS", "Cursor set", "Every cursor from DS07 at 1x and 2x.", []),
@@ -2158,13 +2214,16 @@ J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel ov
   do=["Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for all 28 panels across Acts I-V in canonical order: Act I (1.1 Marsa Zarqa rooftop bolides & spinning compass, 1.2 Geneva floating magnet, two reports & crystal sprouting from broken dust, 1.3 UN health tent blue sickness & Council quarantine map, 1.4 multi-faith Cairo walkout & *TERRORISTS*/*HEROES* front pages, 1.5 split-level Geneva *CAUTION* press hall above a lab of smoking hand-built prototypes); Act II (2.1 Cyrenaica concrete belt, village walkout & the fisherman's tea with the UN commander, 2.2 dusk wadi harvester raid, 2.3 rainy-season Blueglass cracking Wall Sector Four, 2.4 rainy clean-up signing & wet blue UN turret bands on Geneva tanks); Act III (3.1 outside the shutting gate & multi-faith camp, 3.2 ambush shocked by blue-banded white Geneva tanks, 3.3 night camera viewfinder on cold smokeless furnaces & quay trucks marked as ash, 3.4 spinning *The Cairo Lantern* *WHERE DOES IT GO?* front page & Geneva's empty UN seat); Act IV (4.1 wiping off UN bands on Cyrenaica crater rim & propellant cook-off, 4.2 stalemate map & one-day truce tent with three occupied chairs and overlaid maps, plus its second picture *The Compass Changes Hands*, 4.3 Zurich hotel split corridor & lapel-pin salesman, 4.4 *RESTRICTED* teletype energy manifest showing Geneva at `400 t`, 4.5 Splinter Missile dart split & crystal-choked street tap, 4.5b patchwork NALF gas rocket raised in full view & blue mist drifting back over the village, 4.5c silver four-propeller UN bomber over leaflets, herders & a salt flat turned to glass, 4.6 Valais Crystal Power Towers marching to Station One past a chained coal plant, 4.7 marble European switchboard with a child's thank-you card, darkening an unpaid capital, 4.8 `04:00` triple command desks & 18-year-old saboteur in snow); Act V (5.1 twelve lit Alpine valleys & `RING LOAD ABOVE LIMIT` tape, 5.2 cooling-station blast, Station One's dome opening & the railway-gun hit through it, 5.3 silent stratospheric cyan anvil plume, 5.4 three front pages, `1956-B` vault & Basel loose-brick powder tin, 5.5 1956-2049 global spore time-lapse with Basel brick inset -> `2050`).",
       "Preserve the recurring **empty chair** visual motif in panels 1.3, 1.4, 2.4, 3.4, 4.6 and 4.8 (contrasted with all three chairs occupied in 4.2), the recurring **white coat** (`1.2` chief chemist's coat over burned sleeve -> Basel/2050) and the **UN commander's Marsa Zarqa tea glass** (`2.1`, `2.4`, `4.5c`, `4.8`); keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`."],
   gate="All 28 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.")
-J("GV11", "Battlefield persistence decals: track marks, shell craters, scorch marks and Blueglass spore motes", "Graphics: shared",
-  "src/rendering, art/shared", "M", ["DS-OK", "F09", "M14", "GV03"],
-  goal="Add pooled ground decals (track/tyre treads, shell craters, scorch marks) and subtle cyan Blueglass crater spore shimmer that keep big battles feeling lived-in without hurting readability. Biome weather VFX are handled separately.",
-  read=["docs/design-system/effects.md", "docs/design-system/accessibility.md", "src/rendering/ChunkedTerrainRenderer.js"],
-  do=["Render ring-buffered/pooled ground decals below units (`DS12` layer order): fading track/wheel treads on sand, snow and mud, plus explosion scorch marks and shell craters that fade cleanly over several minutes.",
-      "Add subtle cyan spore-shimmer motes over Blueglass craters, automatically disabled or simplified in `P04` Low-End Mode and `DS22` Reduced Motion."],
-  gate="Zero allocation leaks over a 10-minute battle; 60 FPS maintained; screenshots across Temperate, Desert and Winter.")
+J("GV11", "Show changed ground in matches: mud, burns, craters, crystal, tracks and trails", "Graphics: shared",
+  "src/rendering", "M", ["DS-OK", "F09", "M14", "GV03", "M19", "GT13"],
+  goal="Matches draw what M19 stores about each tile, with the pictures of GT13, below units and buildings. Also the subtle blue spore shimmer over crystal craters. Rain and snow in the air are GV08.",
+  read=["docs/design-system/effects.md", "docs/design-system/accessibility.md", "src/map/TileMap.js", "src/rendering/ChunkedTerrainRenderer.js", "src/rendering/terrainVariety.js"],
+  do=["Blend the overlays by strength and across tile borders, so that mud, burns and crystal veins have uneven edges and no squares show. Which version a tile gets comes from its position.",
+      "Lasting changes are baked into the terrain chunks. Redraw a changed chunk at most about once a second, and only chunks on the screen. Fresh tracks, footprints and shell marks are pooled pictures on top until the next redraw, so that they show at once.",
+      "Tracks follow the direction and width of the vehicle that made them, also through curves.",
+      "The graphics levels (P04) may thin out tracks, footprints and shimmer. Mud always shows on every level, because it slows units. Reduced Motion (DS22) turns the shimmer off.",
+      "Change the scorch mark line in `docs/design-system/effects.md` (fades after 60 s, at most 60 on the map): lasting burns and craters now come from M21."],
+  gate="States set with `?debug=ground` show correctly in all three climates; 60 FPS and no growing memory over a 10-minute battle; units still stand out on every kind of ground at 50% zoom. Before and after screenshots in the three climates.")
 # Markus, 27 Dec 2026: "We definitely need better explosion, fire and damage graphics" and "generate lots of versions please"
 J("GV12", "Realistic explosions, fire and smoke, in many versions", "Graphics: shared",
   "scripts/art/hd/fx, art/shared, src/rendering", "M", ["DS16", "GV03", "GV04", "C17"],
@@ -3432,6 +3491,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-27", "job": "B08", "question": "What is in the minimap's place while the player has no working radar?",
+        "chose": "Nothing: the map and its frame go away, and clicks there reach the battlefield",
+        "instead_of": ["A black square, as the interface design said"],
+        "why": "Markus, 27 Dec 2026: radar is only visible when the building exists.",
+    },
+    {
         "date": "2026-12-27", "job": "AU06", "question": "How is the soundtrack made, with the original Command & Conquer's as the inspiration?",
         "chose": "Eleven new songs written as notes in the code and played by a band of made-up instruments: industrial beats, funk and rock bass, distorted guitar, brass and choir",
         "instead_of": ["An AI music service", "Free recordings from the internet"],
@@ -4442,6 +4507,36 @@ RUN_CHOICES = [
         "chose": "Almost flat. Only artillery shells and bombs climb high, with a shadow on the ground. Where and when shells hit stays the same",
         "instead_of": ["Every shell in a high arc, as before"],
         "why": "Real tank guns shoot almost straight, and it tells tanks and artillery apart.",
+    },
+    {
+        "date": "2026-12-27", "job": "M19", "question": "Which changes of the ground affect play, and which only change its look?",
+        "chose": "Only mud affects play: it slows wheels most, soldiers a little and tracks least. Burns, craters, crystal-touched ground, tracks and trails change the look only",
+        "instead_of": ["Craters slow or block vehicles and give soldiers cover", "Trails make units faster", "Nothing affects play"],
+        "why": "M15 already planned that rain slows wheels. Players can learn one rule quickly, and craters never close off a base.",
+    },
+    {
+        "date": "2026-12-27", "job": "M21", "question": "Does fire spread by itself across grass and wheat?",
+        "chose": "No. Only what is hit by fire burns",
+        "instead_of": ["Fire spreads over dry grass until it meets a road, water or wet ground"],
+        "why": "One flame thrower could burn down a whole map by accident. It can be added later on top of M20 and M21.",
+    },
+    {
+        "date": "2026-12-27", "job": "M23", "question": "How long do marks on the ground stay?",
+        "chose": "Tracks about 5 minutes, trails and crystal-touched ground about 10, mud about 3 after the rain, craters until something is built there",
+        "instead_of": ["Everything fades within a minute", "Everything stays for the whole match"],
+        "why": "Matches last two hours or more, so the ground should tell what happened lately without turning brown everywhere.",
+    },
+    {
+        "date": "2026-12-27", "job": "B04", "question": "What does a second headquarters or factory do, now that a building makes one thing at a time?",
+        "chose": "It has its own line of up to 5 and builds at the same time as the first, each at normal speed. When a building is lost, its unfinished orders go to the end of the oldest one's line",
+        "instead_of": ["Every extra building makes the one shared line 50% faster, as before", "Unfinished orders are lost with their building"],
+        "why": "Markus's rule is about each building. With one shared line, a headquarters short of materials also stopped the other base, although each base has its own stock.",
+    },
+    {
+        "date": "2026-12-27", "job": "U26", "question": "Whose tracks make soldiers more vigilant?",
+        "chose": "Only fresh tracks that neither their own side nor an ally made",
+        "instead_of": ["Any tracks, their own side's too"],
+        "why": "Troops near their own base would be on alert all the time, and tiredness at night would mean nothing.",
     },
 ]
 
