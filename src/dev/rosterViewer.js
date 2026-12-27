@@ -184,11 +184,13 @@ export async function openRosterViewer() {
             ...(availablePrefixes.size > 1 ? [["all", "All 3 Factions"]] : [])
         ];
         const hasBuildings = Object.values(manifest.sprites).some((s) => s.group === "buildings");
+        const hasShared = Object.values(manifest.sprites).some((s) => s.group === "shared");
         const viewItems = [
             ["overview", "Overview"],
             ["facings", "16 Facings"],
             ["silhouette", "Silhouette"],
-            ...(hasBuildings ? [["buildings", "Buildings"]] : [])
+            ...(hasBuildings ? [["buildings", "Buildings"]] : []),
+            ...(hasShared ? [["shared", "Shared Art"]] : [])
         ];
         bar.appendChild(mkGroup("Faction", factionItems, state.faction, (k) => { state.faction = k; render(); }));
         bar.appendChild(mkGroup("View", viewItems, state.view, (k) => { state.view = k; render(); }));
@@ -212,6 +214,63 @@ export async function openRosterViewer() {
         });
         bar.appendChild(tg);
         root.appendChild(bar);
+
+        if (state.view === "shared") {
+            const sSprites = Object.entries(manifest.sprites)
+                .filter(([, s]) => s.group === "shared")
+                .sort(([a], [b]) => a.localeCompare(b));
+            const list = document.createElement("div");
+            list.className = "rv-facings-grid";
+            const isFullBleed = (id) => id.startsWith("terrain-") || id === "strip-mine-pit" || id.startsWith("n-cliffs-") || id.startsWith("n-quarry-");
+            for (const [id, sprite] of sSprites) {
+                const row = document.createElement("div");
+                row.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#1e2421;border:1px solid #3b443c;border-radius:2px;padding:6px 8px;";
+                const animEntries = Object.entries(sprite.animations);
+                let clipped = 0;
+                const checkClip = !isFullBleed(id);
+                if (checkClip) {
+                    const tmp = document.createElement("canvas");
+                    tmp.width = sprite.size[0];
+                    tmp.height = sprite.size[1];
+                    const tctx = tmp.getContext("2d");
+                    for (const [, anim] of animEntries) {
+                        const frames = anim.frames[0] || [];
+                        for (let fi = 0; fi < frames.length; fi++) {
+                            const [bp, bx, by, bw, bh, box, boy] = manifest.frames[frames[fi]];
+                            tctx.clearRect(0, 0, tmp.width, tmp.height);
+                            tctx.drawImage(pages[bp], bx, by, bw, bh, box, boy, bw, bh);
+                            const d = tctx.getImageData(0, 0, tmp.width, tmp.height).data;
+                            let edgeHit = false;
+                            for (let x = 0; x < tmp.width && !edgeHit; x++) {
+                                if (d[x * 4 + 3] > 2 || d[((tmp.height - 1) * tmp.width + x) * 4 + 3] > 2) edgeHit = true;
+                            }
+                            for (let y = 0; y < tmp.height && !edgeHit; y++) {
+                                if (d[y * tmp.width * 4 + 3] > 2 || d[(y * tmp.width + tmp.width - 1) * 4 + 3] > 2) edgeHit = true;
+                            }
+                            if (edgeHit) clipped++;
+                        }
+                    }
+                }
+                const lbl = document.createElement("div");
+                lbl.className = "rv-facing-label";
+                lbl.style.minWidth = "210px";
+                lbl.textContent = `${id} (${sprite.size[0]}×${sprite.size[1]})${checkClip ? ` · ${clipped} clipped cells` : " · full-bleed"}`;
+                row.appendChild(lbl);
+                for (const [animName, anim] of animEntries.slice(0, 8)) {
+                    const c = document.createElement("canvas");
+                    const scale = Math.min(1, 56 / Math.max(sprite.size[0], sprite.size[1]));
+                    c.width = Math.round(sprite.size[0] * scale);
+                    c.height = Math.round(sprite.size[1] * scale);
+                    const lastFrame = Math.max(0, (anim.frames[0]?.length || 1) - 1);
+                    drawCompositeFrame(c.getContext("2d"), manifest, pages, sprite, animName, 0, lastFrame, tintHex, { scale });
+                    c.title = animName;
+                    row.appendChild(c);
+                }
+                list.appendChild(row);
+            }
+            root.appendChild(list);
+            return;
+        }
 
         if (state.view === "buildings") {
             const bSprites = Object.entries(manifest.sprites)
