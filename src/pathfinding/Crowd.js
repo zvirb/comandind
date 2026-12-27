@@ -110,10 +110,10 @@ export class Crowd {
      * `onReroute(entity, points)`: the unit has a new route, or needs one from
      * the planner if `points` is null.
      */
-    update(entities, deltaTime, { rankOf, onReroute }) {
+    update(entities, deltaTime, { rankOf, onReroute, speedOf = null }) {
         this.deltaTime = deltaTime;
         this.onReroute = onReroute;
-        this.collect(entities, rankOf);
+        this.collect(entities, rankOf, speedOf);
         const movers = this.list.filter((body) => body.moving && body.free)
             .sort(goesFirst);
         for (const body of movers) this.drive(body);
@@ -123,7 +123,7 @@ export class Crowd {
         this.helpStuck(movers);
     }
 
-    collect(entities, rankOf) {
+    collect(entities, rankOf, speedOf = null) {
         this.list.length = 0;
         this.cells.clear();
         this.largest = 0;
@@ -150,9 +150,9 @@ export class Crowd {
             body.r = bodyRadius(movement, this.tileSize);
             body.air = movement.movementClass === "air";
             body.faction = unit ? unit.faction : null;
-            body.speed = movement.speed;
+            body.speed = speedOf ? speedOf(entity, movement, transform) : movement.speed;
             // Unpacked mines and the like stay where they are
-            body.free = Boolean(velocity) && movement.speed > 0 && !entity.deployed && unit?.canMove !== false;
+            body.free = Boolean(velocity) && body.speed > 0 && !entity.deployed && unit?.canMove !== false;
             body.moving = movement.isMoving && movement.path.length > 0;
             body.rank = body.moving ? rankOf(entity) : Infinity;
             body.left = body.moving ? routeLeft(movement, body.x, body.y) : 0;
