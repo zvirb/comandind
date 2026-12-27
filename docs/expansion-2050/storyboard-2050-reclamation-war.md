@@ -203,7 +203,7 @@ Both of them are right, and they are fond of each other. The choice in 3.5 is th
 ### Panel 3.3 — *Blue-Water Chokepoint*
 - **Date & Location:** 22 September 2050 — Strait of Gibraltar Maritime Corridor
 - **Framing Type:** Battlefield Cutaway (Naval Engagement)
-- **Visual Composition & Lighting:** Rolling slate-grey ocean under broken sunlit storm clouds. Heavy **NCZM** armoured littoral cruisers trade low-angle railgun shells and 35 mm airburst flak against sleek **GOS** white-ceramic trimaran warships gleaming with dorsal **LINAC particle-beam** emitters and **HPM** domes. Between them, low-profile wave-piercing **ERF USV sea-drone wolfpacks** and hydrofoil missile corvettes slice through towering white water-plumes, darting beneath radar horizons toward the fortified shipping lane. At the edge of the frame a small open boat full of people creeps along under the rock, below the barrels of a Mandate coast battery. The barrels do not move.
+- **Visual Composition & Lighting:** Rolling slate-grey ocean under broken sunlit storm clouds. Heavy **NCZM** armoured littoral cruisers trade low-angle railgun shells and 35 mm airburst flak against sleek **GOS** white-ceramic trimaran warships gleaming with dorsal **LINAC particle-beam** emitters and **HPM** domes. Between them, low-profile wave-piercing **ERF USV sea-drone wolfpacks** and hydrofoil missile corvettes slice through towering white water-plumes, darting beneath radar horizons toward the fortified shipping lane. Far behind each line lies the ship that the others protect: on the left the Mandate's broad, crewed **Orca Carrier**, on the right the long, smooth **White Jet Carrier** with nobody on its deck. Two Orcas and two white jets meet high above the smoke. At the edge of the frame a small open boat full of people creeps along under the rock, below the barrels of a Mandate coast battery. The barrels do not move.
 - **Audio / SFX:** Deep ocean swell slamming hulls; crisp supersonic missile boost roar; rapid-fire 35 mm airburst rattle; muffled hull-breaching sea-drone blasts.
 - **VO / Dialogue:**
   > **ERF FLEET CAPTAIN:** *"Send the explosive USVs wide in the wave troughs while corvettes screen behind the headland. If we lose this strait, our ports run out of fuel and clean water in ten days."*
@@ -212,10 +212,12 @@ Both of them are right, and they are fond of each other. The choice in 3.5 is th
 
 The Syndicate does not close the strait to everybody, because that would starve its own customers. It lets tankers pass for ports that have signed its contract, and turns back those bound for ports that help the Front. Only the Front's ports have ten days. The marshal moved Sadyk's battery from the wall to the rock of Gibraltar after she asked in public about her town. The boat gets through.
 
+The sky over the strait is clear that day, so all three sides bring their aircraft, and out here only a carrier can. Carriers can hardly defend themselves. Whoever loses the escorts loses the carrier, and with it every plane that has nowhere else to land.
+
 ### Panel 3.4 — *Boarding the Sea-Platform*
 - **Date & Location:** 14 October 2050 — GOS Offshore Orbital-Uplink Rig *Helios-4*, Tyrrhenian Sea
 - **Framing Type:** Tactical Action Keyframe (Night)
-- **Visual Composition & Lighting:** Floodlit steel-and-ceramic offshore mega-platform anchored in choppy dark water beneath a sweeping radar mast and thick laser-uplink dome pointing straight toward a faintly glinting orbital station star overhead. Three **ERF** heavy amphibious landing transports slide against the lower sea-deck ramps, disgorging NBC-armoured engineers and hover-skimmers under glowing blue point-defence fire.
+- **Visual Composition & Lighting:** Floodlit steel-and-ceramic offshore mega-platform anchored in choppy dark water beneath a sweeping radar mast and thick laser-uplink dome pointing straight toward a faintly glinting orbital station star overhead. Three **ERF** heavy amphibious landing transports slide against the lower sea-deck ramps, disgorging NBC-armoured engineers and hover-skimmers under glowing blue point-defence fire. Behind them, dark and low, waits the ship that brought them: the **ERF Converted Drone Carrier**, an old container ship. The storm keeps its drones lashed down under nets, so its flight deck carried the landing craft instead.
 - **Audio / SFX:** Rhythmic crashing surf against concrete caissons; rapid burst-cannon fire echoing across steel decks; brief alarm chime as an uplink door breaches.
 - **VO / Dialogue:**
   > **ERF ENGINEER SQUAD:** *"Ramp down — deck secured! Reaching the sub-level core vault now. Hold the sea-wall for ninety seconds while we pull the 1956 resonance archives before they scuttle the rig!"*
@@ -294,7 +296,7 @@ The crystal dies in both endings. What changes is the last picture before the ca
 
 ## The three campaigns
 
-Each side has a campaign of four missions (from Markus's notes of 27 December 2026). They tell the same nine months from three desks, and each starts small and ends at the crater. **This is story only.** Nothing here is in the build queue yet, because the 2050 campaign still needs Markus's go-ahead (see the scope note in the [README](README.md)).
+Each side has a campaign of four missions (from Markus's notes of 27 December 2026). They tell the same nine months from three desks, and each starts small and ends at the crater. **They will be built after the First War campaigns can be played** (Markus, 27 December 2026). The queue rows are EX14 to EX17 and QA14.
 
 **How the maps grow.** Markus's rule from the 1950s campaigns holds here too: every mission adds one area of 256 x 256 tiles to the same map, on the side that the story picks, and buildings, veterans and part of the stockpile stay. The sizes in kilometres are what the story *says*. On the map, far places lie next to each other, as they do on a storyboard map: the wall, the strait and the crater of one campaign are neighbouring areas.
 
@@ -305,7 +307,7 @@ Each side has a campaign of four missions (from Markus's notes of 27 December 20
 |---|---|---|---|
 | **1. Crack in the Frost** | A snowed-in piece of the wall, radar masts and one small town (10 x 10 km) | Contain the bloom nine kilometres inside your own land, get the families out, and keep the wall's sensors running. Infantry, light armour and engineers. | 1.1 |
 | **2. The Fifty-Kilometre Ash** | South: farmland, a rail junction and the Front's lookouts (50 x 30 km) | Burn the firebreak before the crystal crosses it. Your own towns refuse to leave. Every bus you send costs time, and every house you burn with people still near it costs trust. | 2.2 |
-| **3. Chokepoint Gibraltar** | The strait, both coasts and their fuel depots | Cruisers and coast guns against white ships and sea drones, with ten days of supplies on the clock. A small boat without a flag passes under your guns. Shoot or don't: the game notes it and says nothing. | 3.3 |
+| **3. Chokepoint Gibraltar** | The strait, both coasts and their fuel depots | Cruisers and coast guns against white ships and sea drones, with ten days of supplies on the clock. Your Orca Carrier is the only airfield you have out here, so keep its escorts alive. A small boat without a flag passes under your guns. Shoot or don't: the game notes it and says nothing. | 3.3 |
 | **4. Ridge Above the Crater** | The whole crater, its ridges and its storms | Push over the ridge between the Syndicate's drops and the Front's array. **If the truth came out,** part of your own artillery stops obeying in the middle of the battle. Then you choose: hold the ridge, stand down, or turn your guns on the Syndicate's aiming beacon. | 4.2 |
 
 Guns that refuse an order are a scripted event of this one mission. Markus's rule for all other play stands: units disobey only when they panic.
@@ -327,7 +329,7 @@ Guns that refuse an order are a scripted event of this one mission. Markus's rul
 |---|---|---|---|
 | **1. First Frequency** | The shed, tidal creeks and barricades (8 x 8 km) | Keep the first dish running through cut power and night visitors. It ends with a green sprout in grey dust. | 1.2, 2.1 |
 | **2. Glass Thread** | The delta, substations and open beaches (30 x 20 km) | Hovercraft and drones on glass threads against the microwave dishes. Cut the white tanks off from their relay before they reach the proving ground. | 2.3, 2.4 |
-| **3. Ninety Seconds** | Stormy sea, from hidden coves to the foot of Helios-4 (50 x 50 km) | No aircraft can fly. Three landing craft, one night, ninety seconds on the sea wall, and the vault. Then the choice: **tell the world** or **keep it quiet**. | 3.1, 3.4, 3.5 |
+| **3. Ninety Seconds** | Stormy sea, from hidden coves to the foot of Helios-4 (50 x 50 km) | No aircraft can fly, so your drone carrier brings the landing craft instead. Three of them, one night, ninety seconds on the sea wall, and the vault. Then the choice: **tell the world** or **keep it quiet**. | 3.1, 3.4, 3.5 |
 | **4. Eight Minutes to Dust** | The whole crater: headland, rim, ridge, plateau and landing lanes | Hold for eight minutes while the array charges. **If you told:** two towns send nobody, so you start short, but in the middle of the siege Battery One stops firing and a way to the table opens. **If you kept quiet:** you have every soldier and every town, and nobody on the other side holds back. | 4.1 to 4.4 |
 
 **How they fit together.** Mission 3 of the Front holds the one decision that all three campaigns share. The Mandate's and the Syndicate's last missions use the answer from the player's latest Front campaign, or *kept quiet* if there is none. In every campaign the crystal at the crater dies at the end. What differs is who sits at the table.
