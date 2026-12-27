@@ -449,12 +449,12 @@ J("M17", "Bolide impact craters and magnetic compass-anomaly zones", "Map",
       "Persist bolide craters in `mapFormat.js`, `SaveLoad.js`, `growMap.js` and `ChunkedTerrainRenderer.js`, and validate reachability and fairness in `MapValidator.js`."],
   gate="10 seeds across 2, 4, 6 and 8 players pass MapValidator with equal crater-core value within 5%; deterministic tests for radar/guidance anomaly vs optical immunity; screenshot of a glowing crater basin.")
 J("M18", "Destructible and engineer-repairable road bridges and clearable forest/brush props", "Map",
-  "src/map, src/ecs, src/rendering", "M", ["M03", "M12", "U12", "C05"],
+  "src/map, src/ecs, src/rendering", "M", ["M03", "M12", "U12", "C05", "M24"],
   goal="Make map road/river vehicle bridges, trees and destructible props tactical terrain: artillery or saboteurs can blow road bridges to sever ground crossings and engineers can rebuild them. Rail bridges and tunnels are handled separately.",
   read=["src/map/TileMap.js", "src/pathfinding/NavMap.js", "src/rendering/ChunkedTerrainRenderer.js"],
   do=["Give road/river vehicle bridge spans (`LM02`, `NV02`) structural HP and a shore bridge-repair hut: heavy explosive damage (`C05` / `Saboteur` charge) collapses the span, destroying ground units on the collapsed tiles, switching `TileMap`/`NavMap` tiles back to water (opening boat passage if continuous water, blocking vehicles) and triggering repathing.",
       "Ordering a `Field Engineer`, `Salvage Mechanic` or `Chemical Survey Engineer` (`U12`) into the bridge repair hut restores the span.",
-      "Allow heavy shells, napalm and dozer/breaching blades to clear destructible tree/brush props (`M12`)."],
+      "Allow heavy shells, napalm and dozer/breaching blades to clear destructible tree/brush props (`M12`), with the damage that M24 stores per forest tile."],
   gate="Tests for road bridge demolition, NavMap dynamic rerouting, vehicle loss on collapse, engineer bridge restoration and prop clearing across save/load; GIF.")
 
 
@@ -485,6 +485,16 @@ J("M21", "Shelled and burnt ground", "Map", "src/map, src/ecs/combat", "S", ["M1
       "Burnt grass grows back slowly, first grey, then patchy green; rain speeds that up. Craters stay until something is built on them, and fill with water when it rains.",
       "Marks change the look only. Craters don't block or slow anybody, and you can build on them."],
   gate="Tests: marks per weapon size, adding up, burning per kind of ground and wetness, growing back, saves. Screenshot of one place before, during and 5 minutes after a battle.")
+# Markus, 27 Dec 2026: "we need crators and also damage on trees from bullets and things... im imagining tree branches getting torn up"
+J("M24", "Trees torn up by bullets, shells and blasts", "Map", "src/map, src/ecs/combat, src/rendering", "M", ["M12", "C05", "C17", "RA02"],
+  read=["src/rendering/terrainVariety.js", "src/rendering/ChunkedTerrainRenderer.js", "src/ecs/combat/ProjectileSystem.js", "src/ecs/combat/splash.js", "docs/design-system/effects.md"],
+  goal="A wood that was fought through looks it: leaves shot off, branches torn away, trunks splintered. Craters in the ground are M21.",
+  do=["Every forest tile holds damage from 0 to 255. Shots that pass through or miss into it add a little, by weapon: rifles pluck leaves and twigs, machine guns strip branches after a few bursts, tank shells tear off a big limb at once, artillery and bombs splinter the whole tile.",
+      "Four looks per tree from the drawings of RA02: whole, shot up (torn and hanging branches, thin crown), stripped (bare broken limbs, pale splintered wood) and a shattered stump. Flame and napalm give the burnt ones. The change is seen at once, not after the next redraw of the ground.",
+      "At each hit, leaves and twigs fly off, and a big limb falls and stays on the ground beside the tree. In winter snow shakes off, in the desert dry bits and dust. Pooled, and thinned out by the graphics levels (P04).",
+      "The tile stays forest and keeps blocking until heavy weapons clear it (M18), so rifle fire never opens a way. M18 uses this same damage value; don't store a second one.",
+      "Trees don't heal in a match. The damage is part of the simulation: saves, replays and map growth keep it, and only changed tiles are stored. Players see a wood as they last saw it, never through the fog. Spore trees keep their own rules."],
+  gate="Tests: damage per weapon, the four looks, blocking unchanged, saves, replays, map growth, fog. 60 FPS in a firefight of 100 units in a wood. GIF of one wood under rifle, tank and artillery fire, and a screenshot before and after in each climate.")
 J("M22", "Ground touched by crystal", "Map", "src/map, src/ecs/economy", "S", ["M19", "EC01"],
   read=["src/ecs/economy/ResourceFieldSystem.js", "docs/expansion-2050/storyboard-1950-first-war.md"],
   goal="Cherenkovite changes the ground it grows in, so that you see where it is, where it was and where it is going.",
@@ -877,7 +887,26 @@ B("B01", "Tech tree and prerequisites from data", "S", ["F08"], "Build options u
 B("B02", "Placement rules and ghost", "M", ["M01", "DS12"], "Footprint ghost green/red; must be near own buildings, on clear passable ground.", "Tests.")
 B("B03", "Construction progress and animation", "S", ["B02"], "Buildings build up in stages over build time.", "GIF.")
 B("B04", "Production queues", "M", ["EC04"], "A building makes one thing at a time (Markus, 27 Dec 2026: \"buildings can only build one at a time\"), with up to 5 in its own line. A second building of the same kind works beside it on its own line, and doesn't make the first one faster.", "Tests.")
-B("B05", "Rally points", "S", ["B04"], "Produced units go to the factory's rally point.", "Test.")
+# Markus, 27 Dec 2026, playing: "no way to cancel a building, no way to build infantry and no way to build vehicles.  Seperate tabs."
+J("B15", "Fault: no visible way to cancel a building, and none at all once it is ready to place", "Base building", "src/ecs/building, src/ui", "S", ["B04"],
+  read=["src/ui/BaseControls.js", "src/ecs/building/BaseBuildingSystem.js", "src/ecs/building/ProductionQueue.js"],
+  goal="Whatever was ordered can be cancelled until it stands on the map, and the player sees how.",
+  do=["Today only a right-click on the item cancels, and only its tooltip says so. Show a small cancel button on every item that is being made, waiting or ready to place. Right-click keeps working.",
+      "A finished building that waits to be placed can't be cancelled: `updateList` counts only the line, and `cancelBuilding` never looks at `ready`. Cancelling it gives back everything it cost, to the headquarters that paid.",
+      "One press cancels one: a waiting one before the one being made, and the one ready to place last. Leave placing mode when the building being placed is cancelled.",
+      "It stays the `CANCEL_BUILD` command, so that replays and saves hold. A building already on the map is sold, not cancelled."],
+  gate="Tests: cancel one being made, waiting and ready to place, refunds to the right headquarters, two headquarters, placing mode ends, replay. The ready one fails without the fix. Screenshot of the button in each case.")
+J("B16", "Barracks train infantry and vehicle factories build vehicles in a match", "Base building", "src/ecs/building, src/ui, src/scenes/GameScene.js", "M", ["B04", "B15", "E03"],
+  read=["src/ecs/building/BaseBuildingSystem.js", "src/ecs/building/ProductionQueue.js", "src/ai/headless/HeadlessMatchRunner.js", "src/ecs/EntityFactory.js"],
+  goal="A player can order soldiers and vehicles and get them. Today a barracks or factory makes nothing: `handleCommand` drops a `BUILD` order of category `unit`, and only the headless test matches train units.",
+  do=["Each finished barracks and vehicle factory has its own line of up to 5 and makes one unit at a time (B04). A second one works beside it at normal speed. The base it stands in pays from its own stock (EC22).",
+      "What each can make comes from the unit data and the tech tree (B01) for the player's side: soldiers at the barracks, vehicles at the factory, harvesters, trucks and mobile mines among them. Locked units say what they need.",
+      "Airfields make aircraft by the same rule, and a new plane starts parked on its airfield. Ships follow in NV04.",
+      "Without power a building stops and goes on when power returns. When it is lost or sold, its orders are cancelled and paid back.",
+      "A finished unit comes out on the nearest free ground beside the building that its size fits. If there is none it waits, without being lost. Rally points follow in B05.",
+      "Until the tabs of UI02 exist, list the units under the headings Infantry and Vehicles in the present build panel, for the barracks or factory nearest the middle of the screen, with the same cancel button (B15)."],
+  gate="Tests: train and build for all three sides, two factories, no power, missing materials, a blocked exit, a lost factory, cancel, saves and replays. Played in the real game: build a barracks and a factory, train a soldier, build a tank and a truck, and give them orders; GIF.")
+B("B05", "Rally points", "S", ["B04", "B16"], "Produced units go to the factory's rally point.", "Test.")
 B("B06", "Walls, wire and barricades", "S", ["B02", "EC05"], "Barriers that join their neighbours: UNCC Concrete Blast Wall with a gate (blocks movement and ground fire) and Barbed Wire (stops soldiers, tanks crush it), NALF Rubble Barricade (cheap, weak), GEC Reinforced Perimeter Wall with a gate (precast Alpine dragon-tooth barrier, blocks without needing electricity). Gates open for their owner's units.", "Tests.")
 B("B07", "Base defences", "S", ["C03", "EC05"], "Base defences target per weapon data. UNCC Pillbox, Twin Gun Battery and 40 mm Flak Pit, NALF Dug-in Gun and Quad Gun Pit, and GEC Autocannon Pillbox need no crystal power. GEC Oerlikon Radar Flak Post and Heavy Hypergolic Casemate are stronger and rely on base power for radar prediction. The Dug-in Gun is hidden until it fires (U14).", "Tests.")
 B("B08", "What each side's radar building does besides the minimap", "S", ["M07", "EC05"], "Built already: the minimap is only on the screen while the player has a finished radar building with power (`hasWorkingRadar` in src/ecs/building/radar.js; Markus, 27 Dec 2026: radar is only visible when the building exists). Still to build is what each side's own building adds. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches these off too.", "Test per faction.")
@@ -949,7 +978,7 @@ FW("FW04", "Fog on minimap and hidden enemy units", "S", ["FW02", "M07"], "Minim
 # ---------------------------------------------------------------- UI implementation
 UI = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Interface", "src/ui", size, deps + ["DS-OK"], goal=goal, gate=gate, decisions=decisions)
 UI("UI01", "Resource and power bar", "S", ["EC04", "EC11", "EC12", "EC15", "DS27"], "Eight commodities (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`, `plastics`, `helium`), clean and dirty energy, smog, upkeep and the trade drawer per DS09 and DS27 (revealing unlocked tier resources cleanly per Q59). Replaces the first version of the bar in GameScene.", "Screenshot.")
-UI("UI02", "Sidebar / command card with build tabs", "M", ["B04"], "Build and unit tabs, cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04).", "GIF.", ["Q11"])
+UI("UI02", "Sidebar / command card with build tabs", "M", ["B04", "B15", "B16"], "Separate tabs for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: \"Seperate tabs\"), in the right-hand sidebar with F1 to F5 as in docs/design-system/hud-layout.md. They replace the one long list on the left of today. A tab without its building is greyed out and says which one is missing. Cancel buttons stay (B15). Cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04).", "GIF.", ["Q11"])
 UI("UI03", "Selection panel", "S", ["U01"], "Selected unit portraits, health, rank; multi-select grid.", "Screenshot.")
 J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", "UI03", "GU-MOOD"], read=[EMO], decisions=["Q65"],
   goal="Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.",
@@ -1084,6 +1113,16 @@ J("EC24", "Geneva's power contracts", "Economy", "src/ecs/economy", "S", ["GM05"
       "The Geneva player can switch a town off and on again at any time. A town that was switched off stops paying and likes Geneva less, and another side that lights it can win it over.",
       "It works whether or not Win the towns is ticked."],
   gate="Tests for the free period, pay, switching off and on, the town's opinion, dirty power, a cut line and saves.")
+# Markus, 27 Dec 2026, playing: "refineries dont start with their harvestor, mines should do the same"
+J("EC31", "Every refinery comes with a harvester, every mine with a truck", "Economy", "src/ecs/economy, src/ecs/building, src/scenes/GameScene.js", "S", ["B04", "EC18"],
+  read=["src/ecs/economy/MatchEconomy.js", "src/ecs/economy/MobileMineSystem.js", "src/ecs/building/BaseBuildingSystem.js", "src/scenes/GameScene.js"],
+  goal="A new refinery or mine starts working by itself, because the vehicle that serves it comes with it at no extra cost.",
+  do=["When a refinery is finished, one crystal harvester (`harvester`) appears at its dock and drives to the nearest crystal by itself. It counts from the moment the building stands complete, not when it is placed.",
+      "When a mobile mine has unpacked on a seam, one metal truck (`mine-truck`) appears beside it and starts hauling. The first mine of a match already has its truck: the free one at the start. It gets no second one.",
+      "Once per building: not again after repair, power loss, capture, loading a save or map growth. The vehicle belongs to whoever owns the building at that moment.",
+      "It comes out on the nearest free ground that its size fits, and waits if there is none. Selling the refinery pays back nothing for the vehicle.",
+      "Put which building brings which vehicle in the data, not in the code. Computer players and headless matches follow the same rule."],
+  gate="Tests: one vehicle per refinery and mine for all three sides, the first mine's truck, a blocked exit, a refinery lost while it goes up, saves and replays. Played in the real game: build a refinery and unpack a second mine, and see crystal and steel rise without any order; GIF.")
 J("EC30", "A little crystal in the fuel tank", "Economy", "src/ecs/supply, public/assets/data", "S", ["FU01", "EC15"], read=["docs/gameplay/fuel-and-supply.md"],
   goal="UN Command and the Front stir a little Cherenkovite into their diesel, so that it burns longer. They don't know why it works.",
   do=["A tier 2 upgrade for these two sides, beside Geneva's own fuel rules: filling a vehicle also takes a little crystal, and it then drives further. The player can switch it off to save crystal, and without crystal vehicles fill up with plain diesel as before.",
@@ -2389,10 +2428,11 @@ RA("RA01", "Redraw all soldiers with real human shapes", "L", ["F09"],
     "Move the 1950s soldiers over first (`ls scripts/art/hd/models/*-1950-*`), then the 2050 ones that are still in use. The Front's headscarf hangs as cloth instead of two red triangles on the cheeks.",
     "Keep the old figure as `infantry-rig-blocks.mjs`; no model file is deleted."],
    area="scripts/art/hd, art/units", read=("docs/design-system/unit-art-spec.md", "docs/gameplay/units-1950.md"))
-RA("RA02", "Draw boulders, ruins, and burnt and felled trees in 3D for all three climates", "M", ["GT04", "M12"],
+RA("RA02", "Draw boulders, ruins, and burnt, felled and shot-up trees in 3D for all three climates", "M", ["GT04", "M12"],
    "M12 gave matches 88 living trees and bushes and 156 small ground details. Large rocks and ruins are still flat outlines that no match shows, and a forest looks the same after a battle.",
    ["For each climate, 10 or more large rocks: single boulders, groups and flat outcrops, none alike.",
     "Burnt and felled versions of the trees in `scripts/art/hd/nature/plants.mjs`, at least 4 of each per climate. Grow them from seeds with the same tools, so that light, size and colours match.",
+    "Trees torn up by gunfire (Markus, 27 Dec 2026: \"im imagining tree branches getting torn up\"), for M24: for at least 6 trees per climate the same tree shot up (branches torn and hanging, thin crown), stripped (bare broken limbs, pale splintered wood) and as a shattered stump, standing in the same place in the picture. Also 6 or more loose torn-off branches per climate to lie on the ground, and small flying leaves, twigs and splinters.",
     "Ruins: 3 or more each of a broken wall, a burnt-out car, a collapsed roof and a shell hole with rubble.",
     "Write to new sprite ids (`n-rocks-temperate`, `n-ruins-temperate` and so on). A name that ends in the climate loads only in matches of that climate. Place rocks and ruins through `src/rendering/terrainVariety.js`; what blocks movement must also block it on the map. Keep the files of GT04, and don't draw the living trees again."],
    area="art/shared, scripts/art/hd, src/rendering")
@@ -4565,6 +4605,12 @@ RUN_CHOICES = [
         "chose": "Only fresh tracks that neither their own side nor an ally made",
         "instead_of": ["Any tracks, their own side's too"],
         "why": "Troops near their own base would be on alert all the time, and tiredness at night would mean nothing.",
+    },
+    {
+        "date": "2026-12-27", "job": "EC31", "question": "Which vehicle comes with a refinery and a mine, and does the first mine get a second truck?",
+        "chose": "A crystal harvester with each refinery and a metal truck with each mine. The free truck at the start of a match is the first mine's",
+        "instead_of": ["A food harvester with the refinery", "A second truck for the first mine"],
+        "why": "The crystal harvester is the refinery's own vehicle, and food harvesters belong to farms. The start already gives a mine and its truck as a pair.",
     },
     {
         "date": "2026-12-27", "job": "QA16", "question": "How should loopable duplicate-concept detection, grouping and UI-to-sink propagation verification extend QA15?",
