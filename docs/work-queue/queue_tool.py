@@ -94,6 +94,9 @@ def branch_id(ref, rows):
     return max((i for i in rows if name == i or name.startswith(i + "-")), key=len, default=None)
 
 
+SIDE_ART = re.compile(r"G[ABC]-[VW]\d")  # the three sides' 1950s units (V) and buildings (W)
+
+
 def files_of(row):
     """Single files a row names. Folders are not locked: git merges edits to different files."""
     return {a for a in re.split(r",\s*", row["area"]) if re.search(r"\.\w+$", a) and "*" not in a}
@@ -194,6 +197,13 @@ class Queue:
     def takeable(self):
         return [i for i in self.ready() if not self.locked_by(i)]
 
+    def art_before(self, i):
+        """1950s drawings of an earlier tier that are free. Markus picked "Tier 1 for all three sides" first (27 Dec 2026)."""
+        if not SIDE_ART.match(i) or i not in self.draw_tier:
+            return []
+        return [j for j in self.takeable() if SIDE_ART.match(j) and self.draw_tier.get(j, 9) < self.draw_tier[i]
+                and len(self.handed_back[j]) < 2]
+
     def train(self, i):
         """Small free rows of the same group that change the same file: one run takes them in one PR."""
         r = self.rows[i]
@@ -225,6 +235,9 @@ def claim(q, ids, run, cwd=None):
             return f"{i} is {q.state[i]}, not Ready"
         if q.locked_by(i):
             return f"{i} changes a file that {q.locked_by(i)} is changing"
+        if q.art_before(i):
+            return (f"{i} is a tier {q.draw_tier[i]} drawing, and each tier is drawn for all three sides before the next. "
+                    f"Take one of these first: {', '.join(q.art_before(i))}")
     if len(ids) > 1 and not set(ids) <= set(q.train(ids[0])):
         return "only rows that `next` offers together can be claimed together"
     head = git("rev-parse", "origin/master", cwd=cwd).strip()

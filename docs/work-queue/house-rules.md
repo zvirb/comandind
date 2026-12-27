@@ -22,7 +22,7 @@ You are working on **Command & Independent Thought**, a classic base-building br
 
 **More than one agent works here (Claude Code and Antigravity)**
 - `python3 docs/work-queue/queue_tool.py next` names the row to take, or several small rows that change the same file: do those in one PR. It reads merged PRs, open PRs and claim branches from GitHub. Don't work out what is free from `jobs.md`, `tasks.json`, the tracker or a `qdb` copy: none of them know what has been merged.
-- Claim with `queue_tool.py claim <ids> --run "<run name>"` before doing any work. `REFUSED` means someone else has it: run `next` again. Never make a claim branch by hand.
+- Claim with `queue_tool.py claim <ids> --run "<run name>"` before doing any work. `REFUSED` means someone else has it: run `next` again. The 1950s drawings (`GA/GB/GC-V*`, `-W*`) go tier by tier for all three sides (Markus, 27 Dec 2026): a later tier is refused while an earlier one is free, and the refusal names the rows to take. Never make a claim branch by hand.
 - Read the job with `queue_tool.py show <id>`, not by opening `jobs.md`.
 - Claude sessions take only game engine and gameplay mechanics rows: use `queue_tool.py next --mechanics`. Unit, building, stats and other art rows are for the other agents (Markus, 26 Dec 2026: "Please limit Claude sessions to gameplay mechanics and game engine and away from units, buildings and that sort of thing"). Other agents may take any row that `next` offers.
 - Push your work at least once an hour. A claim with no PR and no push for 6 hours counts as dead, and the row is offered again.
