@@ -2299,7 +2299,15 @@ RA("RA06", "Redraw the plainest 2050 vehicles that stay in use", "L", ["QA11"],
     "Hatches, sights, road wheels, hoses, stowage, armour blocks and worn paint, at least as detailed as `b-scout` and `a-aa`. Red is a stripe or a mark, not a whole roof.",
     "Keep the old files. The Syndicate's machines have their own jobs (SY01 to SY17)."],
    area="scripts/art/hd/models, art/units", read=("docs/design-system/unit-art-spec.md", "docs/expansion-2050/units-buildings-and-naval-2050.md"))
-GFX_IDS += [f"RA0{i}" for i in range(1, 6)]
+RA("RA07", "Player colour that keeps light, wear and detail", "M", ["F09"],
+   "In a match, roofs and whole vehicles turn into flat blue or red patches, so good models look unfinished. The colour mask of a building is drawn without any light on it, and some masks cover most of the roof.",
+   ["In `render-hd-buildings.mjs`, light the mask like `render-hd-units.mjs` does (its white material keeps bumps and shadow) instead of using a plain white one, so seams and shade stay visible under the colour.",
+    "Keep the coloured area under about 15% of what is visible: a stripe, a band, a flag, a door. The UN's construction crawler, the ore works and the blast wall are the worst now.",
+    "In `autoTagLegacyTeamMeshes`, stop picking whole roof plates on older vehicles; choose narrow parts.",
+    "Render the masks again for everything still in use. Models and base pictures don't change."],
+   area="scripts/art/hd, art/buildings, art/units", read=("docs/design-system/building-art-spec.md", "docs/design-system/unit-art-spec.md"),
+   gate="One base of each side in a match in blue, red and yellow, before and after; owner still clear at 50% zoom; the mask of every sprite covers 5% to 15% of its opaque pixels, checked by a test; screenshots in the PR.")
+GFX_IDS += ["RA07"] + [f"RA0{i}" for i in range(1, 6)]
 # Markus, 27 Dec 2026: "a comprehensive building roster broken down by settlement scale" (villages, big towns, major cities, and buildings of
 # the story), with the tip to build modular kits. CV21 to CV28 hold what the rows above did not have yet; the list page maps every item.
 CV("CV21", "1950s villages: small trades, faith, water and the edge of the village", "M", ["CV01"],

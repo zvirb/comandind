@@ -6,6 +6,7 @@ Checked on 27 December 2026 by looking at every drawing large: 3D models at 960 
 |---|---|---|
 | 1950s vehicles and buildings | Good 3D models | none |
 | 2050 buildings of the Mandate and the Front that stay in use | Good enough | none |
+| Player colour on all of them, seen in a match | Poor: flat patches that hide the model | RA07 |
 | All soldiers, 1950s and 2050 | Poor: square blocks, toy proportions | RA01 |
 | Trees, rocks, ruins | Poor: flat shapes with a thick outline | RA02 |
 | Crystals, Blossom Tree, oil seep | Poor: flat icons | RA03 |
