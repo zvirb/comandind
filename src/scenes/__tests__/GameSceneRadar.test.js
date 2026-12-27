@@ -4,7 +4,7 @@ import fs from "fs";
 import * as PIXI from "pixi.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
 import { Camera } from "../../core/Camera.js";
-import { BuildingComponent } from "../../ecs/index.js";
+import { BuildingComponent, TransformComponent } from "../../ecs/index.js";
 import { RADAR_BUILDINGS } from "../../ecs/building/radar.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
 import { GameScene } from "../GameScene.js";
@@ -90,6 +90,22 @@ test("a saved match comes back with its radar map", () => {
     scene.exit();
     start("factionA", { savedMatch });
     expect(mapShown()).toBe(true);
+});
+
+test("an enemy that drives up to the base is spotted: a ping, a sound and a mark on the map", () => {
+    start("factionA");
+    scene.services.audio = { play: jest.fn(), leaveMatch: jest.fn() };
+    put("power-adv", "factionA", 20, 20);
+    put("radar", "factionA", 24, 20);
+    const enemy = scene.entityFactory.createUnit("scout", 60 * 48, 60 * 48, "factionB");
+    expect(mapShown()).toBe(true);
+    expect(scene.contacts.shows(enemy)).toBe(false);
+    expect(scene.contacts.pings).toEqual([]);
+    Object.assign(enemy.getComponent(TransformComponent), { x: 27 * 48, y: 20 * 48 });
+    expect(mapShown()).toBe(true);
+    expect(scene.contacts.shows(enemy)).toBe(true);
+    expect(scene.contacts.pings).toHaveLength(1);
+    expect(scene.services.audio.play).toHaveBeenCalledWith("ui-radar");
 });
 
 test("each side's own 1950s radar counts too", () => {
