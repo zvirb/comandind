@@ -60,7 +60,7 @@ Baseline `versus` multipliers (damage dealt = `baseDamage × versus[targetArmour
 | **Artillery shell** (`artillery-shell`) | Ground *(splash)* | **`1.30`** | `1.00` | `0.80` | — | **`1.25`** | Long-range siege & anti-bunker |
 | **Anti-air flak / missile** (`flak`, `aa-missile`) | Air | — | — | — | **`1.35`** | — | Dedicated airspace denial |
 | **Air-to-ground** (`air-missile`, `bomb`) | Ground | `0.90` | `1.15` | **`1.30`** | — | **`1.25`** | Precision strikes & demolition |
-| **Experimental arc / beam** *(Faction C)* | Ground *(select Air)* | `1.10` | `1.05` | **`1.40`** | `0.80` | `0.95` | High-voltage armour shredder (power-hungry) |
+| **Particle beam** *(Syndicate, 2050 only; no side has beams or arcs in the 1950s)* | Ground *(select Air)* | `1.10` | `1.05` | **`1.40`** | `0.80` | `0.95` | High-voltage armour shredder (power-hungry) |
 | **Base turret gun** (`turret-gun`) | Ground | `0.80` | **`1.15`** | `1.00` | — | — | Defensive perimeter control |
 
 ---
@@ -126,7 +126,7 @@ Apply these relative offsets against the neutral baseline envelopes above so fac
 | **Move & turn speed** | `-15% to -20%` | `+20% to +30%` | `0%` *(raised tracks; turrets pivot freely)* |
 | **DPS / anti-armour** | `0% to +10%` | `-5% to +5%` *(burst flank)* | `+15% to +25%` *(high burst)* |
 | **Power draw (structures)** | `0%` *(baseline)* | `-15%` *(low signature)* | `+35% to +50%` *(compensated by higher output plants)* |
-| **Unique lever** | Stronger walls, thicker armour, repair synergy | Cloaking on raiders, faster harvesters | Chain-arc / crystal beams, devastating when powered |
+| **Unique lever** | Stronger walls, thicker armour, repair synergy | Hiding under nets, in smoke and at night; faster harvesters | Longest range and best aim, helped by computers; volatile ammunition |
 
 ---
 

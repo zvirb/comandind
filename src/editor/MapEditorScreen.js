@@ -764,7 +764,7 @@ export class MapEditorScreen {
         for (const node of this.model.resources.values()) {
             const cx = (node.x + 0.5) * s;
             const cy = (node.y + 0.5) * s;
-            ctx.fillStyle = node.rich ? "#FFAE2B" : "#2EE6B8";
+            ctx.fillStyle = node.rich ? "#7B61FF" : "#4CB8FF";
             ctx.beginPath();
             ctx.moveTo(cx, cy - s * 0.36);
             ctx.lineTo(cx + s * 0.28, cy + s * 0.08);

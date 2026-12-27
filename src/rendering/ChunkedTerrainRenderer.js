@@ -510,11 +510,11 @@ export class ChunkedTerrainRenderer {
             drew = true;
             const tx = (tree.x + 0.5) * tileSize - originX;
             const ty = (tree.y + 0.5) * tileSize - originY;
-            g.circle(tx, ty, tileSize * 0.48).fill({ color: 0x2ee6b8, alpha: 0.28 });
+            g.circle(tx, ty, tileSize * 0.48).fill({ color: 0x4cb8ff, alpha: 0.28 });
             g.rect(tx - 4, ty - 2, 8, 12).fill(0x3a2a1c);
-            g.circle(tx, ty - 6, tileSize * 0.3).fill({ color: 0x1f8a63, alpha: 0.98 });
-            g.circle(tx - 4, ty - 10, tileSize * 0.13).fill({ color: 0x7fffe0, alpha: 0.92 });
-            g.circle(tx + 6, ty - 4, tileSize * 0.09).fill({ color: 0x7fffe0, alpha: 0.92 });
+            g.circle(tx, ty - 6, tileSize * 0.3).fill({ color: 0x1f5f9a, alpha: 0.98 });
+            g.circle(tx - 4, ty - 10, tileSize * 0.13).fill({ color: 0xc4e8ff, alpha: 0.92 });
+            g.circle(tx + 6, ty - 4, tileSize * 0.09).fill({ color: 0xc4e8ff, alpha: 0.92 });
         }
 
         return drew;

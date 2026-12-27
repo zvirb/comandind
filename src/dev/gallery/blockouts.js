@@ -277,7 +277,7 @@ export function drawUnit(ctx, x, y, role, faction, { team = 0, scale = 1 } = {})
             box(ctx, -len / 2 + 5, -6, 12, 10, 1, t.base, { lift: h + 3 });
         }
         const lift = faction === "factionC" ? 26 : faction === "factionB" ? 9 : 13;
-        if (role === "harvester") { box(ctx, -8, -7, 18, 13, 9, "#2a4a44", { lift }); for (const cx of [-3, 2, 7]) poly(ctx, [[cx - 2, -lift], [cx, -lift - 13], [cx + 3, -lift]], "#2EE6B8", "#0d5c49"); box(ctx, 19, -10, 5, 20, 5, p.trim); } else if (role === "builder") { box(ctx, -10, -8, 20, 15, 8, p.plinth, { lift }); box(ctx, 4, -2, 26, 3, 3, p.trim, { lift: lift + 9 }); } else if (role === "apc") box(ctx, -10, -8, 26, 15, 8, t.base, { lift, chamfer: 3 });
+        if (role === "harvester") { box(ctx, -8, -7, 18, 13, 9, "#2a4a44", { lift }); for (const cx of [-3, 2, 7]) poly(ctx, [[cx - 2, -lift], [cx, -lift - 13], [cx + 3, -lift]], "#4CB8FF", "#0d3f6b"); box(ctx, 19, -10, 5, 20, 5, p.trim); } else if (role === "builder") { box(ctx, -10, -8, 20, 15, 8, p.plinth, { lift }); box(ctx, 4, -2, 26, 3, 3, p.trim, { lift: lift + 9 }); } else if (role === "apc") box(ctx, -10, -8, 26, 15, 8, t.base, { lift, chamfer: 3 });
         else if (role === "artillery") { box(ctx, -8, -5, 14, 10, 6, p.dark, { lift }); poly(ctx, [[0, -lift - 8], [30, -lift - 28], [32, -lift - 24], [3, -lift - 3]], p.trim, OUTLINE); } else if (role === "aa") { box(ctx, -6, -6, 12, 11, 6, t.base, { lift }); for (const by of [-10, -5]) poly(ctx, [[0, -lift + by], [20, -lift - 18 + by], [22, -lift - 15 + by], [2, -lift + by + 3]], p.trim, OUTLINE); } else {
             cylinder(ctx, 0, 0, 9, 6, t.base, { lift });
             const barrels = role === "heavy-tank" || role === "special-1" ? [-4, 2] : [-1];
