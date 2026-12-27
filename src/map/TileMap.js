@@ -41,7 +41,11 @@ export const TILE_FLAGS = Object.freeze({
     RESOURCE_RICH: 8
 });
 
-export const SIDES = Object.freeze(["north", "south", "east", "west"]);
+/** Ways a map can grow, as [x, y]: 1 adds the new ground east or south, -1 west or north, 0 on both sides alike. */
+export const GROW_DIRECTIONS = Object.freeze({
+    north: [0, -1], northeast: [1, -1], east: [1, 0], southeast: [1, 1],
+    south: [0, 1], southwest: [-1, 1], west: [-1, 0], northwest: [-1, -1]
+});
 
 export const MOVEMENT_CLASSES = Object.freeze([
     "infantry",
@@ -465,48 +469,39 @@ export class TileMap {
     }
 
     /**
-     * Add an area on one side and keep everything on the old ground.
-     * `area` is a TileMap whose edge fits that side, or a number of tiles of
-     * open ground. Returns a MapShift; see growMap() for a passable seam.
+     * Double the width and the height, so the shape stays the same, and keep
+     * everything on the old ground. `direction` is where the new ground goes:
+     * "northeast" leaves the old map in the bottom left corner, "south" leaves
+     * it at the middle of the top edge.
+     *
+     * `ground` is a TileMap of the new size, whose tiles under the old map are
+     * not used; without it the new ground is open. Returns a MapShift; see
+     * growMap() for a passable seam.
      */
-    grow(side, area) {
-        if (!SIDES.includes(side)) throw new Error(`Unknown map side: ${side}`);
-        const across = side === "east" || side === "west";
-        if (Number.isInteger(area) && area > 0) {
-            area = new TileMap({
-                width: across ? area : this.width,
-                height: across ? this.height : area,
-                tileSize: this.tileSize
-            });
+    grow(direction, ground = null) {
+        if (!Object.hasOwn(GROW_DIRECTIONS, direction)) throw new Error(`Unknown direction to grow a map: ${direction}`);
+        const width = this.width * 2;
+        const height = this.height * 2;
+        if (ground === null) ground = new TileMap({ width, height, tileSize: this.tileSize });
+        if (!(ground instanceof TileMap)) throw new Error(`Invalid ground to grow onto: ${ground}`);
+        if (ground.tileSize !== this.tileSize) {
+            throw new Error(`Ground has ${ground.tileSize} px tiles, the map ${this.tileSize} px`);
         }
-        if (!(area instanceof TileMap)) throw new Error(`Invalid area to add: ${area}`);
-        if (area.tileSize !== this.tileSize) {
-            throw new Error(`Area has ${area.tileSize} px tiles, the map ${this.tileSize} px`);
+        if (ground.width !== width || ground.height !== height) {
+            throw new Error(`${ground.width}x${ground.height} ground does not fit: a ${this.width}x${this.height} map grows to ${width}x${height}`);
         }
-        if (across ? area.height !== this.height : area.width !== this.width) {
-            throw new Error(`A ${area.width}x${area.height} area does not fit the ${side} side of a ${this.width}x${this.height} map`);
-        }
+        const [x, y] = GROW_DIRECTIONS[direction];
         const shift = new MapShift({
-            side,
-            dx: side === "west" ? area.width : 0,
-            dy: side === "north" ? area.height : 0,
+            dx: Math.floor(this.width * (1 - x) / 2),
+            dy: Math.floor(this.height * (1 - y) / 2),
             tileSize: this.tileSize,
             oldWidth: this.width,
             oldHeight: this.height,
-            width: this.width + (across ? area.width : 0),
-            height: this.height + (across ? 0 : area.height)
+            width,
+            height
         });
 
-        const left = side === "east" ? this.width : 0;
-        const top = side === "south" ? this.height : 0;
-        for (const name of ["terrain", "elevation", "flags"]) {
-            const grown = shift.tiles(this[name]);
-            for (let y = 0; y < area.height; y++) {
-                const row = area[name].subarray(y * area.width, (y + 1) * area.width);
-                grown.set(row, (top + y) * shift.width + left);
-            }
-            this[name] = grown;
-        }
+        for (const name of ["terrain", "elevation", "flags"]) this[name] = shift.tiles(this[name], ground[name]);
         this.buildingGrid = shift.tiles(this.buildingGrid);
         for (const cells of this.buildingFootprints.values()) {
             for (const cell of cells) {

@@ -577,14 +577,14 @@ Why the recommendation: At 3x the builder is longer than the 3x3 headquarters it
 
 _Queue position 55 · size - · area decision_
 
-## Q57 | Which side does a campaign map grow on?
+## Q57 | Which way does a campaign map grow?
 
-A. Each mission picks the side  (recommended)
-B. Always the same side
+A. Each mission picks the direction, and the map doubles  (recommended)
+B. Always the same direction
 
-Why the recommendation: The story decides where the front moves, and the map can wind instead of becoming one long strip.
+Why the recommendation: The story decides where the front moves. Width and height both double, so a square map stays square (Markus, 27 Dec 2026; before that each mission added one area to one side).
 
-**Markus's answer:** Each mission picks the side
+**Markus's answer:** Each mission picks the direction, and the map doubles
 
 _Queue position 56 · size - · area decision_
 
@@ -620,13 +620,13 @@ Why the recommendation: Each faction tells its side of the 1950s war: 12 mission
 
 _Queue position 59 · size - · area decision_
 
-## Q61 | How large is one map area?
+## Q61 | How large is one map area, and the first campaign mission?
 
 A. 128 x 128 tiles
 B. Very large: 256 x 256 tiles  (recommended)
 C. 512 x 512 tiles
 
-Why the recommendation: A main tank takes about 6 minutes to cross it, and four areas are as big as one 512 x 512 map.
+Why the recommendation: A main tank takes about 6 minutes to cross 256 tiles. Campaign maps double from here (Q57): 256, 512, 1024 and 2048 tiles a side.
 
 **Markus's answer:** Very large: 256 x 256 tiles
 
@@ -1710,7 +1710,7 @@ _Queue position 144 · size S · area src/rendering, src/scenes/GameScene.js_
 **Do:**
 1. Stamp every `.save.json`, `.replay.json` and `.map.json` envelope with `formatVersion`, `gameVersion`, `era` (`classic` vs `2050`), campaign chapter/mission metadata (including `CM10` squad/evacuee/courier/truce state, `EC24` town free-period/billing state, `CM08` Codex unlocks, `NV11`/`N05` carrier embarked-aircraft deck bindings, `EX11` (`Q80`) dynamically spawned asteroid `steel`+`copper` strip-mine seams, `CU01`/`CU03` building 60 s switch-off timers & `bypass rig` attachments, `EX18` `crystalDependent` town & sea-lane blockade state, and the shared `EX13`/`EX14` ERF truth-or-silence choice recorded as distinct ending IDs `2050-A` *Tell the World*, `2050-B` *Keep it Quiet*, or undecided in persistent profile storage so `NCZM`/`GOS` runs inherit the player's latest Front choice) and payload checksum/stateHash.
 2. Build a pure migration runner (`migrateSave`, `migrateReplay`, `migrateMap`) stepping older versions forward sequentially across both eras without cross-contaminating `1950` and `2050` unit/sprite defs, plus graceful error codes and readable UI refusal messages for truncated, corrupted or unsupported future-version files.
-3. Commit a golden compatibility fixture corpus (1950 skirmish, 4-area campaign carry-over, online lockstep save and 2050 scenario save) under `tests/fixtures/migrations/` enforced in CI.
+3. Commit a golden compatibility fixture corpus (1950 skirmish, growing-map campaign carry-over, online lockstep save and 2050 scenario save) under `tests/fixtures/migrations/` enforced in CI.
 
 **Gate:** Tests verify v1->current forward migration across 1950 and 2050 fixtures, campaign/choice state preservation, checksum mismatch detection, corrupt-JSON graceful rejection and golden fixture loading in CI.
 
@@ -1831,7 +1831,7 @@ _Queue position 150 · size S · area src/map_
 **Decisions this job follows:** Q19, Q61 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
-1. Put the sizes in rules.json: 256x256 tiles for 1 to 2 players, 384x384 for 3 to 4, 512x512 for 5 to 8. 256x256 is also the size of one campaign area (CM02). The engine must hold 1024x1024.
+1. Put the sizes in rules.json: 256x256 tiles for 1 to 2 players, 384x384 for 3 to 4, 512x512 for 5 to 8. 256x256 is also the size of the first campaign mission (CM02). The engine must hold 1024x1024.
 2. Make the generator reach those sizes: build in blocks where wave function collapse is too slow, off the main thread, with real progress for the loading screen (UI07).
 3. `grep -rnE "2000|worldBounds" src` finds sizes fixed at 2000 px (pathfinding, harvesters, selection, GameScene). Take every one from the map instead.
 4. Space start positions and resource fields by travel time, so a bigger map doesn't mean minutes of driving to the first field.
@@ -1842,23 +1842,23 @@ _Queue position 150 · size S · area src/map_
 
 **Decisions made:**
 - Q19 What map sizes? → One size per player count
-- Q61 How large is one map area? → Very large: 256 x 256 tiles
+- Q61 How large is one map area, and the first campaign mission? → Very large: 256 x 256 tiles
 
 _Queue position 152 · size M · area public/assets/data/rules.json, src/mapgen_
 
-## LM02 | Grow a map: add an area to any side
+## LM02 | Grow a map: double it in any direction
 
 **Goal:** A finished map can get bigger without losing anything on it. The campaign uses this between missions (CM02).
 
 **Read first:** `src/map/TileMap.js`
 
 **Do:**
-1. Add a function that adds columns or rows on the north, south, east or west side. Tiles are stored as y * width + x, so re-index terrain, elevation, flags, building ids and footprints, and unit positions.
-2. Growing north or west moves every tile. Return the shift, and apply it to everything that stores a position: buildings, units, orders, rally points, camera, seen areas.
+1. Add a function that doubles width and height in one of eight directions: the old map ends up in a corner, or at the middle of an edge. Tiles are stored as y * width + x, so re-index terrain, elevation, flags, building ids and footprints, and unit positions.
+2. Growing moves the old tiles unless it goes southeast. Return the shift, and apply it to everything that stores a position: buildings, units, orders, rally points, camera, seen areas.
 3. `toJSON` saves terrain, elevation and flags only. Leave buildings and units to CM01.
 4. A cliff or water edge must not wall off the new area: check that a tracked vehicle of the largest width can cross the seam.
 
-**Gate:** Tests: grow on each side, and twice in a row; every building stays on the same ground and every order still points at the same place.
+**Gate:** Tests: grow in each direction, and twice in a row; every building stays on the same ground and every order still points at the same place.
 
 **Starts after:** M01
 
@@ -4452,28 +4452,29 @@ _Queue position 244 · size M · area src/campaign_
 
 ## CM02 | Grow the map for each mission
 
-**Goal:** Each mission adds one more area of the original size (256x256 tiles, LM01) to the map of the mission before: mission 1 is one area, mission 2 is two, mission 3 is three.
+**Goal:** Mission 1 is a square map (its size is Q61). From then on every mission doubles the width and the height, so the map keeps its shape and holds four times the ground: 256, 512, 1024 and 2048 tiles a side.
 
 **Decisions this job follows:** Q57 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
-1. The new area joins on the side the mission names (Q57), through LM02. It is generated from a seed or read from a map file, and always brings its own crystal fields, food and a strip mine site.
-2. Blend the seam: ground, water, cliffs and roads run on, and the largest vehicle can cross in at least two places.
-3. A mission can only add an area where none is yet. Areas that are not used stay solid shroud, so the map need not be a rectangle.
-4. The new area starts unexplored; the old one stays explored.
+1. The mission names the direction the new ground lies in (Q57), one of eight, and `growMap(map, direction, ground)` in src/map/growMap.js does it. If the player started bottom left, `northeast` leaves the old map in the bottom left corner. If the enemy comes from behind a player who started at the bottom, `south` leaves the old map at the middle of the top edge.
+2. `ground` is a whole map of the new size, generated from a seed or read from a map file; its tiles under the old map are not used. Leave out its strip mines, seeps, herds and crystals that touch the old ground, and give the scene the rest. The new ground always brings its own crystal fields, food and strip mine sites.
+3. Blend the seam: ground, water, cliffs and roads run on, and the largest vehicle can cross in at least two places.
+4. Growing to 2048x2048 took 20 to 30 s in a test browser on 27 Dec 2026, nearly all of it route planning data (NavMap). Show the loading screen and keep the page responding, or build that data off the main thread.
+5. The new ground starts unexplored; the old one stays explored.
 
-**Gate:** Tests: three missions in a row on different sides, with all buildings unmoved; screenshots of the map after missions 1, 2 and 3.
+**Gate:** Tests: four missions in a row in different directions, corner and edge, with all buildings unmoved; a 2048x2048 map keeps 60 FPS and a unit can be sent from corner to corner; screenshots of the map after each mission.
 
 **Starts after:** CM01, LM01, LM03, HM01
 
 **Decisions made:**
-- Q57 Which side does a campaign map grow on? → Each mission picks the side
+- Q57 Which way does a campaign map grow? → Each mission picks the direction, and the map doubles
 
 _Queue position 245 · size M · area src/campaign_
 
 ## CM03 | Mission files: goals, events and damage to the old base
 
-**Goal:** A mission is data: briefing, new area, goals, events and what happened to the player's base in between.
+**Goal:** A mission is data: briefing, direction and ground the map grows by, goals, events and what happened to the player's base in between.
 
 **Do:**
 1. Goals: destroy, hold for a time, capture, gather an amount, bring a unit somewhere. Events: on a timer, on entering an area, on a goal done.
@@ -4492,7 +4493,7 @@ _Queue position 360 · size M · area src/campaign_
 **Goal:** Main menu gets Campaign: play the First Cherenkovite War three times, once per side, each time from its first scene to 4:01 on the last night (UN Command, then the Liberation Front, then Geneva; Markus, 27 Dec 2026), see the growing map, continue, or replay any unlocked mission from its saved start.
 
 **Do:**
-1. Show three campaigns of 4 missions: The Red Ring (UN), Our Ground (Front) and The Clean-Up (Geneva). Finishing one unlocks the next, and each keeps its own save with a base that grows to 4 areas. Losing restarts the current mission from its saved start.
+1. Show three campaigns of 4 missions: The Red Ring (UN), Our Ground (Front) and The Clean-Up (Geneva). Finishing one unlocks the next, and each keeps its own save on a map that doubles before each new mission. Losing restarts the current mission from its saved start.
 2. Follow the screen flows in DS21.
 
 **Gate:** Tests for saving and continuing; screenshots of each screen.
@@ -4568,18 +4569,18 @@ _Queue position 926 · size M · area src/campaign, src/ui_
 
 ## CM05 | Faction A campaign: 4 missions
 
-**Goal:** UN Containment Command's side of the 1950s war in 4 missions on one map that grows to four areas. The Red Ring: Marsa Zarqa Perimeter, The Concrete Belt, Broken Flag, Hour Four. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).
+**Goal:** UN Containment Command's side of the 1950s war in 4 missions on one map that doubles before each new mission (CM02). The Red Ring: Marsa Zarqa Perimeter, The Concrete Belt, Broken Flag, Hour Four. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
-1. Read docs/expansion-2050/storyboard-1950-first-war.md, with its section 'How the campaigns follow the story'. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.
+1. Read docs/expansion-2050/storyboard-1950-first-war.md, with its section 'How the campaigns follow the story'. Each mission needs a briefing from it, goals of its own and new ground in the direction that fits the story.
 2. Let the missions suit how the faction plays: walls, heavy armour and doctors, to protect everyone whether they asked or not.
 3. Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).
 4. The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.
 5. This is the first campaign: fix what it shows to be wrong in CM01 to CM04 here.
 
-**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.
+**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.
 
 **Starts after:** CM04, CM08, CM09, CM10, AI07, M17, EC28, EC29, EC30, AB20
 
@@ -4590,17 +4591,17 @@ _Queue position 927 · size L · area src/campaign_
 
 ## CM06 | Faction B campaign: 4 missions
 
-**Goal:** Non-Aligned Liberation Front's side of the 1950s war in 4 missions on one map that grows to four areas. Our Ground: Outside the Gate, Dust and Smoke, Long Lens, The Alpine Switch. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).
+**Goal:** Non-Aligned Liberation Front's side of the 1950s war in 4 missions on one map that doubles before each new mission (CM02). Our Ground: Outside the Gate, Dust and Smoke, Long Lens, The Alpine Switch. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
-1. Read docs/expansion-2050/storyboard-1950-first-war.md, with its section 'How the campaigns follow the story'. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.
+1. Read docs/expansion-2050/storyboard-1950-first-war.md, with its section 'How the campaigns follow the story'. Each mission needs a briefing from it, goals of its own and new ground in the direction that fits the story.
 2. Let the missions suit how the faction plays: raids and stealth, by people of many faiths who want their land back.
 3. Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).
 4. The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.
 
-**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.
+**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.
 
 **Starts after:** CM05, AB21
 
@@ -4611,17 +4612,17 @@ _Queue position 928 · size L · area src/campaign_
 
 ## CM07 | Faction C campaign: 4 missions
 
-**Goal:** Geneva Energetics Commission's side of the 1950s war in 4 missions on one map that grows to four areas. The Clean-Up: Four Months Left, Blue Bands, Zurich and the Crater, Twelve Towers. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).
+**Goal:** Geneva Energetics Commission's side of the 1950s war in 4 missions on one map that doubles before each new mission (CM02). The Clean-Up: Four Months Left, Blue Bands, Zurich and the Crater, Twelve Towers. Each side plays the whole war, from its first scene to 4:01 on the last night (Markus, 27 Dec 2026).
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
-1. Read docs/expansion-2050/storyboard-1950-first-war.md, with its section 'How the campaigns follow the story'. Each mission needs a briefing from it, goals of its own and a new area on a side that fits the story.
+1. Read docs/expansion-2050/storyboard-1950-first-war.md, with its section 'How the campaigns follow the story'. Each mission needs a briefing from it, goals of its own and new ground in the direction that fits the story.
 2. Let the missions suit how the faction plays: few, exact machines with early computers, batteries and clean fuel, a cautious face in public and a greedy one in private.
 3. Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).
 4. The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.
 
-**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.
+**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.
 
 **Starts after:** CM06, NW14, AB13, AB19, AB22, EC24
 
@@ -17174,16 +17175,16 @@ _Queue position 941 · size S · area tests_
 
 _Queue position 942 · size M · area tests/fuzz_
 
-## QA08 | SDLC endurance: 4-hour 8-player and 4-area campaign soak, memory-leak and frame-pacing gate
+## QA08 | SDLC endurance: 4-hour 8-player and growing-map campaign soak, memory-leak and frame-pacing gate
 
-**Goal:** Certify that 2-to-4-hour 8-player matches (512x512) and 4-mission growing-map campaigns (1024x1024) suffer zero memory leaks, pool exhaustion or late-game tick-time collapse.
+**Goal:** Certify that 2-to-4-hour 8-player matches (512x512) and 4-mission growing-map campaigns (up to 2048x2048) suffer zero memory leaks, pool exhaustion or late-game tick-time collapse.
 
 **Decisions this job follows:** Q72 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `src/dev/benchmarkRunner.js`; `src/ecs/ObjectPool.js`; `src/scenes/GameScene.js`
 
 **Do:**
-1. Build an automated soak harness (`npm run test:soak`) running accelerated 4-game-hour 8-AI matches on `512x512` maps, 4 sequential `growMap` campaign transitions up to `1024x1024`, and 25 repeated `MainMenu -> GameScene -> Results` scene cycles.
+1. Build an automated soak harness (`npm run test:soak`) running accelerated 4-game-hour 8-AI matches on `512x512` maps, 4 sequential `growMap` campaign transitions up to `2048x2048`, and 25 repeated `MainMenu -> GameScene -> Results` scene cycles.
 2. Measure heap retention post-GC warmup, active ECS entity/projectile/decal pool high-water marks, DOM event listener count (`EventListenerManager`), GPU texture count and p50/p95/p99 tick ms.
 3. Enforce `< 5%` post-warmup heap growth, zero leaked listeners/textures on scene exit, and p99 sim tick within budget.
 
@@ -17238,7 +17239,7 @@ _Queue position 945 · size S · area tests/a11y_
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/work-queue/decisions.md`
 
 **Do:**
-1. Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions, campaign by campaign (`CM05` UNCC *The Red Ring* -> `CM06` NALF *Our Ground* -> `CM07` GEC *The Clean-Up*, each into the same zero-hour finale), carrying each campaign's saved base state, ranked veterans and 25% capped stockpiles across its 4 growing map areas (`1024x1024`).
+1. Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions, campaign by campaign (`CM05` UNCC *The Red Ring* -> `CM06` NALF *Our Ground* -> `CM07` GEC *The Clean-Up*, each into the same zero-hour finale), carrying each campaign's saved base state, ranked veterans and 25% capped stockpiles across its map, which doubles three times (up to `2048x2048`).
 2. Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, the UN's railway guns and the Front's cooling station held until the hour, and Geneva's `RING LOAD ABOVE LIMIT` override, all three winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 26 `CM08` Act I-V panel unlocks.
 
 **Gate:** Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.
@@ -25136,72 +25137,72 @@ _Queue position 1329 · size M · area src/campaign, src/ecs_
 
 ## EX15 | 2050 campaign of Faction A, the Mandate: 4 missions
 
-**Goal:** The Frozen Line: Crack in the Frost, The Fifty-Kilometre Ash, Chokepoint Gibraltar, Ridge Above the Crater. Four missions on one map that grows to four areas, as told at the end of Storyboard II.
+**Goal:** The Frozen Line: Crack in the Frost, The Fifty-Kilometre Ash, Chokepoint Gibraltar, Ridge Above the Crater. Four missions on one map that doubles before each new mission (CM02), as told at the end of Storyboard II.
 
 **Decisions this job follows:** Q57, Q58 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
 
 **Do:**
-1. Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and a new area on the side that fits the story.
+1. Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and new ground in the direction that fits the story.
 2. Let the missions suit how the side plays: holding ground with crewed heavy armour and guns, and moving people out of the way.
 3. The base, ranked units and part of the stockpile carry over by the same rules as in the First War campaigns (CM01, CM02).
 4. Give the last mission both versions, for a truth that was told and one that was kept quiet.
 
-**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.
+**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.
 
 **Starts after:** EX14, EX06
 
 **Decisions made:**
-- Q57 Which side does a campaign map grow on? → Each mission picks the side
+- Q57 Which way does a campaign map grow? → Each mission picks the direction, and the map doubles
 - Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
 
 _Queue position 1330 · size L · area src/campaign_
 
 ## EX16 | 2050 campaign of Faction C, the Syndicate: 4 missions
 
-**Goal:** Market Correction: Quiet Audit, White Drop, Helios-4 Blackout, Falling Rock. Four missions on one map that grows to four areas, as told at the end of Storyboard II.
+**Goal:** Market Correction: Quiet Audit, White Drop, Helios-4 Blackout, Falling Rock. Four missions on one map that doubles before each new mission (CM02), as told at the end of Storyboard II.
 
 **Decisions this job follows:** Q57, Q58 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
 
 **Do:**
-1. Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and a new area on the side that fits the story.
+1. Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and new ground in the direction that fits the story.
 2. Let the missions suit how the side plays: sabotage and money first, then few, costly machines without crews on wheels, tracks and wings.
 3. The base, ranked units and part of the stockpile carry over by the same rules as in the First War campaigns (CM01, CM02).
 4. Give the last mission both versions, for a truth that was told and one that was kept quiet.
 
-**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.
+**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.
 
 **Starts after:** EX15, EX08
 
 **Decisions made:**
-- Q57 Which side does a campaign map grow on? → Each mission picks the side
+- Q57 Which way does a campaign map grow? → Each mission picks the direction, and the map doubles
 - Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
 
 _Queue position 1331 · size L · area src/campaign_
 
 ## EX17 | 2050 campaign of Faction B, the Reclamation Front: 4 missions
 
-**Goal:** Soil and Signal: First Frequency, Glass Thread, Ninety Seconds, Eight Minutes to Dust. Four missions on one map that grows to four areas, as told at the end of Storyboard II.
+**Goal:** Soil and Signal: First Frequency, Glass Thread, Ninety Seconds, Eight Minutes to Dust. Four missions on one map that doubles before each new mission (CM02), as told at the end of Storyboard II.
 
 **Decisions this job follows:** Q57, Q58 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
 
 **Do:**
-1. Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and a new area on the side that fits the story.
+1. Read the section 'The three campaigns' in Storyboard II. Each mission needs a briefing from its scenes, goals of its own and new ground in the direction that fits the story.
 2. Let the missions suit how the side plays: cheap drones, hovercraft and landing craft, on borrowed power.
 3. The base, ranked units and part of the stockpile carry over by the same rules as in the First War campaigns (CM01, CM02).
 4. Give the last mission both versions, for a truth that was told and one that was kept quiet.
 
-**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the four-area map with a full base; screenshots at the start of each mission.
+**Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.
 
 **Starts after:** EX16, EX07
 
 **Decisions made:**
-- Q57 Which side does a campaign map grow on? → Each mission picks the side
+- Q57 Which way does a campaign map grow? → Each mission picks the direction, and the map doubles
 - Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
 
 _Queue position 1332 · size L · area src/campaign_

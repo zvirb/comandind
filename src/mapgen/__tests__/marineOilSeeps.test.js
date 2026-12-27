@@ -123,7 +123,7 @@ describe("Offshore water bodies and Marine Oil Seeps (HM08 gate)", () => {
         const restored = deserializeMatch(savedMatch, { world: new World() });
         expect(restored.marineOilSeeps).toEqual([seep]);
 
-        const shift = growMap(tileMap, "west", 32, { marineOilSeeps: [seep] });
+        const shift = growMap(tileMap, "northwest", null, { marineOilSeeps: [seep] });
         expect(shift.marineOilSeeps).toHaveLength(1);
         expect(shift.marineOilSeeps[0].x).toBe(44);
         expect(shift.marineOilSeeps[0].centerX).toBe(seep.centerX + 32);

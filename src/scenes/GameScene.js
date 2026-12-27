@@ -408,12 +408,13 @@ export class GameScene {
     }
 
     /**
-     * Add an area on one side of the running match's map (LM02). `area` is a
-     * TileMap or a number of tiles; everything stays on the ground it was on.
+     * Double the running match's map in one direction (LM02), such as "northeast".
+     * `ground` is a TileMap of the new size, or null for open ground; everything
+     * stays on the ground it was on.
      */
-    growMap(side, area, stripMines = [], dieselSeeps = [], marineOilSeeps = []) {
+    growMap(direction, ground = null, stripMines = [], dieselSeeps = [], marineOilSeeps = []) {
         const old = this.terrainRenderer.grid;
-        const shift = growMap(this.tileMap, side, area);
+        const shift = growMap(this.tileMap, direction, ground);
         this.world.shiftPosition(shift);
         this.commandSystem.shiftPosition(shift);
         this.services.camera.shiftPosition(shift);
@@ -425,6 +426,7 @@ export class GameScene {
             wildHerds: moved(old.wildHerds, (herd) => shift.tile(herd)),
             blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree))
         }));
+        this.minimap?.setGrid(this.terrainRenderer.grid);
         if (this.economy) this.economy.grow(shift);
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
         if (this.baseControls) this.baseControls.shiftPosition(shift);
