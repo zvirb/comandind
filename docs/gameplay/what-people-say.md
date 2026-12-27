@@ -43,3 +43,5 @@ These are examples of the tone, not final lines.
 Google's documentation says that its text-to-speech takes text only, has 30 ready voices besides a larger library, and can be directed in style, accent, pace and tone. It returns WAV at 24 kHz ([speech generation](https://ai.google.dev/gemini-api/docs/speech-generation), read 27 Dec 2026). Its [terms of October 2025](https://ai.google.dev/gemini-api/terms-archive/terms_10_17_25) say "Google won't claim ownership over that content", and forbid using the service as part of an app that people under 18 are likely to use. `VO05` reads the current terms before the first big run, and checks what that means for finished files in a game.
 
 The script needs a Gemini API key in the environment of the computer that Antigravity runs on. It never goes into the repo.
+
+For the 24 standard civilian population archetypes, per-resident `VO07` voice-print micro-variations (6 regional accents x 3 adult age timbres x 5 temperaments, staying within `VO06`'s `15 MB` per-match load cap), and the 57 campaign characters (`CM12`, `GV31`, `EX21`), see [characters-and-civilians.md](characters-and-civilians.md).

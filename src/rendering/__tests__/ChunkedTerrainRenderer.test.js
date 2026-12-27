@@ -393,4 +393,96 @@ describe("Drawn terrain tiles in a match", () => {
         terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
         expect(drawn.filter((t) => t.startsWith("water-shore"))).not.toHaveLength(0);
     });
+
+    test("uses 3D n-cliffs and n-quarry sprites with full, half-dug and empty seam states (RA04)", () => {
+        const atlases = new TextureAtlasManager();
+        const terrainAnims = {};
+        const terrainTextures = new Map();
+        for (const name of ["water", "shore", "ground", "earth", "road", "water-shore", "shore-ground", "ground-earth", "earth-road", "cliff"]) {
+            terrainTextures.set(terrainTextures.size, `${name}-base`);
+            terrainAnims[name] = { frames: [[terrainTextures.size - 1]] };
+        }
+        atlases.manifest = { sprites: { "terrain-temperate": { animations: terrainAnims } } };
+        atlases.sprites.set("terrain-temperate", terrainTextures);
+
+        const cliffAnims = {};
+        const cliffTextures = new Map();
+        for (const name of ["south", "north", "east", "west", "corner-nw", "corner-ne", "corner-sw", "corner-se", "ramp-south", "ramp-north", "ramp-east", "ramp-west"]) {
+            cliffTextures.set(cliffTextures.size, `n-cliffs:${name}`);
+            cliffAnims[name] = { frames: [[cliffTextures.size - 1]] };
+        }
+        atlases.manifest.sprites["n-cliffs-temperate"] = { anchor: [0, 0], animations: cliffAnims };
+        atlases.sprites.set("n-cliffs-temperate", cliffTextures);
+
+        const quarryAnims = {};
+        const quarryTextures = new Map();
+        for (const name of ["bench-n", "bench-s", "bench-e", "bench-w", "bench-nw", "bench-ne", "bench-sw", "bench-se", "bench-flat", "deep-n", "deep-s", "deep-e", "deep-w", "deep-nw", "deep-ne", "deep-sw", "deep-se", "deep-floor", "haul-road", "ramp-north", "ramp-south", "ramp-east", "ramp-west"]) {
+            const frames = [0, 1, 2, 3].map((f) => {
+                const idx = quarryTextures.size;
+                quarryTextures.set(idx, `n-quarry:${name}:${f}`);
+                return idx;
+            });
+            quarryAnims[name] = { frames: [frames] };
+        }
+        for (const res of ["steel", "copper", "concrete"]) {
+            for (const place of ["wall", "floor"]) {
+                const name = `seam-${res}-${place}`;
+                const frames = [0, 1, 2, 3, 4, 5].map((f) => {
+                    const idx = quarryTextures.size;
+                    quarryTextures.set(idx, `n-quarry:${name}:${f}`);
+                    return idx;
+                });
+                quarryAnims[name] = { frames: [frames] };
+            }
+        }
+        atlases.manifest.sprites["n-quarry-temperate"] = { anchor: [0, 0], animations: quarryAnims };
+        atlases.sprites.set("n-quarry-temperate", quarryTextures);
+
+        const drawn = [];
+        const renderer = { render: ({ container }) => drawn.push(...(container.children || []).map((s) => s.texture).filter((t) => typeof t === "string")) };
+        const tiles = new Uint8Array(16 * 16).fill(TERRAIN.GROUND);
+        tiles[1 * 16 + 2] = TERRAIN.CLIFF;
+        const seam = { x: 6, y: 6, resourceType: "steel", band: "floor", amount: 100, maxAmount: 100, depleted: false, surface: "steel" };
+        const grid = {
+            width: 16,
+            height: 16,
+            tileSize: 48,
+            biome: "temperate",
+            tiles,
+            stripMines: [{
+                id: "m1", x: 4, y: 4, width: 6, height: 6, centerX: 6, centerY: 6,
+                resourceType: "steel", rampDirection: "north",
+                coreBounds: { x: 5, y: 5, width: 3, height: 3 },
+                pitTiles: [
+                    { x: 5, y: 5, depth: 2 }, { x: 6, y: 5, depth: 2 }, { x: 7, y: 5, depth: 2 },
+                    { x: 5, y: 6, depth: 2 }, { x: 6, y: 6, depth: 2 }, { x: 7, y: 6, depth: 2 },
+                    { x: 5, y: 7, depth: 2 }, { x: 6, y: 7, depth: 2 }, { x: 7, y: 7, depth: 2 }
+                ],
+                ramps: [{ direction: "north", tiles: [{ x: 6, y: 4 }, { x: 7, y: 4 }] }],
+                rampTiles: [{ x: 6, y: 4 }, { x: 7, y: 4 }],
+                seamTiles: [seam]
+            }]
+        };
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, { tileAtlas: new TerrainTileAtlas(atlases) });
+        terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
+        expect(drawn.some((t) => t.startsWith("n-cliffs:"))).toBe(true);
+        expect(drawn.some((t) => t.startsWith("n-quarry:ramp-north:"))).toBe(true);
+        expect(drawn.some((t) => /^n-quarry:seam-steel-floor:[01]$/.test(t))).toBe(true);
+
+        // Half-dug seam -> frames 2..3
+        drawn.length = 0;
+        seam.amount = 40;
+        terrain.invalidateTile(6, 6);
+        terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
+        expect(drawn.some((t) => /^n-quarry:seam-steel-floor:[23]$/.test(t))).toBe(true);
+
+        // Empty seam -> frames 4..5
+        drawn.length = 0;
+        seam.amount = 0;
+        seam.depleted = true;
+        seam.surface = "rock";
+        terrain.invalidateTile(6, 6);
+        terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
+        expect(drawn.some((t) => /^n-quarry:seam-steel-floor:[45]$/.test(t))).toBe(true);
+    });
 });

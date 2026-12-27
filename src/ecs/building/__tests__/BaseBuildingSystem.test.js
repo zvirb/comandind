@@ -3,15 +3,20 @@
 import fs from "node:fs";
 import * as PIXI from "pixi.js";
 import { COMMAND_TYPES, CommandSystem } from "../../../core/CommandSystem.js";
+import { hashSimState } from "../../../core/fixedPoint.js";
+import { ReplayPlayer, ReplayRecorder } from "../../../core/ReplaySystem.js";
 import { deserializeMatch, serializeMatch } from "../../../core/SaveLoad.js";
 import { normalizeDefinitions } from "../../../data/gameData.js";
 import { resolveWeapons } from "../../../data/dataValidation.js";
+import { basesOf } from "../../../game/baseStocks.js";
 import { addFactionResource, createMatchState, getFactionResources } from "../../../game/matchState.js";
 import { TERRAIN, TileMap } from "../../../map/TileMap.js";
 import { BuildingComponent, HealthComponent } from "../../Component.js";
 import { BuildingDamageSystem } from "../../combat/BuildingDamageSystem.js";
+import { Entity } from "../../Entity.js";
 import { EntityFactory } from "../../EntityFactory.js";
 import { PathfindingSystem } from "../../PathfindingSystem.js";
+import { BaseStockSystem } from "../../economy/BaseStockSystem.js";
 import { LINE_REASONS, linesOf } from "../../economy/NetworkLines.js";
 import { PowerSystem } from "../../economy/PowerSystem.js";
 import { World } from "../../World.js";
@@ -165,4 +170,134 @@ test("a saved match keeps its lines and what is being built", () => {
     copy.run(5);
     expect(line(copy).stands).toBe(true);
     expect(copy.base.yardOf("factionA").ready).toEqual(["power"]);
+});
+
+function setUpWithStocks(startingResources = { food: 20, concrete: 50, steel: 50, "dirty-energy": 1, "clean-energy": 6 }) {
+    const match = createMatchState({ startingResources });
+    const world = new World();
+    const tileMap = new TileMap({ width: 100, height: 40, tileSize: T });
+    const entityFactory = new EntityFactory(world, gameData);
+    const power = new PowerSystem(world, { buildingDefs, tileSize: T, match, rules });
+    const stocks = new BaseStockSystem(world, { match, tileSize: T, buildingDefs });
+    const base = new BaseBuildingSystem(world, { match, tileMap, entityFactory, buildingDefs, rules, power });
+    for (const system of [new PathfindingSystem(world, tileMap), stocks, power, base]) world.addSystem(system);
+    const commands = new CommandSystem({ defaultPlayerId: "factionA" });
+    const run = (seconds) => {
+        for (let i = 0; i < Math.round(seconds * 15); i++) {
+            commands.processTick(world.tick + 1, { world, match, onEvent: (event) => base.handleCommand(event) });
+            world.stepFixedTick(1 / 15);
+        }
+    };
+    const put = (type, tx, ty) => {
+        const { width, height } = buildingDefs.get(type);
+        return base.putUp(type, "factionA", { tx, ty, width, height });
+    };
+    const order = (type, payload) => {
+        commands.enqueue(type, payload, { tick: world.tick + 1, playerId: "factionA" });
+        run(1 / 15);
+    };
+    return { world, match, tileMap, base, stocks, power, commands, run, put, order };
+}
+
+test("B15: cancelling ready building refunds full cost including substituted clean energy, and leaves standing buildings alone", () => {
+    const game = setUpWithStocks({ food: 20, concrete: 50, steel: 50, "dirty-energy": 1, "clean-energy": 6 });
+    const hq = game.put("hq", 2, 10);
+    const existingPower = game.put("power", 10, 10);
+    game.run(0.2);
+
+    // Build refinery (requires 4 dirty-energy -> pays 1 dirty + 3 clean)
+    game.order(COMMAND_TYPES.BUILD, { itemId: "refinery", category: "building", buildingId: hq.id });
+    game.run(26);
+    expect(game.base.yardOf("factionA").ready).toEqual(["refinery"]);
+    expect(getFactionResources(game.match, "factionA")).toMatchObject({
+        food: 18, concrete: 44, steel: 43, "dirty-energy": 0, "clean-energy": 3
+    });
+
+    game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "refinery", buildingId: hq.id });
+    expect(game.base.yardOf("factionA").ready).toEqual([]);
+    expect(getFactionResources(game.match, "factionA")).toMatchObject({
+        food: 20, concrete: 50, steel: 50, "dirty-energy": 1, "clean-energy": 6
+    });
+
+    // A building already standing on the map is never removed by CANCEL_BUILD
+    game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "power", buildingId: hq.id });
+    expect(existingPower.active).toBe(true);
+});
+
+test("B15: two headquarters keep ready refunds scoped to payer across save/load and prefer own ready copy", () => {
+    const game = setUpWithStocks({ food: 20, concrete: 50, steel: 50, "dirty-energy": 20, "clean-energy": 0 });
+    const hq1 = game.put("hq", 2, 10);
+    const hq2 = game.put("hq", 70, 10);
+    game.run(0.3);
+
+    // Transfer some stock to HQ2 so both bases can build
+    const [, base2] = basesOf(game.match, "factionA");
+    base2.goods.concrete = 10;
+    base2.goods.steel = 10;
+    game.match.resources.factionA.concrete += 10;
+    game.match.resources.factionA.steel += 10;
+
+    game.order(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: hq1.id });
+    game.order(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: hq2.id });
+    game.run(5);
+    expect(game.base.yardOf("factionA").ready).toEqual(["power", "power"]);
+    expect(basesOf(game.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[46, 46], [6, 6]]);
+
+    // Save and reload before cancelling
+    const saved = serializeMatch({ world: game.world, match: game.match, commandSystem: game.commands });
+    const copy = setUpWithStocks();
+    Object.assign(copy.match, deserializeMatch(saved, { world: copy.world, commandSystem: copy.commands }).match);
+    copy.run(0.2);
+
+    // Cancel at HQ2 -> cancels HQ2's ready power and refunds HQ2 only
+    copy.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "power", buildingId: hq2.id });
+    expect(copy.base.yardOf("factionA").ready).toEqual(["power"]);
+    expect(basesOf(copy.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[46, 46], [10, 10]]);
+
+    // Cancel while naming HQ2 again -> falls back to HQ1's remaining ready power, still refunding HQ1
+    copy.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "power", buildingId: hq2.id });
+    expect(copy.base.yardOf("factionA").ready).toEqual([]);
+    expect(basesOf(copy.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[50, 50], [10, 10]]);
+});
+
+test("B15: cancelling active and ready buildings replays deterministically", () => {
+    const start = { food: 20, concrete: 50, steel: 50, "dirty-energy": 20, "clean-energy": 0 };
+    Entity.nextId = 1;
+    const live = setUpWithStocks(start);
+    const liveHq = live.put("hq", 2, 10);
+    live.run(0.2);
+
+    const recorder = new ReplayRecorder({ seed: 7 });
+    const send = (type, payload) => {
+        const cmd = live.commands.enqueue(type, payload, { tick: live.world.tick + 1, playerId: "factionA" });
+        recorder.recordCommand(cmd);
+        live.run(1 / 15);
+    };
+
+    send(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: liveHq.id });
+    live.run(2);
+    send(COMMAND_TYPES.CANCEL_BUILD, { itemId: "power", buildingId: liveHq.id });
+    send(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: liveHq.id });
+    live.run(5);
+    send(COMMAND_TYPES.CANCEL_BUILD, { itemId: "power", buildingId: liveHq.id });
+    live.run(0.5);
+    recorder.finish({ finalTick: live.world.tick, finalHash: hashSimState(live.world) });
+
+    Entity.nextId = 1;
+    const playback = setUpWithStocks(start);
+    playback.put("hq", 2, 10);
+    playback.run(0.2);
+    const player = new ReplayPlayer(recorder.toJSON());
+    // Align player starting tick to post-setup tick
+    player.currentTick = playback.world.tick;
+    const result = player.runToEnd({
+        world: playback.world,
+        match: playback.match,
+        onEvent: (event) => playback.base.handleCommand(event)
+    });
+    expect(result.matchesExpected).toBe(true);
+    expect(playback.base.yardOf("factionA").ready).toEqual([]);
+    expect(playback.base.yardOf("factionA").queue.items).toEqual([]);
+    expect(getFactionResources(playback.match, "factionA")).toEqual(getFactionResources(live.match, "factionA"));
+    expect(getFactionResources(playback.match, "factionA")).toMatchObject({ concrete: 50, steel: 50 });
 });

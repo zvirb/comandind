@@ -179,8 +179,25 @@ export class BaseControls {
         }
     }
 
+    cancelOrder(itemId, owner = null, category = "building") {
+        const { queue, ready } = this.base.yardOf(this.faction);
+        const activeLine = category === "building"
+            ? (owner ? this.base.lineOf(this.faction, owner.id) : queue.items)
+            : [];
+        const queuedHere = activeLine.some((entry) => entry.itemId === itemId);
+        const readyCount = ready.filter((id) => id === itemId).length;
+        this.send(COMMAND_TYPES.CANCEL_BUILD, { itemId, ...(owner && { buildingId: owner.id }) });
+        if (category === "building" && this.tool === "place" && this.ghost.buildingType === itemId && !queuedHere && readyCount <= 1) {
+            this.endTool();
+        }
+    }
+
     updateList() {
         const { queue, ready } = this.base.yardOf(this.faction);
+        if (this.tool === "place" && !ready.includes(this.ghost.buildingType)) {
+            this.endTool();
+            return;
+        }
         const yards = this.base.yardsOf(this.faction);
         const yard = this.localYard(yards);
         const line = yard ? this.base.lineOf(this.faction, yard.id) : queue.items;
@@ -214,8 +231,10 @@ export class BaseControls {
             const prod = isUnit ? unitLines[cap]?.prod : null;
             const activeLine = isUnit ? (unitLines[cap]?.line ?? []) : line;
             const [activeItem] = activeLine;
-            const isReady = !isUnit && ready.includes(id);
+            const readyCount = isUnit ? 0 : ready.filter((readyId) => readyId === id).length;
+            const isReady = readyCount > 0;
             const waiting = activeLine.filter(({ itemId }) => itemId === id).length;
+            const canCancel = waiting > 0 || isReady;
             // An upgrade counts for the whole side, so a second headquarters can't make it too
             const elsewhere = category === "upgrade" && waiting === 0 && queue.items.some(({ itemId }) => itemId === id);
             const note = isReady ? "Ready: place it"
@@ -226,15 +245,15 @@ export class BaseControls {
             const cancelOwner = isUnit ? prod : yard;
             const node = el("button", {
                 type: "button",
-                class: `base-item${isReady ? " is-ready" : ""}${activeItem?.itemId === id ? " is-building" : ""}`,
+                class: `base-item${isReady ? " is-ready" : ""}${activeItem?.itemId === id ? " is-building" : ""}${canCancel ? " has-cancel" : ""}`,
                 disabled: elsewhere || (!unlocked && !isReady),
                 [attr]: id,
                 "aria-pressed": this.ghost.buildingType === id ? "true" : undefined,
-                title: waiting > 0 ? "Right-click to cancel" : this.base.itemOf(id).text,
+                title: canCancel ? "Right-click or press × to cancel" : this.base.itemOf(id).text,
                 onclick: () => (isReady ? this.beginPlacing(id) : this.order(id, category)),
                 oncontextmenu: (event) => {
                     event.preventDefault();
-                    if (waiting > 0) this.send(COMMAND_TYPES.CANCEL_BUILD, { itemId: id, ...(cancelOwner && { buildingId: cancelOwner.id }) });
+                    if (canCancel) this.cancelOrder(id, cancelOwner, category);
                 }
             }, el("span", { class: "base-item__name" }, name(id)), el("span", { class: "base-item__note" }, note));
             if (isUnit) {
@@ -254,7 +273,23 @@ export class BaseControls {
                 this.progressEntry = current;
                 this.building = { node, note: isReady || current.pausedMessage ? null : node.querySelector(".base-item__note") };
             }
-            return node;
+            const cancelBtn = canCancel ? el("button", {
+                type: "button",
+                class: "base-item__cancel",
+                "data-cancel": id,
+                title: `Cancel ${name(id)}`,
+                "aria-label": `Cancel ${name(id)}`,
+                onclick: (event) => {
+                    event.stopPropagation();
+                    this.cancelOrder(id, cancelOwner, category);
+                },
+                oncontextmenu: (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.cancelOrder(id, cancelOwner, category);
+                }
+            }, "×") : null;
+            return el("div", { class: "base-item-row" }, node, cancelBtn);
         };
         this.list.replaceChildren(
             ...options.map(item("building")),
