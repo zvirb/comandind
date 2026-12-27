@@ -18,6 +18,7 @@ import { TargetGrid } from "./combat/TargetGrid.js";
 import { AnimalComponent } from "./ResourceComponents.js";
 import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
 import { checkVolatileCookOff, checkVolatileMisfire, detonateVolatile } from "./combat/volatility.js";
+import { isUnitFleeingInPanic, isUnitPanicking } from "./emotion/panic.js";
 
 /**
  * Base System class
@@ -409,6 +410,11 @@ export class CombatSystem extends System {
                 combat.target = null; // an attack order stays, for when it has fuel again
                 continue;
             }
+            // Actively fleeing units stop shooting; cornered panicking units fight back (EM04).
+            if (isUnitFleeingInPanic(entity, this.world?.simTimeMs ?? 0)) {
+                combat.target = null;
+                continue;
+            }
             const ordered = this.followAttackOrder(entity, combat);
             if (!ordered) combat.target = this.chooseTarget(entity, combat);
 
@@ -546,8 +552,9 @@ export class AISystem extends System {
             const ai = entity.getComponent(AIComponent);
             
             if (!ai.shouldThink()) continue;
-            // Out of fuel, or on the way to get some
+            // Out of fuel, or on the way to get some, or running in panic (EM04)
             if (!hasPower(entity) || entity.getComponent(CommandComponent)?.currentCommand === REFUEL_COMMAND) continue;
+            if (isUnitPanicking(entity, this.world?.simTimeMs ?? 0)) continue;
             
             ai.think();
             if (this.followsOrders(entity, ai)) continue;

@@ -11,6 +11,7 @@ import { chooseDropoff, createDockQueue, distanceToEdge, driveTo, isUnderOrders 
 import { addCredits } from "../game/matchState.js";
 import { deliverAt } from "../game/baseStocks.js";
 import { DEFAULT_TILE_SIZE, worldBounds } from "../map/TileMap.js";
+import { isUnitPanicking } from "./emotion/panic.js";
 import { SpatialHashGrid } from "../utils/QuadTree.js";
 import { log } from "../utils/logger.js";
 
@@ -708,6 +709,19 @@ export class HarvesterAISystem extends System {
                 this.economicStats.idleHarvesters++;
             } else {
                 this.economicStats.activeHarvesters++;
+            }
+
+            if (isUnitPanicking(entity, now)) {
+                if (
+                    harvester.targetResourceNode ||
+                    harvester.dockQueueSlot >= 0 ||
+                    harvester.state === "unloading" ||
+                    harvester.state === "queued_for_dock"
+                ) {
+                    this.dropWork(entity, harvester);
+                }
+                processedCount++;
+                continue;
             }
 
             if (isUnderOrders(entity, entity.getComponent(MovementComponent))) {
