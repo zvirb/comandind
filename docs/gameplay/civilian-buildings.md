@@ -1,6 +1,6 @@
 # Civilian buildings
 
-Markus asked on 27 December 2026 whether there are enough civilian buildings in the queue. There were not. This list says what the towns of both wars need, and queue rows `CV01` to `CV20` draw and place it. Nobody can build these; they belong to the map.
+Markus asked on 27 December 2026 whether there are enough civilian buildings in the queue. There were not. This list says what the towns of both wars need, and queue rows `CV01` to `CV28` draw and place it. Nobody can build these; they belong to the map.
 
 **What was there.** `GT04` and `GT06` drew a hospital, a church, five small houses, a brick block, a water tower and a barn. They are flat, simple pictures in a European style. They stay in the repo, and the new ones get names of their own.
 
@@ -53,6 +53,37 @@ We read that as the whole range of everyday buildings, in the realistic look of 
 
 In 2050 the same districts look 94 years older (`CV19`, `CV20`): the petrol station charges cars, the department store is a parcel hub, the waste grounds sort old machines, and the zoo is a shelter for animals from the crystal zones.
 
-`CV18` is the rule that builds a city out of these districts. At most one city stands on a map, on the larger maps and in missions, as far from one player as from the next.
+`CV18` is the rule that builds big towns and cities out of these districts. A map has one to three big towns and at most one major city, the latter only on larger maps and in missions, as far from one player as from the next.
 
 **What they do in a match.** They are a place to fight in and to protect: soldiers take cover in the solid ones, and streets decide where tanks can go. A city feeds, trusts and helps like a big town (`GM05`, `GM11` to `GM15`). Only one kind does something of its own: petrol stations and fuel tanks burn when hit. Zoo animals can't be targeted, and they are led to safety when shooting comes near.
+
+## The full roster by size of place
+
+From Markus's building roster of 27 December 2026. **New** marks what the lists above did not have yet.
+
+| Size | Group | Buildings | Row |
+|---|---|---|---|
+| **Village, small town** (1 to 2 floors, 8 to 16 buildings) | Homes | Cottage, courtyard house, fisherman's shack, farmhouse with sheds; **new:** duplex | `CV02`, `CV06`, `CV17`, `CV21` |
+| | Community | Village hall, mosque, church, well; **new:** tiny post office, one-room school, shrine, chapel, cistern, cemetery wall | `CV03`, `CV06`, `CV21` |
+| | Shops | Shop, bakery, café, market stalls; **new:** grocer, butcher, tea house, fuel pump with a kiosk | `CV02` to `CV04`, `CV21` |
+| | Trades | Boat shed, net loft, grain silo; **new:** smithy, barn, windmill, pump house, cold store, jetty | `CV05`, `CV08`, `CV21` |
+| | Edge | Water tower (drawn before); **new:** poles, stone bridge, culvert, checkpoint booth | `CV21` |
+| **Big town** (2 to 4 floors, 20 to 35 buildings) | Homes | Row houses, flats; **new:** dormitory, villa, roadside inn | `CV12`, `CV22` |
+| | Public | Town hall, police, fire station, courthouse, library, school, hospital; **new:** clinic | `CV03`, `CV08`, `CV13`, `CV22` |
+| | Shops | Shop fronts, bank, hotel, cinema, petrol station; **new:** hardware shop, bookshop, market hall | `CV12` to `CV15`, `CV22` |
+| | Transport | Railway station, bus station, weighbridge; **new:** goods platform, siding, signal box, lorry warehouse, concrete bridge | `CV05`, `CV14`, `CV22` |
+| | Work and supply | Factory, waterworks; **new:** cannery, textile mill, timber yard, substation, fuel depot, radio mast, reservoir | `CV16`, `CV22` |
+| | Faith and leisure | Mosque, church, park, sports ground, pool; **new:** bandstand, bath house | `CV03`, `CV15`, `CV22` |
+| **Major city** (4 floors and up, 60 to 90 buildings) | Homes | **New:** courtyard block, tenement, apartment tower, grand residence, student hostel | `CV23` |
+| | Government and learning | Museum; **new:** parliament, ministry, embassy, archive, university, cathedral, grand mosque, arch and statue square | `CV13`, `CV23` |
+| | Health and safety | **New:** teaching hospital, isolation wing, police and fire headquarters | `CV24` |
+| | Money and trade | Office building, department store, newspaper office; **new:** exchange, company tower, arcade, grand hotel | `CV07`, `CV12`, `CV13`, `CV24` |
+| | Transport | Industrial port with customs house; **new:** grand central station, metro entrance, airport, car park, flyover | `CV05`, `CV17`, `CV24` |
+| | Heavy industry | **New:** power plant, steelworks, refinery, chemical works, freight and cold stores, pumping station | `CV25` |
+| | Culture | **New:** opera, stadium, botanical garden, grand bazaar | `CV25` |
+| **The story, 1950s** | | Medical tents and field hospital, wall and bunkers, furnaces, power towers and Station One; **new:** crystal loading bay, laboratory under the hill, Switching Hall | `GT12`, the sides' lists, `CV26` |
+| **The story, 2050** | | Dish shed, Helios-4, desalination plant, the Syndicate's asteroid uplink (Markus: "Asteroid", 27 Dec 2026); **new:** frost wall with radar pylons, field array, cleaning station, boardroom tower | `CU03`, `CU05`, `SY18`, `CV27` |
+
+**Kits.** Four sets of walls, roofs, fronts and signs on shared blocks: **Coastal Stone**, **European Brick**, **Plain Concrete** and, for 2050, **White Composite**. One three-storey block can then be a bank, a clinic, a newspaper office or a hotel.
+
+**Order.** 1. Kits (`CV01`). 2. Desert town, camp and small harbour, for the first missions (`CV02` to `CV05`, `CV07`). 3. Villages (`CV06`, `CV08`, `CV21`) and the places of the story (`CV26`). 4. Big towns (`CV12` to `CV17`, `CV22`). 5. Major cities (`CV23` to `CV25`). 6. Everything for 2050, after the First War can be played.
