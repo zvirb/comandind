@@ -4059,9 +4059,9 @@ _Queue position 236 · size S · area src/ecs/building, src/ui_
 
 _Queue position 239 · size S · area src/ecs/building, src/ui_
 
-## B08 | Radar, listening post and fire-control station unlock the minimap
+## B08 | What each side's radar building does besides the minimap
 
-**Goal:** The minimap needs a working, powered radar building. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches it off.
+**Goal:** Built already: the minimap is only on the screen while the player has a finished radar building with power (`hasWorkingRadar` in src/ecs/building/radar.js; Markus, 27 Dec 2026: radar is only visible when the building exists). Still to build is what each side's own building adds. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches these off too.
 
 **Gate:** Test per faction.
 

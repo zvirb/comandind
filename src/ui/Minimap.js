@@ -6,6 +6,7 @@
  * Supports square, non-square, and very large maps up to 1024x1024 tiles.
  * Left-click/drag moves the camera; right-click issues a move order for
  * selected units through SelectionSystem / CommandSystem.
+ * It is only on the screen while the player has a working radar building (B08).
  */
 
 import { TransformComponent, UnitComponent, BuildingComponent } from "../ecs/Component.js";
@@ -20,12 +21,13 @@ import {
 } from "./minimapMath.js";
 
 export class Minimap {
-    constructor({ grid, world, camera, selectionSystem = null, parent = null } = {}) {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true } = {}) {
         this.grid = grid;
         this.world = world;
         this.camera = camera;
         this.selectionSystem = selectionSystem;
         this.parent = parent || (typeof document !== "undefined" ? document.body : null);
+        this.isVisible = isVisible;
         this.destroyed = false;
         this.dragging = false;
 
@@ -147,6 +149,12 @@ export class Minimap {
 
     update() {
         if (this.destroyed || !this.ctx || !this.grid) return;
+        const visible = this.isVisible();
+        this.canvas.style.display = visible ? "block" : "none"; // hidden, it lets clicks through to the battlefield
+        if (!visible) {
+            this.dragging = false;
+            return;
+        }
         const ctx = this.ctx;
         const size = this.boxSize;
 
