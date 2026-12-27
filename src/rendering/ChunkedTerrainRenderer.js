@@ -8,7 +8,7 @@
  */
 
 import * as PIXI from "pixi.js";
-import { TERRAIN } from "../map/TileMap.js";
+import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
 import { buildCornerGrid, resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
 import {
@@ -38,9 +38,57 @@ const CLIFF_NAMES = [
     "corner-nw", "corner-ne", "corner-sw", "corner-se",
     "ramp-south", "ramp-north", "ramp-east", "ramp-west"
 ];
+/** Classic DS15 plateau-rim names mapped from their 8-neighbor topology code. */
+const CLIFF_CLASSIC_BY_CODE = Object.freeze({
+    59: "south",
+    206: "north",
+    157: "east",
+    103: "west",
+    70: "corner-nw",
+    140: "corner-ne",
+    35: "corner-sw",
+    25: "corner-se"
+});
 /** The patches of light and dark ground: the size of their picture, and how large and strong it lies over the map. */
 const PATCH_PX = 256;
 const PATCH_LAYERS = [{ scale: 18.7, alpha: 1 }, { scale: 3.3, alpha: 0.5 }];
+
+/**
+ * Resolve the unified 8-neighbor cliff sprite animation name for tile `(x, y)`
+ * (`n-cliffs-<biome>`). Returns `null` for enclosed interior plateau tiles
+ * (`code === 255`), classic names for plateau rims & ramps, or `c<code>` for
+ * bends, ridges, T-junctions, concave corners, and diagonal cliff links.
+ */
+export function resolveCliff8Animation(isSolidAt, isRampAt, x, y, width, height, explicitVariant = null, explicitDir = null) {
+    if (explicitVariant && CLIFF_NAMES.includes(explicitVariant)) return explicitVariant;
+    const inBounds = (nx, ny) => nx >= 0 && nx < width && ny >= 0 && ny < height;
+    const solid = (nx, ny) => inBounds(nx, ny) && Boolean(isSolidAt(nx, ny));
+    const n = solid(x, y - 1);
+    const e = solid(x + 1, y);
+    const s = solid(x, y + 1);
+    const w = solid(x - 1, y);
+
+    if (isRampAt && isRampAt(x, y)) {
+        if (explicitDir === "north" || explicitDir === "south" || explicitDir === "east" || explicitDir === "west") {
+            return `ramp-${explicitDir}`;
+        }
+        if (n && s && !(w && e)) return (!w && e) ? "ramp-west" : "ramp-east";
+        return (!n && s) ? "ramp-north" : "ramp-south";
+    }
+
+    const nw = solid(x - 1, y - 1);
+    const ne = solid(x + 1, y - 1);
+    const se = solid(x + 1, y + 1);
+    const sw = solid(x - 1, y + 1);
+    const cNW = (n === w) && nw ? 1 : 0;
+    const cNE = (n === e) && ne ? 1 : 0;
+    const cSE = (s === e) && se ? 1 : 0;
+    const cSW = (s === w) && sw ? 1 : 0;
+    const code = (n ? 1 : 0) | (e ? 2 : 0) | (s ? 4 : 0) | (w ? 8 : 0)
+        | (cNW ? 16 : 0) | (cNE ? 32 : 0) | (cSE ? 64 : 0) | (cSW ? 128 : 0);
+    if (code === 255) return null;
+    return CLIFF_CLASSIC_BY_CODE[code] || `c${code}`;
+}
 
 export class ChunkedTerrainRenderer {
     constructor(renderer, grid, options = {}) {
@@ -233,7 +281,28 @@ export class ChunkedTerrainRenderer {
         }
         const tile = resolveAutotileTileAt(this.autotileGrid, tx, ty);
         if (tile.animation === "cliff" && this.tileAtlas.hasSprite("n-cliffs", this.biome)) {
-            const animName = CLIFF_NAMES[tile.frame] || "south";
+            const { tiles, width, height, flags, plateaus, rampDirections, cliffVariants } = this.grid;
+            const idx = ty * width + tx;
+            const isSolidAt = (nx, ny) => {
+                const ni = ny * width + nx;
+                return tiles[ni] === TERRAIN.CLIFF
+                    || (flags ? (flags[ni] & TILE_FLAGS.RAMP) !== 0 : false)
+                    || (plateaus ? plateaus[ni] === 1 : false);
+            };
+            const isRampAt = (nx, ny) => Boolean(flags && (flags[ny * width + nx] & TILE_FLAGS.RAMP) !== 0);
+            let animName = resolveCliff8Animation(
+                isSolidAt, isRampAt, tx, ty, width, height,
+                cliffVariants ? cliffVariants.get(idx) : null,
+                rampDirections ? rampDirections.get(idx) : null
+            );
+            if (!animName) {
+                const versions = this.tileAtlas.frameCount(this.biome, "ground");
+                const groundTex = this.tileAtlas.getTexture(this.biome, "ground", plainVersion(tx, ty, Math.max(1, versions)));
+                return groundTex ? new PIXI.Sprite({ texture: groundTex }) : null;
+            }
+            if (this.tileAtlas.frameCount(this.biome, animName, "n-cliffs") === 0) {
+                animName = CLIFF_NAMES[tile.frame] || "south";
+            }
             const versions = this.tileAtlas.frameCount(this.biome, animName, "n-cliffs");
             const frame = versions > 0 ? Math.floor(tileRandom(tx, ty, 91) * versions) : 0;
             const cliffTex = this.tileAtlas.getSpriteTexture("n-cliffs", this.biome, animName, frame);
@@ -351,6 +420,47 @@ export class ChunkedTerrainRenderer {
         const cliffSprites = [];
         const drawnOver = [];
         const has3dCliffs = this.tileAtlas?.hasSprite("n-cliffs", this.biome);
+        const cliffMeta = has3dCliffs ? this.tileAtlas.getSpriteMeta("n-cliffs", this.biome) : null;
+        const mapH = this.grid.height;
+        const flags = this.grid.flags;
+        const plateaus = this.grid.plateaus;
+        const rampDirections = this.grid.rampDirections;
+        const cliffVariants = this.grid.cliffVariants;
+        const isSolidAt = (nx, ny) => {
+            const ni = ny * mapW + nx;
+            return tiles[ni] === TERRAIN.CLIFF
+                || (flags ? (flags[ni] & TILE_FLAGS.RAMP) !== 0 : false)
+                || (plateaus ? plateaus[ni] === 1 : false);
+        };
+        const isRampAt = (nx, ny) => Boolean(flags && (flags[ny * mapW + nx] & TILE_FLAGS.RAMP) !== 0);
+        const hasAdjCliff = (nx, ny) => (
+            (ny > 0 && tiles[(ny - 1) * mapW + nx] === TERRAIN.CLIFF)
+            || (ny + 1 < mapH && tiles[(ny + 1) * mapW + nx] === TERRAIN.CLIFF)
+            || (nx > 0 && tiles[ny * mapW + (nx - 1)] === TERRAIN.CLIFF)
+            || (nx + 1 < mapW && tiles[ny * mapW + (nx + 1)] === TERRAIN.CLIFF)
+        );
+        const placeCliffSprite = (animName, tx, ty, lx, ly) => {
+            let resolved = animName;
+            if (this.tileAtlas.frameCount(this.biome, resolved, "n-cliffs") === 0) {
+                resolved = "south";
+            }
+            const versions = this.tileAtlas.frameCount(this.biome, resolved, "n-cliffs");
+            const frame = versions > 0 ? Math.floor(tileRandom(tx, ty, 91) * versions) : 0;
+            const cliffTex = this.tileAtlas.getSpriteTexture("n-cliffs", this.biome, resolved, frame);
+            if (!cliffTex) return;
+            const s = new PIXI.Sprite({ texture: cliffTex });
+            if (cliffMeta && cliffMeta.anchor[0] === 0.5) {
+                s.anchor.set(0.5, 0.5);
+                s.position.set((lx + 0.5) * tileSize, (ly + 0.5) * tileSize);
+                const scale = tileSize / 48;
+                s.setSize(cliffMeta.size[0] * scale, cliffMeta.size[1] * scale);
+            } else {
+                s.position.set(lx * tileSize, ly * tileSize);
+                s.setSize(tileSize, tileSize);
+            }
+            cliffSprites.push(s);
+        };
+
         for (let ly = 0; ly < rect.height; ly++) {
             const ty = rect.y0 + ly;
             const py = ly * tileSize;
@@ -361,24 +471,26 @@ export class ChunkedTerrainRenderer {
                 const px = lx * tileSize;
                 const idx = rowBase + tx;
                 const t = tiles[idx];
+                const isCliffRamp = Boolean(flags && (flags[idx] & TILE_FLAGS.RAMP) !== 0
+                    && (hasAdjCliff(tx, ty) || (rampDirections && rampDirections.has(idx))));
+
+                if ((t === TERRAIN.CLIFF || isCliffRamp) && has3dCliffs) {
+                    const versions = this.tileAtlas.frameCount(this.biome, "ground");
+                    const groundTex = this.tileAtlas.getTexture(this.biome, "ground", plainVersion(tx, ty, Math.max(1, versions)));
+                    if (groundTex) {
+                        const groundSprite = new PIXI.Sprite({ texture: groundTex });
+                        groundSprite.position.set(px, py);
+                        groundSprite.setSize(tileSize);
+                        atlasSprites.push(groundSprite);
+                        continue;
+                    }
+                }
 
                 const tileSprite = this._createTileSprite(tx, ty);
                 if (tileSprite) {
                     tileSprite.position.set(px, py);
                     tileSprite.setSize(tileSize);
-                    if (t === TERRAIN.CLIFF && has3dCliffs) {
-                        const versions = this.tileAtlas.frameCount(this.biome, "ground");
-                        const groundTex = this.tileAtlas.getTexture(this.biome, "ground", plainVersion(tx, ty, Math.max(1, versions)));
-                        if (groundTex) {
-                            const groundSprite = new PIXI.Sprite({ texture: groundTex });
-                            groundSprite.position.set(px, py);
-                            groundSprite.setSize(tileSize);
-                            atlasSprites.push(groundSprite);
-                        }
-                        cliffSprites.push(tileSprite);
-                    } else {
-                        atlasSprites.push(tileSprite);
-                    }
+                    atlasSprites.push(tileSprite);
                     if (DRAWN_OVER.has(t)) drawnOver.push({ t, px, py, idx, h: tileHash(tx, ty) });
                     continue;
                 }
@@ -407,6 +519,28 @@ export class ChunkedTerrainRenderer {
                 } else if (h > 0.72) {
                     // Subtle surface fleck for natural classic-RTS ground texture
                     g.rect(px + Math.floor(h * (tileSize - 8)), py + Math.floor(((h * 13) % 1) * (tileSize - 8)), 6, 3).fill({ color: entry.accent, alpha: 0.18 });
+                }
+            }
+        }
+
+        if (has3dCliffs) {
+            for (let ly = -1; ly <= rect.height; ly++) {
+                const ty = rect.y0 + ly;
+                if (ty < 0 || ty >= mapH) continue;
+                for (let lx = -1; lx <= rect.width; lx++) {
+                    const tx = rect.x0 + lx;
+                    if (tx < 0 || tx >= mapW) continue;
+                    const idx = ty * mapW + tx;
+                    const isCliff = tiles[idx] === TERRAIN.CLIFF;
+                    const isCliffRamp = Boolean(flags && (flags[idx] & TILE_FLAGS.RAMP) !== 0
+                        && (hasAdjCliff(tx, ty) || (rampDirections && rampDirections.has(idx))));
+                    if (!isCliff && !isCliffRamp) continue;
+                    const animName = resolveCliff8Animation(
+                        isSolidAt, isRampAt, tx, ty, mapW, mapH,
+                        cliffVariants ? cliffVariants.get(idx) : null,
+                        rampDirections ? rampDirections.get(idx) : null
+                    );
+                    if (animName) placeCliffSprite(animName, tx, ty, lx, ly);
                 }
             }
         }
@@ -509,35 +643,26 @@ export class ChunkedTerrainRenderer {
     }
 
     /**
-     * Build 3D quarry sprites (`n-quarry-<biome>`) for stepped terraces, deeper
-     * pit floor, haul road corridor, 4-lane haul ramps, and embedded mineral
-     * seams in full / half-dug / empty states (RA04).
+     * Build 3D quarry sprites (`n-quarry-<biome>`) using DS15 16-corner-mask
+     * `bench-m*` / `deep-m*` terraces, 3-stage x 4-lane feathered haul ramps,
+     * `haul-track` ruts on deep floor, and wall-aligned embedded mineral seams (RA04).
      */
     _createStripMineSprites(rect) {
         const mines = this.grid.stripMines || [];
         const { tileSize } = this.grid;
         const sprites = [];
         const inRect = (tx, ty) => tx >= rect.x0 && tx < rect.x0 + rect.width && ty >= rect.y0 && ty < rect.y0 + rect.height;
-        const pickSprite = (anim, frame, tx, ty) => {
+        const inRectMargin = (tx, ty) => tx >= rect.x0 - 1 && tx <= rect.x0 + rect.width && ty >= rect.y0 - 1 && ty <= rect.y0 + rect.height;
+        const pickSprite = (anim, frame, tx, ty, offX = 0, offY = 0) => {
             const count = this.tileAtlas.frameCount(this.biome, anim, "n-quarry");
-            const idx = count > 0 ? Math.abs(frame) % count : 0;
+            if (count <= 0) return;
+            const idx = Math.abs(frame) % count;
             const texture = this.tileAtlas.getSpriteTexture("n-quarry", this.biome, anim, idx);
             if (!texture) return;
             const sprite = new PIXI.Sprite({ texture });
-            sprite.position.set((tx - rect.x0) * tileSize, (ty - rect.y0) * tileSize);
+            sprite.position.set((tx - rect.x0) * tileSize + offX, (ty - rect.y0) * tileSize + offY);
             sprite.setSize(tileSize, tileSize);
             sprites.push(sprite);
-        };
-        const edgeDir = (nOpen, sOpen, wOpen, eOpen) => {
-            if (nOpen && wOpen) return "nw";
-            if (nOpen && eOpen) return "ne";
-            if (sOpen && wOpen) return "sw";
-            if (sOpen && eOpen) return "se";
-            if (nOpen) return "n";
-            if (sOpen) return "s";
-            if (wOpen) return "w";
-            if (eOpen) return "e";
-            return null;
         };
 
         for (const site of mines) {
@@ -549,72 +674,116 @@ export class ChunkedTerrainRenderer {
             }
             const depthByKey = new Map();
             for (const pt of site.pitTiles || []) depthByKey.set(`${pt.x},${pt.y}`, pt.depth || 1);
+            const rawDepthAt = (x, y) => depthByKey.get(`${x},${y}`) || 0;
+            const cornerOf = (cx, cy, minDepth) => (
+                rawDepthAt(cx - 1, cy - 1) >= minDepth
+                && rawDepthAt(cx, cy - 1) >= minDepth
+                && rawDepthAt(cx - 1, cy) >= minDepth
+                && rawDepthAt(cx, cy) >= minDepth
+            ) ? 1 : 0;
+            const maskAt = (tx, ty, minDepth) => (
+                cornerOf(tx, ty, minDepth)
+                | (cornerOf(tx + 1, ty, minDepth) << 1)
+                | (cornerOf(tx + 1, ty + 1, minDepth) << 2)
+                | (cornerOf(tx, ty + 1, minDepth) << 3)
+            );
 
             const rampByKey = new Map();
+            const haulQueue = new Map();
             const ramps = Array.isArray(site.ramps) && site.ramps.length > 0
                 ? site.ramps
                 : [{ direction: site.rampDirection || "south", tiles: site.rampTiles || [] }];
             for (const ramp of ramps) {
                 const dir = ramp.direction || "south";
                 const horiz = dir === "east" || dir === "west";
-                const coords = [...new Set((ramp.tiles || []).map((t) => (horiz ? t.y : t.x)))].sort((a, b) => a - b);
+                const stepAsc = dir === "north" || dir === "west";
+                const laneCoords = [...new Set((ramp.tiles || []).map((t) => (horiz ? t.y : t.x)))].sort((a, b) => a - b);
+                const stepCoords = [...new Set((ramp.tiles || []).map((t) => (horiz ? t.x : t.y)))].sort((a, b) => (stepAsc ? a - b : b - a));
+                const inX = dir === "west" ? 1 : dir === "east" ? -1 : 0;
+                const inY = dir === "north" ? 1 : dir === "south" ? -1 : 0;
                 for (const t of ramp.tiles || []) {
-                    const lane = Math.max(0, Math.min(3, coords.indexOf(horiz ? t.y : t.x)));
-                    rampByKey.set(`${t.x},${t.y}`, { direction: dir, lane });
-                }
-            }
-            const depthAt = (x, y) => {
-                const k = `${x},${y}`;
-                if (rampByKey.has(k)) return 2; // smooth mouth: never draw sheer wall across ramp entry
-                return depthByKey.get(k) || 0;
-            };
-
-            const seamByKey = new Map();
-            for (const seam of site.seamTiles || []) seamByKey.set(`${seam.x},${seam.y}`, seam);
-
-            const core = site.coreBounds || { x: site.centerX, y: site.centerY, width: 1, height: 1 };
-            const haulX = core.x + Math.floor(core.width / 2);
-            const haulY = core.y + Math.floor(core.height / 2);
-
-            for (const pt of site.pitTiles || []) {
-                if (!inRect(pt.x, pt.y)) continue;
-                const k = `${pt.x},${pt.y}`;
-                if (rampByKey.has(k)) continue;
-                const d = pt.depth || 1;
-                const nOpen = depthAt(pt.x, pt.y - 1) < d;
-                const sOpen = depthAt(pt.x, pt.y + 1) < d;
-                const wOpen = depthAt(pt.x - 1, pt.y) < d;
-                const eOpen = depthAt(pt.x + 1, pt.y) < d;
-                const dir = edgeDir(nOpen, sOpen, wOpen, eOpen);
-                const variant = Math.floor(tileRandom(pt.x, pt.y, 92) * 4);
-                if (d >= 2) {
-                    const isHaul = !dir && (pt.y === haulY && Math.abs(pt.x - haulX) <= Math.ceil(core.width / 2));
-                    pickSprite(dir ? `deep-${dir}` : (isHaul ? "haul-road" : "deep-floor"), variant, pt.x, pt.y);
-                } else {
-                    pickSprite(dir ? `bench-${dir}` : "bench-flat", variant, pt.x, pt.y);
+                    const lane = Math.max(0, Math.min(3, laneCoords.indexOf(horiz ? t.y : t.x)));
+                    const stepIdx = stepCoords.indexOf(horiz ? t.x : t.y);
+                    const stage = (stepIdx === stepCoords.length - 1 && stepCoords.length >= 2)
+                        ? 2
+                        : (stepIdx === 0 || rawDepthAt(t.x, t.y) === 0 ? 0 : 1);
+                    rampByKey.set(`${t.x},${t.y}`, { direction: dir, lane, stage });
+                    if (stepIdx === stepCoords.length - 1 && (lane === 1 || lane === 2)) {
+                        const hx = t.x + inX;
+                        const hy = t.y + inY;
+                        const haulFrame = dir === "north" ? 0 : dir === "south" ? 1 : dir === "west" ? 2 : 3;
+                        haulQueue.set(`${hx},${hy}`, { tx: hx, ty: hy, frame: haulFrame });
+                    }
                 }
             }
 
+            // 1. Base terrace and deep floor corner-mask layers (zero stair-step gaps!)
+            const xMin = Math.max(rect.x0, site.x);
+            const xMax = Math.min(rect.x0 + rect.width, site.x + site.width);
+            const yMin = Math.max(rect.y0, site.y);
+            const yMax = Math.min(rect.y0 + rect.height, site.y + site.height);
+            for (let ty = yMin; ty < yMax; ty++) {
+                for (let tx = xMin; tx < xMax; tx++) {
+                    const benchMask = maskAt(tx, ty, 1);
+                    const deepMask = maskAt(tx, ty, 2);
+                    const v4 = Math.floor(tileRandom(tx, ty, 92) * 4);
+                    const v2 = v4 & 1;
+                    if (deepMask === 15) {
+                        pickSprite("deep-floor", v4, tx, ty);
+                    } else {
+                        if (benchMask === 15) pickSprite("bench-flat", v4, tx, ty);
+                        else if (benchMask > 0) pickSprite(`bench-m${benchMask}`, v2, tx, ty);
+                        if (deepMask > 0) pickSprite(`deep-m${deepMask}`, v2, tx, ty);
+                    }
+                }
+            }
+
+            // 2. Feathered haul-track ruts extending from ramp toes onto deep floor
+            for (const [hk, info] of haulQueue.entries()) {
+                if (rampByKey.has(hk) || !inRect(info.tx, info.ty)) continue;
+                if (maskAt(info.tx, info.ty, 2) === 15) {
+                    pickSprite("haul-track", info.frame, info.tx, info.ty);
+                }
+            }
+
+            // 3. 3-stage x 4-lane feathered haul ramps (mouth / grade / toe)
             for (const [k, info] of rampByKey.entries()) {
                 const [tx, ty] = k.split(",").map(Number);
                 if (!inRect(tx, ty)) continue;
-                pickSprite(`ramp-${info.direction}`, info.lane, tx, ty);
+                pickSprite(`ramp-${info.direction}`, info.stage * 4 + info.lane, tx, ty);
             }
 
-            for (const seam of seamByKey.values()) {
-                if (!inRect(seam.x, seam.y)) continue;
+            // 4. Embedded mineral seams shifted toward the rock wall on outer bench rims
+            const cornerOffsets = [[0, 0], [1, 0], [1, 1], [0, 1]];
+            for (const seam of site.seamTiles || []) {
+                if (!inRectMargin(seam.x, seam.y)) continue;
                 const res = seam.resourceType || site.resourceType || "steel";
-                const d = depthByKey.get(`${seam.x},${seam.y}`) || 1;
-                const onWall = seam.band === "bench"
-                    || depthAt(seam.x, seam.y - 1) < d
-                    || depthAt(seam.x, seam.y + 1) < d
-                    || depthAt(seam.x - 1, seam.y) < d
-                    || depthAt(seam.x + 1, seam.y) < d;
+                const benchMask = maskAt(seam.x, seam.y, 1);
+                const deepMask = maskAt(seam.x, seam.y, 2);
+                const onWall = (benchMask > 0 && benchMask < 15) || (deepMask > 0 && deepMask < 15);
+                let offX = 0;
+                let offY = 0;
+                if (benchMask > 0 && benchMask < 15) {
+                    let sumX = 0;
+                    let sumY = 0;
+                    let bits = 0;
+                    for (let bi = 0; bi < 4; bi++) {
+                        if (benchMask & (1 << bi)) {
+                            sumX += cornerOffsets[bi][0];
+                            sumY += cornerOffsets[bi][1];
+                            bits++;
+                        }
+                    }
+                    if (bits > 0) {
+                        offX = (sumX / bits - 0.5) * 0.54 * tileSize;
+                        offY = (sumY / bits - 0.5) * 0.54 * tileSize;
+                    }
+                }
                 const state = (seam.depleted || seam.amount <= 0 || seam.surface === "rock")
                     ? 2
                     : (seam.amount <= (seam.maxAmount || 1) * 0.55 ? 1 : 0);
                 const v = Math.floor(tileRandom(seam.x, seam.y, 93) * 2);
-                pickSprite(`seam-${res}-${onWall ? "wall" : "floor"}`, state * 2 + v, seam.x, seam.y);
+                pickSprite(`seam-${res}-${onWall ? "wall" : "floor"}`, state * 2 + v, seam.x, seam.y, offX, offY);
             }
         }
         return sprites;
