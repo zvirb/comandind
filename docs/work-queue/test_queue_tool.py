@@ -209,6 +209,14 @@ class LiveQueue(unittest.TestCase):
         rs = rows(row("GA-V20"), row("GC-V01"), row("GA-V01"))
         self.assertEqual(queue(rs, DRAW_TIER={"GA-V20": 4, "GC-V01": 1, "GA-V01": 1}).ready(), ["GC-V01", "GA-V01", "GA-V20"])
 
+    def test_a_later_tier_drawing_is_refused_while_another_side_has_an_earlier_one_free(self):
+        rs = rows(row("GA-V02"), row("GC-V01"), row("GC-X01"))
+        q = queue(rs, DRAW_TIER={"GA-V02": 2, "GC-V01": 1, "GC-X01": 3})
+        self.assertIn("Take one of these first: GC-V01", qt.claim(q, ["GA-V02"], "one"))
+        self.assertEqual((q.art_before("GC-V01"), q.art_before("GC-X01")), ([], []))
+        claimed = queue(rs, (), {"job/GC-V01-x": FRESH}, DRAW_TIER={"GA-V02": 2, "GC-V01": 1})
+        self.assertEqual(claimed.art_before("GA-V02"), [])
+
     def test_roster_files_match_the_roster(self):
         import roster_1950
         for path, text in roster_1950.generated_files().items():
