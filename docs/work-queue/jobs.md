@@ -1942,13 +1942,14 @@ _Queue position 157 · size M · area src/map, src/mapgen_
 
 **Do:**
 1. When a unit enters a tile, add wear by its weight and remember the direction it went. Count per tile crossed, not per step of the simulation.
-2. Mud: every vehicle leaves ruts, tracked ones two ribbed bands and wheeled ones two narrow lines, as far apart as that vehicle is wide. One soldier leaves nothing that lasts; from about 10 soldiers in a short time there are footprints.
-3. Snow and sand work like mud but lighter. On normal ground only heavy vehicles press the grass flat for a while.
-4. Trails: tiles crossed many times lose their grass and become a bare path that follows the way units really take, for example from the mine to the refinery. In rain a trail turns to mud first. When mud dries, the ruts stay hard in it until the next rain.
-5. Unused tracks fade after about 5 minutes and trails after about 10; rain washes footprints away. Aircraft and ships leave nothing.
-6. Players see the marks as they last saw that ground, so tracks can give away a hidden route once you scout it, but never through the fog. A trail does not make anybody faster.
+2. Mud: every vehicle leaves ruts, tracked ones two ribbed bands and wheeled ones two narrow lines, as far apart as that vehicle is wide. One soldier leaves nothing that lasts there; from about 10 soldiers in a short time there are footprints.
+3. Snow takes marks all the time (Markus, 27 Dec 2026: "snow should also leave tracks all the time"): it need not be wet or muddy, every vehicle leaves tracks and even a single soldier leaves footprints. They fade like other tracks, and falling snow (M15) covers them sooner.
+4. Sand works like mud but lighter. On normal ground only heavy vehicles press the grass flat for a while.
+5. Trails: tiles crossed many times lose their grass and become a bare path that follows the way units really take, for example from the mine to the refinery. In rain a trail turns to mud first. When mud dries, the ruts stay hard in it until the next rain.
+6. Unused tracks fade after about 5 minutes and trails after about 10; rain washes footprints away. Aircraft and ships leave nothing.
+7. Players see the marks as they last saw that ground, so tracks can give away a hidden route once you scout it, but never through the fog. A trail does not make anybody faster.
 
-**Gate:** Tests: one vehicle against one soldier in mud, 10 soldiers, a trail after repeated trips, fading, washing away, no marks on roads and water, nothing shown through fog, saves. GIF of trucks wearing a trail between a mine and a refinery, and of tanks crossing mud.
+**Gate:** Tests: one vehicle against one soldier in mud, 10 soldiers, one vehicle and one soldier on dry frozen snow, a trail after repeated trips, fading, washing away, no marks on roads and water, nothing shown through fog, saves. GIF of trucks wearing a trail between a mine and a refinery, of tanks crossing mud, and of a tank and a lone soldier crossing snow.
 
 **Starts after:** M19, M20, U03
 
@@ -5608,7 +5609,7 @@ _Queue position 381 · size M · area art/shared_
 
 ## GT13 | Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn
 
-**Goal:** For M19 to M23, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand, straight, curved and crossing, and footprints for a few and for many soldiers. Quiet enough that units of every player colour stand out at 50% zoom. Graphics only, following the design system.
+**Goal:** For M19 to M23, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand, straight, curved and crossing, and footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
