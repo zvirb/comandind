@@ -17,6 +17,7 @@ import {
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
+import { PollutionSystem } from "../ecs/economy/PollutionSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
@@ -114,6 +115,7 @@ export class GameScene {
         this.groundDebug = null; // ?debug=ground interactive brush overlay (M19)
         this.economy = null; // mines, trucks, harvesters and crystals, in matches with a map
         this.transport = null; // pipelines and trains
+        this.pollutionSystem = null; // match-wide smog & corrosion (EC11)
         this.supply = null; // fuel, supply trucks and air drops, in matches with a map
         this.supplyOverlay = null;
         this.airDropButton = null;
@@ -288,6 +290,8 @@ export class GameScene {
             this.power = new PowerSystem(this.world, { buildingDefs, tileSize: this.tileMap.tileSize, match: this.match, rules });
             this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs }));
             this.world.addSystem(this.power);
+            this.pollutionSystem = new PollutionSystem(this.world, { match: this.match, buildingDefs });
+            this.world.addSystem(this.pollutionSystem);
             this.progress = new BuildingProgressSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs });
             this.world.addSystem(this.progress);
             this.repairs = new RepairSystem(this.world, { match: this.match, rules: rules.repair, tileSize: this.tileMap.tileSize });
@@ -1598,6 +1602,7 @@ export class GameScene {
         this.groundDebug = null;
         this.groundSystem = null;
         this.transport = null;
+        this.pollutionSystem = null;
         this.emotionSystem = null;
 
         if (this.minimap) {
