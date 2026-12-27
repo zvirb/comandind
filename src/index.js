@@ -99,6 +99,7 @@ class CommandAndIndependentThought {
             // the loading scene loads the images. Ids without art draw as placeholders.
             this.textureAtlasManager = new TextureAtlasManager();
             await this.textureAtlasManager.initialize();
+            this.application.setTextureAtlasManager?.(this.textureAtlasManager);
 
             this.updateLoadingProgress(90, "Preparing scenes...");
             this.audio = new GameAudio();
@@ -213,7 +214,7 @@ class CommandAndIndependentThought {
     }
     
     render(interpolation) {
-        if (!this.isInitialized) return;
+        if (!this.isInitialized || this.application?.isContextLost?.()) return;
         this.sceneManager.render(interpolation);
         this.application.render(interpolation);
     }

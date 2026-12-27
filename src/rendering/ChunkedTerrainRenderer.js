@@ -84,6 +84,18 @@ export class ChunkedTerrainRenderer {
     /** The graphics card dropped its memory and PixiJS has a new context: draw the chunks again. */
     contextChange() {
         for (const key of this.chunks.keys()) this.dirtyChunks.add(key);
+        this.patches = null;
+    }
+
+    /**
+     * Drop stale GPU RenderTexture chunks and patch CanvasSource after a WebGL
+     * context reset so the next `updateViewport` rebuilds visible chunks cleanly (E09).
+     */
+    restoreAfterContextLoss() {
+        if (this.destroyed) return this.stats;
+        this.patches?.texture.destroy(true);
+        this.patches = null;
+        return this.redrawAll(this.grid);
     }
 
     _chunkKey(cx, cy) {
@@ -726,7 +738,7 @@ export class ChunkedTerrainRenderer {
      * non-visible chunks so GPU texture memory stays bounded on 1024x1024 maps.
      */
     updateViewport(viewport) {
-        if (this.destroyed || !this.grid || !viewport) return this.stats;
+        if (this.destroyed || !this.grid || !viewport || this.renderer?.gl?.isContextLost?.()) return this.stats;
 
         const t0 = typeof performance !== "undefined" ? performance.now() : 0;
         this.frameSeq++;
