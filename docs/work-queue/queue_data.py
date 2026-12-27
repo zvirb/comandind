@@ -2081,6 +2081,58 @@ J("AU19", "Sounds of the other units and buildings at work", "Audio", "src/audio
       "Same rules as AU18, and quieter than it: the ear should find harvests and danger first."],
   gate="As AU18, with a list of every unit and building and its sounds in the PR, and none left silent without a reason.")
 
+# ---- Civil services, flights and people at work (Markus, 27 Dec 2026: "passenger jets, other planes and helicopters and police cars and ambulances etc...
+# doctors, nurses in scrubs etc... all these people need ot be added")
+CIVIL = "docs/gameplay/civil-services-and-flights.md"
+J("TW14", "Ambulances, hospitals and the people who work there", "Map", "src/game, src/ecs", "M", ["TW03", "TW04", "TW13", "GM13", "GV43", "GV44"], read=[CIVIL, "docs/gameplay/life-in-towns.md"],
+  goal="People who are hurt in a town are fetched and healed, and a player who keeps the way open gains from it.",
+  do=["Somebody hurt by an accident (TW05), a fire, gas, an animal or shells lies down and waits. The nearest free ambulance comes by road with its bell, two bearers bring a stretcher, and it drives to the hospital or clinic. Later the healed person walks home. In a village the doctor comes by car or on foot.",
+      "It uses the rules of the fire brigade (TW04) for roads, for waiting three streets away from fighting, for turning back under fire and for being neutral.",
+      "Wounded soldiers of a side that the town doesn't distrust are taken along too, if beds are free, and come back healed (GM13). At most as many as the town has beds.",
+      "At the hospital: visitors, patients in the garden, nurses who change shift, a doctor who smokes behind the house. In an epidemic (PL02, TW09) there are queues and tents.",
+      "In a city or in the mountains the rescue helicopter fetches those who can't be reached by road. Late in the match only, by the story's year."],
+  gate="Tests: call, way, waiting during a fight, beds full, soldiers of each trust, no hospital, helicopter, lost vehicle, saves and replays. GIF of an accident from the call to the hospital door.")
+J("TW15", "Police: patrols, traffic, thieves and crowds", "Map", "src/game, src/ecs", "M", ["TW05", "TW13", "GM05", "GV43", "GV45"], read=[CIVIL, "docs/gameplay/life-in-towns.md"],
+  goal="A town has order of its own, which a player can feel when it is gone.",
+  do=["Constables walk a round, a patrol car drives slowly through town, a policeman on a box directs traffic at the largest crossing at noon and when the lights are out. At night they carry lanterns and send drunks home (TW06).",
+      "They come to accidents, block the street with a car, chase pickpockets round two corners (TW08), hold back a crowd at a fire or protest (TW10), and escort weddings, funerals and politicians.",
+      "When an army nears, they clear the main road and warn people to go inside. They never shoot at soldiers and are never commanded. Soldiers of a disliked side get stern looks and parking tickets.",
+      "A town without police, because its station is destroyed or it is hungry, has more thieves: stores nearby lose a little, and trust grows more slowly until the station stands again."],
+  gate="Tests: rounds, crossing, accident, crowd, army coming, station lost and rebuilt, limits by size of town, saves and replays; no army is ever held up. GIF of a crossing with a policeman and of a chase.")
+J("TW16", "Civil flights: airliners, small planes and helicopters", "Map", "src/ecs/air, src/game", "M", ["CV14", "U13", "GM05", "TW13", "GV42", "GV45"], read=[CIVIL, "src/ecs/air/AirUnits.js", "docs/gameplay/civilian-buildings.md"],
+  goal="Airports are busy, and a war in the sky has bystanders.",
+  do=["Flights by a timetable: an airliner comes in over the map, lands, rolls to the terminal, stairs and luggage carts come, passengers walk across, fuel lorry, then it starts again. Propellers on gravel, passenger jets only on concrete and only once the story reaches 1952.",
+      "Others now and then: mail plane, flying club, crop duster over wheat, flying boat at a harbour, banner plane on feast days, weather balloon.",
+      "Danger: flights stop when the airport is shelled, held by force or aircraft fight within 30 tiles. Those in the air turn away, those on the ground stay and passengers run to the hall. Military planes that land (U29) come first; a civil one circles.",
+      "Civil aircraft are neutral. Guns never aim at them by themselves, and radar shows them as white dots. Whoever shoots one down on purpose loses trust in every town and is in all newspapers; every side has a warning before such an order is carried out.",
+      "They earn the town something: visitors and goods, so a town with a working airport grows trust and supply a little faster. An evacuation flight takes people out of a town that is about to fall.",
+      "At most three in view, no part in finding ways of units, and off at the lowest graphics level except for landings."],
+  gate="Tests: timetable by size and year, runway kinds, full airport, danger, military first, no aim by itself, warning, trust, evacuation, limits, same seed giving the same flights, saves and replays. GIF of a landing up to the passengers at the terminal.")
+J("TW17", "People at work: town works, station, port, shops and days out", "Map", "src/game, src/rendering", "M", ["TW02", "TW05", "TW13", "GV45", "GV46"], read=[CIVIL, "docs/gameplay/characters-and-civilians.md"],
+  goal="Every building has somebody who works there, and somebody mends what breaks.",
+  do=["Add the trades of the page to the archetypes of TW13 as further kinds, each with a workplace, hours, one or two activities and a vehicle if it has one. The 24 that exist stay as they are.",
+      "Rounds: milk in the morning, post, rubbish twice a day, water cart in the desert, coal in the cold, snow plough after snow, lamps in the evening.",
+      "Repairs: the line fitters mend a broken power line of the town, plumbers a burst main, the road gang fills shell holes in streets, slowly and only in quiet times. A player who guards them gains trust.",
+      "A building with nobody left in it looks closed. Work stops in danger (TW03) and when the town is hungry."],
+  gate="Tests: each trade has a place and hours, rounds by weather and climate, repairs, danger, limits on people and vehicles, saves; 60 FPS over a city. GIF of a morning in a town.")
+J("AU20", "Sounds of ambulances, police, airports and work in towns", "Audio", "src/audio", "S", ["AU14", "TW14", "TW15", "TW16", "TW17"], read=[CIVIL, "docs/design-system/audio-language.md"],
+  goal="You can tell the ambulance from the fire engine and an airliner from a bomber.",
+  do=["Bells and two-tone horns that differ for ambulance, police and fire, coming near and going away; police whistle; propeller airliner, early jet, light plane, light helicopter; announcement chime and muffled hall voices; dust cart, milk bottles, road roller, saw and hammer.",
+      "Never like the game's own alarms: the ear must not mistake a town's ambulance for an attack. Civil aircraft must not sound like bombers. By the limits of AU14, with captions for bells."],
+  gate="Blind test or measured differences between the three bells, between airliner and bomber, and to every alarm of the game; tests for limits, danger and captions. Recording.")
+J("VO08", "What doctors, nurses, police, pilots and other workers say", "Audio", "public/locales, docs/gameplay", "S", ["VO02", "TW13"], read=[CIVIL, "docs/gameplay/what-people-say.md", "docs/gameplay/characters-and-civilians.md"],
+  goal="People at work talk about their work, and about what the war does to it.",
+  do=["At least 12 short lines for each of: doctor, nurse, ambulance crew, constable, pilot, airport announcer, controller, railwayman, line fitter; 4 for each other trade of the page. Topics and moods by VO01, limits by VO02.",
+      "Announcements for flights that are late, stopped or start again, true to what happens in the match. Invented places and airlines.",
+      "Voices are made with the tool of VO05 by whoever does that row, from the voices of VO07."],
+  gate="As VO02, with the page of lines to read.")
+J("EX22", "2050 civil services: scrubs, electric ambulances, drones and quiet airliners", "2050 expansion", "art/shared, public/assets/data", "L", ["QA11", "GV42", "GV43", "GV44", "GV45", "GV46", "EX21"], read=[CIVIL, "docs/gameplay/characters-and-civilians.md"],
+  goal="The same services a hundred years later, by the same rules.",
+  do=["Doctors, nurses and ambulance crews in coloured scrubs with a pale blue stripe; police in light vests with a lamp on the shoulder; airport and town works crews of the time.",
+      "Electric ambulance and patrol car, delivery and spray drones, air taxi, wide quiet airliner, rescue helicopter with winch, by the table of the page. Wheels, tracks and wings only, no walking machines.",
+      "Same ids and animations as the 1950s ones, so that TW14 to TW17 work without a change."],
+  gate="Everything of the page's 2050 column in `?debug=roster`; the tests of TW14 to TW17 pass in the 2050 era; screenshots.")
+
 # ---- Night and day, and lights off against aircraft
 J("M16", "Night and day", "Map", "src/game, src/rendering", "M", ["E01", "FW01", "UI08"],
   goal="Day turns to night and back during a match. At night everyone sees less far, and light decides what can be seen.",
@@ -3232,6 +3284,11 @@ GSH = [
     ("GV39", "Animations: tanks, guns and rocket carriers firing and reloading", "Recoil of the barrel, breech smoke, casings, hatches, commander looking out; howitzers and mortars with spade and raised barrel; rocket trucks whose rails empty one by one and are loaded again; the wire missile and its empty tube; flak barrels in turn; turrets that jam or sag when badly hit. Barrel and turret are the layers of C15. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
     ("GV40", "Animations: soldiers who reload, climb in, dig in, heal, repair and rest", "For every kind of soldier: reload, throw, climb in and out, dig in, kneel behind cover, carry a crate or a wounded friend. By trade: bandage, mine detector, torch, satchel charge, flame, spray, mortar, field glasses, handset. At rest: sit, smoke, write, sleep, wipe the rifle, warm the hands. Nothing bloody.", []),
     ("GV41", "Animations: aircraft, ships and trains", "Aircraft: propeller or jet starting, taxiing, wheels, bomb doors, cargo door, rearming on the pad, a smoking engine, the airship at its mast. Ships: bow ramp, turrets, crane, deck crew, anchor, leaning when hit, carrier lift. Trains: coupling, steam, wagons loaded in four steps with each material, open doors. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
+    ("GV42", "Civil aircraft: passenger jet, airliners, small planes and helicopters", "Early passenger jet, four-engine and two-engine propeller airliner, flying boat, mail and cargo plane, crop duster, sports plane, air ambulance, banner plane, rescue and city helicopter, weather balloon, small airship. In 16 directions with parked, rolling, flying, wheels up and down, doors open, damaged and wreck pictures, own shadow, night lights. Size true to the bombers, so an airliner fills several tiles. Look of 1947 to 1956, light and camera angle of the HD art, lists and dates in docs/gameplay/civil-services-and-flights.md: check each type against real ones of its year first. No red cross or red crescent, no real airline, badge or maker.", []),
+    ("GV43", "Ambulances, police and rescue vehicles", "Ambulance in three looks, doctor's car, mobile clinic, police patrol car in more detail than in TW07, motorcycle, prisoner van, horse patrol, bicycle, harbour launch, rescue truck with winch, mountain sledge, lifeboat. In 16 directions: parked, driving, lamp on, doors open, stretcher in and out, crashed, burnt. Look of 1947 to 1956, light and camera angle of the HD art, lists and dates in docs/gameplay/civil-services-and-flights.md: check each type against real ones of its year first. No red cross or red crescent, no real airline, badge or maker.", []),
+    ("GV44", "Doctors, nurses, ambulance crews and patients", "Doctor in a white coat, surgeon and theatre nurse in plain green cotton scrubs with cap and mask, ward nurse, matron, midwife, driver, two bearers with a stretcher, chemist, porter, patients in pyjamas, on crutches and in a wheelchair, men and women in every role and of every region. Walk, run, kneel and bandage, carry, push, comfort, wash hands, rest. On the rig of GV30 where it fits. Look of 1947 to 1956, light and camera angle of the HD art, lists and dates in docs/gameplay/civil-services-and-flights.md: check each type against real ones of its year first. No red cross or red crescent, no real airline, badge or maker.", []),
+    ("GV45", "People at work: police, pilots, cabin crew, railway, port and trades", "The other people of the page: police, court, airport with pilots, cabin crew, marshaller with bats and passengers with suitcases, railway, port, town works, trades, learning and news, days out. Each with walk, stand, one or two activities of the trade and sitting. On the rig of GV30 with new clothes and tools, for its four regions. Look of 1947 to 1956, light and camera angle of the HD art, lists and dates in docs/gameplay/civil-services-and-flights.md: check each type against real ones of its year first. No red cross or red crescent, no real airline, badge or maker.", []),
+    ("GV46", "Service vehicles: airport, town works, deliveries and buses", "Airport: fuel lorry, stairs, luggage cart, tug, fire tender, follow-me car. Town: dust cart, sweeper, water cart, tower wagon, roller, snow plough, telephone, gas and post vans. Others: milk float, coal and livestock lorry, school bus, coach, hearse, library bus, radio van. In 8 directions with parked, driving, working, crashed and burnt pictures. Look of 1947 to 1956, light and camera angle of the HD art, lists and dates in docs/gameplay/civil-services-and-flights.md: check each type against real ones of its year first. No red cross or red crescent, no real airline, badge or maker.", []),
     ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
     ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23 and M26, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail, and for M26 a trail half grown over, tracks half filled with snow or blown sand, ruts full of water, and burns and craters dusted with snow. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES.", []),
@@ -5983,6 +6040,18 @@ RUN_CHOICES = [
         "chose": "No, resources only differ when they are carried, hit or seen",
         "instead_of": ["Food spoils and crystal decays with time"],
         "why": "Matches last two hours. Goods that go bad would be a chore that nobody asked for.",
+    },
+    {
+        "date": "2026-12-27", "job": "GV44", "question": "Do 1950s nurses wear scrubs?",
+        "chose": "Plain cotton ones in the operating theatre, dress, apron and cap on the ward, and coloured scrubs everywhere in 2050",
+        "instead_of": ["Coloured scrubs for everybody in both eras"],
+        "why": "Markus asked for scrubs and also for the look of the time; this gives both.",
+    },
+    {
+        "date": "2026-12-27", "job": "TW16", "question": "Can civil aircraft be shot down?",
+        "chose": "Yes, but only on purpose, after a warning, and it costs trust in every town",
+        "instead_of": ["They can't be hit at all", "Guns shoot at them like at any other aircraft"],
+        "why": "It is the rule that fire engines and towns already have.",
     },
 ]
 
