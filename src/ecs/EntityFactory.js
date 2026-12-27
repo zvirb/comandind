@@ -24,6 +24,7 @@ import {
     hasUnitCapability,
     headquartersIdForFaction,
     matchSpriteIds,
+    handlingOf,
     movementClassOf,
     navWidthOf
 } from "../data/gameData.js";
@@ -168,6 +169,7 @@ export class EntityFactory {
         const movement = new MovementComponent();
         movement.movementClass = movementClassOf(unitInfo);
         movement.navWidth = navWidthOf(unitInfo);
+        Object.assign(movement, handlingOf(unitInfo, faction, this.gameData.rules));
         if (unitInfo.speed !== undefined) movement.speed = unitInfo.speed * (this.gameData.rules?.unitSpeedScale ?? DEFAULT_SPEED_SCALE);
 
         entity.addComponent(new TransformComponent(x, y));

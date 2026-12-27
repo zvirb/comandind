@@ -63,6 +63,25 @@
       "type": "number",
       "minimum": 0
     },
+    "weight": {
+      "enum": ["light", "medium", "heavy"],
+      "description": "How heavy a vehicle feels when it turns, starts and brakes (`vehicleHandling` in rules.json). Left out: from its speed."
+    },
+    "turnRate": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Degrees a second, instead of those of its weight."
+    },
+    "accelTime": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Seconds to full speed, instead of those of its weight."
+    },
+    "brakeTime": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Seconds from full speed to a stop, instead of those of its weight."
+    },
     "armour": {
       "type": "string",
       "x-ref": "armour"

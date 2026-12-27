@@ -190,3 +190,26 @@ export function movementClassOf(unitInfo) {
 export function navWidthOf(unitInfo) {
     return unitInfo.navWidth || Math.max(1, Math.ceil(unitInfo.size?.width ?? 1));
 }
+
+/** Points of `speed` in units.json from which a vehicle counts as light, and up to which as heavy. */
+const LIGHT_SPEED = 26;
+const HEAVY_SPEED = 14;
+
+/**
+ * How heavy a vehicle feels (U27, docs/design-system/gameplay-feel.md section 3): degrees it turns a second, and
+ * seconds to its full speed and to a stop. Its own values come first, then those of its weight, changed by its side.
+ * Soldiers and ships get zeros: they turn and start in ways of their own.
+ */
+export function handlingOf(unitInfo, faction, rules) {
+    const table = rules?.vehicleHandling;
+    const movementClass = movementClassOf(unitInfo);
+    if (!table || !["tracked", "wheeled", "air"].includes(movementClass)) return { turnRate: 0, accelTime: 0, brakeTime: 0 };
+    const usual = unitInfo.speed >= LIGHT_SPEED ? "light" : unitInfo.speed <= HEAVY_SPEED ? "heavy" : "medium";
+    const base = table.weights[unitInfo.weight ?? (movementClass === "air" ? "air" : usual)];
+    const side = table.factions[faction] ?? {};
+    return {
+        turnRate: unitInfo.turnRate ?? base.turnRate * (side.turnRate ?? 1),
+        accelTime: unitInfo.accelTime ?? base.accelTime * (side.accelTime ?? 1),
+        brakeTime: unitInfo.brakeTime ?? base.brakeTime * (side.brakeTime ?? 1)
+    };
+}

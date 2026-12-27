@@ -45,6 +45,8 @@ export class Component {
 /**
  * Transform Component - Position, rotation, scale
  */
+const HALF_TURN = toFixed(Math.PI);
+
 export class TransformComponent extends Component {
     constructor(x = 0, y = 0, rotation = 0, scaleX = 1, scaleY = 1) {
         super();
@@ -129,10 +131,14 @@ export class TransformComponent extends Component {
      * Get interpolated position
      */
     getInterpolated(alpha) {
+        // The short way round, also from just under half a turn to just over it
+        let turn = this.fRotation - this.prevFRotation;
+        if (turn > HALF_TURN) turn -= 2 * HALF_TURN;
+        else if (turn < -HALF_TURN) turn += 2 * HALF_TURN;
         return {
             x: fromFixed(this.prevFx + (this.fx - this.prevFx) * alpha),
             y: fromFixed(this.prevFy + (this.fy - this.prevFy) * alpha),
-            rotation: fromFixed(this.prevFRotation + (this.fRotation - this.prevFRotation) * alpha)
+            rotation: fromFixed(this.prevFRotation + turn * alpha)
         };
     }
 }
@@ -351,7 +357,18 @@ export class MovementComponent extends Component {
         this.pathIndex = 0;
         this.isMoving = false;
         this.speed = 50; // pixels per second
-        this.turnRate = 180; // degrees per second
+        // How heavy it is (see Handling): degrees a second, and seconds to its full speed and to a stop. 0 = at once
+        this.turnRate = 0;
+        this.accelTime = 0;
+        this.brakeTime = 0;
+        this.pace = 0; // px a second it has now, below 0 when it backs up
+        this.hullX = 1; // where the hull points
+        this.hullY = 0;
+        this.hullRotation = null; // the transform's angle that belongs to it
+        this.aimX = 0; // where it turns to, 0, 0 = nowhere
+        this.aimY = 0;
+        this.askedX = 0; // where it wanted to go in this step
+        this.askedY = 0;
         this.arrivalDistance = 5; // pixels
         this.movementClass = "tracked"; // infantry, wheeled, tracked, air or naval (TileMap)
         this.navWidth = 1; // tiles of free ground the unit needs from side to side

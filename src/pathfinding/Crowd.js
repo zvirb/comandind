@@ -19,6 +19,7 @@
  */
 import { MovementComponent, TransformComponent, UnitComponent, VelocityComponent } from "../ecs/Component.js";
 import { Detour } from "./Detour.js";
+import { hasHandling, lookAlong } from "./Handling.js";
 
 const PLAIN_TILE = 48; // size of a tile where there is no map
 const INFANTRY_RADIUS = 9;
@@ -295,6 +296,7 @@ export class Crowd {
     /** A unit without orders: make room when asked, or when it stands on someone. */
     stand(body) {
         body.held = false;
+        body.movement.askedX = body.movement.askedY = 0;
         if (body.yieldTime > 0) {
             body.yieldTime -= this.deltaTime;
             this.stepAside(body);
@@ -391,8 +393,12 @@ export class Crowd {
         // Edging forward is not worth turning for
         const turn = body.speed * this.deltaTime * 0.35;
         if (unit && dx * dx + dy * dy > turn * turn) {
-            unit.facing = Math.atan2(dy, dx);
-            transform.rotation = unit.facing;
+            if (hasHandling(body.movement)) {
+                lookAlong(body.movement, dx, dy);
+            } else {
+                unit.facing = Math.atan2(dy, dx);
+                transform.rotation = unit.facing;
+            }
         }
         return true;
     }

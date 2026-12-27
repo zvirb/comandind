@@ -154,13 +154,15 @@ test("a truck goes where the player sends it first, then back to work", () => {
     scene.selectionSystem.selectEntity(truck);
     scene.selectionSystem.issueCommandToSelected("move", target);
     let closest = Infinity;
+    let wentBackToWork = false; // looked at all along: the small mine may be empty by the end
     for (let i = 0; i < 60; i++) {
         run(0.5);
+        if (closest < 48 && truck.getComponent(MetalTruckComponent).targetExtractorId !== null) wentBackToWork = true;
         closest = Math.min(closest, Math.hypot(at.x - target.x, at.y - target.y));
     }
     expect(closest).toBeLessThan(48);
     expect(truck.getComponent(CommandComponent).currentCommand).toBeNull();
-    expect(truck.getComponent(MetalTruckComponent).targetExtractorId).not.toBeNull();
+    expect(wentBackToWork).toBe(true);
 });
 
 test("mining goes on after the map grows to the west", () => {
