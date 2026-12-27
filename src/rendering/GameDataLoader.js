@@ -35,6 +35,7 @@ export class GameDataLoader {
         this.armour = new Map();
         this.factions = new Map();
         this.rules = {};
+        this.emotions = {};
         this.textures = new Map();
         this.retiredTextures = [];
         this.reloadListeners = new Set();
@@ -69,6 +70,7 @@ export class GameDataLoader {
         this.buildings = resolveWeapons(normalizeDefinitions(raw.buildings), this.weapons);
         this.factions = normalizeDefinitions(raw.factions);
         this.rules = raw.rules || {};
+        this.emotions = raw.emotions || {};
         this.loaded = true;
         return this;
     }
