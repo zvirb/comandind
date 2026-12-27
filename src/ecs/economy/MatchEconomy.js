@@ -188,7 +188,7 @@ export class MatchEconomy {
             this.terrain.invalidateTile(event.tx, event.ty);
             return;
         }
-        if (["mcv:deployed", "yard:packed", "mobile-mine:unpacked"].includes(event.type)) this.onDeployed?.(event.entityId);
+        if (["mcv:deployed", "yard:packed", "mobile-mine:unpacked"].includes(event.type)) this.onDeployed?.(event.entityId, event);
         const message = event.reason && REFUSAL_MESSAGES[event.reason];
         if (!message || !this.onRefused) return;
         const entity = this.world.getEntityById(event.entityId);

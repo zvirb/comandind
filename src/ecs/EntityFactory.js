@@ -81,10 +81,11 @@ export class EntityFactory {
             const teamColor = this.gameData.getFactionColor(faction);
             const animated = this.textureAtlasManager.createAnimatedSprite(
                 spriteId,
-                kind === "unit" ? "move" : "idle",
+                "idle",
                 { teamColor }
             );
             if (animated) {
+                if (animated instanceof AtlasSprite) animated.gotoAndStop(0);
                 if (kind === "unit" && animated instanceof AtlasSprite) {
                     const mounts = Array.isArray(def?.turrets) && def.turrets.length > 0 ? def.turrets : null;
                     if (mounts) {
@@ -94,6 +95,7 @@ export class EntityFactory {
                             if (!this.textureAtlasManager?.getSpriteConfig?.(tId)) continue;
                             const turretChild = this.textureAtlasManager.createAnimatedSprite(tId, "idle", { teamColor });
                             if (!turretChild) continue;
+                            if (turretChild instanceof AtlasSprite) turretChild.gotoAndStop(0);
                             turretChild.turretMountTiles = { offsetX: mount.offsetX || 0, offsetY: mount.offsetY || 0 };
                             animated.allowChildren = true;
                             animated.addChild(turretChild);
@@ -103,6 +105,7 @@ export class EntityFactory {
                     } else if (this.textureAtlasManager?.getSpriteConfig?.(`${spriteId}-turret`)) {
                         const turretChild = this.textureAtlasManager.createAnimatedSprite(`${spriteId}-turret`, "idle", { teamColor });
                         if (turretChild) {
+                            if (turretChild instanceof AtlasSprite) turretChild.gotoAndStop(0);
                             animated.allowChildren = true;
                             animated.addChild(turretChild);
                             animated.turretSprites = [turretChild];
