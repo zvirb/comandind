@@ -30,6 +30,8 @@ import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
+import { NightLookSystem } from "../rendering/NightLookSystem.js";
+import { DayNightSystem } from "../ecs/DayNightSystem.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { BaseControls } from "../ui/BaseControls.js";
 import { Minimap } from "../ui/Minimap.js";
@@ -96,6 +98,8 @@ export class GameScene {
         this.terrainRenderer = null;
         this.minimap = null;
         this.contacts = null; // which enemies the radar map may show
+        this.dayNight = null; // deterministic day/night cycle and tile lighting (M16)
+        this.nightLook = null; // blue night tint and pooled light overlays
         this.economy = null; // mines, trucks, harvesters and crystals, in matches with a map
         this.transport = null; // pipelines and trains
         this.supply = null; // fuel, supply trucks and air drops, in matches with a map
@@ -112,6 +116,7 @@ export class GameScene {
         this.resourceHudValues = {};
         this.resourceHudLocal = {};
         this.smogHudBadge = null;
+        this.clockHudBadge = null;
         this.pauseButton = null;
         this.pauseBanner = null;
         this.notice = null;
@@ -139,7 +144,8 @@ export class GameScene {
         this.match = createMatchState({
             startingCredits: params.startingCredits ?? gameData.rules.startingCredits,
             startingResources: gameData.rules.startingResources,
-            speed: initialSpeed
+            speed: initialSpeed,
+            timeOfDay: params.timeOfDay || "cycle"
         });
         this.winCondition = params.winCondition || "destroy-buildings";
         this.superweaponsEnabled = params.superweapons !== false;
@@ -190,6 +196,13 @@ export class GameScene {
         }
 
         // Systems in priority order
+        this.dayNight = new DayNightSystem(this.world, {
+            match: this.match,
+            tileMap: this.tileMap,
+            rules: gameData.rules?.dayNight,
+            towns: this.mapData?.towns || []
+        });
+        this.world.addSystem(this.dayNight);
         this.world.addSystem(new MovementSystem(this.world));
         this.pathfindingSystem = new PathfindingSystem(this.world, this.tileMap);
         this.pathfindingSystem.prepare(gameData.getAvailableUnits().map((unit) => ({
@@ -298,7 +311,8 @@ export class GameScene {
                 faction: this.playerFaction,
                 getMap: () => this.terrainRenderer.grid,
                 isOn: hasRadar,
-                onSpotted: () => this.services.audio?.play("ui-radar")
+                onSpotted: () => this.services.audio?.play("ui-radar"),
+                dayNight: this.dayNight
             });
             this.minimap = new Minimap({
                 grid: this.terrainRenderer.grid,
@@ -337,6 +351,7 @@ export class GameScene {
         } else if (!isSpriteTest() && !params.christmas && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
             this.spawnStartingUnits();
         }
+        this.dayNight?.refreshNow();
 
         if (params.christmas) this.christmas = new ChristmasMode(this);
 
@@ -378,6 +393,18 @@ export class GameScene {
         }));
         if (this.economy) this.world.addSystem(new FarmLookSystem(this.world, { application, textures, herds: this.economy.herds, tileMap: this.tileMap, biome: this.mapBiome }));
         const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
+        if (this.dayNight) {
+            this.nightLook = new NightLookSystem(this.world, {
+                application,
+                camera,
+                textures,
+                dayNight: this.dayNight,
+                terrainRenderer: this.terrainRenderer,
+                tileSize,
+                reducedMotion
+            });
+            this.world.addSystem(this.nightLook);
+        }
         if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
         const effects = new BattleEffectsSystem(this.world, {
             application, textures, camera, tileSize, projectiles: this.projectileSystem, reducedMotion
@@ -396,6 +423,11 @@ export class GameScene {
             effects.buildingFell(fall);
             this.sounds?.buildingFell(fall);
         };
+    }
+
+    /** Single authoritative tile-light query (0..1) for downstream systems and UI. */
+    getTileLight(tx, ty) {
+        return this.dayNight ? this.dayNight.getTileLight(tx, ty) : 1;
     }
 
     /** Let the match be heard: the music follows the fighting, sounds come from where things happen. */
@@ -437,7 +469,13 @@ export class GameScene {
             dieselSeeps: grid?.dieselSeeps,
             marineOilSeeps: grid?.marineOilSeeps,
             meta: {
-                params: { playerFaction, winCondition, superweapons: superweaponsEnabled, players: matchPlayers },
+                params: {
+                    playerFaction,
+                    winCondition,
+                    superweapons: superweaponsEnabled,
+                    players: matchPlayers,
+                    timeOfDay: this.match?.timeOfDay || "cycle"
+                },
                 features: { blossomTrees: grid?.blossomTrees || [] },
                 view: {
                     x: camera.x + camera.screenWidth / camera.scale / 2,
@@ -453,6 +491,7 @@ export class GameScene {
         Object.assign(this.match, match); // the systems already hold this object
         for (const entity of [...this.world.entities]) this.entityFactory.addSprite(entity);
         this.economy?.restore();
+        this.dayNight?.refreshNow();
     }
 
     /** What the renderer draws for the match's tile map, with the mines, seeps and trees on it. */
@@ -893,6 +932,14 @@ export class GameScene {
         this.smogHudBadge = smogBadge;
         bar.appendChild(smogBadge);
 
+        const clockBadge = document.createElement("span");
+        clockBadge.id = "day-night-clock";
+        clockBadge.setAttribute("aria-label", "Match time and next light change");
+        clockBadge.style.cssText = "padding:2px 7px;border-radius:4px;font-weight:bold;font-variant-numeric:tabular-nums;border:1px solid rgba(255,255,255,0.28);background:rgba(234,179,8,0.2);color:#fef08a;";
+        clockBadge.textContent = "05:00 Day · Dusk in 14:00";
+        this.clockHudBadge = clockBadge;
+        bar.appendChild(clockBadge);
+
         const sep = document.createElement("span");
         sep.style.cssText = "width:1px;height:14px;background:rgba(148,163,184,0.35);";
         bar.appendChild(sep);
@@ -1093,6 +1140,21 @@ export class GameScene {
             this.smogHudBadge.style.background = bg;
             this.smogHudBadge.style.color = fg;
         }
+        if (this.clockHudBadge && this.dayNight) {
+            const clock = this.dayNight.getClock();
+            if (this.clockHudBadge.textContent !== clock.hudText) {
+                this.clockHudBadge.textContent = clock.hudText;
+            }
+            const phaseColors = {
+                day: ["rgba(234,179,8,0.22)", "#fef08a"],
+                dusk: ["rgba(192,132,252,0.24)", "#e9d5ff"],
+                dawn: ["rgba(251,146,60,0.24)", "#fed7aa"],
+                night: ["rgba(56,189,248,0.22)", "#bae6fd"]
+            };
+            const [bg, fg] = phaseColors[clock.phase] || phaseColors.day;
+            this.clockHudBadge.style.background = bg;
+            this.clockHudBadge.style.color = fg;
+        }
     }
 
     /** Toggle match pause/resume and update the pause UI indicators. */
@@ -1129,6 +1191,7 @@ export class GameScene {
         this.resourceHud = null;
         this.resourceHudValues = {};
         this.smogHudBadge = null;
+        this.clockHudBadge = null;
         this.pauseButton = null;
         this.airDropButton = null;
         this.pauseBanner = null;
@@ -1174,6 +1237,8 @@ export class GameScene {
         this.progress = null;
         this.repairs = null;
         this.battleEffects = null;
+        this.dayNight = null;
+        this.nightLook = null;
         this.transport = null;
 
         if (this.minimap) {

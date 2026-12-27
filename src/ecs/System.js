@@ -354,7 +354,10 @@ export class UnitMovementSystem extends System {
             }
             
             // Move towards target
-            const speed = movement.speed * deltaTime;
+            const effectiveSpeed = typeof this.world?.getSpeedMultiplier === "function"
+                ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
+                : movement.speed;
+            const speed = effectiveSpeed * deltaTime;
             velocity.vx = (dx / distance) * speed;
             velocity.vy = (dy / distance) * speed;
             
@@ -453,8 +456,11 @@ export class CombatSystem extends System {
      */
     chooseTarget(entity, combat) {
         const { target } = combat;
+        const canSee = typeof this.world?.canSeeEntity === "function"
+            ? this.world.canSeeEntity(sideOf(entity), target)
+            : true;
         // Sides first: a dead target's object may already be something else (ObjectPool)
-        const keeps = target?.active && areEnemies(entity, target) && hitOn(combat, target) > 0 && isInRange(entity, target);
+        const keeps = target?.active && areEnemies(entity, target) && canSee && hitOn(combat, target) > 0 && isInRange(entity, target);
         if (!keeps) return this.findTarget(entity);
         const threat = threatOf(entity, target);
         if (threat === THREAT.DANGER || !combat.canAttack()) return target;
@@ -467,7 +473,11 @@ export class CombatSystem extends System {
         const { x, y } = entity.getComponent(TransformComponent);
         const { range } = entity.getComponent(CombatComponent);
         if (!this.targets) this.targets = new TargetGrid(this.world.entities);
-        return this.targets.bestEnemy(sideOf(entity), x, y, range, (target, distance) => targetCost(entity, target, distance));
+        const side = sideOf(entity);
+        const canSee = typeof this.world?.canSeeEntity === "function";
+        return this.targets.bestEnemy(side, x, y, range, (target, distance) => (
+            canSee && !this.world.canSeeEntity(side, target) ? Infinity : targetCost(entity, target, distance)
+        ));
     }
 
     performAttack(attacker, target) {
@@ -624,6 +634,14 @@ export class AISystem extends System {
     findNearbyEnemy(entity, radius) {
         const { x, y } = entity.getComponent(TransformComponent);
         if (!this.targets) this.targets = new TargetGrid(this.world.entities);
-        return this.targets.bestEnemy(sideOf(entity), x, y, radius);
+        const side = sideOf(entity);
+        const canSee = typeof this.world?.canSeeEntity === "function";
+        return this.targets.bestEnemy(
+            side,
+            x,
+            y,
+            radius,
+            canSee ? (target, distance) => (this.world.canSeeEntity(side, target) ? distance : Infinity) : undefined
+        );
     }
 }
