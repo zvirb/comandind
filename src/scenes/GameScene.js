@@ -44,7 +44,7 @@ import { SCENES } from "../core/SceneManager.js";
 import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { keyScroll, edgeScrollVelocity, END_MATCH_KEY, isAirDropKey, isHuntKey, isRefuelKey, isUnpackKey } from "./gameInput.js";
-import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf, navWidthOf } from "../data/gameData.js";
+import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
 import {
     createMatchState,
     getStartingUnitSpecs,
@@ -223,7 +223,7 @@ export class GameScene {
             };
             const { buildings: buildingDefs, rules } = gameData;
             this.power = new PowerSystem(this.world, { buildingDefs, tileSize: this.tileMap.tileSize, match: this.match, rules });
-            this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize }));
+            this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs }));
             this.world.addSystem(this.power);
             this.progress = new BuildingProgressSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs });
             this.world.addSystem(this.progress);
@@ -234,15 +234,21 @@ export class GameScene {
                 tileMap: this.tileMap,
                 entityFactory: this.entityFactory,
                 buildingDefs,
+                unitDefs: gameData.units,
                 rules,
                 power: this.power,
                 progress: this.progress,
+                pathfinding: this.pathfindingSystem,
+                playerFaction: this.playerFaction,
                 onRefused: toPlayer((message) => {
                     this.services.audio?.play("ui-blocked");
                     return message;
                 }),
                 onReady: (faction, id, category) => toPlayer(() => {
                     this.services.audio?.play(category === "upgrade" ? "ui-upgrade" : "ui-ready");
+                    if (category === "unit") {
+                        return `${gameData.units.get(id)?.name || id} is ready.`;
+                    }
                     return category === "upgrade"
                         ? `${rules.upgrades[id].name}: done. ${rules.upgrades[id].text}`
                         : `${buildingDefs.get(id).name} is ready. Pick it in the build list and click the ground.`;
@@ -470,7 +476,8 @@ export class GameScene {
         const spawned = [];
         for (let i = 0; i < Math.min(starts.length, playerEntries.length); i++) {
             const faction = playerEntries[i]?.faction || FACTION_IDS[i % FACTION_IDS.length];
-            const specs = getStartingUnitSpecs({ startPosition: starts[i], faction, tileSize });
+            const loadout = startingLoadoutForFaction(this.services.gameData?.units, faction);
+            const specs = getStartingUnitSpecs({ startPosition: starts[i], faction, tileSize, loadout });
             for (const spec of specs) {
                 const entity = faction === this.playerFaction
                     ? this.entityFactory.createPlayerUnit(spec.unitId, spec.x, spec.y, faction)

@@ -70,17 +70,32 @@ export function unitsOnSite(world, entity, check, tileSize) {
 }
 
 /** True if `entity` is a deployable MCV / Builder / Salvage Crawler. */
-export function isMcvEntity(entity) {
+export function isMcvEntity(entity, unitDefs = null) {
     if (!entity || entity.destroyed) return false;
     const unit = entity.getComponent(UnitComponent);
-    return Boolean(unit && MCV_UNIT_IDS.includes(unit.unitType));
+    if (!unit) return false;
+    if (unit.isBuilder !== undefined) return Boolean(unit.isBuilder);
+    if (unitDefs) {
+        const def = unitDefs instanceof Map ? unitDefs.get(unit.unitType) : unitDefs[unit.unitType];
+        if (Array.isArray(def?.capabilities)) return def.capabilities.includes("builder");
+        if (def?.role && MCV_UNIT_IDS.includes(def.role)) return true;
+        if (def?.covers && MCV_UNIT_IDS.includes(def.covers)) return true;
+    }
+    return MCV_UNIT_IDS.includes(unit.unitType);
 }
 
-/** True if `entity` is a Construction Yard (`hq`). */
-export function isConstructionYardEntity(entity) {
+/** True if `entity` is a Construction Yard / Headquarters. */
+export function isConstructionYardEntity(entity, buildingDefs = null) {
     if (!entity || entity.destroyed) return false;
     const building = entity.getComponent(BuildingComponent);
-    return Boolean(building && building.buildingType === YARD_BUILDING_ID);
+    if (!building) return false;
+    if (building.isHeadquarters !== undefined) return Boolean(building.isHeadquarters);
+    if (buildingDefs) {
+        const def = buildingDefs instanceof Map ? buildingDefs.get(building.buildingType) : buildingDefs[building.buildingType];
+        if (Array.isArray(def?.capabilities)) return def.capabilities.includes("headquarters");
+        if (def?.role === YARD_BUILDING_ID || def?.covers === YARD_BUILDING_ID) return true;
+    }
+    return building.buildingType === YARD_BUILDING_ID;
 }
 
 function healthRatioOf(entity) {
@@ -234,6 +249,7 @@ export function deployMcvToYard({
     const unitComp = entity.getComponent(UnitComponent);
     const faction = unitComp.faction;
     const packedUnitType = unitComp.unitType;
+    const yardType = unitComp.deploysTo || YARD_BUILDING_ID;
     const oldEntityId = entity.id;
     const ratio = healthRatioOf(entity);
     const worldX = (check.tx + check.width / 2) * tileSize;
@@ -244,14 +260,16 @@ export function deployMcvToYard({
     world.cleanupEntities();
 
     let yard = entityFactory?.createBuilding
-        ? entityFactory.createBuilding(YARD_BUILDING_ID, worldX, worldY, faction)
+        ? entityFactory.createBuilding(yardType, worldX, worldY, faction)
         : null;
 
     if (!yard) {
         yard = world.createEntity();
         yard.addComponent(new TransformComponent(worldX, worldY));
         yard.addComponent(new HealthComponent(yardMaxHealth));
-        yard.addComponent(new BuildingComponent(YARD_BUILDING_ID, faction));
+        const comp = new BuildingComponent(yardType, faction);
+        comp.isHeadquarters = true;
+        yard.addComponent(comp);
         yard.addComponent(new SelectableComponent(5));
         yard.addComponent(new CommandComponent());
         world.refreshEntity(yard);

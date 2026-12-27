@@ -9,7 +9,7 @@
 
 import * as PIXI from "pixi.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
-import { FACTION_IDS } from "../data/gameData.js";
+import { FACTION_IDS, canEndLine, producerCapabilityForUnit, resolveForFaction } from "../data/gameData.js";
 import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
@@ -185,37 +185,70 @@ export class BaseControls {
         const line = yard ? this.base.lineOf(this.faction, yard.id) : queue.items;
         const place = yards.length > 1 ? `Headquarters ${yards.indexOf(yard) + 1} of ${yards.length}` : "Build (B)";
         const options = this.base.optionsOf(this.faction).filter(({ missing }) => missing.length === 0 || missing.length === 1);
+        const units = this.base.unitOptionsOf(this.faction).filter(({ missing }) => missing.length <= 1);
         const upgrades = this.base.upgradeOptionsOf(this.faction).filter(({ missing }) => missing.length <= 1);
+        const unitLines = Object.fromEntries(
+            [...new Set(units.map(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id))))].map((cap) => {
+                const prod = this.localProducer(cap);
+                const uq = this.base.unitQueueOf(this.faction, cap);
+                const uLine = prod ? this.base.unitLineOf(this.faction, cap, prod.id) : uq.items;
+                return [cap, { prod, line: uLine, paused: uLine[0]?.pausedMessage ?? null }];
+            })
+        );
         const [current] = line;
-        const key = JSON.stringify([options, upgrades, line.map(({ id, itemId }) => [id, itemId]), queue.length, place, ready, current?.pausedMessage, this.ghost.buildingType]);
+        const unitKey = Object.entries(unitLines).map(([cap, { prod, line: ul, paused }]) => [
+            cap, prod?.id ?? null, ul.map(({ id, itemId }) => [id, itemId]), paused
+        ]);
+        const key = JSON.stringify([options, units, upgrades, line.map(({ id, itemId }) => [id, itemId]), queue.length, unitKey, place, ready, current?.pausedMessage, this.ghost.buildingType]);
         if (key === this.listKey) return;
         this.listKey = key;
         this.building = null;
+        this.unitProgress = new Map();
+        this.unitSteppers ??= new Map();
         this.title.textContent = place;
         const name = (id) => this.base.itemOf(id).name;
         const item = (category) => ({ id, unlocked, missing }) => {
-            const isReady = ready.includes(id);
-            const waiting = line.filter(({ itemId }) => itemId === id).length;
+            const isUnit = category === "unit";
+            const cap = isUnit ? producerCapabilityForUnit(this.base.unitDefs.get(id)) : null;
+            const prod = isUnit ? unitLines[cap]?.prod : null;
+            const activeLine = isUnit ? (unitLines[cap]?.line ?? []) : line;
+            const [activeItem] = activeLine;
+            const isReady = !isUnit && ready.includes(id);
+            const waiting = activeLine.filter(({ itemId }) => itemId === id).length;
             // An upgrade counts for the whole side, so a second headquarters can't make it too
             const elsewhere = category === "upgrade" && waiting === 0 && queue.items.some(({ itemId }) => itemId === id);
             const note = isReady ? "Ready: place it"
                 : !unlocked ? `Needs ${name(missing[0]).toLowerCase()}`
-                    : current?.itemId === id ? (current.pausedMessage || "")
+                    : activeItem?.itemId === id ? (activeItem.pausedMessage || "")
                         : waiting > 0 ? `Waiting ${waiting}` : elsewhere ? "At another headquarters" : this.costText(this.base.itemOf(id).costs);
+            const attr = isUnit ? "data-unit" : category === "upgrade" ? "data-upgrade" : "data-building";
+            const cancelOwner = isUnit ? prod : yard;
             const node = el("button", {
                 type: "button",
-                class: `base-item${isReady ? " is-ready" : ""}${current?.itemId === id ? " is-building" : ""}`,
+                class: `base-item${isReady ? " is-ready" : ""}${activeItem?.itemId === id ? " is-building" : ""}`,
                 disabled: elsewhere || (!unlocked && !isReady),
-                [category === "upgrade" ? "data-upgrade" : "data-building"]: id,
+                [attr]: id,
                 "aria-pressed": this.ghost.buildingType === id ? "true" : undefined,
                 title: waiting > 0 ? "Right-click to cancel" : this.base.itemOf(id).text,
                 onclick: () => (isReady ? this.beginPlacing(id) : this.order(id, category)),
                 oncontextmenu: (event) => {
                     event.preventDefault();
-                    if (waiting > 0) this.send(COMMAND_TYPES.CANCEL_BUILD, { itemId: id, ...(yard && { buildingId: yard.id }) });
+                    if (waiting > 0) this.send(COMMAND_TYPES.CANCEL_BUILD, { itemId: id, ...(cancelOwner && { buildingId: cancelOwner.id }) });
                 }
             }, el("span", { class: "base-item__name" }, name(id)), el("span", { class: "base-item__note" }, note));
-            if (current?.itemId === id) {
+            if (isUnit) {
+                if (activeItem?.itemId === id) {
+                    const prev = this.unitSteppers.get(cap);
+                    const stepper = prev?.entry === activeItem ? prev.stepper : new SteppedValue();
+                    this.unitSteppers.set(cap, { entry: activeItem, stepper });
+                    this.unitProgress.set(cap, {
+                        entry: activeItem,
+                        stepper,
+                        node,
+                        note: activeItem.pausedMessage ? null : node.querySelector(".base-item__note")
+                    });
+                }
+            } else if (current?.itemId === id) {
                 if (this.progressEntry !== current) this.buildProgress = new SteppedValue();
                 this.progressEntry = current;
                 this.building = { node, note: isReady || current.pausedMessage ? null : node.querySelector(".base-item__note") };
@@ -224,6 +257,8 @@ export class BaseControls {
         };
         this.list.replaceChildren(
             ...options.map(item("building")),
+            ...(units.length > 0 ? [el("h3", {}, "Units")] : []),
+            ...units.map(item("unit")),
             ...(upgrades.length > 0 ? [el("h3", {}, "Transport upgrades")] : []),
             ...upgrades.map(item("upgrade"))
         );
@@ -232,19 +267,23 @@ export class BaseControls {
 
     /** Fills the button of what is being built, a little further in every picture. */
     showProgress(interpolation = 1) {
-        if (!this.building) return;
-        const { node, note } = this.building;
-        const { progressMs, buildTimeMs } = this.progressEntry;
-        const percent = Math.min(100, this.buildProgress.at(progressMs / buildTimeMs, this.world.tick, interpolation) * 100);
-        node.style.setProperty("--progress", `${percent.toFixed(2)}%`);
-        const text = `${Math.floor(percent)}%`;
-        if (note && note.textContent !== text) note.textContent = text;
+        const updateBar = (target, entry, stepper) => {
+            const percent = Math.min(100, stepper.at(entry.progressMs / entry.buildTimeMs, this.world.tick, interpolation) * 100);
+            target.node.style.setProperty("--progress", `${percent.toFixed(2)}%`);
+            const text = `${Math.floor(percent)}%`;
+            if (target.note && target.note.textContent !== text) target.note.textContent = text;
+        };
+        if (this.building) updateBar(this.building, this.progressEntry, this.buildProgress);
+        if (this.unitProgress) {
+            for (const item of this.unitProgress.values()) updateBar(item, item.entry, item.stepper);
+        }
     }
 
     /** What the queue holds, to redraw the list as soon as something starts or is done. */
     queueKey() {
-        const { queue, ready } = this.base.yardOf(this.faction);
-        return `${queue.items.map(({ id }) => id)}/${ready.length}`;
+        const { queue, ready, unitQueues = {} } = this.base.yardOf(this.faction);
+        const unitIds = Object.entries(unitQueues).map(([cap, uq]) => `${cap}:${uq.items.map(({ id }) => id)}`).join(";");
+        return `${queue.items.map(({ id }) => id)}/${ready.length}/${unitIds}`;
     }
 
     /** The headquarters that the list is about: the one of the base in view, or the oldest one when that base has none. */
@@ -253,7 +292,23 @@ export class BaseControls {
         return yards.find(({ id }) => depots.some((depot) => depot.id === id)) ?? yards[0] ?? null;
     }
 
+    /** The unit producer of `capability` in view, or the oldest one. */
+    localProducer(capability) {
+        const producers = this.base.producersOf(this.faction, capability);
+        const centre = this.centre();
+        return producers.find((entity) => {
+            const at = entity.getComponent(TransformComponent);
+            return at && Math.hypot(at.x - centre.x, at.y - centre.y) <= BASE_REACH_TILES * this.tileMap.tileSize;
+        }) ?? producers[0] ?? null;
+    }
+
     order(itemId, category) {
+        if (category === "unit") {
+            const def = this.base.unitDefs.get(itemId);
+            const producer = def ? this.localProducer(producerCapabilityForUnit(def)) : null;
+            this.send(COMMAND_TYPES.BUILD, { itemId, category, ...(producer && { buildingId: producer.id }) });
+            return;
+        }
         const yard = this.localYard();
         this.send(COMMAND_TYPES.BUILD, { itemId, category, ...(yard && { buildingId: yard.id }) });
     }
@@ -334,7 +389,12 @@ export class BaseControls {
 
     updateLineBox() {
         const { kind, fromId, toId, manual, plan, via } = this.lineTool;
-        const end = this.base.rules.lines[kind].ends.map((id) => this.base.buildingDefs.get(id).name.toLowerCase()).join(" or ");
+        const end = this.base.rules.lines[kind].ends
+            .map((id) => {
+                const resolved = resolveForFaction(id, "buildings", this.faction, this.base.buildingDefs) || id;
+                return (this.base.buildingDefs.get(resolved)?.name || id).toLowerCase();
+            })
+            .join(" or ");
         const hint = fromId === null ? `Click the first ${end}.`
             : toId === null ? (manual ? `Click the map for each of the ${PIECES[kind]}, then the second ${end}. ${via.length} set.` : `Click the second ${end}.`)
                 : !plan.ok ? BUILD_MESSAGES[plan.reason]
@@ -509,8 +569,9 @@ export class BaseControls {
     lineEnds() {
         const { ends } = this.base.rules.lines[this.lineTool.kind];
         return this.world.getEntitiesWith(BuildingComponent, TransformComponent).filter((entity) => {
-            const { faction, buildingType, constructing } = entity.getComponent(BuildingComponent);
-            return faction === this.faction && !constructing && ends.includes(buildingType);
+            const building = entity.getComponent(BuildingComponent);
+            return building.faction === this.faction && !building.constructing
+                && canEndLine(building, ends, this.base.buildingDefs, this.faction);
         }).map((entity) => {
             const { footprintWidth, footprintHeight } = entity.getComponent(BuildingComponent);
             const { x, y } = entity.getComponent(TransformComponent);
