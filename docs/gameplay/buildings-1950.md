@@ -48,6 +48,7 @@ Permanent and heavy: concrete, brick and steel, built to stay. The only side wit
 | W22 | **Concrete Pier** | 2x6 | 2 | Loads ships quickly. | Concrete caissons in line with a steel deck, bollards and a small crane. | Mulberry harbours |
 | W23 | **Stratospheric Railway Gun** | 5x3 | 4 | Shells buildings up to half a map away, one huge shell at a time. Needs something of its own side to see the target. Can't hit anything close by. | A colossal gun on a railway carriage inside a concrete revetment, with a curved track, a shell crane and a row of amber lamps. | Story panels 4.8 and 5.2; railway guns. Markus, 27 December: keep it beside the atom bomb |
 | W24 | **Field Hospital** | 3x2 | 2 | Heals soldiers beside it, treats crystal sickness and trains UN Doctors. Takes in anyone. | Two long canvas ward tents joined to a corrugated steel hut, stretchers under an awning, a water trailer, and a pale blue flag with a white border. No red cross: that emblem is protected by law. | Story panel 1.3; mobile army hospitals in Korea |
+| W25 | **Civil Affairs Office** | 2x2 | 1 | Trains Liaison Officers and sends relief parcels to friendly towns. Civilians come and go here. | A corrugated steel hut with a whitewashed front, benches under an awning, a notice board in several languages, stacked parcels and a pale blue flag. | Civil affairs offices and relief stations after 1945 |
 
 ## Non-Aligned Liberation Front (NALF)
 
@@ -78,6 +79,7 @@ Nothing that can't be left behind: canvas, nets, sheet metal and holes in the gr
 | W21 | **Hidden Boatyard** | 6x4 | 1 | Builds and repairs boats and refits old freighters. | Wooden slipways in a cove, boats under nets, a sawmill shed and a hand winch. | Dhow yards and torpedo boat hides |
 | W22 | **Wooden Jetty** | 2x6 | 2 | Loads ships quickly. | Plank deck on crooked timber piles, old tyres as fenders and a swing derrick. | Fishing harbours |
 | W23 | **Council Tent** | 2x2 | 2 | Where the many faiths of the Front meet as equals. Fighters near it find their courage again sooner. | A wide open-sided tent with patterned rugs in a ring, low lamps, a big kettle and many different pairs of shoes at the edge. No symbol of any one faith. | Story panels 1.4 and 2.2; meeting tents of the desert |
+| W24 | **Hidden Print Shop** | 2x2 | 1 | Trains Street Speakers and prints posters and leaflets, which planes can drop over towns. | A lean-to workshop under a patched net that looks like a laundry: sheets on lines, and among them wet posters. A hand press shows through the open door. | Underground presses of the 1940s and 1950s |
 
 ## Geneva Energetics Commission (GEC)
 
@@ -107,6 +109,7 @@ Bright laboratories and Alpine works that look ten years newer than anyone else'
 | W20 | **Marine Test Slipway** | 6x4 | 1 | Builds and repairs ships. | Covered concrete boat hall with precision overhead crane and steel slipway rails. | Lake Geneva and Rhine shipyards |
 | W21 | **Precision Loading Quay** | 2x6 | 2 | Loads ships quickly and unloads amphibious oil tankers. | Slim reinforced-concrete quay with a diesel-hydraulic jib crane and reagent pipe manifolds. | Rhine chemical terminal quays |
 | W22 | **Crystal Power Tower** | 3x3 | 4 | Makes more clean power than any other building, for a whole region. When it is destroyed, all the power stored in it turns to heat at once. | The tower of story panel 4.6: a soaring tapered steel and concrete tower over a round turbine hall, a ring of small cyan windows that grows brighter with the load, a cooling station at its foot and cables far thinner than they should be. No sparks, no coils. | Story panel 4.6; Alpine power stations and cooling towers of the 1950s |
+| W23 | **Exhibition Pavilion** | 2x2 | 1 | Trains Sales Representatives. Its lit model kitchen draws visitors from towns nearby, who go home wanting Geneva's power. | A small glass-fronted pavilion with a thin curved concrete roof, a model kitchen glowing inside, clean enamel signs without real brands and a round flower bed. | Trade fairs and electricity exhibitions of the 1950s |
 
 ## Power lines and railways
 
