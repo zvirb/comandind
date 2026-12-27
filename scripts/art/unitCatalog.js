@@ -424,6 +424,50 @@ export function spriteJsonForUnit(role, { faction, applyNewSizes = false } = {})
     return out;
 }
 
+export const TURRET_ANIMS = Object.freeze({
+    idle: Object.freeze({ frames: 1, fps: 1, loop: true }),
+    fire: Object.freeze({ frames: 2, fps: 12, loop: false })
+});
+
+export const SPLIT_TURRET_UNITS = Object.freeze([
+    "a-1950-line-tank",
+    "a-1950-patrol-car",
+    "a-1950-twin-flak-tank",
+    "b-1950-quad-gun-truck",
+    "c-1950-precision-tank",
+    "c-1950-oscillating-light-tank",
+    "c-1950-oerlikon-flak-track"
+]);
+
+/** Build the sprite.json object for a separate 16-facing turret layer (C15). */
+export function spriteJsonForTurret(role, { applyNewSizes = true, turretPivot = [0, 0], padFactor = 1.4 } = {}) {
+    const spec = UNIT_SPECS[role];
+    if (!spec) throw new Error(`Unknown unit role: ${role}`);
+    const render = applyNewSizes ? getUnitRenderSpec(role) : null;
+    const baseSize = render ? render.atlasSize : spec.size;
+    const tw = Math.ceil((baseSize[0] * padFactor) / 2) * 2;
+    const th = Math.ceil((baseSize[1] * padFactor) / 2) * 2;
+    const out = {
+        size: [tw, th],
+        anchor: [...spec.anchor],
+        facings: FACINGS,
+        team: true,
+        turretPivot: [
+            Math.round((turretPivot[0] || 0) * 100) / 100,
+            Math.round((turretPivot[1] || 0) * 100) / 100
+        ],
+        animations: Object.fromEntries(
+            Object.entries(TURRET_ANIMS).map(([name, cfg]) => [name, { ...cfg }])
+        )
+    };
+    if (render) {
+        out.density = render.density;
+        out.displayScale = render.displayScale;
+        out.sizeFactor = render.sizeFactor;
+    }
+    return out;
+}
+
 /** Build the sprite.json object for a DS10 cameo icon. */
 export function spriteJsonForCameo() {
     return {

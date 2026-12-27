@@ -276,14 +276,16 @@ export class GameScene {
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world, null, {
             tileMap: this.tileMap,
-            rimRangeBonusTiles: gameData.rules.bolideAnomaly?.rimRangeBonusTiles ?? 1
+            rimRangeBonusTiles: gameData.rules.bolideAnomaly?.rimRangeBonusTiles ?? 1,
+            combatRules: gameData.rules.combat
         }));
         this.projectileSystem = new ProjectileSystem(this.world, {
             tileSize: gameData.getTileSize(),
             friendlyFire: gameData.rules.friendlyFire,
             tileMap: this.tileMap,
             getCraters: () => this.terrainRenderer?.grid?.bolideCraters || this.tileMap?.bolideCraters || [],
-            anomalyRules: gameData.rules.bolideAnomaly
+            anomalyRules: gameData.rules.bolideAnomaly,
+            combatRules: gameData.rules.combat
         });
         this.world.addSystem(this.projectileSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);

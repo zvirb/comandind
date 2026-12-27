@@ -173,7 +173,20 @@ export class StandingLayerSystem extends System {
     showHidden() {
         this.usedShapes = 0;
         for (const { entity, sprite } of this.hidden) {
-            if (entity.active && !sprite.destroyed) this.showShape(sprite, this.teamColor(entity.getComponent(UnitComponent).faction));
+            if (!entity.active || sprite.destroyed) continue;
+            const color = this.teamColor(entity.getComponent(UnitComponent).faction);
+            this.showShape(sprite, color);
+            if (sprite.turretSprites?.length) {
+                for (const turret of sprite.turretSprites) {
+                    if (!turret.visible || turret.destroyed) continue;
+                    this.showShape(turret, color, {
+                        x: sprite.x + turret.x * sprite.scale.x,
+                        y: sprite.y + turret.y * sprite.scale.y,
+                        scaleX: sprite.scale.x * turret.scale.x,
+                        scaleY: sprite.scale.y * turret.scale.y
+                    });
+                }
+            }
         }
         for (let i = this.usedShapes; i < this.shapes.children.length; i++) this.shapes.children[i].visible = false;
     }
@@ -193,13 +206,18 @@ export class StandingLayerSystem extends System {
         return false;
     }
 
-    showShape(sprite, color) {
+    showShape(sprite, color, worldTransform = null) {
         const shape = this.shapes.children[this.usedShapes] ?? this.shapes.addChild(new PIXI.Sprite());
         this.usedShapes++;
         shape.texture = sprite.texture;
         shape.anchor.copyFrom(sprite.anchor);
-        shape.position.copyFrom(sprite.position);
-        shape.scale.copyFrom(sprite.scale);
+        if (worldTransform) {
+            shape.position.set(worldTransform.x, worldTransform.y);
+            shape.scale.set(worldTransform.scaleX, worldTransform.scaleY);
+        } else {
+            shape.position.copyFrom(sprite.position);
+            shape.scale.copyFrom(sprite.scale);
+        }
         shape.rotation = sprite.rotation;
         shape.tint = color;
         shape.alpha = SHAPE_ALPHA;
