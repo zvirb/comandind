@@ -52,6 +52,15 @@ export const MARINE_OIL_SEEP_DEFAULTS = Object.freeze({
     baySize: 11
 });
 
+export const BOLIDE_CRATER_DEFAULTS = Object.freeze({
+    resourceType: "crystal",
+    floorRadius: 4.5,
+    rimOuterRadius: 6.6,
+    rimElevation: 1,
+    anomalyRadiusTiles: 5,
+    starterClearanceTiles: 16
+});
+
 function clampInt(val, min, max) {
     return Math.max(min, Math.min(max, Math.trunc(val)));
 }
@@ -452,8 +461,305 @@ function overlapsAnyResource(rect, resources, pad = 1) {
 }
 
 /**
- * Place fair diesel seeps (tier 2), wild herds, and green-field Blossom Trees
- * clear of strip mines, crystal fields, bases, and each other (HM05).
+ * Create a 4-way symmetric bolide impact crater record centered at `(centerX, centerY)`
+ * with a level floor, 3-tile-wide cardinal vehicle breaches, ramped rim shoulders,
+ * and raised limestone/basalt rim firing positions (M17).
+ */
+export function createBolideCrater({
+    id,
+    centerX,
+    centerY,
+    fieldIndex = -1,
+    coreValue = 0,
+    coreAmount = 0,
+    coreTileCount = 0,
+    floorRadius = BOLIDE_CRATER_DEFAULTS.floorRadius,
+    rimOuterRadius = BOLIDE_CRATER_DEFAULTS.rimOuterRadius,
+    rimElevation = BOLIDE_CRATER_DEFAULTS.rimElevation,
+    anomalyRadiusTiles = BOLIDE_CRATER_DEFAULTS.anomalyRadiusTiles,
+    rimMaterial = "limestone",
+    ownerPlayerId = null,
+    contested = false
+}) {
+    const cx = Math.trunc(centerX);
+    const cy = Math.trunc(centerY);
+    const half = Math.ceil(rimOuterRadius);
+    const floorTiles = [];
+    const breachTiles = [];
+    const rampTiles = [];
+    const rimTiles = [];
+
+    for (let oy = -half; oy <= half; oy++) {
+        for (let ox = -half; ox <= half; ox++) {
+            const d = Math.hypot(ox, oy);
+            if (d <= floorRadius) {
+                floorTiles.push({ x: cx + ox, y: cy + oy });
+            } else if (d <= rimOuterRadius) {
+                const ax = Math.abs(ox);
+                const ay = Math.abs(oy);
+                if (ax <= 1 || ay <= 1) {
+                    breachTiles.push({ x: cx + ox, y: cy + oy });
+                } else if (ax === 2 || ay === 2) {
+                    rampTiles.push({ x: cx + ox, y: cy + oy });
+                } else {
+                    rimTiles.push({ x: cx + ox, y: cy + oy, elevation: rimElevation });
+                }
+            }
+        }
+    }
+
+    return {
+        id: id || `bolide-${cx}-${cy}`,
+        resourceType: "crystal",
+        x: cx - half,
+        y: cy - half,
+        width: half * 2 + 1,
+        height: half * 2 + 1,
+        centerX: cx,
+        centerY: cy,
+        fieldIndex,
+        coreValue,
+        coreAmount,
+        coreTileCount,
+        floorRadius,
+        rimOuterRadius,
+        rimElevation,
+        anomalyRadiusTiles,
+        rimMaterial,
+        ownerPlayerId,
+        contested: Boolean(contested),
+        regrows: false,
+        floorTiles,
+        rimTiles,
+        rampTiles,
+        breachTiles
+    };
+}
+
+/** Shift a bolide crater record after the map grew (LM02 / M17). */
+export function shiftBolideCrater(crater, shift) {
+    return {
+        ...shift.tile(crater),
+        centerX: crater.centerX + shift.dx,
+        centerY: crater.centerY + shift.dy,
+        floorTiles: Array.isArray(crater.floorTiles) ? crater.floorTiles.map((t) => shift.tile(t)) : [],
+        rimTiles: Array.isArray(crater.rimTiles) ? crater.rimTiles.map((t) => ({ ...shift.tile(t), elevation: t.elevation })) : [],
+        rampTiles: Array.isArray(crater.rampTiles) ? crater.rampTiles.map((t) => shift.tile(t)) : [],
+        breachTiles: Array.isArray(crater.breachTiles) ? crater.breachTiles.map((t) => shift.tile(t)) : []
+    };
+}
+
+function overlapsOtherResource(rect, resources, skipFieldIndex, pad = 0) {
+    for (let i = 0; i < resources.length; i++) {
+        if (i === skipFieldIndex) continue;
+        const field = resources[i];
+        if (!Array.isArray(field)) continue;
+        for (const tile of field) {
+            if (
+                tile.x >= rect.x - pad && tile.x < rect.x + rect.width + pad &&
+                tile.y >= rect.y - pad && tile.y < rect.y + rect.height + pad
+            ) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/**
+ * Sculpt symmetric bolide impact basins around rich non-regrowing blue
+ * Cherenkovite deposits, clear of starter bases, strip mines, and other fields (M17).
+ */
+export function placeBolideCraters(terrain, resources = [], startingPositions = [], options = {}) {
+    if (!Array.isArray(resources) || resources.length === 0) return [];
+    const height = options.height ?? (terrain?.length || 0);
+    const width = options.width ?? (terrain?.[0]?.length || 0);
+    const stripMines = options.stripMines || [];
+    const climate = options.climate || options.biome || "temperate";
+    const isWinter = climate === "winter" || climate === "arctic";
+    const isDesert = climate === "desert";
+    const rimMaterial = isWinter ? "basalt" : "limestone";
+    const rimTile = isDesert ? "dirt-5" : isWinter ? "sand-8" : "dirt-1";
+    const floorTile = isDesert ? "sand-5" : isWinter ? "sand-7" : "dirt-1";
+    const compact = Math.min(width, height) < 64;
+    const floorRadius = compact ? 3.2 : BOLIDE_CRATER_DEFAULTS.floorRadius;
+    const rimOuterRadius = compact ? 4.6 : BOLIDE_CRATER_DEFAULTS.rimOuterRadius;
+    const rimElevation = BOLIDE_CRATER_DEFAULTS.rimElevation;
+    const anomalyRadiusTiles = options.anomalyRadiusTiles ?? (compact ? 3.6 : BOLIDE_CRATER_DEFAULTS.anomalyRadiusTiles);
+    const starterClearance = compact ? 9 : BOLIDE_CRATER_DEFAULTS.starterClearanceTiles;
+    const half = Math.ceil(rimOuterRadius);
+    const margin = 1;
+
+    const crystalKeys = new Set();
+    for (const field of resources) {
+        if (!Array.isArray(field)) continue;
+        for (const t of field) {
+            if (t) crystalKeys.add(`${Math.trunc(t.x)},${Math.trunc(t.y)}`);
+        }
+    }
+
+    const allDisjoint = (list) => {
+        for (let i = 0; i < list.length; i++) {
+            for (let j = i + 1; j < list.length; j++) {
+                if (rectsOverlap(list[i].box, list[j].box, 0)) return false;
+            }
+        }
+        return true;
+    };
+
+    const candidates = [];
+    for (let f = 0; f < resources.length; f++) {
+        const field = resources[f];
+        if (!Array.isArray(field) || field.length === 0) continue;
+        const isBlue = field.some((t) => t && (t.type === "blue" || t.rich));
+        const isGreen = field.some((t) => t && t.type === "green");
+        if (!isBlue || isGreen) continue;
+
+        let minX = Infinity;
+        let maxX = -Infinity;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        let coreValue = 0;
+        let coreAmount = 0;
+        for (const t of field) {
+            if (!t) continue;
+            const tx = Math.trunc(t.x);
+            const ty = Math.trunc(t.y);
+            if (tx < minX) minX = tx;
+            if (tx > maxX) maxX = tx;
+            if (ty < minY) minY = ty;
+            if (ty > maxY) maxY = ty;
+            coreValue += t.value || 0;
+            coreAmount += t.amount ?? t.maxAmount ?? 0;
+        }
+        const cx = Math.round((minX + maxX) / 2);
+        const cy = Math.round((minY + maxY) / 2);
+        const box = { x: cx - half, y: cy - half, width: half * 2 + 1, height: half * 2 + 1 };
+
+        if (width > 0 && height > 0) {
+            if (box.x < margin || box.y < margin || box.x + box.width > width - margin || box.y + box.height > height - margin) {
+                continue;
+            }
+        }
+        if (startingPositions.some((pos) => Math.hypot(cx - pos.x, cy - pos.y) < starterClearance)) continue;
+        if (stripMines.some((mine) => rectsOverlap(box, mine, 1))) continue;
+        if (overlapsOtherResource(box, resources, f, 0)) continue;
+
+        let ownerPlayerId = null;
+        let contested = false;
+        if (startingPositions.length > 0) {
+            const ranked = startingPositions
+                .map((pos) => ({ pid: pos.playerId ?? pos.id ?? 0, d: Math.hypot(cx - pos.x, cy - pos.y) }))
+                .sort((a, b) => a.d - b.d);
+            if (ranked.length >= 2 && Math.abs(ranked[1].d - ranked[0].d) <= 1.5) {
+                contested = true;
+                ownerPlayerId = null;
+            } else {
+                ownerPlayerId = ranked[0].pid;
+            }
+        }
+
+        candidates.push({
+            fieldIndex: f,
+            cx,
+            cy,
+            box,
+            coreValue,
+            coreAmount,
+            coreTileCount: field.length,
+            ownerPlayerId,
+            contested
+        });
+    }
+
+    const selected = [];
+    const contestedCandidates = candidates.filter((c) => c.contested || c.ownerPlayerId === null);
+    for (const cand of contestedCandidates) {
+        if (!selected.some((s) => rectsOverlap(cand.box, s.box, 0))) {
+            selected.push(cand);
+        }
+    }
+
+    const ownedCandidates = candidates.filter(
+        (c) => !c.contested && c.ownerPlayerId !== null && !selected.some((s) => rectsOverlap(c.box, s.box, 0))
+    );
+
+    if (startingPositions.length === 0) {
+        for (const cand of ownedCandidates) {
+            if (!selected.some((s) => rectsOverlap(cand.box, s.box, 0))) {
+                selected.push(cand);
+            }
+        }
+    } else if (ownedCandidates.length > 0) {
+        const allCandidateSet = [...selected, ...ownedCandidates];
+        if (allDisjoint(ownedCandidates) && computeBolideCraterFairness(allCandidateSet, startingPositions, 5).ok) {
+            selected.push(...ownedCandidates);
+        } else {
+            const pids = startingPositions.map((pos) => pos.playerId ?? pos.id ?? 0);
+            const byOwner = new Map(pids.map((pid) => [pid, []]));
+            for (const cand of ownedCandidates) {
+                if (byOwner.has(cand.ownerPlayerId)) {
+                    byOwner.get(cand.ownerPlayerId).push(cand);
+                }
+            }
+            for (const list of byOwner.values()) {
+                list.sort((a, b) => a.fieldIndex - b.fieldIndex);
+            }
+            const maxRounds = Math.min(...pids.map((pid) => byOwner.get(pid).length));
+            for (let round = 0; round < maxRounds; round++) {
+                const ring = pids.map((pid) => byOwner.get(pid)[round]);
+                const overlapsExisting = ring.some((cand) => selected.some((s) => rectsOverlap(cand.box, s.box, 0)));
+                if (overlapsExisting || !allDisjoint(ring)) continue;
+                if (computeBolideCraterFairness([...selected, ...ring], startingPositions, 5).ok) {
+                    selected.push(...ring);
+                }
+            }
+        }
+    }
+
+    const craters = [];
+    for (const cand of selected) {
+        const crater = createBolideCrater({
+            id: `bolide-${cand.contested ? "center" : `p${cand.ownerPlayerId}`}-f${cand.fieldIndex}`,
+            centerX: cand.cx,
+            centerY: cand.cy,
+            fieldIndex: cand.fieldIndex,
+            coreValue: cand.coreValue,
+            coreAmount: cand.coreAmount,
+            coreTileCount: cand.coreTileCount,
+            floorRadius,
+            rimOuterRadius,
+            rimElevation,
+            anomalyRadiusTiles,
+            rimMaterial,
+            ownerPlayerId: cand.ownerPlayerId,
+            contested: cand.contested
+        });
+        craters.push(crater);
+
+        if (Array.isArray(terrain) && terrain.length > 0) {
+            const paint = (tiles, tileId) => {
+                for (const t of tiles) {
+                    if (t.y < 0 || t.y >= height || t.x < 0 || t.x >= width) continue;
+                    if (crystalKeys.has(`${t.x},${t.y}`)) continue;
+                    const existing = terrain[t.y][t.x];
+                    if (existing && existing.startsWith("road-")) continue;
+                    terrain[t.y][t.x] = tileId;
+                }
+            };
+            paint(crater.floorTiles, floorTile);
+            paint(crater.breachTiles, floorTile);
+            paint(crater.rimTiles, rimTile);
+            paint(crater.rampTiles, rimTile);
+        }
+    }
+
+    return craters;
+}
+
+/**
+ * Place fair bolide craters, diesel seeps (tier 2), wild herds, green-field
+ * Blossom Trees, and offshore marine oil seeps clear of each other (HM05 / HM08 / M17).
  */
 export function placeMapFeatures(terrain, startingPositions = [], options = {}) {
     const height = options.height ?? terrain.length;
@@ -479,6 +785,20 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
     }
     for (const mine of stripMines) {
         occupiedRects.push({ x: mine.x, y: mine.y, width: mine.width, height: mine.height });
+    }
+
+    // 0. Sculpt bolide impact craters around rich blue Cherenkovite cores first (M17)
+    const bolideCraters = options.placeBolideCraters !== false
+        ? placeBolideCraters(terrain, resources, startingPositions, {
+            width,
+            height,
+            stripMines,
+            climate: options.climate ?? options.biome,
+            anomalyRadiusTiles: options.anomalyRadiusTiles
+        })
+        : [];
+    for (const crater of bolideCraters) {
+        occupiedRects.push({ x: crater.x, y: crater.y, width: crater.width, height: crater.height });
     }
 
     const isClear = (rect) => {
@@ -565,14 +885,15 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
         })
         : [];
 
-    return { dieselSeeps, wildHerds, blossomTrees, marineOilSeeps };
+    return { dieselSeeps, wildHerds, blossomTrees, marineOilSeeps, bolideCraters };
 }
 
-/** Check whether any diesel seep, wild herd, or marine oil seep overlaps a strip mine, crystal field, or another feature. */
+/** Check whether any diesel seep, wild herd, marine oil seep, or bolide crater overlaps a strip mine, crystal field, or another feature. */
 export function checkFeatureOverlaps({
     dieselSeeps = [],
     wildHerds = [],
     marineOilSeeps = [],
+    bolideCraters = [],
     stripMines = [],
     resources = []
 }) {
@@ -580,14 +901,24 @@ export function checkFeatureOverlaps({
     const boxes = [];
     for (const s of dieselSeeps) {
         const area = s.levelArea || { x: s.x - 1, y: s.y - 1, width: 3, height: 3 };
-        boxes.push({ id: s.id, x: area.x, y: area.y, width: area.width, height: area.height });
+        boxes.push({ id: s.id, x: area.x, y: area.y, width: area.width, height: area.height, skipFieldIndex: -1 });
     }
     for (const h of wildHerds) {
-        boxes.push({ id: h.id, x: h.x, y: h.y, width: h.width, height: h.height });
+        boxes.push({ id: h.id, x: h.x, y: h.y, width: h.width, height: h.height, skipFieldIndex: -1 });
     }
     for (const m of marineOilSeeps) {
         const wb = m.waterBody || { x: m.x, y: m.y, width: m.width, height: m.height };
-        boxes.push({ id: m.id, x: wb.x, y: wb.y, width: wb.width, height: wb.height });
+        boxes.push({ id: m.id, x: wb.x, y: wb.y, width: wb.width, height: wb.height, skipFieldIndex: -1 });
+    }
+    for (const c of bolideCraters) {
+        boxes.push({
+            id: c.id,
+            x: c.x,
+            y: c.y,
+            width: c.width,
+            height: c.height,
+            skipFieldIndex: Number.isInteger(c.fieldIndex) ? c.fieldIndex : -1
+        });
     }
     for (let i = 0; i < boxes.length; i++) {
         const a = boxes[i];
@@ -601,7 +932,10 @@ export function checkFeatureOverlaps({
                 issues.push(`${a.id} overlaps strip mine ${mine.id}`);
             }
         }
-        if (overlapsAnyResource(a, resources, 0)) {
+        const overlapsCrystal = a.skipFieldIndex >= 0
+            ? overlapsOtherResource(a, resources, a.skipFieldIndex, 0)
+            : overlapsAnyResource(a, resources, 0);
+        if (overlapsCrystal) {
             issues.push(`${a.id} overlaps crystal field`);
         }
     }
@@ -716,8 +1050,28 @@ export function isMarineSeepAmphibiouslyReachable(terrain, startPos, seep, pad =
     return false;
 }
 
-/** Compute per-player diesel, food, and marine oil fairness (<= tolerancePct). */
-export function computeMapFeatureFairness({ dieselSeeps = [], wildHerds = [], marineOilSeeps = [] }, startingPositions = [], tolerancePct = 5) {
+/** Compute per-player bolide crater core value fairness (<= tolerancePct), splitting shared contested cores evenly. */
+export function computeBolideCraterFairness(bolideCraters = [], startingPositions = [], tolerancePct = 5) {
+    if (startingPositions.length === 0 || bolideCraters.length === 0) {
+        return { values: [], average: 0, maxDiffPct: 0, ok: bolideCraters.length === 0 };
+    }
+    const shared = bolideCraters
+        .filter((c) => c.contested || c.ownerPlayerId === null)
+        .reduce((sum, c) => sum + (c.coreValue || 0), 0) / startingPositions.length;
+    const vals = startingPositions.map((pos) => {
+        const pid = pos.playerId ?? pos.id ?? 0;
+        const owned = bolideCraters
+            .filter((c) => !c.contested && c.ownerPlayerId === pid)
+            .reduce((sum, c) => sum + (c.coreValue || 0), 0);
+        return owned + shared;
+    });
+    const avg = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+    const maxDiffPct = avg > 0 ? ((Math.max(...vals) - Math.min(...vals)) / avg) * 100 : 0;
+    return { values: vals, average: avg, maxDiffPct, ok: vals.every((v) => v > 0) && maxDiffPct <= tolerancePct };
+}
+
+/** Compute per-player diesel, food, marine oil, and bolide crater fairness (<= tolerancePct). */
+export function computeMapFeatureFairness({ dieselSeeps = [], wildHerds = [], marineOilSeeps = [], bolideCraters = [] }, startingPositions = [], tolerancePct = 5) {
     const calc = (items) => {
         const vals = startingPositions.map((pos) => {
             const pid = pos.playerId ?? pos.id ?? 0;
@@ -732,5 +1086,8 @@ export function computeMapFeatureFairness({ dieselSeeps = [], wildHerds = [], ma
     const marine = marineOilSeeps.length > 0
         ? calc(marineOilSeeps)
         : { values: [], average: 0, maxDiffPct: 0, ok: true };
-    return { diesel, food, marine, fair: diesel.ok && food.ok && marine.ok };
+    const craters = bolideCraters.length > 0
+        ? computeBolideCraterFairness(bolideCraters, startingPositions, tolerancePct)
+        : { values: [], average: 0, maxDiffPct: 0, ok: true };
+    return { diesel, food, marine, craters, fair: diesel.ok && food.ok && marine.ok && craters.ok };
 }

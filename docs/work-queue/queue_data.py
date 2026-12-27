@@ -403,6 +403,15 @@ J("E10", "SDLC data durability: versioned save, map and replay schemas with forw
       "Commit a golden compatibility fixture corpus (1950 skirmish, growing-map campaign carry-over, online lockstep save and 2050 scenario save) under `tests/fixtures/migrations/` enforced in CI."],
   gate="Tests verify v1->current forward migration across 1950 and 2050 fixtures, campaign/choice state preservation, checksum mismatch detection, corrupt-JSON graceful rejection and golden fixture loading in CI.")
 
+# Markus, 27 Dec 2026: "consider what else we need to look at in the game that we are building in the least efficient way or the less believable way".
+J("E11", "Compressed saves", "Engine", "src/core/SaveLoad.js", "S", ["E06"],
+  read=["src/core/SaveLoad.js", "src/map/mapFormat.js"],
+  goal="Saves of large maps are small. A save is plain text with every tile written out: about 0.7 MB for 256 x 256 tiles, 6.5 MB for 1024 x 1024 and 25 MB for 2048 x 2048, and UI20 keeps three autosaves beside the player's own.",
+  do=["Compress with gzip through the browser's own `CompressionStream`, without a package. In a test the three sizes above became 0.03, 0.14 and 0.53 MB; maps with more variety will save less.",
+      "Keep saves in IndexedDB. Local storage holds only about 5 MB per site.",
+      "Saving must not stop the match: take the state in one step of the game, then pack and write it in the background.",
+      "Old, plain saves still load. The checksum and version number of E10 are read before unpacking."],
+  gate="Tests: save, load and compare the state hash on 256, 1024 and 2048 maps; an old save still loads; a cut-off file gives a clear message. Size and longest pause of the match before and after in the PR.")
 # ---------------------------------------------------------------- Map
 J("M01", "Tile map model with passability layers", "Map", "src/map", "M", ["E01"],
   goal="Map grid with terrain type, height/cliff, passability per movement class (infantry, wheeled, tracked, air, naval) and occupancy.", gate="Unit tests for passability queries.")
@@ -481,12 +490,12 @@ J("M21", "Shelled and burnt ground", "Map", "src/map, src/ecs/combat", "S", ["M1
   read=["src/ecs/combat/ProjectileSystem.js", "src/ecs/combat/splash.js", "docs/design-system/effects.md"],
   goal="A place that was fought over looks like it for a long time: craters where shells land, black earth where it burnt.",
   do=["Every explosion adds shell damage around the point where it lands, by its size: rifle fire nothing, a tank shell a small mark, artillery and bombs a crater, and a superweapon a wide area. Several hits on one tile add up, from churned earth to deep craters.",
-      "Fire burns the ground: flame weapons, napalm (C11), burning wrecks and exploding fuel. Grass, wheat and brush burn black, sand and rock only darken, and wet ground burns less. Fire does not spread by itself from tile to tile.",
+      "Fire burns the ground: flame weapons, napalm (C11), burning wrecks and exploding fuel. Grass, wheat and brush burn black, sand and rock only darken, and wet ground burns less. Fires that spread by themselves are M32 and M33: they set this same value, so don't spread anything here.",
       "Burnt grass grows back slowly, first grey, then patchy green; rain speeds that up. Craters stay until something is built on them, and fill with water when it rains.",
       "Marks change the look only. Craters don't block or slow anybody, and you can build on them."],
   gate="Tests: marks per weapon size, adding up, burning per kind of ground and wetness, growing back, saves. Screenshot of one place before, during and 5 minutes after a battle.")
 # Markus, 27 Dec 2026: "we need crators and also damage on trees from bullets and things... im imagining tree branches getting torn up"
-J("M24", "Trees torn up by bullets, shells and blasts", "Map", "src/map, src/ecs/combat, src/rendering", "M", ["M12", "C05", "C17", "RA02"],
+J("M24", "Trees torn up by bullets, shells and blasts", "Map", "src/map, src/ecs/combat, src/rendering", "M", ["M12", "C05", "C17", "RA02", "M28"],
   read=["src/rendering/terrainVariety.js", "src/rendering/ChunkedTerrainRenderer.js", "src/ecs/combat/ProjectileSystem.js", "src/ecs/combat/splash.js", "docs/design-system/effects.md"],
   goal="A wood that was fought through looks it: leaves shot off, branches torn away, trunks splintered. Craters in the ground are M21.",
   do=["Every forest tile holds damage from 0 to 255. Shots that pass through or miss into it add a little, by weapon: rifles pluck leaves and twigs, machine guns strip branches after a few bursts, tank shells tear off a big limb at once, artillery and bombs splinter the whole tile.",
@@ -538,6 +547,113 @@ J("M26", "Grass, snow, rain and waves cover marks again", "Map", "src/map", "S",
       "Sandstorm (desert): blows sand over tracks and footprints in about 30 seconds and thins trails and burns.",
       "It is part of the simulation: same seed and same orders give the same ground. Only changed blocks are visited, a few at a time. With weather off (M15), only regrowth, waves and slow fading remain."],
   gate="Tests: every mark against every cause, a covered track no longer spotted, a used trail that stays open, weather off, same seed giving the same ground, saves; under 0.5 ms per game step on a 2048 x 2048 map. GIFs of snow filling tank tracks, rain washing out footprints, a trail growing over, and waves clearing a beach.")
+# Markus, 27 Dec 2026: "please add queue rows for the following: flares, poisonous gas, smog, grass fires, bush fires. We need full
+# animations, and reasons for each to be used in the game. for example, units should have flares to use if they are in trouble at
+# night and if they are guarding and see an enemy." The pictures come first (GV15 to GV19), so that each rule shows at once.
+FGL = "docs/gameplay/flares-gas-smog-and-fire.md"
+J("M31", "Wind", "Map", "src/map", "S", ["E01"], read=[FGL],
+  goal="One wind for the whole map, which gas, smoke, smog, sparks and flares all follow, so that players can plan with it.",
+  do=["One direction out of eight and one of three strengths (calm, breeze, strong). It follows from the match seed and step alone, and turns slowly: one step of 45 degrees at most every 4 minutes.",
+      "One function that everybody asks. EC29 (drifting spores) and M15 (weather) use this wind and make none of their own.",
+      "A small arrow beside the clock shows it, and where it turns next one minute ahead. Trees, flags and smoke lean with it."],
+  gate="Tests: same seed gives the same wind, slow turning, the notice comes true, saves and replays. Screenshot of the arrow with smoke leaning the same way.")
+J("U28", "Soldiers and crews fire flares when in trouble or when they spot an enemy at night", "Unit behaviour", "src/ecs, src/rendering", "M", ["M16", "U07", "U14", "GV15"], read=[FGL, "docs/gameplay/unit-emotions.md"],
+  goal="Units help each other in the dark without being told: a guard lights up what he sees, and a unit in trouble calls for help (Markus, 27 Dec 2026: \"units should have flares to use if they are in trouble at night and if they are guarding and see an enemy\").",
+  do=["White flare, by a guard who notices an enemy at night: it hangs on a small parachute over the enemy for 20 seconds, drifts with the wind (M31) and lights about 5 tiles for every side (M16). Friends in range shoot at what it shows as by day, tired guards nearby wake (U20), and the radar shows a ping.",
+      "Red flare, by a unit that is in trouble: under fire with less than 40% health, clearly outnumbered, or panicking. Units that stand on guard within about 12 tiles go to help and then return to their post. Units with other orders stay with them. The player gets one alert, however many flares go up.",
+      "Green flare, only by order: marks a place for friendly aircraft and supply drops, so that they hit the right place at night.",
+      "By day the red and the green one leave a column of coloured smoke instead of light, and the white one is not used.",
+      "The price is that everyone sees it: the place of the one who fired shows on the map of every enemy in sight of the light. So each unit has a setting, flares by itself (default) or hold flares, for ambushes and raids. Hidden units always hold.",
+      "Two flares per squad or vehicle, 45 seconds apart at least, filled up at a base or a supply vehicle. Key `I` fires a white one at the pointer within 8 tiles; Shift and `I` the green one. Colours are never the only sign: white hangs, red is two falling stars, green three.",
+      "White flares that land in dry grass can start a grass fire (M32), once that is built. Trip flares (AB17), star shells (AB18) and aircraft flares (C12) use the same light and pictures."],
+  gate="Tests: guard sees an enemy, unit in trouble, day and night, hold flares, limits, who comes to help and returns, one alert for many flares, what the enemy learns, saves and replays. GIF of a night raid on two guards, with flares and with flares held.")
+J("C18", "Poison gas that drifts with the wind", "Combat", "src/ecs/combat, src/rendering", "M", ["M31", "C05", "EC09", "GV16"], read=[FGL, "docs/gameplay/units-1950.md"],
+  goal="Gas gets soldiers out of places where bullets can't reach them, and turns against whoever forgets the wind.",
+  do=["A cloud is a set of tiles with a strength. Each second it thins out, spreads a little and moves with the wind. It is heavy: it sinks into craters, strip mines and hollows and stays there longer, and walls and buildings stop it for a while. A light cloud lasts about 20 seconds, a heavy one about 60. Rain washes it out twice as fast.",
+      "It hurts soldiers, animals, and the crews of open vehicles, more the longer they stay. Closed vehicles, tanks and buildings take nothing, but soldiers inside a building or a trench are driven out. Hurt soldiers cough, see less far and shoot slower. It is one kind of gas made from Cherenkovite, so AB20 (sickness and doctors) and M22 (touched ground) apply.",
+      "Where it comes from: the Front's Crystal Gas Rocket (C10, a heavy cloud); Geneva's Rocket-Assisted Chemical Mortar and Alpine Hazmat Trooper (light clouds); and accidents for all sides: a full Cherenkovite harvester that is destroyed lets out a light cloud, and damaged buildings leak (C19). The UN has no gas weapon. C10 uses this same cloud: whichever of the two rows comes first builds it.",
+      "Against it: soldiers in gas put on masks after 2 seconds and then take a third, but walk and see worse until they are out; hazmat troopers take nothing; units without orders walk out across the wind by themselves; and the Foam Tender and rain clear it.",
+      "It works on everyone, also on the side that made it. The target cursor shows where the cloud will drift in the next 20 seconds. Gas in a town costs its trust at once and for long (GM05).",
+      "Its colour is pale blue-grey like the story's dust, never green, with a drawn edge so that players see where it ends."],
+  gate="Tests: drift, thinning, hollows, walls and rain; soldiers, masks, open and closed vehicles, garrisons, own troops; each source; towns; saves and replays; 60 FPS with 10 heavy clouds. GIF of a cloud that clears a bunker, and of one that the wind turns back.")
+# Markus, 27 Dec 2026: "please also consider how to add gas leaks to certain damaged buildings and how the move like a wall and can
+# seriously injure or kill people"
+J("C19", "Gas leaks from damaged buildings that roll out like a wall", "Combat", "src/ecs/combat, src/ecs/building, public/assets/data", "M", ["C18", "C07", "C08", "AB20", "GV16"], read=[FGL, "docs/gameplay/civilian-buildings.md"],
+  goal="A few kinds of buildings hold gas. Shoot one open and a wall of it rolls downwind along the ground, which can kill everyone in its way. Players think twice about where they build them and when they shell them.",
+  do=["A table in the data says which building holds which gas and how much. Heavy poison gas: chemical works, cold stores and waterworks (chlorine and ammonia). Crystal gas: refineries, crystal stores and the Pressurized Reagent Silo, as much as Cherenkovite lies in them; the Lead-Lined Vault never leaks (its `leakProofStorage`, and `volatileRupture` of others, are in B13). Town gas: gasworks and gas refinery. Homes, shops and barracks hold none.",
+      "Two steps. Badly damaged (the `critical` picture): it hisses, warns with a siren for 10 seconds, then leaks a steady stream until it is repaired (C08) or empty. Destroyed: everything that is left comes out at once as a wall. The 10 seconds are the chance to get people out or to repair.",
+      "The wall: a front up to 9 tiles wide and 2 deep that moves with the wind, about as fast as a soldier walks in a breeze and faster in a strong wind. It is thickest at its front, stays on the ground, flows round buildings and down streets, fills craters and pits, and doesn't climb ridges. Behind it hangs the thinner cloud of C18, which does the drifting and thinning; don't build a second one. In calm air it spreads to all sides, slowly. It has thinned out after about 25 tiles.",
+      "People: in the front an unprotected soldier is badly hurt after 3 seconds and dead after about 8. Whoever gets out alive has lasting damage: up to half his health doesn't come back by itself, he walks and shoots slower, and a doctor or field hospital cures it (AB20). With a mask it takes three times as long. Running out sideways, across the wind, always saves a soldier who starts at once, and units without orders do that. Closed vehicles protect their crew, open ones don't.",
+      "Townspeople flee ahead of it and shut themselves in upper floors. A town that is hit loses people, sends no food, beds or volunteers for a while (GM11, GM13), and blames whoever shot the building. Bringing doctors or evacuating people by truck earns trust.",
+      "Town gas is the other danger: it is light, spreads less far and hurts little, but any fire, shot or flare in it sets it off in one blast (C05), which can start other fires (M32).",
+      "Warn in time: an alert with a ping, a siren, and on the map an arrow that shows where the wall will go in the next 20 seconds, for every player who sees the building. While placing a building that can leak, the build tool shows its reach downwind."],
+  gate="Tests: the table, leak and burst, repair stops it, amount by stock, wind and calm, streets, pits and ridges, times to injury and death with and without mask, escape sideways, lasting damage and its cure, vehicles, towns, town gas with and without a spark, no leak from the vault, saves and replays; 60 FPS with 4 walls. GIF of a chemical works that bursts and a squad that gets out sideways while another doesn't.")
+J("EC32", "Smog that you can see, and hide in", "Economy", "src/ecs/economy, src/rendering", "M", ["EC11", "M31", "FW01", "GV17"], read=[FGL, "src/game/resources.js"],
+  goal="Smog lies over the places that make it. It punishes a dirty economy, and also hides it.",
+  do=["EC11 keeps one number for the whole match. This adds where it is thick: banks form at dirty power plants and refineries, grow with what they burn, drift with the wind and thin out over about 3 minutes. The number of EC11 sets how large and dense banks get, so nothing is counted twice.",
+      "Reason to want it: inside a thick bank everyone sees 2 tiles less far, and aircraft aim as badly as at a dark target (C12). A player can run dirty plants at full power before an air raid to cover the base, or send tanks through a bank.",
+      "Reason to fear it: farms under it give less, soldiers in thick smog cough and lose a little health, down to half at most, and lamps, flares and searchlights reach only half as far. The wind can carry it to a neighbour, whose towns blame the side that made it.",
+      "Against it: clean power, rain, strong wind, or bombing the plants.",
+      "Show the bank on the ground, and on the radar when the power view is on. Pointing at the smog icon in the resource bar says who makes how much, as far as the player has seen it."],
+  gate="Tests: a bank grows, drifts and thins; sight, aim, farms, soldiers and lamps; the total agrees with EC11; what a rival learns; saves. Screenshots of a base at each of the four steps by day and night; units stay as easy to tell apart as DS22 asks.")
+J("M32", "Grass fires", "Map", "src/map, src/rendering", "M", ["M20", "M21", "M31", "GV18"], read=[FGL, "docs/design-system/effects.md"],
+  goal="Dry grass that catches fire burns on by itself, with the wind, until something stops it. A player can use it to clear a field, or lose a harvest to it.",
+  do=["What starts it: flamethrowers, napalm, burning wrecks, exploding fuel, large blasts, a flare that lands, and lightning in a dry storm (M15). Rifles and tank shells don't.",
+      "It runs over grass, dry brush and ripe wheat. Each burning tile lights its neighbours with a chance that rises with dryness (M20) and with the wind behind it. With a breeze it moves about 1 tile in 3 seconds, always slower than a walking soldier. A tile burns about 8 seconds and is then burnt ground (M21), which can't burn again until it has grown back.",
+      "It stops at roads, water, wet ground, mud, sand, rock, snow, paved base ground and burnt ground. In winter it never starts; in the temperate climate only after about 3 dry minutes.",
+      "It can't burn down the map: one fire goes out after about 150 tiles, and at most 300 tiles burn at once in a match. These are numbers in the data. At setup: fires that spread, on (default) or off.",
+      "What it does: soldiers in it take damage and run out by themselves, crushed plants and flowers burn, wheat loses its harvest, hidden soldiers and mines in the grass show, and herds run away. Vehicles that drive through take a little damage. Buildings of steel and stone take none; tents and wood take some.",
+      "Reasons to light one: drive soldiers out of tall grass, take a rival's wheat, close a field for half a minute, cover a retreat with its smoke, which nobody sees through, or light up a dark target (C12).",
+      "Against it: engineers of every side dig a strip of bare earth, soldiers beside a small fire beat it out by themselves, the Foam Tender puts it out, and burning a strip first leaves it nothing to eat."],
+  gate="Tests: each cause, wind, dryness, every ground that stops it, the limits, going out, wheat, soldiers leaving, digging and beating out, same seed and orders giving the same fire, saves and replays; under 0.5 ms per game step with 300 burning tiles on a 2048 x 2048 map. GIF of a fire that runs over a field and stops at a road.")
+J("M33", "Bush fires", "Map", "src/map, src/rendering", "M", ["M32", "M24", "GV19"], read=[FGL, "docs/design-system/effects.md"],
+  goal="A burning wood is a danger for everybody near it: harder to start than a grass fire, and much harder to stop.",
+  do=["It starts where a grass fire reaches dry trees, or where napalm or a flamethrower holds on a wood. First the brush below burns, then after about 10 seconds the crowns. A forest tile burns about 40 seconds. Damp woods smoke and go out.",
+      "In a strong wind burning leaves fly up to 4 tiles ahead and start new fires, also across a road or a small river. That is the difference from a grass fire.",
+      "The heat hurts everything on the tiles beside it: soldiers most, vehicles some, buildings and power lines a little. Harvesters and trains look for another way or wait.",
+      "Smoke rises high. Every player sees its column from far away, also over ground they don't see, but not what stands there. At night the glow lights the land around (M16).",
+      "Trees go through the burnt looks of M24 and grow back as that row says. The way stays blocked while it burns; burnt woods let soldiers pass, but no vehicles.",
+      "Reasons to light one: raiders and artillery hidden in a wood have to come out, a flank closes for minutes, a power line or railway through a wood is cut. Reasons to put one out: it comes towards a base, or towards a town, which trusts the side that saves it more (GM05).",
+      "Against it: a gap two tiles wide cleared in the wood (M18), the Foam Tender, rain, and a small fire lit on purpose. Limit: at most 200 forest tiles burn at once, and one fire goes out after about 250."],
+  gate="Tests: from grass to brush to crowns, flying sparks over a road and a river, heat, blocked and open ways, smoke seen from afar without giving units away, towns, limits, saves and replays; 60 FPS with 200 burning tiles. GIF of a wood from the first flame to burnt trunks.")
+J("AI16", "Computer players use flares, gas, smog and fire", "AI opponent", "src/ai", "S", ["AI12", "U28", "C18", "C19", "EC32", "M32", "M33"], read=[FGL],
+  goal="Computer players use them for the same reasons as the player, and get out of their way.",
+  do=["They hold flares on raids and let guards fire them. They use gas on dug-in soldiers only when the wind carries it away from their own. They light grass when the enemy stands downwind and nothing of theirs does. They never gas or burn a town that trusts them. They build what can leak downwind of their base, shell a rival's when his troops stand downwind, and repair their own first when it hisses.",
+      "They leave gas and fire, dig strips in front of a base, and send a Foam Tender where they have one. Easy levels do none of this on purpose, only the leaving."],
+  gate="Tests per rule with the wind for and against; 5 headless matches in which no computer player burns or gases more of its own troops than of others.")
+J("AU13", "Sounds of flares, gas, smog and fires", "Audio", "src/audio", "S", ["AU05", "U28", "C18", "M32", "M33"], read=[FGL, "docs/design-system/audio-language.md"],
+  goal="You hear what is happening before you look.",
+  do=["Flare: a pop, a rising whistle, then a hiss that fades as it burns out. Red ones have their own two notes. Gas: a dull burst, a hiss, a hand rattle as alarm, voices through masks, coughing. Smog: a low foghorn and muffled engines. Grass fire: crackling that grows with its size. Bush fire: a deep roar, bursting wood, falling branches.",
+      "Large fires sound as one, not as 200 tiles. Each has a caption for players who don't hear it (DS22)."],
+  gate="Measured loudness beside gunfire and music, no more than 4 of these at once; tests for captions.")
+# Markus, 27 Dec 2026: "consider what else we need to look at in the game that we are building in the least efficient way or the less believable way".
+J("M28", "Units go behind buildings and trees, not over them", "Map", "src/rendering, src/core/Application.js, src/scenes/GameScene.js", "M", ["M12", "M14"],
+  read=["src/core/Application.js", "src/rendering/ChunkedTerrainRenderer.js", "src/rendering/terrainVariety.js", "src/rendering/BuildingLookSystem.js", "src/rendering/AtlasSprite.js"],
+  goal="A tank behind a factory is hidden by it, and a soldier in a wood stands between the trees. Today the units layer always lies above the buildings, and trees are painted into the ground, so tanks stand on roofs and soldiers on treetops.",
+  do=["One layer for everything that stands up: units, buildings, trees, large bushes and rocks, ordered by the line where each one touches the ground, not by the middle of its picture. The lower edge of a building's footprint counts, the foot of a trunk, and the tracks or feet of a unit. Aircraft stay above it all.",
+      "Trees are no longer painted into the ground picture (`_createPlants`, `_stamp`). Each is a sprite of its own from the shared atlas, only for the part of the map on the screen, and reused when the view moves. Its flat shadow, grass, flowers and pebbles stay painted into the ground.",
+      "Flat things stay below: concrete slabs, pads, runways and helipads, bridge decks and open gates, so units can stand on them. Say per building in the data what is flat.",
+      "What is hidden can still be commanded: the hidden part of a unit shows as a faint shape in its owner's colour. Clicking, box selection, health bars and rings work as before. An enemy shows this way only when the player can see it by the rules of the fog.",
+      "Order only what moved or came into view, not everything on every frame.",
+      "Crystals, spore trees and seams (RA03, RA10, RA04), torn trees (M24) and crushed bushes (M25) use the same layer, so a change to one of them never redraws a block of ground."],
+  gate="Tests: order around every footprint size, flat buildings, clicking a hidden unit, no hidden enemy given away. Frame time with 300 units and a full screen of trees no more than 1 ms above today's, measured in the benchmark (P01). Before and after screenshots of tanks behind a factory and soldiers in a wood, in all three climates.")
+# Markus, 27 Dec 2026: "consider what else we need to look at in the game that we are building in the least efficient way or the less believable way".
+J("M29", "Water that moves", "Map", "src/rendering", "S", ["M14"],
+  read=["docs/design-system/terrain-art-spec.md", "src/rendering/ChunkedTerrainRenderer.js"],
+  goal="Seas, rivers and shores move slowly, as the terrain spec asks. Today matches use the still picture `water-still`, and two screenshots three seconds apart are the same to the last pixel.",
+  do=["Water changes on every frame, so it is never painted into the stored ground. The ground pictures leave it out, and one moving surface lies under them and shows through.",
+      "Use the four-frame `water` animation the terrain atlases already hold, or a small shader if it looks better. Neighbouring tiles must not pulse together, and no square grid may show.",
+      "Foam that comes and goes along the shore, slower on a river. The edges of the shore stay where the map says they are.",
+      "On the lowest graphics levels (P04) and with reduced motion switched on it stands still, as now. Wakes and splashes of ships belong to GV06. A paused match stops the water."],
+  gate="GIFs of a sea, a river and a shore in all three climates, with no visible repeat or grid at 50% zoom. Not one ground block is redrawn because of water, checked by a test. Frame time before and after with water on the whole screen.")
+J("M30", "Roads that read as roads", "Map", "src/rendering, src/map, src/mapgen", "S", ["M14"],
+  read=["docs/design-system/terrain-art-spec.md", "src/rendering/ChunkedTerrainRenderer.js", "src/rendering/terrainVariety.js", "src/map/mapPool.js"],
+  goal="A player knows a road at a glance. Today it is a plain blue-grey field three tiles wide with a soft edge that stops in the open, so beside a base it looks like a shallow lake.",
+  do=["Dusty grey-brown gravel or worn asphalt instead of blue-grey, with two pairs of wheel tracks along the way, a raised verge and a ditch, by climate. Roads never move, so this is painted into the ground.",
+      "The marks follow the road through straights, bends, forks and ends; its direction comes from the neighbouring tiles.",
+      "Roads lead somewhere: from a start to crossings, mines, towns and bridges. An end in the open runs out into a dirt track over three tiles.",
+      "Which tiles are road, and how fast units drive on them, stay as the map says."],
+  gate="Screenshots from a match in all three climates with a straight, a bend, a fork, a bridge and an end, beside water, at 50% and 100% zoom. Same seed gives the same map.")
 # Markus, 27 Dec 2026, "Yes" to adding the steel truss, pontoon and lifting bridges
 J("BR01", "Steel truss bridge: long, strong and lost one span at a time", "Map", "src/map, src/mapgen", "M", ["M18", "LM02"],
   goal="The wide river crossing of the 1950s: the way across for whole armies, and the first thing both sides want to hold.",
@@ -748,7 +864,7 @@ C("C06", "Death, wrecks and debris", "S", ["C04", "GV05"], "Units die with effec
 C("C07", "Building damage states and destruction", "S", ["C04", "GV04"], "Buildings show damaged states, burn, explode and leave rubble.", "GIF.")
 C("C08", "Repair", "S", ["C07"], "Repair per Q46: button, engineer, repair bay. Done; numbers are in `repair` of rules.json.", "Tests.", ["Q46"])
 C("C09", "Anti-air rules", "S", ["C03", "U13"], "Air units only hit by AA-capable weapons.", "Tests.", ["Q12"])
-C("C10", "Superweapons", "M", ["C05", "B02", "U13", "C09"], "A different 1950s superweapon per side, chosen by Markus on 27 Dec 2026, each charged at its own tier 4 building with a global warning, a targeting cursor and a dramatic effect. UNCC, Atomic Bomber Field: one bomber flies an atom bomb to the target across the map; shoot it down and the bomb is lost. NALF, Crystal Gas Rocket Site: a rocket spreads crystal gas that hurts soldiers and crews for a while and leaves buildings mostly standing. GEC, Splinter Missile Site: one missile splits high above the target circle into a set number of steel darts (start with 24). Each dart gets one target of its own among the enemy buildings, vehicles and soldiers that Geneva can see in the circle at that moment, in a fixed order: up to 6 darts for buildings, then vehicles, then soldiers. A dart kills a soldier or a vehicle and badly damages a building; it misses nothing it was given and hits nothing else, friends included. Darts left over fall on empty ground. Canvas decoys draw darts too (AB03), and soldiers in tunnels or carriers are not targets. The missile can't be shot down, so the answer is the warning, decoys and spreading out. The crystal that it leaves is AB22.", "Tests, including a bomber shot down on its way and the same dart targets in every replay; GIF of each.", ["Q14"])
+C("C10", "Superweapons", "M", ["C05", "B02", "U13", "C09"], "A different 1950s superweapon per side, chosen by Markus on 27 Dec 2026, each charged at its own tier 4 building with a global warning, a targeting cursor and a dramatic effect. UNCC, Atomic Bomber Field: one bomber flies an atom bomb to the target across the map; shoot it down and the bomb is lost. NALF, Crystal Gas Rocket Site: a rocket spreads crystal gas (the drifting cloud of C18) that hurts soldiers and crews for a while and leaves buildings mostly standing. GEC, Splinter Missile Site: one missile splits high above the target circle into a set number of steel darts (start with 24). Each dart gets one target of its own among the enemy buildings, vehicles and soldiers that Geneva can see in the circle at that moment, in a fixed order: up to 6 darts for buildings, then vehicles, then soldiers. A dart kills a soldier or a vehicle and badly damages a building; it misses nothing it was given and hits nothing else, friends included. Darts left over fall on empty ground. Canvas decoys draw darts too (AB03), and soldiers in tunnels or carriers are not targets. The missile can't be shot down, so the answer is the warning, decoys and spreading out. The crystal that it leaves is AB22.", "Tests, including a bomber shot down on its way and the same dart targets in every replay; GIF of each.", ["Q14"])
 C("C11", "Napalm, and support powers", "S", ["C04", "U13"], "The UNCC Ground Attack Plane drops napalm along a target line, which burns for a while. Support powers run from the radar building: a UNCC napalm run by two planes, NALF vehicles dropped by cargo plane, and a GEC balloon survey that lifts the fog.", "Tests and GIF.", ["Q12"])
 J("C13", "Directional cover behind walls, sandbags and trenches", "Combat", "src/ecs/combat", "S", ["C02", "C05", "B06"],
   goal="Infantry standing behind a wall, sandbag or barricade take reduced direct-fire damage across that barrier, fulfilling UNCC Containment Rifleman ('Better than other soldiers when he stands behind a wall') and DS20 cover rules.",
@@ -767,6 +883,7 @@ J("C15", "Independent turret traverse, casemate hull-aiming, stationary accuracy
   goal="Separate turret rotation from hull heading, enforce casemate hull-turning arcs, reward stationary firing vs flank shots per DS19 §3 and units-1950.md (Line Tank, Ambush Gun, Casemate Destroyer, Recoilless Gun Jeep).",
   read=["docs/design-system/gameplay-feel.md", "docs/gameplay/units-1950.md", "src/ecs/combat/targeting.js"],
   do=["Track deterministic `turretRotation` alongside hull `rotation` on turreted vehicles and multi-turret ships (`DS19` traverse rates); casemate vehicles (`hasTurret: false`, narrow `fireArcDeg`) must rotate their hull toward the target before firing.",
+      "Draw it from two pictures, hull (`<id>`) and turret (`<id>-turret`), each in 16 directions: 32 pictures, where one picture for every pair would be 256. The 3D models have the turret as a part of its own; render it alone with the hull hidden, and keep the turret's own shadow on the hull soft. Until a vehicle has a turret picture, its whole picture turns as today.",
       "Support unit data modifiers for stationary fire bonus (`Line Tank`, `GEC` rangefinders) vs firing-on-the-move dispersion/cooldown.",
       "Apply configurable side/rear directional armour multipliers on `heavy` armoured vehicles when hit outside their frontal glacis arc (rewarding `Recoilless Gun Jeep` and `Mirage Ambush Car` flanking runs)."],
   gate="Deterministic tests for independent turret traverse, casemate hull rotation before firing, stationary vs moving cadence and front vs rear hit damage.")
@@ -888,7 +1005,7 @@ NV("NV08", "Maps with a sea that ships can use", "Map", "src/map, src/mapgen", "
     "The minimap shows the sea clearly."],
    "10 seeds for each choice with 2, 4, 6 and 8 players pass the validator; screenshot of each choice.")
 NV("NV09", "Ships and docks run in a real match", "Unit behaviour", "src/scenes, src/ecs", "M",
-   ["NV04", "NV05", "NV06", "NV07", "NV08", "SA-U27", "SA-U28", "SA-U29", "SA-U30", "SA-B20", "SA-B21"],
+   ["NV04", "NV05", "NV06", "NV07", "NV08", "SA-U28", "SA-U28", "SA-U29", "SA-U30", "SA-B20", "SA-B21"],
    "Join the ship systems to the match, because systems that only run in tests do nothing when you play (see EC18).",
    ["Add the ship systems to GameScene in a fixed order, with the match's own map, stockpile, fog and build menu.",
     "Saves and replays keep ships, docks, cargo and repair queues.",
@@ -1021,7 +1138,7 @@ J("UI01", "Small resource and power bar with icons", "Interface", "src/ui, src/s
       "Unpack, Refuel, Hunt and Air drop leave the bar and stand with the orders of the selected units (UI03). Until UI03 is built they show in a small row at the bottom, and only when the selected units can do them. The keys stay.",
       "Use the kit and the colours of the player's faction (src/ui/kit) and `hudLayout`, not styles written into GameScene. Numbers have equal width and nothing jumps when they change; long numbers are shortened (12.4k). Colour is never the only sign."],
   gate="Tests: locked resources with stock and with income (hidden), unlocked with income, with stock only, with neither, running out; one and several bases, big numbers, the drawer. One row without wrapping at 1280 x 720 and 125% with all ten resources. Screenshots before and after at 1280 x 720 and 1920 x 1080 for the three factions.")
-UI("UI02", "Sidebar / command card with build tabs", "M", ["B04", "B15", "B16", "UI23"], "Every tile shows the thumbnail of UI23. Separate tabs for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: \"Seperate tabs\"), in one Build panel, on the right by default, with the keys Q, W, E, R and T (docs/design-system/in-play-menus.md; UI24 makes it movable). They replace the one long list on the left of today. The tabs show icons instead of words (Markus, 27 Dec 2026: \"base, defense, inf, veh, air... these could be icons as well\"): a building with a flag, a gun turret, a soldier, a tank and a plane, drawn in docs/design-system/tab-icons.js in the solid style of GU-RES, at least 28 px high. The key stands beside each icon, the name and key show on hover and are read out by screen readers, and the open tab has its name in words under the row. What the list holds besides buildings gets a place too: a row of tools under the title with repair, sell, power range (O) and rally point, and power lines, sea cables, pipelines and railways as tiles in the Base tab. The power bars are in the resource bar (UI01), not here. A tab without its building is greyed out and says which one is missing. Cancel buttons stay (B15). Cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04), so a tab with several of them has a row of small numbered buttons, one for each, with its progress: a click chooses the one that builds without moving the map, a double click goes there. Shift and click orders five. The tools row has the rally point.", "GIF.", ["Q11"])
+UI("UI02", "Sidebar / command card with build tabs", "M", ["B04", "B15", "B16", "UI23"], "Every tile shows the thumbnail of UI23. Separate tabs for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: \"Seperate tabs\"), in one Build panel, on the right by default, with the keys Q, W, E, R and T (docs/design-system/in-play-menus.md; UI24 makes it movable). They replace the one long list on the left of today. The tabs show icons instead of words (Markus, 27 Dec 2026: \"base, defense, inf, veh, air... these could be icons as well\"): a building with a flag, a gun turret, a soldier, a tank and a plane, drawn in docs/design-system/tab-icons.js in the solid style of GU-RES, at least 28 px high. The key stands beside each icon, the name and key show on hover and are read out by screen readers, and the open tab has its name in words under the row. On maps with a sea there is a sixth tab, Ships, with the key Z and a ship drawn in the same style. What the list holds besides buildings gets a place too: a row of tools under the title with repair, sell, power range (O) and rally point, and power lines, sea cables, pipelines and railways as tiles in the Base tab. The power bars are in the resource bar (UI01), not here. A tab without its building is greyed out and says which one is missing. Cancel buttons stay (B15). Cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04), so a tab with several of them has a row of small numbered buttons, one for each, with its progress: a click chooses the one that builds without moving the map, a double click goes there. Shift and click orders five. The tools row has the rally point.", "GIF.", ["Q11"])
 UI("UI03", "Selection panel with the orders", "M", ["U01"], "Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01). An order that the selection can't follow leaves its place empty. A selected building shows its health, its line, its rally point, sell and repair. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
 J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", "UI03", "GU-MOOD"], read=[EMO], decisions=["Q65"],
   goal="Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.",
@@ -1326,7 +1443,7 @@ J("EC27", "What goes dark first when power runs short", "Economy", "src/ecs/econ
   gate="Tests for the order, for coming back without flicker, for two bases with different orders and for saves; screenshot.")
 J("M15", "Weather with a forecast", "Map", "src/map, src/game", "M", ["M20", "LM01", "U13", "FU01", "EC01", "FW01"],
   goal="Weather changes the war for everybody alike, and is announced a few minutes ahead, so it is a chance to plan and not bad luck.",
-  do=["Sandstorm (desert): aircraft stay grounded or turn back, and everyone sees less far, which suits raiders. Snow (winter): wheels slow down and burn more, tracks a little, trains not at all. Rain: the ground gets wet and muddy, which slows wheels (M20 has the rules, call it), and crystal grows faster, as in the story. Overcast: nothing by day, but no moon at night (M16).",
+  do=["Sandstorm (desert): aircraft stay grounded or turn back, and everyone sees less far, which suits raiders. Snow (winter): wheels slow down and burn more, tracks a little, trains not at all. Rain: the ground gets wet and muddy, which slows wheels (M20 has the rules, call it), and crystal grows faster, as in the story. Overcast: nothing by day, but no moon at night (M16). Dry storm: lightning can start fires (M32). Rain puts fires out and washes gas away (C18). The wind is M31; a sandstorm makes it strong.",
       "The whole match's weather follows from the map's seed. A forecast on the screen shows what comes in the next minutes. At setup: on or off.",
       "Each effect is one number that movement, sight, fuel and growth ask for. Don't write weather into each of those systems."],
   gate="Tests per kind of weather, for the same seed giving the same weather, the forecast being right, and saves; screenshot.")
@@ -1435,6 +1552,17 @@ J("U26", "Soldiers who spot strange tracks become more vigilant", "Unit behaviou
       "Show a small mark over the squad and a quiet sound once, for the owner only. It doesn't say who made the tracks or how many there were. Computer players follow the same rules.",
       "Check a few squads per step through the changed tiles near them, never every squad against the whole map."],
   gate="Tests: own, allied and enemy tracks, old and fresh ones, fog, rank, wearing off, no endless alert beside one track, saves and replays; a hidden raider noticed earlier because of his tracks in snow. GIF.")
+# Markus, 27 Dec 2026: "consider what else we need to look at in the game that we are building in the least efficient way or the less believable way".
+J("U27", "Vehicles that turn, speed up and brake", "Unit behaviour", "src/ecs, src/pathfinding, public/assets/data", "M", ["U03", "U06", "SZ05"],
+  read=["docs/design-system/gameplay-feel.md", "src/ecs/PathfindingSystem.js", "src/ecs/Component.js"],
+  goal="A tank looks heavy: it turns its hull, rolls off slowly and brakes. Today every vehicle turns half way round in one step of the game and is at full speed at once.",
+  do=["Use the table and the faction differences in section 3 of gameplay-feel.md: time to full speed, braking time and turning speed by class, such as 140 degrees a second and 0.45 seconds for a medium tank. `followPath` sets the angle directly today, and `turnRate` in `Component.js` is read by nothing.",
+      "Tracked vehicles turn on the spot. Wheeled ones drive a curve, or back up and turn when there is no room. A new order for a place straight behind makes a tank turn first and then drive.",
+      "Slow down before sharp corners and before the end of the way, so nobody shoots past it. Give `turnRate` and acceleration per unit in the data; a missing value takes that of its class.",
+      "Soldiers keep the turning they have (`InfantryLookSystem`). Aircraft fly curves and never turn in the air on the spot. Ships belong to NV02.",
+      "Whole numbers or the same rounding everywhere, so that replays and online matches stay the same on all computers. Turrets on their own are C15.",
+      "Harvesters and mining trucks must not get stuck at the refinery: five trucks alone once jammed there while every movement test passed."],
+  gate="Tests: a medium tank needs about 1.3 seconds to turn right round, time to full speed per class, arriving without overshooting, the same seed giving the same match. 100 units cross a map and five mining trucks work for ten minutes without a jam; income per minute at most 5% lower. GIF of a scout, a medium and a heavy tank turning back.")
 J("U21", "Night drops beside three lamps", "Unit behaviour", "src/ecs", "M", ["M16", "U13", "FU01", "U09"], read=[U50, "docs/gameplay/fuel-and-supply.md"],
   goal="Cargo planes drop supplies or soldiers by night beside three lamps that the player's people set out.",
   do=["Any soldier can set out three lamps on open ground. At night a drop lands right beside them, and anywhere from close to far off without them. By day drops work as now.",
@@ -1459,7 +1587,7 @@ CM("CM02", "Grow the map for each mission", "M", ["CM01", "LM01", "LM03", "HM01"
    ["The mission names the direction the new ground lies in (Q57), one of eight, and `growMap(map, direction, ground)` in src/map/growMap.js does it. If the player started bottom left, `northeast` leaves the old map in the bottom left corner. If the enemy comes from behind a player who started at the bottom, `south` leaves the old map at the middle of the top edge.",
     "`ground` is a whole map of the new size, generated from a seed or read from a map file; its tiles under the old map are not used. Leave out its strip mines, seeps, herds and crystals that touch the old ground, and give the scene the rest. The new ground always brings its own crystal fields, food and strip mine sites.",
     "Blend the seam: ground, water, cliffs and roads run on, and the largest vehicle can cross in at least two places.",
-    "Growing to 1024x1024 took 5 to 8 s in a test browser on 27 Dec 2026, nearly all of it route planning data (NavMap). Show the loading screen and keep the page responding, or build that data off the main thread.",
+    "Growing to 1024x1024 took 5 to 8 s in a test browser on 27 Dec 2026, nearly all of it route planning data (NavMap). Measured again on real ground that day: 1.7 s from 256 to 512 and 6.4 s from 512 to 1024, 84 to 87% of it NavMap; 2048 took 21 to 30 s. Compute only the new sectors and those along the seam, keep the old ones, and do it in slices or in a worker, with a progress bar. No single pause over 50 ms.",
     "The new ground starts unexplored; the old one stays explored."],
    "Tests: four missions in a row in different directions, corner and edge, with all buildings unmoved; a 1024x1024 map keeps 60 FPS and a unit can be sent from corner to corner; screenshots of the map after each mission.", ["Q57", "Q61"])
 CM("CM03", "Mission files: goals, events and damage to the old base", "M", ["CM02", "GM02"],
@@ -1702,6 +1830,24 @@ J("P07", "Choose the graphics level automatically from the computer", "Performan
       "The setting shows what was picked, such as `Auto (High)`. A level the player chose is never changed; at most one quiet hint suggests a lower one.",
       "Everything stays on the player's computer: nothing about it is sent anywhere."],
   gate="Tests with made-up computers: software drawing, an old laptop chip, a new laptop chip, a gaming card, a phone, and a browser that tells nothing. A manual choice survives a restart and a new detection. Screenshot of `Auto` in the settings.")
+# Markus, 27 Dec 2026: "consider what else we need to look at in the game that we are building in the least efficient way or the less believable way".
+J("P08", "No stutter when the view moves over new ground", "Performance", "src/rendering", "S", ["M14"],
+  read=["src/rendering/ChunkedTerrainRenderer.js", "src/rendering/terrainChunkMath.js"],
+  goal="Scrolling stays smooth. Today a block of ground (16 x 16 tiles) is painted only when it is already on the screen, two at a time, and one costs up to 34 ms where a frame has 16.",
+  do=["Paint the ring of blocks around the screen ahead of time, one per frame and first those in the direction of travel, only while the frame has time left.",
+      "Share the painting of one block over several frames where it takes longer than about 4 ms, and swap the finished picture in at once. Until then show the block as it was, or a plain ground colour, never a hole.",
+      "Room for the extra blocks in the store of 36, thrown away by distance from the view. A jump by the radar or a bookmark may paint the screen in one go.",
+      "Several changes to one block in the same moment (buildings, marks, growing crystals) give one repaint."],
+  gate="Benchmark: scroll across a 512 x 512 map at the fastest speed; no frame spends more than 4 ms on painting ground, before and after in the PR. Test: a repaint is asked for once for many changes.")
+# Markus, 27 Dec 2026: "consider what else we need to look at in the game that we are building in the least efficient way or the less believable way".
+J("P09", "Smaller pictures to download and to keep in memory", "Performance", "scripts/atlas, src/rendering, vite.config.prod.js", "M", ["P02"],
+  read=["scripts/atlas/cli.js", "scripts/atlas/buildAtlases.js", "src/rendering/TextureAtlasManager.js"],
+  goal="A match of two sides downloads 85 to 88 MB of PNG pictures and keeps 428 to 449 MB of them in the graphics card. P06 makes them smaller by size; this job saves without losing size.",
+  do=["Pack the atlas pages as WebP. A test on 27 Dec 2026 with the 33 pages of one match: 94 MB as PNG, 73 MB as lossless WebP, 39 MB at quality 90. Take lossless for team colour masks, and quality 90 only where nobody sees a difference beside the PNG at four times the size. The files in `art/` stay PNG.",
+      "WebP saves download, not memory. Keep team colour masks in one channel or a quarter of the size: they hold 243 of the 1406 MB of all pages, in full colour.",
+      "Try textures that stay packed in the graphics card (KTX2, which PixiJS 8 can load) on one tank, one building and one ground page. They need a quarter of the memory or less, but fine 2D drawing can turn noisy, so put the pictures side by side and use them only for what passes, shadows and smoke first. Write the result down either way.",
+      "Do not publish pages no match can load: 119 of 242 MB on 27 Dec 2026. Keep a list of what was left out and why."],
+  gate="Table before and after for a match of two sides: download, texture memory, loading time, size of the published site. Side by side pictures at 100% and 400%. `npm run game-check` passes, and no picture is missing in a match of any two sides.")
 J("P05", "SDLC performance & asset budget gate: bundle splitting, progressive atlas streaming and strict CI budgets", "Performance",
   "scripts/bench, vite.config.prod.js, .github/workflows/ci.yml", "M", ["P01", "P02", "P03"],
   goal="Guarantee AAA boot speed, VRAM discipline and zero silent performance regressions via route-level code splitting, progressive asset streaming and blocking `--strict` CI benchmark gates.",
@@ -2441,6 +2587,11 @@ GSH = [
     ("GV09", "Effects: light at night", "For M16, B12 and C12: lit windows and yard lamps per building, the glow of a base from afar, shaded headlamps, the beam of the Searchlight Tower, a flare on its parachute, and firelight. Everything must also look right switched off.", []),
     ("GT10", "The five junctions", "For GM07: the rail junction, port, dam, oil terminal and radio station, each neutral or with a side's flag.", []),
     ("GT11", "Fuel depot, rail bridge and tunnel mouths", "For EC25 and EC26: the forward fuel depot empty to full, and the rail bridge and tunnel mouth whole and blown up.", []),
+    ("GV15", "Effects: flares", "Markus, 27 Dec 2026: \"We need full animations\". For U28, AB17, AB18 and C12. Each flare as a full sequence: the shot from a pistol or a mortar, the rising spark with its thin trail, the burst, burning and burning out. White: hangs on a small parachute, swings, sheds sparks and leaves a crooked smoke trail, 20 and 30 seconds as a loop. Red: two falling stars. Green: three stars. By day red and green are a thick column of coloured smoke from a canister on the ground. A trip flare that jumps from its stake and burns on the spot. The pool of light on the ground, which flickers gently and moves with the flare. Also the soldier's and the vehicle hatch's muzzle spark. At least 3 versions each, simulated as in scripts/art/hd/fx.", []),
+    ("GV16", "Effects: poison gas", "Markus, 27 Dec 2026: \"We need full animations\". For C18 and C10. Pale blue-grey and heavy, low on the ground, never green. The burst of a rocket and of a mortar shell, the hiss from a cracked tank, the spray of a hazmat trooper; then a cloud in three strengths that rolls, loops without a seam, leans in the wind, flows around walls, sinks into craters and thins out in shreds. Pieces that join to any shape, 4 versions each, with a soft drawn edge. At most 60% solid, so that units stay visible. Also small signs on soldiers: mask on, coughing. For C19 (Markus, the same evening: gas leaks that \"move like a wall\"): a jet that hisses from a crack, for walls, tanks and pipes; a building that bursts; and the wall itself, a steep rolling front as high as a man to a house wall, in 8 directions with ends and corners, that curls over at the top, splits round buildings and pours into pits. Three kinds that differ in shape as well as colour: crystal gas pale blue-grey, chlorine dull yellow in thick folds, town gas a faint shimmer near the ground that goes up in one flash. Soldiers who choke, stumble, fall and crawl, and are carried away, without blood.", []),
+    ("GV17", "Effects: smog", "Markus, 27 Dec 2026: \"We need full animations\". For EC32. Smoke from the chimneys of dirty plants in four strengths, and banks that gather, drift, thin out and join to any shape: grey-brown haze, then yellow-brown and dense, dark near the ground at the last step. For day, dusk and night, where lamps get a small halo and fires a dull glow. A light tint for the whole map at each of the four steps. The picture of London in December 1952 is the model. Units and sides stay easy to tell apart at the thickest step.", []),
+    ("GV18", "Effects: grass fires", "Markus, 27 Dec 2026: \"We need full animations\". For M32. The first spark and smoulder, a small fire, a running front of low flames that leans with the wind in 8 directions, corners and ends of the front, single tufts that flare up, dying embers, and the last thin smoke. Separate for grass, dry brush and ripe wheat, 4 versions each, joining without a seam. White-grey smoke that drifts low, glowing bits in the air, and firelight at night. Soldiers beating it out, foam on it, and rain putting it out with steam.", []),
+    ("GV19", "Effects: bush fires", "Markus, 27 Dec 2026: \"We need full animations\". For M33. Brush burning below a tree, flames climbing the trunk, a crown that goes up at once, a wall of fire over several trees, burning branches that fall, a trunk that breaks, glowing trunks and ash afterwards. For broad-leaved, pine and dry desert trees, 3 versions each, over the tree pictures of RA02 without drawing the trees again. A tall leaning column of brown-black smoke that can be seen from far away, leaves that fly ahead burning, and an orange glow from below at night. Foam and rain put it out with steam.", []),
     ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
     ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23 and M26, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail, and for M26 a trail half grown over, tracks half filled with snow or blown sand, ruts full of water, and burns and craters dusted with snow. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES.", []),
@@ -2642,7 +2793,8 @@ RA("RA03", "Redraw the crystals and the oil seep in 3D", "M", ["GT09"],
    ["Common Cherenkovite as broad pale blue prisms and the rich kind as tall violet-blue spires, both see-through with light inside, growing in 12 steps out of cracked ground. Keep the colours of GT09.",
     "Diesel seep: thick black oil with a rainbow edge that bubbles slowly, on land and at sea.",
     "A soft glow on the ground that GV09 can light at night.",
-    "Show the new pictures in matches. Today `ChunkedTerrainRenderer.js` draws crystals and seeps as plain shapes and never loads the art files."],
+    "Show the new pictures in matches. Today `ChunkedTerrainRenderer.js` draws crystals and seeps as plain shapes and never loads the art files.",
+    "Each plant of crystal is a sprite of its own in the layer of M28, not painted into the ground: today one step of growth redraws a whole block of 16 x 16 tiles (about 29 ms). Shift, turn and size them a little by map position, so that no even grid shows."],
    read=("docs/design-system/terrain-art-spec.md", "docs/expansion-2050/storyboard-1950-first-war.md"))
 RA("RA04", "Redraw strip mines, metal seams and cliffs in 3D", "L", ["GT01", "GT02", "GT03"],
    "A strip mine should look like a hole in the ground. In a match it is a black shape with small squares on its edge.",
@@ -2692,7 +2844,7 @@ RA("RA10", "Spore trees (Blossom Trees) as diseased, leafless trees", "S", ["GT0
     "The disease: bark in grey and dark brown that peels and splits, swollen lumps and open sores on the trunk, black rot, and dead bark and twigs on the ground. Thin veins of Cherenkovite glow pale blue in the cracks.",
     "The spores come from a few small, half-open growths on the trunk and thick branches. Idle: the veins pulse faintly. Venting: the growths open and a thin pale dust drifts away with the wind. No round blobs, flowers or fruit, and never green.",
     "At least 4 different trees, so that fields don't all look alike, and one set per climate: a dead olive or oak on grass, a dead acacia in the desert, a bare birch with frost on the bark in winter. Healthy trees of RA02 keep their leaves or snow, so a sick one stands out at 50% zoom.",
-    "Show them in matches: `_drawMapFeaturesOverlay` in `src/rendering/ChunkedTerrainRenderer.js` draws circles today and never loads the art file. Which tree stands where comes from its map position, so every player sees the same one. The tree keeps its one tile and its rules; branches may reach over the neighbouring tiles.",
+    "Show them in matches: `_drawMapFeaturesOverlay` in `src/rendering/ChunkedTerrainRenderer.js` draws circles today and never loads the art file. Which tree stands where comes from its map position, so every player sees the same one. The tree keeps its one tile and its rules; branches may reach over the neighbouring tiles. It is a sprite of its own in the layer of M28, so units walk behind it.",
     "New sprite ids (`n-spore-tree-temperate`, `-desert`, `-winter`); the old `blossom-tree` files stay."],
    area="art/shared, scripts/art/hd, src/rendering", read=("docs/design-system/terrain-art-spec.md", "docs/expansion-2050/storyboard-1950-first-war.md", "src/rendering/ChunkedTerrainRenderer.js"),
    gate=REDRAW_GATE + " Also a screenshot from a running match in each climate, with a spore tree beside healthy trees.")
@@ -3742,6 +3894,30 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-27", "job": "M28", "question": "How do players see units that are hidden behind a building or tree?",
+        "chose": "A faint shape in the owner's colour over the hidden part",
+        "instead_of": ["Hide them completely", "Make the building or tree see-through"],
+        "why": "Units stay easy to find and command, and the buildings keep their look. Tried in a running match before it was queued.",
+    },
+    {
+        "date": "2026-12-27", "job": "U27", "question": "How fast do vehicles turn and speed up?",
+        "chose": "The numbers the design system already gives per class (gameplay-feel.md, section 3)",
+        "instead_of": ["Keep turning at once", "New numbers"],
+        "why": "They were agreed with the design system but never built.",
+    },
+    {
+        "date": "2026-12-27", "job": "C15", "question": "Are turrets drawn as pictures of their own?",
+        "chose": "Yes, 16 for the hull and 16 for the turret",
+        "instead_of": ["Every pair of hull and turret in one picture (256)", "The whole vehicle turns towards the target"],
+        "why": "It is the same answer as for ground marks: parts that change separately are drawn separately. It needs an eighth of the pictures.",
+    },
+    {
+        "date": "2026-12-27", "job": "P09", "question": "Which picture format do matches load?",
+        "chose": "WebP, without loss where a difference shows; packed graphics card formats only for what passes a test",
+        "instead_of": ["Stay with PNG", "Packed formats for everything"],
+        "why": "WebP cuts the download by more than half at quality 90, but packed formats can make fine 2D drawing noisy.",
+    },
+    {
         "date": "2026-12-27", "job": "FW04", "question": "Which enemies does the radar map show?",
         "chose": "Only those that one of the player's units or buildings can see right now: 4 tiles for units, 6 for buildings, and always as far as they shoot",
         "instead_of": ["Every enemy on the map", "Everything near the radar building"],
@@ -4787,7 +4963,7 @@ RUN_CHOICES = [
         "date": "2026-12-27", "job": "M21", "question": "Does fire spread by itself across grass and wheat?",
         "chose": "No. Only what is hit by fire burns",
         "instead_of": ["Fire spreads over dry grass until it meets a road, water or wet ground"],
-        "why": "One flame thrower could burn down a whole map by accident. It can be added later on top of M20 and M21.",
+        "why": "One flame thrower could burn down a whole map by accident. Changed the same evening, when Markus asked for grass and bush fires: M32 and M33 add them, with limits.",
     },
     {
         "date": "2026-12-27", "job": "M23", "question": "How long do marks on the ground stay?",
@@ -4908,6 +5084,30 @@ RUN_CHOICES = [
         "chose": "Yes, until the last of it is spent",
         "instead_of": ["Only with income, to the letter of what Markus asked"],
         "why": "At the start of a match nothing comes in yet, and the player builds from starting materials. Without this the bar would be empty.",
+    },
+    {
+        "date": "2026-12-27", "job": "M32", "question": "How far may fires spread?",
+        "chose": "By themselves over dry grass and woods, with the wind, with a limit per fire and per match, and a switch at setup",
+        "instead_of": ["Only what is hit burns, as M21 had it", "No limit"],
+        "why": "Markus asked for grass and bush fires. The limits and roads, water and dug strips keep one flamethrower from deciding a match.",
+    },
+    {
+        "date": "2026-12-27", "job": "U28", "question": "Do units fire flares by themselves?",
+        "chose": "Yes, unless the player tells them to hold flares",
+        "instead_of": ["Only by order"],
+        "why": "Markus asked for units that use them when in trouble or on guard. Holding them keeps ambushes possible, since a flare shows its owner too.",
+    },
+    {
+        "date": "2026-12-27", "job": "C18", "question": "Who has poison gas?",
+        "chose": "The Front's rocket, Geneva's mortar and hazmat troopers, and accidents at crystal stores of every side. Not the UN",
+        "instead_of": ["Every side", "Only the superweapon"],
+        "why": "These units and buildings already have it in the 1950s lists, and the UN of the story stands for protecting people.",
+    },
+    {
+        "date": "2026-12-27", "job": "C19", "question": "How deadly is a gas leak, and can a player do something about it?",
+        "chose": "It kills an unprotected soldier in about 8 seconds, after a 10 second warning, and running sideways saves him",
+        "instead_of": ["It only hurts", "It kills at once without warning"],
+        "why": "Markus wants it to seriously injure or kill. The warning and the way out make it something to play around, not bad luck.",
     },
 ]
 
