@@ -23,7 +23,7 @@ import MapValidator from './MapValidator.js';
 /** Match sizes the skirmish setup offers. */
 export const PLAYER_COUNTS = Object.freeze([2, 4, 6, 8]);
 
-/** Side of one map area in tiles (Q61): a map for two, and what a campaign map grows by. */
+/** Side of a map for two players in tiles, unless another size is asked for. Campaign maps start smaller and double (Q57, Q61). */
 export const MAP_AREA_TILES = 256;
 
 /** Q21: Biomes available at launch. */

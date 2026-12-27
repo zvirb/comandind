@@ -135,8 +135,8 @@ Q("Q59", "How do players meet the eight resources in a match?", ["Unlock them wi
 Q("Q60", "How big should the first campaign be?", ["Three campaigns of 4 missions", "One campaign, one faction"], 0,
   "Each faction tells its side of the 1950s war: 12 missions.")
 
-Q("Q61", "How large is one map area, and the first campaign mission?", ["128 x 128 tiles", "Very large: 256 x 256 tiles", "512 x 512 tiles"], 1,
-  "A main tank takes about 6 minutes to cross 256 tiles. Campaign maps double from here (Q57): 256, 512, 1024 and 2048 tiles a side.")
+Q("Q61", "How large is the first campaign mission?", ["128 x 128 tiles", "Very large: 256 x 256 tiles", "512 x 512 tiles"], 0,
+  "Campaign maps double from here (Q57): 128, 256, 512 and 1024 tiles a side. A main tank crosses mission 1 in about 3 minutes and mission 4 in about 24.")
 
 Q("Q62", "Which resources should always lie in strip mines?",
   ["Steel, copper and concrete", "Those three plus diesel", "Everything except food"], 0,
@@ -493,7 +493,7 @@ J("BR04", "Drawings: steel truss, pontoon and lifting bridges", "Graphics: share
   gate="All pieces and states join without gaps in both directions in `?debug=roster`, with a tank and a gunboat for size; GIF of the lift; screenshots in the PR.")
 J("LM01", "Very large maps: sizes and limits", "Map", "public/assets/data/rules.json, src/mapgen", "M", ["M04"], decisions=["Q19", "Q61"],
   goal="Maps are very large (Markus, 26 Dec 2026: \"Maps will be very large\"). One size per player count (Q19), from data.",
-  do=["Put the sizes in rules.json: 256x256 tiles for 1 to 2 players, 384x384 for 3 to 4, 512x512 for 5 to 8. 256x256 is also the size of the first campaign mission (CM02). The engine must hold 1024x1024.",
+  do=["Put the sizes in rules.json: 256x256 tiles for 1 to 2 players, 384x384 for 3 to 4, 512x512 for 5 to 8. The first campaign mission is 128x128 (CM02, Q61). The engine must hold 1024x1024.",
       "Make the generator reach those sizes: build in blocks where wave function collapse is too slow, off the main thread, with real progress for the loading screen (UI07).",
       "`grep -rnE \"2000|worldBounds\" src` finds sizes fixed at 2000 px (pathfinding, harvesters, selection, GameScene). Take every one from the map instead.",
       "Space start positions and resource fields by travel time, so a bigger map doesn't mean minutes of driving to the first field."],
@@ -1184,13 +1184,13 @@ CM("CM01", "Carry the base over to the next mission", "M", ["E06", "LM02", "U15"
     "A share of each resource comes along: 25%, up to a cap. Keep both numbers in rules.json.", "Timers, orders and unfinished production start fresh."],
    "Test: win, save, load, start the next mission: every building is on the same ground with the same health; a ranked unit is there, an unranked one is not; the stockpile share and cap hold.", ["Q58"])
 CM("CM02", "Grow the map for each mission", "M", ["CM01", "LM01", "LM03", "HM01"],
-   "Mission 1 is a square map (its size is Q61). From then on every mission doubles the width and the height, so the map keeps its shape and holds four times the ground: 256, 512, 1024 and 2048 tiles a side.",
+   "Mission 1 is a square map (its size is Q61). From then on every mission doubles the width and the height, so the map keeps its shape and holds four times the ground: 128, 256, 512 and 1024 tiles a side.",
    ["The mission names the direction the new ground lies in (Q57), one of eight, and `growMap(map, direction, ground)` in src/map/growMap.js does it. If the player started bottom left, `northeast` leaves the old map in the bottom left corner. If the enemy comes from behind a player who started at the bottom, `south` leaves the old map at the middle of the top edge.",
     "`ground` is a whole map of the new size, generated from a seed or read from a map file; its tiles under the old map are not used. Leave out its strip mines, seeps, herds and crystals that touch the old ground, and give the scene the rest. The new ground always brings its own crystal fields, food and strip mine sites.",
     "Blend the seam: ground, water, cliffs and roads run on, and the largest vehicle can cross in at least two places.",
-    "Growing to 2048x2048 took 20 to 30 s in a test browser on 27 Dec 2026, nearly all of it route planning data (NavMap). Show the loading screen and keep the page responding, or build that data off the main thread.",
+    "Growing to 1024x1024 took 5 to 8 s in a test browser on 27 Dec 2026, nearly all of it route planning data (NavMap). Show the loading screen and keep the page responding, or build that data off the main thread.",
     "The new ground starts unexplored; the old one stays explored."],
-   "Tests: four missions in a row in different directions, corner and edge, with all buildings unmoved; a 2048x2048 map keeps 60 FPS and a unit can be sent from corner to corner; screenshots of the map after each mission.", ["Q57"])
+   "Tests: four missions in a row in different directions, corner and edge, with all buildings unmoved; a 1024x1024 map keeps 60 FPS and a unit can be sent from corner to corner; screenshots of the map after each mission.", ["Q57", "Q61"])
 CM("CM03", "Mission files: goals, events and damage to the old base", "M", ["CM02", "GM02"],
    "A mission is data: briefing, direction and ground the map grows by, goals, events and what happened to the player's base in between.",
    ["Goals: destroy, hold for a time, capture, gather an amount, bring a unit somewhere. Events: on a timer, on entering an area, on a goal done.",
@@ -1419,9 +1419,9 @@ J("QA07", "SDLC reliability: deterministic command fuzzer and simulation invaria
   gate="50,000-command fuzz run passes with 0 invariant violations and 100% save/load/replay hash equivalence; reproducible seed reporter tested.")
 J("QA08", "SDLC endurance: 4-hour 8-player and growing-map campaign soak, memory-leak and frame-pacing gate", "Quality",
   "tests/soak, scripts/bench", "M", ["P03", "QA06", "CM02"], decisions=["Q72"],
-  goal="Certify that 2-to-4-hour 8-player matches (512x512) and 4-mission growing-map campaigns (up to 2048x2048) suffer zero memory leaks, pool exhaustion or late-game tick-time collapse.",
+  goal="Certify that 2-to-4-hour 8-player matches (512x512) and 4-mission growing-map campaigns (up to 1024x1024) suffer zero memory leaks, pool exhaustion or late-game tick-time collapse.",
   read=["src/dev/benchmarkRunner.js", "src/ecs/ObjectPool.js", "src/scenes/GameScene.js"],
-  do=["Build an automated soak harness (`npm run test:soak`) running accelerated 4-game-hour 8-AI matches on `512x512` maps, 4 sequential `growMap` campaign transitions up to `2048x2048`, and 25 repeated `MainMenu -> GameScene -> Results` scene cycles.",
+  do=["Build an automated soak harness (`npm run test:soak`) running accelerated 4-game-hour 8-AI matches on `512x512` maps, 4 sequential `growMap` campaign transitions up to `1024x1024`, and 25 repeated `MainMenu -> GameScene -> Results` scene cycles.",
       "Measure heap retention post-GC warmup, active ECS entity/projectile/decal pool high-water marks, DOM event listener count (`EventListenerManager`), GPU texture count and p50/p95/p99 tick ms.",
       "Enforce `< 5%` post-warmup heap growth, zero leaked listeners/textures on scene exit, and p99 sim tick within budget."],
   gate="Soak report in PR shows flat post-warmup memory curve across 4 game hours and 25 scene transitions with all thresholds green.")
@@ -1444,7 +1444,7 @@ J("QA11", "SDLC content certification: automated playthrough of Tutorial and all
   "tests/campaign", "M", ["CM05", "CM06", "CM07", "UI14"], decisions=["Q45", "Q60"],
   goal="Guarantee that the interactive Tutorial and every mission across all three 4-mission campaigns can be completed from start to finish without soft-locks, broken triggers or impassable map seams.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/work-queue/decisions.md"],
-  do=["Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions, campaign by campaign (`CM05` UNCC *The Red Ring* -> `CM06` NALF *Our Ground* -> `CM07` GEC *The Clean-Up*, each into the same zero-hour finale), carrying each campaign's saved base state, ranked veterans and 25% capped stockpiles across its map, which doubles three times (up to `2048x2048`).",
+  do=["Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions, campaign by campaign (`CM05` UNCC *The Red Ring* -> `CM06` NALF *Our Ground* -> `CM07` GEC *The Clean-Up*, each into the same zero-hour finale), carrying each campaign's saved base state, ranked veterans and 25% capped stockpiles across its map, which doubles three times (up to `1024x1024`).",
       "Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, the UN's railway guns and the Front's cooling station held until the hour, and Geneva's `RING LOAD ABOVE LIMIT` override, all three winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 26 `CM08` Act I-V panel unlocks."],
   gate="Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.")
 J("QA12", "SDLC security, CSP hardening, untrusted file sanitisation and SBOM supply-chain gate", "Quality",
@@ -3243,7 +3243,7 @@ ANSWERS = {
     "Q52": "16",
     "Q54": "Ordinary wheels, tracks and wings (no legs and no pods)",  # updated by Markus, 27 Dec 2026
     # Q55-Q61: decision cards in the project thread "Grill me on the game design", 26 Dec 2026
-    "Q61": "Very large: 256 x 256 tiles",
+    "Q61": "128 x 128 tiles",  # card of 27 Dec 2026, once maps doubled; before that 256 x 256 areas
     "Q62": "Steel, copper and concrete",
     "Q63": "No, it stays once unpacked",  # decision cards of 26 Dec 2026, for mines and oil rigs
     "Q68": "Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)",
@@ -3376,7 +3376,7 @@ RUN_CHOICES = [
         "date": "2026-12-26", "job": "LM01", "question": "How large are maps for more than two players?",
         "chose": "384x384 tiles for 3 to 4 players, 512x512 for 5 to 8",
         "instead_of": ["256x256 for everyone"],
-        "why": "Markus set 256x256 for one area (Q61). More players need more room, and Q19 asks for one size per player count.",
+        "why": "Markus had set 256x256 for one area (Q61, since 27 Dec 2026 only the first campaign mission, at 128x128). More players need more room, and Q19 asks for one size per player count.",
     },
     {
         "date": "2026-12-26", "job": "GA-B08", "question": "Does the repair bay grow with the HQ and factory?",

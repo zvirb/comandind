@@ -620,15 +620,15 @@ Why the recommendation: Each faction tells its side of the 1950s war: 12 mission
 
 _Queue position 59 · size - · area decision_
 
-## Q61 | How large is one map area, and the first campaign mission?
+## Q61 | How large is the first campaign mission?
 
-A. 128 x 128 tiles
-B. Very large: 256 x 256 tiles  (recommended)
+A. 128 x 128 tiles  (recommended)
+B. Very large: 256 x 256 tiles
 C. 512 x 512 tiles
 
-Why the recommendation: A main tank takes about 6 minutes to cross 256 tiles. Campaign maps double from here (Q57): 256, 512, 1024 and 2048 tiles a side.
+Why the recommendation: Campaign maps double from here (Q57): 128, 256, 512 and 1024 tiles a side. A main tank crosses mission 1 in about 3 minutes and mission 4 in about 24.
 
-**Markus's answer:** Very large: 256 x 256 tiles
+**Markus's answer:** 128 x 128 tiles
 
 _Queue position 60 · size - · area decision_
 
@@ -1831,7 +1831,7 @@ _Queue position 150 · size S · area src/map_
 **Decisions this job follows:** Q19, Q61 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
-1. Put the sizes in rules.json: 256x256 tiles for 1 to 2 players, 384x384 for 3 to 4, 512x512 for 5 to 8. 256x256 is also the size of the first campaign mission (CM02). The engine must hold 1024x1024.
+1. Put the sizes in rules.json: 256x256 tiles for 1 to 2 players, 384x384 for 3 to 4, 512x512 for 5 to 8. The first campaign mission is 128x128 (CM02, Q61). The engine must hold 1024x1024.
 2. Make the generator reach those sizes: build in blocks where wave function collapse is too slow, off the main thread, with real progress for the loading screen (UI07).
 3. `grep -rnE "2000|worldBounds" src` finds sizes fixed at 2000 px (pathfinding, harvesters, selection, GameScene). Take every one from the map instead.
 4. Space start positions and resource fields by travel time, so a bigger map doesn't mean minutes of driving to the first field.
@@ -1842,7 +1842,7 @@ _Queue position 150 · size S · area src/map_
 
 **Decisions made:**
 - Q19 What map sizes? → One size per player count
-- Q61 How large is one map area, and the first campaign mission? → Very large: 256 x 256 tiles
+- Q61 How large is the first campaign mission? → 128 x 128 tiles
 
 _Queue position 152 · size M · area public/assets/data/rules.json, src/mapgen_
 
@@ -4452,23 +4452,24 @@ _Queue position 244 · size M · area src/campaign_
 
 ## CM02 | Grow the map for each mission
 
-**Goal:** Mission 1 is a square map (its size is Q61). From then on every mission doubles the width and the height, so the map keeps its shape and holds four times the ground: 256, 512, 1024 and 2048 tiles a side.
+**Goal:** Mission 1 is a square map (its size is Q61). From then on every mission doubles the width and the height, so the map keeps its shape and holds four times the ground: 128, 256, 512 and 1024 tiles a side.
 
-**Decisions this job follows:** Q57 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q57, Q61 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
 1. The mission names the direction the new ground lies in (Q57), one of eight, and `growMap(map, direction, ground)` in src/map/growMap.js does it. If the player started bottom left, `northeast` leaves the old map in the bottom left corner. If the enemy comes from behind a player who started at the bottom, `south` leaves the old map at the middle of the top edge.
 2. `ground` is a whole map of the new size, generated from a seed or read from a map file; its tiles under the old map are not used. Leave out its strip mines, seeps, herds and crystals that touch the old ground, and give the scene the rest. The new ground always brings its own crystal fields, food and strip mine sites.
 3. Blend the seam: ground, water, cliffs and roads run on, and the largest vehicle can cross in at least two places.
-4. Growing to 2048x2048 took 20 to 30 s in a test browser on 27 Dec 2026, nearly all of it route planning data (NavMap). Show the loading screen and keep the page responding, or build that data off the main thread.
+4. Growing to 1024x1024 took 5 to 8 s in a test browser on 27 Dec 2026, nearly all of it route planning data (NavMap). Show the loading screen and keep the page responding, or build that data off the main thread.
 5. The new ground starts unexplored; the old one stays explored.
 
-**Gate:** Tests: four missions in a row in different directions, corner and edge, with all buildings unmoved; a 2048x2048 map keeps 60 FPS and a unit can be sent from corner to corner; screenshots of the map after each mission.
+**Gate:** Tests: four missions in a row in different directions, corner and edge, with all buildings unmoved; a 1024x1024 map keeps 60 FPS and a unit can be sent from corner to corner; screenshots of the map after each mission.
 
 **Starts after:** CM01, LM01, LM03, HM01
 
 **Decisions made:**
 - Q57 Which way does a campaign map grow? → Each mission picks the direction, and the map doubles
+- Q61 How large is the first campaign mission? → 128 x 128 tiles
 
 _Queue position 245 · size M · area src/campaign_
 
@@ -17177,14 +17178,14 @@ _Queue position 942 · size M · area tests/fuzz_
 
 ## QA08 | SDLC endurance: 4-hour 8-player and growing-map campaign soak, memory-leak and frame-pacing gate
 
-**Goal:** Certify that 2-to-4-hour 8-player matches (512x512) and 4-mission growing-map campaigns (up to 2048x2048) suffer zero memory leaks, pool exhaustion or late-game tick-time collapse.
+**Goal:** Certify that 2-to-4-hour 8-player matches (512x512) and 4-mission growing-map campaigns (up to 1024x1024) suffer zero memory leaks, pool exhaustion or late-game tick-time collapse.
 
 **Decisions this job follows:** Q72 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `src/dev/benchmarkRunner.js`; `src/ecs/ObjectPool.js`; `src/scenes/GameScene.js`
 
 **Do:**
-1. Build an automated soak harness (`npm run test:soak`) running accelerated 4-game-hour 8-AI matches on `512x512` maps, 4 sequential `growMap` campaign transitions up to `2048x2048`, and 25 repeated `MainMenu -> GameScene -> Results` scene cycles.
+1. Build an automated soak harness (`npm run test:soak`) running accelerated 4-game-hour 8-AI matches on `512x512` maps, 4 sequential `growMap` campaign transitions up to `1024x1024`, and 25 repeated `MainMenu -> GameScene -> Results` scene cycles.
 2. Measure heap retention post-GC warmup, active ECS entity/projectile/decal pool high-water marks, DOM event listener count (`EventListenerManager`), GPU texture count and p50/p95/p99 tick ms.
 3. Enforce `< 5%` post-warmup heap growth, zero leaked listeners/textures on scene exit, and p99 sim tick within budget.
 
@@ -17239,7 +17240,7 @@ _Queue position 945 · size S · area tests/a11y_
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/work-queue/decisions.md`
 
 **Do:**
-1. Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions, campaign by campaign (`CM05` UNCC *The Red Ring* -> `CM06` NALF *Our Ground* -> `CM07` GEC *The Clean-Up*, each into the same zero-hour finale), carrying each campaign's saved base state, ranked veterans and 25% capped stockpiles across its map, which doubles three times (up to `2048x2048`).
+1. Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions, campaign by campaign (`CM05` UNCC *The Red Ring* -> `CM06` NALF *Our Ground* -> `CM07` GEC *The Clean-Up*, each into the same zero-hour finale), carrying each campaign's saved base state, ranked veterans and 25% capped stockpiles across its map, which doubles three times (up to `1024x1024`).
 2. Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, the UN's railway guns and the Front's cooling station held until the hour, and Geneva's `RING LOAD ABOVE LIMIT` override, all three winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 26 `CM08` Act I-V panel unlocks.
 
 **Gate:** Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.
