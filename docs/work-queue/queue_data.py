@@ -2112,7 +2112,7 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
-GFX_IDS += ["GV10", "GV11", "GT12", "BR04"]
+GFX_IDS += ["GV10", "GV11", "GV12", "GT12", "BR04"]
 J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays", "Graphics: shared",
   "art/story, scripts/art", "M", ["DS-OK", "F09", "GT09"],
   goal="Illustrated panel art and animated vector theater-map layers for all 28 panels of Storyboard I (The First Cherenkovite War, 1947-1956), following DS01-DS04 and GT09 cyan-blue Cherenkovite palette.",
@@ -2127,6 +2127,13 @@ J("GV11", "Battlefield persistence decals: track marks, shell craters, scorch ma
   do=["Render ring-buffered/pooled ground decals below units (`DS12` layer order): fading track/wheel treads on sand, snow and mud, plus explosion scorch marks and shell craters that fade cleanly over several minutes.",
       "Add subtle cyan spore-shimmer motes over Blueglass craters, automatically disabled or simplified in `P04` Low-End Mode and `DS22` Reduced Motion."],
   gate="Zero allocation leaks over a 10-minute battle; 60 FPS maintained; screenshots across Temperate, Desert and Winter.")
+# Markus, 27 Dec 2026: "We definitely need better explosion, fire and damage graphics" and "generate lots of versions please"
+J("GV12", "Realistic explosions, fire and smoke, in many versions", "Graphics: shared",
+  "scripts/art/hd/fx, art/shared, src/rendering", "M", ["DS16", "GV03", "GV04", "C17"],
+  goal="Replace the flat explosions, fires and smoke of GV03 and GV04 with ones simulated in Blender, in the light and camera angle of the HD buildings, with several versions of each and a real `huge` explosion.",
+  read=["docs/design-system/effects.md", "art/README.md"],
+  do=["Simulate and render the effects in `scripts/art/hd/fx/catalog.py`, and show them in matches with thrown pieces and firelight drawn live."],
+  gate="Shown in a running match on grass; short recording in the PR.")
 J("GT12", "Campaign set-piece props: Station One dome, Alpine cooling station, smokeless furnace, truce tent and evacuees", "Graphics: shared",
   "art/shared", "M", ["DS-OK", "F09", "GT09"],
   goal="1950s HD PBR / sprite art for the non-buildable battlefield structures, turret markings and civilian groups required by Storyboard I missions (CM09, CM10).",
@@ -4283,6 +4290,18 @@ RUN_CHOICES = [
         "instead_of": ["Horses too"],
         "why": "There is no drawing of a horse yet.",
     },
+    {
+        "date": "2026-12-27", "job": "GV12", "question": "Which look do the new explosions, fires and smoke have?",
+        "chose": "Realistic: a rolling orange fireball that turns into black smoke, and brown earth thrown up where shells hit the soil",
+        "instead_of": ["Mostly earth, with little fire", "Bright and simple, with more fire and thin smoke"],
+        "why": "It fits the realistic buildings. The other two can be made with the same scripts.",
+    },
+    {
+        "date": "2026-12-27", "job": "GV12", "question": "Where do the effects come from: ready-made free art, a particle library or our own simulation?",
+        "chose": "Our own simulation in Blender, made once and saved as short animations. The game only adds thrown pieces and firelight live, in its own few lines",
+        "instead_of": ["Unity's or Kenney's free effect pictures (CC0)", "A particle library such as RevoltFX (MIT)", "Simulating fire live in the browser"],
+        "why": "Ours match the camera and sunlight of the buildings, and take no graphics power away from the battle.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -4354,4 +4373,5 @@ CLOSED = {
     "EC06": "PR \"C17, B03, EC06: Shots, explosions, building stages, damage and selling in a match\"",
     "C08": "PR \"C08: Repair buildings and vehicles\"",
     "EC14": "Farms with herds that walk, breed and are hunted",
+    "GV12": "PR \"GV12: Realistic explosions, fire and smoke, in many versions\"",
 }

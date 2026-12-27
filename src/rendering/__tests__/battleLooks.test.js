@@ -8,7 +8,7 @@ import { RubbleComponent } from "../../ecs/combat/BuildingDamageSystem.js";
 import { WEAPON_EFFECTS } from "../../theme/art.js";
 import { BattleEffectsSystem, MAX_EFFECTS } from "../BattleEffectsSystem.js";
 import { BuildingLookSystem } from "../BuildingLookSystem.js";
-import { buildingPicture, collapseBlasts, damageEffects, explosionPicture, impactPicture, muzzlePicture, shotPicture } from "../effectLooks.js";
+import { buildingPicture, collapseBlasts, damageEffects, explosionPicture, impactPicture, muzzlePicture, pieceAt, shotPicture } from "../effectLooks.js";
 
 const T = 48;
 const SHEETS = Object.fromEntries(["fx-explosions", "fx-projectiles", "fx-muzzle-flash", "fx-damage-smoke", "fx-fire", "fx-building-damage"]
@@ -44,11 +44,11 @@ function setup(options = {}) {
 
 const frames = (count) => [Array.from({ length: count }, (_, i) => i)];
 const SHEETS_CONFIG = Object.fromEntries(Object.entries({
-    "fx-explosions": { "ground-small": 6, "ground-medium": 8, "ground-large": 10, "air-small": 6 },
+    "fx-explosions": { glow: 1, ...Object.fromEntries([1, 2, 3, 4].flatMap((i) => [[`ground-small-${i}`, 12], [`ground-large-${i}`, 20], [`ground-huge-${i}`, 26]])) },
     "fx-projectiles": { "rocket-trail": 3 },
     "fx-muzzle-flash": { ballistic: 2 },
-    "fx-damage-smoke": { thin: 8, heavy: 8 },
-    "fx-fire": { small: 6, large: 6 },
+    "fx-damage-smoke": Object.fromEntries([1, 2, 3, 4].flatMap((i) => [[`thin-${i}`, 8], [`heavy-${i}`, 8]])),
+    "fx-fire": Object.fromEntries([1, 2, 3, 4].flatMap((i) => [[`small-${i}`, 6], [`large-${i}`, 6]])),
     "fx-building-damage": { rubble: 1 }
 }).map(([id, animations]) => [id, {
     anchor: [0.5, 0.5], animations: Object.fromEntries(Object.entries(animations).map(([name, count]) => [name, { frames: frames(count), fps: 10 }]))
@@ -77,7 +77,25 @@ test("every weapon's pictures are drawn in the sheets", () => {
         if (flash) expect([id, has(flash)]).toEqual([id, true]);
     }
     expect(shotPicture({ id: "new-gun", projectile: { type: "homing" } }).animation).toBe("rocket-trail");
-    for (const size of ["small", "medium", "large", "huge"]) expect(has(explosionPicture(size))).toBe(true);
+    for (const size of ["small", "medium", "large", "huge"]) {
+        for (const kind of { small: ["ground", "fire", "air"], medium: ["ground", "fire"] }[size] ?? ["fire"]) {
+            const versions = new Set();
+            for (let pick = 0; pick < 12; pick++) {
+                const picture = explosionPicture(size, { kind, pick });
+                expect([picture.animation, has(picture)]).toEqual([picture.animation, true]);
+                versions.add(picture.animation);
+            }
+            expect(versions.size).toBeGreaterThanOrEqual(3);
+            // None is drawn that the game never shows
+            const drawn = Object.keys(SHEETS["fx-explosions"].animations).filter((name) => name.replace(/-\d+$/, "") === [...versions][0].replace(/-\d+$/, ""));
+            expect(drawn.sort()).toEqual([...versions].sort());
+        }
+    }
+    for (let seed = 0; seed < 40; seed++) {
+        for (const damageState of ["damaged", "critical"]) {
+            for (const part of damageEffects(seed, { damageState }, 5 * T, 5 * T, T)) expect([part.animation, has(part)]).toEqual([part.animation, true]);
+        }
+    }
 });
 
 test("a bullet flashes and streaks first, and sparks when it arrives", () => {
@@ -111,7 +129,7 @@ test("at most 200 effects, and sparks give way to explosions", () => {
     expect(effects.effects).toHaveLength(MAX_EFFECTS);
     for (let i = 0; i < 50; i++) effects.add({ picture: explosionPicture("large"), x: 0, y: 0, ms: 1000 });
     expect(effects.effects).toHaveLength(MAX_EFFECTS);
-    expect(effects.effects.filter(({ picture }) => picture.animation === "ground-large")).toHaveLength(50);
+    expect(effects.effects.filter(({ picture }) => picture.animation.startsWith("ground-large"))).toHaveLength(50);
 });
 
 test("reduced motion leaves the white flash out", () => {
@@ -120,6 +138,35 @@ test("reduced motion leaves the white flash out", () => {
         effects.add({ picture: explosionPicture("large"), x: 0, y: 0, ms: 1400 });
         step();
         expect(drawn[0][2]).toBe(first);
+    }
+});
+
+test("an explosion lights the ground and throws pieces, unless motion is reduced", () => {
+    for (const [reducedMotion, thrown] of [[false, 10], [true, 0]]) {
+        const { effects, drawn, step, visible } = setup({ reducedMotion });
+        effects.buildingFell({ entity: { id: 1 }, x: 0, y: 0, explosionSize: "large", footprintWidth: 2 * T, footprintHeight: 2 * T });
+        step(2);
+        expect(drawn.map(([, animation]) => animation.replace(/-\d$/, ""))).toEqual(["glow", "ground-large"]);
+        expect(visible()).toHaveLength(2 + thrown);
+        expect(visible()[0].blendMode).toBe("add");
+        step(25);
+        expect(visible()).toHaveLength(0);
+        // A sprite that was a piece or a glow shows a plain picture afterwards
+        effects.add({ picture: explosionPicture("large"), x: 0, y: 0, ms: 1400 });
+        step();
+        expect(visible()[0]).toMatchObject({ blendMode: "normal", tint: 0xffffff, alpha: 1 });
+    }
+});
+
+test("pieces fly out of the middle, stay near the explosion and are gone before it ends", () => {
+    const size = { radius: 44, clear: 1400 };
+    for (let i = 0; i < 20; i++) {
+        expect(Math.hypot(pieceAt(3, i, 0, size).x, pieceAt(3, i, 0, size).y)).toBeCloseTo(0);
+        for (let age = 0; age < 1400; age += 50) {
+            const piece = pieceAt(3, i, age, size);
+            if (piece) expect(Math.hypot(piece.x, piece.y)).toBeLessThan(44 * 3);
+        }
+        expect(pieceAt(3, i, 1200, size)).toBeNull();
     }
 });
 

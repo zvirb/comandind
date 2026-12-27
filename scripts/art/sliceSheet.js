@@ -61,3 +61,20 @@ export function createSheetDrawer(unitIdOrDir, spriteJson, group = "units") {
         );
     };
 }
+
+/**
+ * A `drawFrame` for simulated effects (scripts/art/hd/fx): every animation is a
+ * strip `<animation>.png` of pictures side by side, cut to the part that is
+ * used, and `strips.json` says where that part sits in the frame.
+ */
+export function createStripDrawer(id, group = "shared") {
+    const dir = path.resolve(process.cwd(), "art", group, id);
+    const boxes = JSON.parse(fs.readFileSync(path.join(dir, "strips.json"), "utf8"));
+
+    return function drawFrame(ctx, { animation, frame }) {
+        const box = boxes[animation];
+        if (!box) throw new Error(`No strip for ${id} ${animation}`);
+        const [x, y, width, height] = box;
+        ctx.drawImage(loadPngSync(path.join(dir, `${animation}.png`)), frame * width, 0, width, height, x, y, width, height);
+    };
+}

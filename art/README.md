@@ -38,6 +38,8 @@ Sprites are never rotated by the game: a moving unit shows its nearest facing.
 - **Image files:** `<animation>/<facing>-<frame>.png` (or `.svg`), both counted from 0, e.g. `move/3-0.png`. The mask goes beside it as `move/3-0.team.png`. Missing, extra or wrongly sized images fail the build.
 - **Drawn in code:** a `draw.js` exporting `drawFrame(ctx, info)`, called once per frame and layer with a blank canvas. `info` holds `layer` (`"base"` or `"team"`), `animation`, `facing`, `facings`, `angle` (radians clockwise from up), `frame`, `frames`, `width` and `height`.
 
+- **Simulated effects:** explosions, fire and smoke (`shared/fx-explosions`, `fx-fire`, `fx-damage-smoke`) are strips made in Blender. Change `scripts/art/hd/fx/catalog.py` and run `scripts/art/hd/fx/make.sh`, which says what it needs. The strips are committed, so nobody else needs Blender.
+
 **Team mask:** paint the team-coloured parts in white or greys on transparency. The game multiplies them by the faction colour and draws them over the base frame.
 
 ## Check it in the game

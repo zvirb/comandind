@@ -31,21 +31,37 @@ export function muzzlePicture(weapon) {
     return { id: "fx-muzzle-flash", animation };
 }
 
+/** How many versions of each explosion there are, and how many px of art one radius of it takes (scripts/art/hd/fx). */
+const BLASTS = Object.freeze({
+    "ground-small": { versions: 4, px: 22 }, "ground-medium": { versions: 4, px: 38 },
+    "fire-small": { versions: 3, px: 22 }, "fire-medium": { versions: 4, px: 38 },
+    "ground-large": { versions: 4, px: 60 }, "ground-huge": { versions: 3, px: 84 },
+    "air-small": { versions: 4, px: 22 }
+});
+
 /**
- * An explosion of a DS16 size: the picture and its scale. "huge" was never
- * drawn, so it is the large one at the size the design gives it.
+ * An explosion of a DS16 size: the picture, its scale and what flies out of it.
+ * `kind` is "ground" for earth thrown up, "fire" for something that burns and
+ * "air" for flak; the large ones have both fire and earth. `pick` chooses the version.
  */
-export function explosionPicture(size) {
-    if (size === "huge") return { id: EXPLOSION, animation: "ground-large", scale: EXPLOSIONS.huge.radius / EXPLOSIONS.large.radius, clear: EXPLOSIONS.huge.clear };
-    return { id: EXPLOSION, animation: `ground-${size}`, scale: 1, clear: EXPLOSIONS[size].clear };
+export function explosionPicture(size, { kind = "ground", pick = 0 } = {}) {
+    const { radius, clear, fire, debris } = EXPLOSIONS[size];
+    const name = size === "large" || size === "huge" ? `ground-${size}` : `${kind}-${size}`;
+    const { versions, px } = BLASTS[name];
+    return {
+        id: EXPLOSION, animation: `${name}-${1 + Math.abs(Math.trunc(pick)) % versions}`, scale: radius / px, clear,
+        burst: { radius, fire, pieces: kind === "air" ? 0 : debris }
+    };
 }
 
-/** What a hit looks like. Bullets only spark, which is not drawn apart: the small explosion at under half size. */
-export function impactPicture(weapon) {
-    const { impact } = weaponLook(weapon);
-    if (impact === "burst") return { id: EXPLOSION, animation: "air-small", scale: 1, clear: EXPLOSIONS.small.clear };
-    if (Object.hasOwn(EXPLOSIONS, impact)) return explosionPicture(impact);
-    return { ...explosionPicture("small"), scale: 0.45, clear: 250, minor: true };
+/** What a hit looks like: shells and rockets burst on what they hit, lobbed shells and bombs in the soil. Bullets kick up a little dust. */
+export function impactPicture(weapon, pick = 0) {
+    const { impact, projectile } = weaponLook(weapon);
+    if (impact === "burst") return explosionPicture("small", { kind: "air", pick });
+    const kind = projectile === "lob" || projectile === "drop" ? "ground" : "fire";
+    if (Object.hasOwn(EXPLOSIONS, impact)) return explosionPicture(impact, { kind, pick });
+    const { burst: _none, ...dust } = explosionPicture("small", { pick });
+    return { ...dust, scale: dust.scale * 0.45, clear: 250, minor: true };
 }
 
 /** Which frames of its sheet a building shows. `frame` is null when the animation runs by itself. */
@@ -76,13 +92,34 @@ export function damageEffects(seed, { constructing, damageState }, width, height
     if (constructing || (damageState !== "damaged" && damageState !== "critical")) return [];
     const longest = Math.max(width, height) / tileSize;
     const scale = Math.min(1.8, Math.max(0.7, longest * 0.4));
+    const version = (i, versions) => 1 + (Math.trunc(hash(seed, i + 90) * versions) + i) % versions;
     if (damageState === "damaged") {
-        return spotsOn(seed, longest >= 4 ? 2 : 1, width, height).map((spot) => ({ ...spot, id: "fx-damage-smoke", animation: "thin", scale }));
+        return spotsOn(seed, longest >= 4 ? 2 : 1, width, height)
+            .map((spot, i) => ({ ...spot, id: "fx-damage-smoke", animation: `thin-${version(i, 3)}`, scale }));
     }
     return spotsOn(seed, longest >= 4 ? 4 : longest >= 3 ? 3 : 2, width, height).flatMap((spot, i) => [
-        { ...spot, y: spot.y - 14 * scale, id: "fx-damage-smoke", animation: "heavy", scale },
-        { ...spot, id: "fx-fire", animation: i % 2 === 0 ? "large" : "small", scale }
+        { ...spot, y: spot.y - 14 * scale, id: "fx-damage-smoke", animation: `heavy-${version(i, 4)}`, scale },
+        { ...spot, id: "fx-fire", animation: i % 2 === 0 ? `large-${version(i, 4)}` : `small-${version(i, 3)}`, scale }
     ]);
+}
+
+/** A piece thrown out of an explosion, `age` ms after it: where it is from the middle, in px, or null once it is gone (DS16). */
+export function pieceAt(seed, i, age, { radius, clear }) {
+    const life = clear * (0.45 + hash(seed, i) * 0.35);
+    if (age < 0 || age >= life) return null;
+    const angle = hash(seed, i + 100) * Math.PI * 2;
+    const reach = radius * (0.7 + hash(seed, i + 200) * 0.9);
+    const part = age / life;
+    // One high arc, then a short hop where it lands
+    const hop = part < 0.72 ? { part: part / 0.72, height: 1 } : { part: (part - 0.72) / 0.28, height: 0.16 };
+    const height = radius * (0.7 + hash(seed, i + 300) * 0.8) * hop.height * 4 * hop.part * (1 - hop.part);
+    return {
+        x: Math.cos(angle) * reach * part,
+        y: Math.sin(angle) * reach * part * Math.SQRT1_2 - height,
+        size: 1.5 + hash(seed, i + 400) * Math.min(3, radius / 16),
+        rotation: hash(seed, i + 500) * 6 + part * 14,
+        hot: part < 0.4 && hash(seed, i + 600) < 0.5
+    };
 }
 
 /** Explosions of a building that falls (DS14): a huge one has others after it. */

@@ -1,10 +1,50 @@
 {
-  "size": [48, 64],
-  "anchor": [0.5, 0.85],
+  "size": [
+    112,
+    176
+  ],
+  "anchor": [
+    0.5,
+    0.85
+  ],
+  "displayScale": 0.75,
   "facings": 1,
   "team": false,
   "animations": {
-    "thin": { "frames": 8, "fps": 8, "loop": true },
-    "heavy": { "frames": 8, "fps": 10, "loop": true }
+    "thin-1": {
+      "frames": 20,
+      "fps": 12,
+      "loop": true
+    },
+    "thin-2": {
+      "frames": 20,
+      "fps": 12,
+      "loop": true
+    },
+    "thin-3": {
+      "frames": 20,
+      "fps": 12,
+      "loop": true
+    },
+    "heavy-1": {
+      "frames": 20,
+      "fps": 12,
+      "loop": true
+    },
+    "heavy-2": {
+      "frames": 20,
+      "fps": 12,
+      "loop": true
+    },
+    "heavy-3": {
+      "frames": 20,
+      "fps": 12,
+      "loop": true
+    },
+    "heavy-4": {
+      "frames": 20,
+      "fps": 12,
+      "loop": true
+    }
   }
 }

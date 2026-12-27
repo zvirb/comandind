@@ -96,9 +96,9 @@ export class BuildingLookSystem extends System {
                 .filter(({ id }) => this.textures?.getSpriteConfig(id))
                 .map((part) => {
                     const sprite = this.container.addChild(new PIXI.Sprite());
-                    const [ax, ay] = this.textures.getSpriteConfig(part.id).anchor;
+                    const { anchor: [ax, ay], displayScale = 1 } = this.textures.getSpriteConfig(part.id);
                     sprite.anchor.set(ax, ay);
-                    sprite.scale.set(part.scale);
+                    sprite.scale.set(part.scale * displayScale);
                     return { ...part, sprite };
                 });
             this.smoke.set(entity, { key, parts });
