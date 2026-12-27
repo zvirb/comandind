@@ -1,0 +1,49 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.45,
+    0.56
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "tuft": {
+      "frames": 10,
+      "fps": 1,
+      "loop": false
+    },
+    "tallgrass": {
+      "frames": 6,
+      "fps": 1,
+      "loop": false
+    },
+    "pebbles": {
+      "frames": 8,
+      "fps": 1,
+      "loop": false
+    },
+    "stones": {
+      "frames": 8,
+      "fps": 1,
+      "loop": false
+    },
+    "twigs": {
+      "frames": 5,
+      "fps": 1,
+      "loop": false
+    },
+    "succulent": {
+      "frames": 5,
+      "fps": 1,
+      "loop": false
+    },
+    "blooms": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    }
+  }
+}

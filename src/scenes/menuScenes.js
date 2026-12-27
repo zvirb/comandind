@@ -15,7 +15,7 @@ import {
 } from "../mapgen/index.js";
 import { generateInBackground } from "../mapgen/generateInBackground.js";
 import { RANDOM_MAP_ID, loadHandmadeMapData } from "../map/mapPool.js";
-import { hasSea, matchFactions } from "../data/matchArt.js";
+import { hasSea, matchClimate, matchFactions } from "../data/matchArt.js";
 import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
 import { TileMap } from "../map/TileMap.js";
 import { log } from "../utils/logger.js";
@@ -206,11 +206,12 @@ export class LoadingScene extends ScreenScene {
     }
 
     /** Load the art this match can show, and free the last match's. */
-    loadArt(sea) {
+    loadArt(sea, params = this.params) {
         const { textureAtlasManager, gameData } = this.services;
         return textureAtlasManager.loadOnlySprites(textureAtlasManager.getMatchSpriteIds({
             factions: matchFactions(this.params),
             defs: [...gameData.getAvailableUnits(), ...gameData.getAvailableBuildings()],
+            climate: matchClimate(params),
             sea
         }));
     }
@@ -251,8 +252,9 @@ export class LoadingScene extends ScreenScene {
         }
 
         await art;
-        // The player may have left in the meantime
-        if (this.screen && mapHasSea(nextParams)) await this.loadArt(true);
+        // The player may have left in the meantime. The climate of a hand-made map is only known now.
+        const sea = mapHasSea(nextParams);
+        if (this.screen && (sea || matchClimate(nextParams) !== matchClimate(this.params))) await this.loadArt(sea, nextParams);
         if (this.screen) this.go(SCENES.GAME, nextParams);
     }
 }

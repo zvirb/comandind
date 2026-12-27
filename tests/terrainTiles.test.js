@@ -2,7 +2,7 @@
  * Automated checks for GT01 temperate terrain tiles (DS15 & DS03).
  *
  * Verifies:
- *  - sprite.json matches atlas packer contract (48x48, 96 frames, no team mask)
+ *  - sprite.json matches atlas packer contract (48x48, 272 frames, no team mask)
  *  - deterministic, fully opaque rendering for every frame
  *  - DS03 HSL ceilings (S <= 28%, L 30%-45%, intra-tile spread <= 8%)
  *  - DS15 §7 Check 1: seamless edge continuity across plain variants & 16-mask transitions
@@ -90,23 +90,21 @@ describe("GT01 temperate terrain tiles (DS15 / DS03)", () => {
     const rawConfig = JSON.parse(fs.readFileSync(spriteJsonPath, "utf8"));
     const { config, errors } = normalizeSpriteConfig(rawConfig);
 
-    test("sprite.json conforms to 48x48 atlas contract with 96 frames", () => {
+    test("sprite.json conforms to 48x48 atlas contract with 272 frames", () => {
         expect(errors).toEqual([]);
         expect(config.size).toEqual([48, 48]);
         expect(config.facings).toBe(1);
         expect(config.team).toBe(false);
-        expect(expectedFrames(config)).toHaveLength(96);
+        expect(expectedFrames(config)).toHaveLength(272);
     });
 
-    test("all 96 frames render deterministically and fully opaque", () => {
+    test("all 272 frames render deterministically and fully opaque", () => {
         for (const { animation, frame } of expectedFrames(config)) {
             const total = config.animations[animation].frames;
             const first = render(animation, frame, total);
             const second = render(animation, frame, total);
             expect(Buffer.from(first).equals(Buffer.from(second))).toBe(true);
-            for (let i = 3; i < first.length; i += 4) {
-                expect(first[i]).toBe(255);
-            }
+            expect(first.every((value, i) => i % 4 !== 3 || value === 255)).toBe(true);
         }
     });
 
@@ -191,23 +189,21 @@ describe("GT02 desert terrain tiles (DS15 / DS03)", () => {
     const { config, errors } = normalizeSpriteConfig(rawConfig);
     const renderDesert = (animation, frame, frames = 1) => renderWith(drawDesertFrame, animation, frame, frames);
 
-    test("sprite.json conforms to 48x48 atlas contract with 96 frames", () => {
+    test("sprite.json conforms to 48x48 atlas contract with 272 frames", () => {
         expect(errors).toEqual([]);
         expect(config.size).toEqual([48, 48]);
         expect(config.facings).toBe(1);
         expect(config.team).toBe(false);
-        expect(expectedFrames(config)).toHaveLength(96);
+        expect(expectedFrames(config)).toHaveLength(272);
     });
 
-    test("all 96 frames render deterministically and fully opaque", () => {
+    test("all 272 frames render deterministically and fully opaque", () => {
         for (const { animation, frame } of expectedFrames(config)) {
             const total = config.animations[animation].frames;
             const first = renderDesert(animation, frame, total);
             const second = renderDesert(animation, frame, total);
             expect(Buffer.from(first).equals(Buffer.from(second))).toBe(true);
-            for (let i = 3; i < first.length; i += 4) {
-                expect(first[i]).toBe(255);
-            }
+            expect(first.every((value, i) => i % 4 !== 3 || value === 255)).toBe(true);
         }
     });
 
@@ -290,23 +286,21 @@ describe("GT03 winter terrain tiles (DS15 / DS03)", () => {
     const { config, errors } = normalizeSpriteConfig(rawConfig);
     const renderWinter = (animation, frame, frames = 1) => renderWith(drawWinterFrame, animation, frame, frames);
 
-    test("sprite.json conforms to 48x48 atlas contract with 96 frames", () => {
+    test("sprite.json conforms to 48x48 atlas contract with 272 frames", () => {
         expect(errors).toEqual([]);
         expect(config.size).toEqual([48, 48]);
         expect(config.facings).toBe(1);
         expect(config.team).toBe(false);
-        expect(expectedFrames(config)).toHaveLength(96);
+        expect(expectedFrames(config)).toHaveLength(272);
     });
 
-    test("all 96 frames render deterministically and fully opaque", () => {
+    test("all 272 frames render deterministically and fully opaque", () => {
         for (const { animation, frame } of expectedFrames(config)) {
             const total = config.animations[animation].frames;
             const first = renderWinter(animation, frame, total);
             const second = renderWinter(animation, frame, total);
             expect(Buffer.from(first).equals(Buffer.from(second))).toBe(true);
-            for (let i = 3; i < first.length; i += 4) {
-                expect(first[i]).toBe(255);
-            }
+            expect(first.every((value, i) => i % 4 !== 3 || value === 255)).toBe(true);
         }
     });
 
@@ -379,6 +373,37 @@ describe("GT03 winter terrain tiles (DS15 / DS03)", () => {
         for (const mat of ["shore", "ground", "earth", "road"]) {
             const matLum = meanLumRegion(renderWinter(mat, 0, 4), 0, 0, TILE_SIZE, TILE_SIZE);
             expect(matLum - waterLum).toBeGreaterThan(10);
+        }
+    });
+});
+
+describe("Versions of one tile fit each other (M12)", () => {
+    const climates = { temperate: drawFrame, desert: drawDesertFrame, winter: drawWinterFrame };
+
+    test.each(Object.entries(climates))("%s: any two versions join without a seam and none are alike", (climate, drawer) => {
+        const { animations } = JSON.parse(fs.readFileSync(path.join(process.cwd(), `art/shared/terrain-${climate}/sprite.json`), "utf8"));
+        const draw = (animation, frame) => renderWith(drawer, animation, frame, animations[animation].frames);
+        const allDiffer = (tiles) => expect(new Set(tiles.map((t) => Buffer.from(t).toString("base64"))).size).toBe(tiles.length);
+
+        for (const material of ["shore", "ground", "earth", "road", "water-still"]) {
+            const versions = Array.from({ length: animations[material].frames }, (_, i) => draw(material, i));
+            allDiffer(versions);
+            versions.forEach((tile, i) => {
+                const next = versions[(i + 1) % versions.length];
+                expect(edgeDiffH(tile, next)).toBeLessThan(6);
+                expect(edgeDiffV(tile, next)).toBeLessThan(6);
+            });
+        }
+        for (const [low, high] of TRANSITION_PAIRS) {
+            const name = `${low}-${high}`;
+            const versions = [0, 16, 32];
+            allDiffer(versions.map((v) => draw(name, 6 + v)));
+            for (const a of versions) {
+                for (const b of versions) {
+                    expect(edgeDiffH(draw(name, 6 + a), draw(name, 9 + b))).toBeLessThan(6);
+                    expect(edgeDiffV(draw(name, 12 + a), draw(name, 3 + b))).toBeLessThan(6);
+                }
+            }
         }
     });
 });

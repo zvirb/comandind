@@ -29,6 +29,7 @@ Options:
                         (a wrong unit name fails and lists the right ones)
   --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
   --seed <number>       map seed for setup and game, so pictures can be compared (default 1)
+  --climate <name>      temperate, desert or winter, for setup and game (default temperate)
   --wait-text <text>    also wait for this text in the page's HTML (not text drawn in the canvas)
   --allow-error <text>  ignore errors containing this text, repeatable (favicon 404 always ignored)
   --full-page           capture the whole scrolling page
@@ -59,6 +60,7 @@ function options() {
     try {
         parsed = parseArgs({ allowPositionals: true, options: {
             out: text, overwrite: flag, name: many, cheat: many, look: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
+            climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
             build: flag, "allow-stale": flag, browser: text, root: text, help: flag
         } });
@@ -68,6 +70,7 @@ function options() {
     if (!size) throw new CannotRun(`--size must look like 1280x720, got "${o.size}"`);
     for (const key of ["scale", "timeout"]) if (!(Number(o[key]) > 0)) throw new CannotRun(`--${key} must be a number above 0, got "${o[key]}"`);
     if (!/^\d{1,9}$/.test(o.seed)) throw new CannotRun(`--seed must be a whole number of up to 9 digits, got "${o.seed}"`);
+    if (!["temperate", "desert", "winter"].includes(o.climate)) throw new CannotRun(`--climate must be temperate, desert or winter, got "${o.climate}"`);
     const pages = (parsed.positionals.length ? parsed.positionals : ["menu", "game"]).map((raw) => {
         const [page, query = ""] = raw.split(/\?(.*)/s);
         if (!PAGES.includes(page)) throw new CannotRun(`Unknown page "${page}". Pages: ${PAGES.join(", ")}`);
@@ -208,7 +211,7 @@ async function openPage(page, target, o) {
         await waitForScene(page, "menu", o.ms);
         if (target.page !== "menu") {
             // The setup screen keeps a seed that is already chosen; without one it picks at random.
-            await page.evaluate((seed) => { window.game.sceneManager.current.services.mapSeed = seed; }, Number(o.seed));
+            await page.evaluate(([mapSeed, mapBiome]) => { Object.assign(window.game.sceneManager.current.services, { mapSeed, mapBiome }); }, [Number(o.seed), o.climate]);
             await clickButton(page, "Skirmish");
             await waitForScene(page, "setup", o.ms);
         }

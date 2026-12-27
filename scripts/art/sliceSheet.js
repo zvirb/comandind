@@ -80,3 +80,15 @@ export function createStripDrawer(id, group = "shared") {
         ctx.drawImage(loadPngSync(path.join(dir, `${animation}.png`)), frame * width, 0, width, height, x, y, width, height);
     };
 }
+
+/** A `drawFrame` for trees and ground details (scripts/art/hd/nature): `sheet.png` has a row per animation and a column per frame. */
+export function createRowDrawer(id, group = "shared") {
+    const dir = path.resolve(process.cwd(), "art", group, id);
+    const rows = Object.keys(JSON.parse(fs.readFileSync(path.join(dir, "sprite.json"), "utf8")).animations);
+
+    return function drawFrame(ctx, { animation, frame, width, height }) {
+        const row = rows.indexOf(animation);
+        if (row < 0) throw new Error(`No row for ${id} ${animation}`);
+        ctx.drawImage(loadPngSync(path.join(dir, "sheet.png")), frame * width, row * height, width, height, 0, 0, width, height);
+    };
+}

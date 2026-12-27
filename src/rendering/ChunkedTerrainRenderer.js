@@ -23,11 +23,15 @@ import {
     selectChunksToEvict,
     tileHash
 } from "./terrainChunkMath.js";
+import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, treesOn } from "./terrainVariety.js";
 
 /** How far, in tiles, one tile can change the blended edges around it. */
 const BLEND_REACH = 4;
 /** Terrain with no tile of its own: it is drawn on top of the tile underneath. */
 const DRAWN_OVER = new Set([TERRAIN.TREES, TERRAIN.CRYSTAL, TERRAIN.BRIDGE]);
+/** The patches of light and dark ground: the size of their picture, and how large and strong it lies over the map. */
+const PATCH_PX = 256;
+const PATCH_LAYERS = [{ scale: 18.7, alpha: 1 }, { scale: 3.3, alpha: 0.5 }];
 
 export class ChunkedTerrainRenderer {
     constructor(renderer, grid, options = {}) {
@@ -37,6 +41,7 @@ export class ChunkedTerrainRenderer {
         this.maxCachedChunks = Math.max(1, options.maxCachedChunks ?? DEFAULT_MAX_CACHED_CHUNKS);
         this.margin = options.margin ?? 0;
         this.tileAtlas = options.tileAtlas || null; // see TerrainTileAtlas
+        this.patches = null; // the picture of light and dark patches for the current climate
         this.autotileGrid = null; // the grid with its blended corners, made when first drawn
         this.biome = normalizeBiome(options.biome ?? grid?.biome);
         this.container = new PIXI.Container();
@@ -142,9 +147,74 @@ export class ChunkedTerrainRenderer {
             // Bridges are drawn over whatever they cross, trees and crystals over the ground
             this.autotileGrid = { ...this.grid, cornerGrid: buildCornerGrid(this.grid) };
         }
-        const { animation, frame } = resolveAutotileTileAt(this.autotileGrid, tx, ty);
+        const tile = resolveAutotileTileAt(this.autotileGrid, tx, ty);
+        let { animation, frame } = tile;
+        if (animation === "water" && this.tileAtlas.frameCount(this.biome, "water-still")) animation = "water-still";
+        const versions = this.tileAtlas.frameCount(this.biome, animation);
+        if (tile.kind === "transition") frame = edgeVersion(tx, ty, tile.mask, versions);
+        else if (tile.kind === "plain" && animation !== "water") frame = plainVersion(tx, ty, versions);
         const texture = this.tileAtlas.getTexture(this.biome, animation, frame);
         return texture ? new PIXI.Sprite({ texture }) : null;
+    }
+
+    /** Soft patches of lighter and darker ground over a whole chunk, so that equal tiles don't look equal. */
+    _createPatches(rect, width, height) {
+        if (this.patches?.biome !== this.biome) {
+            this.patches?.texture.destroy(true);
+            const resource = document.createElement("canvas");
+            resource.width = resource.height = PATCH_PX;
+            const context = resource.getContext("2d");
+            const image = context.createImageData(PATCH_PX, PATCH_PX);
+            image.data.set(patchPixels(this.biome, PATCH_PX));
+            context.putImageData(image, 0, 0);
+            const source = new PIXI.CanvasSource({ resource, addressMode: "repeat", scaleMode: "linear" });
+            this.patches = { biome: this.biome, texture: new PIXI.Texture({ source }) };
+        }
+        const { tileSize } = this.grid;
+        return PATCH_LAYERS.map(({ scale, alpha }) => new PIXI.TilingSprite({
+            texture: this.patches.texture, width, height, alpha,
+            tileScale: { x: scale, y: scale },
+            tilePosition: { x: -rect.x0 * tileSize, y: -rect.y0 * tileSize }
+        }));
+    }
+
+    /**
+     * Trees and ground details that show in a chunk, also those that reach
+     * into it from the tiles around it. The lower on the screen, the later drawn.
+     */
+    _createPlants(rect) {
+        const { tiles, width, height, tileSize } = this.grid;
+        const terrainAt = (x, y) => (x < 0 || y < 0 || x >= width || y >= height ? TERRAIN.CLIFF : tiles[y * width + x]);
+        const plants = [];
+        for (let ty = rect.y0 - VARIETY_REACH; ty < rect.y0 + rect.height + VARIETY_REACH; ty++) {
+            for (let tx = rect.x0 - VARIETY_REACH; tx < rect.x0 + rect.width + VARIETY_REACH; tx++) {
+                if (tx < 0 || ty < 0 || tx >= width || ty >= height) continue;
+                const isWood = terrainAt(tx, ty) === TERRAIN.TREES;
+                for (const plant of isWood ? treesOn(tx, ty, this.biome) : detailsOn(tx, ty, this.biome, terrainAt)) {
+                    plants.push({ ...plant, sprite: isWood ? "n-trees" : "n-ground" });
+                }
+            }
+        }
+        // What lies on the ground is below all trees
+        plants.sort((a, b) => (a.sprite === b.sprite ? a.y - b.y : a.sprite === "n-ground" ? -1 : 1));
+        return plants.flatMap(({ sprite, animation, pick, x, y, scale, tint }) => {
+            const art = this.tileAtlas.getPlant(sprite, this.biome, animation, pick);
+            if (!art) return [];
+            const picture = new PIXI.Sprite({ texture: art.texture, tint, scale });
+            picture.anchor.set(...art.anchor);
+            picture.position.set((x - rect.x0) * tileSize, (y - rect.y0) * tileSize);
+            return [picture];
+        });
+    }
+
+    /** Draw these on top of a chunk's picture, and throw them away. */
+    _stamp(texture, pictures) {
+        if (pictures.length === 0) return;
+        const batch = new PIXI.Container();
+        for (const picture of pictures) batch.addChild(picture);
+        this.renderer.render({ container: batch, target: texture, clear: false });
+        for (const picture of pictures) picture.destroy();
+        batch.destroy();
     }
 
     /**
@@ -231,22 +301,23 @@ export class ChunkedTerrainRenderer {
         entry.lastUsed = this.frameSeq;
 
         this.renderer.render({ container: g, target: entry.texture, clear: true });
+        let plants = [];
         if (atlasSprites.length > 0) {
-            const batch = new PIXI.Container();
-            for (const sp of atlasSprites) batch.addChild(sp);
-            this.renderer.render({ container: batch, target: entry.texture, clear: false });
-            for (const sp of atlasSprites) sp.destroy();
-            batch.destroy();
+            this._stamp(entry.texture, [...atlasSprites, ...this._createPatches(rect, pxW, pxH)]);
+            plants = this._createPlants(rect);
         }
         if (drawnOver.length > 0) {
             g.clear();
+            const hasTrees = this.tileAtlas.hasPlants("n-trees", this.biome);
             for (const { t, px, py, idx, h } of drawnOver) {
+                if (t === TERRAIN.TREES && hasTrees) continue;
                 const entry = palette[t];
                 if (t === TERRAIN.BRIDGE) g.rect(px, py, tileSize, tileSize).fill(blendColor(entry.base, entry.alt, h));
                 this._drawOverTile(g, entry, t, px, py, idx, h);
             }
             this.renderer.render({ container: g, target: entry.texture, clear: false });
         }
+        this._stamp(entry.texture, plants);
         this._drawStripMinesOverlay(g, rect, tileSize);
         if (this.grid.stripMines && this.grid.stripMines.length > 0) {
             this.renderer.render({ container: g, target: entry.texture, clear: false });
@@ -620,6 +691,8 @@ export class ChunkedTerrainRenderer {
         this.destroyed = true;
         this.renderer?.runners?.contextChange.remove(this);
         this.clearChunks();
+        this.patches?.texture.destroy(true);
+        this.patches = null;
         this.scratch.destroy();
         this.scratch = null;
         if (this.container.parent) {
