@@ -2185,6 +2185,50 @@ J("EX09", "2050 unmanned autonomy: morale immunity, fiber-optic spools, relay li
       "Apply `2.0x` damage multiplier plus brief flight-controller/capacitor reboot stun from `hpm-cuas` High-Power Microwave weapons against `drone` and unmanned hulls (including fiber-optic FPVs).",
       "During active piezoelectric Ion Storms (`EX02`) or enemy RF-jamming umbrellas (`EX04`), unhardened `rf`-linked drones (`ERF` quads, `GOS` winged `c-2050-drone`s) outside friendly `ew-rig`, `Relay and Battery Truck` (`SY10`), winged relay drone or `radar` radius lose target lock and enter holding pattern, whereas `ERF` `fiber-optic` spool FPVs retain full guidance."],
   gate="Deterministic sim tests verify unmanned panic immunity, 2x HPM damage/stun, Ion Storm RF link loss inside vs outside relay aura, and fiber-optic jam immunity.")
+# What the three 2050 campaigns need on the map (Markus, 27 Dec 2026, picked "Yes, after the First War campaigns" when asked whether to
+# build them: nobody starts them until the First War campaigns can be played, so every row waits for CM07).
+CU_READ = ["docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/units-buildings-and-naval-2050.md",
+           "docs/design-system/unit-art-spec.md"]
+J("CU01", "2050 sabotage team and bypass rig: switch a building off, and keep it running", "2050 expansion", "src/ecs", "M", ["CM07", "EX08", "U14"],
+  read=CU_READ[:2],
+  goal="The Syndicate's quiet war (Storyboard II panels 2.1 and 2.5) works in every 2050 match: its Sabotage Team switches buildings off, and engineers of the other two sides answer with a home-made bypass rig.",
+  do=["`sabotage-team` (Syndicate only, tier 2, two people, no guns): in plain work clothes it stays unseen until an enemy unit is within 3 tiles, a detector covers it, or it starts to work. It can't walk through walls or closed gates.",
+      "Its one action takes 8 s beside an enemy building and switches it off for 60 s: no production, power, radar or shots. The building takes no damage, its owner gets an alert, and the same building can't be switched off again for 3 minutes.",
+      "`bypass rig`: an action of the Mandate's and the Front's engineers, 5 s and a little copper. The building then ignores a switch-off, from a team or from a mission script, but works 10% slower. It switches a dark building back on at once. Heavy damage breaks the rig, and the owner can take it off.",
+      "Computer players guard their power plants against teams and fit rigs after the first switch-off. Every number is data, so that balance runs can change it."],
+  gate="Deterministic tests for being seen, the 8 s and 60 s timers, the 3 minute pause, the rig before and after a switch-off, the rig breaking, and save and reload; GIF.")
+J("CU02", "2050 Syndicate drawing: Sabotage Team and hired guards without a badge", "2050 expansion",
+  "scripts/art/hd/models, art/units/c-2050-sabotage-team, art/units/c-2050-hired-guard", "S", ["CM07", "SY01", "F09"], read=CU_READ,
+  goal="The people the Syndicate sends before its white machines (Storyboard II panel 2.1).",
+  do=["`c-2050-sabotage-team`: two people in plain dark work overalls with a tool bag and a tablet, no weapons and no helmets. `idle`, `move`, `work` (kneeling at a cabinet), `death` and a cameo.",
+      "`c-2050-hired-guard`: a guard in a new grey jacket with a short rifle and no badge. It is the Corporate Security Guard with other clothes and the same stats, for missions only.",
+      "They carry no side's colour in missions that call for it. In normal matches the team shows its owner's colour to its owner and to anyone who has spotted it."],
+  gate="`?debug=roster` shows both at every facing with 0 clipped cells, told apart from each other and from civilians at 100% zoom; screenshot in the PR.")
+J("CU03", "2050 neutral building: desalination plant", "2050 expansion",
+  "public/assets/data, art/buildings/n-2050-desalination-plant, src/mapgen", "S", ["CM07", "EX01", "M13", "F09"],
+  read=CU_READ[:2] + ["docs/design-system/building-art-spec.md"],
+  goal="A plant on the coast that turns sea water into drinking and field water. Whoever holds it feeds the towns (Storyboard II panel 2.5), in missions and on normal 2050 maps with a coast.",
+  do=["Draw `n-2050-desalination-plant`, 3x2 tiles: a white hall with rows of filter tubes, two round water tanks and a pipe into the sea. States: working, dark (switched off, doors shut), damaged and ruin.",
+      "Nobody can build it. An engineer captures it like the other neutral buildings (M13), and it then brings its owner a small steady amount of food. It can be switched off and fitted with a bypass rig (CU01).",
+      "The map generator places at most one per start position, always on a shore, the same number for every player."],
+  gate="Tests for capture, food income and placement on a shore; screenshot of all four states on a coast map.")
+J("CU04", "2050 civilians: evacuation bus, refugee boat, families and dockworkers", "2050 expansion",
+  "public/assets/data, art/units", "M", ["CM07", "CM10", "EX03", "F09"], read=CU_READ,
+  goal="The people whom the three campaigns are about. Missions only: no side builds them, and they never appear in normal matches.",
+  do=["`n-2050-evacuation-bus`: an ordinary high-wheeled electric bus with snow chains and a yellow light, for up to 12 civilians. Unarmed, thin sheet metal, roads twice as fast as snow (Mandate mission 2, panel 2.2).",
+      "`n-2050-refugee-boat`: a small open fishing boat full of people, without a flag. Slow, unarmed and on no side: units never fire at it by themselves, only on an order (Mandate mission 3, panel 3.3).",
+      "`n-2050-family`, `n-2050-dockworker` and `n-2050-farmer`: groups in winter and in summer clothes. They reuse the evacuee rules of CM10: walk, board, flee and get off."],
+  gate="Tests: board, drive, unload, and no unit fires at the boat without an order; every drawing in `?debug=roster`; screenshots in the PR.")
+J("CU05", "2050 mission pieces: aiming beacon, first dish, Catalyst Array, Helios-4 and the wall's sensors", "Graphics: shared",
+  "art/shared, scripts/art/hd", "M", ["CM07", "DS-OK", "F09"],
+  read=CU_READ[:2] + ["docs/design-system/building-art-spec.md"],
+  goal="The things that the 2050 missions are fought over and that nobody can build. EX14 gives them their rules.",
+  do=["`Aiming beacon`: a white crate on a pallet that comes down by parachute and unfolds into a low tripod with a flat antenna and its own battery. States: crate, unfolding, on, locked, off and broken. It guides the Syndicate's superweapon in its last mission (panels 4.2 and 4.3); normal matches don't need one.",
+      "`Bypass rig`: a small add-on drawn on top of any building: a car battery, a circuit board, loose cable and tape (CU01).",
+      "`Alvarez's shed and first dish` (panels 1.2 and 2.1: running, dark), and the `Catalyst Array` at the crater, one large dish ring with cables and masts (panels 4.1 to 4.3: charging, firing, damaged).",
+      "`Helios-4`: the steel platform at sea with sea walls, landing ramps, mast and vault deck (panels 3.4 and 3.5: working, boarded, dark), as the drawing for the `orbital-uplink-rig` of EX12.",
+      "`Wall sensor mast` with ice on it, for the frozen wall (panel 1.1: on, off, broken)."],
+  gate="Every piece and state previews in `?debug=roster` with 0 clipped cells, beside a main tank for size; screenshots in the PR.")
 EX("EX10", "2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI bursts and UGV remote override",
    "src/ecs/combat", "M", ["EX01", "C04", "EX04"],
    goal="Implement 2050 weapon and countermeasure mechanics from Storyboard II panels 2.2-2.4, 3.3 and units-buildings-and-naval-2050.md.",
@@ -3006,6 +3050,18 @@ RUN_CHOICES = [
         "chose": "Only its tracked machines do; its wheeled ones are hurt like everyone's",
         "instead_of": ["All of them stay immune"],
         "why": "The rule came from the raised tracks, which are gone. Steel tracks can still take it, tyres can't.",
+    },
+    {
+        "date": "2026-12-27", "job": "CU01", "question": "Which people and things of the 2050 campaigns also appear in normal matches?",
+        "chose": "The Sabotage Team, the bypass rig and the desalination plant. The guards without badges, bus, boat, civilians and aiming beacon stay in missions",
+        "instead_of": ["All of them in normal matches", "None of them"],
+        "why": "The first three give both sides something to decide in any match. The others only make sense inside the story, and a needed beacon would make the Syndicate's superweapon weaker than the other two.",
+    },
+    {
+        "date": "2026-12-27", "job": "CU01", "question": "What does the Syndicate's Sabotage Team do to a building?",
+        "chose": "It switches it off for 60 seconds without damage, and engineers of the other sides can protect a building with a bypass rig",
+        "instead_of": ["It blows the building up", "It steals money"],
+        "why": "The Syndicate fights with switches and contracts before it fights with weapons (panels 2.1 and 2.5), and the 2050 lists already have commandos with explosives.",
     },
     {
         "date": "2026-12-27", "job": "NV11", "question": "Which sides get an aircraft carrier, and in which era?",

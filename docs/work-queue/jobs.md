@@ -5029,7 +5029,7 @@ _Queue position 731 · size M · area src/ai_
 - Q25 How many AI difficulty levels? → Easy / Normal / Hard / Brutal (cheats)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 970 · size M · area src/ai_
+_Queue position 975 · size M · area src/ai_
 
 # Graphics: shared
 
@@ -5426,6 +5426,25 @@ _Queue position 376 · size M · area src/rendering, art/shared_
 **Starts after:** DS-OK, F09, GT09
 
 _Queue position 377 · size M · area art/shared_
+
+## CU05 | 2050 mission pieces: aiming beacon, first dish, Catalyst Array, Helios-4 and the wall's sensors
+
+**Goal:** The things that the 2050 missions are fought over and that nobody can build. EX14 gives them their rules.
+
+**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. `Aiming beacon`: a white crate on a pallet that comes down by parachute and unfolds into a low tripod with a flat antenna and its own battery. States: crate, unfolding, on, locked, off and broken. It guides the Syndicate's superweapon in its last mission (panels 4.2 and 4.3); normal matches don't need one.
+2. `Bypass rig`: a small add-on drawn on top of any building: a car battery, a circuit board, loose cable and tape (CU01).
+3. `Alvarez's shed and first dish` (panels 1.2 and 2.1: running, dark), and the `Catalyst Array` at the crater, one large dish ring with cables and masts (panels 4.1 to 4.3: charging, firing, damaged).
+4. `Helios-4`: the steel platform at sea with sea walls, landing ramps, mast and vault deck (panels 3.4 and 3.5: working, boarded, dark), as the drawing for the `orbital-uplink-rig` of EX12.
+5. `Wall sensor mast` with ice on it, for the frozen wall (panel 1.1: on, off, broken).
+
+**Gate:** Every piece and state previews in `?debug=roster` with 0 clipped cells, beside a main tank for size; screenshots in the PR.
+
+**Starts after:** CM07, DS-OK, F09
+
+_Queue position 897 · size M · area art/shared, scripts/art/hd_
 
 # Graphics: Faction A units
 
@@ -16320,7 +16339,7 @@ _Queue position 892 · size M · area src/audio, public/assets/audio_
 
 **Starts after:** AU01, AU07, DS18
 
-_Queue position 897 · size S · area src/audio_
+_Queue position 898 · size S · area src/audio_
 
 # Performance
 
@@ -16332,7 +16351,7 @@ _Queue position 897 · size S · area src/audio_
 
 **Starts after:** F11
 
-_Queue position 898 · size S · area src/dev_
+_Queue position 899 · size S · area src/dev_
 
 ## P02 | Rendering optimisation pass
 
@@ -16350,7 +16369,7 @@ _Queue position 898 · size S · area src/dev_
 
 **Starts after:** P01, M02
 
-_Queue position 899 · size M · area src/rendering_
+_Queue position 900 · size M · area src/rendering_
 
 ## P03 | Simulation optimisation pass
 
@@ -16360,7 +16379,7 @@ _Queue position 899 · size M · area src/rendering_
 
 **Starts after:** P01, U03
 
-_Queue position 900 · size M · area src/ecs_
+_Queue position 901 · size M · area src/ecs_
 
 ## P04 | Low-end mode
 
@@ -16370,7 +16389,7 @@ _Queue position 900 · size M · area src/ecs_
 
 **Starts after:** P02
 
-_Queue position 901 · size S · area src/rendering_
+_Queue position 902 · size S · area src/rendering_
 
 ## P05 | SDLC performance & asset budget gate: bundle splitting, progressive atlas streaming and strict CI budgets
 
@@ -16387,7 +16406,7 @@ _Queue position 901 · size S · area src/rendering_
 
 **Starts after:** P01, P02, P03
 
-_Queue position 902 · size M · area scripts/bench, vite.config.prod.js, .github/workflows/ci.yml_
+_Queue position 903 · size M · area scripts/bench, vite.config.prod.js, .github/workflows/ci.yml_
 
 # Quality
 
@@ -16399,7 +16418,7 @@ _Queue position 902 · size M · area scripts/bench, vite.config.prod.js, .githu
 
 **Starts after:** GM02, F06
 
-_Queue position 903 · size S · area tests/e2e_
+_Queue position 904 · size S · area tests/e2e_
 
 ## QA02 | Simulation regression suite
 
@@ -16409,7 +16428,7 @@ _Queue position 903 · size S · area tests/e2e_
 
 **Starts after:** AI08
 
-_Queue position 904 · size S · area tests/sim_
+_Queue position 905 · size S · area tests/sim_
 
 ## EM08 | Emotion balance test
 
@@ -16426,7 +16445,7 @@ _Queue position 904 · size S · area tests/sim_
 
 **Starts after:** EM03, EM05, EM06, AI08
 
-_Queue position 905 · size M · area tests/balance_
+_Queue position 906 · size M · area tests/balance_
 
 ## QA03 | Balance report
 
@@ -16436,7 +16455,7 @@ _Queue position 905 · size M · area tests/balance_
 
 **Starts after:** AI08, ST-ALL
 
-_Queue position 906 · size M · area tests/balance_
+_Queue position 907 · size M · area tests/balance_
 
 ## QA06 | Match length test
 
@@ -16456,7 +16475,7 @@ _Queue position 906 · size M · area tests/balance_
 - Q72 How long should a normal match against one opponent last? → Two hours or more
 - Q73 What should fill a match of two hours or more? → A slow climb through the tiers
 
-_Queue position 907 · size M · area tests/balance_
+_Queue position 908 · size M · area tests/balance_
 
 ## QA04 | Browser compatibility
 
@@ -16464,7 +16483,7 @@ _Queue position 907 · size M · area tests/balance_
 
 **Gate:** Results table.
 
-_Queue position 908 · size S · area tests_
+_Queue position 909 · size S · area tests_
 
 ## QA07 | SDLC reliability: deterministic command fuzzer and simulation invariant property suite
 
@@ -16481,7 +16500,7 @@ _Queue position 908 · size S · area tests_
 
 **Starts after:** E03, E06, E07, EC18
 
-_Queue position 909 · size M · area tests/fuzz_
+_Queue position 910 · size M · area tests/fuzz_
 
 ## QA08 | SDLC endurance: 4-hour 8-player and 4-area campaign soak, memory-leak and frame-pacing gate
 
@@ -16503,7 +16522,7 @@ _Queue position 909 · size M · area tests/fuzz_
 **Decisions made:**
 - Q72 How long should a normal match against one opponent last? → Two hours or more
 
-_Queue position 910 · size M · area tests/soak, scripts/bench_
+_Queue position 911 · size M · area tests/soak, scripts/bench_
 
 ## QA09 | SDLC visual regression & viewport matrix suite (1280x720 to ultrawide, 100%-125% UI scale, 1950s & 2050 skins)
 
@@ -16519,7 +16538,7 @@ _Queue position 910 · size M · area tests/soak, scripts/bench_
 
 **Starts after:** UI01, UI02, UI03, UI10, UI11
 
-_Queue position 911 · size M · area tests/e2e, .github/workflows_
+_Queue position 912 · size M · area tests/e2e, .github/workflows_
 
 ## QA10 | SDLC accessibility & colour-blind certification gate (DS22 compliance)
 
@@ -16536,7 +16555,7 @@ _Queue position 911 · size M · area tests/e2e, .github/workflows_
 
 **Starts after:** UI09, UI12, AU07
 
-_Queue position 912 · size S · area tests/a11y_
+_Queue position 913 · size S · area tests/a11y_
 
 ## QA11 | SDLC content certification: automated playthrough of Tutorial and all 12 campaign missions
 
@@ -16558,7 +16577,7 @@ _Queue position 912 · size S · area tests/a11y_
 - Q45 Tutorial? → Short interactive tutorial skirmish
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 913 · size M · area tests/campaign_
+_Queue position 914 · size M · area tests/campaign_
 
 ## QA12 | SDLC security, CSP hardening, untrusted file sanitisation and SBOM supply-chain gate
 
@@ -16580,7 +16599,7 @@ _Queue position 913 · size M · area tests/campaign_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 931 · size M · area tests/security, index.html, src_
+_Queue position 932 · size M · area tests/security, index.html, src_
 
 ## QA13 | SDLC narrative, canon & two-era certification gate: no-pod/no-coil lint, 45-panel Chronicle sync and 2050 two-ending scenarios
 
@@ -16597,7 +16616,7 @@ _Queue position 931 · size M · area tests/security, index.html, src_
 
 **Starts after:** CM08, GV10, AU09, EX08, EX11, EX13, AI15
 
-_Queue position 972 · size M · area tests/story, tests/e2e, scripts_
+_Queue position 977 · size M · area tests/story, tests/e2e, scripts_
 
 ## QA05 | Playtest round
 
@@ -16607,7 +16626,7 @@ _Queue position 972 · size M · area tests/story, tests/e2e, scripts_
 
 **Starts after:** R01
 
-_Queue position 974 · size S · area docs_
+_Queue position 979 · size S · area docs_
 
 # Ollama advisor
 
@@ -16624,7 +16643,7 @@ _Queue position 974 · size S · area docs_
 **Decisions made:**
 - Q31 Where does Ollama run? → Either, configurable
 
-_Queue position 914 · size S · area src/ai/Ollama*_
+_Queue position 915 · size S · area src/ai/Ollama*_
 
 ## LL02 | Game state summariser
 
@@ -16634,7 +16653,7 @@ _Queue position 914 · size S · area src/ai/Ollama*_
 
 **Starts after:** LL01, EC04
 
-_Queue position 915 · size S · area src/ai/Ollama*_
+_Queue position 916 · size S · area src/ai/Ollama*_
 
 ## LL03 | Advisor panel
 
@@ -16649,7 +16668,7 @@ _Queue position 915 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 916 · size S · area src/ai/Ollama*_
+_Queue position 917 · size S · area src/ai/Ollama*_
 
 ## LL04 | One-click 'do it' build orders
 
@@ -16664,7 +16683,7 @@ _Queue position 916 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 917 · size M · area src/ai/Ollama*_
+_Queue position 918 · size M · area src/ai/Ollama*_
 
 ## LL05 | Offline fallback
 
@@ -16674,7 +16693,7 @@ _Queue position 917 · size M · area src/ai/Ollama*_
 
 **Starts after:** LL03
 
-_Queue position 918 · size S · area src/ai/Ollama*_
+_Queue position 919 · size S · area src/ai/Ollama*_
 
 ## LL06 | LLM strategy for the AI opponent
 
@@ -16689,7 +16708,7 @@ _Queue position 918 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 919 · size M · area src/ai/Ollama*_
+_Queue position 920 · size M · area src/ai/Ollama*_
 
 # Unit learning (ML)
 
@@ -16706,7 +16725,7 @@ _Queue position 919 · size M · area src/ai/Ollama*_
 **Decisions made:**
 - Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
 
-_Queue position 920 · size S · area src/ai (TensorFlow)_
+_Queue position 921 · size S · area src/ai (TensorFlow)_
 
 ## ML02 | Observation and action interface
 
@@ -16716,7 +16735,7 @@ _Queue position 920 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML01
 
-_Queue position 921 · size M · area src/ai (TensorFlow)_
+_Queue position 922 · size M · area src/ai (TensorFlow)_
 
 ## ML03 | Reward functions
 
@@ -16726,7 +16745,7 @@ _Queue position 921 · size M · area src/ai (TensorFlow)_
 
 **Starts after:** ML02
 
-_Queue position 922 · size S · area src/ai (TensorFlow)_
+_Queue position 923 · size S · area src/ai (TensorFlow)_
 
 ## ML04 | Training harness
 
@@ -16736,7 +16755,7 @@ _Queue position 922 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML03, AI08
 
-_Queue position 923 · size M · area src/ai (TensorFlow)_
+_Queue position 924 · size M · area src/ai (TensorFlow)_
 
 ## ML05 | Inference off the main thread
 
@@ -16746,7 +16765,7 @@ _Queue position 923 · size M · area src/ai (TensorFlow)_
 
 **Starts after:** ML04
 
-_Queue position 924 · size M · area src/ai (TensorFlow)_
+_Queue position 925 · size M · area src/ai (TensorFlow)_
 
 ## ML06 | Live adaptation within a match
 
@@ -16761,7 +16780,7 @@ _Queue position 924 · size M · area src/ai (TensorFlow)_
 **Decisions made:**
 - Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
 
-_Queue position 925 · size M · area src/ai (TensorFlow)_
+_Queue position 926 · size M · area src/ai (TensorFlow)_
 
 ## ML07 | Visual indicators for learned units
 
@@ -16776,7 +16795,7 @@ _Queue position 925 · size M · area src/ai (TensorFlow)_
 **Decisions made:**
 - Q29 How should players see that units have learned? → Badge plus a small 'learned' glow and per-unit stats tooltip
 
-_Queue position 926 · size S · area src/ai (TensorFlow)_
+_Queue position 927 · size S · area src/ai (TensorFlow)_
 
 ## ML08 | Evaluation against scripted micro
 
@@ -16786,7 +16805,7 @@ _Queue position 926 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML05
 
-_Queue position 927 · size S · area src/ai (TensorFlow)_
+_Queue position 928 · size S · area src/ai (TensorFlow)_
 
 # Multiplayer
 
@@ -16798,7 +16817,7 @@ _Queue position 927 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** E07
 
-_Queue position 928 · size S · area game-server, src/net_
+_Queue position 929 · size S · area game-server, src/net_
 
 ## MP02 | Server rooms
 
@@ -16814,7 +16833,7 @@ _Queue position 928 · size S · area game-server, src/net_
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 929 · size M · area game-server, src/net_
+_Queue position 930 · size M · area game-server, src/net_
 
 ## MP03 | Lobby UI
 
@@ -16829,7 +16848,7 @@ _Queue position 929 · size M · area game-server, src/net_
 **Decisions made:**
 - Q34 How do players find matches? → Lobby codes only
 
-_Queue position 930 · size M · area game-server, src/net_
+_Queue position 931 · size M · area game-server, src/net_
 
 ## MP04 | Lockstep command transport
 
@@ -16844,7 +16863,7 @@ _Queue position 930 · size M · area game-server, src/net_
 **Decisions made:**
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 
-_Queue position 932 · size L · area game-server, src/net_
+_Queue position 933 · size L · area game-server, src/net_
 
 ## MP05 | Latency handling
 
@@ -16854,7 +16873,7 @@ _Queue position 932 · size L · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 933 · size M · area game-server, src/net_
+_Queue position 934 · size M · area game-server, src/net_
 
 ## MP06 | Disconnect and reconnect
 
@@ -16869,7 +16888,7 @@ _Queue position 933 · size M · area game-server, src/net_
 **Decisions made:**
 - Q78 What happens when someone must leave a long online match? → Save it and resume together
 
-_Queue position 934 · size M · area game-server, src/net_
+_Queue position 935 · size M · area game-server, src/net_
 
 ## MP07 | In-game chat and pings
 
@@ -16879,7 +16898,7 @@ _Queue position 934 · size M · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 935 · size S · area game-server, src/net_
+_Queue position 936 · size S · area game-server, src/net_
 
 ## MP08 | Spectator mode
 
@@ -16889,7 +16908,7 @@ _Queue position 935 · size S · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 936 · size S · area game-server, src/net_
+_Queue position 937 · size S · area game-server, src/net_
 
 ## MP09 | Player identity
 
@@ -16904,7 +16923,7 @@ _Queue position 936 · size S · area game-server, src/net_
 **Decisions made:**
 - Q35 Do players need accounts? → No, guest names
 
-_Queue position 937 · size S · area game-server, src/net_
+_Queue position 938 · size S · area game-server, src/net_
 
 ## MP10 | Server deployment
 
@@ -16919,7 +16938,7 @@ _Queue position 937 · size S · area game-server, src/net_
 **Decisions made:**
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 938 · size M · area game-server, src/net_
+_Queue position 939 · size M · area game-server, src/net_
 
 ## MP11 | Save an online match and resume it another day
 
@@ -16937,7 +16956,7 @@ _Queue position 938 · size M · area game-server, src/net_
 - Q72 How long should a normal match against one opponent last? → Two hours or more
 - Q78 What happens when someone must leave a long online match? → Save it and resume together
 
-_Queue position 939 · size L · area game-server, src/net_
+_Queue position 940 · size L · area game-server, src/net_
 
 ## MP12 | SDLC multiplayer ops: server command authority, rate limiting, fault injection and 50-room load gate
 
@@ -16960,7 +16979,7 @@ _Queue position 939 · size L · area game-server, src/net_
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 940 · size M · area game-server, tests/net_
+_Queue position 941 · size M · area game-server, tests/net_
 
 # 2050 expansion
 
@@ -16984,7 +17003,7 @@ _Queue position 940 · size M · area game-server, tests/net_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 941 · size M · area public/assets/data, src/data, src/ui_
+_Queue position 942 · size M · area public/assets/data, src/data, src/ui_
 
 ## EX02 | 2050 edition: tiered Cherenkovite ecology, Ion Storms and 2050 Visceroids
 
@@ -17001,7 +17020,7 @@ _Queue position 941 · size M · area public/assets/data, src/data, src/ui_
 
 **Starts after:** EX01, EC09, U18
 
-_Queue position 942 · size L · area src/ecs, src/mapgen_
+_Queue position 943 · size L · area src/ecs, src/mapgen_
 
 ## EX03 | 2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)
 
@@ -17024,7 +17043,7 @@ _Queue position 942 · size L · area src/ecs, src/mapgen_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 943 · size L · area src/ecs, src/map_
+_Queue position 944 · size L · area src/ecs, src/map_
 
 ## EX04 | 2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs
 
@@ -17041,7 +17060,7 @@ _Queue position 943 · size L · area src/ecs, src/map_
 
 **Starts after:** EX01, C03
 
-_Queue position 944 · size M · area src/ecs_
+_Queue position 945 · size M · area src/ecs_
 
 ## EX05 | 2050 edition graphics & stats: NCZM Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)
 
@@ -17063,7 +17082,7 @@ _Queue position 944 · size M · area src/ecs_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 945 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
+_Queue position 946 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
 
 ## EX06 | 2050 edition graphics & stats: NCZM evolved C&C land & naval roster
 
@@ -17075,7 +17094,7 @@ _Queue position 945 · size L · area scripts/art/hd, art/2050/a, public/assets/
 
 **Starts after:** EX03, EX05
 
-_Queue position 946 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
+_Queue position 947 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
 
 ## EX07 | 2050 edition graphics & stats: ERF evolved C&C land, air & naval roster
 
@@ -17087,7 +17106,7 @@ _Queue position 946 · size L · area scripts/art/hd, art/2050/a, public/assets/
 
 **Starts after:** EX03, EX04
 
-_Queue position 947 · size L · area scripts/art/hd, art/2050/b, public/assets/data_
+_Queue position 948 · size L · area scripts/art/hd, art/2050/b, public/assets/data_
 
 ## SY01 | 2050 Syndicate on wheels, tracks and wings: shared parts and look
 
@@ -17108,7 +17127,7 @@ _Queue position 947 · size L · area scripts/art/hd, art/2050/b, public/assets/
 
 **Starts after:** DS-OK, F09
 
-_Queue position 948 · size M · area scripts/art/hd/syndicate-parts.mjs_
+_Queue position 949 · size M · area scripts/art/hd/syndicate-parts.mjs_
 
 ## SY02 | 2050 Syndicate redraw: LiDAR Recon Car (`scout`, six wheels)
 
@@ -17125,7 +17144,7 @@ _Queue position 948 · size M · area scripts/art/hd/syndicate-parts.mjs_
 
 **Starts after:** SY01
 
-_Queue position 949 · size S · area scripts/art/hd/models/c-2050-scout.mjs, art/units/c-2050-scout, art/cameos/cameo-c-2050-scout_
+_Queue position 950 · size S · area scripts/art/hd/models/c-2050-scout.mjs, art/units/c-2050-scout, art/cameos/cameo-c-2050-scout_
 
 ## SY03 | 2050 Syndicate redraw: Compact Combat Vehicle (`light-tank`, two tracks)
 
@@ -17142,7 +17161,7 @@ _Queue position 949 · size S · area scripts/art/hd/models/c-2050-scout.mjs, ar
 
 **Starts after:** SY01
 
-_Queue position 950 · size S · area scripts/art/hd/models/c-2050-light-tank.mjs, art/units/c-2050-light-tank, art/cameos/cameo-c-2050-light-tank_
+_Queue position 951 · size S · area scripts/art/hd/models/c-2050-light-tank.mjs, art/units/c-2050-light-tank, art/cameos/cameo-c-2050-light-tank_
 
 ## SY04 | 2050 Syndicate redraw: Rail Combat Vehicle (`main-tank`, two tracks)
 
@@ -17159,7 +17178,7 @@ _Queue position 950 · size S · area scripts/art/hd/models/c-2050-light-tank.mj
 
 **Starts after:** SY01
 
-_Queue position 951 · size S · area scripts/art/hd/models/c-2050-main-tank.mjs, art/units/c-2050-main-tank, art/cameos/cameo-c-2050-main-tank_
+_Queue position 952 · size S · area scripts/art/hd/models/c-2050-main-tank.mjs, art/units/c-2050-main-tank, art/cameos/cameo-c-2050-main-tank_
 
 ## SY05 | 2050 Syndicate redraw: Twin-Rail Heavy Tank (`heavy-tank`, two wide tracks)
 
@@ -17176,7 +17195,7 @@ _Queue position 951 · size S · area scripts/art/hd/models/c-2050-main-tank.mjs
 
 **Starts after:** SY01
 
-_Queue position 952 · size S · area scripts/art/hd/models/c-2050-heavy-tank.mjs, art/units/c-2050-heavy-tank, art/cameos/cameo-c-2050-heavy-tank_
+_Queue position 953 · size S · area scripts/art/hd/models/c-2050-heavy-tank.mjs, art/units/c-2050-heavy-tank, art/cameos/cameo-c-2050-heavy-tank_
 
 ## SY06 | 2050 Syndicate redraw: Eight-Wheel Security Carrier (`apc`, eight wheels)
 
@@ -17193,7 +17212,7 @@ _Queue position 952 · size S · area scripts/art/hd/models/c-2050-heavy-tank.mj
 
 **Starts after:** SY01
 
-_Queue position 953 · size S · area scripts/art/hd/models/c-2050-apc.mjs, art/units/c-2050-apc, art/cameos/cameo-c-2050-apc_
+_Queue position 954 · size S · area scripts/art/hd/models/c-2050-apc.mjs, art/units/c-2050-apc, art/cameos/cameo-c-2050-apc_
 
 ## SY07 | 2050 Syndicate redraw: Automatic Gun Truck (`artillery`, eight wheels)
 
@@ -17210,7 +17229,7 @@ _Queue position 953 · size S · area scripts/art/hd/models/c-2050-apc.mjs, art/
 
 **Starts after:** SY01
 
-_Queue position 954 · size S · area scripts/art/hd/models/c-2050-artillery.mjs, art/units/c-2050-artillery, art/cameos/cameo-c-2050-artillery_
+_Queue position 955 · size S · area scripts/art/hd/models/c-2050-artillery.mjs, art/units/c-2050-artillery, art/cameos/cameo-c-2050-artillery_
 
 ## SY08 | 2050 Syndicate redraw: Microwave Air-Defence Truck (`aa`, eight wheels)
 
@@ -17227,7 +17246,7 @@ _Queue position 954 · size S · area scripts/art/hd/models/c-2050-artillery.mjs
 
 **Starts after:** SY01
 
-_Queue position 955 · size S · area scripts/art/hd/models/c-2050-aa.mjs, art/units/c-2050-aa, art/cameos/cameo-c-2050-aa_
+_Queue position 956 · size S · area scripts/art/hd/models/c-2050-aa.mjs, art/units/c-2050-aa, art/cameos/cameo-c-2050-aa_
 
 ## SY09 | 2050 Syndicate redraw: Particle-Beam Carrier (`special-1`, eight wheels)
 
@@ -17244,7 +17263,7 @@ _Queue position 955 · size S · area scripts/art/hd/models/c-2050-aa.mjs, art/u
 
 **Starts after:** SY01
 
-_Queue position 956 · size S · area scripts/art/hd/models/c-2050-special-1.mjs, art/units/c-2050-special-1, art/cameos/cameo-c-2050-special-1_
+_Queue position 957 · size S · area scripts/art/hd/models/c-2050-special-1.mjs, art/units/c-2050-special-1, art/cameos/cameo-c-2050-special-1_
 
 ## SY10 | 2050 Syndicate redraw: Relay and Battery Truck (`special-2`, eight wheels)
 
@@ -17261,7 +17280,7 @@ _Queue position 956 · size S · area scripts/art/hd/models/c-2050-special-1.mjs
 
 **Starts after:** SY01
 
-_Queue position 957 · size S · area scripts/art/hd/models/c-2050-special-2.mjs, art/units/c-2050-special-2, art/cameos/cameo-c-2050-special-2_
+_Queue position 958 · size S · area scripts/art/hd/models/c-2050-special-2.mjs, art/units/c-2050-special-2, art/cameos/cameo-c-2050-special-2_
 
 ## SY11 | 2050 Syndicate redraw: Magnetic Drum Harvester (`harvester`, two wide tracks)
 
@@ -17278,7 +17297,7 @@ _Queue position 957 · size S · area scripts/art/hd/models/c-2050-special-2.mjs
 
 **Starts after:** SY01
 
-_Queue position 958 · size S · area scripts/art/hd/models/c-2050-harvester.mjs, art/units/c-2050-harvester, art/cameos/cameo-c-2050-harvester_
+_Queue position 959 · size S · area scripts/art/hd/models/c-2050-harvester.mjs, art/units/c-2050-harvester, art/cameos/cameo-c-2050-harvester_
 
 ## SY12 | 2050 Syndicate redraw: Crawler Factory (`builder`, four track units)
 
@@ -17295,7 +17314,7 @@ _Queue position 958 · size S · area scripts/art/hd/models/c-2050-harvester.mjs
 
 **Starts after:** SY01
 
-_Queue position 959 · size M · area scripts/art/hd/models/c-2050-builder.mjs, art/units/c-2050-builder, art/cameos/cameo-c-2050-builder_
+_Queue position 960 · size M · area scripts/art/hd/models/c-2050-builder.mjs, art/units/c-2050-builder, art/cameos/cameo-c-2050-builder_
 
 ## SY13 | 2050 Syndicate redraw: Strike Drone Jet (`air`, wings)
 
@@ -17312,7 +17331,7 @@ _Queue position 959 · size M · area scripts/art/hd/models/c-2050-builder.mjs, 
 
 **Starts after:** SY01
 
-_Queue position 960 · size M · area scripts/art/hd/models/c-2050-air.mjs, art/units/c-2050-air, art/cameos/cameo-c-2050-air_
+_Queue position 961 · size M · area scripts/art/hd/models/c-2050-air.mjs, art/units/c-2050-air, art/cameos/cameo-c-2050-air_
 
 ## SY14 | 2050 Syndicate redraw: Solar Wing Bomber (`bomber`, wings)
 
@@ -17329,7 +17348,7 @@ _Queue position 960 · size M · area scripts/art/hd/models/c-2050-air.mjs, art/
 
 **Starts after:** SY01
 
-_Queue position 961 · size M · area scripts/art/hd/models/c-2050-bomber.mjs, art/units/c-2050-bomber, art/cameos/cameo-c-2050-bomber_
+_Queue position 962 · size M · area scripts/art/hd/models/c-2050-bomber.mjs, art/units/c-2050-bomber, art/cameos/cameo-c-2050-bomber_
 
 ## SY15 | 2050 Syndicate drawing: Drone Launch Truck (`drone-carrier`, eight wheels)
 
@@ -17346,7 +17365,7 @@ _Queue position 961 · size M · area scripts/art/hd/models/c-2050-bomber.mjs, a
 
 **Starts after:** SY01
 
-_Queue position 962 · size M · area scripts/art/hd/models/c-2050-drone-carrier.mjs, art/units/c-2050-drone-carrier, art/cameos/cameo-c-2050-drone-carrier_
+_Queue position 963 · size M · area scripts/art/hd/models/c-2050-drone-carrier.mjs, art/units/c-2050-drone-carrier, art/cameos/cameo-c-2050-drone-carrier_
 
 ## SY16 | 2050 Syndicate drawing: Amphibious Assault Vehicle (`hover-assault`, two tracks)
 
@@ -17363,7 +17382,7 @@ _Queue position 962 · size M · area scripts/art/hd/models/c-2050-drone-carrier
 
 **Starts after:** SY01
 
-_Queue position 963 · size M · area scripts/art/hd/models/c-2050-hover-assault.mjs, art/units/c-2050-hover-assault, art/cameos/cameo-c-2050-hover-assault_
+_Queue position 964 · size M · area scripts/art/hd/models/c-2050-hover-assault.mjs, art/units/c-2050-hover-assault, art/cameos/cameo-c-2050-hover-assault_
 
 ## SY17 | 2050 Syndicate drawing: White Cargo Jet (`chinook-carryall`, wings)
 
@@ -17380,7 +17399,7 @@ _Queue position 963 · size M · area scripts/art/hd/models/c-2050-hover-assault
 
 **Starts after:** SY01
 
-_Queue position 964 · size M · area scripts/art/hd/models/c-2050-chinook-carryall.mjs, art/units/c-2050-chinook-carryall, art/cameos/cameo-c-2050-chinook-carryall_
+_Queue position 965 · size M · area scripts/art/hd/models/c-2050-chinook-carryall.mjs, art/units/c-2050-chinook-carryall, art/cameos/cameo-c-2050-chinook-carryall_
 
 ## EX08 | 2050 edition graphics & stats: GOS 2050 wheeled, tracked, winged & naval roster
 
@@ -17397,7 +17416,7 @@ _Queue position 964 · size M · area scripts/art/hd/models/c-2050-chinook-carry
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 965 · size L · area scripts/art/hd, art/2050/c, public/assets/data_
+_Queue position 966 · size L · area scripts/art/hd, art/2050/c, public/assets/data_
 
 ## EX09 | 2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability
 
@@ -17419,7 +17438,76 @@ _Queue position 965 · size L · area scripts/art/hd, art/2050/c, public/assets/
 **Decisions made:**
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 966 · size M · area src/ecs_
+_Queue position 967 · size M · area src/ecs_
+
+## CU01 | 2050 sabotage team and bypass rig: switch a building off, and keep it running
+
+**Goal:** The Syndicate's quiet war (Storyboard II panels 2.1 and 2.5) works in every 2050 match: its Sabotage Team switches buildings off, and engineers of the other two sides answer with a home-made bypass rig.
+
+**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
+
+**Do:**
+1. `sabotage-team` (Syndicate only, tier 2, two people, no guns): in plain work clothes it stays unseen until an enemy unit is within 3 tiles, a detector covers it, or it starts to work. It can't walk through walls or closed gates.
+2. Its one action takes 8 s beside an enemy building and switches it off for 60 s: no production, power, radar or shots. The building takes no damage, its owner gets an alert, and the same building can't be switched off again for 3 minutes.
+3. `bypass rig`: an action of the Mandate's and the Front's engineers, 5 s and a little copper. The building then ignores a switch-off, from a team or from a mission script, but works 10% slower. It switches a dark building back on at once. Heavy damage breaks the rig, and the owner can take it off.
+4. Computer players guard their power plants against teams and fit rigs after the first switch-off. Every number is data, so that balance runs can change it.
+
+**Gate:** Deterministic tests for being seen, the 8 s and 60 s timers, the 3 minute pause, the rig before and after a switch-off, the rig breaking, and save and reload; GIF.
+
+**Starts after:** CM07, EX08, U14
+
+_Queue position 968 · size M · area src/ecs_
+
+## CU02 | 2050 Syndicate drawing: Sabotage Team and hired guards without a badge
+
+**Goal:** The people the Syndicate sends before its white machines (Storyboard II panel 2.1).
+
+**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. `c-2050-sabotage-team`: two people in plain dark work overalls with a tool bag and a tablet, no weapons and no helmets. `idle`, `move`, `work` (kneeling at a cabinet), `death` and a cameo.
+2. `c-2050-hired-guard`: a guard in a new grey jacket with a short rifle and no badge. It is the Corporate Security Guard with other clothes and the same stats, for missions only.
+3. They carry no side's colour in missions that call for it. In normal matches the team shows its owner's colour to its owner and to anyone who has spotted it.
+
+**Gate:** `?debug=roster` shows both at every facing with 0 clipped cells, told apart from each other and from civilians at 100% zoom; screenshot in the PR.
+
+**Starts after:** CM07, SY01, F09
+
+_Queue position 969 · size S · area scripts/art/hd/models, art/units/c-2050-sabotage-team, art/units/c-2050-hired-guard_
+
+## CU03 | 2050 neutral building: desalination plant
+
+**Goal:** A plant on the coast that turns sea water into drinking and field water. Whoever holds it feeds the towns (Storyboard II panel 2.5), in missions and on normal 2050 maps with a coast.
+
+**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. Draw `n-2050-desalination-plant`, 3x2 tiles: a white hall with rows of filter tubes, two round water tanks and a pipe into the sea. States: working, dark (switched off, doors shut), damaged and ruin.
+2. Nobody can build it. An engineer captures it like the other neutral buildings (M13), and it then brings its owner a small steady amount of food. It can be switched off and fitted with a bypass rig (CU01).
+3. The map generator places at most one per start position, always on a shore, the same number for every player.
+
+**Gate:** Tests for capture, food income and placement on a shore; screenshot of all four states on a coast map.
+
+**Starts after:** CM07, EX01, M13, F09
+
+_Queue position 970 · size S · area public/assets/data, art/buildings/n-2050-desalination-plant, src/mapgen_
+
+## CU04 | 2050 civilians: evacuation bus, refugee boat, families and dockworkers
+
+**Goal:** The people whom the three campaigns are about. Missions only: no side builds them, and they never appear in normal matches.
+
+**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. `n-2050-evacuation-bus`: an ordinary high-wheeled electric bus with snow chains and a yellow light, for up to 12 civilians. Unarmed, thin sheet metal, roads twice as fast as snow (Mandate mission 2, panel 2.2).
+2. `n-2050-refugee-boat`: a small open fishing boat full of people, without a flag. Slow, unarmed and on no side: units never fire at it by themselves, only on an order (Mandate mission 3, panel 3.3).
+3. `n-2050-family`, `n-2050-dockworker` and `n-2050-farmer`: groups in winter and in summer clothes. They reuse the evacuee rules of CM10: walk, board, flee and get off.
+
+**Gate:** Tests: board, drive, unload, and no unit fires at the boat without an order; every drawing in `?debug=roster`; screenshots in the PR.
+
+**Starts after:** CM07, CM10, EX03, F09
+
+_Queue position 971 · size M · area public/assets/data, art/units_
 
 ## EX10 | 2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI bursts and UGV remote override
 
@@ -17436,7 +17524,7 @@ _Queue position 966 · size M · area src/ecs_
 
 **Starts after:** EX01, C04, EX04
 
-_Queue position 967 · size M · area src/ecs/combat_
+_Queue position 972 · size M · area src/ecs/combat_
 
 ## EX11 | 2050 superweapons and GOS parachute drops from cargo jets
 
@@ -17459,7 +17547,7 @@ _Queue position 967 · size M · area src/ecs/combat_
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 968 · size M · area src/ecs/combat, src/ecs/air_
+_Queue position 973 · size M · area src/ecs/combat, src/ecs/air_
 
 ## EX12 | 2050 vitrified crystal fauna and capturable offshore orbital-uplink platforms
 
@@ -17481,7 +17569,7 @@ _Queue position 968 · size M · area src/ecs/combat, src/ecs/air_
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
 
-_Queue position 969 · size M · area src/ecs, src/mapgen_
+_Queue position 974 · size M · area src/ecs, src/mapgen_
 
 ## EX13 | 2050 Reclamation War Chronicle panels and skirmish scenario presets
 
@@ -17498,7 +17586,7 @@ _Queue position 969 · size M · area src/ecs, src/mapgen_
 
 **Starts after:** EX06, EX07, EX08, EX09, EX11, EX12, CM08, GM05
 
-_Queue position 971 · size M · area src/campaign, src/ui, art/story_
+_Queue position 976 · size M · area src/campaign, src/ui, art/story_
 
 # Release
 
@@ -17515,7 +17603,7 @@ _Queue position 971 · size M · area src/campaign, src/ui, art/story_
 **Decisions made:**
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 973 · size S · area deployment_
+_Queue position 978 · size S · area deployment_
 
 ## R02 | Versioning and changelog
 
@@ -17525,7 +17613,7 @@ _Queue position 973 · size S · area deployment_
 
 **Starts after:** F06
 
-_Queue position 975 · size S · area repo_
+_Queue position 980 · size S · area repo_
 
 ## R03 | Licence and attribution
 
@@ -17540,7 +17628,7 @@ _Queue position 975 · size S · area repo_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 976 · size S · area repo_
+_Queue position 981 · size S · area repo_
 
 ## R04 | Landing page
 
@@ -17550,7 +17638,7 @@ _Queue position 976 · size S · area repo_
 
 **Starts after:** R01, DS26
 
-_Queue position 977 · size S · area site_
+_Queue position 982 · size S · area site_
 
 ## R05 | Crash and error reporting (opt-in)
 
@@ -17560,7 +17648,7 @@ _Queue position 977 · size S · area site_
 
 **Starts after:** R01
 
-_Queue position 978 · size S · area src_
+_Queue position 983 · size S · area src_
 
 ## R06 | SDLC release pipeline: staging/canary preview deploys, build-stamp provenance and one-click rollback
 
@@ -17581,7 +17669,7 @@ _Queue position 978 · size S · area src_
 **Decisions made:**
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 979 · size S · area .github/workflows, vite.config.prod.js, src/ui_
+_Queue position 984 · size S · area .github/workflows, vite.config.prod.js, src/ui_
 
 ## R07 | SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt
 
@@ -17603,7 +17691,7 @@ _Queue position 979 · size S · area .github/workflows, vite.config.prod.js, sr
 - Q36 Which platforms? → Desktop browsers only
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 980 · size M · area public, src, vite.config.prod.js_
+_Queue position 985 · size M · area public, src, vite.config.prod.js_
 
 ## R08 | SDLC multiplayer deployment: hardened Colyseus container, TLS reverse-proxy config, /healthz & graceful match drain
 
@@ -17625,7 +17713,7 @@ _Queue position 980 · size M · area public, src, vite.config.prod.js_
 **Decisions made:**
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 981 · size M · area game-server, .github/workflows_
+_Queue position 986 · size M · area game-server, .github/workflows_
 
 ## R09 | SDLC documentation & community launch kit: generated faction encyclopedia, player manual and press kit
 
@@ -17647,7 +17735,7 @@ _Queue position 981 · size M · area game-server, .github/workflows_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 982 · size S · area docs, site, scripts_
+_Queue position 987 · size S · area docs, site, scripts_
 
 ## R10 | SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist
 
@@ -17663,7 +17751,7 @@ _Queue position 982 · size S · area docs, site, scripts_
 
 **Starts after:** R05, R06, R07, R08, R09, P04, P05
 
-_Queue position 983 · size M · area scripts/release, docs_
+_Queue position 988 · size M · area scripts/release, docs_
 
 ## R11 | SDLC LiveOps: opt-in anonymised balance telemetry, hotfix branch workflow and save-compatibility regression loop
 
@@ -17684,7 +17772,7 @@ _Queue position 983 · size M · area scripts/release, docs_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 984 · size S · area src, scripts/release, docs_
+_Queue position 989 · size S · area src, scripts/release, docs_
 
 ## R12 | SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)
 
@@ -17700,4 +17788,4 @@ _Queue position 984 · size S · area src, scripts/release, docs_
 
 **Starts after:** R10, EX05, EX06, EX07, EX08, EX10, AI15
 
-_Queue position 985 · size M · area scripts/release, tests/balance, docs_
+_Queue position 990 · size M · area scripts/release, tests/balance, docs_
