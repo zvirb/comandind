@@ -75,6 +75,26 @@ function cymbal({ seconds, base, high, ring, bow = 0 }) {
     });
 }
 
+/** Many hands at once: three quick bursts and the room they stand in. */
+function clap(version) {
+    return both((side) => {
+        const burst = (n) => hiss(0.4, 111 + version * 7 + n + side * 31, "band", 1250, 0.9, 0.022);
+        const out = mix(0.4, [
+            [burst(0), 0.8, 0], [burst(1), 0.9, 0.0095 + side * 0.001], [burst(2), 0.8, 0.0195],
+            [hiss(0.4, 118 + version * 7 + side * 31, "band", 1400, 0.7, 0.24), 0.75, 0.028],
+            [hiss(0.4, 119 + version, "high", 3800, 0.7, 0.07), 0.3, 0.028]
+        ]);
+        return filter(saturate(out, 1.6), "high", 480);
+    });
+}
+
+/** A tall hand drum with a tight skin. */
+const conga = (pitch) => [saturate(mix(0.4, [
+    [drop(0.4, pitch * 1.14, pitch, 0.02, 0.26), 1.1],
+    [struck(0.4, [[pitch * 1.59, 0.4, 0.09], [pitch * 2.3, 0.25, 0.05]]), 0.7],
+    [hiss(0.4, 98, "band", pitch * 6, 0.8, 0.02), 0.6]
+]), 1.4)];
+
 const tom = (pitch) => [saturate(mix(0.6, [[drop(0.6, pitch * 1.9, pitch, 0.04, 0.42), 1.3], [hiss(0.6, 41, "band", pitch * 9, 0.7, 0.04), 0.7]]), 1.8)];
 
 /** A big press or a girder that is hit: the industrial half of the drum kit. */
@@ -199,6 +219,20 @@ function machineBass(midi, seconds) {
     return [saturate(shape(out, (t) => curve([[0, 0], [0.004, 1], [0.3, 0.75], [4, 0.6]], t)), 2)];
 }
 
+/**
+ * The bass of a garage house record: an organ's low pipes, round and even, with
+ * a small knock at the front. The second and third tone carry the line on
+ * speakers too small for the first.
+ */
+function organBass(midi, seconds) {
+    const hz = midiToHz(midi);
+    const out = silence(seconds);
+    for (const [ratio, amount] of [[1, 0.8], [2, 0.42], [3, 0.2], [4, 0.07]]) add(out, oscillator(seconds, hz * ratio), amount);
+    shape(out, (t) => curve([[0, 0], [0.005, 1], [0.12, 0.72], [2, 0.55]], t));
+    add(out, shape(oscillator(seconds, hz * 6), (t) => decay(t, 0.05, 0.001)), 0.16);
+    return [filter(filter(saturate(out, 1.3), "low", 1100), "high", 32)];
+}
+
 // ---- brass, keys and voices ---------------------------------------------------
 
 /** Trombones and horns: the lips open the sound as they blow harder. */
@@ -231,6 +265,35 @@ function organ(midi, seconds) {
         add(out, hiss(seconds, 801, "band", 2400, 1, 0.01), 0.25);
         shape(out, (t) => Math.min(1, t / 0.006) * (0.88 + 0.12 * Math.sin(t * 41 + side * 3.1)));
         return saturate(out, 1.9, 0.1);
+    });
+}
+
+/** The same organ hit short, for chords between the beats: a woody knock, then the pipes. */
+function organStab(midi, seconds) {
+    const hz = midiToHz(midi);
+    return both((side) => {
+        const out = silence(seconds);
+        for (const [ratio, amount, ring] of [[1, 0.6, 1.1], [2, 0.36, 0.7], [3, 0.34, 0.22], [4, 0.14, 0.4], [6, 0.1, 0.09]]) {
+            add(out, shape(oscillator(seconds, hz * ratio * (1 + side * 0.0012), sine, ratio * 0.17 + side * 0.09), (t) => decay(t, ring, 0.002)), amount);
+        }
+        return saturate(out, 1.5, 0.08);
+    });
+}
+
+/** A bright house piano: hard hammers, two strings a hair apart. */
+function piano(midi, seconds) {
+    const hz = midiToHz(midi);
+    return both((side) => {
+        const tones = [];
+        for (let n = 1; n <= 9 && hz * n < 9000; n++) {
+            const stretch = n * Math.sqrt(1 + 0.0005 * n * n);
+            const amount = 1 / Math.pow(n, 0.95);
+            const ring = 2.4 / Math.pow(n, 0.75);
+            tones.push([hz * stretch, amount, ring], [hz * stretch * (1.0009 + side * 0.0006), amount * 0.6, ring * 0.8]);
+        }
+        const out = mix(seconds, [[struck(seconds, tones, { attack: 0.0015, seed: midi + side * 41 }), 0.4], [hiss(seconds, 860 + midi, "band", 2100, 0.9, 0.018), 0.22]]);
+        filter(out, "peak", 2600, 0.8, 4);
+        return saturate(out, 1.5);
     });
 }
 
@@ -298,8 +361,10 @@ const tuned = (release, make) => Object.freeze({ release, make });
 export const INSTRUMENTS = Object.freeze({
     kick: drum(1, () => kick({})),
     kickHard: drum(1, () => kick({ from: 260, to: 52, ring: 0.24, click: 0.9, drive: 3.2 })),
+    kickHouse: drum(1, () => kick({ from: 230, to: 51, ring: 0.36, click: 0.32, drive: 1.7 })),
     snare: drum(3, (v) => snare(v, {})),
     snareTight: drum(3, (v) => snare(v, { low: 232, wires: 0.11, crack: 1.2, hall: 0.2 })),
+    clap: drum(3, clap),
     hat: drum(3, (v) => hat(v, 0.05)),
     hatOpen: drum(1, () => hat(1, 0.34)),
     ride: drum(1, () => cymbal({ seconds: 1.1, base: 520, high: 5200, ring: 0.9, bow: 0.28 })),
@@ -314,6 +379,8 @@ export const INSTRUMENTS = Object.freeze({
     shaker: drum(2, shaker),
     darbukaLow: drum(1, darbukaLow),
     darbukaRim: drum(3, darbukaRim),
+    congaHigh: drum(1, () => conga(318)),
+    congaLow: drum(1, () => conga(214)),
     guitar: tuned(0.06, (midi, s) => guitar(midi, s)),
     guitarMuted: tuned(0.03, (midi, s) => guitar(midi, s, { muted: true })),
     leadGuitar: tuned(0.1, leadGuitar),
@@ -322,10 +389,13 @@ export const INSTRUMENTS = Object.freeze({
     bass: tuned(0.04, (midi, s) => bassGuitar(midi, s)),
     bassPop: tuned(0.03, (midi, s) => bassGuitar(midi, s, { bright: 0.85, drive: 2.9, snap: 0.9 })),
     uprightBass: tuned(0.08, uprightBass),
+    organBass: tuned(0.04, organBass),
     machineBass: tuned(0.03, machineBass),
     brass: tuned(0.09, (midi, s) => brass(midi, s)),
     brassPad: tuned(0.7, brassPad),
     organ: tuned(0.05, organ),
+    organStab: tuned(0.05, organStab),
+    piano: tuned(0.12, piano),
     strings: tuned(0.35, strings),
     choir: tuned(0.6, choir),
     theremin: tuned(0.2, theremin),

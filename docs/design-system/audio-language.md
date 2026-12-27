@@ -106,12 +106,12 @@ Neutral, clear mid-century broadcast/control-room announcer with crisp enunciati
 
 Built using Web Audio oscillators, filtered noise percussion and synthesized brass/bass envelopes — zero copyrighted tracks, nothing to download, seamless dynamic transitions synced to **4-bar phrase boundaries** (`~8 s` at `120 BPM`).
 
-The original Command & Conquer soundtrack is the inspiration (Markus, 27 December 2026): its mix of industrial, funk, rock and electronic music, with a groove under it. Only the style is borrowed; no melody, sample or recording is.
+The original Command & Conquer soundtrack is the inspiration (Markus, 27 December 2026): its mix of industrial, funk, rock and electronic music, with a groove under it. Only the style is borrowed; no melody, sample or recording is. One building-up song, *The Concrete Belt*, is garage house at his request: `122 BPM`, a kick on every beat, organ and piano, with the slapped bass far behind the round one.
 
 | Mood / Layer | Trigger | Tempo / Key feel | Instrumentation & texture |
 |---|---|---|---|
 | **Menu / Setup** | Main menu, Lobby, Skirmish setup | `88 BPM`, warm minor-industrial | Slow pulsing bass ostinato, distant metallic ticking, soft low brass pad |
-| **Build-up / Economy** | Active match, low combat | `104 BPM`, confident steady | Clockwork snare brush, warm upright/synth bass, subtle factory rhythm |
+| **Build-up / Economy** | Active match, low combat | `96–122 BPM`, confident steady | Clockwork snare brush, warm upright/synth bass, subtle factory rhythm |
 | **Skirmish** | Active units exchanging fire | `118 BPM`, taut driving | Tight mechanical percussion, rhythmic muted brass stabs, active bassline |
 | **Climax / All-out** | Heavy army clash, Tier 4 / Superweapon live | `128 BPM`, urgent dramatic | Full layered drums, insistent brass motifs, high-voltage harmonic drone accent |
 | **Victory / Defeat** | Match end (`Results` screen) | One-shot ending (`9–13 s`) | Victory: uplifting bold brass resolve · Defeat: descending muted horn & slowing turbine |

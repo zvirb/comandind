@@ -67,53 +67,69 @@ const redRing = {
     order: ["intro", "pulse", "theme", "pulse", "lament", "full", "full", "lament", "theme"]
 };
 
+/**
+ * Garage house (Markus, 27 December 2026): a kick on every beat, claps on two
+ * and four, late sixteenths, minor ninths on organ and piano, and a round organ
+ * bass that leaves the kick its place. The slapped bass guitar is only a quiet
+ * answer at the end of a line.
+ */
+const HOUSE = Object.freeze({
+    kick: "X...X...X...X...", snare: "....x.......x...", clap: "....X.......X...", open: "..x...x...x...x.", hat: "x.ox.xo.x.ox.xox"
+});
+const CONGAS = Object.freeze({ high: "...x..x....x..o. | ...x..x...ox..x.", low: ".o......x..o.... | .o......x....x.." });
+const BELT_BASS = "E1:2 .:1 E2:1 .:2 E1:2 .:1 G1:1 .:1 E1:1 .:2 D2:1 E2:1 | A1:2 .:1 A1:1 .:2 A1:2 .:1 G1:1 .:1 A1:1 .:2 C2:1 A1:1 | C2:2 .:1 C2:1 .:2 C2:2 .:1 B1:1 .:1 C2:1 .:2 G1:1 A1:1 | B1:2 .:1 B1:1 .:2 B1:2 .:1 A1:1 .:1 B1:1 .:2 F#1:1 D#1:1";
+const BELT_STABS = ".:3 G3+B3+D4+F#4:1 .:2 G3+B3+D4+F#4:2 .:3 G3+B3+D4+F#4:1 .:4 | .:3 G3+B3+C4+E4:1 .:2 G3+B3+C4+E4:2 .:3 G3+B3+C4+E4:1 .:4 | .:3 G3+B3+D4+E4:1 .:2 G3+B3+D4+E4:2 .:3 G3+B3+D4+E4:1 .:4 | .:3 A3+B3+D#4+F#4:1 .:2 A3+B3+D#4+F#4:2 .:3 A3+B3+D#4+G4:1 .:2 A3+B3+D#4+F#4:2";
+const BELT_SLAP = ".:16 | .:13 E2:1 .:1 G2:1 | .:16 | .:11 B2:1 .:1 A2:1 .:1 F#2:1";
+
 const concreteBelt = {
-    id: "concrete-belt", title: "The Concrete Belt", mood: "calm", bpm: 104, swing: 0.16, level: 0.88,
+    id: "concrete-belt", title: "The Concrete Belt", mood: "calm", bpm: 122, swing: 0.27, level: 1.15,
     parts: {
-        kick: { play: "kick", level: 0.78 },
-        snare: { play: "snare", level: 0.62, echo: 0.1 },
-        hat: { play: "hat", level: 0.24, pan: 0.25 },
-        open: { play: "hatOpen", level: 0.16, pan: 0.25 },
-        anvil: { play: "anvil", level: 0.2, pan: -0.4, echo: 0.3 },
-        shaker: { play: "shaker", level: 0.2, pan: -0.3, heat: 0.25 },
-        bass: { play: "bass", level: 0.62 },
-        pop: { play: "bassPop", level: 0.42 },
-        chop: { play: "cleanChop", level: 0.26, pan: -0.45, echo: 0.1 },
-        organ: { play: "organ", level: 0.2, pan: 0.2, echo: 0.2 },
-        horns: { play: "brass", level: 0.32, echo: 0.2 },
-        guitar: { play: "guitarMuted", level: 0.34, heat: 0.35 }
+        kick: { play: "kickHouse", level: 0.74 },
+        snare: { play: "snareTight", level: 0.2, echo: 0.1 },
+        clap: { play: "clap", level: 0.68, echo: 0.14 },
+        hat: { play: "hat", level: 0.4, pan: 0.25 },
+        open: { play: "hatOpen", level: 0.44, pan: 0.12 },
+        shaker: { play: "shaker", level: 0.3, pan: -0.35, heat: 0.25 },
+        congaHigh: { play: "congaHigh", level: 0.24, pan: -0.4, echo: 0.1 },
+        congaLow: { play: "congaLow", level: 0.26, pan: -0.25, echo: 0.1 },
+        anvil: { play: "anvil", level: 0.1, pan: 0.45, echo: 0.35 },
+        crash: { play: "crash", level: 0.18, echo: 0.2 },
+        bass: { play: "organBass", level: 0.6 },
+        slap: { play: "bassPop", level: 0.2, pan: 0.1 },
+        stabs: { play: "organStab", level: 0.2, pan: -0.15, echo: 0.22 },
+        piano: { play: "piano", level: 0.24, pan: 0.18, echo: 0.18 },
+        strings: { play: "strings", level: 0.12, echo: 0.35 },
+        chop: { play: "cleanChop", level: 0.17, pan: -0.45, echo: 0.1, heat: 0.35 }
     },
     phrases: {
-        groove: {
-            kick: "X..x..x...x..... | X..x..x...x..x..", snare: "....X..o.o..X..o | ....X..o.o..X.oo", hat: "x.xxx.x.x.xxx.x.", open: "..............x.",
-            bass: "E1:2 .:1 E1:1 .:2 G1:1 A1:1 .:2 E1:2 .:2 D1:2 | E1:2 .:1 E1:1 .:2 Bb1:1 A1:1 G1:2 .:4 D1:2",
-            pop: ".:4 E2:1 .:5 D2:1 .:1 E2:1 .:3 | .:4 E2:1 .:7 G2:1 E2:1 .:2",
-            chop: ".:4 E3:1 .:2 E3:1 .:4 E3:1 .:3",
-            guitar: "E2:1 E2:1 .:1 E2:1 .:4 E2:1 E2:1 .:1 G2:1 .:4"
-        },
-        climb: {
-            kick: "X..x..x...x..... | X..x..x...x..x..", snare: "....X..o.o..X..o | ....X..o.o..X.oo", hat: "x.xxx.x.x.xxx.x.", open: "......x.......x.", shaker: "oxoxoxoxoxoxoxox",
-            bass: "A1:2 .:1 A1:1 .:2 C2:1 D2:1 .:2 A1:2 .:2 G1:2 | A1:2 .:1 A1:1 .:2 Eb2:1 D2:1 C2:2 .:4 G1:2 | C2:2 .:1 C2:1 .:2 G1:2 C2:2 .:2 B1:2 .:2 | B1:2 .:1 B1:1 .:2 F#1:2 B1:2 .:2 D2:1 Eb2:1 .:2",
-            pop: ".:4 A2:1 .:5 G2:1 .:1 A2:1 .:3 | .:4 A2:1 .:7 C3:1 A2:1 .:2 | .:4 C3:1 .:11 | .:4 B2:1 .:11",
-            chop: ".:4 A3:1 .:2 A3:1 .:4 A3:1 .:3 | .:4 A3:1 .:2 A3:1 .:4 A3:1 .:3 | .:4 C4:1 .:2 C4:1 .:4 C4:1 .:3 | .:4 B3:1 .:2 B3:1 .:4 B3:1 .:3",
-            organ: "A3+C4+E4:14 .:2 | A3+C4+E4:14 .:2 | G3+C4+E4:14 .:2 | F#3+B3+D#4:14 .:2",
-            guitar: "A2:1 A2:1 .:1 A2:1 .:4 A2:1 A2:1 .:1 C3:1 .:4"
-        },
-        horns: {
-            kick: "X..x..x...x..... | X..x..x...x..x..", snare: "....X..o.o..X..o | ....X..o.o..X.oo", hat: "x.xxx.x.x.xxx.x.", open: "..............x.", anvil: "............x...", shaker: "oxoxoxoxoxoxoxox",
-            bass: "E1:2 .:1 E1:1 .:2 G1:1 A1:1 .:2 E1:2 .:2 D1:2 | E1:2 .:1 E1:1 .:2 Bb1:1 A1:1 G1:2 .:4 D1:2",
-            pop: ".:4 E2:1 .:5 D2:1 .:1 E2:1 .:3 | .:4 E2:1 .:7 G2:1 E2:1 .:2",
-            horns: "E3+B3:3! .:3 G3+D4:2 .:2 A3+E4:4 .:2 | .:6 Bb3+F4:1 A3+E4:3 .:2 G3+D4:2 .:2 | E3+B3:3! .:3 G3+D4:2 .:2 B3+F#4:4 .:2 | .:4 D4+A4:2 .:1 C4+G4:3 .:2 B3+F#4:4",
-            guitar: "E2:1 E2:1 .:1 E2:1 .:4 E2:1 E2:1 .:1 G2:1 .:4"
-        },
         yard: {
-            kick: "X.........x.....", hat: "x...x...x...x...", anvil: "....x.......x..x",
-            bass: "E1:6 .:4 D1:2 E1:4 | G1:6 .:4 F#1:2 G1:4 | A1:6 .:4 G1:2 A1:4 | B1:6 .:4 Bb1:2 A1:4",
-            organ: "E3+G3+B3:16 | D3+G3+B3:16 | E3+A3+C4:16 | D#3+A3+B3:16",
-            chop: ".:4 E3:1 .:11"
+            kick: HOUSE.kick, hat: HOUSE.hat, congaHigh: CONGAS.high, congaLow: CONGAS.low, anvil: "............x...",
+            strings: "G3+D4+F#4:16 | G3+C4+E4:16 | G3+D4+E4:16 | A3+D#4+F#4:16"
+        },
+        groove: {
+            ...HOUSE, congaHigh: CONGAS.high, congaLow: CONGAS.low, shaker: "oxoxoxoxoxoxoxox",
+            bass: BELT_BASS, slap: BELT_SLAP, stabs: BELT_STABS,
+            chop: ".:6 E3:1 .:6 E3:1 .:2 | .:6 A3:1 .:6 A3:1 .:2 | .:6 C4:1 .:6 C4:1 .:2 | .:6 B3:1 .:6 B3:1 .:2"
+        },
+        keys: {
+            ...HOUSE, congaHigh: CONGAS.high, congaLow: CONGAS.low, shaker: "oxoxoxoxoxoxoxox", anvil: "............x... | ................",
+            bass: BELT_BASS, slap: BELT_SLAP, stabs: BELT_STABS,
+            piano: "E4+G4+B4+D5:3! .:3 D4+F#4+B4:2 .:3 E4+G4+B4:3 .:2 | E4+G4+C5:3! .:3 E4+G4+B4:2 .:3 C4+E4+A4:3 .:2 | D4+G4+B4+E5:3! .:3 D4+G4+B4:2 .:3 E4+G4+C5:3 .:2 | D#4+F#4+B4:3! .:3 D#4+A4+B4:2 .:3 D#4+F#4+B4:2 A4:1 G4:1 F#4:1"
+        },
+        lift: {
+            ...HOUSE, congaHigh: CONGAS.high, congaLow: CONGAS.low, shaker: "oxoxoxoxoxoxoxox",
+            bass: "A1:2 .:1 A1:1 .:2 A1:2 .:1 C2:1 .:1 A1:1 .:2 E1:1 G1:1 | B1:2 .:1 B1:1 .:2 B1:2 .:1 D2:1 .:1 B1:1 .:2 F#1:1 A1:1 | C2:2 .:1 C2:1 .:2 C2:2 .:1 E2:1 .:1 C2:1 .:2 G1:1 B1:1 | D2:2 .:1 D2:1 .:2 D2:2 .:1 C2:1 .:1 B1:1 .:2 A1:1 F#1:1",
+            piano: "C4+E4+G4+B4:2! .:1 C4+E4+G4:1 .:2 C4+E4+G4+B4:3 .:2 E4+A4+C5:2 .:3 | D4+F#4+A4:2! .:1 D4+F#4+A4:1 .:2 D4+F#4+B4:3 .:2 F#4+A4+D5:2 .:3 | E4+G4+B4:2! .:1 E4+G4+B4:1 .:2 E4+G4+C5:3 .:2 G4+B4+E5:2 .:3 | F#4+A4+C5:2! .:1 F#4+A4+C5:1 .:2 F#4+A4+D5:3 .:2 A4+D5+F#5:2 .:3",
+            strings: "E4+G4+B4:16 | F#4+A4+D5:16 | G4+B4+E5:16 | A4+C5+F#5:16",
+            chop: ".:6 A3:1 .:6 A3:1 .:2 | .:6 B3:1 .:6 B3:1 .:2 | .:6 C4:1 .:6 C4:1 .:2 | .:6 D4:1 .:6 D4:1 .:2"
+        },
+        rest: {
+            clap: HOUSE.clap, hat: HOUSE.hat, congaHigh: CONGAS.high, congaLow: CONGAS.low, anvil: "X...............|................",
+            bass: "E1:12 .:4 | A1:12 .:4 | C2:12 .:4 | B1:10 .:6",
+            stabs: BELT_STABS, strings: "G3+D4+F#4:16 | G3+C4+E4:16 | G3+D4+E4:16 | A3+D#4+F#4:16"
         }
     },
-    order: ["yard", "groove", "groove", "climb", "horns", "groove", "climb", "horns", "yard", "climb", "horns", "horns"]
+    order: ["yard", "groove", "groove", "keys", "keys", "lift", "groove", "keys", "rest", "lift", "keys", "lift", "keys", "groove"]
 };
 
 const nightTrucks = {
