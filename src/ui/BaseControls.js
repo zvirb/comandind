@@ -22,6 +22,7 @@ import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 import { herdText } from "../game/livestock.js";
 import { FARM_TIERS } from "../game/resources.js";
 import { networkAt } from "../ecs/economy/PowerNetwork.js";
+import { SteppedValue } from "../rendering/steppedValue.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
 import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
@@ -186,10 +187,10 @@ export class BaseControls {
         const options = this.base.optionsOf(this.faction).filter(({ missing }) => missing.length === 0 || missing.length === 1);
         const upgrades = this.base.upgradeOptionsOf(this.faction).filter(({ missing }) => missing.length <= 1);
         const [current] = line;
-        const percent = current ? Math.floor((current.progressMs / current.buildTimeMs) * 100) : 0;
-        const key = JSON.stringify([options, upgrades, line.map(({ itemId }) => itemId), queue.length, place, ready, percent, current?.pausedMessage, this.ghost.buildingType]);
+        const key = JSON.stringify([options, upgrades, line.map(({ id, itemId }) => [id, itemId]), queue.length, place, ready, current?.pausedMessage, this.ghost.buildingType]);
         if (key === this.listKey) return;
         this.listKey = key;
+        this.building = null;
         this.title.textContent = place;
         const name = (id) => this.base.itemOf(id).name;
         const item = (category) => ({ id, unlocked, missing }) => {
@@ -199,12 +200,11 @@ export class BaseControls {
             const elsewhere = category === "upgrade" && waiting === 0 && queue.items.some(({ itemId }) => itemId === id);
             const note = isReady ? "Ready: place it"
                 : !unlocked ? `Needs ${name(missing[0]).toLowerCase()}`
-                    : current?.itemId === id ? (current.pausedMessage || `${percent}%`)
+                    : current?.itemId === id ? (current.pausedMessage || "")
                         : waiting > 0 ? `Waiting ${waiting}` : elsewhere ? "At another headquarters" : this.costText(this.base.itemOf(id).costs);
             const node = el("button", {
                 type: "button",
                 class: `base-item${isReady ? " is-ready" : ""}${current?.itemId === id ? " is-building" : ""}`,
-                style: `--progress: ${current?.itemId === id ? percent : 0}%`,
                 disabled: elsewhere || (!unlocked && !isReady),
                 [category === "upgrade" ? "data-upgrade" : "data-building"]: id,
                 "aria-pressed": this.ghost.buildingType === id ? "true" : undefined,
@@ -215,6 +215,11 @@ export class BaseControls {
                     if (waiting > 0) this.send(COMMAND_TYPES.CANCEL_BUILD, { itemId: id, ...(yard && { buildingId: yard.id }) });
                 }
             }, el("span", { class: "base-item__name" }, name(id)), el("span", { class: "base-item__note" }, note));
+            if (current?.itemId === id) {
+                if (this.progressEntry !== current) this.buildProgress = new SteppedValue();
+                this.progressEntry = current;
+                this.building = { node, note: isReady || current.pausedMessage ? null : node.querySelector(".base-item__note") };
+            }
             return node;
         };
         this.list.replaceChildren(
@@ -222,6 +227,24 @@ export class BaseControls {
             ...(upgrades.length > 0 ? [el("h3", {}, "Transport upgrades")] : []),
             ...upgrades.map(item("upgrade"))
         );
+        this.showProgress();
+    }
+
+    /** Fills the button of what is being built, a little further in every picture. */
+    showProgress(interpolation = 1) {
+        if (!this.building) return;
+        const { node, note } = this.building;
+        const { progressMs, buildTimeMs } = this.progressEntry;
+        const percent = Math.min(100, this.buildProgress.at(progressMs / buildTimeMs, this.world.tick, interpolation) * 100);
+        node.style.setProperty("--progress", `${percent.toFixed(2)}%`);
+        const text = `${Math.floor(percent)}%`;
+        if (note && note.textContent !== text) note.textContent = text;
+    }
+
+    /** What the queue holds, to redraw the list as soon as something starts or is done. */
+    queueKey() {
+        const { queue, ready } = this.base.yardOf(this.faction);
+        return `${queue.items.map(({ id }) => id)}/${ready.length}`;
     }
 
     /** The headquarters that the list is about: the one of the base in view, or the oldest one when that base has none. */
@@ -690,7 +713,14 @@ export class BaseControls {
     }
 
     update() {
+        const queueKey = this.queueKey();
         if (++this.frames % REFRESH_FRAMES === 0) this.refresh();
+        else if (queueKey !== this.shownQueue) this.updateList();
+        this.shownQueue = queueKey;
+    }
+
+    render(interpolation) {
+        this.showProgress(interpolation);
     }
 
     shiftPosition(shift) {

@@ -944,7 +944,7 @@ FW = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Fog o
 FW("FW01", "Visibility grid with reference counting", "M", ["M01", "E01"], "Per-player visibility counts updated when units cross tiles.", "Tests.")
 FW("FW02", "Shroud and fog rendering", "M", ["FW01", "DS15"], "Unexplored/out-of-sight rendering per Q41, smoothed.", "Screenshot; 60 FPS with 200 units.", ["Q41"])
 FW("FW03", "Last-seen enemy buildings", "S", ["FW02"], "Enemy buildings remembered as last seen.", "Test.")
-FW("FW04", "Fog on minimap and hidden enemy units", "S", ["FW02", "M07"], "Minimap and selection respect visibility.", "Test.")
+FW("FW04", "Fog on minimap and hidden enemy units", "S", ["FW02", "M07"], "Minimap and selection respect visibility. Built already: the minimap marks enemies only while the player sees them, and pings a newly spotted one (src/fog/RadarContacts.js). Still to build: the shroud and fog on the minimap's ground, hiding enemies on the battlefield and from selection, and one shared visibility grid for all of it.", "Test.")
 
 # ---------------------------------------------------------------- UI implementation
 UI = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Interface", "src/ui", size, deps + ["DS-OK"], goal=goal, gate=gate, decisions=decisions)
@@ -3501,6 +3501,18 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-27", "job": "FW04", "question": "Which enemies does the radar map show?",
+        "chose": "Only those that one of the player's units or buildings can see right now: 4 tiles for units, 6 for buildings, and always as far as they shoot",
+        "instead_of": ["Every enemy on the map", "Everything near the radar building"],
+        "why": "Q41 hides what is out of sight, so the radar must not give it away. The words \"an enemy was spotted\" (Markus, 27 Dec 2026) only make sense that way.",
+    },
+    {
+        "date": "2026-12-27", "job": "FW04", "question": "When does the radar say that an enemy was spotted?",
+        "chose": "When one comes into view: a red ring closes in on the place for 4 seconds, with a label on the map and the radar sound. A group is one ping, and the same enemy counts again after 10 seconds out of sight. Without a working radar there is none",
+        "instead_of": ["A ping for every enemy", "A message in the middle of the screen"],
+        "why": "Markus asked for a little indicator, and a ping per tank would never stop.",
+    },
+    {
         "date": "2026-12-27", "job": "B08", "question": "What is in the minimap's place while the player has no working radar?",
         "chose": "Nothing: the map and its frame go away, and clicks there reach the battlefield",
         "instead_of": ["A black square, as the interface design said"],
@@ -4517,6 +4529,12 @@ RUN_CHOICES = [
         "chose": "Almost flat. Only artillery shells and bombs climb high, with a shadow on the ground. Where and when shells hit stays the same",
         "instead_of": ["Every shell in a high arc, as before"],
         "why": "Real tank guns shoot almost straight, and it tells tanks and artillery apart.",
+    },
+    {
+        "date": "2026-12-27", "job": "B03", "question": "How does a building rise smoothly with only eight pictures of it going up?",
+        "chose": "Each picture fades into the next one, all the way up and also when it is sold",
+        "instead_of": ["Draw 24 pictures per building", "Keep the eight steps"],
+        "why": "It works at once for all buildings, and adds nothing to the download. More pictures would triple that part of the building art.",
     },
     {
         "date": "2026-12-27", "job": "M19", "question": "Which changes of the ground affect play, and which only change its look?",

@@ -5057,7 +5057,7 @@ _Queue position 286 · size S · area src/fog_
 
 ## FW04 | Fog on minimap and hidden enemy units
 
-**Goal:** Minimap and selection respect visibility.
+**Goal:** Minimap and selection respect visibility. Built already: the minimap marks enemies only while the player sees them, and pings a newly spotted one (src/fog/RadarContacts.js). Still to build: the shroud and fog on the minimap's ground, hiding enemies on the battlefield and from selection, and one shared visibility grid for all of it.
 
 **Gate:** Test.
 

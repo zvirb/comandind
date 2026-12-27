@@ -12,7 +12,9 @@ import { System } from "../ecs/System.js";
 import { BuildingComponent, SpriteComponent, TransformComponent } from "../ecs/Component.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
 import { matchSpriteIds } from "../data/gameData.js";
+import { AtlasSprite } from "./AtlasSprite.js";
 import { buildingPicture, damageEffects } from "./effectLooks.js";
+import { SteppedValue } from "./steppedValue.js";
 
 /** Rubble fades over the end of its time. */
 const RUBBLE_FADE_MS = 3000;
@@ -30,6 +32,7 @@ export class BuildingLookSystem extends System {
         Object.assign(this, { application, textures, teamColor, tileSize });
         this.smoke = new Map(); // entity to { key, parts: [{ sprite, id, animation, x, y }] }
         this.rubble = new Map(); // entity to its picture
+        this.rising = new Map(); // entity to { progress, sprite, next, before } while it goes up or down
         this.container = new PIXI.Container();
         this.container.eventMode = "none";
         application.addToLayer(this.container, "effects");
@@ -42,6 +45,7 @@ export class BuildingLookSystem extends System {
 
     onEntityRemoved(entity) {
         this.clearSmoke(entity);
+        this.clearRising(entity);
         this.rubble.get(entity)?.destroy({ children: true });
         this.rubble.delete(entity);
     }
@@ -51,8 +55,17 @@ export class BuildingLookSystem extends System {
         this.smoke.delete(entity);
     }
 
-    render() {
-        super.render();
+    clearRising(entity) {
+        this.dropStages(this.rising.get(entity));
+        this.rising.delete(entity);
+    }
+
+    dropStages({ next, before } = {}) {
+        for (const sprite of [next, before]) if (sprite && !sprite.destroyed) sprite.destroy({ children: true });
+    }
+
+    render(interpolation = 1) {
+        super.render(interpolation);
         if (this.destroyed) return;
         for (const entity of this.entities) {
             const rubble = entity.getComponent(RubbleComponent);
@@ -61,20 +74,34 @@ export class BuildingLookSystem extends System {
                 continue;
             }
             const building = entity.getComponent(BuildingComponent);
-            this.showStage(entity.getComponent(SpriteComponent), building);
+            this.showStage(entity, building, interpolation);
             this.showSmoke(entity, building);
         }
     }
 
+    /** Progress between two match steps, so a building rises at the speed of the screen. */
+    progressOf(entity, building, interpolation) {
+        if (!building.constructing) {
+            this.clearRising(entity);
+            return building.constructionProgress;
+        }
+        if (!this.rising.has(entity)) this.rising.set(entity, { progress: new SteppedValue() });
+        return this.rising.get(entity).progress.at(building.constructionProgress, this.world.tick, interpolation);
+    }
+
     /** The right frames of the building's own sheet. */
-    showStage(spriteComponent, building) {
+    showStage(entity, building, interpolation) {
+        const spriteComponent = entity.getComponent(SpriteComponent);
         const { sprite } = spriteComponent;
         if (!sprite) return;
         const stages = sprite.spriteDef?.animations.build?.frames[0].length ?? 0;
-        const { animation, frame } = buildingPicture(building, stages || undefined);
+        const constructionProgress = this.progressOf(entity, building, interpolation);
+        const { animation, frame, blend } = buildingPicture({
+            constructing: building.constructing, constructionProgress, damageState: building.damageState, powered: building.powered
+        }, stages || undefined);
         const isPlaceholder = stages === 0;
         if (building.constructing && isPlaceholder) {
-            spriteComponent.alpha = PLACEHOLDER_ALPHA + (1 - PLACEHOLDER_ALPHA) * building.constructionProgress;
+            spriteComponent.alpha = PLACEHOLDER_ALPHA + (1 - PLACEHOLDER_ALPHA) * constructionProgress;
         } else if (sprite.shownStage === "build" && isPlaceholder) {
             spriteComponent.alpha = 1;
         }
@@ -83,7 +110,45 @@ export class BuildingLookSystem extends System {
             if (sprite.shownStage !== undefined || animation !== "idle") sprite.setAnimation?.(animation);
             sprite.shownStage = animation;
         }
-        if (frame !== null && !isPlaceholder) sprite.gotoAndStop(frame);
+        if (frame !== null && !isPlaceholder) {
+            sprite.gotoAndStop(frame);
+            if (sprite instanceof AtlasSprite) this.blendStages(entity, spriteComponent, { frame, blend, stages });
+        }
+    }
+
+    /**
+     * Fades one building stage into the next. The stage itself stays solid, the
+     * next one fades in on top, and the one before fades out underneath, so the
+     * ground never shines through and no part of a stage vanishes at once.
+     */
+    blendStages(entity, spriteComponent, { frame, blend, stages }) {
+        const { sprite } = spriteComponent;
+        const shown = this.rising.get(entity);
+        if (shown.sprite !== sprite) {
+            this.dropStages(shown);
+            const copy = () => new AtlasSprite(sprite.spriteDef, sprite.frameTextures, { animation: "build", teamColor: sprite.teamColor });
+            const next = copy();
+            next.scale.set(1); // a child already has the building's own scale
+            sprite.allowChildren = true;
+            sprite.addChild(next);
+            const before = copy();
+            before.eventMode = next.eventMode = "none";
+            Object.assign(shown, { sprite, next, before });
+        }
+        const { next, before } = shown;
+        next.visible = frame + 1 < stages;
+        if (next.visible) next.showFrame("build", frame + 1);
+        next.alpha = blend;
+        if (sprite.parent && before.parent !== sprite.parent) sprite.parent.addChildAt(before, sprite.parent.getChildIndex(sprite));
+        before.visible = frame > 0 && spriteComponent.visible;
+        if (!before.visible) return;
+        before.showFrame("build", frame - 1);
+        before.alpha = spriteComponent.alpha * (1 - blend);
+        before.tint = spriteComponent.tint;
+        before.zIndex = sprite.zIndex;
+        const { x, y, scaleX, scaleY } = entity.getComponent(TransformComponent);
+        before.position.set(x, y);
+        before.scale.set(scaleX * sprite.displayScale, scaleY * sprite.displayScale);
     }
 
     showSmoke(entity, building) {
