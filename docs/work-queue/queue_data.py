@@ -676,8 +676,8 @@ NV = lambda id, title, group, area, size, deps, goal, do, gate, decisions=("Q13"
     do=do, gate=gate, decisions=decisions)
 NV("NV01", "Ship and dock rules and numbers", "Unit behaviour", "docs/gameplay, public/assets/data", "S", ["F08", "C02", "DS20"],
    "One short page of rules (`docs/gameplay/ships-and-docks.md`) and the shared data that every ship, naval yard and pier row builds on.",
-   ["Four ship roles per faction: `gunboat` (tier 1, fast and cheap, near-shore fights), `landing-craft` (tier 1, carries units, barely armed), `frigate` (tier 3, anti-air and anti-ship escort), `cruiser` (tier 4, slow, shells the shore from far away).",
-    "Real size on the water in tiles, length x width: gunboat 3x1, landing craft 5x3, frigate 5x2, cruiser 8x3.",
+   ["Five ship roles per faction: `gunboat` (tier 1, fast and cheap, near-shore fights), `landing-craft` (tier 1, carries units, barely armed), `frigate` (tier 3, anti-air and anti-ship escort), `cruiser` (tier 4, slow, shells the shore from far away), `aircraft-carrier` (tier 4, slow and dear, a floating airfield with little to defend itself; its own rules are NV11).",
+    "Real size on the water in tiles, length x width: gunboat 3x1, landing craft 5x3, frigate 5x2, cruiser 8x3, aircraft carrier 10x3.",
     "Two buildings: `naval-yard` (tier 1, 6x4 tiles, half on the shore and half in the water, makes and repairs ships) and `pier` (tier 2, 2x6 tiles, the first 2 on land and the other 4 over water, loads and unloads).",
     "Tier 1 ships and the naval yard are only offered on maps with a sea (Q75), and need no building above tier 1.",
     "Add a `naval` armour class to armour.json and its multipliers to warheads.json. Give target cost, health, speed, range and damage bands per role, costing only resources their tier has unlocked (Q59).",
@@ -734,6 +734,16 @@ NV("NV09", "Ships and docks run in a real match", "Unit behaviour", "src/scenes,
     "Saves and replays keep ships, docks, cargo and repair queues.",
     "Play one match on a `Coast` map: build a naval yard and a pier, make each ship, land an army and sink an enemy ship. Fix what breaks."],
    "A scripted match does all of that through player commands and passes; replay gives the same result; screenshots in PR.")
+NV("NV11", "Aircraft carriers: planes start, land and rearm at sea", "Unit behaviour", "src/ecs, src/ecs/air", "M",
+   ["NV09", "U22", "SA-U33", "SB-U35", "SC-U33"],
+   "An aircraft carrier is an airfield that sails (Markus, 27 Dec 2026: \"I also want aircraft carriers\"). It lets a side use its planes far from its base.",
+   ["Planes are still bought at the airfield. Order them to a carrier with a free place and they fly there, land, and from then on return to it to refuel, rearm and be repaired slowly. An order to an airfield moves them back.",
+    "Places and planes come from data: UN Command 6 (jet fighter, ground attack plane, spotter plane, helicopter), the Front 4 (armed trainer), Geneva 4 (turboprop strike plane). Bombers, cargo planes, the Front's swept-wing jet and the airship are too big or too fast to land.",
+    "One plane starts or lands at a time, and the carrier sails straight while it does. The selection panel shows the planes aboard and the free places.",
+    "It has only light flak, so it needs frigates. Below half health it can't start or land planes until a naval yard repairs it.",
+    "When it sinks, planes aboard are lost. Planes in the air fly to the nearest friendly carrier or airfield with a free place in range, or crash when their fuel is gone.",
+    "Read places and allowed planes from the data, so that the 2050 carriers use the same code. Saves and replays keep who is aboard."],
+   "Tests: a full carrier refuses a fifth plane; a bomber is refused with the reason; planes rearm at sea and strike again; a damaged deck closes; planes in the air after a sinking divert or crash; replay gives the same result; GIF.")
 
 # ---------------------------------------------------------------- Base building
 B = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Base building", "src/ecs/building, src/ui", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -1157,7 +1167,7 @@ A("AI03", "Economy management", "S", ["AI02", "EC02", "HM03", "HM04", "EC11", "E
 A("AI04", "Army composition and counters", "M", ["AI02"], "Builds counters to what it has seen.", "Sim test.")
 A("AI05", "Attack waves and target choice", "M", ["AI04"], "Gathers, attacks weak points, retreats when losing.", "Sim test.")
 A("AI06", "Base defence response", "S", ["AI05"], "Pulls units home when the base is attacked.", "Sim test.")
-A("NV10", "Computer players use ships", "M", ["AI05", "NV09"], "On maps with a sea, the opponent builds a naval yard and a pier, guards its coast and its offshore oil rigs, shells bases from the water and lands an army on a beach. On `Islands` maps it always does, since there is no other way across. On `Land` maps it never spends on ships.", "Sim test per kind of map.", ["Q13"])
+A("NV10", "Computer players use ships", "M", ["AI05", "NV09"], "On maps with a sea, the opponent builds a naval yard and a pier, keeps an aircraft carrier behind its frigates once it has one, guards its coast and its offshore oil rigs, shells bases from the water and lands an army on a beach. On `Islands` maps it always does, since there is no other way across. On `Land` maps it never spends on ships.", "Sim test per kind of map.", ["Q13"])
 A("AI07", "Difficulty levels", "S", ["AI06"], "Levels per Q25 differ in reaction time, efficiency and (Brutal) bonuses.", "Win-rate ladder test.", ["Q25"])
 A("AI08", "Headless AI vs AI harness", "M", ["AI01"], "Runs matches headless at max speed and reports winner, length, stats.", "3 seeds finish within 20 game minutes.")
 A("AI09", "Scripted micro: focus fire, retreat, kiting", "M", ["AI05"], "Unit-level tactics for the AI side.", "Sim test.")
@@ -1629,7 +1639,7 @@ SHIP_ART = {
     "gunboat": ["3x1 tiles, the smallest ship: low and fast, one turret in front."],
     "landing-craft": ["5x3 tiles, flat and wide, with an open deck that visibly fits a builder. Animations: the bow ramp opens and closes; an empty and a loaded look."],
     "frigate": ["5x2 tiles, slim, with a mast and launchers that point at the sky, so it reads as the anti-air ship."],
-    "cruiser": ["8x3 tiles, the biggest unit in the game: several big turrets that turn on their own, so draw each turret as a separate part."],
+    "cruiser": ["8x3 tiles, the biggest gun ship: several big turrets that turn on their own, so draw each turret as a separate part."],
 }
 DOCK_ART = {
     "naval-yard": ["6x4 tiles: 2 rows on the shore with halls and a crane, 2 rows in the water with a slipway and an open dock where a damaged ship lies during repair.",
@@ -1665,11 +1675,18 @@ RAIL_ART = {
 for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
     FACTION_BUILDINGS[_fk] += [("rail-station", f"{_name} Railway Station (trains load here)", [])]
     FACTION_UNITS[_fk] += [("train", f"{_name} Goods Train", "vehicle on rails", [])]
+# Aircraft carriers (Markus, 27 Dec 2026: "I also want aircraft carriers"). Appended last, so no id moves. How they work is NV11.
+SHIP_ART["aircraft-carrier"] = [
+    "10x3 tiles, the biggest unit in the game: a long flat flight deck with the bridge on one side, so it can't be mistaken for the cruiser.",
+    "Leave the deck empty in the sprite: the game puts the real planes on it. Mark the places where they stand and the start and landing point in the sprite's data.",
+    "Animations: the aircraft lift goes down and up. A second look with a holed, smoking deck for when no plane can land."]
+for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
+    FACTION_UNITS[_fk] += [("aircraft-carrier", f"{_name} Aircraft Carrier", "ship", ["Q13"])]
 # Size against the unit's first 48-unit render (Markus, 26 Dec 2026). The new vehicles are measured against the first harvester.
 ROLE_NOTE = {"food-harvester": "wheat and animals", "mine-truck": "hauls metal from mine to refinery", "mobile-mine": "unpacks on a metal seam",
              "oil-rig": "unpacks on an oil seep on land", "offshore-oil-rig": "drives into the sea and unpacks on an oil seep",
              "tanker-barge": "brings offshore oil to the refinery over sea and land", "supply-truck": "refuels vehicles in the field",
-             "gunboat": "smallest warship", "landing-craft": "lands an army on a beach", "frigate": "anti-air ship", "cruiser": "biggest ship",
+             "gunboat": "smallest warship", "landing-craft": "lands an army on a beach", "frigate": "anti-air ship", "cruiser": "biggest gun ship", "aircraft-carrier": "an airfield that sails",
              "train": "carries goods between bases", "rail-station": "trains load here", "substation": "carries power on", "pylon": "holds high voltage wires", "farm": "wheat, then livestock",
              "petrochem": "plastics and the oil rig technologies", "naval-yard": "makes and repairs ships", "pier": "loads and unloads"}
 BARGES = ["offshore-oil-rig", "tanker-barge"]
@@ -2026,7 +2043,7 @@ EX("EX02", "2050 edition: tiered Cherenkovite ecology, Ion Storms and 2050 Visce
    gate="Deterministic sim tests for creep, vents, Ion Storms and Visceroid merging.")
 EX("EX03", "2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)",
    "src/ecs, src/map", "L", ["EX01", "M01", "U03", "NV09"],
-   goal="Build on the base game's ships, naval yard and pier (NV01-NV09), which already sail, dock, land and fight: don't write a second ship system. Add hover-amphibious and blue-water naval navigation layers, coastal Shipyard (`B15`) placement, and the 4 naval roles (`N01` NCZM Missile Gunboat Mk.III, `N02` Landing Transport/Hover Ferry, `N03` Missile Corvette, `N04` Capital Cruiser).",
+   goal="Build on the base game's ships, naval yard and pier (NV01-NV09), which already sail, dock, land and fight: don't write a second ship system. Add hover-amphibious and blue-water naval navigation layers, coastal Shipyard (`B15`) placement, and the 5 naval roles (`N01` NCZM Missile Gunboat Mk.III, `N02` Landing Transport/Hover Ferry, `N03` Missile Corvette, `N04` Capital Cruiser, `N05` Aircraft Carrier, which runs on the code of NV11).",
    do=["Extend passability and pathfinding for `hover` (land + surf + razor-veins); `naval` comes from NV02.",
        "The Syndicate's `U20` is a tracked amphibious vehicle (SY16), not a hovercraft: it uses the same land-and-water layer and leaves wheel or track marks, not spray, on land.",
        "Give the 2050 Shipyard and `N02` the coast placement and beach landing of NV03 and NV05.",
@@ -2048,15 +2065,15 @@ EX("EX05", "2050 edition graphics & stats: NCZM Orca 2050 Air Wing (Orca Mk.IV G
    gate="`?debug=roster` shows all 3 Orca airframes and the pad at every facing, 0 clipped cells; live hover/re-arm/storm-landing test and screenshots in PR.", decisions=["Q12"])
 EX("EX06", "2050 edition graphics & stats: NCZM evolved C&C land & naval roster",
    "scripts/art/hd, art/2050/a, public/assets/data", "L", ["EX03", "EX05"],
-   goal="The drawings that exist for this faction (`a-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the NCZM (`factionA`) evolved classic C&C units and buildings per `units-buildings-and-naval-2050.md`: MCV, Harvester, Exo-Garrison Rifleman, Smart-ATGM & MANPADS Trooper, NBC Engineer, Airburst Grenadier, Heavy Recon Commando, Hum-vee Mk.IV, Amphibious Tracked APC, Light Escort Tank, **Predator Mk.IV MBT** & **Mammoth Tank Mk.IV** (roof APS & anti-FPV cages), **Rail-Assisted Siege Tank** (Peace-Merger legacy), **Thermobaric Purge & CIWS Bastion** (swapped from ERF), **Tracked Breaching & Wingman UGV**, **35mm Skyranger Hard-Kill C-UAS**, Autonomous MRSI Rail-Howitzer, A-10II Strike Jet, **NCZM Missile Gunboat Mk.III** fleet, Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink / *Thermobaric Quarantine Barrage*, Shipyard and Vulcan-Rail Bastion.",
+   goal="The drawings that exist for this faction (`a-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the NCZM (`factionA`) evolved classic C&C units and buildings per `units-buildings-and-naval-2050.md`: MCV, Harvester, Exo-Garrison Rifleman, Smart-ATGM & MANPADS Trooper, NBC Engineer, Airburst Grenadier, Heavy Recon Commando, Hum-vee Mk.IV, Amphibious Tracked APC, Light Escort Tank, **Predator Mk.IV MBT** & **Mammoth Tank Mk.IV** (roof APS & anti-FPV cages), **Rail-Assisted Siege Tank** (Peace-Merger legacy), **Thermobaric Purge & CIWS Bastion** (swapped from ERF), **Tracked Breaching & Wingman UGV**, **35mm Skyranger Hard-Kill C-UAS**, Autonomous MRSI Rail-Howitzer, A-10II Strike Jet, **NCZM Missile Gunboat Mk.III** fleet with its **Orca Carrier** (`N05`), Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink / *Thermobaric Quarantine Barrage*, Shipyard and Vulcan-Rail Bastion.",
    gate="`?debug=roster` shows the full 2050 NCZM roster at every facing; schema valid; PR screenshots.")
 EX("EX07", "2050 edition graphics & stats: ERF evolved C&C land, air & naval roster",
    "scripts/art/hd, art/2050/b, public/assets/data", "L", ["EX03", "EX04"],
-   goal="The drawings that exist for this faction (`b-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the ERF (`factionB`) evolved classic C&C units and buildings per `units-buildings-and-naval-2050.md`: MCV, Skimmer Harvester, **Delta Reclamation Rifleman** (T1) & **Dead-Lattice Catalyst Purger** (T2-3), Bazooka Raider, Saboteur Engineer, **Vehicle Hijacker & Salvage Commando**, Raider Buggy & **Wheeled ATGM UGV**, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Sonic-Catalyst Disruption Tank** (`b-special-2`), Mobile Artillery, **SSM Launcher Mk.II**, **Fiber-Optic FPV Swarm Van**, **Goliath Heavy Bombardment Quadcopter** & Whisper VTOL, Banshee Bomber, Chinook / Heavy Cargo Octocopter, C-17 Drop-Jet, **USV Sea-Drone Wolfpack** fleet, Barracks, Airstrip, **Bio-Acoustic Reclamation Lab** (`b-tech`), SAM Site, Silo, **Obelisk of Light Mk.III**, **Missile Bunker** and Shipyard.",
+   goal="The drawings that exist for this faction (`b-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the ERF (`factionB`) evolved classic C&C units and buildings per `units-buildings-and-naval-2050.md`: MCV, Skimmer Harvester, **Delta Reclamation Rifleman** (T1) & **Dead-Lattice Catalyst Purger** (T2-3), Bazooka Raider, Saboteur Engineer, **Vehicle Hijacker & Salvage Commando**, Raider Buggy & **Wheeled ATGM UGV**, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Sonic-Catalyst Disruption Tank** (`b-special-2`), Mobile Artillery, **SSM Launcher Mk.II**, **Fiber-Optic FPV Swarm Van**, **Goliath Heavy Bombardment Quadcopter** & Whisper VTOL, Banshee Bomber, Chinook / Heavy Cargo Octocopter, C-17 Drop-Jet, **USV Sea-Drone Wolfpack** fleet with its **Converted Drone Carrier** (`N05`), Barracks, Airstrip, **Bio-Acoustic Reclamation Lab** (`b-tech`), SAM Site, Silo, **Obelisk of Light Mk.III**, **Missile Bunker** and Shipyard.",
    gate="`?debug=roster` shows the full 2050 ERF roster at every facing; schema valid; PR screenshots.")
 EX("EX08", "2050 edition graphics & stats: GOS 2050 wheeled, tracked, winged & naval roster",
    "scripts/art/hd, art/2050/c, public/assets/data", "L", ["EX03", "EX04"] + [f"SY{i:02d}" for i in range(1, 18)],
-   goal="The rest of the Syndicate for 2050, after rows SY01-SY17 have drawn its vehicles and aircraft on wheels, tracks and wings (Markus, 27 Dec 2026: no pods). Point the 2050 list at the `c-2050-<role>` sprites and leave the first drawings (`c-<role>`, and its first buildings) in the repo. Stats for the whole GOS (`factionC`) list, and models and cameos for what still has none, per `units-buildings-and-naval-2050.md`: Corporate Security Guard, Anti-Armour Contractor, Engineer, Bio-Crystal Seeder / Hazmat Contractor, **Neural-Link Remote Override Specialist**, the tracked Reclamation Rig, the eight-wheeled Microwave Counter-Drone Truck, the eight-wheeled Rocket Truck, **Trimaran Drone-Boat** & Orbital-Relay Sea Fortress fleet, **LINAC Particle-Beam Bastion**, Orbital Resonance Lance and Shipyard.",
+   goal="The rest of the Syndicate for 2050, after rows SY01-SY17 have drawn its vehicles and aircraft on wheels, tracks and wings (Markus, 27 Dec 2026: no pods). Point the 2050 list at the `c-2050-<role>` sprites and leave the first drawings (`c-<role>`, and its first buildings) in the repo. Stats for the whole GOS (`factionC`) list, and models and cameos for what still has none, per `units-buildings-and-naval-2050.md`: Corporate Security Guard, Anti-Armour Contractor, Engineer, Bio-Crystal Seeder / Hazmat Contractor, **Neural-Link Remote Override Specialist**, the tracked Reclamation Rig, the eight-wheeled Microwave Counter-Drone Truck, the eight-wheeled Rocket Truck, **Trimaran Drone-Boat** & Orbital-Relay Sea Fortress fleet with its **White Jet Carrier** (`N05`), **LINAC Particle-Beam Bastion**, Orbital Resonance Lance and Shipyard.",
    gate="`?debug=roster` shows the full 2050 GOS roster, every vehicle and aircraft on wheels, tracks or wings, with no pods, hover skirts or legs; schema valid; PR screenshots.", decisions=["Q54"])
 # The Syndicate on wheels, tracks and wings (Markus, 27 Dec 2026: "I don't like the pods as units for the syndicate. That is not
 # realistic. Wheels, tracks, wings are still the standard to keep. The syndicate just has a lot more money to play with").
@@ -2955,6 +2972,24 @@ RUN_CHOICES = [
         "instead_of": ["All of them stay immune"],
         "why": "The rule came from the raised tracks, which are gone. Steel tracks can still take it, tyres can't.",
     },
+    {
+        "date": "2026-12-27", "job": "NV11", "question": "Which sides get an aircraft carrier, and in which era?",
+        "chose": "All three sides, in the 1950s game and in 2050, each with a ship and planes of its own",
+        "instead_of": ["Only UN Command, the richest navy", "Only in 2050"],
+        "why": "Markus asked for aircraft carriers in general. All three kinds existed around 1950: fleet carriers, cargo ships with a flight deck, and small carriers with propeller planes.",
+    },
+    {
+        "date": "2026-12-27", "job": "NV11", "question": "What does an aircraft carrier do that an airfield doesn't?",
+        "chose": "It is an airfield that sails: planes bought at the airfield move aboard and return to it",
+        "instead_of": ["It builds its own planes", "It launches planes that the player can't control"],
+        "why": "One set of planes and rules works on land and at sea, and airfields stay worth building.",
+    },
+    {
+        "date": "2026-12-27", "job": "NV11", "question": "When does the aircraft carrier come, and how big is it?",
+        "chose": "Tier 4, 10x3 tiles, the biggest unit in the game",
+        "instead_of": ["Tier 3 with the first jets"],
+        "why": "Markus wants the biggest units only at the end of a match (27 Dec 2026). It is as wide as the cruiser, so every channel that fits a cruiser fits it too.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -2973,7 +3008,7 @@ PRIORITY = [
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
-               "offshore-oil-rig": 3, "tanker-barge": 3, "frigate": 3, "cruiser": 4, "substation": 2, "pylon": 2,
+               "offshore-oil-rig": 3, "tanker-barge": 3, "frigate": 3, "cruiser": 4, "aircraft-carrier": 4, "substation": 2, "pylon": 2,
                "train": 1, "rail-station": 1}
 DRAW_TIER = {f"G{f}-{kind}{i:02d}": entry["tier"] for kind, lists in (("V", UNITS_1950), ("W", BUILDINGS_1950)) for f in "ABC"
              for i, entry in enumerate(lists[f], 1) if entry}
