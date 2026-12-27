@@ -1453,6 +1453,26 @@ J("AU09", "War Chronicle voiceovers and archival radio/newsreel foley", "Audio",
       "Synthesise key storyboard foley cues via Web Audio (Marsa Zarqa dawn harbour & delayed bolide boom, spinning levitating magnet ring, glassy cough, overlapping church bell & call to prayer, muffled press flashbulbs above computer relay clicks, blowing glass valve & sand-bucket hiss in Panel 1.5, whisper-quiet crystal-battery drive, night telephoto camera shutter & rotary news presses, truce-tent silence broken by three-language field telephones, teletype clatter, Splinter Missile whistle splitting into dart cracks, hand winch & rough rocket roar then washing that rings like glass in Panel 4.5b, four steady propellers & a rattling tea glass in Panel 4.5c, marble city switchboard handle drop & grid hum cutoff, three out-of-sync `04:00` clocks, twelve-tower turbine chord bending out of tune beside unread dot-printer ticks, heavy `Station One` dome-shutter rumble before shell whistle in Panel 5.2, 4-second silent stratospheric wind + crystalline chime, Basel loose brick & powder-tin scrape, Region 41 switch-off click & clinic fan spin-down in Panel 2.1, coughing harbour generator & sparking bypass-rig cable in Panel 2.5, swinging freighter lamp & rain on steel in Panel 3.2, carrier deck catapult/VTOL launch over strait swell in Panel 3.3, 2050 Dead-Lattice sub-bass pulse, low-pass white cargo-jet turbine roar & parachute canopy snaps, Mach-20 asteroid re-entry roar meeting the Catalyst shockwave in Panel 4.3, `1956-B` tape-reel spin and `2050-B` steel locker close).",
       "Route through the `Voices & Announcer` and `UI SFX` mixer buses (`AU01`) with clean subtitle sync metadata."],
   gate="Audio tests verify bus routing, -1.0 dBFS peak ceiling and subtitle cue timestamps; playable demo in `?debug=ui`.")
+# Markus, 27 Dec 2026: "2 queue rows, each is to take the current sound track and make at least that many more songs, half in the same style and some in a different one"
+J("AU11", "Soundtrack, part two: at least 11 more songs", "Audio", "src/audio/music", "L", ["AU06"],
+  read=["src/audio/music/songs.js", "src/audio/music/composer.js", "src/audio/music/instruments.js", "docs/design-system/audio-language.md"],
+  goal="At least as many new songs as the 11 of the first soundtrack, half in the same style and the rest in different ones.",
+  do=["Six or more in the style of the songs that exist: driving and industrial, inspired by the original Command & Conquer soundtrack, never copying a melody, riff or sample of it. Each needs its own main tune, speed and key; no reworked versions of the old ones.",
+      "Five or more in other styles, each in a different one, for example 1950s big band, surf guitar, desert oud and hand drums, a slow spy-film jazz, and an orchestral march. They still have to fit a war in the 1950s and work under the sounds of a battle.",
+      "Spread them over the moods in `songs.js`, most of them `calm` and `skirmish`, because those play for hours in a match of two hours or more. A song is not heard again until the others of its mood have played.",
+      "The bass sits under the rest: Markus found the slap bass too loud and asked for proper mastering (27 Dec 2026). Measure every instrument over the full range and over what a phone plays, and bring all songs to the same loudness as the old ones, without clipping.",
+      "Made by code like the others, with no sound files. A song is only built when it is about to play, so memory and loading time stay as they are."],
+  gate="Tests: at least 11 more songs than before, no two alike in tune, every mood has more songs than before, loudness and bass within the limits of the existing tests. A page on which Markus can play every new song, with its title, style and mood, linked in the PR.")
+J("AU12", "Soundtrack, part three: at least 11 more songs", "Audio", "src/audio/music", "L", ["AU11"],
+  read=["src/audio/music/songs.js", "src/audio/music/composer.js", "src/audio/music/instruments.js", "docs/design-system/audio-language.md"],
+  goal="At least as many new songs as the 11 of the first soundtrack, half in the same style and the rest in different ones.",
+  do=["Six or more in the style of the songs that exist: driving and industrial, inspired by the original Command & Conquer soundtrack, never copying a melody, riff or sample of it. Each needs its own main tune, speed and key; no reworked versions of the old ones.",
+      "Five or more in other styles, each in a different one, for example dub, drum and bass, dark ambient, blues rock and a choir with church organ. They still have to fit a war in the 1950s and work under the sounds of a battle.",
+      "Spread them over the moods in `songs.js`, most of them `calm` and `skirmish`, because those play for hours in a match of two hours or more. A song is not heard again until the others of its mood have played.",
+      "Not the styles that AU11 already used. Read its choices first.",
+      "The bass sits under the rest: Markus found the slap bass too loud and asked for proper mastering (27 Dec 2026). Measure every instrument over the full range and over what a phone plays, and bring all songs to the same loudness as the old ones, without clipping.",
+      "Made by code like the others, with no sound files. A song is only built when it is about to play, so memory and loading time stay as they are."],
+  gate="Tests: at least 11 more songs than before, no two alike in tune, every mood has more songs than before, loudness and bass within the limits of the existing tests. A page on which Markus can play every new song, with its title, style and mood, linked in the PR.")
 J("AU10", "Environmental soundscapes, biome ambience, Cherenkovite Geiger hum and vehicle movement loops", "Audio",
   "src/audio", "S", ["AU01", "AU07", "DS18"],
   goal="Provide spatialized ambient audio beds and throttled vehicle/building activity loops matching camera position and zoom, per DS18 and the Storyboard audio cues.",
@@ -4654,6 +4674,12 @@ RUN_CHOICES = [
         "chose": "No. Only small young trees grow there, and vehicles drive over them",
         "instead_of": ["The forest closes again", "Nothing grows there"],
         "why": "A base or an army could otherwise be shut in by a wood that grew around it.",
+    },
+    {
+        "date": "2026-12-27", "job": "AU11", "question": "How many songs does each of the two new soundtrack rows make?",
+        "chose": "At least 11 each, as many as there are now, so at least 33 in the end",
+        "instead_of": ["AU12 doubles whatever AU11 left, so at least 44 in the end"],
+        "why": "Markus asked for as many as the current soundtrack has, and it had 11 songs that day.",
     },
 ]
 
