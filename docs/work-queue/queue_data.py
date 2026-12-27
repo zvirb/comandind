@@ -2314,7 +2314,22 @@ RA("RA07", "Player colour that keeps light, wear and detail", "M", ["F09"],
     "Render the masks again for everything still in use. Models and base pictures don't change."],
    area="scripts/art/hd, art/buildings, art/units", read=("docs/design-system/building-art-spec.md", "docs/design-system/unit-art-spec.md"),
    gate="One base of each side in a match in blue, red and yellow, before and after; owner still clear at 50% zoom; the mask of every sprite covers 5% to 15% of its opaque pixels, checked by a test; screenshots in the PR.")
-GFX_IDS += ["RA07"] + [f"RA0{i}" for i in range(1, 6)]
+# Markus, 27 Dec 2026: "Barbed wire should look more like a chain link fence". Only the look changes, not what it does in a match (B06).
+RA("RA08", "Barbed Wire as a chain-link fence", "S", ["F09"],
+   "Markus: \"Barbed wire should look more like a chain link fence\". Today it is a few thick black hoops on a concrete slab between four striped bollards.",
+   ["Redraw `a-1950-wire-fence`: a grey galvanised chain-link fence, a mesh of diamonds you can see through, stretched tight between thin round steel posts with a rail or tension wire at top and bottom. Three thin strands of barbed wire run along the top on short angled arms.",
+    "Make the mesh a cut-out texture with see-through holes, coarse enough that the diamonds still read at game size and don't flicker when you zoom. Its shadow shows the mesh too.",
+    "Take away the hoops, the thick slab and the striped bollards. The posts stand in small concrete feet on the bare ground. The owner's colour is a small sign on the mesh.",
+    "Keep the id, the 1x1 tile and the height of 0.6 tiles. Neighbours join into one unbroken fence: straight, corner, T, cross, end and single post.",
+    "Damaged: mesh torn and sagging, a post bent. Crushed by a tank: mesh and posts flat on the ground. Draw a new build menu picture.",
+    "Keep the old model file, renamed, as with the other redraws."],
+   area="scripts/art/hd/buildings, art/buildings/a-1950-wire-fence", read=("docs/gameplay/buildings-1950.md", "docs/design-system/building-art-spec.md"))
+RA("RA09", "Chain-link mesh on the two 2050 walls", "S", ["RA08", "QA11"],
+   "The 2050 sandbag wall carries the same wire hoops, and the Front's chain-link wall has thick bars instead of mesh.",
+   ["Use the mesh of RA08 on both. `a-wall`: a low chain-link panel on the sandbags instead of the wire hoops. `b-wall`: real diamond mesh between its posts instead of the bars.",
+    "Sizes, ids and the rest of both walls stay. Keep the old model files, renamed."],
+   area="scripts/art/hd/buildings, art/buildings", read=("docs/design-system/building-art-spec.md", "docs/expansion-2050/units-buildings-and-naval-2050.md"))
+GFX_IDS += ["RA07", "RA08"] + [f"RA0{i}" for i in range(1, 6)]
 # Markus, 27 Dec 2026: "a comprehensive building roster broken down by settlement scale" (villages, big towns, major cities, and buildings of
 # the story), with the tip to build modular kits. CV21 to CV28 hold what the rows above did not have yet; the list page maps every item.
 CV("CV21", "1950s villages: small trades, faith, water and the edge of the village", "M", ["CV01"],
@@ -4034,6 +4049,12 @@ RUN_CHOICES = [
         "chose": "Only its tracked machines do; its wheeled ones are hurt like everyone's",
         "instead_of": ["All of them stay immune"],
         "why": "The rule came from the raised tracks, which are gone. Steel tracks can still take it, tyres can't.",
+    },
+    {
+        "date": "2026-12-27", "job": "RA08", "question": "How much should the barbed wire change to look like a chain-link fence?",
+        "chose": "A full chain-link fence with three strands of barbed wire on top; it keeps its name, size and rules",
+        "instead_of": ["Keep the coils and put a fence behind them", "Rename it and make it stop vehicles"],
+        "why": "Markus said the wire should look more like a chain-link fence (27 Dec 2026). The strands on top keep the name true, and nothing was said about its rules.",
     },
     {
         "date": "2026-12-27", "job": "RA01", "question": "Which existing drawings are poor enough to be drawn again?",

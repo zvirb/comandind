@@ -381,7 +381,7 @@ BUILDINGS_1950 = {
           "Story panel 2.1"),
         B("wire-fence", "Barbed Wire", 1, 1, 1, 0.6, None,
           "Cheap. Stops soldiers, not tanks.",
-          "Coils of barbed wire on crossed steel stakes; joins its neighbours.",
+          "Chain-link fence: grey diamond wire mesh you can see through, tight between thin steel posts, with three strands of barbed wire along the top; joins its neighbours.",
           "Field fortifications"),
         B("airbase", "Concrete Airbase", 3, 6, 3, 2.0, "airfield",
           "Builds, fuels and arms aircraft.",

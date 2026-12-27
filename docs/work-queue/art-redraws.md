@@ -4,7 +4,9 @@ Checked on 27 December 2026 by looking at every drawing large: 3D models at 960 
 
 | Art | Verdict | Job |
 |---|---|---|
-| 1950s vehicles and buildings | Good 3D models | none |
+| 1950s vehicles and buildings | Good 3D models | none, apart from the wire |
+| Barbed Wire (`a-1950-wire-fence`) | Becomes a chain-link fence, as Markus asked | RA08 |
+| Wire on the 2050 walls (`a-wall`, `b-wall`) | Becomes the same mesh | RA09 |
 | 2050 buildings of the Mandate and the Front that stay in use | Good enough | none |
 | Player colour on all of them, seen in a match | Poor: flat patches that hide the model | RA07 |
 | All soldiers, 1950s and 2050 | Poor: square blocks, toy proportions | RA01 |
