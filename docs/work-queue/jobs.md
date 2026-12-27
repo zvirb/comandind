@@ -5042,7 +5042,7 @@ _Queue position 830 · size M · area src/ai_
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 - Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
 
-_Queue position 978 · size M · area src/ai_
+_Queue position 1288 · size M · area src/ai_
 
 # Graphics: shared
 
@@ -16621,7 +16621,7 @@ _Queue position 933 · size M · area tests/security, index.html, src_
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/gameplay/units-1950.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
 
 **Do:**
-1. Add an automated CI canon & era compliance check (`npm run test:canon`) scanning `public/assets/data/*.json`, campaign/scenario files, Chronicle subtitles and generated encyclopedia text: enforce zero prohibited legacy faction/creature names, green-crystal names or legged vehicles; zero coils, lightning weapons, lasers, railguns, pods or protected red-cross emblems in `classic` 1950s defs (`AB20`, `GT12`); in `2050` `GOS` (`factionC`) defs, verify all vehicles/aircraft resolve to `c-2050-*` wheeled/tracked/winged sprites (`SY01`-`SY17`, `EX08`) with zero pods, hover skirts, airships or wheeled razor-vein immunity (`SY06`), and verify `Q80` (`c-2050-superweapon`, `SY18` *Orbital Asteroid Drop*) replaces any leftover `Orbital Resonance Lance` defs; extend `tests/unit/unitSizes1950.test.js` into a two-era role-size `sprite.json` check covering every `*-1950-*`, `a-2050-*`, `b-*`, `c-2050-*`, `n-2050-*` unit, aircraft, ship, `10x3` `aircraft-carrier` and `CU02`/`CU04` sprite against `getUnitRenderSpec(role)` (`size`, `density`, `displayScale`, `sizeFactor`); and enforce that the 2050 Chronicle cover tagline reads *"Ninety-four years after the Station One catastrophe"* (or *"after the catastrophe"*, rejecting *"Ninety-four years after the first war"*) and the two 2050 ending cards carry distinct IDs `2050-A` (*Tell the World*) and `2050-B` (*Keep it Quiet*).
+1. Add an automated CI canon & era compliance check (`npm run test:canon`) scanning `public/assets/data/*.json`, campaign/scenario files, Chronicle subtitles and generated encyclopedia text: enforce zero prohibited legacy faction/creature names, green-crystal names or legged vehicles; zero coils, lightning weapons, lasers, railguns, pods or protected red-cross emblems in `classic` 1950s defs (`AB20`, `GT12`); in `2050` `GOS` (`factionC`) defs, verify all vehicles, aircraft, infantry, ships and buildings resolve to `c-2050-*` sprites (`SY01`-`SY18`, `GC-X01`-`GC-X22`, `GC-Y01`-`GC-Y23`, `CU02`, `EX08`) with zero pods, Voltaic coils, domes, hover skirts, airships, green crystal or wheeled razor-vein immunity (`SY06`), verify 2050 harvesters, refineries and silos resolve to cyan-blue Cherenkovite `*-2050-*` sprites, and verify `Q80` (`c-2050-superweapon`, `SY18` *Orbital Asteroid Drop*) replaces any leftover `Orbital Resonance Lance` defs; extend `tests/unit/unitSizes1950.test.js` into a two-era role-size `sprite.json` check covering every `*-1950-*`, `a-2050-*`, `b-2050-*`, `b-*`, `c-2050-*`, `n-2050-*` unit, aircraft, ship, `10x3` `aircraft-carrier` and `CU02`/`CU04` sprite against `getUnitRenderSpec(role)` (`size`, `density`, `displayScale`, `sizeFactor`); and enforce that the 2050 Chronicle cover tagline reads *"Ninety-four years after the Station One catastrophe"* (or *"after the catastrophe"*, rejecting *"Ninety-four years after the first war"*) and the two 2050 ending cards carry distinct IDs `2050-A` (*Tell the World*) and `2050-B` (*Keep it Quiet*).
 2. Verify Chronicle & Codex completeness (`CM08`): all 26 Storyboard I plates (`GV10`, incl. Panel 4.2's second picture *The Compass Changes Hands*) and all 19 Storyboard II plates (incl. Panel 3.3/3.4 carriers) + both Panel 4.4 ending plates (`EX13`) exist, resolve valid `AU09` audio & non-overlapping subtitle cues (`<= -1.0 dBFS`), and preserve the recurring **empty chair**, **white coat**, **tea glass**, **compass**, **1954 dart**, and **Basel tin / `1956-B` / `2050-B`** codex cross-links.
 3. Run automated headless + browser playthroughs of all 4 Storyboard II 2050 Skirmish Scenario presets (`EX13`), executing `Primary Crater Convergence` through **both** Panel 3.5/4.4 `ERF` branches (*Ending `2050-A`* — *Tell the World*: all-channel strip broadcast, Captain Sadyk's Battery One ceases fire, two southern towns leave ERF -> three chairs in grey dust, compass settled north; *Ending `2050-B`* — *Keep it Quiet*: towns hold, all Mandate guns fire -> tin locked in `2050-B` steel locker, white coat over empty chair) plus cross-faction (`NCZM`/`GOS`) runs verifying profile inheritance of the latest persisted `ERF` choice (defaulting to `2050-B`).
 
@@ -16629,7 +16629,7 @@ _Queue position 933 · size M · area tests/security, index.html, src_
 
 **Starts after:** CM08, GV10, AU09, NV11, SY18, EX08, EX11, EX13, EX18, CU01, CU05, AI15
 
-_Queue position 980 · size M · area tests/story, tests/e2e, scripts_
+_Queue position 1290 · size M · area tests/story, tests/e2e, scripts_
 
 ## QA14 | Play through all 12 missions of the 2050 campaigns
 
@@ -16645,7 +16645,7 @@ _Queue position 980 · size M · area tests/story, tests/e2e, scripts_
 
 **Starts after:** EX15, EX16, EX17
 
-_Queue position 985 · size M · area tests/campaign_
+_Queue position 1295 · size M · area tests/campaign_
 
 ## QA05 | Playtest round
 
@@ -16655,7 +16655,7 @@ _Queue position 985 · size M · area tests/campaign_
 
 **Starts after:** R01
 
-_Queue position 987 · size S · area docs_
+_Queue position 1297 · size S · area docs_
 
 # Ollama advisor
 
@@ -17091,51 +17091,45 @@ _Queue position 945 · size L · area src/ecs, src/map_
 
 _Queue position 946 · size M · area src/ecs_
 
-## EX05 | 2050 edition graphics & stats: NCZM Orca 2050 Air Wing (Orca Mk.IV Gunship, Orca Strike Bomber, Orca Carryall & Helipad)
+## EX19 | 2050 art & roster pipeline: <prefix>-2050-<id> renderers, catalog specs, blue-crystal materials and matchSpriteIds era routing
 
-**Goal:** Flagship 2050 air wing requested by Markus. The Orca and the Orca bomber that exist (`a-air`, `a-bomber`) are its first drawings: start from them and delete nothing. Three.js WebGL HD PBR 3D models, animations, cameos and 2050 stats for the iconic **NCZM ORCA Mk.IV Assault VTOL** (`U14`), **ORCA Strike Bomber** (`U16`), **ORCA Carryall / Chinook Heavy VTOL Transport**, and **2050 Orca VTOL Pad** (`B13`).
-
-**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Goal:** Make the HD renderers, catalogs, atlas packer, roster viewer and era sprite lookup handle `<prefix>-2050-<id>` models cleanly so every 2050 unit and building row (SY02-SY18, CU02-CU04, GA/B/C/N-X*, GA/B/C/N-Y*) can be rendered and loaded without altering any preserved `<prefix>-*` or `<prefix>-1950-*` drawing.
 
 **Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
 
 **Do:**
-1. Model `a-2050-orca`, `a-2050-orca-bomber`, `a-2050-orca-carryall` and `a-2050-orca-pad` in `scripts/art/hd/` with tilting twin/quad ducted turbofans, glowing blue-gold exhaust rings, shark-nose canopy, chin 30mm chain gun and ventral Hellfire-2050 missile pods.
-2. Include idle hover, bank/fly, fire, flare-dodge and Ion Storm emergency landing animations plus DS10 cameos.
-3. Add 2050 `units.json`/`buildings.json` stats inside the `docs/expansion-2050/units-buildings-and-naval-2050.md` envelopes.
+1. Add all 2050 unit role specs (`reclamation-rig`, `drone-carrier`, `drone`, `ew-rig`, `hover-assault`, `grenadier-chem`, `commando`, `ssm-launcher`, `chinook-carryall`, `para-drop`, `airstrike-support`, `sabotage-team`, `hired-guard`, `food-harvester` 1x, `mine-truck` 2x, `mobile-mine` 2x, `oil-rig` 2x, `offshore-oil-rig` 2x, `tanker-barge` 2x, `supply-truck` 1x, `train` 3x1, `gunboat` 3x1, `landing-craft` 5x3, `frigate` 5x2, `cruiser` 8x3, `aircraft-carrier` 10x3, `vitrified-fauna`) to `scripts/art/unitCatalog.js` and 2050 building role specs (`reclamation-post` 2x2, `substation` 2x2, `pylon` 1x1, `desalination-plant` 3x2, `trauma-clinic` 2x2, `bio-reclamation-lab` 2x2, `automated-derrick` 2x2) to `scripts/art/buildingCatalog.js`.
+2. Add cyan-blue Cherenkovite material helpers (`#38BDF8` / `#00D4FF`) to `scripts/art/hd/materials.mjs` without altering legacy `#39FF14` used by preserved models.
+3. Extend `scripts/art/hd/render-hd-units.mjs`, `scripts/art/hd/render-hd-buildings.mjs`, `scripts/atlas`, and `tests/unit/unitSizes1950.test.js` to render, pack, and role-size-check `<prefix>-2050-<id>` (`a-`, `b-`, `c-`, `n-`) into `art/units/<prefix>-2050-<id>/` or `art/buildings/<prefix>-2050-<id>/` + `art/cameos/cameo-<prefix>-2050-<id>/`, leaving every existing `<prefix>-<id>` and `<prefix>-1950-<id>` untouched.
+4. Update `matchSpriteIds(factionId, entityId, era)` (`src/data/gameData.js`), `matchArtIds` (`src/data/matchArt.js`), and `?debug=roster` (`src/dev/rosterViewer.js`) so `era === '2050'` resolves explicit `def.sprite` -> `<prefix>-2050-<id>` -> preserved 2050 `<prefix>-<id>` and never loads `*-1950-*` sprites or superseded `c-*` Voltaic pod/coil atlases in 2050 matches (`P02`).
 
-**Gate:** `?debug=roster` shows all 3 Orca airframes and the pad at every facing, 0 clipped cells; live hover/re-arm/storm-landing test and screenshots in PR.
+**Gate:** Unit and building renderer smoke tests render a `<prefix>-2050-*` sample without touching `<prefix>-*`; `matchSpriteIds`/`matchArtIds` unit tests verify 1950 vs 2050 isolation; `?debug=roster` toggles `1950` and `2050` views cleanly; `npm run build` and `npx jest` pass.
 
-**Starts after:** EX01, U13, DS-OK, F09
+**Starts after:** F09, F18, SZ01
+
+_Queue position 947 · size M · area scripts/art, scripts/atlas, src/data, src/dev/rosterViewer.js, tests/unit_
+
+## EX20 | 2050 armour, weapon & data tables: units-2050.json, buildings-2050.json and 2050 damage matrix
+
+**Goal:** Provide standalone schema-validated `units-2050.json` and `buildings-2050.json` tables plus the 2050 8-armour x 13-weapon damage matrix so per-unit/per-building 2050 stats rows (`SA/B/C/N-X*`, `SA/B/C/N-Y*`) never collide with 1950s `units.json`/`buildings.json`.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Add the 8 2050 armour classes (`infantry`, `light`, `heavy`, `hover`, `drone`, `aircraft`, `naval`, `structure`) and 13 2050 weapon archetypes (`kinetic-rifle`, `autocannon`, `atgm`, `composite-main-gun`, `etc-railgun`, `thermobaric`, `hpm-cuas`, `fpv-loitering`, `sonic-catalyst`, `linac-particle-beam`, `aa-missile`, `naval-gun`, `anti-ship-missile`) with the `versus` multiplier matrix from Sections 1-2 of `docs/expansion-2050/units-buildings-and-naval-2050.md`.
+2. Create schema-validated `public/assets/data/units-2050.json` and `public/assets/data/buildings-2050.json` loaded by `EX01` when `era === '2050'`, supporting 2050 fields (`crewed`, `linkType`, `aps`, `mrsi`, `reclamationMode`, `droneSubUnit`, `stormBoost`, `sprite`) and falling back cleanly until each `S*-X*` / `S*-Y*` row populates its entry.
+
+**Gate:** JSON schema validation and Jest tests verify `era: '2050'` loads `units-2050.json`, `buildings-2050.json`, and all 13 weapon x 8 armour multipliers without affecting `classic` 1950s matches.
+
+**Starts after:** EX01, EX19, F19, C02, B01, DS20, DS27
 
 **Decisions made:**
-- Q12 Should there be air units? → Full air layer with AA counters
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 947 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
-
-## EX06 | 2050 edition graphics & stats: NCZM evolved C&C land & naval roster
-
-**Goal:** The drawings that exist for this faction (`a-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the NCZM (`factionA`) evolved classic C&C units and buildings per `units-buildings-and-naval-2050.md`: MCV, Harvester, Exo-Garrison Rifleman, Smart-ATGM & MANPADS Trooper, NBC Engineer, Airburst Grenadier, Heavy Recon Commando, Hum-vee Mk.IV, Amphibious Tracked APC, Light Escort Tank, **Predator Mk.IV MBT** & **Mammoth Tank Mk.IV** (roof APS & anti-FPV cages), **Rail-Assisted Siege Tank** (Peace-Merger legacy), **Thermobaric Purge & CIWS Bastion** (swapped from ERF), **Tracked Breaching & Wingman UGV**, **35mm Skyranger Hard-Kill C-UAS**, Autonomous MRSI Rail-Howitzer, A-10II Strike Jet, **NCZM Missile Gunboat Mk.III** fleet with its **Orca Carrier** (`N05`), Guard/Adv. Guard Towers, Weapons Factory, Silo, Ion Cannon Uplink / *Thermobaric Quarantine Barrage*, Shipyard and Vulcan-Rail Bastion.
-
-**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
-
-**Gate:** `?debug=roster` shows the full 2050 NCZM roster at every facing; schema valid; PR screenshots.
-
-**Starts after:** EX03, EX05
-
-_Queue position 948 · size L · area scripts/art/hd, art/2050/a, public/assets/data_
-
-## EX07 | 2050 edition graphics & stats: ERF evolved C&C land, air & naval roster
-
-**Goal:** The drawings that exist for this faction (`b-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the ERF (`factionB`) evolved classic C&C units and buildings per `units-buildings-and-naval-2050.md`: MCV, Skimmer Harvester, **Delta Reclamation Rifleman** (T1) & **Dead-Lattice Catalyst Purger** (T2-3), Bazooka Raider, Saboteur Engineer, **Vehicle Hijacker & Salvage Commando**, Raider Buggy & **Wheeled ATGM UGV**, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Sonic-Catalyst Disruption Tank** (`b-special-2`), Mobile Artillery, **SSM Launcher Mk.II**, **Fiber-Optic FPV Swarm Van**, **Goliath Heavy Bombardment Quadcopter** & Whisper VTOL, Banshee Bomber, Chinook / Heavy Cargo Octocopter, C-17 Drop-Jet, **USV Sea-Drone Wolfpack** fleet with its **Converted Drone Carrier** (`N05`), Barracks, Airstrip, **Bio-Acoustic Reclamation Lab** (`b-tech`), SAM Site, Silo, **Obelisk of Light Mk.III**, **Missile Bunker** and Shipyard.
-
-**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
-
-**Gate:** `?debug=roster` shows the full 2050 ERF roster at every facing; schema valid; PR screenshots.
-
-**Starts after:** EX03, EX04
-
-_Queue position 949 · size L · area scripts/art/hd, art/2050/b, public/assets/data_
+_Queue position 948 · size S · area public/assets/data, src/data_
 
 ## SY01 | 2050 Syndicate on wheels, tracks and wings: shared parts and look
 
@@ -17156,7 +17150,7 @@ _Queue position 949 · size L · area scripts/art/hd, art/2050/b, public/assets/
 
 **Starts after:** DS-OK, F09
 
-_Queue position 950 · size M · area scripts/art/hd/syndicate-parts.mjs_
+_Queue position 949 · size M · area scripts/art/hd/syndicate-parts.mjs_
 
 ## SY02 | 2050 Syndicate redraw: LiDAR Recon Car (`scout`, six wheels)
 
@@ -17171,9 +17165,9 @@ _Queue position 950 · size M · area scripts/art/hd/syndicate-parts.mjs_
 
 **Gate:** `?debug=roster` shows `c-2050-scout` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-scout` and the new one side by side in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 951 · size S · area scripts/art/hd/models/c-2050-scout.mjs, art/units/c-2050-scout, art/cameos/cameo-c-2050-scout_
+_Queue position 950 · size S · area scripts/art/hd/models/c-2050-scout.mjs, art/units/c-2050-scout, art/cameos/cameo-c-2050-scout_
 
 ## SY03 | 2050 Syndicate redraw: Compact Combat Vehicle (`light-tank`, two tracks)
 
@@ -17188,9 +17182,9 @@ _Queue position 951 · size S · area scripts/art/hd/models/c-2050-scout.mjs, ar
 
 **Gate:** `?debug=roster` shows `c-2050-light-tank` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-light-tank` and the new one side by side in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 952 · size S · area scripts/art/hd/models/c-2050-light-tank.mjs, art/units/c-2050-light-tank, art/cameos/cameo-c-2050-light-tank_
+_Queue position 951 · size S · area scripts/art/hd/models/c-2050-light-tank.mjs, art/units/c-2050-light-tank, art/cameos/cameo-c-2050-light-tank_
 
 ## SY04 | 2050 Syndicate redraw: Rail Combat Vehicle (`main-tank`, two tracks)
 
@@ -17205,9 +17199,9 @@ _Queue position 952 · size S · area scripts/art/hd/models/c-2050-light-tank.mj
 
 **Gate:** `?debug=roster` shows `c-2050-main-tank` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-main-tank` and the new one side by side in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 953 · size S · area scripts/art/hd/models/c-2050-main-tank.mjs, art/units/c-2050-main-tank, art/cameos/cameo-c-2050-main-tank_
+_Queue position 952 · size S · area scripts/art/hd/models/c-2050-main-tank.mjs, art/units/c-2050-main-tank, art/cameos/cameo-c-2050-main-tank_
 
 ## SY05 | 2050 Syndicate redraw: Twin-Rail Heavy Tank (`heavy-tank`, two wide tracks)
 
@@ -17222,9 +17216,9 @@ _Queue position 953 · size S · area scripts/art/hd/models/c-2050-main-tank.mjs
 
 **Gate:** `?debug=roster` shows `c-2050-heavy-tank` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-heavy-tank` and the new one side by side in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 954 · size S · area scripts/art/hd/models/c-2050-heavy-tank.mjs, art/units/c-2050-heavy-tank, art/cameos/cameo-c-2050-heavy-tank_
+_Queue position 953 · size S · area scripts/art/hd/models/c-2050-heavy-tank.mjs, art/units/c-2050-heavy-tank, art/cameos/cameo-c-2050-heavy-tank_
 
 ## SY06 | 2050 Syndicate redraw: Eight-Wheel Security Carrier (`apc`, eight wheels)
 
@@ -17239,9 +17233,9 @@ _Queue position 954 · size S · area scripts/art/hd/models/c-2050-heavy-tank.mj
 
 **Gate:** `?debug=roster` shows `c-2050-apc` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-apc` and the new one side by side in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 955 · size S · area scripts/art/hd/models/c-2050-apc.mjs, art/units/c-2050-apc, art/cameos/cameo-c-2050-apc_
+_Queue position 954 · size S · area scripts/art/hd/models/c-2050-apc.mjs, art/units/c-2050-apc, art/cameos/cameo-c-2050-apc_
 
 ## SY07 | 2050 Syndicate redraw: Automatic Gun Truck (`artillery`, eight wheels)
 
@@ -17256,9 +17250,9 @@ _Queue position 955 · size S · area scripts/art/hd/models/c-2050-apc.mjs, art/
 
 **Gate:** `?debug=roster` shows `c-2050-artillery` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-artillery` and the new one side by side in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 956 · size S · area scripts/art/hd/models/c-2050-artillery.mjs, art/units/c-2050-artillery, art/cameos/cameo-c-2050-artillery_
+_Queue position 955 · size S · area scripts/art/hd/models/c-2050-artillery.mjs, art/units/c-2050-artillery, art/cameos/cameo-c-2050-artillery_
 
 ## SY08 | 2050 Syndicate redraw: Microwave Air-Defence Truck (`aa`, eight wheels)
 
@@ -17273,9 +17267,9 @@ _Queue position 956 · size S · area scripts/art/hd/models/c-2050-artillery.mjs
 
 **Gate:** `?debug=roster` shows `c-2050-aa` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-aa` and the new one side by side in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 957 · size S · area scripts/art/hd/models/c-2050-aa.mjs, art/units/c-2050-aa, art/cameos/cameo-c-2050-aa_
+_Queue position 956 · size S · area scripts/art/hd/models/c-2050-aa.mjs, art/units/c-2050-aa, art/cameos/cameo-c-2050-aa_
 
 ## SY09 | 2050 Syndicate redraw: Particle-Beam Carrier (`special-1`, eight wheels)
 
@@ -17290,9 +17284,9 @@ _Queue position 957 · size S · area scripts/art/hd/models/c-2050-aa.mjs, art/u
 
 **Gate:** `?debug=roster` shows `c-2050-special-1` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-special-1` and the new one side by side in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 958 · size S · area scripts/art/hd/models/c-2050-special-1.mjs, art/units/c-2050-special-1, art/cameos/cameo-c-2050-special-1_
+_Queue position 957 · size S · area scripts/art/hd/models/c-2050-special-1.mjs, art/units/c-2050-special-1, art/cameos/cameo-c-2050-special-1_
 
 ## SY10 | 2050 Syndicate redraw: Relay and Battery Truck (`special-2`, eight wheels)
 
@@ -17307,9 +17301,9 @@ _Queue position 958 · size S · area scripts/art/hd/models/c-2050-special-1.mjs
 
 **Gate:** `?debug=roster` shows `c-2050-special-2` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-special-2` and the new one side by side in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 959 · size S · area scripts/art/hd/models/c-2050-special-2.mjs, art/units/c-2050-special-2, art/cameos/cameo-c-2050-special-2_
+_Queue position 958 · size S · area scripts/art/hd/models/c-2050-special-2.mjs, art/units/c-2050-special-2, art/cameos/cameo-c-2050-special-2_
 
 ## SY11 | 2050 Syndicate redraw: Magnetic Drum Harvester (`harvester`, two wide tracks)
 
@@ -17324,9 +17318,9 @@ _Queue position 959 · size S · area scripts/art/hd/models/c-2050-special-2.mjs
 
 **Gate:** `?debug=roster` shows `c-2050-harvester` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-harvester` and the new one side by side in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 960 · size S · area scripts/art/hd/models/c-2050-harvester.mjs, art/units/c-2050-harvester, art/cameos/cameo-c-2050-harvester_
+_Queue position 959 · size S · area scripts/art/hd/models/c-2050-harvester.mjs, art/units/c-2050-harvester, art/cameos/cameo-c-2050-harvester_
 
 ## SY12 | 2050 Syndicate redraw: Crawler Factory (`builder`, four track units)
 
@@ -17341,9 +17335,9 @@ _Queue position 960 · size S · area scripts/art/hd/models/c-2050-harvester.mjs
 
 **Gate:** `?debug=roster` shows `c-2050-builder` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-builder` and the new one side by side in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 961 · size M · area scripts/art/hd/models/c-2050-builder.mjs, art/units/c-2050-builder, art/cameos/cameo-c-2050-builder_
+_Queue position 960 · size M · area scripts/art/hd/models/c-2050-builder.mjs, art/units/c-2050-builder, art/cameos/cameo-c-2050-builder_
 
 ## SY13 | 2050 Syndicate redraw: Strike Drone Jet (`air`, wings)
 
@@ -17358,9 +17352,9 @@ _Queue position 961 · size M · area scripts/art/hd/models/c-2050-builder.mjs, 
 
 **Gate:** `?debug=roster` shows `c-2050-air` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-air` and the new one side by side in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 962 · size M · area scripts/art/hd/models/c-2050-air.mjs, art/units/c-2050-air, art/cameos/cameo-c-2050-air_
+_Queue position 961 · size M · area scripts/art/hd/models/c-2050-air.mjs, art/units/c-2050-air, art/cameos/cameo-c-2050-air_
 
 ## SY14 | 2050 Syndicate redraw: Solar Wing Bomber (`bomber`, wings)
 
@@ -17375,9 +17369,9 @@ _Queue position 962 · size M · area scripts/art/hd/models/c-2050-air.mjs, art/
 
 **Gate:** `?debug=roster` shows `c-2050-bomber` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-bomber` and the new one side by side in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 963 · size M · area scripts/art/hd/models/c-2050-bomber.mjs, art/units/c-2050-bomber, art/cameos/cameo-c-2050-bomber_
+_Queue position 962 · size M · area scripts/art/hd/models/c-2050-bomber.mjs, art/units/c-2050-bomber, art/cameos/cameo-c-2050-bomber_
 
 ## SY15 | 2050 Syndicate drawing: Drone Launch Truck (`drone-carrier`, eight wheels)
 
@@ -17392,9 +17386,9 @@ _Queue position 963 · size M · area scripts/art/hd/models/c-2050-bomber.mjs, a
 
 **Gate:** `?debug=roster` shows `c-2050-drone-carrier` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; screenshot in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 964 · size M · area scripts/art/hd/models/c-2050-drone-carrier.mjs, art/units/c-2050-drone-carrier, art/cameos/cameo-c-2050-drone-carrier_
+_Queue position 963 · size M · area scripts/art/hd/models/c-2050-drone-carrier.mjs, art/units/c-2050-drone-carrier, art/cameos/cameo-c-2050-drone-carrier_
 
 ## SY16 | 2050 Syndicate drawing: Amphibious Assault Vehicle (`hover-assault`, two tracks)
 
@@ -17409,9 +17403,9 @@ _Queue position 964 · size M · area scripts/art/hd/models/c-2050-drone-carrier
 
 **Gate:** `?debug=roster` shows `c-2050-hover-assault` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; screenshot in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 965 · size M · area scripts/art/hd/models/c-2050-hover-assault.mjs, art/units/c-2050-hover-assault, art/cameos/cameo-c-2050-hover-assault_
+_Queue position 964 · size M · area scripts/art/hd/models/c-2050-hover-assault.mjs, art/units/c-2050-hover-assault, art/cameos/cameo-c-2050-hover-assault_
 
 ## SY17 | 2050 Syndicate drawing: White Cargo Jet (`chinook-carryall`, wings)
 
@@ -17426,9 +17420,9 @@ _Queue position 965 · size M · area scripts/art/hd/models/c-2050-hover-assault
 
 **Gate:** `?debug=roster` shows `c-2050-chinook-carryall` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; screenshot in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
-_Queue position 966 · size M · area scripts/art/hd/models/c-2050-chinook-carryall.mjs, art/units/c-2050-chinook-carryall, art/cameos/cameo-c-2050-chinook-carryall_
+_Queue position 965 · size M · area scripts/art/hd/models/c-2050-chinook-carryall.mjs, art/units/c-2050-chinook-carryall, art/cameos/cameo-c-2050-chinook-carryall_
 
 ## SY18 | 2050 Syndicate building redraw: Orbital Asteroid Uplink (`superweapon`, 3x3)
 
@@ -17446,31 +17440,5921 @@ _Queue position 966 · size M · area scripts/art/hd/models/c-2050-chinook-carry
 
 **Gate:** `?debug=roster` shows every state of `c-2050-superweapon` aligned to the 3x3 grid with 0 clipped cells and zero coils/pods; side-by-side screenshot with `c-superweapon` in the PR.
 
-**Starts after:** SY01
+**Starts after:** SY01, EX19
 
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 - Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
 
-_Queue position 967 · size S · area scripts/art/hd, art/buildings/c-2050-superweapon, art/cameos/cameo-c-2050-superweapon_
+_Queue position 966 · size S · area scripts/art/hd, art/buildings/c-2050-superweapon, art/cameos/cameo-c-2050-superweapon_
 
-## EX08 | 2050 edition graphics & stats: GOS 2050 wheeled, tracked, winged & naval roster
+## SA-X01 | 2050 NCZM unit stats: NCZM Mk.IV Modular MCV (`builder`)
 
-**Goal:** The rest of the Syndicate for 2050, after rows SY01-SY18 have drawn its vehicles, aircraft and superweapon uplink on wheels, tracks, wings and clean ceramic telemetry mounts (Markus, 27 Dec 2026: no pods). Point the 2050 list at the `c-2050-<role>` sprites and leave the first drawings (`c-<role>`, and its first buildings) in the repo. Stats for the whole GOS (`factionC`) list, and models and cameos for what still has none, per `units-buildings-and-naval-2050.md`: Corporate Security Guard, Anti-Armour Contractor, Engineer, Bio-Crystal Seeder / Hazmat Contractor, **Neural-Link Remote Override Specialist**, the tracked Reclamation Rig, the eight-wheeled Microwave Counter-Drone Truck, the eight-wheeled Rocket Truck, **Trimaran Drone-Boat** & Orbital-Relay Sea Fortress fleet with its **White Jet Carrier** (`N05`), **LINAC Particle-Beam Bastion**, **Orbital Asteroid Uplink** (`c-2050-superweapon`, SY18) and Shipyard.
+**Goal:** 2050 data entry for NCZM's NCZM Mk.IV Modular MCV (`builder`, vehicle, tier 1, sprite `a-builder`): no art.
 
-**Decisions this job follows:** Q54, Q80 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
 
-**Gate:** `?debug=roster` shows the full 2050 GOS roster, every vehicle and aircraft on wheels, tracks or wings, with no pods, hover skirts or legs; schema valid; PR screenshots.
+**Do:**
+1. 3x builder, deploys into NCZM HQ.
+2. Add `builder` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-builder"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
 
-**Starts after:** EX03, EX04, SY01, SY02, SY03, SY04, SY05, SY06, SY07, SY08, SY09, SY10, SY11, SY12, SY13, SY14, SY15, SY16, SY17, SY18
+**Gate:** Schema valid; unit test spawns `NCZM` `builder` in `era: '2050'` with sprite `a-builder` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 967 · size S · area public/assets/data/units-2050.json_
+
+## GA-X01 | 2050 NCZM unit graphics: NCZM Armoured Vacuum Harvester (`a-2050-harvester`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Armoured Vacuum Harvester (`harvester`, vehicle, tier 2) under `a-2050-harvester`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 1.5x heavy tracked NBC harvester in olive-slate composite based on `a-harvester`. All visible crystals are cyan-blue Cherenkovite (#38BDF8/#00D4FF), never legacy neon green; keep the preserved `<prefix>-*` files untouched.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-harvester` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-harvester` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 968 · size S · area scripts/art/hd/models/a-2050-harvester.mjs, art/units/a-2050-harvester, art/cameos/cameo-a-2050-harvester_
+
+## SA-X02 | 2050 NCZM unit stats: NCZM Armoured Vacuum Harvester (`harvester`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Armoured Vacuum Harvester (`harvester`, vehicle, tier 2, sprite `a-2050-harvester`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 1.5x, Tier 2 Cherenkovite harvester (`Q59`), high armour & low spill on destruction.
+2. Add `harvester` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-harvester"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `harvester` in `era: '2050'` with sprite `a-2050-harvester` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 969 · size S · area public/assets/data/units-2050.json_
+
+## SA-X03 | 2050 NCZM unit stats: NCZM Exo-Sealed Garrison Rifleman (`rifle`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Exo-Sealed Garrison Rifleman (`rifle`, infantry, tier 1, sprite `a-rifle`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 `kinetic-rifle`, sealed suit immune to Yellow crystal.
+2. Add `rifle` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-rifle"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `rifle` in `era: '2050'` with sprite `a-rifle` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 970 · size S · area public/assets/data/units-2050.json_
+
+## SA-X04 | 2050 NCZM unit stats: NCZM Smart-ATGM & MANPADS Trooper (`rocket`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Smart-ATGM & MANPADS Trooper (`rocket`, infantry, tier 1, sprite `a-rocket`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 `atgm` + emergency AA.
+2. Add `rocket` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-rocket"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `rocket` in `era: '2050'` with sprite `a-rocket` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 971 · size S · area public/assets/data/units-2050.json_
+
+## SA-X05 | 2050 NCZM unit stats: NCZM NBC Combat Engineer (`engineer`)
+
+**Goal:** 2050 data entry for NCZM's NCZM NBC Combat Engineer (`engineer`, infantry, tier 1, sprite `a-engineer`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Captures buildings (`Q47`), repairs hulls, fits `CU01` bypass rigs.
+2. Add `engineer` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-engineer"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `engineer` in `era: '2050'` with sprite `a-engineer` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q47 Can engineers capture enemy buildings? → Yes
+
+_Queue position 972 · size S · area public/assets/data/units-2050.json_
+
+## SA-X06 | 2050 NCZM unit stats: NCZM Hum-vee Mk.IV (`scout`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Hum-vee Mk.IV (`scout`, vehicle, tier 1, sprite `a-scout`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 6x6 sensor recon, spots stealth and fauna.
+2. Add `scout` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-scout"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `scout` in `era: '2050'` with sprite `a-scout` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 973 · size S · area public/assets/data/units-2050.json_
+
+## SA-X07 | 2050 NCZM unit stats: NCZM Amphibious Tracked APC (`apc`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Amphibious Tracked APC (`apc`, vehicle, tier 2, sprite `a-apc`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Carries 6 infantry with firing ports, amphibious, APS smoke.
+2. Add `apc` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-apc"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `apc` in `era: '2050'` with sprite `a-apc` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 974 · size S · area public/assets/data/units-2050.json_
+
+## SA-X08 | 2050 NCZM unit stats: NCZM Light Escort Tank (`light-tank`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Light Escort Tank (`light-tank`, vehicle, tier 2, sprite `a-light-tank`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 `composite-main-gun` skirmisher.
+2. Add `light-tank` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-light-tank"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `light-tank` in `era: '2050'` with sprite `a-light-tank` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 975 · size S · area public/assets/data/units-2050.json_
+
+## GA-X02 | 2050 NCZM unit graphics: NCZM Predator Mk.IV MBT (`a-2050-main-tank`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Predator Mk.IV MBT (`main-tank`, vehicle, tier 2) under `a-2050-main-tank`.
+
+**Decisions this job follows:** Q15 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Start from `a-main-tank`; add composite ERA side blocks, cylindrical roof `aps` launchers and anti-FPV cage slats while keeping `a-main-tank` untouched.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-main-tank` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-main-tank` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q15 Can vehicles crush infantry? → Yes
+
+_Queue position 976 · size S · area scripts/art/hd/models/a-2050-main-tank.mjs, art/units/a-2050-main-tank, art/cameos/cameo-a-2050-main-tank_
+
+## SA-X11 | 2050 NCZM unit stats: NCZM Dual-Mode MLRS (`aa`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Dual-Mode MLRS (`aa`, vehicle, tier 2, sprite `a-aa`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 `aa-missile` / light ground rocket carrier.
+2. Add `aa` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-aa"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `aa` in `era: '2050'` with sprite `a-aa` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 977 · size S · area public/assets/data/units-2050.json_
+
+## SA-X12 | 2050 NCZM unit stats: NCZM Rail-Assisted Siege Tank (`special-1`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Rail-Assisted Siege Tank (`special-1`, vehicle, tier 3, sprite `a-special-1`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 Peace-Merger `etc-railgun` bunker breaker with slag blade.
+2. Add `special-1` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-special-1"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `special-1` in `era: '2050'` with sprite `a-special-1` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 978 · size S · area public/assets/data/units-2050.json_
+
+## GA-X03 | 2050 NCZM unit graphics: NCZM Thermobaric Purge & CIWS Bastion (`a-2050-special-2`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Thermobaric Purge & CIWS Bastion (`special-2`, vehicle, tier 3) under `a-2050-special-2`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Heavy tracked composite chassis replacing unarmed `a-special-2` (keep `a-special-2` untouched): twin stubby thermobaric mortars, roof 35mm airburst CIWS turret and NBC rear scrubbers.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-special-2` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-special-2` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 979 · size M · area scripts/art/hd/models/a-2050-special-2.mjs, art/units/a-2050-special-2, art/cameos/cameo-a-2050-special-2_
+
+## GA-X04 | 2050 NCZM unit graphics: NCZM ORCA Mk.IV Assault VTOL (`a-2050-orca`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM ORCA Mk.IV Assault VTOL (`air`, air, tier 3) under `a-2050-orca`.
+
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Start from `a-air` (keep untouched): tilting twin ducted turbofans with blue-gold exhaust rings, shark-nose tandem canopy, chin 30mm chain gun and ventral ATGM pods; hover, bank, fire, flare-dodge and storm-landing frames.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-orca` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-orca` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 980 · size M · area scripts/art/hd/models/a-2050-orca.mjs, art/units/a-2050-orca, art/cameos/cameo-a-2050-orca_
+
+## SA-X14 | 2050 NCZM unit stats: NCZM ORCA Mk.IV Assault VTOL (`air`)
+
+**Goal:** 2050 data entry for NCZM's NCZM ORCA Mk.IV Assault VTOL (`air`, air, tier 3, sprite `a-2050-orca`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 VTOL gunship (`autocannon` + `atgm`), re-arms at `a-2050-orca-pad`, grounded in Ion Storms (`EX02`).
+2. Add `air` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-orca"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `air` in `era: '2050'` with sprite `a-2050-orca` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X04, EX02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 981 · size S · area public/assets/data/units-2050.json_
+
+## GA-X05 | 2050 NCZM unit graphics: NCZM Mammoth Tank Mk.IV (`a-2050-heavy-tank`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Mammoth Tank Mk.IV (`heavy-tank`, vehicle, tier 4) under `a-2050-heavy-tank`.
+
+**Decisions this job follows:** Q15 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Start from `a-heavy-tank` (keep untouched): quad-track composite hull, twin 150mm rail-assisted cannons, dual AA pods, roof `aps` canisters and anti-FPV slat cage.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-heavy-tank` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-heavy-tank` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q15 Can vehicles crush infantry? → Yes
+
+_Queue position 982 · size M · area scripts/art/hd/models/a-2050-heavy-tank.mjs, art/units/a-2050-heavy-tank, art/cameos/cameo-a-2050-heavy-tank_
+
+## GA-X06 | 2050 NCZM unit graphics: NCZM ORCA Strike Bomber (`a-2050-orca-bomber`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM ORCA Strike Bomber (`bomber`, air, tier 4) under `a-2050-orca-bomber`.
+
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Start from `a-bomber` (keep untouched): quad-ducted heavy VTOL Orca bomber with armoured ventral thermobaric bay and flare dispensers.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-orca-bomber` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-orca-bomber` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 983 · size M · area scripts/art/hd/models/a-2050-orca-bomber.mjs, art/units/a-2050-orca-bomber, art/cameos/cameo-a-2050-orca-bomber_
+
+## SA-X16 | 2050 NCZM unit stats: NCZM ORCA Strike Bomber (`bomber`)
+
+**Goal:** 2050 data entry for NCZM's NCZM ORCA Strike Bomber (`bomber`, air, tier 4, sprite `a-2050-orca-bomber`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T4 `thermobaric` bunker-buster bomber, re-arms at `a-2050-orca-pad`, grounded in Ion Storms (`EX02`).
+2. Add `bomber` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-orca-bomber"`, `costs` using only resources unlocked at tier 4 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `bomber` in `era: '2050'` with sprite `a-2050-orca-bomber` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X06, EX02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 984 · size S · area public/assets/data/units-2050.json_
+
+## GA-X07 | 2050 NCZM unit graphics: NCZM Slag-Burner Firebreak UGV (`a-2050-reclamation-rig`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Slag-Burner Firebreak UGV (`reclamation-rig`, vehicle, tier 2) under `a-2050-reclamation-rig`.
+
+**Decisions this job follows:** Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Uncrewed tracked NBC firebreak rig with front articulated slag blade, twin fuel-air purge nozzles and amber warning strobe.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-reclamation-rig` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-reclamation-rig` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 985 · size S · area scripts/art/hd/models/a-2050-reclamation-rig.mjs, art/units/a-2050-reclamation-rig, art/cameos/cameo-a-2050-reclamation-rig_
+
+## GA-X08 | 2050 NCZM unit graphics: NCZM Tracked Breaching & Wingman UGV Carrier (`a-2050-drone-carrier`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Tracked Breaching & Wingman UGV Carrier (`drone-carrier`, vehicle, tier 2) under `a-2050-drone-carrier`.
+
+**Decisions this job follows:** Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Heavy tracked carrier towing/launching compact armoured wingman breaching UGVs; draw the sub-unit too as `a-2050-wingman-ugv`.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-drone-carrier` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-drone-carrier` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 986 · size S · area scripts/art/hd/models/a-2050-drone-carrier.mjs, art/units/a-2050-drone-carrier, art/cameos/cameo-a-2050-drone-carrier_
+
+## GA-X09 | 2050 NCZM unit graphics: NCZM 35mm Skyranger Hard-Kill C-UAS Truck (`a-2050-ew-rig`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM 35mm Skyranger Hard-Kill C-UAS Truck (`ew-rig`, vehicle, tier 2) under `a-2050-ew-rig`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Armoured 8x8 composite air-defence truck with compact radar dome and 35mm programmable airburst cannon turret.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-ew-rig` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-ew-rig` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 987 · size S · area scripts/art/hd/models/a-2050-ew-rig.mjs, art/units/a-2050-ew-rig, art/cameos/cameo-a-2050-ew-rig_
+
+## GA-X10 | 2050 NCZM unit graphics: NCZM Amphibious Gun-Barge (`a-2050-hover-assault`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Amphibious Gun-Barge (`hover-assault`, hover, tier 2) under `a-2050-hover-assault`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Boxy armoured NBC amphibious hover-barge with heavy bow ramp, side ducted fans and roof autocannon turret.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-hover-assault` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-hover-assault` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 988 · size S · area scripts/art/hd/models/a-2050-hover-assault.mjs, art/units/a-2050-hover-assault, art/cameos/cameo-a-2050-hover-assault_
+
+## SA-X20 | 2050 NCZM unit stats: NCZM Amphibious Gun-Barge (`hover-assault`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Amphibious Gun-Barge (`hover-assault`, hover, tier 2, sprite `a-2050-hover-assault`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 `hover` amphibious skirmisher, crosses rivers/surf/razor-veins without penalty (`EX03`).
+2. Add `hover-assault` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-hover-assault"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `hover-assault` in `era: '2050'` with sprite `a-2050-hover-assault` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X10, EX03
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 989 · size S · area public/assets/data/units-2050.json_
+
+## GA-X11 | 2050 NCZM unit graphics: NCZM Airburst Grenadier (`a-2050-grenadier-chem`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Airburst Grenadier (`grenadier-chem`, infantry, tier 2) under `a-2050-grenadier-chem`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Heavy sealed NBC infantryman carrying programmable 40mm cluster grenade launcher and chest bandolier.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-grenadier-chem` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-grenadier-chem` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 990 · size S · area scripts/art/hd/models/a-2050-grenadier-chem.mjs, art/units/a-2050-grenadier-chem, art/cameos/cameo-a-2050-grenadier-chem_
+
+## SA-X21 | 2050 NCZM unit stats: NCZM Airburst Grenadier (`grenadier-chem`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Airburst Grenadier (`grenadier-chem`, infantry, tier 2, sprite `a-2050-grenadier-chem`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 `thermobaric` splash anti-garrison/anti-infantry specialist.
+2. Add `grenadier-chem` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-grenadier-chem"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `grenadier-chem` in `era: '2050'` with sprite `a-2050-grenadier-chem` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X11
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 991 · size S · area public/assets/data/units-2050.json_
+
+## GA-X12 | 2050 NCZM unit graphics: NCZM Heavy Recon Commando (`a-2050-commando`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Heavy Recon Commando (`commando`, infantry, tier 3) under `a-2050-commando`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Armoured special-ops infantryman with suppressed anti-materiel rifle, helmet optic and C4 satchel pack.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-commando` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-commando` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 992 · size M · area scripts/art/hd/models/a-2050-commando.mjs, art/units/a-2050-commando, art/cameos/cameo-a-2050-commando_
+
+## SA-X22 | 2050 NCZM unit stats: NCZM Heavy Recon Commando (`commando`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Heavy Recon Commando (`commando`, infantry, tier 3, sprite `a-2050-commando`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 long-range sniper/anti-materiel & C4 demolition commando.
+2. Add `commando` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-commando"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `commando` in `era: '2050'` with sprite `a-2050-commando` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 993 · size S · area public/assets/data/units-2050.json_
+
+## GA-X13 | 2050 NCZM unit graphics: NCZM Autonomous MRSI Tactical Missile Carrier (`a-2050-ssm-launcher`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Autonomous MRSI Tactical Missile Carrier (`ssm-launcher`, vehicle, tier 3) under `a-2050-ssm-launcher`.
+
+**Decisions this job follows:** Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Uncrewed 8x8 matte olive-slate launcher truck with armoured vertical/angled twin-box tactical missile pod and rear stabiliser jacks.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-ssm-launcher` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-ssm-launcher` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 994 · size M · area scripts/art/hd/models/a-2050-ssm-launcher.mjs, art/units/a-2050-ssm-launcher, art/cameos/cameo-a-2050-ssm-launcher_
+
+## GA-X14 | 2050 NCZM unit graphics: NCZM ORCA Carryall Heavy VTOL (`a-2050-orca-carryall`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM ORCA Carryall Heavy VTOL (`chinook-carryall`, air, tier 3) under `a-2050-orca-carryall`.
+
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Heavy twin-ducted tilt-rotor Orca transport airframe with rear troop ramp and ventral magnetic/sling clamp for lifting vehicles.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-orca-carryall` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-orca-carryall` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 995 · size M · area scripts/art/hd/models/a-2050-orca-carryall.mjs, art/units/a-2050-orca-carryall, art/cameos/cameo-a-2050-orca-carryall_
+
+## SA-X24 | 2050 NCZM unit stats: NCZM ORCA Carryall Heavy VTOL (`chinook-carryall`)
+
+**Goal:** 2050 data entry for NCZM's NCZM ORCA Carryall Heavy VTOL (`chinook-carryall`, air, tier 3, sprite `a-2050-orca-carryall`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 air transport carrying 8 infantry or 1 underslung vehicle (`U24`), grounded in Ion Storms (`EX02`).
+2. Add `chinook-carryall` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-orca-carryall"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `chinook-carryall` in `era: '2050'` with sprite `a-2050-orca-carryall` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X14, EX02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 996 · size S · area public/assets/data/units-2050.json_
+
+## GA-X15 | 2050 NCZM unit graphics: NCZM A-10II Close-Support Strike Jet (`a-2050-airstrike-support`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM A-10II Close-Support Strike Jet (`airstrike-support`, air, tier 3) under `a-2050-airstrike-support`.
+
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Twin-engine armoured close-support jet with dorsal nacelles, nose rotary cannon and underwing thermobaric pods.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-airstrike-support` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-airstrike-support` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 997 · size M · area scripts/art/hd/models/a-2050-airstrike-support.mjs, art/units/a-2050-airstrike-support, art/cameos/cameo-a-2050-airstrike-support_
+
+## SA-X25 | 2050 NCZM unit stats: NCZM A-10II Close-Support Strike Jet (`airstrike-support`)
+
+**Goal:** 2050 data entry for NCZM's NCZM A-10II Close-Support Strike Jet (`airstrike-support`, air, tier 3, sprite `a-2050-airstrike-support`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Support-call off-map twin-pass `thermobaric` strike called from `B07` Communications Center.
+2. Add `airstrike-support` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-airstrike-support"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `airstrike-support` in `era: '2050'` with sprite `a-2050-airstrike-support` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X15, EX02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 998 · size S · area public/assets/data/units-2050.json_
+
+## GA-X16 | 2050 NCZM unit graphics: NCZM Missile Gunboat Mk.III (`a-2050-gunboat`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Missile Gunboat Mk.III (`gunboat`, ship, tier 1) under `a-2050-gunboat`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 3x1 composite littoral patrol gunboat with twin rapid-fire missile pods, 30mm C-UAS nose turret and wake/sink frames.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-gunboat` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-gunboat` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 999 · size S · area scripts/art/hd/models/a-2050-gunboat.mjs, art/units/a-2050-gunboat, art/cameos/cameo-a-2050-gunboat_
+
+## SA-X26 | 2050 NCZM unit stats: NCZM Missile Gunboat Mk.III (`gunboat`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Missile Gunboat Mk.III (`gunboat`, ship, tier 1, sprite `a-2050-gunboat`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 `naval` `3x1`, direct 2050 evolution of classic Gunboat (`EX03`).
+2. Add `gunboat` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-gunboat"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `gunboat` in `era: '2050'` with sprite `a-2050-gunboat` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X16, EX03, NV01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1000 · size S · area public/assets/data/units-2050.json_
+
+## GA-X17 | 2050 NCZM unit graphics: NCZM Armoured Bow-Ramp Landing Ship (`a-2050-landing-craft`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Armoured Bow-Ramp Landing Ship (`landing-craft`, ship, tier 1) under `a-2050-landing-craft`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 5x3 heavy steel bow-ramp amphibious landing ship with open vehicle well, animated ramp and empty/loaded looks.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-landing-craft` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-landing-craft` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1001 · size S · area scripts/art/hd/models/a-2050-landing-craft.mjs, art/units/a-2050-landing-craft, art/cameos/cameo-a-2050-landing-craft_
+
+## SA-X27 | 2050 NCZM unit stats: NCZM Armoured Bow-Ramp Landing Ship (`landing-craft`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Armoured Bow-Ramp Landing Ship (`landing-craft`, ship, tier 1, sprite `a-2050-landing-craft`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 `naval` `5x3`, carries 6 infantry or 2 heavy / 3 light vehicles, beaches cleanly (`NV05`).
+2. Add `landing-craft` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-landing-craft"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `landing-craft` in `era: '2050'` with sprite `a-2050-landing-craft` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X17, EX03, NV01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1002 · size S · area public/assets/data/units-2050.json_
+
+## GA-X18 | 2050 NCZM unit graphics: NCZM VLS & 35mm Airburst Littoral Frigate (`a-2050-frigate`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM VLS & 35mm Airburst Littoral Frigate (`frigate`, ship, tier 3) under `a-2050-frigate`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 5x2 faceted composite frigate with VLS missile cells, 35mm airburst turrets and enclosed sensor mast.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-frigate` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-frigate` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1003 · size M · area scripts/art/hd/models/a-2050-frigate.mjs, art/units/a-2050-frigate, art/cameos/cameo-a-2050-frigate_
+
+## SA-X28 | 2050 NCZM unit stats: NCZM VLS & 35mm Airburst Littoral Frigate (`frigate`)
+
+**Goal:** 2050 data entry for NCZM's NCZM VLS & 35mm Airburst Littoral Frigate (`frigate`, ship, tier 3, sprite `a-2050-frigate`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 `naval` `5x2` fleet AA, C-UAS and anti-ship escort.
+2. Add `frigate` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-frigate"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `frigate` in `era: '2050'` with sprite `a-2050-frigate` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X18, EX03, NV01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1004 · size S · area public/assets/data/units-2050.json_
+
+## GA-X19 | 2050 NCZM unit graphics: NCZM Railgun Bombardment Cruiser (`a-2050-cruiser`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Railgun Bombardment Cruiser (`cruiser`, ship, tier 4) under `a-2050-cruiser`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 8x3 heavy armoured bombardment cruiser with separately rotating twin railgun deck turrets and icebreaker bow.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-cruiser` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-cruiser` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1005 · size M · area scripts/art/hd/models/a-2050-cruiser.mjs, art/units/a-2050-cruiser, art/cameos/cameo-a-2050-cruiser_
+
+## SA-X29 | 2050 NCZM unit stats: NCZM Railgun Bombardment Cruiser (`cruiser`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Railgun Bombardment Cruiser (`cruiser`, ship, tier 4, sprite `a-2050-cruiser`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T4 `naval` `8x3` long-range shore-siege `etc-railgun` capital ship.
+2. Add `cruiser` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-cruiser"`, `costs` using only resources unlocked at tier 4 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `cruiser` in `era: '2050'` with sprite `a-2050-cruiser` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X19, EX03, NV01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1006 · size S · area public/assets/data/units-2050.json_
+
+## GA-X20 | 2050 NCZM unit graphics: NCZM Orca Carrier (`a-2050-aircraft-carrier`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Orca Carrier (`aircraft-carrier`, ship, tier 4) under `a-2050-aircraft-carrier`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 10x3 broad armoured crewed flight-deck carrier with angled island and empty deck + damaged-deck variant for 6 Orcas (`NV11`).
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-aircraft-carrier` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-aircraft-carrier` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1007 · size M · area scripts/art/hd/models/a-2050-aircraft-carrier.mjs, art/units/a-2050-aircraft-carrier, art/cameos/cameo-a-2050-aircraft-carrier_
+
+## SA-X30 | 2050 NCZM unit stats: NCZM Orca Carrier (`aircraft-carrier`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Orca Carrier (`aircraft-carrier`, ship, tier 4, sprite `a-2050-aircraft-carrier`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T4 `naval` `10x3` sailing airfield carrying 6 Orca aircraft (`EX03`, `NV11`).
+2. Add `aircraft-carrier` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-aircraft-carrier"`, `costs` using only resources unlocked at tier 4 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `aircraft-carrier` in `era: '2050'` with sprite `a-2050-aircraft-carrier` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X20, EX03, NV11
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1008 · size S · area public/assets/data/units-2050.json_
+
+## GA-X21 | 2050 NCZM unit graphics: NCZM NBC Sealed Combine Harvester (`a-2050-food-harvester`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM NBC Sealed Combine Harvester (`food-harvester`, vehicle, tier 1) under `a-2050-food-harvester`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 1x modernised sealed-cab tracked/wheeled combine with wide rotary header and enclosed rear grain/livestock hopper.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-food-harvester` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-food-harvester` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1009 · size S · area scripts/art/hd/models/a-2050-food-harvester.mjs, art/units/a-2050-food-harvester, art/cameos/cameo-a-2050-food-harvester_
+
+## SA-X31 | 2050 NCZM unit stats: NCZM NBC Sealed Combine Harvester (`food-harvester`)
+
+**Goal:** 2050 data entry for NCZM's NCZM NBC Sealed Combine Harvester (`food-harvester`, vehicle, tier 1, sprite `a-2050-food-harvester`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 1x T1 food harvester matching `EC14` rules.
+2. Add `food-harvester` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-food-harvester"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `food-harvester` in `era: '2050'` with sprite `a-2050-food-harvester` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X21
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1010 · size S · area public/assets/data/units-2050.json_
+
+## GA-X22 | 2050 NCZM unit graphics: NCZM Armoured 8x8 Ore Hauler (`a-2050-mine-truck`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Armoured 8x8 Ore Hauler (`mine-truck`, vehicle, tier 1) under `a-2050-mine-truck`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 2x composite-armoured 8x8 dump truck with deep lifting tipper, empty/full ore states and zero crystal glow.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-mine-truck` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-mine-truck` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1011 · size S · area scripts/art/hd/models/a-2050-mine-truck.mjs, art/units/a-2050-mine-truck, art/cameos/cameo-a-2050-mine-truck_
+
+## SA-X32 | 2050 NCZM unit stats: NCZM Armoured 8x8 Ore Hauler (`mine-truck`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Armoured 8x8 Ore Hauler (`mine-truck`, vehicle, tier 1, sprite `a-2050-mine-truck`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T1 ore hauler for `EC18` strip-mine & `Q80` asteroid craters.
+2. Add `mine-truck` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-mine-truck"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `mine-truck` in `era: '2050'` with sprite `a-2050-mine-truck` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X22
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1012 · size S · area public/assets/data/units-2050.json_
+
+## GA-X23 | 2050 NCZM unit graphics: NCZM NBC Bucket-Wheel Seam Miner (`a-2050-mobile-mine`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM NBC Bucket-Wheel Seam Miner (`mobile-mine`, vehicle, tier 1) under `a-2050-mobile-mine`.
+
+**Decisions this job follows:** Q63 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 2x heavy tracked NBC seam miner with folded/deployed bucket-wheel boom, stabiliser jacks and spent state.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-mobile-mine` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-mobile-mine` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
+
+_Queue position 1013 · size S · area scripts/art/hd/models/a-2050-mobile-mine.mjs, art/units/a-2050-mobile-mine, art/cameos/cameo-a-2050-mobile-mine_
+
+## SA-X33 | 2050 NCZM unit stats: NCZM NBC Bucket-Wheel Seam Miner (`mobile-mine`)
+
+**Goal:** 2050 data entry for NCZM's NCZM NBC Bucket-Wheel Seam Miner (`mobile-mine`, vehicle, tier 1, sprite `a-2050-mobile-mine`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q63 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T1 one-way deploying solid-seam miner (`Q63`, `EC13`), mines `Q80` asteroid craters.
+2. Add `mobile-mine` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-mobile-mine"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `mobile-mine` in `era: '2050'` with sprite `a-2050-mobile-mine` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X23, EC13
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
+
+_Queue position 1014 · size S · area public/assets/data/units-2050.json_
+
+## GA-X24 | 2050 NCZM unit graphics: NCZM Automated Land Drilling & Helium Rig (`a-2050-oil-rig`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Automated Land Drilling & Helium Rig (`oil-rig`, vehicle, tier 2) under `a-2050-oil-rig`.
+
+**Decisions this job follows:** Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 2x sealed composite mobile drilling rig with folding truss derrick, pump beam and helium separator module.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-oil-rig` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-oil-rig` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1015 · size S · area scripts/art/hd/models/a-2050-oil-rig.mjs, art/units/a-2050-oil-rig, art/cameos/cameo-a-2050-oil-rig_
+
+## SA-X34 | 2050 NCZM unit stats: NCZM Automated Land Drilling & Helium Rig (`oil-rig`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Automated Land Drilling & Helium Rig (`oil-rig`, vehicle, tier 2, sprite `a-2050-oil-rig`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T2 one-way deploying onshore oil & helium rig (`Q68`, `Q69`).
+2. Add `oil-rig` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-oil-rig"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `oil-rig` in `era: '2050'` with sprite `a-2050-oil-rig` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X24, EC16
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1016 · size S · area public/assets/data/units-2050.json_
+
+## GA-X25 | 2050 NCZM unit graphics: NCZM Armoured Jack-Up Offshore Rig (`a-2050-offshore-oil-rig`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Armoured Jack-Up Offshore Rig (`offshore-oil-rig`, vehicle, tier 3) under `a-2050-offshore-oil-rig`.
+
+**Decisions this job follows:** Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 2x amphibious pontoon-tracked jack-up drilling barge with deployed legs, derrick, flare boom and helium pod.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-offshore-oil-rig` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-offshore-oil-rig` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1017 · size M · area scripts/art/hd/models/a-2050-offshore-oil-rig.mjs, art/units/a-2050-offshore-oil-rig, art/cameos/cameo-a-2050-offshore-oil-rig_
+
+## SA-X35 | 2050 NCZM unit stats: NCZM Armoured Jack-Up Offshore Rig (`offshore-oil-rig`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Armoured Jack-Up Offshore Rig (`offshore-oil-rig`, vehicle, tier 3, sprite `a-2050-offshore-oil-rig`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T3 marine oil seep rig (`Q68`, `Q69`).
+2. Add `offshore-oil-rig` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-offshore-oil-rig"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `offshore-oil-rig` in `era: '2050'` with sprite `a-2050-offshore-oil-rig` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X25, EC16
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1018 · size S · area public/assets/data/units-2050.json_
+
+## GA-X26 | 2050 NCZM unit graphics: NCZM Armoured Amphibious Crude/Helium Tanker (`a-2050-tanker-barge`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Armoured Amphibious Crude/Helium Tanker (`tanker-barge`, vehicle, tier 3) under `a-2050-tanker-barge`.
+
+**Decisions this job follows:** Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 2x armoured amphibious tanker carrying twin crude cylinders and rear pressurised helium spheres.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-tanker-barge` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-tanker-barge` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1019 · size M · area scripts/art/hd/models/a-2050-tanker-barge.mjs, art/units/a-2050-tanker-barge, art/cameos/cameo-a-2050-tanker-barge_
+
+## SA-X36 | 2050 NCZM unit stats: NCZM Armoured Amphibious Crude/Helium Tanker (`tanker-barge`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Armoured Amphibious Crude/Helium Tanker (`tanker-barge`, vehicle, tier 3, sprite `a-2050-tanker-barge`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T3 offshore oil & helium hauler (`Q68`).
+2. Add `tanker-barge` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-tanker-barge"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `tanker-barge` in `era: '2050'` with sprite `a-2050-tanker-barge` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X26, EC16
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1020 · size S · area public/assets/data/units-2050.json_
+
+## GA-X27 | 2050 NCZM unit graphics: NCZM Armoured Field Fuel Bowser (`a-2050-supply-truck`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Armoured Field Fuel Bowser (`supply-truck`, vehicle, tier 1) under `a-2050-supply-truck`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 1x armoured 6x6 composite fuel bowser with retractable refuel booms and empty/full gauge.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-supply-truck` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-supply-truck` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1021 · size S · area scripts/art/hd/models/a-2050-supply-truck.mjs, art/units/a-2050-supply-truck, art/cameos/cameo-a-2050-supply-truck_
+
+## SA-X37 | 2050 NCZM unit stats: NCZM Armoured Field Fuel Bowser (`supply-truck`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Armoured Field Fuel Bowser (`supply-truck`, vehicle, tier 1, sprite `a-2050-supply-truck`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 1x T1 field refueller (`FU01`).
+2. Add `supply-truck` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-supply-truck"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `supply-truck` in `era: '2050'` with sprite `a-2050-supply-truck` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1022 · size S · area public/assets/data/units-2050.json_
+
+## GA-X28 | 2050 NCZM unit graphics: NCZM Composite Electro-Diesel & Armoured Railgun Consist (`a-2050-train`)
+
+**Goal:** 2050 HD PBR sprite and cameo for NCZM's NCZM Composite Electro-Diesel & Armoured Railgun Consist (`train`, vehicle on rails, tier 1) under `a-2050-train`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 3x1 modern sleek olive-slate composite locomotive + goods car (empty/loaded + armoured T3 variant) on 14 px gauge.
+2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-train` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `a-2050-train` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1023 · size S · area scripts/art/hd/models/a-2050-train.mjs, art/units/a-2050-train, art/cameos/cameo-a-2050-train_
+
+## SA-X38 | 2050 NCZM unit stats: NCZM Composite Electro-Diesel & Armoured Railgun Consist (`train`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Composite Electro-Diesel & Armoured Railgun Consist (`train`, vehicle on rails, tier 1, sprite `a-2050-train`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x1 `EC22` rail consist spawned by 2050 rail stations.
+2. Add `train` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-train"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `train` in `era: '2050'` with sprite `a-2050-train` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X28
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1024 · size S · area public/assets/data/units-2050.json_
+
+## SA-Y01 | 2050 NCZM building stats: NCZM Construction Yard (`hq`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Construction Yard (`hq`, 5x5, tier 1, sprite `a-hq`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 5x5 HQ (`Q56`).
+2. Add `hq` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-hq"`, footprint 5x5, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `hq` in `era: '2050'` with sprite `a-hq` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1025 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y02 | 2050 NCZM building stats: NCZM Power Plant (`power`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Power Plant (`power`, 2x2, tier 1, sprite `a-power`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 power (`Q16`).
+2. Add `power` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-power"`, footprint 2x2, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `power` in `era: '2050'` with sprite `a-power` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 1026 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y03 | 2050 NCZM building stats: NCZM Advanced Power Plant (`power-adv`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Advanced Power Plant (`power-adv`, 2x3, tier 2, sprite `a-power-adv`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 clean power (`Q16`).
+2. Add `power-adv` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-power-adv"`, footprint 2x3, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `power-adv` in `era: '2050'` with sprite `a-power-adv` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 1027 · size S · area public/assets/data/buildings-2050.json_
+
+## GA-Y01 | 2050 NCZM building graphics: NCZM Cherenkovite Refinery (`a-2050-refinery`, 4x4)
+
+**Goal:** 2050 HD PBR building sprite and cameo for NCZM's NCZM Cherenkovite Refinery (`refinery`, 4x4, tier 1) under `a-2050-refinery`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 4x4 heavy armoured refinery based on `a-refinery`. All visible crystals are cyan-blue Cherenkovite (#38BDF8/#00D4FF), never legacy neon green; keep the preserved `<prefix>-*` files untouched.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs a-2050-refinery` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `a-2050-refinery` aligned to the 4x4 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1028 · size M · area scripts/art/hd/buildings/a-2050-refinery.mjs, art/buildings/a-2050-refinery, art/cameos/cameo-a-2050-refinery_
+
+## SA-Y04 | 2050 NCZM building stats: NCZM Cherenkovite Refinery (`refinery`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Cherenkovite Refinery (`refinery`, 4x4, tier 1, sprite `a-2050-refinery`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 4x4 T1 ore / T2 Cherenkovite drop-off (`Q56`, `Q59`).
+2. Add `refinery` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-refinery"`, footprint 4x4, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `refinery` in `era: '2050'` with sprite `a-2050-refinery` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GA-Y01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1029 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y05 | 2050 NCZM building stats: NCZM Barracks (`barracks`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Barracks (`barracks`, 2x2, tier 1, sprite `a-barracks`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Trains NCZM infantry.
+2. Add `barracks` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-barracks"`, footprint 2x2, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `barracks` in `era: '2050'` with sprite `a-barracks` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1030 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y06 | 2050 NCZM building stats: NCZM Weapons Factory (`factory`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Weapons Factory (`factory`, 5x5, tier 1, sprite `a-factory`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 5x5 vehicle factory (`Q56`).
+2. Add `factory` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-factory"`, footprint 5x5, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `factory` in `era: '2050'` with sprite `a-factory` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1031 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y07 | 2050 NCZM building stats: NCZM Communications Center (`radar`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Communications Center (`radar`, 2x2, tier 2, sprite `a-radar`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Minimap, stealth detect, A-10II uplink & Ion Storm relay.
+2. Add `radar` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-radar"`, footprint 2x2, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `radar` in `era: '2050'` with sprite `a-radar` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1032 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y08 | 2050 NCZM building stats: NCZM Repair Facility (`repair`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Repair Facility (`repair`, 5x5, tier 2, sprite `a-repair`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 5x5 repair bay (`Q46`, `Q56`).
+2. Add `repair` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-repair"`, footprint 5x5, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `repair` in `era: '2050'` with sprite `a-repair` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q46 How do repairs work? → Both, plus a repair bay for vehicles
+
+_Queue position 1033 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y09 | 2050 NCZM building stats: NCZM Tech Center (`tech`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Tech Center (`tech`, 2x2, tier 3, sprite `a-tech`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Unlocks T3/T4 & superweapon.
+2. Add `tech` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-tech"`, footprint 2x2, `costs` using only resources unlocked at tier 3 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `tech` in `era: '2050'` with sprite `a-tech` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1034 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y10 | 2050 NCZM building stats: NCZM Guard Tower (`turret`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Guard Tower (`turret`, 1x1, tier 1, sprite `a-turret`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 perimeter turret.
+2. Add `turret` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-turret"`, footprint 1x1, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `turret` in `era: '2050'` with sprite `a-turret` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1035 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y11 | 2050 NCZM building stats: NCZM Advanced Guard Tower (`aa-site`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Advanced Guard Tower (`aa-site`, 1x1, tier 2, sprite `a-aa-site`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 ground/AA missile tower.
+2. Add `aa-site` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-aa-site"`, footprint 1x1, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `aa-site` in `era: '2050'` with sprite `a-aa-site` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1036 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y12 | 2050 NCZM building stats: NCZM Sandbag Wall (`wall`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Sandbag Wall (`wall`, 1x1, tier 1, sprite `a-wall`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Blocks Tier 1 crystal creep.
+2. Add `wall` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-wall"`, footprint 1x1, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `wall` in `era: '2050'` with sprite `a-wall` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1037 · size S · area public/assets/data/buildings-2050.json_
+
+## GA-Y02 | 2050 NCZM building graphics: NCZM Orca VTOL Pad (`a-2050-orca-pad`, 3x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for NCZM's NCZM Orca VTOL Pad (`airfield`, 3x2, tier 3) under `a-2050-orca-pad`.
+
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 3x2 armoured concrete VTOL deck with recessed blast grates, re-arm cradle, beacon lights and storm tie-downs for Orcas (keep `a-airfield` untouched).
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs a-2050-orca-pad` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `a-2050-orca-pad` aligned to the 3x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1038 · size S · area scripts/art/hd/buildings/a-2050-orca-pad.mjs, art/buildings/a-2050-orca-pad, art/cameos/cameo-a-2050-orca-pad_
+
+## SA-Y13 | 2050 NCZM building stats: NCZM Orca VTOL Pad (`airfield`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Orca VTOL Pad (`airfield`, 3x2, tier 3, sprite `a-2050-orca-pad`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x2 produces, re-arms & shelters Orca Wing during Ion Storms (`EX02`).
+2. Add `airfield` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-orca-pad"`, footprint 3x2, `costs` using only resources unlocked at tier 3 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `airfield` in `era: '2050'` with sprite `a-2050-orca-pad` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GA-Y02, EX02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1039 · size S · area public/assets/data/buildings-2050.json_
+
+## GA-Y03 | 2050 NCZM building graphics: NCZM Cherenkovite Silo (`a-2050-silo`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for NCZM's NCZM Cherenkovite Silo (`silo`, 2x2, tier 1) under `a-2050-silo`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 2x2 armoured silo apron based on `a-silo`. All visible crystals are cyan-blue Cherenkovite (#38BDF8/#00D4FF), never legacy neon green; keep the preserved `<prefix>-*` files untouched.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs a-2050-silo` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `a-2050-silo` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1040 · size S · area scripts/art/hd/buildings/a-2050-silo.mjs, art/buildings/a-2050-silo, art/cameos/cameo-a-2050-silo_
+
+## SA-Y15 | 2050 NCZM building stats: NCZM Cherenkovite Silo (`silo`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Cherenkovite Silo (`silo`, 2x2, tier 1, sprite `a-2050-silo`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x2 extra storage; spills value if destroyed.
+2. Add `silo` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-silo"`, footprint 2x2, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `silo` in `era: '2050'` with sprite `a-2050-silo` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GA-Y03
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1041 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y16 | 2050 NCZM building stats: NCZM Composite Concrete Wall & Gate (`concrete-wall`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Composite Concrete Wall & Gate (`concrete-wall`, 1x1, tier 1, sprite `a-concrete-wall`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Heavy wall & gate blocking Tier 1 creep.
+2. Add `concrete-wall` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-concrete-wall"`, footprint 1x1, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `concrete-wall` in `era: '2050'` with sprite `a-concrete-wall` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1042 · size S · area public/assets/data/buildings-2050.json_
+
+## GA-Y04 | 2050 NCZM building graphics: NCZM Vulcan-Rail Bastion (`a-2050-obelisk`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for NCZM's NCZM Vulcan-Rail Bastion (`obelisk`, 2x2, tier 3) under `a-2050-obelisk`.
+
+**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 2x2 heavy olive-slate armoured bunker tower mounting twin elevating rail-assisted rotary cannons and capacitor fins.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs a-2050-obelisk` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `a-2050-obelisk` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 1043 · size S · area scripts/art/hd/buildings/a-2050-obelisk.mjs, art/buildings/a-2050-obelisk, art/cameos/cameo-a-2050-obelisk_
+
+## SA-Y17 | 2050 NCZM building stats: NCZM Vulcan-Rail Bastion (`obelisk`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Vulcan-Rail Bastion (`obelisk`, 2x2, tier 3, sprite `a-2050-obelisk`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3-4 high-power `etc-railgun` base defence (`Q16`).
+2. Add `obelisk` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-obelisk"`, footprint 2x2, `costs` using only resources unlocked at tier 3 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `obelisk` in `era: '2050'` with sprite `a-2050-obelisk` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GA-Y04
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 1044 · size S · area public/assets/data/buildings-2050.json_
+
+## GA-Y05 | 2050 NCZM building graphics: NCZM Thermal Purge & Coastal Sensor Post (`a-2050-reclamation-post`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for NCZM's NCZM Thermal Purge & Coastal Sensor Post (`reclamation-post`, 2x2, tier 2) under `a-2050-reclamation-post`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 2x2 reinforced NBC sensor post with thermal burner exhaust stacks and coastal radar bar.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs a-2050-reclamation-post` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `a-2050-reclamation-post` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1045 · size S · area scripts/art/hd/buildings/a-2050-reclamation-post.mjs, art/buildings/a-2050-reclamation-post, art/cameos/cameo-a-2050-reclamation-post_
+
+## SA-Y18 | 2050 NCZM building stats: NCZM Thermal Purge & Coastal Sensor Post (`reclamation-post`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Thermal Purge & Coastal Sensor Post (`reclamation-post`, 2x2, tier 2, sprite `a-2050-reclamation-post`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 pushes back Yellow creep & coastal defence beacon (`EX04`).
+2. Add `reclamation-post` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-reclamation-post"`, footprint 2x2, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `reclamation-post` in `era: '2050'` with sprite `a-2050-reclamation-post` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GA-Y05, EX04
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1046 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y19 | 2050 NCZM building stats: NCZM Agro-Compound (`farm`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Agro-Compound (`farm`, 3x3, tier 1, sprite `a-farm`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x3 food supply (`EC14`).
+2. Add `farm` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-farm"`, footprint 3x3, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `farm` in `era: '2050'` with sprite `a-farm` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1047 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y20 | 2050 NCZM building stats: NCZM Petrochemical Plant (`petrochem`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Petrochemical Plant (`petrochem`, 3x3, tier 3, sprite `a-petrochem`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q69 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x3 plastics & oil-rig techs (`Q69`).
+2. Add `petrochem` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-petrochem"`, footprint 3x3, `costs` using only resources unlocked at tier 3 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `petrochem` in `era: '2050'` with sprite `a-petrochem` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
+
+_Queue position 1048 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y21 | 2050 NCZM building stats: NCZM Naval Shipyard (`naval-yard`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Naval Shipyard (`naval-yard`, 6x4, tier 1, sprite `a-naval-yard`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 6x4 coastal yard, builds `N01`-`N05` (`EX03`).
+2. Add `naval-yard` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-naval-yard"`, footprint 6x4, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `naval-yard` in `era: '2050'` with sprite `a-naval-yard` and checks power, footprint and build menu.
+
+**Starts after:** EX20, EX03
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1049 · size S · area public/assets/data/buildings-2050.json_
+
+## SA-Y22 | 2050 NCZM building stats: NCZM Coastal Pier (`pier`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Coastal Pier (`pier`, 2x6, tier 1, sprite `a-pier`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x6 coastal loading pier (`NV03`).
+2. Add `pier` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-pier"`, footprint 2x6, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `pier` in `era: '2050'` with sprite `a-pier` and checks power, footprint and build menu.
+
+**Starts after:** EX20, EX03
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1050 · size S · area public/assets/data/buildings-2050.json_
+
+## GA-Y06 | 2050 NCZM building graphics: NCZM 2050 Power Substation (`a-2050-substation`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for NCZM's NCZM 2050 Power Substation (`substation`, 2x2, tier 2) under `a-2050-substation`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 2x2 enclosed composite switchgear yard with armoured transformer cells, busbar gantry (14 px+) and live/unpowered looks.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs a-2050-substation` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `a-2050-substation` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1051 · size S · area scripts/art/hd/buildings/a-2050-substation.mjs, art/buildings/a-2050-substation, art/cameos/cameo-a-2050-substation_
+
+## SA-Y23 | 2050 NCZM building stats: NCZM 2050 Power Substation (`substation`)
+
+**Goal:** 2050 data entry for NCZM's NCZM 2050 Power Substation (`substation`, 2x2, tier 2, sprite `a-2050-substation`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x2 extends `EC21` power range 60 tiles.
+2. Add `substation` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-substation"`, footprint 2x2, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `substation` in `era: '2050'` with sprite `a-2050-substation` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GA-Y06
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1052 · size S · area public/assets/data/buildings-2050.json_
+
+## GA-Y07 | 2050 NCZM building graphics: NCZM 2050 High-Voltage Pylon (`a-2050-pylon`, 1x1)
+
+**Goal:** 2050 HD PBR building sprite and cameo for NCZM's NCZM 2050 High-Voltage Pylon (`pylon`, 1x1, tier 2) under `a-2050-pylon`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 1x1 bolted galvanised composite lattice pylon with cross-arm ending 8 px left/right, 14 px up for game-drawn wires.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs a-2050-pylon` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `a-2050-pylon` aligned to the 1x1 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1053 · size S · area scripts/art/hd/buildings/a-2050-pylon.mjs, art/buildings/a-2050-pylon, art/cameos/cameo-a-2050-pylon_
+
+## SA-Y24 | 2050 NCZM building stats: NCZM 2050 High-Voltage Pylon (`pylon`)
+
+**Goal:** 2050 data entry for NCZM's NCZM 2050 High-Voltage Pylon (`pylon`, 1x1, tier 2, sprite `a-2050-pylon`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 1x1 carries `EC21` overhead lines.
+2. Add `pylon` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-pylon"`, footprint 1x1, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `pylon` in `era: '2050'` with sprite `a-2050-pylon` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GA-Y07
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1054 · size S · area public/assets/data/buildings-2050.json_
+
+## GA-Y08 | 2050 NCZM building graphics: NCZM 2050 Intermodal Rail Terminal (`a-2050-rail-station`, 3x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for NCZM's NCZM 2050 Intermodal Rail Terminal (`rail-station`, 3x2, tier 1) under `a-2050-rail-station`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 3x2 concrete composite loading platform, overhead container hoist and open straight rail bed through the middle.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs a-2050-rail-station` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `a-2050-rail-station` aligned to the 3x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1055 · size S · area scripts/art/hd/buildings/a-2050-rail-station.mjs, art/buildings/a-2050-rail-station, art/cameos/cameo-a-2050-rail-station_
+
+## SA-Y25 | 2050 NCZM building stats: NCZM 2050 Intermodal Rail Terminal (`rail-station`)
+
+**Goal:** 2050 data entry for NCZM's NCZM 2050 Intermodal Rail Terminal (`rail-station`, 3x2, tier 1, sprite `a-2050-rail-station`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x2 loads/unloads 2050 `train` consists (`EC22`).
+2. Add `rail-station` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-rail-station"`, footprint 3x2, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `rail-station` in `era: '2050'` with sprite `a-2050-rail-station` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GA-Y08
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1056 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-X01 | 2050 ERF unit stats: ERF Stealth Crawler MCV (`builder`)
+
+**Goal:** 2050 data entry for ERF's ERF Stealth Crawler MCV (`builder`, vehicle, tier 1, sprite `b-builder`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x builder, deploys into ERF HQ.
+2. Add `builder` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-builder"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `builder` in `era: '2050'` with sprite `b-builder` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1057 · size S · area public/assets/data/units-2050.json_
+
+## GB-X01 | 2050 ERF unit graphics: ERF Skimmer Harvester (`b-2050-harvester`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Skimmer Harvester (`harvester`, vehicle, tier 2) under `b-2050-harvester`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 1.5x angular charcoal-slate harvester based on `b-harvester` with side air-cushion skirts and front scoop. All visible crystals are cyan-blue Cherenkovite (#38BDF8/#00D4FF), never legacy neon green; keep the preserved `<prefix>-*` files untouched.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-harvester` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-harvester` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1058 · size S · area scripts/art/hd/models/b-2050-harvester.mjs, art/units/b-2050-harvester, art/cameos/cameo-b-2050-harvester_
+
+## SB-X02 | 2050 ERF unit stats: ERF Skimmer Harvester (`harvester`)
+
+**Goal:** 2050 data entry for ERF's ERF Skimmer Harvester (`harvester`, vehicle, tier 2, sprite `b-2050-harvester`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 1.5x Tier 2 fastest Cherenkovite harvester (`Q59`).
+2. Add `harvester` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-harvester"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `harvester` in `era: '2050'` with sprite `b-2050-harvester` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1059 · size S · area public/assets/data/units-2050.json_
+
+## GB-X02 | 2050 ERF unit graphics: ERF Delta Reclamation Rifleman (`b-2050-rifle`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Delta Reclamation Rifleman (`rifle`, infantry, tier 1) under `b-2050-rifle`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Ranged T1 infantryman in weathered tan/slate field vest, bandana/visor and compact carbine (replaces close-range `b-rifle`; keep `b-rifle` untouched).
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-rifle` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-rifle` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1060 · size S · area scripts/art/hd/models/b-2050-rifle.mjs, art/units/b-2050-rifle, art/cameos/cameo-b-2050-rifle_
+
+## SB-X03 | 2050 ERF unit stats: ERF Delta Reclamation Rifleman (`rifle`)
+
+**Goal:** 2050 data entry for ERF's ERF Delta Reclamation Rifleman (`rifle`, infantry, tier 1, sprite `b-2050-rifle`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 ranged `kinetic-rifle` infantryman (fixes ERF T1 infantry gap).
+2. Add `rifle` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-rifle"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `rifle` in `era: '2050'` with sprite `b-2050-rifle` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1061 · size S · area public/assets/data/units-2050.json_
+
+## GB-X03 | 2050 ERF unit graphics: ERF Smart-ATGM / Bazooka Raider (`b-2050-rocket`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Smart-ATGM / Bazooka Raider (`rocket`, infantry, tier 1) under `b-2050-rocket`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. T1 agile anti-armour trooper with shoulder-fired smart ATGM launcher and rear reload tubes (replaces `b-rocket` flamethrower; keep `b-rocket` untouched).
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-rocket` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-rocket` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1062 · size S · area scripts/art/hd/models/b-2050-rocket.mjs, art/units/b-2050-rocket, art/cameos/cameo-b-2050-rocket_
+
+## SB-X04 | 2050 ERF unit stats: ERF Smart-ATGM / Bazooka Raider (`rocket`)
+
+**Goal:** 2050 data entry for ERF's ERF Smart-ATGM / Bazooka Raider (`rocket`, infantry, tier 1, sprite `b-2050-rocket`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 `atgm` + light AA infantryman.
+2. Add `rocket` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-rocket"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `rocket` in `era: '2050'` with sprite `b-2050-rocket` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X03
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1063 · size S · area public/assets/data/units-2050.json_
+
+## SB-X05 | 2050 ERF unit stats: ERF Saboteur Engineer (`engineer`)
+
+**Goal:** 2050 data entry for ERF's ERF Saboteur Engineer (`engineer`, infantry, tier 1, sprite `b-engineer`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Captures buildings (`Q47`), repairs hulls, fits `CU01` bypass rigs.
+2. Add `engineer` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-engineer"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `engineer` in `era: '2050'` with sprite `b-engineer` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q47 Can engineers capture enemy buildings? → Yes
+
+_Queue position 1064 · size S · area public/assets/data/units-2050.json_
+
+## SB-X06 | 2050 ERF unit stats: ERF Raider Buggy (`scout`)
+
+**Goal:** 2050 data entry for ERF's ERF Raider Buggy (`scout`, vehicle, tier 1, sprite `b-scout`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Fast light recon/raider, spots stealth and fauna.
+2. Add `scout` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-scout"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `scout` in `era: '2050'` with sprite `b-scout` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1065 · size S · area public/assets/data/units-2050.json_
+
+## SB-X07 | 2050 ERF unit stats: ERF Assault APC (`apc`)
+
+**Goal:** 2050 data entry for ERF's ERF Assault APC (`apc`, vehicle, tier 2, sprite `b-apc`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Fast 6-wheel troop carrier with 6 infantry slots & firing ports.
+2. Add `apc` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-apc"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `apc` in `era: '2050'` with sprite `b-apc` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1066 · size S · area public/assets/data/units-2050.json_
+
+## SB-X08 | 2050 ERF unit stats: ERF Light Tank Mk.III (`light-tank`)
+
+**Goal:** 2050 data entry for ERF's ERF Light Tank Mk.III (`light-tank`, vehicle, tier 2, sprite `b-light-tank`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 agile skirmisher tank.
+2. Add `light-tank` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-light-tank"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `light-tank` in `era: '2050'` with sprite `b-light-tank` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1067 · size S · area public/assets/data/units-2050.json_
+
+## SB-X09 | 2050 ERF unit stats: ERF Raider MBT (`main-tank`)
+
+**Goal:** 2050 data entry for ERF's ERF Raider MBT (`main-tank`, vehicle, tier 2, sprite `b-main-tank`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 rapid wedge flanker MBT.
+2. Add `main-tank` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-main-tank"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `main-tank` in `era: '2050'` with sprite `b-main-tank` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1068 · size S · area public/assets/data/units-2050.json_
+
+## SB-X10 | 2050 ERF unit stats: ERF Mobile Artillery (`artillery`)
+
+**Goal:** 2050 data entry for ERF's ERF Mobile Artillery (`artillery`, vehicle, tier 3, sprite `b-artillery`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 fast siege howitzer.
+2. Add `artillery` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-artillery"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `artillery` in `era: '2050'` with sprite `b-artillery` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1069 · size S · area public/assets/data/units-2050.json_
+
+## SB-X11 | 2050 ERF unit stats: ERF Recon Bike Mk.III (`aa`)
+
+**Goal:** 2050 data entry for ERF's ERF Recon Bike Mk.III (`aa`, vehicle, tier 2, sprite `b-aa`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 fast interceptor bike (`aa-missile`).
+2. Add `aa` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-aa"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `aa` in `era: '2050'` with sprite `b-aa` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1070 · size S · area public/assets/data/units-2050.json_
+
+## SB-X12 | 2050 ERF unit stats: ERF Stealth Tank Mk.IV (`special-1`)
+
+**Goal:** 2050 data entry for ERF's ERF Stealth Tank Mk.IV (`special-1`, vehicle, tier 3, sprite `b-special-1`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 cloaked ambush raider (`atgm`).
+2. Add `special-1` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-special-1"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `special-1` in `era: '2050'` with sprite `b-special-1` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1071 · size S · area public/assets/data/units-2050.json_
+
+## GB-X04 | 2050 ERF unit graphics: ERF Sonic-Catalyst Disruption Tank (`b-2050-special-2`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Sonic-Catalyst Disruption Tank (`special-2`, vehicle, tier 3) under `b-2050-special-2`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Sleek angular slate-and-tan tracked chassis replacing `b-special-2` Flame Tank (keep untouched): dorsal parabolic acoustic-catalyst resonator dish with concentric cyan ripple `fire` animation.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-special-2` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-special-2` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1072 · size M · area scripts/art/hd/models/b-2050-special-2.mjs, art/units/b-2050-special-2, art/cameos/cameo-b-2050-special-2_
+
+## SB-X13 | 2050 ERF unit stats: ERF Sonic-Catalyst Disruption Tank (`special-2`)
+
+**Goal:** 2050 data entry for ERF's ERF Sonic-Catalyst Disruption Tank (`special-2`, vehicle, tier 3, sprite `b-2050-special-2`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 `sonic-catalyst` tank, clears Blueglass and stuns `GOS` capacitors (`EX04`).
+2. Add `special-2` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-special-2"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `special-2` in `era: '2050'` with sprite `b-2050-special-2` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X04, EX04
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1073 · size S · area public/assets/data/units-2050.json_
+
+## GB-X05 | 2050 ERF unit graphics: ERF Goliath Heavy Bombardment Quadcopter (`b-2050-air`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Goliath Heavy Bombardment Quadcopter (`air`, air, tier 3) under `b-2050-air`.
+
+**Decisions this job follows:** Q12, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Full-size unmanned dark-slate four-rotor combat quadcopter (replacing crewed `b-air` Apache; keep untouched) carrying underbelly mortar bombs & AT mines.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-air` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-air` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1074 · size M · area scripts/art/hd/models/b-2050-air.mjs, art/units/b-2050-air, art/cameos/cameo-b-2050-air_
+
+## SB-X15 | 2050 ERF unit stats: ERF Twin-Barrel Breakthrough Tank (`heavy-tank`)
+
+**Goal:** 2050 data entry for ERF's ERF Twin-Barrel Breakthrough Tank (`heavy-tank`, vehicle, tier 4, sprite `b-heavy-tank`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q15 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T4 twin-gun modular missile breakthrough tank.
+2. Add `heavy-tank` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-heavy-tank"`, `costs` using only resources unlocked at tier 4 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `heavy-tank` in `era: '2050'` with sprite `b-heavy-tank` and verifies role stats inside envelope.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q15 Can vehicles crush infantry? → Yes
+
+_Queue position 1075 · size S · area public/assets/data/units-2050.json_
+
+## SB-X16 | 2050 ERF unit stats: ERF Banshee Stealth Strike Wing (`bomber`)
+
+**Goal:** 2050 data entry for ERF's ERF Banshee Stealth Strike Wing (`bomber`, air, tier 4, sprite `b-bomber`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T4 radar-evading strike wing, grounded in Ion Storms (`EX02`).
+2. Add `bomber` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-bomber"`, `costs` using only resources unlocked at tier 4 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `bomber` in `era: '2050'` with sprite `b-bomber` and verifies role stats inside envelope.
+
+**Starts after:** EX20, EX02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1076 · size S · area public/assets/data/units-2050.json_
+
+## GB-X06 | 2050 ERF unit graphics: ERF Dead-Lattice Soil Reclaimer (`b-2050-reclamation-rig`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Dead-Lattice Soil Reclaimer (`reclamation-rig`, vehicle, tier 2) under `b-2050-reclamation-rig`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Hover-skirted/wheeled weathered-tan chassis with folding parabolic sonic-catalyst dish and soil-assay rack.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-reclamation-rig` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-reclamation-rig` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1077 · size S · area scripts/art/hd/models/b-2050-reclamation-rig.mjs, art/units/b-2050-reclamation-rig, art/cameos/cameo-b-2050-reclamation-rig_
+
+## SB-X17 | 2050 ERF unit stats: ERF Dead-Lattice Soil Reclaimer (`reclamation-rig`)
+
+**Goal:** 2050 data entry for ERF's ERF Dead-Lattice Soil Reclaimer (`reclamation-rig`, vehicle, tier 2, sprite `b-2050-reclamation-rig`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 converts Yellow/Amber tiles into fertile green earth with credit bounty & caps spore-vents (`EX04`).
+2. Add `reclamation-rig` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-reclamation-rig"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `reclamation-rig` in `era: '2050'` with sprite `b-2050-reclamation-rig` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X06, EX04
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1078 · size S · area public/assets/data/units-2050.json_
+
+## GB-X07 | 2050 ERF unit graphics: ERF Fiber-Optic FPV Swarm Van (`b-2050-drone-carrier`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Fiber-Optic FPV Swarm Van (`drone-carrier`, vehicle, tier 2) under `b-2050-drone-carrier`.
+
+**Decisions this job follows:** Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Low faceted 6x6 launch van with angled multi-cell FPV cassette rack and rear spool reels; draw sub-unit too as `b-2050-fpv-drone`.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-drone-carrier` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-drone-carrier` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1079 · size S · area scripts/art/hd/models/b-2050-drone-carrier.mjs, art/units/b-2050-drone-carrier, art/cameos/cameo-b-2050-drone-carrier_
+
+## GB-X08 | 2050 ERF unit graphics: ERF RF Spoofing & Hover Relay Van (`b-2050-ew-rig`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF RF Spoofing & Hover Relay Van (`ew-rig`, vehicle, tier 2) under `b-2050-ew-rig`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Hover/amphibious sleek communications van with telescoping flat EW mast, decoy pods and solar awning.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-ew-rig` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-ew-rig` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1080 · size S · area scripts/art/hd/models/b-2050-ew-rig.mjs, art/units/b-2050-ew-rig, art/cameos/cameo-b-2050-ew-rig_
+
+## GB-X09 | 2050 ERF unit graphics: ERF Hydro-Skimmer Raider (`b-2050-hover-assault`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Hydro-Skimmer Raider (`hover-assault`, hover, tier 2) under `b-2050-hover-assault`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Sleek faceted amphibious hovercraft with pleated rubber skirt, twin ducted pusher fans and rapid autocannon.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-hover-assault` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-hover-assault` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1081 · size S · area scripts/art/hd/models/b-2050-hover-assault.mjs, art/units/b-2050-hover-assault, art/cameos/cameo-b-2050-hover-assault_
+
+## SB-X20 | 2050 ERF unit stats: ERF Hydro-Skimmer Raider (`hover-assault`)
+
+**Goal:** 2050 data entry for ERF's ERF Hydro-Skimmer Raider (`hover-assault`, hover, tier 2, sprite `b-2050-hover-assault`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 `hover` signature ERF raider: zero razor-vein slowdown/damage (`EX03`).
+2. Add `hover-assault` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-hover-assault"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `hover-assault` in `era: '2050'` with sprite `b-2050-hover-assault` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X09, EX03
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1082 · size S · area public/assets/data/units-2050.json_
+
+## GB-X10 | 2050 ERF unit graphics: ERF Dead-Lattice Catalyst Purger (`b-2050-grenadier-chem`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Dead-Lattice Catalyst Purger (`grenadier-chem`, infantry, tier 2) under `b-2050-grenadier-chem`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Sealed reclamation hazmat infantryman with twin backpack resonator tanks and nozzle spraying blue-grey acoustic-catalyst mist (zero green poison; keep `b-rifle` untouched).
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-grenadier-chem` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-grenadier-chem` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1083 · size S · area scripts/art/hd/models/b-2050-grenadier-chem.mjs, art/units/b-2050-grenadier-chem, art/cameos/cameo-b-2050-grenadier-chem_
+
+## SB-X21 | 2050 ERF unit stats: ERF Dead-Lattice Catalyst Purger (`grenadier-chem`)
+
+**Goal:** 2050 data entry for ERF's ERF Dead-Lattice Catalyst Purger (`grenadier-chem`, infantry, tier 2, sprite `b-2050-grenadier-chem`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2-3 `sonic-catalyst` trooper, neutralises Blueglass & disrupts `GOS` shields.
+2. Add `grenadier-chem` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-grenadier-chem"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `grenadier-chem` in `era: '2050'` with sprite `b-2050-grenadier-chem` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X10
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1084 · size S · area public/assets/data/units-2050.json_
+
+## GB-X11 | 2050 ERF unit graphics: ERF Vehicle Hijacker & Salvage Commando (`b-2050-commando`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Vehicle Hijacker & Salvage Commando (`commando`, infantry, tier 3) under `b-2050-commando`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Agile stealth commando in dark mesh thermal cloak with grappling/bypass toolkit and compact carbine.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-commando` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-commando` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1085 · size M · area scripts/art/hd/models/b-2050-commando.mjs, art/units/b-2050-commando, art/cameos/cameo-b-2050-commando_
+
+## SB-X22 | 2050 ERF unit stats: ERF Vehicle Hijacker & Salvage Commando (`commando`)
+
+**Goal:** 2050 data entry for ERF's ERF Vehicle Hijacker & Salvage Commando (`commando`, infantry, tier 3, sprite `b-2050-commando`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 steals/hijacks enemy vehicles and salvages wrecks (`U22`).
+2. Add `commando` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-commando"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `commando` in `era: '2050'` with sprite `b-2050-commando` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X11
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1086 · size S · area public/assets/data/units-2050.json_
+
+## GB-X12 | 2050 ERF unit graphics: ERF Catalyst Cruise-Rocket Truck (`b-2050-ssm-launcher`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Catalyst Cruise-Rocket Truck (`ssm-launcher`, vehicle, tier 3) under `b-2050-ssm-launcher`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Fast low 6x6 launcher truck carrying inclined twin cruise-rocket tubes with rear blast deflector.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-ssm-launcher` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-ssm-launcher` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1087 · size M · area scripts/art/hd/models/b-2050-ssm-launcher.mjs, art/units/b-2050-ssm-launcher, art/cameos/cameo-b-2050-ssm-launcher_
+
+## SB-X23 | 2050 ERF unit stats: ERF Catalyst Cruise-Rocket Truck (`ssm-launcher`)
+
+**Goal:** 2050 data entry for ERF's ERF Catalyst Cruise-Rocket Truck (`ssm-launcher`, vehicle, tier 3, sprite `b-2050-ssm-launcher`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 long-range `sonic-catalyst` / splash rocket launcher.
+2. Add `ssm-launcher` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-ssm-launcher"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `ssm-launcher` in `era: '2050'` with sprite `b-2050-ssm-launcher` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1088 · size S · area public/assets/data/units-2050.json_
+
+## GB-X13 | 2050 ERF unit graphics: ERF Heavy Cargo Octocopter (`b-2050-chinook-carryall`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Heavy Cargo Octocopter (`chinook-carryall`, air, tier 3) under `b-2050-chinook-carryall`.
+
+**Decisions this job follows:** Q12, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Full-size unmanned dark-slate eight-rotor heavy cargo octocopter with underslung strap bay.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-chinook-carryall` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-chinook-carryall` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1089 · size M · area scripts/art/hd/models/b-2050-chinook-carryall.mjs, art/units/b-2050-chinook-carryall, art/cameos/cameo-b-2050-chinook-carryall_
+
+## GB-X14 | 2050 ERF unit graphics: ERF C-17 Stealth Cargo Drop-Jet (`b-2050-airstrike-support`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF C-17 Stealth Cargo Drop-Jet (`airstrike-support`, air, tier 3) under `b-2050-airstrike-support`.
+
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Faceted low-observable high-wing four-engine tactical cargo jet with rear drop ramp.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-airstrike-support` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-airstrike-support` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1090 · size M · area scripts/art/hd/models/b-2050-airstrike-support.mjs, art/units/b-2050-airstrike-support, art/cameos/cameo-b-2050-airstrike-support_
+
+## SB-X25 | 2050 ERF unit stats: ERF C-17 Stealth Cargo Drop-Jet (`airstrike-support`)
+
+**Goal:** 2050 data entry for ERF's ERF C-17 Stealth Cargo Drop-Jet (`airstrike-support`, air, tier 3, sprite `b-2050-airstrike-support`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Support delivery jet for ERF `B06` Airstrip vehicle drops.
+2. Add `airstrike-support` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-airstrike-support"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `airstrike-support` in `era: '2050'` with sprite `b-2050-airstrike-support` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X14, EX02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1091 · size S · area public/assets/data/units-2050.json_
+
+## GB-X15 | 2050 ERF unit graphics: ERF USV Sea-Drone Wolfpack (`b-2050-gunboat`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF USV Sea-Drone Wolfpack (`gunboat`, ship, tier 1) under `b-2050-gunboat`.
+
+**Decisions this job follows:** Q13, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 3x1 low-profile wave-piercing matte-slate unmanned explosive/torpedo surface drone with stub antenna.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-gunboat` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-gunboat` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1092 · size S · area scripts/art/hd/models/b-2050-gunboat.mjs, art/units/b-2050-gunboat, art/cameos/cameo-b-2050-gunboat_
+
+## GB-X16 | 2050 ERF unit graphics: ERF Air-Cushion Hover Ferry (`b-2050-landing-craft`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Air-Cushion Hover Ferry (`landing-craft`, ship, tier 1) under `b-2050-landing-craft`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 5x3 fast wide-deck amphibious air-cushion hover ferry with bow ramp and empty/loaded states.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-landing-craft` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-landing-craft` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1093 · size S · area scripts/art/hd/models/b-2050-landing-craft.mjs, art/units/b-2050-landing-craft, art/cameos/cameo-b-2050-landing-craft_
+
+## SB-X27 | 2050 ERF unit stats: ERF Air-Cushion Hover Ferry (`landing-craft`)
+
+**Goal:** 2050 data entry for ERF's ERF Air-Cushion Hover Ferry (`landing-craft`, ship, tier 1, sprite `b-2050-landing-craft`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 `naval` `5x3`, beaches cleanly on any shore (`NV05`).
+2. Add `landing-craft` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-landing-craft"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `landing-craft` in `era: '2050'` with sprite `b-2050-landing-craft` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X16, EX03, NV01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1094 · size S · area public/assets/data/units-2050.json_
+
+## GB-X17 | 2050 ERF unit graphics: ERF Stealth Anti-Ship Corvette (`b-2050-frigate`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Stealth Anti-Ship Corvette (`frigate`, ship, tier 3) under `b-2050-frigate`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 5x2 faceted tumblehome stealth corvette with recessed sea-skimming missile bays and low thermal mast.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-frigate` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-frigate` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1095 · size M · area scripts/art/hd/models/b-2050-frigate.mjs, art/units/b-2050-frigate, art/cameos/cameo-b-2050-frigate_
+
+## SB-X28 | 2050 ERF unit stats: ERF Stealth Anti-Ship Corvette (`frigate`)
+
+**Goal:** 2050 data entry for ERF's ERF Stealth Anti-Ship Corvette (`frigate`, ship, tier 3, sprite `b-2050-frigate`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 `naval` `5x2` fast `anti-ship-missile` & AA escort.
+2. Add `frigate` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-frigate"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `frigate` in `era: '2050'` with sprite `b-2050-frigate` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X17, EX03, NV01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1096 · size S · area public/assets/data/units-2050.json_
+
+## GB-X18 | 2050 ERF unit graphics: ERF USV / Drone-Carrier Cruiser (`b-2050-cruiser`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF USV / Drone-Carrier Cruiser (`cruiser`, ship, tier 4) under `b-2050-cruiser`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 8x3 twin-hull hydrofoil cruiser with rear USV launch well, forward quadcopter pad and deck missiles.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-cruiser` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-cruiser` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1097 · size M · area scripts/art/hd/models/b-2050-cruiser.mjs, art/units/b-2050-cruiser, art/cameos/cameo-b-2050-cruiser_
+
+## SB-X29 | 2050 ERF unit stats: ERF USV / Drone-Carrier Cruiser (`cruiser`)
+
+**Goal:** 2050 data entry for ERF's ERF USV / Drone-Carrier Cruiser (`cruiser`, ship, tier 4, sprite `b-2050-cruiser`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T4 `naval` `8x3` launches USV sea-drone & quadcopter waves (`EX03`, `EX04`).
+2. Add `cruiser` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-cruiser"`, `costs` using only resources unlocked at tier 4 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `cruiser` in `era: '2050'` with sprite `b-2050-cruiser` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X18, EX03, NV01, EX04
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1098 · size S · area public/assets/data/units-2050.json_
+
+## GB-X19 | 2050 ERF unit graphics: ERF Converted Drone Carrier (`b-2050-aircraft-carrier`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Converted Drone Carrier (`aircraft-carrier`, ship, tier 4) under `b-2050-aircraft-carrier`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 10x3 converted container-ship hull with flat slate flight deck, side island and empty/damaged deck states for 5 heavy quadcopters (`NV11`).
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-aircraft-carrier` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-aircraft-carrier` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1099 · size M · area scripts/art/hd/models/b-2050-aircraft-carrier.mjs, art/units/b-2050-aircraft-carrier, art/cameos/cameo-b-2050-aircraft-carrier_
+
+## SB-X30 | 2050 ERF unit stats: ERF Converted Drone Carrier (`aircraft-carrier`)
+
+**Goal:** 2050 data entry for ERF's ERF Converted Drone Carrier (`aircraft-carrier`, ship, tier 4, sprite `b-2050-aircraft-carrier`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T4 `naval` `10x3` cheap fast-rebuild carrier for 5 heavy quadcopters (`EX03`, `NV11`).
+2. Add `aircraft-carrier` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-aircraft-carrier"`, `costs` using only resources unlocked at tier 4 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `aircraft-carrier` in `era: '2050'` with sprite `b-2050-aircraft-carrier` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X19, EX03, NV11
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1100 · size S · area public/assets/data/units-2050.json_
+
+## GB-X20 | 2050 ERF unit graphics: ERF Hydro-Skim Agri-Harvester (`b-2050-food-harvester`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Hydro-Skim Agri-Harvester (`food-harvester`, vehicle, tier 1) under `b-2050-food-harvester`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 1x light weathered-tan delta harvester with wide folding header and slatted ventilated crop/livestock bed.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-food-harvester` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-food-harvester` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1101 · size S · area scripts/art/hd/models/b-2050-food-harvester.mjs, art/units/b-2050-food-harvester, art/cameos/cameo-b-2050-food-harvester_
+
+## SB-X31 | 2050 ERF unit stats: ERF Hydro-Skim Agri-Harvester (`food-harvester`)
+
+**Goal:** 2050 data entry for ERF's ERF Hydro-Skim Agri-Harvester (`food-harvester`, vehicle, tier 1, sprite `b-2050-food-harvester`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 1x T1 food harvester matching `EC14` rules.
+2. Add `food-harvester` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-food-harvester"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `food-harvester` in `era: '2050'` with sprite `b-2050-food-harvester` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1102 · size S · area public/assets/data/units-2050.json_
+
+## GB-X21 | 2050 ERF unit graphics: ERF Articulated Basin Dump Truck (`b-2050-mine-truck`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Articulated Basin Dump Truck (`mine-truck`, vehicle, tier 1) under `b-2050-mine-truck`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 2x rugged articulated 6x6 tipper hauler in slate-and-tan with tarpaulin rim and empty/full ore states.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-mine-truck` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-mine-truck` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1103 · size S · area scripts/art/hd/models/b-2050-mine-truck.mjs, art/units/b-2050-mine-truck, art/cameos/cameo-b-2050-mine-truck_
+
+## SB-X32 | 2050 ERF unit stats: ERF Articulated Basin Dump Truck (`mine-truck`)
+
+**Goal:** 2050 data entry for ERF's ERF Articulated Basin Dump Truck (`mine-truck`, vehicle, tier 1, sprite `b-2050-mine-truck`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T1 ore hauler for `EC18` strip mines & `Q80` asteroid craters.
+2. Add `mine-truck` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-mine-truck"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `mine-truck` in `era: '2050'` with sprite `b-2050-mine-truck` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X21
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1104 · size S · area public/assets/data/units-2050.json_
+
+## GB-X22 | 2050 ERF unit graphics: ERF Modular Core-Drill Rig (`b-2050-mobile-mine`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Modular Core-Drill Rig (`mobile-mine`, vehicle, tier 1) under `b-2050-mobile-mine`.
+
+**Decisions this job follows:** Q63 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 2x low modular tracked/skid core-drill rig with unfolding drill frame, auger and spent look.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-mobile-mine` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-mobile-mine` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
+
+_Queue position 1105 · size S · area scripts/art/hd/models/b-2050-mobile-mine.mjs, art/units/b-2050-mobile-mine, art/cameos/cameo-b-2050-mobile-mine_
+
+## SB-X33 | 2050 ERF unit stats: ERF Modular Core-Drill Rig (`mobile-mine`)
+
+**Goal:** 2050 data entry for ERF's ERF Modular Core-Drill Rig (`mobile-mine`, vehicle, tier 1, sprite `b-2050-mobile-mine`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q63 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T1 one-way deploying solid-seam miner (`Q63`, `EC13`), mines `Q80` asteroid craters.
+2. Add `mobile-mine` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-mobile-mine"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `mobile-mine` in `era: '2050'` with sprite `b-2050-mobile-mine` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X22, EC13
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
+
+_Queue position 1106 · size S · area public/assets/data/units-2050.json_
+
+## GB-X23 | 2050 ERF unit graphics: ERF Modular Skid Drilling Rig (`b-2050-oil-rig`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Modular Skid Drilling Rig (`oil-rig`, vehicle, tier 2) under `b-2050-oil-rig`.
+
+**Decisions this job follows:** Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 2x portable modular tan/slate land drilling rig with hinged lattice mast and compact helium separator.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-oil-rig` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-oil-rig` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1107 · size S · area scripts/art/hd/models/b-2050-oil-rig.mjs, art/units/b-2050-oil-rig, art/cameos/cameo-b-2050-oil-rig_
+
+## SB-X34 | 2050 ERF unit stats: ERF Modular Skid Drilling Rig (`oil-rig`)
+
+**Goal:** 2050 data entry for ERF's ERF Modular Skid Drilling Rig (`oil-rig`, vehicle, tier 2, sprite `b-2050-oil-rig`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T2 one-way deploying onshore oil & helium rig (`Q68`, `Q69`).
+2. Add `oil-rig` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-oil-rig"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `oil-rig` in `era: '2050'` with sprite `b-2050-oil-rig` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X23, EC16
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1108 · size S · area public/assets/data/units-2050.json_
+
+## GB-X24 | 2050 ERF unit graphics: ERF Amphibious Hover-Pontoon Rig (`b-2050-offshore-oil-rig`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Amphibious Hover-Pontoon Rig (`offshore-oil-rig`, vehicle, tier 3) under `b-2050-offshore-oil-rig`.
+
+**Decisions this job follows:** Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 2x amphibious pontoon/hover drilling barge with jack-up spuds, folding derrick, flare and helium pod.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-offshore-oil-rig` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-offshore-oil-rig` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1109 · size M · area scripts/art/hd/models/b-2050-offshore-oil-rig.mjs, art/units/b-2050-offshore-oil-rig, art/cameos/cameo-b-2050-offshore-oil-rig_
+
+## SB-X35 | 2050 ERF unit stats: ERF Amphibious Hover-Pontoon Rig (`offshore-oil-rig`)
+
+**Goal:** 2050 data entry for ERF's ERF Amphibious Hover-Pontoon Rig (`offshore-oil-rig`, vehicle, tier 3, sprite `b-2050-offshore-oil-rig`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T3 marine oil seep rig (`Q68`, `Q69`).
+2. Add `offshore-oil-rig` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-offshore-oil-rig"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `offshore-oil-rig` in `era: '2050'` with sprite `b-2050-offshore-oil-rig` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X24, EC16
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1110 · size S · area public/assets/data/units-2050.json_
+
+## GB-X25 | 2050 ERF unit graphics: ERF Amphibious Fuel & Helium Barge (`b-2050-tanker-barge`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Amphibious Fuel & Helium Barge (`tanker-barge`, vehicle, tier 3) under `b-2050-tanker-barge`.
+
+**Decisions this job follows:** Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 2x sleek amphibious pontoon tanker with twin fuel bladders/tanks and rear spherical helium tanks.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-tanker-barge` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-tanker-barge` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1111 · size M · area scripts/art/hd/models/b-2050-tanker-barge.mjs, art/units/b-2050-tanker-barge, art/cameos/cameo-b-2050-tanker-barge_
+
+## SB-X36 | 2050 ERF unit stats: ERF Amphibious Fuel & Helium Barge (`tanker-barge`)
+
+**Goal:** 2050 data entry for ERF's ERF Amphibious Fuel & Helium Barge (`tanker-barge`, vehicle, tier 3, sprite `b-2050-tanker-barge`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T3 offshore oil & helium hauler (`Q68`).
+2. Add `tanker-barge` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-tanker-barge"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `tanker-barge` in `era: '2050'` with sprite `b-2050-tanker-barge` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X25, EC16
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1112 · size S · area public/assets/data/units-2050.json_
+
+## GB-X26 | 2050 ERF unit graphics: ERF Rapid-Refuel Pick-Up Rig (`b-2050-supply-truck`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Rapid-Refuel Pick-Up Rig (`supply-truck`, vehicle, tier 1) under `b-2050-supply-truck`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 1x nimble 4x4 tactical refuel pickup with baffled tank, hose reel and empty/full states.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-supply-truck` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-supply-truck` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1113 · size S · area scripts/art/hd/models/b-2050-supply-truck.mjs, art/units/b-2050-supply-truck, art/cameos/cameo-b-2050-supply-truck_
+
+## SB-X37 | 2050 ERF unit stats: ERF Rapid-Refuel Pick-Up Rig (`supply-truck`)
+
+**Goal:** 2050 data entry for ERF's ERF Rapid-Refuel Pick-Up Rig (`supply-truck`, vehicle, tier 1, sprite `b-2050-supply-truck`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 1x T1 field refueller (`FU01`).
+2. Add `supply-truck` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-supply-truck"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `supply-truck` in `era: '2050'` with sprite `b-2050-supply-truck` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X26
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1114 · size S · area public/assets/data/units-2050.json_
+
+## GB-X27 | 2050 ERF unit graphics: ERF Heavy Diesel-Electric Basin Consist (`b-2050-train`)
+
+**Goal:** 2050 HD PBR sprite and cameo for ERF's ERF Heavy Diesel-Electric Basin Consist (`train`, vehicle on rails, tier 1) under `b-2050-train`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. 3x1 weathered slate-and-tan twin-cab diesel-electric locomotive + cargo flatcar (empty/loaded) on 14 px gauge.
+2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-train` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `b-2050-train` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1115 · size S · area scripts/art/hd/models/b-2050-train.mjs, art/units/b-2050-train, art/cameos/cameo-b-2050-train_
+
+## SB-X38 | 2050 ERF unit stats: ERF Heavy Diesel-Electric Basin Consist (`train`)
+
+**Goal:** 2050 data entry for ERF's ERF Heavy Diesel-Electric Basin Consist (`train`, vehicle on rails, tier 1, sprite `b-2050-train`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x1 `EC22` rail consist spawned by 2050 rail stations.
+2. Add `train` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-train"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `train` in `era: '2050'` with sprite `b-2050-train` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X27
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1116 · size S · area public/assets/data/units-2050.json_
+
+## SB-Y01 | 2050 ERF building stats: ERF Construction Yard (`hq`)
+
+**Goal:** 2050 data entry for ERF's ERF Construction Yard (`hq`, 5x5, tier 1, sprite `b-hq`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 5x5 HQ (`Q56`).
+2. Add `hq` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-hq"`, footprint 5x5, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `hq` in `era: '2050'` with sprite `b-hq` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1117 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y02 | 2050 ERF building stats: ERF Power Plant (`power`)
+
+**Goal:** 2050 data entry for ERF's ERF Power Plant (`power`, 2x2, tier 1, sprite `b-power`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 power (`Q16`).
+2. Add `power` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-power"`, footprint 2x2, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `power` in `era: '2050'` with sprite `b-power` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 1118 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y03 | 2050 ERF building stats: ERF Advanced Power Plant (`power-adv`)
+
+**Goal:** 2050 data entry for ERF's ERF Advanced Power Plant (`power-adv`, 2x3, tier 2, sprite `b-power-adv`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 clean power (`Q16`).
+2. Add `power-adv` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-power-adv"`, footprint 2x3, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `power-adv` in `era: '2050'` with sprite `b-power-adv` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 1119 · size S · area public/assets/data/buildings-2050.json_
+
+## GB-Y01 | 2050 ERF building graphics: ERF Cherenkovite Refinery (`b-2050-refinery`, 4x4)
+
+**Goal:** 2050 HD PBR building sprite and cameo for ERF's ERF Cherenkovite Refinery (`refinery`, 4x4, tier 1) under `b-2050-refinery`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 4x4 faceted obsidian-slate refinery based on `b-refinery`. All visible crystals are cyan-blue Cherenkovite (#38BDF8/#00D4FF), never legacy neon green; keep the preserved `<prefix>-*` files untouched.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs b-2050-refinery` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `b-2050-refinery` aligned to the 4x4 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1120 · size M · area scripts/art/hd/buildings/b-2050-refinery.mjs, art/buildings/b-2050-refinery, art/cameos/cameo-b-2050-refinery_
+
+## SB-Y04 | 2050 ERF building stats: ERF Cherenkovite Refinery (`refinery`)
+
+**Goal:** 2050 data entry for ERF's ERF Cherenkovite Refinery (`refinery`, 4x4, tier 1, sprite `b-2050-refinery`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 4x4 T1 ore / T2 Cherenkovite drop-off (`Q56`, `Q59`).
+2. Add `refinery` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-refinery"`, footprint 4x4, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `refinery` in `era: '2050'` with sprite `b-2050-refinery` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GB-Y01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1121 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y05 | 2050 ERF building stats: ERF Barracks (`barracks`)
+
+**Goal:** 2050 data entry for ERF's ERF Barracks (`barracks`, 2x2, tier 1, sprite `b-barracks`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Trains ERF infantry.
+2. Add `barracks` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-barracks"`, footprint 2x2, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `barracks` in `era: '2050'` with sprite `b-barracks` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1122 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y06 | 2050 ERF building stats: ERF Airstrip (`factory`)
+
+**Goal:** 2050 data entry for ERF's ERF Airstrip (`factory`, 5x5, tier 1, sprite `b-factory`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 5x5 vehicle factory (`Q56`, C-17 drop-off).
+2. Add `factory` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-factory"`, footprint 5x5, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `factory` in `era: '2050'` with sprite `b-factory` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1123 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y07 | 2050 ERF building stats: ERF Communications Center (`radar`)
+
+**Goal:** 2050 data entry for ERF's ERF Communications Center (`radar`, 2x2, tier 2, sprite `b-radar`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Minimap, stealth detect & Ion Storm relay.
+2. Add `radar` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-radar"`, footprint 2x2, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `radar` in `era: '2050'` with sprite `b-radar` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1124 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y08 | 2050 ERF building stats: ERF Repair Facility (`repair`)
+
+**Goal:** 2050 data entry for ERF's ERF Repair Facility (`repair`, 5x5, tier 2, sprite `b-repair`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 5x5 repair bay & salvage/hijack recycling (`Q46`, `Q56`).
+2. Add `repair` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-repair"`, footprint 5x5, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `repair` in `era: '2050'` with sprite `b-repair` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q46 How do repairs work? → Both, plus a repair bay for vehicles
+
+_Queue position 1125 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y09 | 2050 ERF building stats: ERF Bio-Acoustic Reclamation Lab (`tech`)
+
+**Goal:** 2050 data entry for ERF's ERF Bio-Acoustic Reclamation Lab (`tech`, 2x2, tier 3, sprite `b-tech`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Unlocks T3/T4 & superweapon (assay vat from Panel 1.2).
+2. Add `tech` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-tech"`, footprint 2x2, `costs` using only resources unlocked at tier 3 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `tech` in `era: '2050'` with sprite `b-tech` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1126 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y10 | 2050 ERF building stats: ERF Gun Turret (`turret`)
+
+**Goal:** 2050 data entry for ERF's ERF Gun Turret (`turret`, 1x1, tier 1, sprite `b-turret`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 perimeter turret.
+2. Add `turret` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-turret"`, footprint 1x1, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `turret` in `era: '2050'` with sprite `b-turret` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1127 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y11 | 2050 ERF building stats: ERF SAM Site (`aa-site`)
+
+**Goal:** 2050 data entry for ERF's ERF SAM Site (`aa-site`, 1x1, tier 2, sprite `b-aa-site`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 pop-up AA/C-UAS missile bunker.
+2. Add `aa-site` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-aa-site"`, footprint 1x1, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `aa-site` in `era: '2050'` with sprite `b-aa-site` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1128 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y12 | 2050 ERF building stats: ERF Chain-Link & Composite Wall (`wall`)
+
+**Goal:** 2050 data entry for ERF's ERF Chain-Link & Composite Wall (`wall`, 1x1, tier 1, sprite `b-wall`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Blocks Tier 1 crystal creep.
+2. Add `wall` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-wall"`, footprint 1x1, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `wall` in `era: '2050'` with sprite `b-wall` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1129 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y13 | 2050 ERF building stats: ERF Helipad (`airfield`)
+
+**Goal:** 2050 data entry for ERF's ERF Helipad (`airfield`, 3x2, tier 3, sprite `b-airfield`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Produces, re-arms & shelters Goliath quads/aircraft (`EX02`).
+2. Add `airfield` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-airfield"`, footprint 3x2, `costs` using only resources unlocked at tier 3 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `airfield` in `era: '2050'` with sprite `b-airfield` and checks power, footprint and build menu.
+
+**Starts after:** EX20, EX02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1130 · size S · area public/assets/data/buildings-2050.json_
+
+## GB-Y02 | 2050 ERF building graphics: ERF Cherenkovite Silo (`b-2050-silo`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for ERF's ERF Cherenkovite Silo (`silo`, 2x2, tier 1) under `b-2050-silo`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 2x2 obsidian-slate silo apron based on `b-silo`. All visible crystals are cyan-blue Cherenkovite (#38BDF8/#00D4FF), never legacy neon green; keep the preserved `<prefix>-*` files untouched.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs b-2050-silo` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `b-2050-silo` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1131 · size S · area scripts/art/hd/buildings/b-2050-silo.mjs, art/buildings/b-2050-silo, art/cameos/cameo-b-2050-silo_
+
+## SB-Y15 | 2050 ERF building stats: ERF Cherenkovite Silo (`silo`)
+
+**Goal:** 2050 data entry for ERF's ERF Cherenkovite Silo (`silo`, 2x2, tier 1, sprite `b-2050-silo`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x2 extra storage; spills value if destroyed.
+2. Add `silo` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-silo"`, footprint 2x2, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `silo` in `era: '2050'` with sprite `b-2050-silo` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GB-Y02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1132 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y16 | 2050 ERF building stats: ERF Obelisk of Light Mk.III (`obelisk`)
+
+**Goal:** 2050 data entry for ERF's ERF Obelisk of Light Mk.III (`obelisk`, 2x2, tier 3, sprite `b-obelisk`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3-4 high-power catalytic laser tower (`Q16`).
+2. Add `obelisk` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-obelisk"`, footprint 2x2, `costs` using only resources unlocked at tier 3 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `obelisk` in `era: '2050'` with sprite `b-obelisk` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 1133 · size S · area public/assets/data/buildings-2050.json_
+
+## GB-Y03 | 2050 ERF building graphics: ERF Sonic Inhibitor & Reclamation Post (`b-2050-reclamation-post`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for ERF's ERF Sonic Inhibitor & Reclamation Post (`reclamation-post`, 2x2, tier 2) under `b-2050-reclamation-post`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 2x2 tan/slate acoustic dish mast on triangular pad emitting concentric cyan wave rings when active.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs b-2050-reclamation-post` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `b-2050-reclamation-post` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1134 · size S · area scripts/art/hd/buildings/b-2050-reclamation-post.mjs, art/buildings/b-2050-reclamation-post, art/cameos/cameo-b-2050-reclamation-post_
+
+## SB-Y17 | 2050 ERF building stats: ERF Sonic Inhibitor & Reclamation Post (`reclamation-post`)
+
+**Goal:** 2050 data entry for ERF's ERF Sonic Inhibitor & Reclamation Post (`reclamation-post`, 2x2, tier 2, sprite `b-2050-reclamation-post`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 pushes back Yellow creep & coastal defence beacon (`EX04`).
+2. Add `reclamation-post` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-reclamation-post"`, footprint 2x2, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `reclamation-post` in `era: '2050'` with sprite `b-2050-reclamation-post` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GB-Y03, EX04
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1135 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y18 | 2050 ERF building stats: ERF Reclaimed-Soil Agro-Compound (`farm`)
+
+**Goal:** 2050 data entry for ERF's ERF Reclaimed-Soil Agro-Compound (`farm`, 3x3, tier 1, sprite `b-farm`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x3 food supply (`EC14`).
+2. Add `farm` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-farm"`, footprint 3x3, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `farm` in `era: '2050'` with sprite `b-farm` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1136 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y19 | 2050 ERF building stats: ERF Petrochemical Plant (`petrochem`)
+
+**Goal:** 2050 data entry for ERF's ERF Petrochemical Plant (`petrochem`, 3x3, tier 3, sprite `b-petrochem`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q69 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x3 plastics & oil-rig techs (`Q69`).
+2. Add `petrochem` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-petrochem"`, footprint 3x3, `costs` using only resources unlocked at tier 3 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `petrochem` in `era: '2050'` with sprite `b-petrochem` and checks power, footprint and build menu.
+
+**Starts after:** EX20
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
+
+_Queue position 1137 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y20 | 2050 ERF building stats: ERF Naval Shipyard (`naval-yard`)
+
+**Goal:** 2050 data entry for ERF's ERF Naval Shipyard (`naval-yard`, 6x4, tier 1, sprite `b-naval-yard`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 6x4 coastal yard, builds `N01`-`N05` (`EX03`).
+2. Add `naval-yard` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-naval-yard"`, footprint 6x4, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `naval-yard` in `era: '2050'` with sprite `b-naval-yard` and checks power, footprint and build menu.
+
+**Starts after:** EX20, EX03
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1138 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y21 | 2050 ERF building stats: ERF Coastal Pier (`pier`)
+
+**Goal:** 2050 data entry for ERF's ERF Coastal Pier (`pier`, 2x6, tier 1, sprite `b-pier`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x6 coastal loading pier (`NV03`).
+2. Add `pier` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-pier"`, footprint 2x6, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `pier` in `era: '2050'` with sprite `b-pier` and checks power, footprint and build menu.
+
+**Starts after:** EX20, EX03
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1139 · size S · area public/assets/data/buildings-2050.json_
+
+## GB-Y04 | 2050 ERF building graphics: ERF 2050 Power Substation (`b-2050-substation`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for ERF's ERF 2050 Power Substation (`substation`, 2x2, tier 2) under `b-2050-substation`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 2x2 weathered slate/tan modular substation with solar trim, ceramic insulators, gantry (14 px+) and live/unpowered looks.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs b-2050-substation` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `b-2050-substation` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1140 · size S · area scripts/art/hd/buildings/b-2050-substation.mjs, art/buildings/b-2050-substation, art/cameos/cameo-b-2050-substation_
+
+## SB-Y22 | 2050 ERF building stats: ERF 2050 Power Substation (`substation`)
+
+**Goal:** 2050 data entry for ERF's ERF 2050 Power Substation (`substation`, 2x2, tier 2, sprite `b-2050-substation`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x2 extends `EC21` power range 60 tiles.
+2. Add `substation` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-substation"`, footprint 2x2, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `substation` in `era: '2050'` with sprite `b-2050-substation` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GB-Y04
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1141 · size S · area public/assets/data/buildings-2050.json_
+
+## GB-Y05 | 2050 ERF building graphics: ERF 2050 High-Voltage Pylon (`b-2050-pylon`, 1x1)
+
+**Goal:** 2050 HD PBR building sprite and cameo for ERF's ERF 2050 High-Voltage Pylon (`pylon`, 1x1, tier 2) under `b-2050-pylon`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 1x1 angular dark-steel lattice mast with cross-arm ending 8 px left/right, 14 px up for game-drawn wires.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs b-2050-pylon` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `b-2050-pylon` aligned to the 1x1 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1142 · size S · area scripts/art/hd/buildings/b-2050-pylon.mjs, art/buildings/b-2050-pylon, art/cameos/cameo-b-2050-pylon_
+
+## SB-Y23 | 2050 ERF building stats: ERF 2050 High-Voltage Pylon (`pylon`)
+
+**Goal:** 2050 data entry for ERF's ERF 2050 High-Voltage Pylon (`pylon`, 1x1, tier 2, sprite `b-2050-pylon`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 1x1 carries `EC21` overhead lines.
+2. Add `pylon` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-pylon"`, footprint 1x1, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `pylon` in `era: '2050'` with sprite `b-2050-pylon` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GB-Y05
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1143 · size S · area public/assets/data/buildings-2050.json_
+
+## GB-Y06 | 2050 ERF building graphics: ERF 2050 Intermodal Rail Terminal (`b-2050-rail-station`, 3x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for ERF's ERF 2050 Intermodal Rail Terminal (`rail-station`, 3x2, tier 1) under `b-2050-rail-station`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. 3x2 low corrugated-slate freight deck with container crane and open straight rail bed through the middle.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs b-2050-rail-station` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `b-2050-rail-station` aligned to the 3x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1144 · size S · area scripts/art/hd/buildings/b-2050-rail-station.mjs, art/buildings/b-2050-rail-station, art/cameos/cameo-b-2050-rail-station_
+
+## SB-Y24 | 2050 ERF building stats: ERF 2050 Intermodal Rail Terminal (`rail-station`)
+
+**Goal:** 2050 data entry for ERF's ERF 2050 Intermodal Rail Terminal (`rail-station`, 3x2, tier 1, sprite `b-2050-rail-station`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x2 loads/unloads 2050 `train` consists (`EC22`).
+2. Add `rail-station` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-rail-station"`, footprint 3x2, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `rail-station` in `era: '2050'` with sprite `b-2050-rail-station` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GB-Y06
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1145 · size S · area public/assets/data/buildings-2050.json_
+
+## SC-X01 | 2050 GOS unit stats: GOS Crawler Factory (`builder`)
+
+**Goal:** 2050 data entry for GOS's GOS Crawler Factory (`builder`, vehicle, tier 1, sprite `c-2050-builder`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x uncrewed four-track builder (`SY12`), deploys into GOS HQ.
+2. Add `builder` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-builder"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `builder` in `era: '2050'` with sprite `c-2050-builder` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+
+_Queue position 1146 · size S · area public/assets/data/units-2050.json_
+
+## SC-X02 | 2050 GOS unit stats: GOS Magnetic Drum Harvester (`harvester`)
+
+**Goal:** 2050 data entry for GOS's GOS Magnetic Drum Harvester (`harvester`, vehicle, tier 2, sprite `c-2050-harvester`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 1.5x uncrewed tracked harvester (`SY11`, `Q59`), blue crystal.
+2. Add `harvester` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-harvester"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `harvester` in `era: '2050'` with sprite `c-2050-harvester` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY11
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+
+_Queue position 1147 · size S · area public/assets/data/units-2050.json_
+
+## GC-X01 | 2050 GOS unit graphics: GOS Corporate Security Guard (`c-2050-rifle`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Corporate Security Guard (`rifle`, infantry, tier 1) under `c-2050-rifle`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. Clean matte-white/slate tactical contractor in visor helmet with compact flechette carbine (replaces Voltaic `c-rifle`; keep untouched).
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-rifle` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-rifle` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1148 · size S · area scripts/art/hd/models/c-2050-rifle.mjs, art/units/c-2050-rifle, art/cameos/cameo-c-2050-rifle_
+
+## SC-X03 | 2050 GOS unit stats: GOS Corporate Security Guard (`rifle`)
+
+**Goal:** 2050 data entry for GOS's GOS Corporate Security Guard (`rifle`, infantry, tier 1, sprite `c-2050-rifle`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 `kinetic-rifle` contractor, zero T1 crystal.
+2. Add `rifle` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-rifle"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `rifle` in `era: '2050'` with sprite `c-2050-rifle` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1149 · size S · area public/assets/data/units-2050.json_
+
+## GC-X02 | 2050 GOS unit graphics: GOS Anti-Armour Contractor (`c-2050-rocket`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Anti-Armour Contractor (`rocket`, infantry, tier 1) under `c-2050-rocket`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. Corporate contractor in white/grey composite armour with compact smart-missile tube (replaces `c-rocket`; keep untouched).
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-rocket` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-rocket` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1150 · size S · area scripts/art/hd/models/c-2050-rocket.mjs, art/units/c-2050-rocket, art/cameos/cameo-c-2050-rocket_
+
+## SC-X04 | 2050 GOS unit stats: GOS Anti-Armour Contractor (`rocket`)
+
+**Goal:** 2050 data entry for GOS's GOS Anti-Armour Contractor (`rocket`, infantry, tier 1, sprite `c-2050-rocket`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 `atgm` + light AA contractor.
+2. Add `rocket` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-rocket"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `rocket` in `era: '2050'` with sprite `c-2050-rocket` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1151 · size S · area public/assets/data/units-2050.json_
+
+## GC-X03 | 2050 GOS unit graphics: GOS Field Systems Engineer (`c-2050-engineer`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Field Systems Engineer (`engineer`, infantry, tier 1) under `c-2050-engineer`.
+
+**Decisions this job follows:** Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. White-and-copper systems technician with diagnostic tablet & repair kit (replaces Voltaic `c-engineer`; keep untouched).
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-engineer` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-engineer` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q47 Can engineers capture enemy buildings? → Yes
+
+_Queue position 1152 · size S · area scripts/art/hd/models/c-2050-engineer.mjs, art/units/c-2050-engineer, art/cameos/cameo-c-2050-engineer_
+
+## SC-X05 | 2050 GOS unit stats: GOS Field Systems Engineer (`engineer`)
+
+**Goal:** 2050 data entry for GOS's GOS Field Systems Engineer (`engineer`, infantry, tier 1, sprite `c-2050-engineer`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q47 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Captures buildings (`Q47`), repairs hulls, no coils.
+2. Add `engineer` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-engineer"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `engineer` in `era: '2050'` with sprite `c-2050-engineer` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X03
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q47 Can engineers capture enemy buildings? → Yes
+
+_Queue position 1153 · size S · area public/assets/data/units-2050.json_
+
+## SC-X07 | 2050 GOS unit stats: GOS Eight-Wheel Security Carrier (`apc`)
+
+**Goal:** 2050 data entry for GOS's GOS Eight-Wheel Security Carrier (`apc`, vehicle, tier 2, sprite `c-2050-apc`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 8-wheel carrier (`SY06`), 6 infantry, vulnerable to razor-veins.
+2. Add `apc` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-apc"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `apc` in `era: '2050'` with sprite `c-2050-apc` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY06
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+
+_Queue position 1154 · size S · area public/assets/data/units-2050.json_
+
+## SC-X16 | 2050 GOS unit stats: GOS Solar Wing Bomber (`bomber`)
+
+**Goal:** 2050 data entry for GOS's GOS Solar Wing Bomber (`bomber`, air, tier 4, sprite `c-2050-bomber`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Long solar flying-wing bomber (`SY14`), grounded in Ion Storms (`EX02`).
+2. Add `bomber` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-bomber"`, `costs` using only resources unlocked at tier 4 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `bomber` in `era: '2050'` with sprite `c-2050-bomber` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY14, EX02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1155 · size S · area public/assets/data/units-2050.json_
+
+## GC-X04 | 2050 GOS unit graphics: GOS Crystal Resonance Seeder UGV (`c-2050-reclamation-rig`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Crystal Resonance Seeder UGV (`reclamation-rig`, vehicle, tier 2) under `c-2050-reclamation-rig`.
+
+**Decisions this job follows:** Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. Uncrewed tracked chassis with dorsal flat crystal-resonator emitter and copper heat-sinks. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-reclamation-rig` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-reclamation-rig` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
 
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1156 · size S · area scripts/art/hd/models/c-2050-reclamation-rig.mjs, art/units/c-2050-reclamation-rig, art/cameos/cameo-c-2050-reclamation-rig_
+
+## GC-X05 | 2050 GOS unit graphics: GOS Eight-Wheel HPM Counter-Drone & Storm-Relay Truck (`c-2050-ew-rig`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Eight-Wheel HPM Counter-Drone & Storm-Relay Truck (`ew-rig`, vehicle, tier 2) under `c-2050-ew-rig`.
+
+**Decisions this job follows:** Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. Eight-wheeled smooth white carrier with wide planar microwave dish and pop-up flat relay blade. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-ew-rig` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-ew-rig` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1157 · size S · area scripts/art/hd/models/c-2050-ew-rig.mjs, art/units/c-2050-ew-rig, art/cameos/cameo-c-2050-ew-rig_
+
+## SC-X20 | 2050 GOS unit stats: GOS Amphibious Assault Vehicle (`hover-assault`)
+
+**Goal:** 2050 data entry for GOS's GOS Amphibious Assault Vehicle (`hover-assault`, hover, tier 2, sprite `c-2050-hover-assault`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Boat-shaped tracked swimmer with water jets (`SY16`), no hover skirt.
+2. Add `hover-assault` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-hover-assault"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `hover-assault` in `era: '2050'` with sprite `c-2050-hover-assault` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY16, EX03
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+
+_Queue position 1158 · size S · area public/assets/data/units-2050.json_
+
+## GC-X06 | 2050 GOS unit graphics: GOS Bio-Crystal Seeder / Hazmat Contractor (`c-2050-grenadier-chem`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Bio-Crystal Seeder / Hazmat Contractor (`grenadier-chem`, infantry, tier 2) under `c-2050-grenadier-chem`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. Clean white sealed corporate hazmat specialist with dual blue-crystal aerosol canisters and precision sprayer.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-grenadier-chem` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-grenadier-chem` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1159 · size S · area scripts/art/hd/models/c-2050-grenadier-chem.mjs, art/units/c-2050-grenadier-chem, art/cameos/cameo-c-2050-grenadier-chem_
+
+## SC-X21 | 2050 GOS unit stats: GOS Bio-Crystal Seeder / Hazmat Contractor (`grenadier-chem`)
+
+**Goal:** 2050 data entry for GOS's GOS Bio-Crystal Seeder / Hazmat Contractor (`grenadier-chem`, infantry, tier 2, sprite `c-2050-grenadier-chem`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2-3 contractor immune to crystal dust, neutralises bunkers/infantry (zero green poison).
+2. Add `grenadier-chem` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-grenadier-chem"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `grenadier-chem` in `era: '2050'` with sprite `c-2050-grenadier-chem` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X06
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1160 · size S · area public/assets/data/units-2050.json_
+
+## GC-X07 | 2050 GOS unit graphics: GOS Neural-Link Remote Override Specialist (`c-2050-commando`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Neural-Link Remote Override Specialist (`commando`, infantry, tier 3) under `c-2050-commando`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. Elite white-and-slate operator with wrap-around neural-link visor, backpack directional antenna and PDW.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-commando` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-commando` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1161 · size M · area scripts/art/hd/models/c-2050-commando.mjs, art/units/c-2050-commando, art/cameos/cameo-c-2050-commando_
+
+## GC-X08 | 2050 GOS unit graphics: GOS Eight-Wheel Rocket Truck (`c-2050-ssm-launcher`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Eight-Wheel Rocket Truck (`ssm-launcher`, vehicle, tier 3) under `c-2050-ssm-launcher`.
+
+**Decisions this job follows:** Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. Eight-wheeled white chassis with closed flush-panel elevating multi-tube precision rocket pod. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-ssm-launcher` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-ssm-launcher` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1162 · size M · area scripts/art/hd/models/c-2050-ssm-launcher.mjs, art/units/c-2050-ssm-launcher, art/cameos/cameo-c-2050-ssm-launcher_
+
+## GC-X09 | 2050 GOS unit graphics: GOS Stratospheric Relay Glider (`c-2050-airstrike-support`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Stratospheric Relay Glider (`airstrike-support`, air, tier 3) under `c-2050-airstrike-support`.
+
+**Decisions this job follows:** Q12, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. Ultra-high-aspect matte-white twin-tail unmanned glider with dark upper solar cells and belly optical/relay strip.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-airstrike-support` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-airstrike-support` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1163 · size M · area scripts/art/hd/models/c-2050-airstrike-support.mjs, art/units/c-2050-airstrike-support, art/cameos/cameo-c-2050-airstrike-support_
+
+## GC-X10 | 2050 GOS unit graphics: GOS Autonomous Trimaran Drone-Boat (`c-2050-gunboat`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Autonomous Trimaran Drone-Boat (`gunboat`, ship, tier 1) under `c-2050-gunboat`.
+
+**Decisions this job follows:** Q13, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 3x1 sleek matte-white triple-hull unmanned patrol boat with compact flat HPM panel and blue status strip. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-gunboat` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-gunboat` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1164 · size S · area scripts/art/hd/models/c-2050-gunboat.mjs, art/units/c-2050-gunboat, art/cameos/cameo-c-2050-gunboat_
+
+## GC-X11 | 2050 GOS unit graphics: GOS Autonomous Catamaran Drop-Barge (`c-2050-landing-craft`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Autonomous Catamaran Drop-Barge (`landing-craft`, ship, tier 1) under `c-2050-landing-craft`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 5x3 enclosed white catamaran drop-barge with gantry rails, bow ramp and empty/loaded states. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-landing-craft` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-landing-craft` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1165 · size S · area scripts/art/hd/models/c-2050-landing-craft.mjs, art/units/c-2050-landing-craft, art/cameos/cameo-c-2050-landing-craft_
+
+## SC-X27 | 2050 GOS unit stats: GOS Autonomous Catamaran Drop-Barge (`landing-craft`)
+
+**Goal:** 2050 data entry for GOS's GOS Autonomous Catamaran Drop-Barge (`landing-craft`, ship, tier 1, sprite `c-2050-landing-craft`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 `naval` `5x3`, beaches cleanly (`NV05`).
+2. Add `landing-craft` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-landing-craft"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `landing-craft` in `era: '2050'` with sprite `c-2050-landing-craft` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X11, EX03, NV01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1166 · size S · area public/assets/data/units-2050.json_
+
+## GC-X12 | 2050 GOS unit graphics: GOS Trimaran HPM-Screen Corvette (`c-2050-frigate`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Trimaran HPM-Screen Corvette (`frigate`, ship, tier 3) under `c-2050-frigate`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 5x2 wide-beam white trimaran escort with flush VLS doors and flat dorsal microwave panel. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-frigate` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-frigate` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1167 · size M · area scripts/art/hd/models/c-2050-frigate.mjs, art/units/c-2050-frigate, art/cameos/cameo-c-2050-frigate_
+
+## SC-X28 | 2050 GOS unit stats: GOS Trimaran HPM-Screen Corvette (`frigate`)
+
+**Goal:** 2050 data entry for GOS's GOS Trimaran HPM-Screen Corvette (`frigate`, ship, tier 3, sprite `c-2050-frigate`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 `naval` `5x2` fleet C-UAS/AA & anti-ship screen.
+2. Add `frigate` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-frigate"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `frigate` in `era: '2050'` with sprite `c-2050-frigate` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X12, EX03, NV01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1168 · size S · area public/assets/data/units-2050.json_
+
+## GC-X13 | 2050 GOS unit graphics: GOS Orbital-Relay Sea Fortress (`c-2050-cruiser`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Orbital-Relay Sea Fortress (`cruiser`, ship, tier 4) under `c-2050-cruiser`.
+
+**Decisions this job follows:** Q13, Q80 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 8x3 wide white trimaran capital ship with flat phased-array uplink deck, LINAC beam bar and twin rail turrets. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-cruiser` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-cruiser` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 - Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
 
-_Queue position 968 · size L · area scripts/art/hd, art/2050/c, public/assets/data_
+_Queue position 1169 · size M · area scripts/art/hd/models/c-2050-cruiser.mjs, art/units/c-2050-cruiser, art/cameos/cameo-c-2050-cruiser_
+
+## SC-X29 | 2050 GOS unit stats: GOS Orbital-Relay Sea Fortress (`cruiser`)
+
+**Goal:** 2050 data entry for GOS's GOS Orbital-Relay Sea Fortress (`cruiser`, ship, tier 4, sprite `c-2050-cruiser`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13, Q80 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T4 `naval` `8x3` tightens `EX11` (`Q80`) asteroid drop guidance & charges +25% in Ion Storms.
+2. Add `cruiser` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-cruiser"`, `costs` using only resources unlocked at tier 4 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `cruiser` in `era: '2050'` with sprite `c-2050-cruiser` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X13, EX03, NV01, EX02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+- Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
+
+_Queue position 1170 · size S · area public/assets/data/units-2050.json_
+
+## GC-X14 | 2050 GOS unit graphics: GOS White Jet Carrier (`c-2050-aircraft-carrier`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS White Jet Carrier (`aircraft-carrier`, ship, tier 4) under `c-2050-aircraft-carrier`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 10x3 smooth white uncrewed-deck carrier with minimal low sensor island and empty/damaged deck states for 5 Strike Drone Jets (`NV11`). Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-aircraft-carrier` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-aircraft-carrier` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1171 · size M · area scripts/art/hd/models/c-2050-aircraft-carrier.mjs, art/units/c-2050-aircraft-carrier, art/cameos/cameo-c-2050-aircraft-carrier_
+
+## SC-X30 | 2050 GOS unit stats: GOS White Jet Carrier (`aircraft-carrier`)
+
+**Goal:** 2050 data entry for GOS's GOS White Jet Carrier (`aircraft-carrier`, ship, tier 4, sprite `c-2050-aircraft-carrier`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T4 `naval` `10x3` carrying 5 Strike Drone Jets (`SY13`, `EX03`, `NV11`).
+2. Add `aircraft-carrier` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-aircraft-carrier"`, `costs` using only resources unlocked at tier 4 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `aircraft-carrier` in `era: '2050'` with sprite `c-2050-aircraft-carrier` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X14, EX03, NV11
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1172 · size S · area public/assets/data/units-2050.json_
+
+## GC-X15 | 2050 GOS unit graphics: GOS Autonomous Agri-Combine (`c-2050-food-harvester`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Autonomous Agri-Combine (`food-harvester`, vehicle, tier 1) under `c-2050-food-harvester`.
+
+**Decisions this job follows:** Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 1x clean white autonomous wheeled/tracked combine with enclosed hopper and copper trim. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-food-harvester` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-food-harvester` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+
+_Queue position 1173 · size S · area scripts/art/hd/models/c-2050-food-harvester.mjs, art/units/c-2050-food-harvester, art/cameos/cameo-c-2050-food-harvester_
+
+## SC-X31 | 2050 GOS unit stats: GOS Autonomous Agri-Combine (`food-harvester`)
+
+**Goal:** 2050 data entry for GOS's GOS Autonomous Agri-Combine (`food-harvester`, vehicle, tier 1, sprite `c-2050-food-harvester`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 1x T1 `crewed: false` food harvester (`EC14`).
+2. Add `food-harvester` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-food-harvester"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `food-harvester` in `era: '2050'` with sprite `c-2050-food-harvester` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X15
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+
+_Queue position 1174 · size S · area public/assets/data/units-2050.json_
+
+## GC-X16 | 2050 GOS unit graphics: GOS Automated 8-Wheel Ore Hauler (`c-2050-mine-truck`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Automated 8-Wheel Ore Hauler (`mine-truck`, vehicle, tier 1) under `c-2050-mine-truck`.
+
+**Decisions this job follows:** Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x cabless white 8-wheel electric ore hauler with deep flush tipper and empty/full ore states. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-mine-truck` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-mine-truck` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+
+_Queue position 1175 · size S · area scripts/art/hd/models/c-2050-mine-truck.mjs, art/units/c-2050-mine-truck, art/cameos/cameo-c-2050-mine-truck_
+
+## SC-X32 | 2050 GOS unit stats: GOS Automated 8-Wheel Ore Hauler (`mine-truck`)
+
+**Goal:** 2050 data entry for GOS's GOS Automated 8-Wheel Ore Hauler (`mine-truck`, vehicle, tier 1, sprite `c-2050-mine-truck`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T1 `crewed: false` ore hauler for `EC18` & `Q80` asteroid craters.
+2. Add `mine-truck` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-mine-truck"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `mine-truck` in `era: '2050'` with sprite `c-2050-mine-truck` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X16
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+
+_Queue position 1176 · size S · area public/assets/data/units-2050.json_
+
+## GC-X17 | 2050 GOS unit graphics: GOS Uncrewed Tracked Asteroid/Seam Miner (`c-2050-mobile-mine`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Uncrewed Tracked Asteroid/Seam Miner (`mobile-mine`, vehicle, tier 1) under `c-2050-mobile-mine`.
+
+**Decisions this job follows:** Q54, Q63 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x white tracked automated seam excavator with compact folded rotary cutter, stabiliser jacks and spent state. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-mobile-mine` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-mobile-mine` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
+
+_Queue position 1177 · size S · area scripts/art/hd/models/c-2050-mobile-mine.mjs, art/units/c-2050-mobile-mine, art/cameos/cameo-c-2050-mobile-mine_
+
+## SC-X33 | 2050 GOS unit stats: GOS Uncrewed Tracked Asteroid/Seam Miner (`mobile-mine`)
+
+**Goal:** 2050 data entry for GOS's GOS Uncrewed Tracked Asteroid/Seam Miner (`mobile-mine`, vehicle, tier 1, sprite `c-2050-mobile-mine`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54, Q63 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T1 one-way deploying miner (`Q63`, `EC13`), mines `Q80` asteroid craters.
+2. Add `mobile-mine` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-mobile-mine"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `mobile-mine` in `era: '2050'` with sprite `c-2050-mobile-mine` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X17, EC13
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
+
+_Queue position 1178 · size S · area public/assets/data/units-2050.json_
+
+## GC-X18 | 2050 GOS unit graphics: GOS White Automated Bore Rig (`c-2050-oil-rig`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS White Automated Bore Rig (`oil-rig`, vehicle, tier 2) under `c-2050-oil-rig`.
+
+**Decisions this job follows:** Q54, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x white automated drilling rig with folding truss derrick and compact helium recovery pod. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-oil-rig` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-oil-rig` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1179 · size S · area scripts/art/hd/models/c-2050-oil-rig.mjs, art/units/c-2050-oil-rig, art/cameos/cameo-c-2050-oil-rig_
+
+## SC-X34 | 2050 GOS unit stats: GOS White Automated Bore Rig (`oil-rig`)
+
+**Goal:** 2050 data entry for GOS's GOS White Automated Bore Rig (`oil-rig`, vehicle, tier 2, sprite `c-2050-oil-rig`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T2 one-way deploying onshore oil & helium rig (`Q68`, `Q69`).
+2. Add `oil-rig` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-oil-rig"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `oil-rig` in `era: '2050'` with sprite `c-2050-oil-rig` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X18, EC16
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1180 · size S · area public/assets/data/units-2050.json_
+
+## GC-X19 | 2050 GOS unit graphics: GOS Autonomous Catamaran Drilling Rig (`c-2050-offshore-oil-rig`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Autonomous Catamaran Drilling Rig (`offshore-oil-rig`, vehicle, tier 3) under `c-2050-offshore-oil-rig`.
+
+**Decisions this job follows:** Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x white twin-hull amphibious jack-up drilling barge with deployed legs, sleek derrick and helium pod. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-offshore-oil-rig` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-offshore-oil-rig` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1181 · size M · area scripts/art/hd/models/c-2050-offshore-oil-rig.mjs, art/units/c-2050-offshore-oil-rig, art/cameos/cameo-c-2050-offshore-oil-rig_
+
+## SC-X35 | 2050 GOS unit stats: GOS Autonomous Catamaran Drilling Rig (`offshore-oil-rig`)
+
+**Goal:** 2050 data entry for GOS's GOS Autonomous Catamaran Drilling Rig (`offshore-oil-rig`, vehicle, tier 3, sprite `c-2050-offshore-oil-rig`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T3 marine oil seep rig (`Q68`, `Q69`).
+2. Add `offshore-oil-rig` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-offshore-oil-rig"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `offshore-oil-rig` in `era: '2050'` with sprite `c-2050-offshore-oil-rig` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X19, EC16
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1182 · size S · area public/assets/data/units-2050.json_
+
+## GC-X20 | 2050 GOS unit graphics: GOS Autonomous Twin-Hull Tanker (`c-2050-tanker-barge`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Autonomous Twin-Hull Tanker (`tanker-barge`, vehicle, tier 3) under `c-2050-tanker-barge`.
+
+**Decisions this job follows:** Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x white cabless amphibious twin-hull tanker with recessed crude cylinders and helium spheres. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-tanker-barge` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-tanker-barge` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1183 · size M · area scripts/art/hd/models/c-2050-tanker-barge.mjs, art/units/c-2050-tanker-barge, art/cameos/cameo-c-2050-tanker-barge_
+
+## SC-X36 | 2050 GOS unit stats: GOS Autonomous Twin-Hull Tanker (`tanker-barge`)
+
+**Goal:** 2050 data entry for GOS's GOS Autonomous Twin-Hull Tanker (`tanker-barge`, vehicle, tier 3, sprite `c-2050-tanker-barge`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x T3 offshore oil & helium hauler (`Q68`).
+2. Add `tanker-barge` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-tanker-barge"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `tanker-barge` in `era: '2050'` with sprite `c-2050-tanker-barge` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X20, EC16
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 1184 · size S · area public/assets/data/units-2050.json_
+
+## GC-X21 | 2050 GOS unit graphics: GOS Mobile Battery & Coolant Truck (`c-2050-supply-truck`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Mobile Battery & Coolant Truck (`supply-truck`, vehicle, tier 1) under `c-2050-supply-truck`.
+
+**Decisions this job follows:** Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 1x smooth white 6x6 autonomous battery-bank truck with charging cable boom and charge indicator. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-supply-truck` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-supply-truck` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+
+_Queue position 1185 · size S · area scripts/art/hd/models/c-2050-supply-truck.mjs, art/units/c-2050-supply-truck, art/cameos/cameo-c-2050-supply-truck_
+
+## SC-X37 | 2050 GOS unit stats: GOS Mobile Battery & Coolant Truck (`supply-truck`)
+
+**Goal:** 2050 data entry for GOS's GOS Mobile Battery & Coolant Truck (`supply-truck`, vehicle, tier 1, sprite `c-2050-supply-truck`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 1x T1 field clean-energy/coolant resupply (`FU01`).
+2. Add `supply-truck` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-supply-truck"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `supply-truck` in `era: '2050'` with sprite `c-2050-supply-truck` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X21
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+
+_Queue position 1186 · size S · area public/assets/data/units-2050.json_
+
+## GC-X22 | 2050 GOS unit graphics: GOS Autonomous White Mag-Traction Railcar (`c-2050-train`)
+
+**Goal:** 2050 HD PBR sprite and cameo for GOS's GOS Autonomous White Mag-Traction Railcar (`train`, vehicle on rails, tier 1) under `c-2050-train`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 3x1 sleek windowless white electric rail locomotive + enclosed goods car (empty/loaded) on 14 px gauge. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-train` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows `c-2050-train` at every facing with 0 clipped cells and matching `getUnitRenderSpec` size/density; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1187 · size S · area scripts/art/hd/models/c-2050-train.mjs, art/units/c-2050-train, art/cameos/cameo-c-2050-train_
+
+## SC-X38 | 2050 GOS unit stats: GOS Autonomous White Mag-Traction Railcar (`train`)
+
+**Goal:** 2050 data entry for GOS's GOS Autonomous White Mag-Traction Railcar (`train`, vehicle on rails, tier 1, sprite `c-2050-train`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x1 `EC22` rail consist spawned by 2050 rail stations.
+2. Add `train` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-train"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `train` in `era: '2050'` with sprite `c-2050-train` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X22
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1188 · size S · area public/assets/data/units-2050.json_
+
+## GC-Y01 | 2050 GOS building graphics: GOS Construction Yard (`c-2050-hq`, 5x5)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Construction Yard (`hq`, 5x5, tier 1) under `c-2050-hq`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 5x5 clean rectangular white-ceramic corporate command complex with sunken gantry bay & flat helo/relay pad. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-hq` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-hq` aligned to the 5x5 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1189 · size M · area scripts/art/hd/buildings/c-2050-hq.mjs, art/buildings/c-2050-hq, art/cameos/cameo-c-2050-hq_
+
+## SC-Y01 | 2050 GOS building stats: GOS Construction Yard (`hq`)
+
+**Goal:** 2050 data entry for GOS's GOS Construction Yard (`hq`, 5x5, tier 1, sprite `c-2050-hq`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 5x5 HQ (`Q56`, replaces Voltaic `c-hq` in 2050).
+2. Add `hq` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-hq"`, footprint 5x5, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `hq` in `era: '2050'` with sprite `c-2050-hq` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y01
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1190 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y02 | 2050 GOS building graphics: GOS Power Plant (`c-2050-power`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Power Plant (`power`, 2x2, tier 1) under `c-2050-power`.
+
+**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x2 sleek white turbine hall with dark photovoltaic roof louvers & copper heat-exchanger fins. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-power` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-power` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 1191 · size S · area scripts/art/hd/buildings/c-2050-power.mjs, art/buildings/c-2050-power, art/cameos/cameo-c-2050-power_
+
+## SC-Y02 | 2050 GOS building stats: GOS Power Plant (`power`)
+
+**Goal:** 2050 data entry for GOS's GOS Power Plant (`power`, 2x2, tier 1, sprite `c-2050-power`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x2 T1 power (`+170`, `Q16`).
+2. Add `power` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-power"`, footprint 2x2, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `power` in `era: '2050'` with sprite `c-2050-power` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 1192 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y03 | 2050 GOS building graphics: GOS Advanced Power Plant (`c-2050-power-adv`, 2x3)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Advanced Power Plant (`power-adv`, 2x3, tier 2) under `c-2050-power-adv`.
+
+**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x3 linear supercapacitor hall with recessed blue Cherenkovite busbar strips and copper radiator banks. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-power-adv` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-power-adv` aligned to the 2x3 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 1193 · size S · area scripts/art/hd/buildings/c-2050-power-adv.mjs, art/buildings/c-2050-power-adv, art/cameos/cameo-c-2050-power-adv_
+
+## SC-Y03 | 2050 GOS building stats: GOS Advanced Power Plant (`power-adv`)
+
+**Goal:** 2050 data entry for GOS's GOS Advanced Power Plant (`power-adv`, 2x3, tier 2, sprite `c-2050-power-adv`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x3 T2 clean power (`+360`, +25% in Ion Storms, `EX02`).
+2. Add `power-adv` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-power-adv"`, footprint 2x3, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `power-adv` in `era: '2050'` with sprite `c-2050-power-adv` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y03, EX02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 1194 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y04 | 2050 GOS building graphics: GOS Cherenkovite Refinery (`c-2050-refinery`, 4x4)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Cherenkovite Refinery (`refinery`, 4x4, tier 1) under `c-2050-refinery`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 4x4 white clean-room magnetic-separator plant with vehicle bay & blue crystal level window. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal. All visible crystals are cyan-blue Cherenkovite (#38BDF8/#00D4FF), never legacy neon green; keep the preserved `<prefix>-*` files untouched.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-refinery` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-refinery` aligned to the 4x4 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1195 · size M · area scripts/art/hd/buildings/c-2050-refinery.mjs, art/buildings/c-2050-refinery, art/cameos/cameo-c-2050-refinery_
+
+## SC-Y04 | 2050 GOS building stats: GOS Cherenkovite Refinery (`refinery`)
+
+**Goal:** 2050 data entry for GOS's GOS Cherenkovite Refinery (`refinery`, 4x4, tier 1, sprite `c-2050-refinery`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 4x4 T1 ore / T2 Cherenkovite drop-off (`Q56`, `Q59`).
+2. Add `refinery` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-refinery"`, footprint 4x4, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `refinery` in `era: '2050'` with sprite `c-2050-refinery` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y04
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1196 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y05 | 2050 GOS building graphics: GOS Barracks (`c-2050-barracks`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Barracks (`barracks`, 2x2, tier 1) under `c-2050-barracks`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x2 crisp white modular contractor dispatch building with sliding security bay door. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-barracks` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-barracks` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1197 · size S · area scripts/art/hd/buildings/c-2050-barracks.mjs, art/buildings/c-2050-barracks, art/cameos/cameo-c-2050-barracks_
+
+## SC-Y05 | 2050 GOS building stats: GOS Barracks (`barracks`)
+
+**Goal:** 2050 data entry for GOS's GOS Barracks (`barracks`, 2x2, tier 1, sprite `c-2050-barracks`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Trains GOS contractors & `sabotage-team` (`CU01`).
+2. Add `barracks` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-barracks"`, footprint 2x2, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `barracks` in `era: '2050'` with sprite `c-2050-barracks` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y05
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1198 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y06 | 2050 GOS building graphics: GOS Vehicle Factory (`c-2050-factory`, 5x5)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Vehicle Factory (`factory`, 5x5, tier 1) under `c-2050-factory`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 5x5 wide automated white-ceramic assembly hangar with twin sliding blast doors sized for 3x Crawler Factory. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-factory` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-factory` aligned to the 5x5 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1199 · size M · area scripts/art/hd/buildings/c-2050-factory.mjs, art/buildings/c-2050-factory, art/cameos/cameo-c-2050-factory_
+
+## SC-Y06 | 2050 GOS building stats: GOS Vehicle Factory (`factory`)
+
+**Goal:** 2050 data entry for GOS's GOS Vehicle Factory (`factory`, 5x5, tier 1, sprite `c-2050-factory`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 5x5 automated vehicle factory (`Q56`).
+2. Add `factory` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-factory"`, footprint 5x5, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `factory` in `era: '2050'` with sprite `c-2050-factory` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y06
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1200 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y07 | 2050 GOS building graphics: GOS Communications Center (`c-2050-radar`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Communications Center (`radar`, 2x2, tier 2) under `c-2050-radar`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x2 low white telemetry bunker with rotating flat phased-array radar panel. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-radar` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-radar` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1201 · size S · area scripts/art/hd/buildings/c-2050-radar.mjs, art/buildings/c-2050-radar, art/cameos/cameo-c-2050-radar_
+
+## SC-Y07 | 2050 GOS building stats: GOS Communications Center (`radar`)
+
+**Goal:** 2050 data entry for GOS's GOS Communications Center (`radar`, 2x2, tier 2, sprite `c-2050-radar`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Minimap, stealth detect & hardened Ion Storm relay.
+2. Add `radar` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-radar"`, footprint 2x2, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `radar` in `era: '2050'` with sprite `c-2050-radar` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y07
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1202 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y08 | 2050 GOS building graphics: GOS Repair Bay (`c-2050-repair`, 5x5)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Repair Bay (`repair`, 5x5, tier 2) under `c-2050-repair`.
+
+**Decisions this job follows:** Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 5x5 flush white automated service pad with dual articulated gantry arms (sized for 3x Crawler Factory). Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-repair` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-repair` aligned to the 5x5 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q46 How do repairs work? → Both, plus a repair bay for vehicles
+
+_Queue position 1203 · size M · area scripts/art/hd/buildings/c-2050-repair.mjs, art/buildings/c-2050-repair, art/cameos/cameo-c-2050-repair_
+
+## SC-Y08 | 2050 GOS building stats: GOS Repair Bay (`repair`)
+
+**Goal:** 2050 data entry for GOS's GOS Repair Bay (`repair`, 5x5, tier 2, sprite `c-2050-repair`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q46 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 5x5 automated repair bay (`Q46`, `Q56`).
+2. Add `repair` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-repair"`, footprint 5x5, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `repair` in `era: '2050'` with sprite `c-2050-repair` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y08
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q46 How do repairs work? → Both, plus a repair bay for vehicles
+
+_Queue position 1204 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y09 | 2050 GOS building graphics: GOS LINAC Accelerator Hall (`c-2050-tech`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS LINAC Accelerator Hall (`tech`, 2x2, tier 3) under `c-2050-tech`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x2 sleek white research pavilion containing a straight glass-topped linear accelerator channel with copper fins. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-tech` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-tech` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1205 · size S · area scripts/art/hd/buildings/c-2050-tech.mjs, art/buildings/c-2050-tech, art/cameos/cameo-c-2050-tech_
+
+## SC-Y09 | 2050 GOS building stats: GOS LINAC Accelerator Hall (`tech`)
+
+**Goal:** 2050 data entry for GOS's GOS LINAC Accelerator Hall (`tech`, 2x2, tier 3, sprite `c-2050-tech`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Unlocks T3/T4, capital ships & `SY18` Asteroid Uplink.
+2. Add `tech` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-tech"`, footprint 2x2, `costs` using only resources unlocked at tier 3 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `tech` in `era: '2050'` with sprite `c-2050-tech` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1206 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y10 | 2050 GOS building graphics: GOS Compact ETC Railgun Turret (`c-2050-turret`, 1x1)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Compact ETC Railgun Turret (`turret`, 1x1, tier 1) under `c-2050-turret`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 1x1 low white armored pedestal with rotating flat-sided square ETC railgun turret. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-turret` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-turret` aligned to the 1x1 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1207 · size S · area scripts/art/hd/buildings/c-2050-turret.mjs, art/buildings/c-2050-turret, art/cameos/cameo-c-2050-turret_
+
+## SC-Y10 | 2050 GOS building stats: GOS Compact ETC Railgun Turret (`turret`)
+
+**Goal:** 2050 data entry for GOS's GOS Compact ETC Railgun Turret (`turret`, 1x1, tier 1, sprite `c-2050-turret`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 perimeter `etc-railgun` turret (offline in brownout).
+2. Add `turret` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-turret"`, footprint 1x1, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `turret` in `era: '2050'` with sprite `c-2050-turret` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y10
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1208 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y11 | 2050 GOS building graphics: GOS HPM & SAM Battery (`c-2050-aa-site`, 1x1)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS HPM & SAM Battery (`aa-site`, 1x1, tier 2) under `c-2050-aa-site`.
+
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 1x1 white armored mount carrying a tilting flat square microwave panel and twin recessed AA missile boxes. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-aa-site` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-aa-site` aligned to the 1x1 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1209 · size S · area scripts/art/hd/buildings/c-2050-aa-site.mjs, art/buildings/c-2050-aa-site, art/cameos/cameo-c-2050-aa-site_
+
+## SC-Y11 | 2050 GOS building stats: GOS HPM & SAM Battery (`aa-site`)
+
+**Goal:** 2050 data entry for GOS's GOS HPM & SAM Battery (`aa-site`, 1x1, tier 2, sprite `c-2050-aa-site`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 `hpm-cuas` / `aa-missile` battery (`2.0x` vs `drone`).
+2. Add `aa-site` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-aa-site"`, footprint 1x1, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `aa-site` in `era: '2050'` with sprite `c-2050-aa-site` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y11
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1210 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y12 | 2050 GOS building graphics: GOS Composite Barrier Wall (`c-2050-wall`, 1x1)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Composite Barrier Wall (`wall`, 1x1, tier 1) under `c-2050-wall`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 1x1 smooth white beveled composite blast-wall segment with dark base curb. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-wall` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-wall` aligned to the 1x1 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1211 · size S · area scripts/art/hd/buildings/c-2050-wall.mjs, art/buildings/c-2050-wall, art/cameos/cameo-c-2050-wall_
+
+## SC-Y12 | 2050 GOS building stats: GOS Composite Barrier Wall (`wall`)
+
+**Goal:** 2050 data entry for GOS's GOS Composite Barrier Wall (`wall`, 1x1, tier 1, sprite `c-2050-wall`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Blocks movement and Tier 1 crystal creep.
+2. Add `wall` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-wall"`, footprint 1x1, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `wall` in `era: '2050'` with sprite `c-2050-wall` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y12
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1212 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y13 | 2050 GOS building graphics: GOS Automated Drone-Jet VTOL Deck (`c-2050-airfield`, 3x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Automated Drone-Jet VTOL Deck (`airfield`, 3x2, tier 3) under `c-2050-airfield`.
+
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 3x2 clean white deck with flush lift-fan blast circle, robotic re-arm arm & low telemetry cabin. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-airfield` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-airfield` aligned to the 3x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1213 · size S · area scripts/art/hd/buildings/c-2050-airfield.mjs, art/buildings/c-2050-airfield, art/cameos/cameo-c-2050-airfield_
+
+## SC-Y13 | 2050 GOS building stats: GOS Automated Drone-Jet VTOL Deck (`airfield`)
+
+**Goal:** 2050 data entry for GOS's GOS Automated Drone-Jet VTOL Deck (`airfield`, 3x2, tier 3, sprite `c-2050-airfield`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Produces, re-arms & shelters Strike Drone Jets / Solar Wing Bombers (`EX02`).
+2. Add `airfield` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-airfield"`, footprint 3x2, `costs` using only resources unlocked at tier 3 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `airfield` in `era: '2050'` with sprite `c-2050-airfield` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y13, EX02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1214 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y14 | 2050 GOS building graphics: GOS Cherenkovite Silo (`c-2050-silo`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Cherenkovite Silo (`silo`, 2x2, tier 1) under `c-2050-silo`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x2 sleek white twin-cell sealed vault silo with blue level strips. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal. All visible crystals are cyan-blue Cherenkovite (#38BDF8/#00D4FF), never legacy neon green; keep the preserved `<prefix>-*` files untouched.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-silo` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-silo` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1215 · size S · area scripts/art/hd/buildings/c-2050-silo.mjs, art/buildings/c-2050-silo, art/cameos/cameo-c-2050-silo_
+
+## SC-Y15 | 2050 GOS building stats: GOS Cherenkovite Silo (`silo`)
+
+**Goal:** 2050 data entry for GOS's GOS Cherenkovite Silo (`silo`, 2x2, tier 1, sprite `c-2050-silo`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x2 extra storage; spills value if destroyed.
+2. Add `silo` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-silo"`, footprint 2x2, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `silo` in `era: '2050'` with sprite `c-2050-silo` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y14
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1216 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y15 | 2050 GOS building graphics: GOS LINAC Particle-Beam Bastion (`c-2050-obelisk`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS LINAC Particle-Beam Bastion (`obelisk`, 2x2, tier 3) under `c-2050-obelisk`.
+
+**Decisions this job follows:** Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x2 tall sleek white vertical accelerator bastion with straight recessed beam emitter slot & copper fins (replaces `c-spore-tower`; keep untouched). Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-obelisk` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-obelisk` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 1217 · size S · area scripts/art/hd/buildings/c-2050-obelisk.mjs, art/buildings/c-2050-obelisk, art/cameos/cameo-c-2050-obelisk_
+
+## SC-Y16 | 2050 GOS building stats: GOS LINAC Particle-Beam Bastion (`obelisk`)
+
+**Goal:** 2050 data entry for GOS's GOS LINAC Particle-Beam Bastion (`obelisk`, 2x2, tier 3, sprite `c-2050-obelisk`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q16 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3-4 `linac-particle-beam` charging defence tower (`Q16`).
+2. Add `obelisk` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-obelisk"`, footprint 2x2, `costs` using only resources unlocked at tier 3 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `obelisk` in `era: '2050'` with sprite `c-2050-obelisk` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y15
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q16 Should there be a power system? → Yes: low power slows production and disables defences
+
+_Queue position 1218 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y16 | 2050 GOS building graphics: GOS Piezoelectric Storm-Harvest Post (`c-2050-reclamation-post`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Piezoelectric Storm-Harvest Post (`reclamation-post`, 2x2, tier 2) under `c-2050-reclamation-post`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x2 white concrete pad with flat vertical grounding fins, capacitor cabinets & coastal telemetry bar. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-reclamation-post` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-reclamation-post` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1219 · size S · area scripts/art/hd/buildings/c-2050-reclamation-post.mjs, art/buildings/c-2050-reclamation-post, art/cameos/cameo-c-2050-reclamation-post_
+
+## SC-Y17 | 2050 GOS building stats: GOS Piezoelectric Storm-Harvest Post (`reclamation-post`)
+
+**Goal:** 2050 data entry for GOS's GOS Piezoelectric Storm-Harvest Post (`reclamation-post`, 2x2, tier 2, sprite `c-2050-reclamation-post`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 harvests bonus storm power (+25%) & coastal sensor post (`EX02`, `EX04`).
+2. Add `reclamation-post` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-reclamation-post"`, footprint 2x2, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `reclamation-post` in `era: '2050'` with sprite `c-2050-reclamation-post` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y16, EX02, EX04
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1220 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y17 | 2050 GOS building graphics: GOS Hydroponic Agro-Complex (`c-2050-farm`, 3x3)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Hydroponic Agro-Complex (`farm`, 3x3, tier 1) under `c-2050-farm`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 3x3 clean white solar-glass hydroponic bays with flat water tanks and copper plumbing. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-farm` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-farm` aligned to the 3x3 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1221 · size S · area scripts/art/hd/buildings/c-2050-farm.mjs, art/buildings/c-2050-farm, art/cameos/cameo-c-2050-farm_
+
+## SC-Y18 | 2050 GOS building stats: GOS Hydroponic Agro-Complex (`farm`)
+
+**Goal:** 2050 data entry for GOS's GOS Hydroponic Agro-Complex (`farm`, 3x3, tier 1, sprite `c-2050-farm`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x3 food supply (`EC14`).
+2. Add `farm` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-farm"`, footprint 3x3, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `farm` in `era: '2050'` with sprite `c-2050-farm` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y17
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1222 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y18 | 2050 GOS building graphics: GOS Polymer Synthesis Plant (`c-2050-petrochem`, 3x3)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Polymer Synthesis Plant (`petrochem`, 3x3, tier 3) under `c-2050-petrochem`.
+
+**Decisions this job follows:** Q69 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 3x3 white modular cracking towers, flat piping racks & sealed storage cylinders. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-petrochem` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-petrochem` aligned to the 3x3 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
+
+_Queue position 1223 · size S · area scripts/art/hd/buildings/c-2050-petrochem.mjs, art/buildings/c-2050-petrochem, art/cameos/cameo-c-2050-petrochem_
+
+## SC-Y19 | 2050 GOS building stats: GOS Polymer Synthesis Plant (`petrochem`)
+
+**Goal:** 2050 data entry for GOS's GOS Polymer Synthesis Plant (`petrochem`, 3x3, tier 3, sprite `c-2050-petrochem`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q69 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x3 plastics & oil-rig techs (`Q69`).
+2. Add `petrochem` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-petrochem"`, footprint 3x3, `costs` using only resources unlocked at tier 3 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `petrochem` in `era: '2050'` with sprite `c-2050-petrochem` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y18
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
+
+_Queue position 1224 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y19 | 2050 GOS building graphics: GOS Automated Naval Shipyard (`c-2050-naval-yard`, 6x4)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Automated Naval Shipyard (`naval-yard`, 6x4, tier 1) under `c-2050-naval-yard`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 6x4 (4 shore facings) sleek white covered drydock hall, gantry crane and catamaran slipway. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-naval-yard` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-naval-yard` aligned to the 6x4 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1225 · size M · area scripts/art/hd/buildings/c-2050-naval-yard.mjs, art/buildings/c-2050-naval-yard, art/cameos/cameo-c-2050-naval-yard_
+
+## SC-Y20 | 2050 GOS building stats: GOS Automated Naval Shipyard (`naval-yard`)
+
+**Goal:** 2050 data entry for GOS's GOS Automated Naval Shipyard (`naval-yard`, 6x4, tier 1, sprite `c-2050-naval-yard`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 6x4 coastal yard, builds `N01`-`N05` (`EX03`).
+2. Add `naval-yard` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-naval-yard"`, footprint 6x4, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `naval-yard` in `era: '2050'` with sprite `c-2050-naval-yard` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y19, EX03
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1226 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y20 | 2050 GOS building graphics: GOS Automated Coastal Pier (`c-2050-pier`, 2x6)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS Automated Coastal Pier (`pier`, 2x6, tier 1) under `c-2050-pier`.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x6 (4 shore facings) clean white concrete pier on dark pilings with robotic cargo crane. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-pier` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-pier` aligned to the 2x6 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1227 · size M · area scripts/art/hd/buildings/c-2050-pier.mjs, art/buildings/c-2050-pier, art/cameos/cameo-c-2050-pier_
+
+## SC-Y21 | 2050 GOS building stats: GOS Automated Coastal Pier (`pier`)
+
+**Goal:** 2050 data entry for GOS's GOS Automated Coastal Pier (`pier`, 2x6, tier 1, sprite `c-2050-pier`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x6 coastal loading pier (`NV03`).
+2. Add `pier` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-pier"`, footprint 2x6, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `pier` in `era: '2050'` with sprite `c-2050-pier` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y20, EX03
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1228 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y21 | 2050 GOS building graphics: GOS 2050 Power Substation (`c-2050-substation`, 2x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS 2050 Power Substation (`substation`, 2x2, tier 2) under `c-2050-substation`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 2x2 enclosed white capacitor-switchgear block with clean overhead gantry (14 px+) and live/unpowered looks. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-substation` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-substation` aligned to the 2x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1229 · size S · area scripts/art/hd/buildings/c-2050-substation.mjs, art/buildings/c-2050-substation, art/cameos/cameo-c-2050-substation_
+
+## SC-Y22 | 2050 GOS building stats: GOS 2050 Power Substation (`substation`)
+
+**Goal:** 2050 data entry for GOS's GOS 2050 Power Substation (`substation`, 2x2, tier 2, sprite `c-2050-substation`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 2x2 extends `EC21` power range 60 tiles.
+2. Add `substation` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-substation"`, footprint 2x2, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `substation` in `era: '2050'` with sprite `c-2050-substation` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y21
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1230 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y22 | 2050 GOS building graphics: GOS 2050 High-Voltage Pylon (`c-2050-pylon`, 1x1)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS 2050 High-Voltage Pylon (`pylon`, 1x1, tier 2) under `c-2050-pylon`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 1x1 slim white/titanium tapered monopole pylon with flat cross-arm ending 8 px left/right, 14 px up for game-drawn wires. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-pylon` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-pylon` aligned to the 1x1 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1231 · size S · area scripts/art/hd/buildings/c-2050-pylon.mjs, art/buildings/c-2050-pylon, art/cameos/cameo-c-2050-pylon_
+
+## SC-Y23 | 2050 GOS building stats: GOS 2050 High-Voltage Pylon (`pylon`)
+
+**Goal:** 2050 data entry for GOS's GOS 2050 High-Voltage Pylon (`pylon`, 1x1, tier 2, sprite `c-2050-pylon`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 1x1 carries `EC21` overhead lines.
+2. Add `pylon` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-pylon"`, footprint 1x1, `costs` using only resources unlocked at tier 2 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `pylon` in `era: '2050'` with sprite `c-2050-pylon` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y22
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1232 · size S · area public/assets/data/buildings-2050.json_
+
+## GC-Y23 | 2050 GOS building graphics: GOS 2050 Intermodal Rail Terminal (`c-2050-rail-station`, 3x2)
+
+**Goal:** 2050 HD PBR building sprite and cameo for GOS's GOS 2050 Intermodal Rail Terminal (`rail-station`, 3x2, tier 1) under `c-2050-rail-station`.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. 3x2 sleek white automated transfer canopy, robotic container arm and open straight rail bed through the middle. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+2. Render via `node scripts/art/hd/render-hd-buildings.mjs c-2050-rail-station` with build-up stages, idle, active, unpowered, damaged, critical, destroyed rubble, team-colour mask and DS10 cameo (`EX19`).
+3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
+
+**Gate:** `?debug=roster` (2050 mode) shows every state of `c-2050-rail-station` aligned to the 3x2 grid with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09, SY01
+
+_Queue position 1233 · size S · area scripts/art/hd/buildings/c-2050-rail-station.mjs, art/buildings/c-2050-rail-station, art/cameos/cameo-c-2050-rail-station_
+
+## SC-Y24 | 2050 GOS building stats: GOS 2050 Intermodal Rail Terminal (`rail-station`)
+
+**Goal:** 2050 data entry for GOS's GOS 2050 Intermodal Rail Terminal (`rail-station`, 3x2, tier 1, sprite `c-2050-rail-station`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 3x2 loads/unloads 2050 `train` consists (`EC22`).
+2. Add `rail-station` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-rail-station"`, footprint 3x2, `costs` using only resources unlocked at tier 1 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `rail-station` in `era: '2050'` with sprite `c-2050-rail-station` and checks power, footprint and build menu.
+
+**Starts after:** EX20, GC-Y23
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1234 · size S · area public/assets/data/buildings-2050.json_
+
+## GN-X01 | 2050 neutral creature graphics: Vitrified Crystal Fauna (`n-2050-vitrified-fauna`)
+
+**Goal:** Draw non-sentient crystal-carapace wild fauna (`n-2050-vitrified-fauna`, small pack & larger alpha variants) nesting around Red Hyper-Cores (`EX12`, `Q66`).
+
+**Decisions this job follows:** Q66 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
+
+**Do:**
+1. Organic translucent cyan-and-obsidian mineral-carapace predators (never humanoids, never tamed, never faction-owned); idle, move, lunge-attack and shatter-death animations.
+2. Render via `node scripts/art/hd/render-hd-units.mjs n-2050-vitrified-fauna` with DS10 cameo (`EX19`).
+
+**Gate:** `?debug=roster` (2050 mode) shows both fauna forms at every facing with 0 clipped cells; screenshot in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
+
+_Queue position 1235 · size M · area scripts/art/hd/models/n-2050-vitrified-fauna.mjs, art/units/n-2050-vitrified-fauna, art/cameos/cameo-n-2050-vitrified-fauna_
+
+## SN-X01 | 2050 neutral creature stats: Vitrified Crystal Fauna (`vitrified-fauna`)
+
+**Goal:** 2050 neutral data entry for `vitrified-fauna` (`EX12`, `Q66`).
+
+**Decisions this job follows:** Q66 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Add `vitrified-fauna` (small & alpha variants) to `public/assets/data/units-2050.json` with neutral ownership, vibration-aggro leash (6 tiles around live Red Hyper-Cores), vent-stampede flag and XP bounty.
+
+**Gate:** Schema valid; unit test spawns neutral fauna and verifies leash and neutral hostility.
+
+**Starts after:** EX20, GN-X01
+
+**Decisions made:**
+- Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
+
+_Queue position 1236 · size S · area public/assets/data/units-2050.json_
+
+## SN-X02 | 2050 neutral creature stats: 2050 Wild Visceroid (`visceroid`)
+
+**Goal:** 2050 neutral data entry for wild `visceroid` (small & merged large, `EX02`, `Q66`).
+
+**Decisions this job follows:** Q66 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Add `visceroid` (small & large merge stats) to `public/assets/data/units-2050.json` referencing `n-visceroid` (`GN-U01`), roaming near Amber/Red crystal, attacking all factions and never tamable (`Q66`).
+
+**Gate:** Schema valid; unit test verifies spawn, hostility and two-small-to-large merge.
+
+**Starts after:** EX20, GN-U01
+
+**Decisions made:**
+- Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
+
+_Queue position 1237 · size S · area public/assets/data/units-2050.json_
+
+## GN-Y01 | 2050 neutral capturable tech buildings: Trauma Clinic, Bio-Reclamation Lab & Automated Derrick
+
+**Goal:** 2050 HD PBR sprites for neutral capturable tech buildings: `n-2050-trauma-clinic` (2x2, zero red cross), `n-2050-bio-reclamation-lab` (2x2) and `n-2050-automated-derrick` (2x2).
+
+**Decisions this job follows:** Q48 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. Model and render all three 2x2 buildings via `render-hd-buildings.mjs` with idle, active, unpowered, damaged, critical, rubble, team-colour flag panels and DS10 cameos.
+2. Use clean pale-blue/white medical markings on `n-2050-trauma-clinic` (never a red cross).
+
+**Gate:** `?debug=roster` (2050 mode) shows all states aligned to 2x2 grids with 0 clipped cells; screenshots in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+**Decisions made:**
+- Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
+
+_Queue position 1238 · size M · area scripts/art/hd/buildings, art/buildings, art/cameos_
+
+## GN-Y02 | 2050 neutral world structures: 2050 Towns, Five Junctions, Fuel Depot & Rail Bridge / Tunnel Portals
+
+**Goal:** 2050 visual variants of Storyboard II towns (clean-zone & bypass-rigged states), the five junctions, supercapacitor/fuel depot and composite rail bridge / tunnel portals.
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/building-art-spec.md`
+
+**Do:**
+1. Render 2050 variants under `n-2050-*` matching `GT10` and `GT11` footprints, including powered/dark/bypass-rigged town housing states (`EX18`, `CU01`) and composite rail bridges/tunnel mouths.
+
+**Gate:** `?debug=roster` (2050 mode) shows all states cleanly with 0 clipped cells; screenshots in PR.
+
+**Starts after:** EX19, DS-OK, F09
+
+_Queue position 1239 · size M · area scripts/art/hd/buildings, art/shared, art/buildings_
+
+## EX05 | 2050 NCZM Orca Air Wing integration & Ion Storm pad-shelter verification
+
+**Goal:** Verify the full 2050 NCZM Orca Air Wing (`a-2050-orca`, `a-2050-orca-bomber`, `a-2050-orca-carryall` and `a-2050-orca-pad`) works together in matches after its individual graphics and stats rows land.
+
+**Decisions this job follows:** Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Confirm hover-strafe, pad re-arming, carryall underslung vehicle lift, Ion Storm auto-landing shelter (`EX02`) and preserved `a-air`/`a-bomber`/`a-airfield` files remain untouched.
+
+**Gate:** `?debug=roster` shows all 3 Orcas and pad side by side; live hover/re-arm/storm-landing test and screenshot in PR.
+
+**Starts after:** EX01, U13, GA-X04, GA-X06, GA-X14, GA-Y02, SA-X14, SA-X16, SA-X24, SA-Y13
+
+**Decisions made:**
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1240 · size S · area src/ecs/air, public/assets/data_
 
 ## EX09 | 2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability
 
@@ -17492,25 +23376,553 @@ _Queue position 968 · size L · area scripts/art/hd, art/2050/c, public/assets/
 **Decisions made:**
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 969 · size M · area src/ecs_
+_Queue position 1241 · size M · area src/ecs_
 
-## CU01 | 2050 sabotage team and bypass rig: switch a building off, and keep it running
+## SA-X17 | 2050 NCZM unit stats: NCZM Slag-Burner Firebreak UGV (`reclamation-rig`)
 
-**Goal:** The Syndicate's quiet war (Storyboard II panels 2.1 and 2.5) works in every 2050 match: its Sabotage Team switches buildings off, and engineers of the other two sides answer with a home-made bypass rig.
+**Goal:** 2050 data entry for NCZM's NCZM Slag-Burner Firebreak UGV (`reclamation-rig`, vehicle, tier 2, sprite `a-2050-reclamation-rig`): no art.
 
-**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
+**Decisions this job follows:** Q49, Q59, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
 
 **Do:**
-1. `sabotage-team` (Syndicate only, tier 2, two people, no guns): in plain work clothes it stays unseen until an enemy unit is within 3 tiles, a detector covers it, or it starts to work. It can't walk through walls or closed gates.
-2. Its one action takes 8 s beside an enemy building and switches it off for 60 s: no production, power, radar or shots. The building takes no damage, its owner gets an alert, and the same building can't be switched off again for 3 minutes.
-3. `bypass rig`: an action of the Mandate's and the Front's engineers, 5 s and a little copper. The building then ignores a switch-off, from a team or from a mission script, but works 10% slower. It switches a dark building back on at once. Heavy damage breaks the rig, and the owner can take it off.
-4. Computer players guard their power plants against teams and fit rigs after the first switch-off. Every number is data, so that balance runs can change it.
+1. T2 `crewed: false` (`EX09`), sterilises Yellow/Amber tiles (90 s lock) & caps spore-vents (`EX04`).
+2. Add `reclamation-rig` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-reclamation-rig"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
 
-**Gate:** Deterministic tests for being seen, the 8 s and 60 s timers, the 3 minute pause, the rig before and after a switch-off, the rig breaking, and save and reload; GIF.
+**Gate:** Schema valid; unit test spawns `NCZM` `reclamation-rig` in `era: '2050'` with sprite `a-2050-reclamation-rig` and verifies role stats inside envelope.
 
-**Starts after:** EX08, U14
+**Starts after:** EX20, GA-X07, EX04, EX09
 
-_Queue position 970 · size M · area src/ecs_
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1242 · size S · area public/assets/data/units-2050.json_
+
+## SA-X18 | 2050 NCZM unit stats: NCZM Tracked Breaching & Wingman UGV Carrier (`drone-carrier`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Tracked Breaching & Wingman UGV Carrier (`drone-carrier`, vehicle, tier 2, sprite `a-2050-drone-carrier`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 loyal-wingman mine/FPV absorber (`EX04`, `EX09`), rebuilds lost wingman UGVs on cooldown.
+2. Add `drone-carrier` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-drone-carrier"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `drone-carrier` in `era: '2050'` with sprite `a-2050-drone-carrier` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X08, EX04, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1243 · size S · area public/assets/data/units-2050.json_
+
+## SB-X14 | 2050 ERF unit stats: ERF Goliath Heavy Bombardment Quadcopter (`air`)
+
+**Goal:** 2050 data entry for ERF's ERF Goliath Heavy Bombardment Quadcopter (`air`, air, tier 3, sprite `b-2050-air`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 `crewed: false` `rf`-linked heavy quadcopter (`EX02`, `EX09`), 2x HPM vulnerable.
+2. Add `air` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-air"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `air` in `era: '2050'` with sprite `b-2050-air` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X05, EX02, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1244 · size S · area public/assets/data/units-2050.json_
+
+## SB-X18 | 2050 ERF unit stats: ERF Fiber-Optic FPV Swarm Van (`drone-carrier`)
+
+**Goal:** 2050 data entry for ERF's ERF Fiber-Optic FPV Swarm Van (`drone-carrier`, vehicle, tier 2, sprite `b-2050-drone-carrier`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 `linkType: 'fiber-optic'` (`EX09`): launches 5 jam-proof loitering FPV drones (`EX04`).
+2. Add `drone-carrier` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-drone-carrier"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `drone-carrier` in `era: '2050'` with sprite `b-2050-drone-carrier` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X07, EX04, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1245 · size S · area public/assets/data/units-2050.json_
+
+## SB-X19 | 2050 ERF unit stats: ERF RF Spoofing & Hover Relay Van (`ew-rig`)
+
+**Goal:** 2050 data entry for ERF's ERF RF Spoofing & Hover Relay Van (`ew-rig`, vehicle, tier 2, sprite `b-2050-ew-rig`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 RF-jamming umbrella, stealth detector & hardened Ion Storm drone relay (`EX04`, `EX09`).
+2. Add `ew-rig` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-ew-rig"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `ew-rig` in `era: '2050'` with sprite `b-2050-ew-rig` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X08, EX04, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1246 · size S · area public/assets/data/units-2050.json_
+
+## SB-X24 | 2050 ERF unit stats: ERF Heavy Cargo Octocopter (`chinook-carryall`)
+
+**Goal:** 2050 data entry for ERF's ERF Heavy Cargo Octocopter (`chinook-carryall`, air, tier 3, sprite `b-2050-chinook-carryall`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 `crewed: false` air transport (8 infantry or 1 vehicle), grounded in Ion Storms (`EX02`, `EX09`).
+2. Add `chinook-carryall` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-chinook-carryall"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `chinook-carryall` in `era: '2050'` with sprite `b-2050-chinook-carryall` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X13, EX02, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1247 · size S · area public/assets/data/units-2050.json_
+
+## SB-X26 | 2050 ERF unit stats: ERF USV Sea-Drone Wolfpack (`gunboat`)
+
+**Goal:** 2050 data entry for ERF's ERF USV Sea-Drone Wolfpack (`gunboat`, ship, tier 1, sprite `b-2050-gunboat`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 `naval` `3x1`, `crewed: false`, `linkType: 'rf'` / autonomous wave-piercer (`EX03`, `EX09`).
+2. Add `gunboat` under `factionB` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-2050-gunboat"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `ERF` `gunboat` in `era: '2050'` with sprite `b-2050-gunboat` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GB-X15, EX03, NV01, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1248 · size S · area public/assets/data/units-2050.json_
+
+## SC-X06 | 2050 GOS unit stats: GOS LiDAR Recon Car (`scout`)
+
+**Goal:** 2050 data entry for GOS's GOS LiDAR Recon Car (`scout`, vehicle, tier 1, sprite `c-2050-scout`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 6-wheel uncrewed recon (`SY02`), vulnerable to razor-veins (`SY06`), never panics.
+2. Add `scout` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-scout"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `scout` in `era: '2050'` with sprite `c-2050-scout` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY02, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1249 · size S · area public/assets/data/units-2050.json_
+
+## SC-X08 | 2050 GOS unit stats: GOS Compact Combat Vehicle (`light-tank`)
+
+**Goal:** 2050 data entry for GOS's GOS Compact Combat Vehicle (`light-tank`, vehicle, tier 2, sprite `c-2050-light-tank`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Tracked uncrewed ETC skirmisher (`SY03`, `EX09`), ignores razor-veins.
+2. Add `light-tank` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-light-tank"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `light-tank` in `era: '2050'` with sprite `c-2050-light-tank` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY03, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1250 · size S · area public/assets/data/units-2050.json_
+
+## SC-X09 | 2050 GOS unit stats: GOS Rail Combat Vehicle (`main-tank`)
+
+**Goal:** 2050 data entry for GOS's GOS Rail Combat Vehicle (`main-tank`, vehicle, tier 2, sprite `c-2050-main-tank`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Tracked uncrewed `etc-railgun` MBT (`SY04`, `EX09`), ignores razor-veins.
+2. Add `main-tank` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-main-tank"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `main-tank` in `era: '2050'` with sprite `c-2050-main-tank` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY04, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1251 · size S · area public/assets/data/units-2050.json_
+
+## SC-X10 | 2050 GOS unit stats: GOS Automatic Gun Truck (`artillery`)
+
+**Goal:** 2050 data entry for GOS's GOS Automatic Gun Truck (`artillery`, vehicle, tier 3, sprite `c-2050-artillery`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 8-wheel uncrewed automatic howitzer (`SY07`), braces rear stabiliser jacks.
+2. Add `artillery` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-artillery"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `artillery` in `era: '2050'` with sprite `c-2050-artillery` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY07, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1252 · size S · area public/assets/data/units-2050.json_
+
+## SC-X11 | 2050 GOS unit stats: GOS Microwave Air-Defence Truck (`aa`)
+
+**Goal:** 2050 data entry for GOS's GOS Microwave Air-Defence Truck (`aa`, vehicle, tier 2, sprite `c-2050-aa`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12, Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 8-wheel `hpm-cuas` truck (`SY08`, `2.0x` vs `drone`), +25% in Ion Storms.
+2. Add `aa` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-aa"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `aa` in `era: '2050'` with sprite `c-2050-aa` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY08, EX02, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+
+_Queue position 1253 · size S · area public/assets/data/units-2050.json_
+
+## SC-X12 | 2050 GOS unit stats: GOS Particle-Beam Carrier (`special-1`)
+
+**Goal:** 2050 data entry for GOS's GOS Particle-Beam Carrier (`special-1`, vehicle, tier 3, sprite `c-2050-special-1`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 8-wheel `linac-particle-beam` carrier (`SY09`), +25% in Ion Storms.
+2. Add `special-1` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-special-1"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `special-1` in `era: '2050'` with sprite `c-2050-special-1` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY09, EX02, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1254 · size S · area public/assets/data/units-2050.json_
+
+## SC-X13 | 2050 GOS unit stats: GOS Relay and Battery Truck (`special-2`)
+
+**Goal:** 2050 data entry for GOS's GOS Relay and Battery Truck (`special-2`, vehicle, tier 3, sprite `c-2050-special-2`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 8-wheel RF relay & mobile capacitor bank (`SY10`, `EX04`, `EX09`).
+2. Add `special-2` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-special-2"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `special-2` in `era: '2050'` with sprite `c-2050-special-2` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY10, EX04, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1255 · size S · area public/assets/data/units-2050.json_
+
+## SC-X14 | 2050 GOS unit stats: GOS Strike Drone Jet (`air`)
+
+**Goal:** 2050 data entry for GOS's GOS Strike Drone Jet (`air`, air, tier 3, sprite `c-2050-air`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Cockpitless swept-wing lift-fan jet (`SY13`), extends relay, grounded in Ion Storms.
+2. Add `air` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-air"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `air` in `era: '2050'` with sprite `c-2050-air` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY13, EX02, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1256 · size S · area public/assets/data/units-2050.json_
+
+## SC-X15 | 2050 GOS unit stats: GOS Twin-Rail Heavy Tank (`heavy-tank`)
+
+**Goal:** 2050 data entry for GOS's GOS Twin-Rail Heavy Tank (`heavy-tank`, vehicle, tier 4, sprite `c-2050-heavy-tank`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q15, Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Wide-tracked uncrewed twin `etc-railgun` tank (`SY05`), ignores razor-veins.
+2. Add `heavy-tank` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-heavy-tank"`, `costs` using only resources unlocked at tier 4 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `heavy-tank` in `era: '2050'` with sprite `c-2050-heavy-tank` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY05, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q15 Can vehicles crush infantry? → Yes
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1257 · size S · area public/assets/data/units-2050.json_
+
+## SC-X17 | 2050 GOS unit stats: GOS Crystal Resonance Seeder UGV (`reclamation-rig`)
+
+**Goal:** 2050 data entry for GOS's GOS Crystal Resonance Seeder UGV (`reclamation-rig`, vehicle, tier 2, sprite `c-2050-reclamation-rig`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 `crewed: false`, overcharges Yellow/Amber seams (+50% yield) & caps/taps spore-vents (`EX04`, `EX09`).
+2. Add `reclamation-rig` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-reclamation-rig"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `reclamation-rig` in `era: '2050'` with sprite `c-2050-reclamation-rig` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X04, EX04, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1258 · size S · area public/assets/data/units-2050.json_
+
+## SC-X18 | 2050 GOS unit stats: GOS Drone Launch Truck (`drone-carrier`)
+
+**Goal:** 2050 data entry for GOS's GOS Drone Launch Truck (`drone-carrier`, vehicle, tier 2, sprite `c-2050-drone-carrier`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. 8-wheel launch truck keeping 4 winged `c-2050-drone`s airborne (`SY15`, `EX04`, `EX09`).
+2. Add `drone-carrier` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-drone-carrier"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `drone-carrier` in `era: '2050'` with sprite `c-2050-drone-carrier` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY15, EX04, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1259 · size S · area public/assets/data/units-2050.json_
+
+## SC-X19 | 2050 GOS unit stats: GOS Eight-Wheel HPM Counter-Drone & Storm-Relay Truck (`ew-rig`)
+
+**Goal:** 2050 data entry for GOS's GOS Eight-Wheel HPM Counter-Drone & Storm-Relay Truck (`ew-rig`, vehicle, tier 2, sprite `c-2050-ew-rig`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 `hpm-cuas` (`2.0x` vs `drone`), stealth detector & Ion Storm relay (`EX04`, `EX09`).
+2. Add `ew-rig` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-ew-rig"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `ew-rig` in `era: '2050'` with sprite `c-2050-ew-rig` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X05, EX04, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1260 · size S · area public/assets/data/units-2050.json_
+
+## SC-X23 | 2050 GOS unit stats: GOS Eight-Wheel Rocket Truck (`ssm-launcher`)
+
+**Goal:** 2050 data entry for GOS's GOS Eight-Wheel Rocket Truck (`ssm-launcher`, vehicle, tier 3, sprite `c-2050-ssm-launcher`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q54, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 `crewed: false` long-range precision rocket artillery (`EX09`).
+2. Add `ssm-launcher` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-ssm-launcher"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `ssm-launcher` in `era: '2050'` with sprite `c-2050-ssm-launcher` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X08, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1261 · size S · area public/assets/data/units-2050.json_
+
+## SC-X25 | 2050 GOS unit stats: GOS Stratospheric Relay Glider (`airstrike-support`)
+
+**Goal:** 2050 data entry for GOS's GOS Stratospheric Relay Glider (`airstrike-support`, air, tier 3, sprite `c-2050-airstrike-support`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Support call restoring Ion Storm drone links & vision sweep.
+2. Add `airstrike-support` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-airstrike-support"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `airstrike-support` in `era: '2050'` with sprite `c-2050-airstrike-support` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X09, EX02, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1262 · size S · area public/assets/data/units-2050.json_
+
+## SC-X26 | 2050 GOS unit stats: GOS Autonomous Trimaran Drone-Boat (`gunboat`)
+
+**Goal:** 2050 data entry for GOS's GOS Autonomous Trimaran Drone-Boat (`gunboat`, ship, tier 1, sprite `c-2050-gunboat`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q13, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T1 `naval` `3x1`, `crewed: false`, `hpm-cuas` & light rail turret (`EX03`, `EX09`).
+2. Add `gunboat` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-gunboat"`, `costs` using only resources unlocked at tier 1 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `gunboat` in `era: '2050'` with sprite `c-2050-gunboat` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X10, EX03, NV01, EX09
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1263 · size S · area public/assets/data/units-2050.json_
 
 ## CU02 | 2050 Syndicate drawing: Sabotage Team and hired guards without a badge
 
@@ -17525,9 +23937,32 @@ _Queue position 970 · size M · area src/ecs_
 
 **Gate:** `?debug=roster` shows both at every facing with 0 clipped cells, told apart from each other and from civilians at 100% zoom; screenshot in the PR.
 
-**Starts after:** SY01, F09
+**Starts after:** SY01, EX19, F09
 
-_Queue position 971 · size S · area scripts/art/hd/models, art/units/c-2050-sabotage-team, art/units/c-2050-hired-guard_
+_Queue position 1264 · size S · area scripts/art/hd/models, art/units/c-2050-sabotage-team, art/units/c-2050-hired-guard_
+
+## SC-X39 | 2050 GOS unit stats: GOS Sabotage Team (`sabotage-team`)
+
+**Goal:** 2050 data entry for GOS's GOS Sabotage Team (`sabotage-team`, infantry, tier 2, sprite `c-2050-sabotage-team`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 stealth two-person sabotage team (`CU01`): switches off enemy buildings for 60 s.
+2. Add `sabotage-team` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-sabotage-team"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `sabotage-team` in `era: '2050'` with sprite `c-2050-sabotage-team` and verifies role stats inside envelope.
+
+**Starts after:** EX20, CU02
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1265 · size S · area public/assets/data/units-2050.json_
 
 ## CU03 | 2050 neutral building: desalination plant
 
@@ -17542,9 +23977,29 @@ _Queue position 971 · size S · area scripts/art/hd/models, art/units/c-2050-sa
 
 **Gate:** Tests for capture, food income and placement on a shore; screenshot of all four states on a coast map.
 
-**Starts after:** EX01, M13, F09
+**Starts after:** EX01, EX19, M13, F09
 
-_Queue position 972 · size S · area public/assets/data, art/buildings/n-2050-desalination-plant, src/mapgen_
+_Queue position 1266 · size S · area public/assets/data, art/buildings/n-2050-desalination-plant, src/mapgen_
+
+## SN-Y01 | 2050 neutral building stats: capturable 2050 tech buildings, desalination plant and Helios-4
+
+**Goal:** 2050 data entries for neutral capturable structures (`trauma-clinic`, `bio-reclamation-lab`, `automated-derrick`, `desalination-plant` `CU03`, `orbital-uplink-rig` *Helios-4* `EX12`/`CU05`).
+
+**Decisions this job follows:** Q48 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Add neutral ownership, capture rules (`M13`), passive bonuses/income, `CU01` switch-off/bypass flags and `sprite` ids in `public/assets/data/buildings-2050.json`.
+
+**Gate:** Schema valid; test captures each building with an engineer in `era: '2050'` and verifies its effect.
+
+**Starts after:** EX20, GN-Y01, CU03
+
+**Decisions made:**
+- Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
+
+_Queue position 1267 · size S · area public/assets/data/buildings-2050.json_
 
 ## CU04 | 2050 civilians: evacuation bus, refugee boat, families and dockworkers
 
@@ -17559,9 +24014,9 @@ _Queue position 972 · size S · area public/assets/data, art/buildings/n-2050-d
 
 **Gate:** Tests: board, drive, unload, and no unit fires at the boat without an order; every drawing in `?debug=roster`; screenshots in the PR.
 
-**Starts after:** CM10, EX03, F09
+**Starts after:** CM10, EX03, EX19, F09
 
-_Queue position 973 · size M · area public/assets/data, art/units_
+_Queue position 1268 · size M · area public/assets/data, art/units_
 
 ## EX10 | 2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI bursts and UGV remote override
 
@@ -17578,7 +24033,171 @@ _Queue position 973 · size M · area public/assets/data, art/units_
 
 **Starts after:** EX01, C04, EX04
 
-_Queue position 974 · size M · area src/ecs/combat_
+_Queue position 1269 · size M · area src/ecs/combat_
+
+## SA-X09 | 2050 NCZM unit stats: NCZM Predator Mk.IV MBT (`main-tank`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Predator Mk.IV MBT (`main-tank`, vehicle, tier 2, sprite `a-2050-main-tank`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q15 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 `composite-main-gun`, roof `aps` intercept charges (`EX10`), crushes infantry (`Q15`).
+2. Add `main-tank` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-main-tank"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `main-tank` in `era: '2050'` with sprite `a-2050-main-tank` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X02, EX10
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q15 Can vehicles crush infantry? → Yes
+
+_Queue position 1270 · size S · area public/assets/data/units-2050.json_
+
+## SA-X10 | 2050 NCZM unit stats: NCZM Self-Propelled MRSI Howitzer (`artillery`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Self-Propelled MRSI Howitzer (`artillery`, vehicle, tier 3, sprite `a-artillery`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 indirect siege with `mrsi` 4-round rapid burst (`EX10`).
+2. Add `artillery` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-artillery"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `artillery` in `era: '2050'` with sprite `a-artillery` and verifies role stats inside envelope.
+
+**Starts after:** EX20, EX10
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1271 · size S · area public/assets/data/units-2050.json_
+
+## SA-X13 | 2050 NCZM unit stats: NCZM Thermobaric Purge & CIWS Bastion (`special-2`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Thermobaric Purge & CIWS Bastion (`special-2`, vehicle, tier 3, sprite `a-2050-special-2`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 `thermobaric` firebreak purge + 35mm C-UAS point defence (`EX04`, `EX10`).
+2. Add `special-2` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-special-2"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `special-2` in `era: '2050'` with sprite `a-2050-special-2` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X03, EX04, EX10
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1272 · size S · area public/assets/data/units-2050.json_
+
+## SA-X15 | 2050 NCZM unit stats: NCZM Mammoth Tank Mk.IV (`heavy-tank`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Mammoth Tank Mk.IV (`heavy-tank`, vehicle, tier 4, sprite `a-2050-heavy-tank`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q15 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T4 flagship heavy tank (`etc-railgun` + `aa-missile`), `aps`, crushes infantry & clears razor-veins.
+2. Add `heavy-tank` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-heavy-tank"`, `costs` using only resources unlocked at tier 4 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `heavy-tank` in `era: '2050'` with sprite `a-2050-heavy-tank` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X05, EX10
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q15 Can vehicles crush infantry? → Yes
+
+_Queue position 1273 · size S · area public/assets/data/units-2050.json_
+
+## SA-X19 | 2050 NCZM unit stats: NCZM 35mm Skyranger Hard-Kill C-UAS Truck (`ew-rig`)
+
+**Goal:** 2050 data entry for NCZM's NCZM 35mm Skyranger Hard-Kill C-UAS Truck (`ew-rig`, vehicle, tier 2, sprite `a-2050-ew-rig`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T2 `hpm-cuas` / 35mm airburst flak (`2.0x` vs `drone`), stealth detector & hardened Ion Storm relay (`EX04`, `EX09`).
+2. Add `ew-rig` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-ew-rig"`, `costs` using only resources unlocked at tier 2 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `ew-rig` in `era: '2050'` with sprite `a-2050-ew-rig` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X09, EX04, EX09, EX10
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1274 · size S · area public/assets/data/units-2050.json_
+
+## SA-X23 | 2050 NCZM unit stats: NCZM Autonomous MRSI Tactical Missile Carrier (`ssm-launcher`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Autonomous MRSI Tactical Missile Carrier (`ssm-launcher`, vehicle, tier 3, sprite `a-2050-ssm-launcher`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q64 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 `crewed: false`, `mrsi` 4-round shoot-and-scoot launcher (`EX09`, `EX10`).
+2. Add `ssm-launcher` under `factionA` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-2050-ssm-launcher"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `NCZM` `ssm-launcher` in `era: '2050'` with sprite `a-2050-ssm-launcher` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GA-X13, EX09, EX10
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q64 May units with strong emotions disobey your orders? → Only when they panic
+
+_Queue position 1275 · size S · area public/assets/data/units-2050.json_
+
+## SC-X22 | 2050 GOS unit stats: GOS Neural-Link Remote Override Specialist (`commando`)
+
+**Goal:** 2050 data entry for GOS's GOS Neural-Link Remote Override Specialist (`commando`, infantry, tier 3, sprite `c-2050-commando`): no art.
+
+**Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T3 `EX10` Remote Override hijacks enemy `crewed: false` UGVs (no effect on crewed hulls).
+2. Add `commando` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-commando"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `commando` in `era: '2050'` with sprite `c-2050-commando` and verifies role stats inside envelope.
+
+**Starts after:** EX20, GC-X07, EX10
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+
+_Queue position 1276 · size S · area public/assets/data/units-2050.json_
 
 ## EX11 | 2050 superweapons and GOS parachute drops from cargo jets
 
@@ -17602,7 +24221,170 @@ _Queue position 974 · size M · area src/ecs/combat_
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 - Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
 
-_Queue position 975 · size M · area src/ecs/combat, src/ecs/air_
+_Queue position 1277 · size M · area src/ecs/combat, src/ecs/air_
+
+## SA-Y14 | 2050 NCZM building stats: NCZM Ion Cannon Uplink (`superweapon`)
+
+**Goal:** 2050 data entry for NCZM's NCZM Ion Cannon Uplink (`superweapon`, 3x3, tier 4, sprite `a-superweapon`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T4 *Thermobaric Quarantine Barrage* (`Q14`, `EX11`).
+2. Add `superweapon` under `factionA` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "a-superweapon"`, footprint 3x3, `costs` using only resources unlocked at tier 4 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `NCZM` `superweapon` in `era: '2050'` with sprite `a-superweapon` and checks power, footprint and build menu.
+
+**Starts after:** EX20, EX11
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
+
+_Queue position 1278 · size S · area public/assets/data/buildings-2050.json_
+
+## SB-Y14 | 2050 ERF building stats: ERF Missile Bunker (`superweapon`)
+
+**Goal:** 2050 data entry for ERF's ERF Missile Bunker (`superweapon`, 3x3, tier 4, sprite `b-superweapon`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T4 *Catalytic Dead-Lattice Pulse* (`Q14`, `EX11`).
+2. Add `superweapon` under `factionB` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "b-superweapon"`, footprint 3x3, `costs` using only resources unlocked at tier 4 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `ERF` `superweapon` in `era: '2050'` with sprite `b-superweapon` and checks power, footprint and build menu.
+
+**Starts after:** EX20, EX11
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
+
+_Queue position 1279 · size S · area public/assets/data/buildings-2050.json_
+
+## SC-X24 | 2050 GOS unit stats: GOS White Cargo Jet (`chinook-carryall`)
+
+**Goal:** 2050 data entry for GOS's GOS White Cargo Jet (`chinook-carryall`, air, tier 3, sprite `c-2050-chinook-carryall`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. High-wing 4-engine jet dropping 3 vehicles on parachutes (`SY17`, `EX11`).
+2. Add `chinook-carryall` under `factionC` in `public/assets/data/units-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-chinook-carryall"`, `costs` using only resources unlocked at tier 3 (`Q59`), HP, armour class, weapon archetype, speed, sight, fuel and veterancy.
+3. Wire build prerequisites and production building menu so skirmish and AI players can field it in `era: '2050'` matches.
+
+**Gate:** Schema valid; unit test spawns `GOS` `chinook-carryall` in `era: '2050'` with sprite `c-2050-chinook-carryall` and verifies role stats inside envelope.
+
+**Starts after:** EX20, SY17, EX02, EX11
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q12 Should there be air units? → Full air layer with AA counters
+
+_Queue position 1280 · size S · area public/assets/data/units-2050.json_
+
+## SC-Y14 | 2050 GOS building stats: GOS Orbital Asteroid Uplink (`superweapon`)
+
+**Goal:** 2050 data entry for GOS's GOS Orbital Asteroid Uplink (`superweapon`, 3x3, tier 4, sprite `c-2050-superweapon`): no art.
+
+**Decisions this job follows:** Q49, Q59, Q14, Q80 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. T4 *Orbital Asteroid Drop* (`Q14`, `Q80`, `EX11`), guides mining asteroid destroying enemies & creating steel/copper seam.
+2. Add `superweapon` under `factionC` in `public/assets/data/buildings-2050.json` inside DS20 / `units-buildings-and-naval-2050.md` envelopes with `sprite: "c-2050-superweapon"`, footprint 3x3, `costs` using only resources unlocked at tier 4 (`Q59`), HP, power, prerequisites and build menu.
+
+**Gate:** Schema valid; test places `GOS` `superweapon` in `era: '2050'` with sprite `c-2050-superweapon` and checks power, footprint and build menu.
+
+**Starts after:** EX20, SY18, EX11
+
+**Decisions made:**
+- Q49 Roster size per faction? → About 16 and 14
+- Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
+- Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
+- Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
+
+_Queue position 1281 · size S · area public/assets/data/buildings-2050.json_
+
+## EX06 | 2050 NCZM (factionA) complete roster integration, build-tree & VRAM verification
+
+**Goal:** Sign off the complete 2050 NCZM (`factionA`) roster once all individual `GA-X*`/`GA-Y*`/`SA-X*`/`SA-Y*` rows land.
+
+**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Verify all 38 units and 25 buildings load cleanly in `era: '2050'`, every build menu prerequisite resolves, zero green `#39FF14` crystal sprites appear, preserved `a-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`).
+
+**Gate:** `?debug=roster` (2050 NCZM) shows every unit/building with 0 clipped cells; schema & VRAM report in PR.
+
+**Starts after:** EX03, EX05, GA-X01, GA-X02, GA-X03, GA-X04, GA-X05, GA-X06, GA-X07, GA-X08, GA-X09, GA-X10, GA-X11, GA-X12, GA-X13, GA-X14, GA-X15, GA-X16, GA-X17, GA-X18, GA-X19, GA-X20, GA-X21, GA-X22, GA-X23, GA-X24, GA-X25, GA-X26, GA-X27, GA-X28, GA-Y01, GA-Y02, GA-Y03, GA-Y04, GA-Y05, GA-Y06, GA-Y07, GA-Y08, SA-X01, SA-X02, SA-X03, SA-X04, SA-X05, SA-X06, SA-X07, SA-X08, SA-X09, SA-X10, SA-X11, SA-X12, SA-X13, SA-X14, SA-X15, SA-X16, SA-X17, SA-X18, SA-X19, SA-X20, SA-X21, SA-X22, SA-X23, SA-X24, SA-X25, SA-X26, SA-X27, SA-X28, SA-X29, SA-X30, SA-X31, SA-X32, SA-X33, SA-X34, SA-X35, SA-X36, SA-X37, SA-X38, SA-Y01, SA-Y02, SA-Y03, SA-Y04, SA-Y05, SA-Y06, SA-Y07, SA-Y08, SA-Y09, SA-Y10, SA-Y11, SA-Y12, SA-Y13, SA-Y14, SA-Y15, SA-Y16, SA-Y17, SA-Y18, SA-Y19, SA-Y20, SA-Y21, SA-Y22, SA-Y23, SA-Y24, SA-Y25
+
+_Queue position 1282 · size S · area public/assets/data, src/data_
+
+## EX07 | 2050 ERF (factionB) complete roster integration, build-tree & VRAM verification
+
+**Goal:** Sign off the complete 2050 ERF (`factionB`) roster once all individual `GB-X*`/`GB-Y*`/`SB-X*`/`SB-Y*` rows land.
+
+**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Verify all 38 units and 24 buildings load cleanly in `era: '2050'`, T1 ranged infantry (`b-2050-rifle`, `b-2050-rocket`) and T2-3 Catalyst Purger (`b-2050-grenadier-chem`) work, zero green `#39FF14` crystal sprites appear, preserved `b-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`).
+
+**Gate:** `?debug=roster` (2050 ERF) shows every unit/building with 0 clipped cells; schema & VRAM report in PR.
+
+**Starts after:** EX03, EX04, GB-X01, GB-X02, GB-X03, GB-X04, GB-X05, GB-X06, GB-X07, GB-X08, GB-X09, GB-X10, GB-X11, GB-X12, GB-X13, GB-X14, GB-X15, GB-X16, GB-X17, GB-X18, GB-X19, GB-X20, GB-X21, GB-X22, GB-X23, GB-X24, GB-X25, GB-X26, GB-X27, GB-Y01, GB-Y02, GB-Y03, GB-Y04, GB-Y05, GB-Y06, SB-X01, SB-X02, SB-X03, SB-X04, SB-X05, SB-X06, SB-X07, SB-X08, SB-X09, SB-X10, SB-X11, SB-X12, SB-X13, SB-X14, SB-X15, SB-X16, SB-X17, SB-X18, SB-X19, SB-X20, SB-X21, SB-X22, SB-X23, SB-X24, SB-X25, SB-X26, SB-X27, SB-X28, SB-X29, SB-X30, SB-X31, SB-X32, SB-X33, SB-X34, SB-X35, SB-X36, SB-X37, SB-X38, SB-Y01, SB-Y02, SB-Y03, SB-Y04, SB-Y05, SB-Y06, SB-Y07, SB-Y08, SB-Y09, SB-Y10, SB-Y11, SB-Y12, SB-Y13, SB-Y14, SB-Y15, SB-Y16, SB-Y17, SB-Y18, SB-Y19, SB-Y20, SB-Y21, SB-Y22, SB-Y23, SB-Y24
+
+_Queue position 1283 · size S · area public/assets/data, src/data_
+
+## EX08 | 2050 GOS (factionC) complete wheeled/tracked/winged roster integration, zero-coil audit & VRAM verification
+
+**Goal:** Sign off the complete 2050 GOS (`factionC`) roster once `SY01`-`SY18` and all individual `GC-X*`/`GC-Y*`/`SC-X*`/`SC-Y*` rows land.
+
+**Decisions this job follows:** Q54, Q80 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
+
+**Do:**
+1. Verify all 39 units and 24 buildings resolve to `c-2050-*` sprites with zero Voltaic coils, domes, pods, hover skirts, legs, airships or green crystal, all preserved `c-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`).
+
+**Gate:** `?debug=roster` (2050 GOS) shows every unit/building with 0 clipped cells; schema, zero-coil/zero-pod audit & VRAM report in PR.
+
+**Starts after:** EX03, EX04, SY01, SY02, SY03, SY04, SY05, SY06, SY07, SY08, SY09, SY10, SY11, SY12, SY13, SY14, SY15, SY16, SY17, SY18, GC-X01, GC-X02, GC-X03, GC-X04, GC-X05, GC-X06, GC-X07, GC-X08, GC-X09, GC-X10, GC-X11, GC-X12, GC-X13, GC-X14, GC-X15, GC-X16, GC-X17, GC-X18, GC-X19, GC-X20, GC-X21, GC-X22, GC-Y01, GC-Y02, GC-Y03, GC-Y04, GC-Y05, GC-Y06, GC-Y07, GC-Y08, GC-Y09, GC-Y10, GC-Y11, GC-Y12, GC-Y13, GC-Y14, GC-Y15, GC-Y16, GC-Y17, GC-Y18, GC-Y19, GC-Y20, GC-Y21, GC-Y22, GC-Y23, SC-X01, SC-X02, SC-X03, SC-X04, SC-X05, SC-X06, SC-X07, SC-X08, SC-X09, SC-X10, SC-X11, SC-X12, SC-X13, SC-X14, SC-X15, SC-X16, SC-X17, SC-X18, SC-X19, SC-X20, SC-X21, SC-X22, SC-X23, SC-X24, SC-X25, SC-X26, SC-X27, SC-X28, SC-X29, SC-X30, SC-X31, SC-X32, SC-X33, SC-X34, SC-X35, SC-X36, SC-X37, SC-X38, SC-X39, SC-Y01, SC-Y02, SC-Y03, SC-Y04, SC-Y05, SC-Y06, SC-Y07, SC-Y08, SC-Y09, SC-Y10, SC-Y11, SC-Y12, SC-Y13, SC-Y14, SC-Y15, SC-Y16, SC-Y17, SC-Y18, SC-Y19, SC-Y20, SC-Y21, SC-Y22, SC-Y23, SC-Y24
+
+**Decisions made:**
+- Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
+- Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
+
+_Queue position 1284 · size S · area public/assets/data, src/data_
+
+## CU01 | 2050 sabotage team and bypass rig: switch a building off, and keep it running
+
+**Goal:** The Syndicate's quiet war (Storyboard II panels 2.1 and 2.5) works in every 2050 match: its Sabotage Team switches buildings off, and engineers of the other two sides answer with a home-made bypass rig.
+
+**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`
+
+**Do:**
+1. `sabotage-team` (Syndicate only, tier 2, two people, no guns): in plain work clothes it stays unseen until an enemy unit is within 3 tiles, a detector covers it, or it starts to work. It can't walk through walls or closed gates.
+2. Its one action takes 8 s beside an enemy building and switches it off for 60 s: no production, power, radar or shots. The building takes no damage, its owner gets an alert, and the same building can't be switched off again for 3 minutes.
+3. `bypass rig`: an action of the Mandate's and the Front's engineers, 5 s and a little copper. The building then ignores a switch-off, from a team or from a mission script, but works 10% slower. It switches a dark building back on at once. Heavy damage breaks the rig, and the owner can take it off.
+4. Computer players guard their power plants against teams and fit rigs after the first switch-off. Every number is data, so that balance runs can change it.
+
+**Gate:** Deterministic tests for being seen, the 8 s and 60 s timers, the 3 minute pause, the rig before and after a switch-off, the rig breaking, and save and reload; GIF.
+
+**Starts after:** EX08, U14
+
+_Queue position 1285 · size M · area src/ecs_
 
 ## EX12 | 2050 vitrified crystal fauna and capturable offshore orbital-uplink platforms
 
@@ -17624,7 +24406,7 @@ _Queue position 975 · size M · area src/ecs/combat, src/ecs/air_
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
 
-_Queue position 976 · size M · area src/ecs, src/mapgen_
+_Queue position 1286 · size M · area src/ecs, src/mapgen_
 
 ## EX18 | 2050 crystal-dependent towns and selective maritime strait blockades
 
@@ -17640,7 +24422,7 @@ _Queue position 976 · size M · area src/ecs, src/mapgen_
 
 **Starts after:** EX01, EX03, EX04, CU03, GM05, EC24, NV06
 
-_Queue position 977 · size M · area src/ecs/economy, src/ecs_
+_Queue position 1287 · size M · area src/ecs/economy, src/ecs_
 
 ## EX13 | 2050 Reclamation War Chronicle panels and skirmish scenario presets
 
@@ -17655,9 +24437,9 @@ _Queue position 977 · size M · area src/ecs/economy, src/ecs_
 
 **Gate:** All 19 2050 panels and both endings play in Chronicle viewer; tests cover the choice, its saving, cross-faction (`NCZM`/`GOS`) profile inheritance and each ending; all 4 2050 scenario presets launch and complete cleanly in headless/browser tests; screenshots in PR.
 
-**Starts after:** EX06, EX07, EX08, EX09, EX11, EX12, EX18, CM08, GM05
+**Starts after:** EX06, EX07, EX08, EX09, EX11, EX12, EX18, GN-X01, GN-Y01, GN-Y02, SN-X01, SN-X02, SN-Y01, CM08, GM05
 
-_Queue position 979 · size M · area src/campaign, src/ui, art/story_
+_Queue position 1289 · size M · area src/campaign, src/ui, art/story_
 
 ## EX14 | 2050 campaign rules: a shared choice, sabotage unseen, families to move and guns that refuse
 
@@ -17677,7 +24459,7 @@ _Queue position 979 · size M · area src/campaign, src/ui, art/story_
 
 **Starts after:** CM10, EX09, EX11, EX12, EX13, NV11, CU01, CU02, CU03, CU04, CU05, SY18
 
-_Queue position 981 · size M · area src/campaign, src/ecs_
+_Queue position 1291 · size M · area src/campaign, src/ecs_
 
 ## EX15 | 2050 campaign of Faction A, the Mandate: 4 missions
 
@@ -17701,7 +24483,7 @@ _Queue position 981 · size M · area src/campaign, src/ecs_
 - Q57 Which side does a campaign map grow on? → Each mission picks the side
 - Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
 
-_Queue position 982 · size L · area src/campaign_
+_Queue position 1292 · size L · area src/campaign_
 
 ## EX16 | 2050 campaign of Faction C, the Syndicate: 4 missions
 
@@ -17725,7 +24507,7 @@ _Queue position 982 · size L · area src/campaign_
 - Q57 Which side does a campaign map grow on? → Each mission picks the side
 - Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
 
-_Queue position 983 · size L · area src/campaign_
+_Queue position 1293 · size L · area src/campaign_
 
 ## EX17 | 2050 campaign of Faction B, the Reclamation Front: 4 missions
 
@@ -17749,7 +24531,7 @@ _Queue position 983 · size L · area src/campaign_
 - Q57 Which side does a campaign map grow on? → Each mission picks the side
 - Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
 
-_Queue position 984 · size L · area src/campaign_
+_Queue position 1294 · size L · area src/campaign_
 
 # Release
 
@@ -17766,7 +24548,7 @@ _Queue position 984 · size L · area src/campaign_
 **Decisions made:**
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 986 · size S · area deployment_
+_Queue position 1296 · size S · area deployment_
 
 ## R02 | Versioning and changelog
 
@@ -17776,7 +24558,7 @@ _Queue position 986 · size S · area deployment_
 
 **Starts after:** F06
 
-_Queue position 988 · size S · area repo_
+_Queue position 1298 · size S · area repo_
 
 ## R03 | Licence and attribution
 
@@ -17791,7 +24573,7 @@ _Queue position 988 · size S · area repo_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 989 · size S · area repo_
+_Queue position 1299 · size S · area repo_
 
 ## R04 | Landing page
 
@@ -17801,7 +24583,7 @@ _Queue position 989 · size S · area repo_
 
 **Starts after:** R01, DS26
 
-_Queue position 990 · size S · area site_
+_Queue position 1300 · size S · area site_
 
 ## R05 | Crash and error reporting (opt-in)
 
@@ -17811,7 +24593,7 @@ _Queue position 990 · size S · area site_
 
 **Starts after:** R01
 
-_Queue position 991 · size S · area src_
+_Queue position 1301 · size S · area src_
 
 ## R06 | SDLC release pipeline: staging/canary preview deploys, build-stamp provenance and one-click rollback
 
@@ -17832,7 +24614,7 @@ _Queue position 991 · size S · area src_
 **Decisions made:**
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 992 · size S · area .github/workflows, vite.config.prod.js, src/ui_
+_Queue position 1302 · size S · area .github/workflows, vite.config.prod.js, src/ui_
 
 ## R07 | SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt
 
@@ -17854,7 +24636,7 @@ _Queue position 992 · size S · area .github/workflows, vite.config.prod.js, sr
 - Q36 Which platforms? → Desktop browsers only
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 993 · size M · area public, src, vite.config.prod.js_
+_Queue position 1303 · size M · area public, src, vite.config.prod.js_
 
 ## R08 | SDLC multiplayer deployment: hardened Colyseus container, TLS reverse-proxy config, /healthz & graceful match drain
 
@@ -17876,7 +24658,7 @@ _Queue position 993 · size M · area public, src, vite.config.prod.js_
 **Decisions made:**
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 994 · size M · area game-server, .github/workflows_
+_Queue position 1304 · size M · area game-server, .github/workflows_
 
 ## R09 | SDLC documentation & community launch kit: generated faction encyclopedia, player manual and press kit
 
@@ -17898,7 +24680,7 @@ _Queue position 994 · size M · area game-server, .github/workflows_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 995 · size S · area docs, site, scripts_
+_Queue position 1305 · size S · area docs, site, scripts_
 
 ## R10 | SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist
 
@@ -17914,7 +24696,7 @@ _Queue position 995 · size S · area docs, site, scripts_
 
 **Starts after:** R05, R06, R07, R08, R09, P04, P05
 
-_Queue position 996 · size M · area scripts/release, docs_
+_Queue position 1306 · size M · area scripts/release, docs_
 
 ## R11 | SDLC LiveOps: opt-in anonymised balance telemetry, hotfix branch workflow and save-compatibility regression loop
 
@@ -17935,7 +24717,7 @@ _Queue position 996 · size M · area scripts/release, docs_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 997 · size S · area src, scripts/release, docs_
+_Queue position 1307 · size S · area src, scripts/release, docs_
 
 ## R12 | SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)
 
@@ -17951,4 +24733,4 @@ _Queue position 997 · size S · area src, scripts/release, docs_
 
 **Starts after:** R10, NV11, SY18, EX05, EX06, EX07, EX08, EX10, CU01, CU03, CU05, EX18, AI15
 
-_Queue position 998 · size M · area scripts/release, tests/balance, docs_
+_Queue position 1308 · size M · area scripts/release, tests/balance, docs_

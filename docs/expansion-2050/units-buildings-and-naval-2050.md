@@ -1,9 +1,11 @@
 # 2050 Unit, Naval & Building Roster (`DS20` Extension)
 
-**Status: Expansion specification (updated for 2050 realism, modern unmanned warfare & Peace-Merger swaps).** Extends the 1950s base roster into a **complete standalone 2050 era ruleset** preserving **all 48 drawn unit models (`a-*`, `b-*`, `c-*`) and all 60 drawn building models** intact while grounding weapon physics in real **2020s–2050 defence engineering** (no cartoon Tesla lightning tanks):
-- **Post-Peace Mergers & Swaps (`1979–2014` → `2050`):** `NCZM` inherits **thermobaric firebreak purge armour** (*swapped from ERF!*) and **Peace-Era railguns/Ion Cannon**; `ERF` inherits **Dead-Lattice sonic-catalysis** (`b-special-2`), **Bio-Acoustic Reclamation Lab** (`b-tech`), and **vehicle hijacking/salvage** (*swapped back from GOS!*), and fixes broken Tier 1 infantry by giving `ERF` ranged rifle/ATGM soldiers at Tier 1 while moving `b-rifle` / `b-rocket` to Tier 2–3 **Catalyst Purger** troopers; `GOS` fields **uncrewed ETC/rail & CERN LINAC neutral particle-beam vehicles on ordinary tracks and wheels**, **High-Power Microwave (`HPM`) C-UAS**, and a **solar flying-wing bomber**.
+**Status: Expansion specification (updated for 2050 realism, modern unmanned warfare, economy/grid/rail roles & Peace-Merger swaps).** Extends the 1950s base roster into a **complete standalone 2050 era ruleset** preserving **all 48 drawn unit models (`a-*`, `b-*`, `c-*`) and all 63 drawn building models** intact in the repo while grounding weapon physics in real **2020s–2050 defence engineering** (no cartoon Tesla lightning tanks):
+- **Post-Peace Mergers & Swaps (`1979–2014` → `2050`):** `NCZM` inherits **thermobaric firebreak purge armour** (*swapped from ERF!*) and **Peace-Era railguns/Ion Cannon**; `ERF` inherits **Dead-Lattice sonic-catalysis** (`b-2050-special-2`), **Bio-Acoustic Reclamation Lab** (`b-tech`), and **vehicle hijacking/salvage** (*swapped back from GOS!*), and fixes broken Tier 1 infantry by giving `ERF` ranged rifle/ATGM soldiers at Tier 1 (`b-2050-rifle`, `b-2050-rocket`) while moving `b-2050-grenadier-chem` (**Dead-Lattice Catalyst Purger**, spraying blue-grey acoustic-catalyst mist with zero green poison) to Tier 2–3; `GOS` fields **uncrewed ETC/rail & CERN LINAC neutral particle-beam vehicles on ordinary tracks and wheels**, **High-Power Microwave (`HPM`) C-UAS**, and a **solar flying-wing bomber**.
+- **2050 Blue Cherenkovite & Clean `c-2050-*` Assets:** Existing `a/b-harvester`, `a/b-refinery`, and `a/b-silo` show legacy neon-green `#39FF14` crystals (`GT09`), so 2050 matches draw cyan-blue Cherenkovite `a/b-2050-*` replacements while keeping the original PNGs untouched. All `GOS` (`factionC`) 2050 units **and** buildings resolve to clean `c-2050-*` models (`SY01`–`SY18`, `GC-X*`, `GC-Y*`, `CU02`) with zero Voltaic Tesla coils, domes, pods, hover skirts, legs, or green crystal.
 - **First-class Unmanned Units:** Full-size **heavy combat/cargo quadcopters**, **tracked & wheeled UGVs**, **jam-proof fiber-optic FPV swarms**, and **USV sea-drones** are buildable units (`Q64`: unmanned units never panic, but take `2.0×` damage from `hpm-cuas` microwave strikes).
-- **No walking machines (`Q54`):** Infantry and creatures walk; vehicles never have legs. All `GOS` (`factionC`) vehicles and aircraft move on tracks, wheels or wings: no pods, hover skirts, rotors or airships (Markus, 27 Dec 2026). What sets them apart is money: smooth white hulls, no crew, the best weapons. Queue rows `SY01`–`SY17` draw them as `c-2050-<role>`; the first drawings (`c-<role>`) stay in the repo.
+- **No walking machines (`Q54`):** Infantry and creatures walk; vehicles never have legs. All `GOS` (`factionC`) vehicles and aircraft move on tracks, wheels or wings: no pods, hover skirts, rotors or airships (Markus, 27 Dec 2026). What sets them apart is money: smooth white hulls, no crew, the best weapons. Queue rows `SY01`–`SY18`, `GC-X*`, and `GC-Y*` draw them as `c-2050-<id>`; the first drawings (`c-<role>`) stay in the repo.
+- **Per-unit & per-building 2050 queue:** Every 2050 unit and building has its own stats/wiring row in `public/assets/data/units-2050.json` (`SA/B/C/N-X*`) or `public/assets/data/buildings-2050.json` (`SA/B/C/N-Y*`), and every missing or replaced drawing has its own `<prefix>-2050-<id>` graphics row (`GA/B/C/N-X*`, `GA/B/C/N-Y*`, `SY*`, `CU*`).
 - **Tech tree (`Q17` / `Q59`):** Four tiers (`T1`–`T4`), zero Tier 1 crystal power or harvesting; `diesel` / `copper` / `crystal` at Tier 2, `plastics` & `helium` at Tier 3–4.
 
 ---
@@ -108,6 +110,23 @@ Ensures **100% of original Command & Conquer (Tiberian Dawn) units** have a play
 | N04 | `naval-capital` | Capital Cruiser | T4 | `naval` / `naval` | `2,200–2,700` | `1,400–1,900` | `15–21` | `10.5–13.0` | `1.9–2.7` *(siege)* | Long-range offshore bombardment ship / mobile sea-control fortress. |
 | N05 | `aircraft-carrier` | Aircraft Carrier | T4 | `naval` / `naval` | `2,600–3,200` | `1,300–1,700` | `15–21` | `4.0` *(PD)* | — | Airfield that sails: carries `4–6` of its side's own aircraft, which start, land, refuel and rearm aboard. Little to defend itself, so it needs escorts. |
 
+### 3.5 2050 Economy, Mining, Oil, Fuel & Railway Vehicles (8 roles per faction + campaign/neutral)
+
+The 1950s `GA/B/C-U21..33` drawings are strictly 1947–1956 equipment (steam shovels, wooden carts, drum rafts, timber halts). In 2050 matches, each side fields modernised `*-2050-*` counterparts sized to `SZ01` / `unitCatalog.js` (`1x`–`3x`), reusing the proven `EC11`–`EC22` economy and railway rules:
+
+| Role ID | Size | Tier | `NCZM` (`factionA`) | `ERF` (`factionB`) | `GOS` (`factionC`, uncrewed) |
+|---|---|---|---|---|---|
+| `food-harvester` | `1x` | T1 | NBC Sealed Combine Harvester | Hydro-Skim Agri-Harvester | Autonomous Agri-Combine |
+| `mine-truck` | `2x` | T1 | Armoured 8×8 Ore Hauler | Articulated Basin Dump Truck | Automated 8-Wheel Ore Hauler |
+| `mobile-mine` | `2x` | T1 | NBC Bucket-Wheel Seam Miner *(also mines `Q80` craters)* | Modular Core-Drill Rig *(also mines `Q80` craters)* | Uncrewed Tracked Asteroid/Seam Miner *(mines `Q80` craters)* |
+| `oil-rig` | `2x` | T2 | Automated Land Drilling & Helium Rig | Modular Skid Drilling Rig | White Automated Bore Rig |
+| `offshore-oil-rig` | `2x` | T3 | Armoured Jack-Up Offshore Rig | Amphibious Hover-Pontoon Rig | Autonomous Catamaran Drilling Rig |
+| `tanker-barge` | `2x` | T3 | Armoured Amphibious Crude/Helium Tanker | Amphibious Fuel & Helium Barge | Autonomous Twin-Hull Tanker |
+| `supply-truck` | `1x` | T1 | Armoured Field Fuel Bowser | Rapid-Refuel Pick-Up Rig | Mobile Battery & Coolant Truck |
+| `train` | `3×1` | T1 | Composite Electro-Diesel & Armoured Railgun Consist | Heavy Diesel-Electric Basin Consist | Autonomous White Mag-Traction Railcar |
+| `sabotage-team` | `1x` | T2 | — | — | **GOS Sabotage Team** (`CU01`/`CU02`, plain clothes, switches off buildings for `60 s`) |
+| `vitrified-fauna` | `1x` | Neutral | *Wild Red Hyper-Core pack creature (`GN-X01`, `EX12`, `Q66`)* | *Wild hazard* | *Wild hazard* |
+
 ---
 
 ## 4. Per-faction asymmetric specs (`NCZM`, `ERF`, `GOS`)
@@ -116,7 +135,7 @@ Every unit slot manifests distinctly per faction — never recolours:
 
 | Role | `NCZM` (`factionA`, Heavy/NBC) | `ERF` (`factionB`, Stealth/Hover/Swarm) | `GOS` (`factionC`, Uncrewed/Rail/Beam) |
 |---|---|---|---|
-| **U03 Rifle** | Heavy sealed exo-assist **NCZM Garrison Rifleman** (T1), high HP | **ERF Delta Reclamation Rifleman** (T1, ranged rifle!). Rendered `b-rifle` sprite becomes T2–3 **Dead-Lattice Catalyst Purger** (neutralises crystal & `GOS` shields!) | **GOS Corporate Security Guard** (T1 flechette/pulse carbine, zero T1 crystal) |
+| **U03 Rifle** | Heavy sealed exo-assist **NCZM Garrison Rifleman** (T1), high HP *(reuses `a-rifle`)* | **ERF Delta Reclamation Rifleman** (T1, ranged rifle, `b-2050-rifle`!) | **GOS Corporate Security Guard** (T1 flechette/pulse carbine, `c-2050-rifle`, zero T1 crystal) |
 | **U06 Scout** | **NCZM Hum-vee Mk.IV** 6×6 sensor carrier with light autocannon | **ERF Raider Buggy** + **Wheeled ATGM / Acoustic-Mine UGV** (*"Sand-Hound"*) | **GOS LiDAR Recon Car** (very low six-wheeler without a crew, never panics) |
 | **U09 Main Tank** | **NCZM Predator Mk.IV MBT** (crewed composite slab hull + roof APS + anti-FPV cage) | **ERF Raider MBT** (low wedge rapid flanker, burst gun) | **GOS Rail Combat Vehicle** (long low tracked hull without a crew, `Mach 6` tungsten dart, no lightning) |
 | **U12 `special-1`** | **NCZM Rail-Assisted Siege Tank** (*Geneva Peace-Merger legacy!*): quad-track bunker breaker + deployable slag blade | **ERF Stealth Tank Mk.IV** (low-signature faceted ambush raider; cloaks out of combat) | **GOS Particle-Beam Carrier**: long eight-wheeled chassis around one straight accelerator tube, punching through ERA & frying electronics |
@@ -128,7 +147,7 @@ Every unit slot manifests distinctly per faction — never recolours:
 | **U18 Drone / UGV Carrier** | **Tracked Breaching & Wingman UGV** *(loyal-wingman mine/FPV absorber — NCZM distrusts uncrewed AI swarms)* | **Fiber-Optic FPV Swarm Van**: launches `5` jam-proof wire-guided loitering strike drones | **Drone Launch Truck**: eight wheels and tilting launch tubes, keeps `4` small winged recon/strike drones in the air |
 | **U19 EW / C-UAS Rig** | **35mm Skyranger Hard-Kill C-UAS Truck**: programmable airburst shreds fiber-optic FPVs & heavy quads | **RF Spoofing & Hover Relay Van**: decoy radar blips & Ion Storm drone relays | **Microwave Counter-Drone Truck**: eight wheels, one flat square panel that fries electronics of entire drone swarms (`2.0×` vs `drone`) |
 | **U20 Hover Assault** | Boxy armoured **Amphibious Gun-Barge** with heavy front ramp | Sleek **Hydro-Skimmer Raider** (ERF hover specialty: zero razor-vein penalty) | **Amphibious Assault Vehicle**: boat-shaped tracked hull with water jets and a compact ETC autocannon |
-| **U21 Grenadier/Purger** | **NCZM Airburst Grenadier** lobbing programmable cluster grenades | **ERF Catalyst Purger Infantry** (`b-rifle` / `b-rocket` sprites, T2–3: Dead-Lattice neutraliser spray!) | **GOS Bio-Crystal Seeder / Hazmat Contractor** (evolved from 1950s GEC Hazmat Trooper) |
+| **U21 Grenadier/Purger** | **NCZM Airburst Grenadier** lobbing programmable cluster grenades (`a-2050-grenadier-chem`) | **ERF Dead-Lattice Catalyst Purger** (T2–3, `b-2050-grenadier-chem`, blue-grey acoustic-catalyst mist — neutralises Blueglass, zero green poison) | **GOS Bio-Crystal Seeder / Hazmat Contractor** (evolved from 1950s GEC Hazmat Trooper, `c-2050-grenadier-chem`) |
 | **U22 Commando / Specialist** | **NCZM Heavy Recon Commando** (anti-materiel rifle & C4 demolition) | **ERF Vehicle Hijacker & Salvage Commando** (*swapped back from GOS — inherits 1950s NALF Salvage Mechanics!*) | **GOS Neural-Link Remote Override Specialist** (tiny elite human cadre redirecting unmanned UGVs) |
 | **U23 SSM / MRSI Launcher** | **Autonomous MRSI Rail-Howitzer** (*shoot-and-scoot 4-round burst*) | **ERF Catalyst Cruise-Rocket Truck** | **Rocket Truck** (eight wheels, closed white launcher) |
 | **U24 Transport VTOL** | **NCZM ORCA Carryall / Heavy Tilt-Quad** (8 infantry or 1 underslung UGV/tank) | **ERF Heavy Cargo Octocopter / Chinook** | **GOS White Cargo Jet** (high wings, four engines; drops 3 vehicles on parachutes) |
@@ -142,28 +161,42 @@ Every unit slot manifests distinctly per faction — never recolours:
 
 ---
 
-## 5. Complete 18-building role envelopes (`B01`–`B18`)
+## 5. Complete 2050 Building Envelopes (`B01`–`B24` + Neutral 2050 Structures)
 
-| # | Role ID | Name | Tier | Footprint | Cost band | HP band | Power (`+` / `-`) | Core 2050 Role |
+Every building slot has an individual stats/wiring row in `public/assets/data/buildings-2050.json` (`SA/B/C/N-Y*`). Existing `a-*` (17 reused) and `b-*` (18 reused) drawings stay in place; any building with legacy green `#39FF14` crystal (`a/b-refinery`, `a/b-silo`), a new 2050 role (`reclamation-post`, `a-2050-orca-pad`, `a-2050-obelisk`), 2050 grid/rail gear (`substation`, `pylon`, `rail-station`), or belonging to `GOS` (`c-2050-*`, replacing all Voltaic coils/domes/spheres) gets its own `<prefix>-2050-<id>` sprite row while preserving the original drawing untouched.
+
+| # | Role ID | Name | Tier | Footprint | Cost band | HP band | Power (`+` / `-`) | Core 2050 Role & Sprite Reuse |
 |---|---|---|---|---|---|---|---|---|
-| B01 | `hq` | **Construction Yard** (Headquarters) | T1 | `5×5` (`Q56`) | `2,500` | `1,200–1,600` | `+15` | Build hub; unpacks from `U01` MCV |
-| B02 | `power` | Power Plant | T1 | `2×2` | `320–380` | `420–560` | `+110` *(GOS: `+170`)* | Base power supply |
-| B03 | `power-adv` | Advanced Power Plant | T2 | `2×3` | `700–850` | `600–780` | `+240` *(GOS: `+360`)* | Mid/late power scaling; GOS surges in Ion Storms |
-| B04 | `refinery` | **Cherenkovite (Blueglass) Refinery** | T1 | `4×4` (`Q56`) | `1,850–2,150` | `900–1,150` | `-40` | Refinery & ore drop-off (processes mined metals at Tier 1 and Cherenkovite once `U02` Harvesters unlock at Tier 2) |
-| B05 | `barracks` | **Barracks** | T1 | `2×2` | `320–420` | `480–640` | `-20` | Produces `U03`–`U05`, `U21`–`U22` |
-| B06 | `factory` | **NCZM Weapons Factory / ERF Airstrip / GOS Vehicle Factory** | T1 | `5×5` (`Q56`) | `1,900–2,200` | `950–1,250` | `-35` | Produces ground/hover vehicles (`U01`–`U02`, `U06`–`U13`, `U15`, `U17`–`U20`, `U23`); ERF vehicles drop via `U25` C-17 |
-| B07 | `radar` | **Communications Center** (Radar & A-10 Uplink) | T2 | `2×2` | `950–1,150` | `600–760` | `-45` | Minimap, stealth detection, **A-10II strike uplink**, **hardened Ion Storm drone relay** |
-| B08 | `repair` | **Repair Facility** (Repair Bay) | T2 | `5×5` (`Q56`) | `1,150–1,350` | `800–1,000` | `-35` | Repairs vehicles & hovercraft (`Q46`); ERF repair yards strip & recycle salvaged/hijacked enemy hulls |
-| B09 | `tech` | **Tech Center** (Research Lab / **Bio-Acoustic Reclamation Lab** / **LINAC Accelerator Hall**) | T3 | `2×2` | `1,500–1,800` | `600–800` | `-110` | Unlocks T3/T4 units, capital ships & superweapon. `b-tech`'s glowing green chamber represents `ERF`'s living reclaimed-soil assay vat from Storyboard II Panel 1.2 (zero grimdark cyborgs!). |
-| B10 | `turret` | **NCZM Guard Tower / ERF Gun Turret / GOS Compact ETC / HPM Turret** | T1–T2 | `1×1` | `580–780` | `420–560` | `-20` *(GOS: `-50`)* | Perimeter defence (offline in brownout) |
-| B11 | `aa-site` | **NCZM Advanced Guard Tower / ERF SAM Site / Flak Nest** | T2 | `1×1` | `720–880` | `360–490` | `-25` *(GOS: `-45`)* | Ground/air missiles (`AGT`) or dedicated pop-up AA/C-UAS (`SAM Site`) |
-| B12 | `wall` | **Sandbag / Chain-Link / Concrete Seawall Gate** | T1 | `1×1` | `55–85` | `240–380` | `0` | Blocks movement AND **halts Tier 1 crystal creep** |
-| B13 | `airfield` | **Orca Helipad / VTOL Airfield** | T3 | `3×2` | `1,850–2,250` | `800–1,000` | `-35` | Produces, re-arms & **shelters** **Orca Mk.IV**, **Orca Strike Bomber**, **Orca Carryall**, `U14`/`U16`/`U24` during storms |
-| B14 | `superweapon` | **Ion Cannon Uplink / Missile Bunker / Orbital Asteroid Uplink** | T4 | `3×3` | `4,800–5,800` | `1,250–1,650` | `-160` *(GOS: `-240`)* | **NCZM** *Thermobaric Quarantine Barrage* / Ion Cannon, **ERF** *Catalytic Dead-Lattice Pulse* / Missile, **GOS Orbital Asteroid Drop** — hurls a captured mining asteroid that destroys enemies and opens a new mineable `steel`/`copper` seam (`Q14` toggle, `Q80`, `5 min` cooldown) |
-| B15 | `shipyard` | Naval Shipyard | T1–T2 | `3×4` *(coastal)* | `1,600–1,950` | `1,050–1,350` | `-40` | Half-shore/half-water placement; produces & repairs `N01`–`N05` (incl. **NCZM Missile Gunboat Mk.III**) |
-| B16 | `reclamation-post` | **Sonic Inhibitor / Reclamation & Coastal Post** | T2 | `2×2` | `850–1,050` | `560–720` | `-35` | Local environmental aura: pushes back Yellow creep (`ERF`/`NCZM`) or harvests storm power (`GOS`); doubles as short-range coastal defence beacon |
-| B17 | `silo` | **Cherenkovite (Blueglass) Silo** | T1 | `2×2` | `150–200` | `260–360` | `0` | Extra commodity storage; spills/transfers stored value if destroyed or captured |
-| B18 | `obelisk` | **Obelisk of Light Mk.III / Vulcan-Rail Bastion / LINAC Particle Bastion** | T3–T4 | `2×2` | `1,500–1,900` | `700–900` | `-100` *(GOS: `-140`)* | Iconic high-power charging defence tower (`ERF`: **Obelisk of Light Mk.III** catalytic laser; `NCZM`: **Vulcan-Rail Bastion**; `GOS`: **LINAC Particle-Beam Tower** — `c-spore-tower` reframed as a grounded CERN-lineage tower) |
+| B01 | `hq` | **Construction Yard** (Headquarters) | T1 | `5×5` (`Q56`) | `2,500` | `1,200–1,600` | `+15` | Build hub; unpacks from `U01` MCV. Reuses `a-hq`, `b-hq`; draws `c-2050-hq`. |
+| B02 | `power` | Power Plant | T1 | `2×2` | `320–380` | `420–560` | `+110` *(GOS: `+170`)* | Base power supply. Reuses `a-power`, `b-power`; draws `c-2050-power`. |
+| B03 | `power-adv` | Advanced Power Plant | T2 | `2×3` | `700–850` | `600–780` | `+240` *(GOS: `+360`)* | Mid/late power scaling; GOS surges in Ion Storms. Reuses `a-power-adv`, `b-power-adv`; draws `c-2050-power-adv`. |
+| B04 | `refinery` | **Cherenkovite (Blueglass) Refinery** | T1 | `4×4` (`Q56`) | `1,850–2,150` | `900–1,150` | `-40` | Refinery & ore drop-off (metals at T1, Cherenkovite at T2). Draws blue-crystal `a/b/c-2050-refinery`. |
+| B05 | `barracks` | **Barracks** | T1 | `2×2` | `320–420` | `480–640` | `-20` | Produces `U03`–`U05`, `U21`–`U22` (plus GOS `sabotage-team`). Reuses `a-barracks`, `b-barracks`; draws `c-2050-barracks`. |
+| B06 | `factory` | **NCZM Weapons Factory / ERF Airstrip / GOS Vehicle Factory** | T1 | `5×5` (`Q56`) | `1,900–2,200` | `950–1,250` | `-35` | Produces ground/hover vehicles; ERF drops via `U25` C-17. Reuses `a-factory`, `b-factory`; draws `c-2050-factory`. |
+| B07 | `radar` | **Communications Center** (Radar & A-10 Uplink) | T2 | `2×2` | `950–1,150` | `600–760` | `-45` | Minimap, stealth detection, **A-10II strike uplink**, **hardened Ion Storm drone relay**. Reuses `a-radar`, `b-radar`; draws `c-2050-radar`. |
+| B08 | `repair` | **Repair Facility** (Repair Bay) | T2 | `5×5` (`Q56`) | `1,150–1,350` | `800–1,000` | `-35` | Repairs vehicles & hovercraft (`Q46`); ERF recycles salvaged/hijacked hulls. Reuses `a-repair`, `b-repair`; draws `c-2050-repair`. |
+| B09 | `tech` | **Tech Center** (Research Lab / **Bio-Acoustic Reclamation Lab** / **LINAC Accelerator Hall**) | T3 | `2×2` | `1,500–1,800` | `600–800` | `-110` | Unlocks T3/T4 units, capital ships & superweapon. Reuses `a-tech`, `b-tech` (assay vat from Panel 1.2); draws `c-2050-tech`. |
+| B10 | `turret` | **NCZM Guard Tower / ERF Gun Turret / GOS Compact ETC Turret** | T1–T2 | `1×1` | `580–780` | `420–560` | `-20` *(GOS: `-50`)* | Perimeter defence (offline in brownout). Reuses `a-turret`, `b-turret`; draws `c-2050-turret`. |
+| B11 | `aa-site` | **NCZM Advanced Guard Tower / ERF SAM Site / GOS HPM & SAM Battery** | T2 | `1×1` | `720–880` | `360–490` | `-25` *(GOS: `-45`)* | Ground/air missiles (`AGT`) or dedicated pop-up AA/C-UAS (`SAM Site`). Reuses `a-aa-site`, `b-aa-site`; draws `c-2050-aa-site`. |
+| B12 | `wall` | **Sandbag / Chain-Link / Composite Barrier Wall** *(+ `NCZM` `concrete-wall`)* | T1 | `1×1` | `55–85` | `240–380` | `0` | Blocks movement AND **halts Tier 1 crystal creep**. Reuses `a-wall`, `a-concrete-wall`, `b-wall`; draws `c-2050-wall`. |
+| B13 | `airfield` | **Orca VTOL Pad / Helipad / Automated Drone-Jet Deck** | T3 | `3×2` | `1,850–2,250` | `800–1,000` | `-35` | Produces, re-arms & **shelters** VTOLs/aircraft during storms. Reuses `b-airfield`; draws `a-2050-orca-pad`, `c-2050-airfield`. |
+| B14 | `superweapon` | **Ion Cannon Uplink / Missile Bunker / Orbital Asteroid Uplink** | T4 | `3×3` | `4,800–5,800` | `1,250–1,650` | `-160` *(GOS: `-240`)* | **NCZM** *Thermobaric Quarantine Barrage*, **ERF** *Catalytic Dead-Lattice Pulse*, **GOS Orbital Asteroid Drop** (`Q14`, `Q80`, `5 min` cooldown). Reuses `a-superweapon`, `b-superweapon`; draws `c-2050-superweapon` (`SY18`). |
+| B15 | `shipyard` | Naval Shipyard | T1–T2 | `6×4` *(coastal, 4 facings)* | `1,600–1,950` | `1,050–1,350` | `-40` | Half-shore/half-water placement; produces & repairs `N01`–`N05`. Reuses `a-naval-yard`, `b-naval-yard`; draws `c-2050-naval-yard`. |
+| B16 | `reclamation-post` | **Thermal Purge Post / Sonic Inhibitor / Storm-Harvest Post** | T2 | `2×2` | `850–1,050` | `560–720` | `-35` | Local aura: pushes back Yellow creep (`ERF`/`NCZM`) or harvests storm power (`GOS`). Draws `a/b/c-2050-reclamation-post`. |
+| B17 | `silo` | **Cherenkovite (Blueglass) Silo** | T1 | `2×2` | `150–200` | `260–360` | `0` | Extra commodity storage; spills value if destroyed/captured. Draws blue-crystal `a/b/c-2050-silo`. |
+| B18 | `obelisk` | **Vulcan-Rail Bastion / Obelisk of Light Mk.III / LINAC Particle Bastion** | T3–T4 | `2×2` | `1,500–1,900` | `700–900` | `-100` *(GOS: `-140`)* | High-power charging defence tower. Reuses `b-obelisk`; draws `a-2050-obelisk`, `c-2050-obelisk`. |
+| B19 | `farm` | **2050 Farmstead / Agro-Compound** | T1 | `3×3` | `450–600` | `480–620` | `0` | Food supply (`EC14`). Reuses `a-farm`, `b-farm`; draws `c-2050-farm`. |
+| B20 | `petrochem` | **Petrochemical & Polymer Plant** | T3 | `3×3` | `1,100–1,350` | `720–900` | `-45` | Cracks diesel into `plastics` & oil-rig techs (`Q69`). Reuses `a-petrochem`, `b-petrochem`; draws `c-2050-petrochem`. |
+| B21 | `pier` | **Coastal Loading Pier** | T1 | `2×6` *(coastal, 4 facings)* | `420–560` | `500–650` | `0` | Loads/unloads vehicles onto `N02` transports & tankers (`NV03`). Reuses `a-pier`, `b-pier`; draws `c-2050-pier`. |
+| B22 | `substation` | **2050 Power Substation** | T2 | `2×2` | `320–420` | `380–500` | `0` | Extends `EC21` power-grid range `60` tiles (`a/b/c-2050-substation`). |
+| B23 | `pylon` | **2050 High-Voltage Pylon** | T2 | `1×1` | `45–65` | `140–200` | `0` | Carries overhead `EC21` power wires (`a/b/c-2050-pylon`). |
+| B24 | `rail-station` | **2050 Intermodal Rail Terminal** | T1 | `3×2` | `480–620` | `560–720` | `0` | Loads/unloads `train` consists (`EC22`, `a/b/c-2050-rail-station`). |
+
+**Neutral & World 2050 Structures (`GN-Y01`, `GN-Y02`, `SN-Y01`, `CU03`, `CU05`):**
+- `desalination-plant` (`3×2`, `CU03`): coastal water-to-food plant captured by engineers, switchable via `CU01` and linked to `EX18` crystal-dependent towns.
+- `orbital-uplink-rig` (*Helios-4*, `EX12`/`CU05`): capturable deep-water mega-platform holding the `1956-B` vault.
+- Capturable 2050 tech buildings (`GN-Y01`): **Field Trauma Clinic** (no red cross), **Bio-Reclamation Assay Lab**, and **Automated Shale/Helium Derrick**.
+- World 2050 set-pieces (`GN-Y02`): Clean-Zone & Bypass-Rigged Towns, Five 2050 Junctions, Supercapacitor/Fuel Depot, and Composite Rail Bridge / Tunnel Portals.
 
 ### 5.1 What the three campaigns add (queue rows `CU01`–`CU05`, after the First War campaigns)
 
