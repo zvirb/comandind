@@ -17,6 +17,7 @@ import {
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
+import { PollutionSystem } from "../ecs/economy/PollutionSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
@@ -72,6 +73,8 @@ import { MatchSounds } from "../audio/MatchSounds.js";
 import { SupplyOverlay } from "../ui/SupplyOverlay.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
+import { SpriteComponent } from "../ecs/Component.js";
+import { animalSpriteId } from "../game/livestock.js";
 import { log } from "../utils/logger.js";
 
 /** How long a message to the player stays on the screen. */
@@ -112,6 +115,7 @@ export class GameScene {
         this.groundDebug = null; // ?debug=ground interactive brush overlay (M19)
         this.economy = null; // mines, trucks, harvesters and crystals, in matches with a map
         this.transport = null; // pipelines and trains
+        this.pollutionSystem = null; // match-wide smog & corrosion (EC11)
         this.supply = null; // fuel, supply trucks and air drops, in matches with a map
         this.supplyOverlay = null;
         this.airDropButton = null;
@@ -286,6 +290,8 @@ export class GameScene {
             this.power = new PowerSystem(this.world, { buildingDefs, tileSize: this.tileMap.tileSize, match: this.match, rules });
             this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs }));
             this.world.addSystem(this.power);
+            this.pollutionSystem = new PollutionSystem(this.world, { match: this.match, buildingDefs });
+            this.world.addSystem(this.pollutionSystem);
             this.progress = new BuildingProgressSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs });
             this.world.addSystem(this.progress);
             this.repairs = new RepairSystem(this.world, { match: this.match, rules: rules.repair, tileSize: this.tileMap.tileSize });
@@ -860,6 +866,44 @@ export class GameScene {
             if (unit) units.push(unit);
         }
         return units;
+    }
+
+    /** Place grown wild or farm animals in a cluster at the centre of the view. */
+    spawnAnimals(species, count) {
+        const { camera } = this.services;
+        const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
+        const spacing = 1.2 * this.services.gameData.getTileSize();
+        const columns = Math.ceil(Math.sqrt(count));
+        const rows = Math.ceil(count / columns);
+        const animals = [];
+        for (let i = 0; i < count; i++) {
+            const x = centre.x + ((i % columns) - (columns - 1) / 2) * spacing;
+            const y = centre.y + (Math.floor(i / columns) - (rows - 1) / 2) * spacing;
+            const seed = (this.world.nextEntityId || 1) * 13 + i * 7 + species.length * 31;
+            const animal = this.entityFactory.createAnimal(species, x, y, {
+                herd: `cheat-${species}`,
+                home: { x: centre.x, y: centre.y },
+                age: 60,
+                seed
+            });
+            if (animal) animals.push(animal);
+        }
+        const spriteId = animalSpriteId(species);
+        const atlas = this.services.textureAtlasManager;
+        if (atlas && !atlas.getSpriteConfig(spriteId) && atlas.manifest?.sprites?.[spriteId]) {
+            atlas.loadSprite(spriteId).then(() => {
+                if (!this.world) return;
+                for (const entity of animals) {
+                    if (!entity.active) continue;
+                    const old = entity.getComponent(SpriteComponent);
+                    old?.sprite?.parent?.removeChild(old.sprite);
+                    entity.removeComponent(SpriteComponent);
+                    this.world.refreshEntity(entity);
+                    this.entityFactory.addSprite(entity);
+                }
+            });
+        }
+        return animals;
     }
 
     endMatch(outcome) {
@@ -1560,6 +1604,7 @@ export class GameScene {
         this.groundDebug = null;
         this.groundSystem = null;
         this.transport = null;
+        this.pollutionSystem = null;
         this.emotionSystem = null;
 
         if (this.minimap) {

@@ -16,6 +16,7 @@
  */
 
 import { BuildingComponent } from "../Component.js";
+import { getSmogTier } from "../../game/resources.js";
 
 export const POWER_STATES = Object.freeze({
     NORMAL: "normal",
@@ -68,7 +69,7 @@ export function computePowerProductionMultiplier(totalProduced, totalConsumed) {
  * Aggregate dirty and clean power produced/consumed across all active,
  * finished buildings owned by `faction`.
  */
-export function computeFactionPowerGrid(worldOrEntities, faction, buildingDefs = null) {
+export function computeFactionPowerGrid(worldOrEntities, faction, buildingDefs = null, { pollution = 0 } = {}) {
     const entities = worldOrEntities?.entities ?? worldOrEntities ?? [];
     let dirtyProduced = 0;
     let cleanProduced = 0;
@@ -95,6 +96,10 @@ export function computeFactionPowerGrid(worldOrEntities, faction, buildingDefs =
         }
     }
 
+    const rawDirtyProduced = dirtyProduced;
+    const smogTier = getSmogTier(pollution);
+    dirtyProduced = Math.floor(rawDirtyProduced * smogTier.dirtyPlantOutputMultiplier);
+
     const totalProduced = dirtyProduced + cleanProduced;
     const totalConsumed = dirtyConsumed + cleanConsumed;
     const cleanShortfall = Math.max(0, cleanConsumed - cleanProduced);
@@ -120,8 +125,10 @@ export function computeFactionPowerGrid(worldOrEntities, faction, buildingDefs =
 
     return {
         faction,
+        rawDirtyProduced,
         dirtyProduced,
         cleanProduced,
+        smogTierId: smogTier.id,
         totalProduced,
         dirtyConsumed,
         cleanConsumed,

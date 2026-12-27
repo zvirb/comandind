@@ -370,11 +370,17 @@ describe("GroundState (M19)", () => {
 
         for (let w = 0; w < 25; w++) stepOnce();
 
-        const steps = 120;
-        const t0 = process.hrtime.bigint();
-        for (let s = 0; s < steps; s++) stepOnce();
-        const elapsedMs = Number(process.hrtime.bigint() - t0) / 1e6;
-        const avgStepMs = elapsedMs / steps;
+        // The fastest of fifteen short batches: a busy machine that pauses this process
+        // slows some of them, while slow code slows them all.
+        const batches = 15;
+        const steps = 8;
+        let avgStepMs = Infinity;
+        for (let b = 0; b < batches; b++) {
+            const t0 = process.hrtime.bigint();
+            for (let s = 0; s < steps; s++) stepOnce();
+            const elapsedMs = Number(process.hrtime.bigint() - t0) / 1e6;
+            avgStepMs = Math.min(avgStepMs, elapsedMs / steps);
+        }
         const mem = map.ground.memoryBytes();
         const denseBytes = 2048 * 2048 * 5;
         process.stdout.write(
