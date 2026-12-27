@@ -12,6 +12,7 @@ import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent }
 import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent, isSeamPocketOccupied } from "../../ecs/economy/MobileMineSystem.js";
 import { getFactionTradeRatio } from "../../ecs/economy/trade.js";
+import { FuelComponent } from "../../ecs/supply/fuel.js";
 import { producerCapabilityForUnit, resolveForFaction } from "../../data/capabilities.js";
 import { atBase, baseAt, basesOf } from "../../game/baseStocks.js";
 import { getFactionResources } from "../../game/matchState.js";
@@ -40,7 +41,7 @@ const isAlive = (entity) => entity.active && !entity.destroyed && !entity.getCom
 
 /** Everything the faction has, is putting up and has ordered. */
 export function takeCensus(world, baseSystem, faction) {
-    const census = { owned: {}, queued: {}, completed: new Set(), mines: [], trucks: 0 };
+    const census = { owned: {}, queued: {}, completed: new Set(), mines: [], trucks: 0, combatVehicles: 0, needsFuel: false };
     for (const entity of world.entities) {
         if (!isAlive(entity)) continue;
         const building = entity.getComponent(BuildingComponent);
@@ -54,6 +55,10 @@ export function takeCensus(world, baseSystem, faction) {
         const mine = entity.getComponent(MobileMineComponent);
         if (mine) census.mines.push(mine);
         if (entity.hasComponent(MetalTruckComponent)) census.trucks++;
+        const def = baseSystem.unitDefs?.get(unit.unitType);
+        if (def?.weapon && def?.fuel) census.combatVehicles++;
+        const fuel = entity.getComponent(FuelComponent);
+        if (fuel && !mine?.unpacked && (fuel.stranded || fuel.level() < 0.5)) census.needsFuel = true;
     }
     const yard = baseSystem.yardOf(faction);
     for (const id of yard.ready) add(census.queued, id);
@@ -183,7 +188,9 @@ export class BaseEconomist {
             const order = this.unitOrder(truckId, stock, keep);
             if (order) return order;
         }
-        return this.buildingOrder(census, stock, keep) ?? this.armyOrder(census, stock, keep, seen);
+        return this.buildingOrder(census, stock, keep)
+            ?? this.supplyOrder(census, stock, keep)
+            ?? this.armyOrder(census, stock, keep, seen);
     }
 
     /** `{ order }` to give, `{ wait }` while it saves up for a step, or neither once the opening is through. */
@@ -219,6 +226,15 @@ export class BaseEconomist {
             if (this.canPay(stock, def.costs, keep)) return { itemId, category: "building" };
         }
         return null;
+    }
+
+    /** Keep a supply truck behind the army (and a second for larger forces), replacing lost ones (AI30). */
+    supplyOrder({ owned, queued, combatVehicles, needsFuel }, stock, keep) {
+        const supplyId = this.unitId("supply-truck");
+        if (!supplyId || this.baseSystem.producersOf(this.faction, "build-vehicles").length === 0) return null;
+        const wanted = combatVehicles >= 8 ? 2 : (combatVehicles >= 2 || needsFuel ? 1 : 0);
+        const have = (owned[supplyId] || 0) + (queued[supplyId] || 0);
+        return have < wanted ? this.unitOrder(supplyId, stock, keep) : null;
     }
 
     armyOrder({ owned, queued, completed }, stock, keep, seen) {

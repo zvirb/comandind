@@ -34,6 +34,7 @@ import { BaseEconomist, chooseSeam } from "./economy/BaseEconomist.js";
 import { BuildOrderExecutor, selectBuildOrder } from "./buildOrders/buildOrders.js";
 import { applyDifficultyStartingBonus, getDifficultyProfile } from "./difficulty/AIDifficulty.js";
 import { LineNetworkController, findBuildingPlacementNearBase } from "./logistics/LineNetworkController.js";
+import { FuelSupplyController } from "./supply/FuelSupplyController.js";
 import { AttackWavePlanner, WAVE_STATES } from "./tactics/AttackWavePlanner.js";
 import { BaseDefenceResponder } from "./tactics/BaseDefenceResponder.js";
 import { EnemyFinder } from "./tactics/EnemyFinder.js";
@@ -132,6 +133,7 @@ export class SkirmishMatchAI {
         baseSystem,
         powerSystem = null,
         transportSystem = null,
+        supplySystem = null,
         tileMap,
         stripMines = [],
         startingPositions = [],
@@ -146,6 +148,7 @@ export class SkirmishMatchAI {
         this.baseSystem = baseSystem;
         this.powerSystem = powerSystem;
         this.transportSystem = transportSystem;
+        this.supplySystem = supplySystem;
         this.tileMap = tileMap;
         this.stripMines = stripMines;
         this.controllers = [];
@@ -175,6 +178,7 @@ export class SkirmishMatchAI {
                 scoutIntel: new ScoutIntel(),
                 visibilityGrid: null,
                 logistics: new LineNetworkController({ faction, playerId: faction }),
+                fuelSupply: new FuelSupplyController({ faction }),
                 defence: new BaseDefenceResponder(),
                 waves: new AttackWavePlanner({
                     minWaveSize: difficulty.attackThreshold,
@@ -376,11 +380,33 @@ export class SkirmishMatchAI {
         const seesTile = (tx, ty) => ctrl.visibilityGrid.isTileVisible(ctrl.faction, tx, ty);
         ctrl.finder.remember(snap.enemyTargets, seesTile, simTimeMs);
 
+        // Fuel & supply logistics (AI30): keep attack waves escorted, return before empty, rescue safe wrecks.
+        const fuelRes = ctrl.fuelSupply.update({
+            world: this.world,
+            match: this.match,
+            supplySystem: this.supplySystem,
+            tileMap: this.tileMap,
+            simTimeMs,
+            rallyPoint,
+            waveState: ctrl.waves.state,
+            waveIds: ctrl.waves.waveIds,
+            enemyUnits: snap.enemyUnits,
+            enemyTargets: snap.enemyTargets
+        });
+        for (const cmd of fuelRes.commands) {
+            this._enqueue(ctrl, cmd.type, cmd.payload, tick);
+        }
+        for (const id of fuelRes.unavailableUnitIds) {
+            ctrl.waves.waveIds.delete(id);
+            if (ctrl.finder.scoutId === id) ctrl.finder.scoutId = null;
+        }
+        const activeUnits = snap.friendlyUnits.filter((u) => !fuelRes.unavailableUnitIds.has(u.id));
+
         // Base defence response (AI06)
         const defRes = ctrl.defence.update({
             simTimeMs,
             friendlyBuildings,
-            friendlyUnits: snap.friendlyUnits,
+            friendlyUnits: activeUnits,
             enemyUnits: snap.enemyUnits
         });
         const busyDefenderIds = new Set(defRes.defenderIds || []);
@@ -404,8 +430,8 @@ export class SkirmishMatchAI {
 
         // Unit-level micro tactics (AI09) on active non-retreating combat units
         const microUnits = ctrl.waves.state === WAVE_STATES.RETREATING
-            ? snap.friendlyUnits.filter((u) => !ctrl.waves.waveIds.has(u.id))
-            : snap.friendlyUnits;
+            ? activeUnits.filter((u) => !ctrl.waves.waveIds.has(u.id))
+            : activeUnits;
         if (microUnits.length > 0 && snap.enemyTargets.length > 0) {
             const microRes = ctrl.micro.update({
                 simTimeMs,
@@ -423,7 +449,7 @@ export class SkirmishMatchAI {
         // An order stays with a unit after it has arrived, or after its target has fallen
         const isIdle = ({ currentCommand, currentTargetId, entity }) => !currentCommand || currentCommand === "guard" || currentCommand === "stop"
             || (!entity.getComponent(MovementComponent)?.isMoving && !isAlive(this.world.getEntityById(currentTargetId)));
-        const free = snap.friendlyUnits.filter(({ id }) => !busyDefenderIds.has(id));
+        const free = activeUnits.filter(({ id }) => !busyDefenderIds.has(id));
         const scout = ctrl.finder.scout({
             units: free,
             simTimeMs,
@@ -455,7 +481,7 @@ export class SkirmishMatchAI {
         const direct = visibleEnemyIds.has(target.id);
         const aimChanged = ctrl.waveAim?.id !== target.id || ctrl.waveAim.direct !== direct;
         const hasArrived = ({ x, y }) => !direct && dist(x, y, target.x, target.y) <= GATHERED_TILES * this.tileMap.tileSize;
-        const waiting = snap.friendlyUnits.filter((unit) => unitIds.includes(unit.id) && isIdle(unit) && !hasArrived(unit)).map(({ id }) => id);
+        const waiting = activeUnits.filter((unit) => unitIds.includes(unit.id) && isIdle(unit) && !hasArrived(unit)).map(({ id }) => id);
         const entityIds = command || aimChanged ? unitIds : waiting;
         if (entityIds.length === 0) return;
         ctrl.waveAim = { id: target.id, direct };
