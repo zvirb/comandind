@@ -13,7 +13,7 @@ import {
     BuildingComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { THREAT, areEnemies, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
+import { THREAT, areEnemies, elevationRangeBonus, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
 import { TargetGrid } from "./combat/TargetGrid.js";
 import { AnimalComponent } from "./ResourceComponents.js";
 import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
@@ -375,12 +375,14 @@ const CHASE_INTERVAL_MS = 500;
  * Combat System - Handles attacking and damage
  */
 export class CombatSystem extends System {
-    constructor(world, projectileSystem = null) {
+    constructor(world, projectileSystem = null, { tileMap = null, rimRangeBonusTiles = 1 } = {}) {
         super(world);
         this.requiredComponents = [TransformComponent, CombatComponent];
         this.priority = 3;
         this.targets = null;
         this.projectileSystem = projectileSystem;
+        this.tileMap = tileMap;
+        this.rimRangeBonusTiles = rimRangeBonusTiles;
     }
 
     getProjectileSystem() {
@@ -410,7 +412,7 @@ export class CombatSystem extends System {
             const ordered = this.followAttackOrder(entity, combat);
             if (!ordered) combat.target = this.chooseTarget(entity, combat);
 
-            if (combat.target && combat.canAttack() && (!ordered || isInRange(entity, combat.target))) {
+            if (combat.target && combat.canAttack() && (!ordered || isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles))) {
                 this.performAttack(entity, combat.target);
             }
         }
@@ -439,8 +441,8 @@ export class CombatSystem extends System {
         }
 
         const movement = entity.getComponent(MovementComponent);
-        if (!movement) return isInRange(entity, target);
-        if (isInRange(entity, target)) {
+        if (!movement) return isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles);
+        if (isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles)) {
             if (movement.isMoving) movement.stop();
         } else if (combat.simNow() >= combat.nextChaseTime) {
             const { x, y } = target.getComponent(TransformComponent);
@@ -460,7 +462,7 @@ export class CombatSystem extends System {
             ? this.world.canSeeEntity(sideOf(entity), target)
             : true;
         // Sides first: a dead target's object may already be something else (ObjectPool)
-        const keeps = target?.active && areEnemies(entity, target) && canSee && hitOn(combat, target) > 0 && isInRange(entity, target);
+        const keeps = target?.active && areEnemies(entity, target) && canSee && hitOn(combat, target) > 0 && isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles);
         if (!keeps) return this.findTarget(entity);
         const threat = threatOf(entity, target);
         if (threat === THREAT.DANGER || !combat.canAttack()) return target;
@@ -475,9 +477,19 @@ export class CombatSystem extends System {
         if (!this.targets) this.targets = new TargetGrid(this.world.entities);
         const side = sideOf(entity);
         const canSee = typeof this.world?.canSeeEntity === "function";
-        return this.targets.bestEnemy(side, x, y, range, (target, distance) => (
-            canSee && !this.world.canSeeEntity(side, target) ? Infinity : targetCost(entity, target, distance)
-        ));
+        let maxBonus = 0;
+        if (this.tileMap && this.rimRangeBonusTiles > 0 && entity.getComponent(MovementComponent)?.movementClass !== "air") {
+            const tileSize = this.tileMap.tileSize || 48;
+            const elev = this.tileMap.getElevation(Math.floor(x / tileSize), Math.floor(y / tileSize));
+            if (elev > 0) maxBonus = elev * this.rimRangeBonusTiles * tileSize;
+        }
+        return this.targets.bestEnemy(side, x, y, range + maxBonus, (target, distance) => {
+            if (canSee && !this.world.canSeeEntity(side, target)) return Infinity;
+            if (maxBonus > 0 && distance > range + elevationRangeBonus(entity, target, this.tileMap, this.rimRangeBonusTiles)) {
+                return Infinity;
+            }
+            return targetCost(entity, target, distance);
+        });
     }
 
     performAttack(attacker, target) {

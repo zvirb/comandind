@@ -463,6 +463,33 @@
         "fireLightTiles": { "type": "number", "exclusiveMinimum": 0 },
         "searchlightTiles": { "type": "number", "exclusiveMinimum": 0 }
       }
+    },
+    "bolideAnomaly": {
+      "type": "object",
+      "description": "Magnetic compass/instrument anomaly rules inside bolide impact craters (M17).",
+      "additionalProperties": false,
+      "properties": {
+        "radiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "rimRangeBonusTiles": { "type": "number", "minimum": 0 },
+        "radarJitterTiles": { "type": "number", "minimum": 0 },
+        "ballisticScatterTiles": { "type": "number", "minimum": 0 },
+        "homingScatterTiles": { "type": "number", "minimum": 0 },
+        "opticalImmuneFactions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "x-ref": "factions" }
+        },
+        "opticalImmuneUnits": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "opticalImmuneBuildings": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
     }
   }
 }

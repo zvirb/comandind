@@ -317,6 +317,9 @@ export class ChunkedTerrainRenderer {
             this._stamp(entry.texture, [...atlasSprites, ...this._createPatches(rect, pxW, pxH)]);
             plants = this._createPlants(rect);
         }
+        if (this._drawBolideCratersOverlay(g, rect, tileSize)) {
+            this.renderer.render({ container: g, target: entry.texture, clear: false });
+        }
         if (drawnOver.length > 0) {
             g.clear();
             const hasTrees = this.tileAtlas.hasPlants("n-trees", this.biome);
@@ -498,6 +501,102 @@ export class ChunkedTerrainRenderer {
                 }
             }
         }
+    }
+
+    /**
+     * Draw bolide impact basins, glowing deep-blue Cherenkovite core fissures,
+     * raised limestone/basalt rims, graded ramps, and magnetic anomaly boundary ring (M17).
+     */
+    _drawBolideCratersOverlay(g, rect, tileSize) {
+        const craters = this.grid.bolideCraters;
+        if (!Array.isArray(craters) || craters.length === 0) return false;
+        g.clear();
+        let drew = false;
+        const originX = rect.x0 * tileSize;
+        const originY = rect.y0 * tileSize;
+        const pad = 2;
+
+        for (const crater of craters) {
+            if (!crater) continue;
+            if (
+                crater.x + crater.width + pad < rect.x0 || crater.x - pad >= rect.x0 + rect.width ||
+                crater.y + crater.height + pad < rect.y0 || crater.y - pad >= rect.y0 + rect.height
+            ) {
+                continue;
+            }
+            drew = true;
+            const cx = (crater.centerX + 0.5) * tileSize - originX;
+            const cy = (crater.centerY + 0.5) * tileSize - originY;
+            const floorR = (crater.floorRadius ?? 4.5) * tileSize;
+            const anomalyR = (crater.anomalyRadiusTiles ?? 5) * tileSize;
+            const isBasalt = crater.rimMaterial === "basalt";
+            const rimBody = isBasalt ? 0x4b5664 : 0x968b76;
+            const rimCrest = isBasalt ? 0x8291a1 : 0xd6ccb8;
+            const rimShadow = isBasalt ? 0x161b22 : 0x292524;
+
+            // Vitrified dark impact basin floor with concentric shock ring
+            if (Array.isArray(crater.floorTiles)) {
+                for (const ft of crater.floorTiles) {
+                    g.rect(ft.x * tileSize - originX, ft.y * tileSize - originY, tileSize, tileSize)
+                        .fill({ color: 0x162032, alpha: 0.72 });
+                }
+            }
+            g.ellipse(cx, cy, floorR * 0.98, floorR * 0.94)
+                .fill({ color: 0x162032, alpha: 0.58 })
+                .stroke({ width: 3, color: 0x334155, alpha: 0.5 });
+
+            // Luminous blue Cherenkovite core glow + radiating fissures
+            g.circle(cx, cy, floorR * 1.05).fill({ color: 0x1d4ed8, alpha: 0.24 });
+            g.circle(cx, cy, floorR * 0.72).fill({ color: 0x38bdf8, alpha: 0.34 });
+            g.circle(cx, cy, floorR * 0.42).fill({ color: 0x7dd3fc, alpha: 0.32 });
+            for (let i = 0; i < 6; i++) {
+                const angle = (i * Math.PI) / 3 + 0.35;
+                const ex = cx + Math.cos(angle) * floorR * 0.88;
+                const ey = cy + Math.sin(angle) * floorR * 0.84;
+                const mx = cx + Math.cos(angle + 0.14) * floorR * 0.46;
+                const my = cy + Math.sin(angle + 0.14) * floorR * 0.44;
+                g.moveTo(cx, cy).lineTo(mx, my).lineTo(ex, ey).stroke({ width: 4, color: 0x38bdf8, alpha: 0.48 });
+                g.moveTo(cx, cy).lineTo(mx, my).lineTo(ex, ey).stroke({ width: 1.5, color: 0x93c5fd, alpha: 0.75 });
+            }
+
+            // Raised limestone / basalt crater rim plateaus with sunlit crest and inner shadow
+            if (Array.isArray(crater.rimTiles)) {
+                for (const rt of crater.rimTiles) {
+                    const tx = rt.x * tileSize - originX;
+                    const ty = rt.y * tileSize - originY;
+                    g.rect(tx, ty, tileSize, tileSize).fill({ color: rimBody, alpha: 0.94 });
+                    g.rect(tx, ty, tileSize, Math.floor(tileSize * 0.26)).fill({ color: rimCrest, alpha: 0.72 });
+                    g.rect(tx, ty, Math.floor(tileSize * 0.2), tileSize).fill({ color: rimCrest, alpha: 0.4 });
+                    // Inner cliff shadow edge facing the basin center
+                    if (rt.y < crater.centerY) {
+                        g.rect(tx, ty + tileSize - 6, tileSize, 6).fill({ color: rimShadow, alpha: 0.72 });
+                    } else if (rt.y > crater.centerY) {
+                        g.rect(tx, ty, tileSize, 6).fill({ color: rimShadow, alpha: 0.65 });
+                    }
+                    if (rt.x < crater.centerX) {
+                        g.rect(tx + tileSize - 6, ty, 6, tileSize).fill({ color: rimShadow, alpha: 0.65 });
+                    } else if (rt.x > crater.centerX) {
+                        g.rect(tx, ty, 6, tileSize).fill({ color: rimShadow, alpha: 0.62 });
+                    }
+                }
+            }
+
+            // Graded stone approach ramps connecting outer ground to rim crests
+            if (Array.isArray(crater.rampTiles)) {
+                for (const rt of crater.rampTiles) {
+                    const tx = rt.x * tileSize - originX;
+                    const ty = rt.y * tileSize - originY;
+                    g.rect(tx, ty, tileSize, tileSize).fill({ color: rimBody, alpha: 0.65 });
+                    g.rect(tx + 4, ty + tileSize * 0.42, tileSize - 8, 3).fill({ color: rimCrest, alpha: 0.6 });
+                    g.rect(tx + 4, ty + tileSize * 0.62, tileSize - 8, 3).fill({ color: rimShadow, alpha: 0.45 });
+                }
+            }
+
+            // Faint magnetic compass-anomaly boundary ring on the crater floor lip
+            g.circle(cx, cy, anomalyR).stroke({ width: 2, color: 0x38bdf8, alpha: 0.22 });
+        }
+
+        return drew;
     }
 
     /**
