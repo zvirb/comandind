@@ -1,0 +1,748 @@
+{
+  "locale": "en",
+  "pack": "cast-audition",
+  "description": "Three audition lines per cast role (75 total) covering orders, combat, banter, townspeople, HQ alerts, and 1950s multi-speaker radio broadcasts (VO05).",
+  "lines": [
+    {
+      "id": "radio-uncc-01",
+      "role": "radio-uncc",
+      "category": "radio",
+      "topic": "shelling",
+      "mood": "calm",
+      "style": "measured, formal 1950s evening radio newsreader",
+      "text": "Good evening. This is the Containment Command bulletin. The south bridge remains open to ration lorries until dusk."
+    },
+    {
+      "id": "radio-uncc-02",
+      "role": "radio-uncc",
+      "category": "radio",
+      "topic": "weather",
+      "mood": "neutral",
+      "style": "crisp, reassuring mid-century broadcast tone",
+      "text": "Weather note for the basin: light wind from the north, dry roads, and clear skies over the perimeter wall."
+    },
+    {
+      "id": "radio-uncc-03",
+      "role": "radio-uncc",
+      "category": "radio",
+      "topic": "food",
+      "mood": "wary",
+      "style": "two-speaker 1950s evening radio call-in segment",
+      "text": "Host: We have Arthur from the baker's quarter on the line — how are things near the south gate? Caller: Well, the lorries shook the shutters at five again, and flour jumped twice since Tuesday! Host: Steady now, Arthur. The Ministry says the blue glow past the ridge is strictly routine testing.",
+      "turns": [
+        {
+          "speaker": "Host",
+          "voice": "Charon",
+          "style": "warm, crisp 1950s evening radio broadcaster",
+          "text": "Good evening, listeners. <short pause> We have Arthur from the baker's quarter on the line — Arthur, how are things near the south gate?"
+        },
+        {
+          "speaker": "Caller",
+          "voice": "Puck",
+          "style": "lively, slightly exasperated townsman on a telephone line",
+          "text": "Well, <sigh> the lorries shook the shutters at five again, and flour jumped twice since Tuesday!"
+        },
+        {
+          "speaker": "Host",
+          "voice": "Charon",
+          "style": "calm, dryly amused 1950s broadcaster",
+          "text": "<chuckle> Steady now, Arthur. The Ministry says the blue glow past the ridge is strictly routine testing."
+        }
+      ]
+    },
+    {
+      "id": "radio-nalf-01",
+      "role": "radio-nalf",
+      "category": "radio",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "fast, alert pirate shortwave broadcaster",
+      "text": "If you can hear this, shift your dial two notches left before the trucks reach the ridge. Keep the lanterns covered tonight."
+    },
+    {
+      "id": "radio-nalf-02",
+      "role": "radio-nalf",
+      "category": "radio",
+      "topic": "home",
+      "mood": "calm",
+      "style": "warm, hurried community radio greeting",
+      "text": "A word for the cousins in the olive grove: the well pump is mended, the goats are home, and Leila sends her love."
+    },
+    {
+      "id": "radio-nalf-03",
+      "role": "radio-nalf",
+      "category": "radio",
+      "topic": "side",
+      "mood": "wary",
+      "style": "two-speaker fast pirate shortwave dispatch",
+      "text": "Host: Mobile transmitter back on the air! Karim, what did you see at the crossing? Reporter: Six flatbeds rolling south under tarpaulins — and the compass wouldn't sit still! Host: Then move the lorry before they sweep this band. Stay sharp, friends.",
+      "turns": [
+        {
+          "speaker": "Host",
+          "voice": "Puck",
+          "style": "quick, sharp pirate radio host",
+          "text": "Mobile transmitter back on the air! Karim, what did you see at the crossing?"
+        },
+        {
+          "speaker": "Reporter",
+          "voice": "Fenrir",
+          "style": "hushed, urgent field reporter out in the wind",
+          "text": "Six flatbeds rolling south under tarpaulins — <short pause> and my pocket compass wouldn't sit still!"
+        },
+        {
+          "speaker": "Host",
+          "voice": "Puck",
+          "style": "brisk, sardonic warning",
+          "text": "Then pack the aerial before they sweep this band. Stay sharp, friends."
+        }
+      ]
+    },
+    {
+      "id": "radio-gec-01",
+      "role": "radio-gec",
+      "category": "radio",
+      "topic": "light",
+      "mood": "proud",
+      "style": "smooth, polished Geneva radio presenter",
+      "text": "This evening's weather report is brought to you by Geneva Precision Lamps: steady brightness through the longest alpine winter."
+    },
+    {
+      "id": "radio-gec-02",
+      "role": "radio-gec",
+      "category": "radio",
+      "topic": "dirt",
+      "mood": "calm",
+      "style": "reassuring, corporate-scientific radio tone",
+      "text": "Commission chemists remind households along the canal to keep cellar vents closed during scheduled filtration trials."
+    },
+    {
+      "id": "radio-gec-03",
+      "role": "radio-gec",
+      "category": "radio",
+      "topic": "light",
+      "mood": "neutral",
+      "style": "two-speaker cheerful 1950s sponsored radio advertisement",
+      "text": "Host: Our guest brought a brand-new Geneva tabletop lamp! Tell the valley how much it costs. Guest: Free for the first six months, dear listeners — and quiet as a wristwatch! Host: And after six months? Guest: Oh, we'll read the meter when spring arrives!",
+      "turns": [
+        {
+          "speaker": "Host",
+          "voice": "Aoede",
+          "style": "polished, bright 1950s sponsored radio presenter",
+          "text": "Our guest brought a brand-new Geneva tabletop lamp! Tell the valley how much it costs."
+        },
+        {
+          "speaker": "Guest",
+          "voice": "Kore",
+          "style": "cheerful, brisk appliance demonstrator",
+          "text": "Free for the first six months, dear listeners — and quiet as a wristwatch!"
+        },
+        {
+          "speaker": "Host",
+          "voice": "Aoede",
+          "style": "lightly amused, inquisitive",
+          "text": "<chuckle> And what about month seven?"
+        },
+        {
+          "speaker": "Guest",
+          "voice": "Kore",
+          "style": "smooth, deflecting cheerfully",
+          "text": "Oh, we'll read the meter when spring arrives!"
+        }
+      ]
+    },
+    {
+      "id": "announcer-hq-01",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "crisp, composed control-room alert",
+      "text": "Alert. Friendly perimeter under fire. Check the northern sector."
+    },
+    {
+      "id": "announcer-hq-02",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "light",
+      "mood": "wary",
+      "style": "calm, clear mid-century broadcast warning",
+      "text": "Low power. Production slowed and static defences offline."
+    },
+    {
+      "id": "announcer-hq-03",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "work",
+      "mood": "neutral",
+      "style": "neat, reassuring completion cue",
+      "text": "Construction complete. New unit ready for orders."
+    },
+    {
+      "id": "uncc-tank-cmdr-01",
+      "role": "uncc-tank-cmdr",
+      "category": "order",
+      "topic": "battle",
+      "mood": "neutral",
+      "style": "gruff, steady armoured crew commander",
+      "text": "Orders received. <short pause> Heavy tracks rolling. Keep the infantry behind our hull."
+    },
+    {
+      "id": "uncc-tank-cmdr-02",
+      "role": "uncc-tank-cmdr",
+      "category": "order",
+      "topic": "shelling",
+      "mood": "urgent",
+      "style": "firm, barking commands over engine noise",
+      "text": "Taking fire on the front plate! Driver, angle thirty degrees and load armour-piercing!"
+    },
+    {
+      "id": "uncc-tank-cmdr-03",
+      "role": "uncc-tank-cmdr",
+      "category": "banter",
+      "topic": "food",
+      "mood": "tired",
+      "style": "dry, weary veteran crewman resting by the turret",
+      "text": "<sigh> Stew again tonight. I swear it's the same pot we had on Tuesday."
+    },
+    {
+      "id": "nalf-raider-01",
+      "role": "nalf-raider",
+      "category": "order",
+      "topic": "battle",
+      "mood": "neutral",
+      "style": "cool, clipped hit-and-run driver",
+      "text": "On the wire. Moving fast across the dune line."
+    },
+    {
+      "id": "nalf-raider-02",
+      "role": "nalf-raider",
+      "category": "order",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "sharp, breathless under pursuit",
+      "text": "Spotter flare up! Throw smoke and break right down the wadi!"
+    },
+    {
+      "id": "nalf-raider-03",
+      "role": "nalf-raider",
+      "category": "banter",
+      "topic": "home",
+      "mood": "calm",
+      "style": "quiet, wry camp remark",
+      "text": "Engines cool, dust off the canvas. Another hundred miles on borrowed tyres."
+    },
+    {
+      "id": "uncc-rifleman-01",
+      "role": "uncc-rifleman",
+      "category": "order",
+      "topic": "battle",
+      "mood": "neutral",
+      "style": "steady infantry acknowledgement",
+      "text": "Rifle squad ready. Moving to the wall."
+    },
+    {
+      "id": "uncc-rifleman-02",
+      "role": "uncc-rifleman",
+      "category": "order",
+      "topic": "shelling",
+      "mood": "urgent",
+      "style": "tight, strained voice in cover",
+      "text": "Shelling on our line! Keep your heads down and hold the sandbags!"
+    },
+    {
+      "id": "uncc-rifleman-03",
+      "role": "uncc-rifleman",
+      "category": "banter",
+      "topic": "side",
+      "mood": "calm",
+      "style": "tired, reflective soldier on watch",
+      "text": "They wave at us from the bakery now. Last month it was cabbages."
+    },
+    {
+      "id": "uncc-engineer-01",
+      "role": "uncc-engineer",
+      "category": "order",
+      "topic": "work",
+      "mood": "neutral",
+      "style": "matter-of-fact field engineer",
+      "text": "Toolbox packed. On my way to inspect the structure."
+    },
+    {
+      "id": "uncc-engineer-02",
+      "role": "uncc-engineer",
+      "category": "order",
+      "topic": "shelling",
+      "mood": "urgent",
+      "style": "brisk engineer calling out a breach",
+      "text": "Wall section cracked from the inside! Bring timber and patch cement now!"
+    },
+    {
+      "id": "uncc-engineer-03",
+      "role": "uncc-engineer",
+      "category": "banter",
+      "topic": "weather",
+      "mood": "tired",
+      "style": "dry grunt after a long shift",
+      "text": "Rain turns concrete dust into paste. My boots weigh twice as much."
+    },
+    {
+      "id": "uncc-gunner-01",
+      "role": "uncc-gunner",
+      "category": "order",
+      "topic": "shelling",
+      "mood": "neutral",
+      "style": "confident artillery crewman",
+      "text": "Coordinates logged. Laying the barrel now."
+    },
+    {
+      "id": "uncc-gunner-02",
+      "role": "uncc-gunner",
+      "category": "order",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "loud, clipped firing order",
+      "text": "Battery ready! Clear the breech and stand back — shot out!"
+    },
+    {
+      "id": "uncc-gunner-03",
+      "role": "uncc-gunner",
+      "category": "banter",
+      "topic": "shelling",
+      "mood": "wary",
+      "style": "quiet second thought beside the crates",
+      "text": "Nobody told me there were cottages behind that ridge until morning."
+    },
+    {
+      "id": "uncc-medic-01",
+      "role": "uncc-medic",
+      "category": "order",
+      "topic": "rescue",
+      "mood": "calm",
+      "style": "steady, reassuring field medic",
+      "text": "Stretcher team moving up. Keep the lane clear."
+    },
+    {
+      "id": "uncc-medic-02",
+      "role": "uncc-medic",
+      "category": "order",
+      "topic": "dirt",
+      "mood": "urgent",
+      "style": "focused, brisk warning",
+      "text": "Dust on the wind! Wet your scarves and pull everyone inside the tent!"
+    },
+    {
+      "id": "uncc-medic-03",
+      "role": "uncc-medic",
+      "category": "banter",
+      "topic": "rescue",
+      "mood": "proud",
+      "style": "warm, tired relief",
+      "text": "The boy stopped coughing after the blanket warmed him. That made the night worth it."
+    },
+    {
+      "id": "uncc-pilot-01",
+      "role": "uncc-pilot",
+      "category": "order",
+      "topic": "work",
+      "mood": "neutral",
+      "style": "calm four-propeller cockpit voice",
+      "text": "Four engines steady. Climbing for the drop zone."
+    },
+    {
+      "id": "uncc-pilot-02",
+      "role": "uncc-pilot",
+      "category": "order",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "tense aviation callout",
+      "text": "Flak bursts off the port wing! Banking west and holding altitude!"
+    },
+    {
+      "id": "uncc-pilot-03",
+      "role": "uncc-pilot",
+      "category": "banter",
+      "topic": "home",
+      "mood": "calm",
+      "style": "wry cockpit reflection",
+      "text": "Tea glass rattles at two thousand feet. Best alarm clock in the fleet."
+    },
+    {
+      "id": "nalf-rifleman-01",
+      "role": "nalf-rifleman",
+      "category": "order",
+      "topic": "battle",
+      "mood": "neutral",
+      "style": "alert militia fighter",
+      "text": "Copy. Taking the low ground by the fence."
+    },
+    {
+      "id": "nalf-rifleman-02",
+      "role": "nalf-rifleman",
+      "category": "order",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "fast warning over a short headset",
+      "text": "Armoured car on the road! Fall back behind the stone wall!"
+    },
+    {
+      "id": "nalf-rifleman-03",
+      "role": "nalf-rifleman",
+      "category": "banter",
+      "topic": "home",
+      "mood": "tired",
+      "style": "quiet homesick remark",
+      "text": "It is plum season back in the orchard. I hope my sister picked the high branch."
+    },
+    {
+      "id": "nalf-tank-crew-01",
+      "role": "nalf-tank-crew",
+      "category": "order",
+      "topic": "battle",
+      "mood": "neutral",
+      "style": "steady gunner in patched surplus armour",
+      "text": "Clutch is stiff, turret is clear. Rolling out."
+    },
+    {
+      "id": "nalf-tank-crew-02",
+      "role": "nalf-tank-crew",
+      "category": "order",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "urgent bark inside the turret",
+      "text": "Engine belt slipping! Cover our flank while I clear the breech!"
+    },
+    {
+      "id": "nalf-tank-crew-03",
+      "role": "nalf-tank-crew",
+      "category": "banter",
+      "topic": "work",
+      "mood": "proud",
+      "style": "wry mechanic pride",
+      "text": "Three armies dropped parts for this tank, and she still climbs faster than theirs."
+    },
+    {
+      "id": "nalf-scout-01",
+      "role": "nalf-scout",
+      "category": "order",
+      "topic": "side",
+      "mood": "calm",
+      "style": "low, observant recon voice",
+      "text": "Going dark. Glare slats set and engines cut."
+    },
+    {
+      "id": "nalf-scout-02",
+      "role": "nalf-scout",
+      "category": "order",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "whispered rapid sighting",
+      "text": "Searchlight sweeping our track! Hold still until the beam passes!"
+    },
+    {
+      "id": "nalf-scout-03",
+      "role": "nalf-scout",
+      "category": "banter",
+      "topic": "weather",
+      "mood": "wary",
+      "style": "soft desert-wise murmur",
+      "text": "Heat shimmer makes four lorries look like forty. Count the dust, not the roofs."
+    },
+    {
+      "id": "nalf-saboteur-01",
+      "role": "nalf-saboteur",
+      "category": "order",
+      "topic": "work",
+      "mood": "calm",
+      "style": "quiet, unhurried specialist",
+      "text": "Understood. Crossing through the drainage ditch."
+    },
+    {
+      "id": "nalf-saboteur-02",
+      "role": "nalf-saboteur",
+      "category": "order",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "clipped whisper under pressure",
+      "text": "Sentry turned! Give me ten seconds and the gate is ours."
+    },
+    {
+      "id": "nalf-saboteur-03",
+      "role": "nalf-saboteur",
+      "category": "banter",
+      "topic": "light",
+      "mood": "neutral",
+      "style": "dry understatement",
+      "text": "Funny how quiet a checkpoint gets once one fuse pops."
+    },
+    {
+      "id": "nalf-pilot-01",
+      "role": "nalf-pilot",
+      "category": "order",
+      "topic": "weather",
+      "mood": "neutral",
+      "style": "brisk bush-strip pilot",
+      "text": "Dirt strip clear. Taking off under the ridge line."
+    },
+    {
+      "id": "nalf-pilot-02",
+      "role": "nalf-pilot",
+      "category": "order",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "sharp evasive radio call",
+      "text": "Radar lock lost — dropping into the canyon now!"
+    },
+    {
+      "id": "nalf-pilot-03",
+      "role": "nalf-pilot",
+      "category": "banter",
+      "topic": "food",
+      "mood": "proud",
+      "style": "cheerful flyer boasting softly",
+      "text": "Bring back mail, spare plugs, and fresh figs, and nobody asks where you landed."
+    },
+    {
+      "id": "gec-engineer-01",
+      "role": "gec-engineer",
+      "category": "order",
+      "topic": "work",
+      "mood": "neutral",
+      "style": "precise, crisp laboratory intercom",
+      "text": "Output nominal. Rangefinder locked on the ridge. The machine agrees."
+    },
+    {
+      "id": "gec-engineer-02",
+      "role": "gec-engineer",
+      "category": "order",
+      "topic": "work",
+      "mood": "urgent",
+      "style": "controlled, brisk alarm inside the console room",
+      "text": "Pressure curve climbing past the red mark. Vent the manifold and verify the reading."
+    },
+    {
+      "id": "gec-engineer-03",
+      "role": "gec-engineer",
+      "category": "banter",
+      "topic": "light",
+      "mood": "calm",
+      "style": "thoughtful technician off shift",
+      "text": "Clean power, quiet valves, exact logs. If only the board read them before signing."
+    },
+    {
+      "id": "gec-tank-cmdr-01",
+      "role": "gec-tank-cmdr",
+      "category": "order",
+      "topic": "battle",
+      "mood": "neutral",
+      "style": "clinical, exacting armoured command",
+      "text": "Range confirmed at twelve hundred metres. Autoloader indexed."
+    },
+    {
+      "id": "gec-tank-cmdr-02",
+      "role": "gec-tank-cmdr",
+      "category": "order",
+      "topic": "shelling",
+      "mood": "urgent",
+      "style": "crisp, rapid correction",
+      "text": "Crosswind drifted two knots east. Recalculate elevation and fire."
+    },
+    {
+      "id": "gec-tank-cmdr-03",
+      "role": "gec-tank-cmdr",
+      "category": "banter",
+      "topic": "work",
+      "mood": "proud",
+      "style": "quiet pride in precision machinery",
+      "text": "One calibrated shell beats five wild guesses. Every gram of diesel counts."
+    },
+    {
+      "id": "gec-chemist-01",
+      "role": "gec-chemist",
+      "category": "order",
+      "topic": "dirt",
+      "mood": "calm",
+      "style": "careful, earnest survey chemist",
+      "text": "Sample sealed. Testing water clarity along the lower basin."
+    },
+    {
+      "id": "gec-chemist-02",
+      "role": "gec-chemist",
+      "category": "order",
+      "topic": "dirt",
+      "mood": "urgent",
+      "style": "alarmed scientist calling for containment",
+      "text": "Keep that crystal cool! Heat turns the lattice to dust and the dust spreads."
+    },
+    {
+      "id": "gec-chemist-03",
+      "role": "gec-chemist",
+      "category": "banter",
+      "topic": "side",
+      "mood": "wary",
+      "style": "quiet conscience behind laboratory glass",
+      "text": "I joined to purify the valley's water. Nobody mentioned armoured divisions."
+    },
+    {
+      "id": "gec-marksman-01",
+      "role": "gec-marksman",
+      "category": "order",
+      "topic": "battle",
+      "mood": "calm",
+      "style": "soft, steady sniper voice",
+      "text": "Sight aligned. Waiting on the wind."
+    },
+    {
+      "id": "gec-marksman-02",
+      "role": "gec-marksman",
+      "category": "order",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "low, decisive call",
+      "text": "Target moving across the pass. Taking the shot between gusts."
+    },
+    {
+      "id": "gec-marksman-03",
+      "role": "gec-marksman",
+      "category": "banter",
+      "topic": "weather",
+      "mood": "tired",
+      "style": "dry alpine observer",
+      "text": "Three hours on cold rock teaches you to read every cloud in the sky."
+    },
+    {
+      "id": "gec-driver-01",
+      "role": "gec-driver",
+      "category": "order",
+      "topic": "work",
+      "mood": "neutral",
+      "style": "unflustered logistics operator",
+      "text": "Fuel gauges balanced. Moving cargo to the refinery bay."
+    },
+    {
+      "id": "gec-driver-02",
+      "role": "gec-driver",
+      "category": "order",
+      "topic": "shelling",
+      "mood": "urgent",
+      "style": "steady voice despite danger",
+      "text": "Shell fell near the convoy lane! Holding speed and keeping the seal intact."
+    },
+    {
+      "id": "gec-driver-03",
+      "role": "gec-driver",
+      "category": "banter",
+      "topic": "work",
+      "mood": "calm",
+      "style": "matter-of-fact technician pride",
+      "text": "Thirty percent less fuel than the old rigs, and the cab actually has a heater."
+    },
+    {
+      "id": "town-elder-01",
+      "role": "town-elder",
+      "category": "town",
+      "topic": "home",
+      "mood": "calm",
+      "style": "slow, weathered voice",
+      "text": "We fished that cove for sixty years before anyone painted lines on a map."
+    },
+    {
+      "id": "town-elder-02",
+      "role": "town-elder",
+      "category": "town",
+      "topic": "weather",
+      "mood": "wary",
+      "style": "quiet, experienced farmer",
+      "text": "My knee says rain before midnight, and the sky behind the ridge looks strange."
+    },
+    {
+      "id": "town-elder-03",
+      "role": "town-elder",
+      "category": "town",
+      "topic": "side",
+      "mood": "tired",
+      "style": "measured, impartial observation",
+      "text": "Three flags on the hill, and not one of them ever asks the street what it needs."
+    },
+    {
+      "id": "town-baker-01",
+      "role": "town-baker",
+      "category": "town",
+      "topic": "food",
+      "mood": "tired",
+      "style": "plainspoken, brisk tradesman",
+      "text": "Bread is a penny dearer today, and the lorry driver couldn't tell me why."
+    },
+    {
+      "id": "town-baker-02",
+      "role": "town-baker",
+      "category": "town",
+      "topic": "food",
+      "mood": "proud",
+      "style": "cheerful pride at dawn",
+      "text": "Saved the warm corner loaves for the night shift coming off the clinic."
+    },
+    {
+      "id": "town-baker-03",
+      "role": "town-baker",
+      "category": "town",
+      "topic": "battle",
+      "mood": "wary",
+      "style": "skeptical street gossip",
+      "text": "Rumour says forty tanks crossed the river. My brother counted four and a goat."
+    },
+    {
+      "id": "town-worker-01",
+      "role": "town-worker",
+      "category": "town",
+      "topic": "light",
+      "mood": "wary",
+      "style": "candid, amused neighbour",
+      "text": "Geneva's lamps are lovely along the square. Wait until you see the winter bill."
+    },
+    {
+      "id": "town-worker-02",
+      "role": "town-worker",
+      "category": "town",
+      "topic": "dirt",
+      "mood": "tired",
+      "style": "exasperated everyday complaint",
+      "text": "I washed that sheet twice and hung it out back. Look at the grey film on it."
+    },
+    {
+      "id": "town-worker-03",
+      "role": "town-worker",
+      "category": "town",
+      "topic": "rescue",
+      "mood": "proud",
+      "style": "grateful, warm neighbour",
+      "text": "The medic carried my mother down the stairs before the shutters even stopped rattling."
+    },
+    {
+      "id": "town-youth-01",
+      "role": "town-youth",
+      "category": "town",
+      "topic": "home",
+      "mood": "neutral",
+      "style": "bright, curious young messenger",
+      "text": "Did you hear the four-engine plane go over the roof? I counted to twelve before it faded."
+    },
+    {
+      "id": "town-youth-02",
+      "role": "town-youth",
+      "category": "town",
+      "topic": "shelling",
+      "mood": "wary",
+      "style": "quiet, honest worry",
+      "text": "School stays closed until they patch the roof. Everyone keeps looking at the sky."
+    },
+    {
+      "id": "town-youth-03",
+      "role": "town-youth",
+      "category": "town",
+      "topic": "light",
+      "mood": "calm",
+      "style": "observant, gentle wonder",
+      "text": "The blue glass glows brighter after sundown, like a harbour lantern under the sea."
+    }
+  ]
+}

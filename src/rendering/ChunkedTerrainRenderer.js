@@ -24,6 +24,7 @@ import {
     tileHash
 } from "./terrainChunkMath.js";
 import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, tileRandom, treesOn } from "./terrainVariety.js";
+import { multiplyTint } from "../game/dayNight.js";
 import { drawGroundDebugChunk } from "../dev/groundDebug.js";
 import { windTreeSkewX } from "../map/wind.js";
 
@@ -48,6 +49,8 @@ export class ChunkedTerrainRenderer {
         this.ground = options.ground || null;
         this.debugGround = Boolean(options.debugGround);
         this.wind = options.wind || null;
+        this.treesStand = Boolean(options.treesStand); // someone else draws the trees, between the units (M28)
+        this.treeVersion = 0; // goes up when a tree may have changed
         this.chunkTiles = options.chunkTiles || DEFAULT_CHUNK_TILES;
         this.maxCachedChunks = Math.max(1, options.maxCachedChunks ?? DEFAULT_MAX_CACHED_CHUNKS);
         this.margin = options.margin ?? 0;
@@ -117,6 +120,7 @@ export class ChunkedTerrainRenderer {
     }
 
     setMap(grid) {
+        this.treeVersion++;
         this.clearChunks();
         this.autotileGrid = null;
         this.grid = grid;
@@ -134,6 +138,7 @@ export class ChunkedTerrainRenderer {
      * reads the new map size and redraws every visible chunk cleanly.
      */
     redrawAll(nextGrid = this.grid) {
+        this.treeVersion++;
         this.clearChunks();
         this.autotileGrid = null;
         this.grid = nextGrid;
@@ -150,6 +155,7 @@ export class ChunkedTerrainRenderer {
         const next = normalizeBiome(biome);
         if (next === this.biome) return;
         this.biome = next;
+        this.treeVersion++;
         for (const key of this.chunks.keys()) {
             this.dirtyChunks.add(key);
         }
@@ -166,6 +172,7 @@ export class ChunkedTerrainRenderer {
         // A tile's blended edges reach a few tiles around it, so into the next chunk
         const reach = this.tileAtlas ? BLEND_REACH : 0;
         this.autotileGrid = null;
+        this.treeVersion++;
         for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
             for (let cx = Math.floor((tx - reach) / this.chunkTiles); cx <= Math.floor((tx + reach) / this.chunkTiles); cx++) {
                 this.invalidateChunk(cx, cy);
@@ -200,6 +207,7 @@ export class ChunkedTerrainRenderer {
             && prev.strengthIndex === wind.strengthIndex;
         if (same || (!prev && !wind)) return;
         this.wind = wind || null;
+        this.treeVersion++;
         for (const key of this.chunks.keys()) {
             this.dirtyChunks.add(key);
         }
@@ -279,6 +287,7 @@ export class ChunkedTerrainRenderer {
                 if (tx < 0 || ty < 0 || tx >= width || ty >= height) continue;
                 const isWood = terrainAt(tx, ty) === TERRAIN.TREES;
                 if (!isWood && mineTiles.has(`${tx},${ty}`)) continue;
+                if (isWood && this.treesStand) continue;
                 for (const plant of isWood ? treesOn(tx, ty, this.biome) : detailsOn(tx, ty, this.biome, terrainAt)) {
                     plants.push({ ...plant, sprite: isWood ? "n-trees" : "n-ground" });
                 }
@@ -297,6 +306,17 @@ export class ChunkedTerrainRenderer {
             }
             picture.position.set((x - rect.x0) * tileSize, (y - rect.y0) * tileSize);
             return [picture];
+        });
+    }
+
+    /** The trees that stand on a tile, as `{ texture, anchor, x, y, scale, skew, tint }` in pixels of the map, tinted for the hour. */
+    treesOnTile(tx, ty) {
+        const { tiles, width, tileSize } = this.grid;
+        if (tiles[ty * width + tx] !== TERRAIN.TREES || !this.tileAtlas) return [];
+        const skew = windTreeSkewX(this.wind);
+        return treesOn(tx, ty, this.biome).flatMap(({ animation, pick, x, y, scale, tint }) => {
+            const art = this.tileAtlas.getPlant("n-trees", this.biome, animation, pick);
+            return art ? [{ ...art, x: x * tileSize, y: y * tileSize, scale, skew, tint: multiplyTint(tint, this.tint) }] : [];
         });
     }
 

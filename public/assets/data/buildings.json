@@ -233,6 +233,7 @@
   },
   "repair": {
     "name": "Repair bay",
+    "flat": true,
     "width": 5,
     "height": 5,
     "tier": 2,
@@ -395,6 +396,7 @@
   },
   "airfield": {
     "name": "Airfield",
+    "flat": true,
     "width": 3,
     "height": 2,
     "tier": 3,

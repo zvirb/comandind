@@ -35,6 +35,7 @@ import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
+import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
 import { NightLookSystem } from "../rendering/NightLookSystem.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
 import { GroundSystem } from "../ecs/GroundSystem.js";
@@ -206,7 +207,8 @@ export class GameScene {
                 biome: this.mapBiome,
                 tileAtlas: new TerrainTileAtlas(textureAtlasManager),
                 ground: this.tileMap.ground,
-                debugGround: isGroundDebug()
+                debugGround: isGroundDebug(),
+                treesStand: true
             });
             application.layers.terrain.addChild(this.terrainRenderer.container);
             const worldW = tileGrid.width * tileGrid.tileSize;
@@ -441,6 +443,7 @@ export class GameScene {
                 transportSystem: this.transport,
                 tileMap: this.tileMap,
                 stripMines: this.terrainRenderer?.grid?.stripMines || [],
+                startingPositions: this.mapData?.startingPositions || [],
                 players: this.matchPlayers,
                 humanPlayerFaction: this.playerFaction,
                 seed: this.mapSeed ?? 1,
@@ -494,6 +497,12 @@ export class GameScene {
             });
             this.world.addSystem(this.nightLook);
         }
+        this.world.addSystem(new StandingLayerSystem(this.world, {
+            application, camera, tileSize,
+            terrainRenderer: this.terrainRenderer,
+            teamColor: (faction) => gameData.getFactionColor(faction),
+            isSeen: (entity) => this.contacts?.shows(entity) ?? entity.getComponent(UnitComponent)?.faction === this.playerFaction
+        }));
         if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
         const effects = new BattleEffectsSystem(this.world, {
             application, textures, camera, tileSize, projectiles: this.projectileSystem, reducedMotion, getWind
@@ -646,6 +655,7 @@ export class GameScene {
         this.contacts?.shiftPosition(shift);
         this.minimap?.setGrid(this.terrainRenderer.grid);
         if (this.economy) this.economy.grow(shift);
+        this.skirmishAI?.shiftPosition(shift);
         this.skirmishAI?.setStripMines(this.terrainRenderer.grid.stripMines || []);
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
         if (this.baseControls) this.baseControls.shiftPosition(shift);
