@@ -4053,9 +4053,10 @@ _Queue position 234 · size S · area src/ecs/building, src/ui_
 **Do:**
 1. Each finished barracks and vehicle factory has its own line of up to 5 and makes one unit at a time (B04). A second one works beside it at normal speed. The base it stands in pays from its own stock (EC22).
 2. What each can make comes from the unit data and the tech tree (B01) for the player's side: soldiers at the barracks, vehicles at the factory, harvesters, trucks and mobile mines among them. Locked units say what they need.
-3. Without power a building stops and goes on when power returns. When it is lost or sold, its orders are cancelled and paid back.
-4. A finished unit comes out on the nearest free ground beside the building that its size fits. If there is none it waits, without being lost. Rally points follow in B05.
-5. Until the tabs of UI02 exist, list the units under the headings Infantry and Vehicles in the present build panel, for the barracks or factory nearest the middle of the screen, with the same cancel button (B15).
+3. Airfields make aircraft by the same rule, and a new plane starts parked on its airfield. Ships follow in NV04.
+4. Without power a building stops and goes on when power returns. When it is lost or sold, its orders are cancelled and paid back.
+5. A finished unit comes out on the nearest free ground beside the building that its size fits. If there is none it waits, without being lost. Rally points follow in B05.
+6. Until the tabs of UI02 exist, list the units under the headings Infantry and Vehicles in the present build panel, for the barracks or factory nearest the middle of the screen, with the same cancel button (B15).
 
 **Gate:** Tests: train and build for all three sides, two factories, no power, missing materials, a blocked exit, a lost factory, cancel, saves and replays. Played in the real game: build a barracks and a factory, train a soldier, build a tank and a truck, and give them orders; GIF.
 
