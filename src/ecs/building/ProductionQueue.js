@@ -1,11 +1,13 @@
 /**
- * Per-factory production queues with staged EC04 recipe spending (B04).
+ * Production queues with staged EC04 recipe spending (B04).
  *
- * Each producer queue holds up to 5 items (`MAX_QUEUE_PER_FACTORY = 5`).
- * Extra finished factories of the same type accelerate production speed
- * (`1 + (count - 1) * EXTRA_FACTORY_BONUS`). Costs are deducted incrementally
- * via `StockpileSpending`; missing resources pause the active item cleanly
- * and name the shortage; cancelling refunds all already-paid resources.
+ * A building makes one thing at a time (Markus, 27 Dec 2026). A queue holds the
+ * orders of all of a faction's buildings of one type, and each building has its
+ * own line in it of up to 5 (`MAX_QUEUE_PER_FACTORY`). A second building works
+ * beside the first, on its own line; it doesn't make the first one faster.
+ * Costs are deducted incrementally via `StockpileSpending`; missing resources
+ * pause the item cleanly and name the shortage, without holding up the other
+ * buildings; cancelling refunds all already-paid resources.
  *
  * Pure deterministic module: no DOM, PIXI, wall-clock timers, or Math.random.
  */
@@ -17,20 +19,12 @@ import {
 } from "../economy/StockpileSpending.js";
 
 export const MAX_QUEUE_PER_FACTORY = 5;
-export const EXTRA_FACTORY_BONUS = 0.5;
 
 const PAY_FROM_TOTAL = (match, entry, pay) => pay(match);
 
-/** Production speed multiplier for `factoryCount` finished producer buildings. */
-export function productionSpeedMultiplier(factoryCount, bonusPerExtra = EXTRA_FACTORY_BONUS) {
-    const count = Math.max(0, Math.trunc(Number(factoryCount) || 0));
-    if (count === 0) return 0;
-    return 1 + (count - 1) * Math.max(0, Number(bonusPerExtra) || 0);
-}
-
-/** Count finished, active buildings matching `producerType` owned by `faction`. */
-export function countActiveFactories(entities, faction, producerType) {
-    let count = 0;
+/** Ids of the finished, active buildings of `producerType` owned by `faction`, oldest first. */
+export function activeProducers(entities, faction, producerType) {
+    const ids = [];
     for (const entity of entities) {
         if (!entity || !entity.active || entity.destroyed) continue;
         const building = entity.getComponent("BuildingComponent");
@@ -40,37 +34,30 @@ export function countActiveFactories(entities, faction, producerType) {
             building.buildingType === producerType &&
             !building.constructing
         ) {
-            count++;
+            ids.push(entity.id);
         }
     }
-    return count;
+    return ids.sort((a, b) => a - b);
 }
 
 export class ProductionQueue {
     constructor({
         faction,
         producerType,
-        maxLength = MAX_QUEUE_PER_FACTORY,
-        speedPerExtraFactory = EXTRA_FACTORY_BONUS
+        maxLength = MAX_QUEUE_PER_FACTORY
     } = {}) {
         this.faction = faction;
         this.producerType = producerType;
         this.maxLength = Math.max(1, Math.trunc(Number(maxLength) || MAX_QUEUE_PER_FACTORY));
-        this.speedPerExtraFactory = Math.max(0, Number(speedPerExtraFactory) || 0);
         this.items = [];
         this.nextEntrySeq = 1;
-        this.lastSpeedMultiplier = 0;
     }
 
     get length() {
         return this.items.length;
     }
 
-    get isFull() {
-        return this.items.length >= this.maxLength;
-    }
-
-    /** Enqueue a unit or building recipe (up to `maxLength`, default 5). */
+    /** Put a unit or building recipe in the line of the building `payer` (up to `maxLength`, default 5). */
     enqueue({
         itemId,
         category = "unit",
@@ -83,7 +70,7 @@ export class ProductionQueue {
         if (!itemId) {
             return { ok: false, reason: "invalid-item", entry: null };
         }
-        if (this.isFull) {
+        if (this.items.filter((entry) => entry.payer === payer).length >= this.maxLength) {
             return { ok: false, reason: "queue-full", entry: null };
         }
 
@@ -104,7 +91,7 @@ export class ProductionQueue {
             itemId,
             category,
             buildTimeMs: duration,
-            payer, // the building whose base pays, see baseStocks.js
+            payer, // the building that makes it, whose base also pays (see baseStocks.js)
             progressMs: 0,
             build,
             paused: false,
@@ -118,9 +105,10 @@ export class ProductionQueue {
 
     /**
      * Cancel an entry by queue index or last matching `itemId` (classic RTS
-     * right-click behavior) and refund all already-paid resources.
+     * right-click behavior) and refund all already-paid resources. `line`
+     * limits the search by `itemId` to the entries of one building.
      */
-    cancel(match, itemIdOrIndex, payFrom = PAY_FROM_TOTAL) {
+    cancel(match, itemIdOrIndex, payFrom = PAY_FROM_TOTAL, line = this.items) {
         let idx = -1;
         if (typeof itemIdOrIndex === "number" && Number.isInteger(itemIdOrIndex)) {
             if (itemIdOrIndex >= 0 && itemIdOrIndex < this.items.length) {
@@ -128,7 +116,7 @@ export class ProductionQueue {
             }
         } else {
             for (let i = this.items.length - 1; i >= 0; i--) {
-                if (this.items[i].itemId === itemIdOrIndex) {
+                if (this.items[i].itemId === itemIdOrIndex && line.includes(this.items[i])) {
                     idx = i;
                     break;
                 }
@@ -143,32 +131,56 @@ export class ProductionQueue {
     }
 
     /**
-     * Advance queued production by `dtMs` scaled by active `factoryCount`.
+     * What each of the `producers` (building ids, oldest first) has in its own
+     * line: `Map(id -> entries)`. The orders of a building that is gone, and
+     * those given to none, wait at the end of the oldest one's line.
+     */
+    linesOf(producers) {
+        const lines = new Map(producers.map((id) => [id, []]));
+        if (lines.size === 0) return lines;
+        for (const entry of this.items) lines.get(entry.payer)?.push(entry);
+        lines.get(producers[0]).push(...this.items.filter(({ payer }) => !lines.has(payer)));
+        return lines;
+    }
+
+    /** The building with the shortest line that still has room, the oldest on a tie, or null. */
+    freeProducer(producers) {
+        let best = null;
+        let shortest = this.maxLength;
+        for (const [id, line] of this.linesOf(producers)) {
+            if (line.length < shortest) [best, shortest] = [id, line.length];
+        }
+        return best;
+    }
+
+    /**
+     * Advance production by `dtMs` in each of the `producers`: every building
+     * makes the first item in its own line, and only that one.
      * `payFrom(match, entry, pay)` calls `pay` with the stock that pays for an entry.
      */
-    update(dtMs, match, factoryCount = 1, payFrom = PAY_FROM_TOTAL) {
-        const speedMultiplier = productionSpeedMultiplier(factoryCount, this.speedPerExtraFactory);
-        this.lastSpeedMultiplier = speedMultiplier;
+    update(dtMs, match, producers, payFrom = PAY_FROM_TOTAL) {
         const completed = [];
+        if (dtMs <= 0) return { completed };
+        for (const line of this.linesOf(producers).values()) completed.push(...this.advanceLine(line, dtMs, match, payFrom));
+        if (completed.length > 0) this.items = this.items.filter((entry) => !completed.includes(entry));
+        return { completed };
+    }
 
-        if (this.items.length === 0 || speedMultiplier <= 0 || dtMs <= 0) {
-            return { completed, paused: null, active: this.items[0] || null, speedMultiplier };
-        }
-
-        let remainingEffectiveMs = dtMs * speedMultiplier;
-        let pausedEntry = null;
-
-        while (this.items.length > 0 && remainingEffectiveMs > 0) {
-            const entry = this.items[0];
+    /** @returns {object[]} the entries of this line that were finished */
+    advanceLine(line, dtMs, match, payFrom) {
+        const completed = [];
+        let remainingMs = dtMs;
+        while (line.length > 0 && remainingMs > 0) {
+            const entry = line[0];
             const stepDurationMs = entry.buildTimeMs / entry.build.totalSteps;
 
             // Pay for each step threshold before progressing past it
             let blocked = false;
             while (!entry.build.completed) {
                 const nextThresholdMs = entry.build.completedSteps * stepDurationMs;
-                if (entry.progressMs + remainingEffectiveMs + 1e-6 < nextThresholdMs) {
-                    entry.progressMs += remainingEffectiveMs;
-                    remainingEffectiveMs = 0;
+                if (entry.progressMs + remainingMs + 1e-6 < nextThresholdMs) {
+                    entry.progressMs += remainingMs;
+                    remainingMs = 0;
                     break;
                 }
 
@@ -179,7 +191,6 @@ export class ProductionQueue {
                     entry.missingLabel = stepResult.missingLabel;
                     entry.pausedMessage = stepResult.pausedMessage;
                     entry.progressMs = Math.max(entry.progressMs, nextThresholdMs);
-                    pausedEntry = entry;
                     blocked = true;
                     break;
                 }
@@ -194,24 +205,19 @@ export class ProductionQueue {
 
             if (entry.build.completed) {
                 const finishRemain = Math.max(0, entry.buildTimeMs - entry.progressMs);
-                if (remainingEffectiveMs + 1e-6 >= finishRemain) {
-                    remainingEffectiveMs = Math.max(0, remainingEffectiveMs - finishRemain);
+                if (remainingMs + 1e-6 >= finishRemain) {
+                    remainingMs = Math.max(0, remainingMs - finishRemain);
                     entry.progressMs = entry.buildTimeMs;
-                    this.items.shift();
+                    line.shift();
                     completed.push(entry);
                 } else {
-                    entry.progressMs += remainingEffectiveMs;
-                    remainingEffectiveMs = 0;
+                    entry.progressMs += remainingMs;
+                    remainingMs = 0;
                 }
             }
         }
 
-        return {
-            completed,
-            paused: pausedEntry,
-            active: this.items[0] || null,
-            speedMultiplier
-        };
+        return completed;
     }
 
     /** Refund and clear all queued items. */
@@ -222,38 +228,5 @@ export class ProductionQueue {
             if (match) refundedAll.push(cancelStagedBuild(match, entry.build));
         }
         return refundedAll;
-    }
-
-    /** UI-ready status snapshot for sidebars and build buttons. */
-    getStatus() {
-        const active = this.items[0] || null;
-        return {
-            faction: this.faction,
-            producerType: this.producerType,
-            maxLength: this.maxLength,
-            count: this.items.length,
-            isFull: this.isFull,
-            speedMultiplier: this.lastSpeedMultiplier,
-            active: active
-                ? {
-                    itemId: active.itemId,
-                    category: active.category,
-                    progress: Math.min(1, active.progressMs / active.buildTimeMs),
-                    paused: active.paused,
-                    missingResource: active.missingResource,
-                    missingLabel: active.missingLabel,
-                    pausedMessage: active.pausedMessage
-                }
-                : null,
-            items: this.items.map((e) => ({
-                id: e.id,
-                itemId: e.itemId,
-                category: e.category,
-                progress: Math.min(1, e.progressMs / e.buildTimeMs),
-                paused: e.paused,
-                missingResource: e.missingResource,
-                pausedMessage: e.pausedMessage
-            }))
-        };
     }
 }
