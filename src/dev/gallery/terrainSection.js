@@ -685,9 +685,39 @@ function buildRa04Showcase() {
                 ctx.drawImage(pages[page], x, y, w, h, dx + (ox - sw * ax) * scale, dy + (oy - sh * ay) * scale, w * scale, h * scale);
             };
 
+            const drawAnchoredSprite = (ctx, sprite, animName, frame, cx, cy, scale = 1) => {
+                const anim = sprite.animations[animName];
+                if (!anim) return;
+                const list = anim.frames[0] || [];
+                const fi = list[Math.abs(frame) % list.length];
+                const [page, x, y, w, h, ox, oy] = manifest.frames[fi];
+                const [sw, sh] = sprite.size;
+                const [ax, ay] = sprite.anchor || [0, 0];
+                ctx.drawImage(pages[page], x, y, w, h, cx + (ox - sw * ax) * scale, cy + (oy - sh * ay) * scale, w * scale, h * scale);
+            };
+
+            const CLASSIC_BY_CODE = {
+                59: "south", 206: "north", 157: "east", 103: "west",
+                70: "corner-nw", 140: "corner-ne", 35: "corner-sw", 25: "corner-se"
+            };
+            const cliffAnimAt = (solidSet, x, y) => {
+                const has = (nx, ny) => solidSet.has(`${nx},${ny}`);
+                const n = has(x, y - 1);
+                const e = has(x + 1, y);
+                const s = has(x, y + 1);
+                const w = has(x - 1, y);
+                const cNW = (n === w) && has(x - 1, y - 1) ? 1 : 0;
+                const cNE = (n === e) && has(x + 1, y - 1) ? 1 : 0;
+                const cSE = (s === e) && has(x + 1, y + 1) ? 1 : 0;
+                const cSW = (s === w) && has(x - 1, y + 1) ? 1 : 0;
+                const code = (n ? 1 : 0) | (e ? 2 : 0) | (s ? 4 : 0) | (w ? 8 : 0)
+                    | (cNW ? 16 : 0) | (cNE ? 32 : 0) | (cSE ? 64 : 0) | (cSW ? 128 : 0);
+                return code === 255 ? null : (CLASSIC_BY_CODE[code] || `c${code}`);
+            };
+
             const drawScene = (climate) => {
-                const cols = 8;
-                const rows = 5;
+                const cols = 10;
+                const rows = 7;
                 const c = document.createElement("canvas");
                 c.width = cols * TILE;
                 c.height = rows * TILE;
@@ -700,28 +730,76 @@ function buildRa04Showcase() {
                         drawPackedTile(ctx, manifest, pages, base, "ground", (x * 3 + y * 5) & 15, x * TILE, y * TILE);
                     }
                 }
-                // Top row: 3D cliff ridge with ramp
-                drawPackedTile(ctx, manifest, pages, cliffs, "corner-sw", 0, 0 * TILE, 0);
-                drawPackedTile(ctx, manifest, pages, cliffs, "south", 0, 1 * TILE, 0);
-                drawPackedTile(ctx, manifest, pages, cliffs, "ramp-south", 0, 2 * TILE, 0);
-                drawPackedTile(ctx, manifest, pages, cliffs, "south", 1, 3 * TILE, 0);
-                drawPackedTile(ctx, manifest, pages, cliffs, "corner-se", 0, 4 * TILE, 0);
 
-                // Stepped 3D strip mine (rows 2..4, cols 0..4) with 4-tile ramp north -> floor + seams
-                const layout = [
-                    [0, 2, "bench-nw", 0], [1, 2, "ramp-north", 0], [2, 2, "ramp-north", 1], [3, 2, "ramp-north", 2], [4, 2, "bench-ne", 0],
-                    [0, 3, "bench-w", 0], [1, 3, "deep-nw", 0], [2, 3, "haul-road", 0], [3, 3, "deep-ne", 0], [4, 3, "bench-e", 0],
-                    [0, 4, "bench-sw", 0], [1, 4, "deep-sw", 0], [2, 4, "deep-floor", 0], [3, 4, "deep-se", 0], [4, 4, "bench-se", 0]
-                ];
-                layout.forEach(([x, y, anim, f]) => drawPackedTile(ctx, manifest, pages, quarry, anim, f, x * TILE, y * TILE));
-                // Embedded steel / copper / concrete seams (full, half-dug, empty)
-                drawPackedTile(ctx, manifest, pages, quarry, "seam-steel-wall", 0, 0 * TILE, 3 * TILE);
-                drawPackedTile(ctx, manifest, pages, quarry, "seam-copper-floor", 2, 2 * TILE, 4 * TILE);
-                drawPackedTile(ctx, manifest, pages, quarry, "seam-concrete-floor", 4, 3 * TILE, 4 * TILE);
+                // Closed 5x2 rocky plateau with south ramp + 45° diagonal cliff chain (c64 -> c80 -> c16)
+                const solid = new Set();
+                for (let x = 0; x <= 4; x++) {
+                    solid.add(`${x},0`);
+                    solid.add(`${x},1`);
+                }
+                solid.add("6,0");
+                solid.add("7,1");
+                solid.add("8,2");
+                for (const key of solid) {
+                    const [x, y] = key.split(",").map(Number);
+                    const anim = (x === 2 && y === 1) ? "ramp-south" : cliffAnimAt(solid, x, y);
+                    if (anim) drawAnchoredSprite(ctx, cliffs, anim, (x + y) & 1, (x + 0.5) * TILE, (y + 0.5) * TILE, 1);
+                }
 
-                // Reference 1950s tank & building on adjacent ground
-                drawEntity(ctx, manifest.sprites[tankId], "idle", 4, 5.7 * TILE, 1.55 * TILE, 1);
-                drawEntity(ctx, manifest.sprites[bldId], "idle", 0, 6.45 * TILE, 4.15 * TILE, 1);
+                // Organic 16-corner-mask stepped strip mine (rows 2..6, cols 0..6)
+                const depth = new Map();
+                const setDepth = (x, y, d) => depth.set(`${x},${y}`, d);
+                for (let y = 3; y <= 6; y++) {
+                    for (let x = 0; x <= 6; x++) {
+                        const edgeX = x === 0 || x === 6;
+                        const edgeY = y === 3 || y === 6;
+                        if (edgeX && edgeY) continue; // chamfered organic corners!
+                        setDepth(x, y, (x >= 1 && x <= 5 && y >= 4 && y <= 5) ? 2 : 1);
+                    }
+                }
+                setDepth(1, 3, 1);
+                setDepth(5, 3, 1);
+                const dAt = (x, y) => depth.get(`${x},${y}`) || 0;
+                const cornerOf = (cx, cy, minD) => (
+                    dAt(cx - 1, cy - 1) >= minD && dAt(cx, cy - 1) >= minD
+                    && dAt(cx - 1, cy) >= minD && dAt(cx, cy) >= minD
+                ) ? 1 : 0;
+                const maskAt = (x, y, minD) => (
+                    cornerOf(x, y, minD) | (cornerOf(x + 1, y, minD) << 1)
+                    | (cornerOf(x + 1, y + 1, minD) << 2) | (cornerOf(x, y + 1, minD) << 3)
+                );
+
+                for (let y = 2; y <= 6; y++) {
+                    for (let x = 0; x <= 6; x++) {
+                        const bm = maskAt(x, y, 1);
+                        const dm = maskAt(x, y, 2);
+                        const v4 = (x * 7 + y * 13) & 3;
+                        if (dm === 15) {
+                            drawPackedTile(ctx, manifest, pages, quarry, "deep-floor", v4, x * TILE, y * TILE);
+                        } else {
+                            if (bm === 15) drawPackedTile(ctx, manifest, pages, quarry, "bench-flat", v4, x * TILE, y * TILE);
+                            else if (bm > 0) drawPackedTile(ctx, manifest, pages, quarry, `bench-m${bm}`, v4 & 1, x * TILE, y * TILE);
+                            if (dm > 0) drawPackedTile(ctx, manifest, pages, quarry, `deep-m${dm}`, v4 & 1, x * TILE, y * TILE);
+                        }
+                    }
+                }
+                // Tapered haul-track ruts leading from ramp toe into pit floor
+                drawPackedTile(ctx, manifest, pages, quarry, "haul-track", 0, 3 * TILE, 5 * TILE);
+                drawPackedTile(ctx, manifest, pages, quarry, "haul-track", 0, 4 * TILE, 5 * TILE);
+                // 3-stage x 4-lane feathered ramp north (rows 2..4, cols 2..5)
+                for (let lane = 0; lane < 4; lane++) {
+                    drawPackedTile(ctx, manifest, pages, quarry, "ramp-north", 0 * 4 + lane, (2 + lane) * TILE, 2 * TILE);
+                    drawPackedTile(ctx, manifest, pages, quarry, "ramp-north", 1 * 4 + lane, (2 + lane) * TILE, 3 * TILE);
+                    drawPackedTile(ctx, manifest, pages, quarry, "ramp-north", 2 * 4 + lane, (2 + lane) * TILE, 4 * TILE);
+                }
+                // Wall-aligned steel seam + embedded copper & concrete floor seams
+                drawPackedTile(ctx, manifest, pages, quarry, "seam-steel-wall", 0, 1 * TILE + 0.14 * TILE, 3 * TILE + 0.27 * TILE);
+                drawPackedTile(ctx, manifest, pages, quarry, "seam-copper-floor", 0, 2 * TILE, 5 * TILE);
+                drawPackedTile(ctx, manifest, pages, quarry, "seam-concrete-floor", 2, 5 * TILE, 5 * TILE);
+
+                // Reference 1950s tank & building cleanly framed on open ground
+                drawEntity(ctx, manifest.sprites[tankId], "idle", 4, 8.35 * TILE, 2.0 * TILE, 1);
+                drawEntity(ctx, manifest.sprites[bldId], "idle", 0, 8.35 * TILE, 5.25 * TILE, 1);
                 return c;
             };
 
@@ -729,10 +807,10 @@ function buildRa04Showcase() {
             for (const climate of BIOMES) {
                 const scene1x = drawScene(climate);
                 const scene4x = document.createElement("canvas");
-                const cropX = 0;
-                const cropY = 2 * TILE;
-                const cropW = 3 * TILE;
-                const cropH = 2.5 * TILE;
+                const cropX = 0.5 * TILE;
+                const cropY = 2.0 * TILE;
+                const cropW = 3.0 * TILE;
+                const cropH = 2.6 * TILE;
                 scene4x.width = Math.round(cropW * 4);
                 scene4x.height = Math.round(cropH * 4);
                 const zCtx = scene4x.getContext("2d");
@@ -741,32 +819,35 @@ function buildRa04Showcase() {
 
                 const rowWrap = el("div", { style: "display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;" });
                 rowWrap.append(
-                    figure(scene1x, `${climate} — 1× game size (cliff ridge, stepped quarry, seams, ${tankId}, ${bldId})`),
-                    figure(scene4x, `${climate} — 4× close-up of 3D bench wall, ramp, steel seam & shadow`)
+                    figure(scene1x, `${climate} — 1× game size (5×2 plateau, diagonal cliff ridge, 16-mask quarry, ${tankId}, ${bldId})`),
+                    figure(scene4x, `${climate} — 4× close-up of corner-masked bench wall, 3-stage ramp & embedded steel seam`)
                 );
                 grid.append(rowWrap);
             }
 
-            // Full seam state strip (steel, copper, concrete: full / half-dug / empty)
+            // Clean non-overlapping seam state strip (92 px per swatch)
+            const cellW = 92;
             const seamRow = document.createElement("canvas");
-            seamRow.width = 9 * (TILE + 6) + 20;
-            seamRow.height = TILE + 18;
+            seamRow.width = 9 * cellW + 24;
+            seamRow.height = TILE + 20;
             const sCtx = seamRow.getContext("2d");
             const quarryTemp = manifest.sprites["n-quarry-temperate"];
             let sx = 0;
             for (const res of ["steel", "copper", "concrete"]) {
                 for (const [state, lbl] of [[0, "full"], [1, "half"], [2, "empty"]]) {
-                    drawPackedTile(sCtx, manifest, pages, quarryTemp, "deep-floor", 0, sx, 0);
-                    drawPackedTile(sCtx, manifest, pages, quarryTemp, `seam-${res}-floor`, state * 2, sx, 0);
+                    const tx = sx + Math.floor((cellW - TILE) / 2);
+                    drawPackedTile(sCtx, manifest, pages, quarryTemp, "deep-floor", 0, tx, 0);
+                    drawPackedTile(sCtx, manifest, pages, quarryTemp, `seam-${res}-floor`, state * 2, tx, 0);
                     sCtx.fillStyle = "#d9e1eb";
                     sCtx.font = "600 9px 'IBM Plex Mono',monospace";
-                    sCtx.fillText(`${res}:${lbl}`, sx + 1, TILE + 12);
-                    sx += TILE + 6;
+                    sCtx.textAlign = "center";
+                    sCtx.fillText(`${res} ${lbl}`, sx + cellW / 2, TILE + 13);
+                    sx += cellW;
                 }
-                sx += 6;
+                sx += 8;
             }
 
-            status.textContent = `Live packed RA04 3D cliffs (3 × 32) and strip-mine quarries/seams (3 × 96) beside ${tankId} and ${bldId}.`;
+            status.textContent = `Live packed RA04 3D cliffs (3 × 102 @ 64×64 skirted) and strip-mine quarries/seams (3 × 152 @ 48×48) beside ${tankId} and ${bldId}.`;
             wrap.append(
                 figure(seamRow, "Mineral seam states embedded in pit floor: full / half-dug / empty (steel, copper, concrete)"),
                 grid

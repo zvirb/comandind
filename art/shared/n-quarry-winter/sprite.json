@@ -10,42 +10,72 @@
   "facings": 1,
   "team": false,
   "animations": {
-    "bench-n": {
+    "bench-m1": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "bench-s": {
+    "bench-m2": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "bench-e": {
+    "bench-m3": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "bench-w": {
+    "bench-m4": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "bench-nw": {
+    "bench-m5": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "bench-ne": {
+    "bench-m6": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "bench-sw": {
+    "bench-m7": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "bench-se": {
+    "bench-m8": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-m9": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-m10": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-m11": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-m12": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-m13": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-m14": {
       "frames": 2,
       "fps": 1,
       "loop": false
@@ -55,42 +85,72 @@
       "fps": 1,
       "loop": false
     },
-    "deep-n": {
+    "deep-m1": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "deep-s": {
+    "deep-m2": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "deep-e": {
+    "deep-m3": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "deep-w": {
+    "deep-m4": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "deep-nw": {
+    "deep-m5": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "deep-ne": {
+    "deep-m6": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "deep-sw": {
+    "deep-m7": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "deep-se": {
+    "deep-m8": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-m9": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-m10": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-m11": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-m12": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-m13": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "deep-m14": {
       "frames": 2,
       "fps": 1,
       "loop": false
@@ -100,28 +160,28 @@
       "fps": 1,
       "loop": false
     },
-    "haul-road": {
+    "haul-track": {
       "frames": 4,
       "fps": 1,
       "loop": false
     },
     "ramp-north": {
-      "frames": 4,
+      "frames": 12,
       "fps": 1,
       "loop": false
     },
     "ramp-south": {
-      "frames": 4,
+      "frames": 12,
       "fps": 1,
       "loop": false
     },
     "ramp-east": {
-      "frames": 4,
+      "frames": 12,
       "fps": 1,
       "loop": false
     },
     "ramp-west": {
-      "frames": 4,
+      "frames": 12,
       "fps": 1,
       "loop": false
     },

@@ -1,42 +1,137 @@
 {
   "size": [
-    48,
-    48
+    64,
+    64
   ],
   "anchor": [
-    0,
-    0
+    0.5,
+    0.5
   ],
   "facings": 1,
   "team": false,
   "animations": {
-    "south": {
-      "frames": 4,
-      "fps": 1,
-      "loop": false
-    },
-    "north": {
-      "frames": 4,
-      "fps": 1,
-      "loop": false
-    },
-    "east": {
-      "frames": 4,
-      "fps": 1,
-      "loop": false
-    },
-    "west": {
-      "frames": 4,
-      "fps": 1,
-      "loop": false
-    },
-    "corner-nw": {
+    "c0": {
       "frames": 2,
       "fps": 1,
       "loop": false
     },
-    "corner-ne": {
+    "c1": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c2": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c3": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c4": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c5": {
       "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "c6": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c7": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c8": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c9": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c10": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "c11": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c12": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c13": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c14": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c15": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c16": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c18": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c20": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c22": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "corner-se": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "c27": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c29": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c31": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c32": {
+      "frames": 1,
       "fps": 1,
       "loop": false
     },
@@ -45,8 +140,278 @@
       "fps": 1,
       "loop": false
     },
-    "corner-se": {
+    "c36": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c39": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c40": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c43": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c44": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c47": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c48": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c52": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "south": {
       "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "c63": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c64": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c65": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "corner-nw": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "c71": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c72": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c73": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c78": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c79": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c80": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "c86": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c89": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c95": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c96": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "west": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "c104": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c111": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c112": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c127": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c128": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c129": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c130": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c131": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "corner-ne": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "c141": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c142": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c143": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c144": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c146": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "east": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "c159": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c160": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "c163": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c172": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c175": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c176": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c191": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c192": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c193": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "north": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "c207": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c208": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c223": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c224": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c239": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false
+    },
+    "c240": {
+      "frames": 1,
       "fps": 1,
       "loop": false
     },
