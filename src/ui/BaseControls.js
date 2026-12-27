@@ -202,7 +202,10 @@ export class BaseControls {
         const line = yard ? this.base.lineOf(this.faction, yard.id) : queue.items;
         const place = yards.length > 1 ? `Headquarters ${yards.indexOf(yard) + 1} of ${yards.length}` : "Build (B)";
         const options = this.base.optionsOf(this.faction).filter(({ missing }) => missing.length === 0 || missing.length === 1);
-        const units = this.base.unitOptionsOf(this.faction).filter(({ missing }) => missing.length <= 1);
+        const units = this.base.unitOptionsOf(this.faction).filter(({ id, missing }) => (
+            missing.length <= 1
+            || this.base.producersOf(this.faction, producerCapabilityForUnit(this.base.unitDefs.get(id))).length > 0
+        ));
         const upgrades = this.base.upgradeOptionsOf(this.faction).filter(({ missing }) => missing.length <= 1);
         const unitLines = Object.fromEntries(
             [...new Set(units.map(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id))))].map((cap) => {
@@ -223,7 +226,10 @@ export class BaseControls {
         this.unitProgress = new Map();
         this.unitSteppers ??= new Map();
         this.title.textContent = place;
-        const name = (id) => this.base.itemOf(id).name;
+        const name = (id) => this.base.itemOf(id)?.name || id;
+        const missingLabel = (missing) => missing
+            .map((m) => name(resolveForFaction(m, "buildings", this.faction, this.base.buildingDefs) || m).toLowerCase())
+            .join(" and ");
         const item = (category) => ({ id, unlocked, missing }) => {
             const isUnit = category === "unit";
             const cap = isUnit ? producerCapabilityForUnit(this.base.unitDefs.get(id)) : null;
@@ -237,7 +243,7 @@ export class BaseControls {
             // An upgrade counts for the whole side, so a second headquarters can't make it too
             const elsewhere = category === "upgrade" && waiting === 0 && queue.items.some(({ itemId }) => itemId === id);
             const note = isReady ? "Ready: place it"
-                : !unlocked ? `Needs ${name(missing[0]).toLowerCase()}`
+                : !unlocked ? `Needs ${missingLabel(missing)}`
                     : activeItem?.itemId === id ? (activeItem.pausedMessage || "")
                         : waiting > 0 ? `Waiting ${waiting}` : elsewhere ? "At another headquarters" : this.costText(this.base.itemOf(id).costs);
             const attr = isUnit ? "data-unit" : category === "upgrade" ? "data-upgrade" : "data-building";
@@ -290,10 +296,17 @@ export class BaseControls {
             }, "×") : null;
             return el("div", { class: "base-item-row" }, node, cancelBtn);
         };
+        const infantry = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-infantry");
+        const vehicles = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-vehicles");
+        const aircraft = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-air");
         this.list.replaceChildren(
             ...options.map(item("building")),
-            ...(units.length > 0 ? [el("h3", {}, "Units")] : []),
-            ...units.map(item("unit")),
+            ...(infantry.length > 0 ? [el("h3", {}, "Infantry")] : []),
+            ...infantry.map(item("unit")),
+            ...(vehicles.length > 0 ? [el("h3", {}, "Vehicles")] : []),
+            ...vehicles.map(item("unit")),
+            ...(aircraft.length > 0 ? [el("h3", {}, "Aircraft")] : []),
+            ...aircraft.map(item("unit")),
             ...(upgrades.length > 0 ? [el("h3", {}, "Transport upgrades")] : []),
             ...upgrades.map(item("upgrade"))
         );
@@ -317,8 +330,10 @@ export class BaseControls {
     /** What the queue holds, to redraw the list as soon as something starts or is done. */
     queueKey() {
         const { queue, ready, unitQueues = {} } = this.base.yardOf(this.faction);
-        const unitIds = Object.entries(unitQueues).map(([cap, uq]) => `${cap}:${uq.items.map(({ id }) => id)}`).join(";");
-        return `${queue.items.map(({ id }) => id)}/${ready.length}/${unitIds}`;
+        const unitIds = Object.entries(unitQueues)
+            .map(([cap, uq]) => `${cap}:${uq.items.map(({ id, pausedMessage }) => `${id}:${pausedMessage || ""}`)}`)
+            .join(";");
+        return `${queue.items.map(({ id, pausedMessage }) => `${id}:${pausedMessage || ""}`)}/${ready.length}/${unitIds}`;
     }
 
     /** The headquarters that the list is about: the one of the base in view, or the oldest one when that base has none. */
@@ -327,14 +342,22 @@ export class BaseControls {
         return yards.find(({ id }) => depots.some((depot) => depot.id === id)) ?? yards[0] ?? null;
     }
 
-    /** The unit producer of `capability` in view, or the oldest one. */
+    /** The unit producer of `capability` nearest the middle of the screen (oldest on tie). */
     localProducer(capability) {
         const producers = this.base.producersOf(this.faction, capability);
+        if (producers.length <= 1) return producers[0] ?? null;
         const centre = this.centre();
-        return producers.find((entity) => {
+        let best = producers[0];
+        let bestDist = Infinity;
+        for (const entity of producers) {
             const at = entity.getComponent(TransformComponent);
-            return at && Math.hypot(at.x - centre.x, at.y - centre.y) <= BASE_REACH_TILES * this.tileMap.tileSize;
-        }) ?? producers[0] ?? null;
+            const d = at ? Math.hypot(at.x - centre.x, at.y - centre.y) : Infinity;
+            if (d < bestDist) {
+                best = entity;
+                bestDist = d;
+            }
+        }
+        return best;
     }
 
     order(itemId, category) {
