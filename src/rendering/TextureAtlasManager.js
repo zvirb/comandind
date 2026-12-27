@@ -94,6 +94,63 @@ export class TextureAtlasManager {
         }
     }
 
+    /**
+     * Unload and reload every currently active atlas page after WebGL context
+     * restoration, rebinding each live frame `PIXI.Texture` source in place so
+     * sprites keep valid textures without recreating ECS entities (E09).
+     */
+    reloadActivePages() {
+        if (!this.manifest || this.pages.size === 0) {
+            return Promise.resolve({ reloadedPages: 0, updatedSprites: 0, updatedFrames: 0 });
+        }
+        const swap = this.lastSwap.then(async () => {
+            const activePages = [...this.pages.keys()];
+            const activeSpriteIds = [...this.sprites.keys()];
+            await Promise.all(activePages.map(async (index) => {
+                try {
+                    await this.unloadTexture(this.pageUrl(index));
+                } catch {
+                    // Stale textures from a lost context may already be evicted.
+                }
+            }));
+            this.pages.clear();
+
+            const pageMap = new Map();
+            await Promise.all(activePages.map(async (index) => {
+                try {
+                    const texture = await this.loadPage(index);
+                    if (texture) pageMap.set(index, texture);
+                } catch (error) {
+                    console.warn(`Could not reload atlas page ${index} after context restore:`, error);
+                }
+            }));
+
+            let updatedFrames = 0;
+            for (const id of activeSpriteIds) {
+                const sprite = this.manifest.sprites[id];
+                const textures = this.sprites.get(id);
+                if (!sprite || !textures) continue;
+                for (const frameIndex of spriteFrameIndexes(sprite)) {
+                    const frame = this.manifest.frames[frameIndex];
+                    const existing = textures.get(frameIndex);
+                    const pageTex = frame && pageMap.get(frame[0]);
+                    if (!existing || !pageTex) continue;
+                    existing.source = pageTex.source;
+                    if (typeof existing.update === "function") existing.update();
+                    updatedFrames++;
+                }
+            }
+
+            return {
+                reloadedPages: pageMap.size,
+                updatedSprites: activeSpriteIds.length,
+                updatedFrames
+            };
+        });
+        this.lastSwap = swap.catch(() => {});
+        return swap;
+    }
+
     pageUrl(index) {
         return `${ATLAS_BASE_PATH}/${this.manifest.pages[index].image}`;
     }

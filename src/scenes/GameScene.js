@@ -54,6 +54,7 @@ import {
     getStartingUnitSpecs,
     getFactionResources,
     getMatchSmogTier,
+    setMatchPaused,
     toggleMatchPause,
     takeWorldSteps,
     stepInterpolation
@@ -128,6 +129,9 @@ export class GameScene {
         this.noticeTimer = null;
         this.sounds = null; // what the match sounds like, where the game has sound
         this.inputBindings = [];
+        this.contextLost = false;
+        this.autoPausedForContextLoss = false;
+        this.cleanupContextListeners = null;
         this.startedAt = 0;
         this.ending = false;
     }
@@ -140,6 +144,12 @@ export class GameScene {
         this.params = params;
         this.startedAt = Date.now();
         this.ending = false;
+        this.contextLost = Boolean(application?.isContextLost?.());
+        this.autoPausedForContextLoss = false;
+        if (textureAtlasManager && typeof application?.setTextureAtlasManager === "function") {
+            application.setTextureAtlasManager(textureAtlasManager);
+        }
+        this.bindContextLifecycle();
 
         camera.reset();
 
@@ -881,6 +891,7 @@ export class GameScene {
     }
 
     render(interpolation) {
+        if (this.contextLost || this.services.application?.isContextLost?.()) return;
         if (this.terrainRenderer) {
             const { camera } = this.services;
             this.terrainRenderer.updateViewport({
@@ -1250,9 +1261,100 @@ export class GameScene {
     /** Toggle match pause/resume and update the pause UI indicators. */
     togglePause() {
         if (!this.match) return false;
+        this.autoPausedForContextLoss = false;
         const paused = toggleMatchPause(this.match);
         this.updatePauseUi();
         return paused;
+    }
+
+    isSinglePlayerMatch() {
+        return !(this.params?.multiplayer || this.params?.isMultiplayer || this.services?.multiplayer);
+    }
+
+    bindContextLifecycle() {
+        this.cleanupContextListeners?.();
+        this.cleanupContextListeners = null;
+        const { application } = this.services;
+        if (typeof application?.onContextLost === "function" && typeof application?.onContextRestored === "function") {
+            const offLost = application.onContextLost(() => this.handleContextLost());
+            const offRestored = application.onContextRestored(() => this.handleContextRestored());
+            this.cleanupContextListeners = () => {
+                offLost?.();
+                offRestored?.();
+            };
+            return;
+        }
+        const canvas = application?.view;
+        if (canvas && typeof canvas.addEventListener === "function") {
+            const onLost = (event) => {
+                event?.preventDefault?.();
+                this.handleContextLost();
+            };
+            const onRestored = () => {
+                this.handleContextRestored();
+            };
+            canvas.addEventListener("webglcontextlost", onLost);
+            canvas.addEventListener("webglcontextrestored", onRestored);
+            this.cleanupContextListeners = () => {
+                canvas.removeEventListener("webglcontextlost", onLost);
+                canvas.removeEventListener("webglcontextrestored", onRestored);
+            };
+        }
+    }
+
+    handleContextLost() {
+        if (!this.world || this.contextLost) return;
+        this.contextLost = true;
+        if (this.isSinglePlayerMatch() && this.match && !this.match.paused) {
+            setMatchPaused(this.match, true);
+            this.autoPausedForContextLoss = true;
+            this.updatePauseUi();
+        }
+        this.sounds?.update(true);
+    }
+
+    async handleContextRestored() {
+        if (!this.world) return;
+        const { application, camera, textureAtlasManager } = this.services;
+        if (!application?.contextManager) {
+            await textureAtlasManager?.reloadActivePages?.();
+            if (application?.stage) {
+                const visit = (node) => {
+                    if (!node) return;
+                    node.refreshTextures?.();
+                    node.texture?.source?.update?.();
+                    if (node.renderGroup) node.renderGroup.structureDidChange = true;
+                    node.onViewUpdate?.();
+                    if (Array.isArray(node.children)) {
+                        for (const child of node.children) visit(child);
+                    }
+                };
+                visit(application.stage);
+            }
+        }
+        if (!this.world) return;
+        if (this.terrainRenderer) {
+            this.terrainRenderer.restoreAfterContextLoss();
+            if (camera) {
+                this.terrainRenderer.updateViewport({
+                    x: camera.x,
+                    y: camera.y,
+                    width: camera.screenWidth / camera.scale,
+                    height: camera.screenHeight / camera.scale
+                });
+            }
+        }
+        if (this.minimap) {
+            this.minimap.restoreContext();
+        }
+        this.contextLost = false;
+        if (this.autoPausedForContextLoss) {
+            this.autoPausedForContextLoss = false;
+            if (this.match) setMatchPaused(this.match, false);
+        }
+        this.updateResourceHud();
+        this.updatePauseUi();
+        this.sounds?.update(Boolean(this.match?.paused));
     }
 
     updatePauseUi() {
@@ -1295,6 +1397,11 @@ export class GameScene {
 
     exit() {
         const { inputHandler, camera } = this.services;
+
+        this.cleanupContextListeners?.();
+        this.cleanupContextListeners = null;
+        this.contextLost = false;
+        this.autoPausedForContextLoss = false;
 
         for (const [event, handler] of this.inputBindings) {
             inputHandler.off(event, handler);
