@@ -567,6 +567,14 @@ J("M29", "Water that moves", "Map", "src/rendering", "S", ["M14"],
       "Foam that comes and goes along the shore, slower on a river. The edges of the shore stay where the map says they are.",
       "On the lowest graphics levels (P04) and with reduced motion switched on it stands still, as now. Wakes and splashes of ships belong to GV06. A paused match stops the water."],
   gate="GIFs of a sea, a river and a shore in all three climates, with no visible repeat or grid at 50% zoom. Not one ground block is redrawn because of water, checked by a test. Frame time before and after with water on the whole screen.")
+J("M30", "Roads that read as roads", "Map", "src/rendering, src/map, src/mapgen", "S", ["M14"],
+  read=["docs/design-system/terrain-art-spec.md", "src/rendering/ChunkedTerrainRenderer.js", "src/rendering/terrainVariety.js", "src/map/mapPool.js"],
+  goal="A player knows a road at a glance. Today it is a plain blue-grey field three tiles wide with a soft edge that stops in the open, so beside a base it looks like a shallow lake.",
+  do=["Dusty grey-brown gravel or worn asphalt instead of blue-grey, with two pairs of wheel tracks along the way, a raised verge and a ditch, by climate. Roads never move, so this is painted into the ground.",
+      "The marks follow the road through straights, bends, forks and ends; its direction comes from the neighbouring tiles.",
+      "Roads lead somewhere: from a start to crossings, mines, towns and bridges. An end in the open runs out into a dirt track over three tiles.",
+      "Which tiles are road, and how fast units drive on them, stay as the map says."],
+  gate="Screenshots from a match in all three climates with a straight, a bend, a fork, a bridge and an end, beside water, at 50% and 100% zoom. Same seed gives the same map.")
 # Markus, 27 Dec 2026, "Yes" to adding the steel truss, pontoon and lifting bridges
 J("BR01", "Steel truss bridge: long, strong and lost one span at a time", "Map", "src/map, src/mapgen", "M", ["M18", "LM02"],
   goal="The wide river crossing of the 1950s: the way across for whole armies, and the first thing both sides want to hold.",
