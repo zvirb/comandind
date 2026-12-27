@@ -578,6 +578,15 @@ J("U28", "Soldiers and crews fire flares when in trouble or when they spot an en
       "Two flares per squad or vehicle, 45 seconds apart at least, filled up at a base or a supply vehicle. Key `I` fires a white one at the pointer within 8 tiles; Shift and `I` the green one. Colours are never the only sign: white hangs, red is two falling stars, green three.",
       "White flares that land in dry grass can start a grass fire (M32), once that is built. Trip flares (AB17), star shells (AB18) and aircraft flares (C12) use the same light and pictures."],
   gate="Tests: guard sees an enemy, unit in trouble, day and night, hold flares, limits, who comes to help and returns, one alert for many flares, what the enemy learns, saves and replays. GIF of a night raid on two guards, with flares and with flares held.")
+J("C22", "Shots that can miss, and that hit what stands in the way", "Combat", "src/ecs/combat", "M", ["C03", "C04", "C16"],
+  read=["src/ecs/System.js", "src/ecs/combat/ProjectileSystem.js", "src/ecs/combat/targeting.js", "docs/design-system/unit-roles-balance.md"],
+  goal="A rifleman can't shoot through a factory, and a shot at a far, moving target sometimes goes wide. Today bullets always hit at once, through houses, woods and friends.",
+  do=["Flat shots stop at the first building in the way and hurt it; walls and cliffs are C16's. Woods stop some of them, by how many trees they cross. Shells that fly in an arc go over all of it.",
+      "A unit without a free line looks for another target, or moves a few steps until it has one, unless its stance is hold.",
+      "Chance to hit falls with distance, and when the shooter or the target moves. A shot that misses lands near the target, kicks up dust and can hit whoever is there. Never friends by bullets, but shells that miss hurt everyone near.",
+      "Tune the damage so that a fight between two equal groups lasts as long as before. Chances come from the match's own random numbers, so that replays and online matches stay the same.",
+      "Tooltips say \"Accurate up to 4 tiles\" or the like, not a percentage."],
+  gate="Tests: building, wood and free line; hit rate near, far, still and moving over 1,000 shots; same seed, same fight; length of an equal fight within 10% of before. 300 units fighting cost no more than 1 ms more per step. GIF of soldiers shooting from both sides of a house.")
 J("C18", "Poison gas that drifts with the wind", "Combat", "src/ecs/combat, src/rendering", "M", ["M31", "C05", "EC09", "GV16"], read=[FGL, "docs/gameplay/units-1950.md"],
   goal="Gas gets soldiers out of places where bullets can't reach them, and turns against whoever forgets the wind.",
   do=["A cloud is a set of tiles with a strength. Each second it thins out, spreads a little and moves with the wind. It is heavy: it sinks into craters, strip mines and hollows and stays there longer, and walls and buildings stop it for a while. A light cloud lasts about 20 seconds, a heavy one about 60. Rain washes it out twice as fast.",
@@ -683,6 +692,15 @@ J("M30", "Roads that read as roads", "Map", "src/rendering, src/map, src/mapgen"
       "Roads lead somewhere: from a start to crossings, mines, towns and bridges. An end in the open runs out into a dirt track over three tiles.",
       "Which tiles are road, and how fast units drive on them, stay as the map says."],
   gate="Screenshots from a match in all three climates with a straight, a bend, a fork, a bridge and an end, beside water, at 50% and 100% zoom. Same seed gives the same map.")
+J("M34", "Sun shadows that fade at night", "Map", "src/rendering, scripts/atlas", "M", ["M16", "M28"],
+  read=["src/rendering/NightLookSystem.js", "src/rendering/AtlasSprite.js", "scripts/atlas/buildAtlases.js", "docs/design-system/unit-art-spec.md"],
+  goal="At midnight nothing throws a sharp sun shadow. Today the shadow is part of every picture, so it stays as dark at night as at noon, and where two of them overlap the ground is darkened twice.",
+  do=["When the atlases are built, move the see-through dark pixels of the shadow into a picture of their own beside the unit, building or tree. No picture has to be drawn again.",
+      "All shadows of the ground lie in one layer below everything that stands up (M28). They are drawn as one flat mask, so two that overlap are no darker than one.",
+      "Their strength follows the time of day in `dayNight.js`: full by day, thinner at dusk and dawn, none at night. The direction stays, since the pictures are lit from one side.",
+      "At night a thin soft patch right under each thing keeps it on the ground. Shadows of lamps and searchlights belong to GV09.",
+      "Aircraft keep a shadow of their own, apart from them by their height."],
+  gate="Tests: the split loses no pixel of the unit itself, and the strength per hour. Atlas size before and after, frame time with 300 units no more than 0.5 ms above today's. Screenshots of one base at noon, dusk and midnight.")
 # Markus, 27 Dec 2026, "Yes" to adding the steel truss, pontoon and lifting bridges
 J("BR01", "Steel truss bridge: long, strong and lost one span at a time", "Map", "src/map, src/mapgen", "M", ["M18", "LM02"],
   goal="The wide river crossing of the 1950s: the way across for whole armies, and the first thing both sides want to hold.",
@@ -1682,6 +1700,16 @@ A("NV10", "Computer players use ships", "M", ["AI05", "NV09", "NV11"], "On maps 
 A("AI07", "Difficulty levels", "S", ["AI06"], "Levels per Q25 differ in reaction time, efficiency and (Brutal) bonuses.", "Win-rate ladder test.", ["Q25"])
 A("AI08", "Headless AI vs AI harness", "M", ["AI01"], "Runs matches headless at max speed and reports winner, length, stats.", "3 seeds finish within 20 game minutes.")
 A("AI09", "Scripted micro: focus fire, retreat, kiting", "M", ["AI05"], "Unit-level tactics for the AI side.", "Sim test.")
+# From the second review for "please do a further review" (Markus, 27 Dec 2026)
+J("AI17", "Fault: the computer player builds seven buildings, then stands still for the rest of the match", "AI opponent", "src/ai", "M", ["AI02", "B16"],
+  read=["src/ai/SkirmishMatchAI.js", "src/ai/buildOrders/buildOrders.js", "src/ecs/economy/MobileMineSystem.js", "src/ai/headless/HeadlessMatchRunner.js"],
+  goal="In a real match the opponent digs, builds, trains and attacks. On 27 Dec 2026 it did nothing more after 90 seconds, for the 15 minutes that were watched: no soldier, no tank, 7 steel left. The other AI rows are done, but only the headless test matches show it, with rules of their own.",
+  do=["It builds things twice. `_stepBaseBuilding` counts what is finished, in the line or waiting to be placed, but not what is going up on the map, so it ordered a second power plant, barracks and refinery and could no longer pay for the factory. Count what is going up too.",
+      "It never trains: a step of category `unit` is dropped. Send it as the same `BUILD` command that a player's barracks and factory take (B16), and keep training from what AI04 asks for once the opening is over.",
+      "Its first mine went to concrete, was spent after 20 seconds, and nothing followed. Choose the seam by what the next step of the opening lacks, and build the next mine when one is spent. The rest of the economy is AI03.",
+      "A step it can't pay for within a minute, with nothing coming in, is skipped for the next one it can pay for, so that it never waits for ever.",
+      "The headless runner uses the same path as the real match, so that a test sees what a player sees."],
+  gate="Tests: no building is ordered twice, spent mine, unpayable step; each of the three fails without its fix. 5 seeds of the real `GameScene` systems without drawing: within 10 minutes every computer player owns a factory and 8 fighting units and has attacked once. GIF of an attack on the player's base.")
 J("AI10", "Computer players lay power lines, pipelines and railways", "AI opponent", "src/ai", "L", ["AI02", "EC21", "EC22"], read=[TRANSPORT, "src/ecs/economy/NetworkLines.js", "src/game/lineOrders.js"],
   goal="Computer players link their bases, guard the links and mend them. Most new ways to win (GM06 to GM10) are hollow against an opponent that can't, so this comes first.",
   do=["Link a new base with power first, then diesel, then rail, by the same orders and costs as a player. Let the game suggest the path, and choose another one when it was cut there twice.",
@@ -3924,6 +3952,24 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-27", "job": "AI17", "question": "Which of the review's findings come first in the queue?",
+        "chose": "What makes a match playable (cancel, train units, an opponent that fights), then what looks wrong most often, then speed and size",
+        "instead_of": ["In the order they were found", "Speed and size first"],
+        "why": "Markus asked for the changes to be a priority, not for an order. An opponent that stands still spoils a match more than any picture. The list is FIRST in queue_data.py.",
+    },
+    {
+        "date": "2026-12-27", "job": "C22", "question": "Can shots miss?",
+        "chose": "Yes: by distance and movement, with the same fight length as before",
+        "instead_of": ["Shots always hit", "Only shells can miss, as now"],
+        "why": "Markus wants the game to lean on realism. Even odds and the same length keep a fight fair.",
+    },
+    {
+        "date": "2026-12-27", "job": "M34", "question": "How do shadows change with the time of day?",
+        "chose": "They fade out at dusk and come back at dawn, in the same direction",
+        "instead_of": ["Leave them as they are", "Turn and stretch them with the sun"],
+        "why": "The pictures are lit from one side, so shadows that turn would not match the light on the walls, and every picture would have to be drawn again.",
+    },
+    {
         "date": "2026-12-27", "job": "M28", "question": "How do players see units that are hidden behind a building or tree?",
         "chose": "A faint shape in the owner's colour over the hidden part",
         "instead_of": ["Hide them completely", "Make the building or tree see-through"],
@@ -5166,6 +5212,12 @@ PRIORITY = [
     ["*"],
     ["Foundation", "Multiplayer", "Unit learning (ML)", "Ollama advisor", "2050 expansion", "Release"],
 ]
+
+# Rows that come before everything else, in this order, each with the open rows it waits for. Markus, 27 Dec 2026, on the
+# reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
+# A row drops out by itself once it is done.
+FIRST = ["B15", "B16", "AI17", "M28", "U27", "C06", "C15", "C22", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+         "RA10", "FW02", "M34", "GA-U22", "GA-U23"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
