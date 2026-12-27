@@ -16379,7 +16379,7 @@ _Queue position 924 · size M · area tests/security, index.html, src_
 
 **Starts after:** R01
 
-_Queue position 948 · size S · area docs_
+_Queue position 965 · size S · area docs_
 
 # Ollama advisor
 
@@ -16785,8 +16785,9 @@ _Queue position 935 · size L · area src/ecs, src/mapgen_
 
 **Do:**
 1. Extend passability and pathfinding for `hover` (land + surf + razor-veins); `naval` comes from NV02.
-2. Give the 2050 Shipyard and `N02` the coast placement and beach landing of NV03 and NV05.
-3. Wire `N01` NCZM Missile Gunboat Mk.III as the direct 2050 evolution of Tiberian Dawn's classic Gunboat.
+2. The Syndicate's `U20` is a tracked amphibious vehicle (SY16), not a hovercraft: it uses the same land-and-water layer and leaves wheel or track marks, not spray, on land.
+3. Give the 2050 Shipyard and `N02` the coast placement and beach landing of NV03 and NV05.
+4. Wire `N01` NCZM Missile Gunboat Mk.III as the direct 2050 evolution of Tiberian Dawn's classic Gunboat.
 
 **Gate:** Pathfinding and Shipyard tests pass; coastal test map GIF.
 
@@ -16860,22 +16861,315 @@ _Queue position 939 · size L · area scripts/art/hd, art/2050/a, public/assets/
 
 _Queue position 940 · size L · area scripts/art/hd, art/2050/b, public/assets/data_
 
-## EX08 | 2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster
+## SY01 | 2050 Syndicate on wheels, tracks and wings: shared parts and look
 
-**Goal:** The drawings that exist for this faction (`c-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54) per `units-buildings-and-naval-2050.md`: Autonomous Foundry Crawler, Magnetic Siphon Harvester, Corporate Security Guard, Anti-Armour Contractor, Engineer, Bio-Crystal Seeder / Hazmat Contractor, **Neural-Link Remote Override Specialist**, Unmanned LIDAR Recon Skiff, Domed Troop Carrier, **ETC-Rail Combat UGV**, **Compact LINAC Particle-Beam UGV**, **Dual-Rail Dreadnought UGV**, **Planar HPM Microwave C-UAS UGV** & Relay UGV, Resonance Mortar UGV, **Autonomous Relay & Strike Quadcopter**, **Stratospheric Solar/Helium Aerostat Cruiser**, **Trimaran Drone-Boat** & Orbital-Relay Sea Fortress fleet, **LINAC Particle-Beam Bastion**, Orbital Resonance Lance and Shipyard.
+**Goal:** One set of parts that makes every Syndicate (GOS) machine of 2050 look real and expensive: ordinary tracks, wheels and wings, built with far more money than the other two sides have.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/render-hd-units.mjs`; `scripts/art/hd/voltaic-parts.mjs`
+
+**Do:**
+1. Write `addSyndicateTracks` (long, low, flat on the ground, with side skirts and plain road wheels), `addSyndicateWheels` (6 or 8 large wheels, the front ones steer) and `addSyndicateWing`, each with its `move` animation.
+2. The look: low flat hulls in clean matte white, large smooth plates with tight joints, dark grey running gear, thin copper cooling strips and one narrow dark sensor window. Only a small steady blue light shows the crystal power inside.
+3. Nobody rides in the fighting machines, so they have no hatches, windows or ladders. Money shows in finish and precision, not in odd shapes.
+4. Never: pods, bubbles, round domes, raised narrow track units, hover skirts, legs, rings on barrels, coils, glass balls or lightning.
+5. Keep it apart from the others in solid black: the Mandate's tanks are wide, boxy, crewed and caged; the Front's are sloped, patched and low. The Syndicate's are long, thin-lined and smooth.
+6. Team colour goes on flat panels of the hull and turret (DS13), never on tracks, wheels or lights.
+7. Leave `voltaic-parts.mjs` and all `c-<role>` drawings as they are.
+
+**Gate:** A test render of one tracked, one wheeled and one winged body, 0 clipped cells, beside `a-main-tank` and `b-main-tank` in colour and in solid black at game size, in the PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 941 · size M · area scripts/art/hd/syndicate-parts.mjs_
+
+## SY02 | 2050 Syndicate redraw: LiDAR Recon Car (`scout`, six wheels)
+
+**Goal:** The Syndicate's `scout` of 2050 moves on six wheels. It replaces the glass bubble on tracks, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. A very low six-wheeled car, half the height of a tank, with a thin sensor mast that folds and one small gun mount.
+2. Build it from the SY01 parts as the new sprite `c-2050-scout`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. Keep the first drawing, `c-scout`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn.
+
+**Gate:** `?debug=roster` shows `c-2050-scout` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-scout` and the new one side by side in the PR.
+
+**Starts after:** SY01
+
+_Queue position 942 · size S · area scripts/art/hd/models/c-2050-scout.mjs, art/units/c-2050-scout, art/cameos/cameo-c-2050-scout_
+
+## SY03 | 2050 Syndicate redraw: Compact Combat Vehicle (`light-tank`, two tracks)
+
+**Goal:** The Syndicate's `light-tank` of 2050 moves on two tracks. It replaces the round dome with a ringed arc barrel, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. A small flat tracked hull with a slim remote turret and one thin electric-assisted gun.
+2. Build it from the SY01 parts as the new sprite `c-2050-light-tank`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. Keep the first drawing, `c-light-tank`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn.
+
+**Gate:** `?debug=roster` shows `c-2050-light-tank` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-light-tank` and the new one side by side in the PR.
+
+**Starts after:** SY01
+
+_Queue position 943 · size S · area scripts/art/hd/models/c-2050-light-tank.mjs, art/units/c-2050-light-tank, art/cameos/cameo-c-2050-light-tank_
+
+## SY04 | 2050 Syndicate redraw: Rail Combat Vehicle (`main-tank`, two tracks)
+
+**Goal:** The Syndicate's `main-tank` of 2050 moves on two tracks. It replaces the dome with two coil drums, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. A long low tracked tank with six road wheels a side, a flat turret without hatches and one long square-sided railgun barrel.
+2. Build it from the SY01 parts as the new sprite `c-2050-main-tank`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. Keep the first drawing, `c-main-tank`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn.
+
+**Gate:** `?debug=roster` shows `c-2050-main-tank` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-main-tank` and the new one side by side in the PR.
+
+**Starts after:** SY01
+
+_Queue position 944 · size S · area scripts/art/hd/models/c-2050-main-tank.mjs, art/units/c-2050-main-tank, art/cameos/cameo-c-2050-main-tank_
+
+## SY05 | 2050 Syndicate redraw: Twin-Rail Heavy Tank (`heavy-tank`, two wide tracks)
+
+**Goal:** The Syndicate's `heavy-tank` of 2050 moves on two wide tracks. It replaces the round dome with ringed barrels and coil masts, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. The widest and longest tank of the set: seven road wheels a side, a wide wedge turret and two railgun barrels side by side, with battery boxes along the back.
+2. Build it from the SY01 parts as the new sprite `c-2050-heavy-tank`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. Keep the first drawing, `c-heavy-tank`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn.
+
+**Gate:** `?debug=roster` shows `c-2050-heavy-tank` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-heavy-tank` and the new one side by side in the PR.
+
+**Starts after:** SY01
+
+_Queue position 945 · size S · area scripts/art/hd/models/c-2050-heavy-tank.mjs, art/units/c-2050-heavy-tank, art/cameos/cameo-c-2050-heavy-tank_
+
+## SY06 | 2050 Syndicate redraw: Eight-Wheel Security Carrier (`apc`, eight wheels)
+
+**Goal:** The Syndicate's `apc` of 2050 moves on eight wheels. It replaces the box with a dome on top, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. A long smooth eight-wheeled carrier with a wedge nose, a rear ramp at ground level for the guards inside and a small remote gun.
+2. Build it from the SY01 parts as the new sprite `c-2050-apc`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. Keep the first drawing, `c-apc`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn.
+
+**Gate:** `?debug=roster` shows `c-2050-apc` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-apc` and the new one side by side in the PR.
+
+**Starts after:** SY01
+
+_Queue position 946 · size S · area scripts/art/hd/models/c-2050-apc.mjs, art/units/c-2050-apc, art/cameos/cameo-c-2050-apc_
+
+## SY07 | 2050 Syndicate redraw: Automatic Gun Truck (`artillery`, eight wheels)
+
+**Goal:** The Syndicate's `artillery` of 2050 moves on eight wheels. It replaces the crystal lobber with rings, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. An eight-wheeled truck with an automatic howitzer in a closed white turret at the back. Two rear legs only brace it while it fires: `fire` lowers them and rocks the truck back.
+2. Build it from the SY01 parts as the new sprite `c-2050-artillery`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. Keep the first drawing, `c-artillery`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn.
+
+**Gate:** `?debug=roster` shows `c-2050-artillery` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-artillery` and the new one side by side in the PR.
+
+**Starts after:** SY01
+
+_Queue position 947 · size S · area scripts/art/hd/models/c-2050-artillery.mjs, art/units/c-2050-artillery, art/cameos/cameo-c-2050-artillery_
+
+## SY08 | 2050 Syndicate redraw: Microwave Air-Defence Truck (`aa`, eight wheels)
+
+**Goal:** The Syndicate's `aa` of 2050 moves on eight wheels. It replaces the coil mast with discharge horns, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. An eight-wheeled truck that carries one large flat square microwave panel, tilted up and turning on a ring. No horns, no coils.
+2. Build it from the SY01 parts as the new sprite `c-2050-aa`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. Keep the first drawing, `c-aa`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn.
+
+**Gate:** `?debug=roster` shows `c-2050-aa` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-aa` and the new one side by side in the PR.
+
+**Starts after:** SY01
+
+_Queue position 948 · size S · area scripts/art/hd/models/c-2050-aa.mjs, art/units/c-2050-aa, art/cameos/cameo-c-2050-aa_
+
+## SY09 | 2050 Syndicate redraw: Particle-Beam Carrier (`special-1`, eight wheels)
+
+**Goal:** The Syndicate's `special-1` of 2050 moves on eight wheels. It replaces the ringed coil spire with glowing glass posts, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. A long eight-wheeled carrier built around one straight accelerator tube that runs the whole length of the vehicle, with cooling fins and a short beam opening at the front.
+2. Build it from the SY01 parts as the new sprite `c-2050-special-1`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. Keep the first drawing, `c-special-1`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn.
+
+**Gate:** `?debug=roster` shows `c-2050-special-1` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-special-1` and the new one side by side in the PR.
+
+**Starts after:** SY01
+
+_Queue position 949 · size S · area scripts/art/hd/models/c-2050-special-1.mjs, art/units/c-2050-special-1, art/cameos/cameo-c-2050-special-1_
+
+## SY10 | 2050 Syndicate redraw: Relay and Battery Truck (`special-2`, eight wheels)
+
+**Goal:** The Syndicate's `special-2` of 2050 moves on eight wheels. It replaces the big open dish on a dome, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. An eight-wheeled truck with a row of battery boxes and a flat antenna panel that folds up on a short mast. It powers and links the machines around it.
+2. Build it from the SY01 parts as the new sprite `c-2050-special-2`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. Keep the first drawing, `c-special-2`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn.
+
+**Gate:** `?debug=roster` shows `c-2050-special-2` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-special-2` and the new one side by side in the PR.
+
+**Starts after:** SY01
+
+_Queue position 950 · size S · area scripts/art/hd/models/c-2050-special-2.mjs, art/units/c-2050-special-2, art/cameos/cameo-c-2050-special-2_
+
+## SY11 | 2050 Syndicate redraw: Magnetic Drum Harvester (`harvester`, two wide tracks)
+
+**Goal:** The Syndicate's `harvester` of 2050 moves on two wide tracks. It replaces the open vat with green crystal, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. Keep the harvester size (1.5x). A tracked harvester with a wide magnetic drum on two arms in front and a closed white hopper with a level window. The `harvest` animation lowers the drum to the ground. The crystal it carries is blue, not green.
+2. Build it from the SY01 parts as the new sprite `c-2050-harvester`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. Keep the first drawing, `c-harvester`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn.
+
+**Gate:** `?debug=roster` shows `c-2050-harvester` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-harvester` and the new one side by side in the PR.
+
+**Starts after:** SY01
+
+_Queue position 951 · size S · area scripts/art/hd/models/c-2050-harvester.mjs, art/units/c-2050-harvester, art/cameos/cameo-c-2050-harvester_
+
+## SY12 | 2050 Syndicate redraw: Crawler Factory (`builder`, four track units)
+
+**Goal:** The Syndicate's `builder` of 2050 moves on four track units. It replaces the ribbed ball with a coil on top, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. Keep the builder size (3x). A long flat platform on four separate track units, one at each corner, like the crawler that carried Moon rockets. Two robot arms and a folded gantry lie on its deck; `deploy` lowers the platform and unfolds them.
+2. Build it from the SY01 parts as the new sprite `c-2050-builder`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. Keep the first drawing, `c-builder`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn.
+
+**Gate:** `?debug=roster` shows `c-2050-builder` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-builder` and the new one side by side in the PR.
+
+**Starts after:** SY01
+
+_Queue position 952 · size M · area scripts/art/hd/models/c-2050-builder.mjs, art/units/c-2050-builder, art/cameos/cameo-c-2050-builder_
+
+## SY13 | 2050 Syndicate redraw: Strike Drone Jet (`air`, wings)
+
+**Goal:** The Syndicate's `air` of 2050 moves on wings. It replaces the pod with two ring rotors, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. A jet without a cockpit: swept wings, a flat nose, two small tail fins and its weapons inside the belly. Two covered fans in the wings let it lift off and land on the helipad that is already drawn, as the Ryan XV-5 did in 1964. In the air it flies on its wings.
+2. Build it from the SY01 parts as the new sprite `c-2050-air`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. Keep the first drawing, `c-air`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn.
+
+**Gate:** `?debug=roster` shows `c-2050-air` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-air` and the new one side by side in the PR.
+
+**Starts after:** SY01
+
+_Queue position 953 · size M · area scripts/art/hd/models/c-2050-air.mjs, art/units/c-2050-air, art/cameos/cameo-c-2050-air_
+
+## SY14 | 2050 Syndicate redraw: Solar Wing Bomber (`bomber`, wings)
+
+**Goal:** The Syndicate's `bomber` of 2050 moves on wings. It replaces the airship, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. One very long, thin wing covered in dark solar cells, with four electric propellers, two slim tail booms and a white bomb bay under the middle. It keeps the airship's job: it stays high up for a very long time and drops gliding bombs. Its wingspan is the widest shape in the air.
+2. Build it from the SY01 parts as the new sprite `c-2050-bomber`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. Keep the first drawing, `c-bomber`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn.
+
+**Gate:** `?debug=roster` shows `c-2050-bomber` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; a picture of `c-bomber` and the new one side by side in the PR.
+
+**Starts after:** SY01
+
+_Queue position 954 · size M · area scripts/art/hd/models/c-2050-bomber.mjs, art/units/c-2050-bomber, art/cameos/cameo-c-2050-bomber_
+
+## SY15 | 2050 Syndicate drawing: Drone Launch Truck (`drone-carrier`, eight wheels)
+
+**Goal:** The Syndicate's `drone-carrier` of 2050 moves on eight wheels. It replaces the four small quadcopters of the older list, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. An eight-wheeled truck with a block of square launch tubes that tilts up. It keeps four small winged drones in the air; draw the drone too, as `c-2050-drone`.
+2. Build it from the SY01 parts as the new sprite `c-2050-drone-carrier`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. It has no drawing yet, so nothing is replaced in the game.
+
+**Gate:** `?debug=roster` shows `c-2050-drone-carrier` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; screenshot in the PR.
+
+**Starts after:** SY01
+
+_Queue position 955 · size M · area scripts/art/hd/models/c-2050-drone-carrier.mjs, art/units/c-2050-drone-carrier, art/cameos/cameo-c-2050-drone-carrier_
+
+## SY16 | 2050 Syndicate drawing: Amphibious Assault Vehicle (`hover-assault`, two tracks)
+
+**Goal:** The Syndicate's `hover-assault` of 2050 moves on two tracks. It replaces the three-hulled hover pod, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. A boat-shaped tracked vehicle with a folding bow plate and two water jets at the back, with a small automatic gun turret. Draw `move` on land and on water.
+2. Build it from the SY01 parts as the new sprite `c-2050-hover-assault`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. It has no drawing yet, so nothing is replaced in the game.
+
+**Gate:** `?debug=roster` shows `c-2050-hover-assault` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; screenshot in the PR.
+
+**Starts after:** SY01
+
+_Queue position 956 · size M · area scripts/art/hd/models/c-2050-hover-assault.mjs, art/units/c-2050-hover-assault, art/cameos/cameo-c-2050-hover-assault_
+
+## SY17 | 2050 Syndicate drawing: White Cargo Jet (`chinook-carryall`, wings)
+
+**Goal:** The Syndicate's `chinook-carryall` of 2050 moves on wings. It replaces the orbital drop shroud and quad-lift, and keeps the same job in a fight.
+
+**Read first:** `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
+
+**Do:**
+1. A large white cargo jet with high wings, four engines, a tall tail and a rear ramp. Draw a closed and an open ramp, and a vehicle on a pallet under three parachutes as `c-2050-para-drop`. This is the plane that brings the Syndicate's machines in Storyboard II.
+2. Build it from the SY01 parts as the new sprite `c-2050-chinook-carryall`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.
+3. It has no drawing yet, so nothing is replaced in the game.
+
+**Gate:** `?debug=roster` shows `c-2050-chinook-carryall` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; screenshot in the PR.
+
+**Starts after:** SY01
+
+_Queue position 957 · size M · area scripts/art/hd/models/c-2050-chinook-carryall.mjs, art/units/c-2050-chinook-carryall, art/cameos/cameo-c-2050-chinook-carryall_
+
+## EX08 | 2050 edition graphics & stats: GOS 2050 wheeled, tracked, winged & naval roster
+
+**Goal:** The rest of the Syndicate for 2050, after rows SY01-SY17 have drawn its vehicles and aircraft on wheels, tracks and wings (Markus, 27 Dec 2026: no pods). Point the 2050 list at the `c-2050-<role>` sprites and leave the first drawings (`c-<role>`, and its first buildings) in the repo. Stats for the whole GOS (`factionC`) list, and models and cameos for what still has none, per `units-buildings-and-naval-2050.md`: Corporate Security Guard, Anti-Armour Contractor, Engineer, Bio-Crystal Seeder / Hazmat Contractor, **Neural-Link Remote Override Specialist**, the tracked Reclamation Rig, the eight-wheeled Microwave Counter-Drone Truck, the eight-wheeled Rocket Truck, **Trimaran Drone-Boat** & Orbital-Relay Sea Fortress fleet, **LINAC Particle-Beam Bastion**, Orbital Resonance Lance and Shipyard.
 
 **Decisions this job follows:** Q54 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`
 
-**Gate:** `?debug=roster` shows the full 2050 GOS roster with zero legs on vehicles; schema valid; PR screenshots.
+**Gate:** `?debug=roster` shows the full 2050 GOS roster, every vehicle and aircraft on wheels, tracks or wings, with no pods, hover skirts or legs; schema valid; PR screenshots.
 
-**Starts after:** EX03, EX04, NW01
+**Starts after:** EX03, EX04, SY01, SY02, SY03, SY04, SY05, SY06, SY07, SY08, SY09, SY10, SY11, SY12, SY13, SY14, SY15, SY16, SY17
 
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Tracks
 
-_Queue position 941 · size L · area scripts/art/hd, art/2050/c, public/assets/data_
+_Queue position 958 · size L · area scripts/art/hd, art/2050/c, public/assets/data_
 
 ## EX09 | 2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability
 
@@ -16897,7 +17191,7 @@ _Queue position 941 · size L · area scripts/art/hd, art/2050/c, public/assets/
 **Decisions made:**
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 942 · size M · area src/ecs_
+_Queue position 959 · size M · area src/ecs_
 
 ## EX10 | 2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI bursts and UGV remote override
 
@@ -16914,11 +17208,11 @@ _Queue position 942 · size M · area src/ecs_
 
 **Starts after:** EX01, C04, EX04
 
-_Queue position 943 · size M · area src/ecs/combat_
+_Queue position 960 · size M · area src/ecs/combat_
 
-## EX11 | 2050 superweapons and GOS orbital drop-pod deployment
+## EX11 | 2050 superweapons and GOS parachute drops from cargo jets
 
-**Goal:** Implement the three asymmetric 2050 superweapons and GOS orbital drop-pod UGV insertion from Storyboard II panels 1.4, 2.2, 4.2 and 4.3.
+**Goal:** Implement the three asymmetric 2050 superweapons and the parachute drop of GOS machines from Storyboard II panels 1.4, 2.2, 4.2 and 4.3.
 
 **Decisions this job follows:** Q14 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -16928,16 +17222,16 @@ _Queue position 943 · size M · area src/ecs/combat_
 1. `NCZM` *Thermobaric Quarantine Barrage*: cluster rail-munitions that strip fortifications, sterilise Yellow/Amber crystal tiles into barren scorched firebreaks (90 s regrowth lock, partial salvage) and leave a brief heat/smoke hazard.
 2. `ERF` *Catalytic Dead-Lattice Pulse*: continent-calibrated sonic wave collapsing Cherenkovite tiles in radius into clean fertile earth (granting reclamation bounty), capping spore-vents and disrupting `GOS` crystal-powered structures/capacitors.
 3. `GOS` *Orbital Resonance Lance*: 4-second sweeping orbital beam melting heavy armour/concrete and chain-detonating live Red Hyper-Cores, partially deflected/attenuated if firing into overlapping `ERF` EW/chaff domes (Panel 4.3 *Lance vs. Pulse*).
-4. Add `GOS` Orbital Drop-Pod support call delivering pod-tracked UGVs from orbit with visible reentry telegraph and landing blast.
+4. Add the `GOS` parachute drop as a support call: a white cargo jet (SY17) flies in from the map edge and drops three uncrewed vehicles on pallets under parachutes. Everyone sees the jet and the landing spots 6 s ahead. The jet and the falling pallets can be shot down, and a landing does no damage.
 
-**Gate:** Deterministic sim tests for all three 2050 superweapons, EW lance deflection, Hyper-Core chain blast and orbital drop-pod insertion; GIF of each.
+**Gate:** Deterministic sim tests for all three 2050 superweapons, EW lance deflection, Hyper-Core chain blast, and the parachute drop with the jet or a pallet shot down on the way; GIF of each.
 
 **Starts after:** EX02, EX04, C10
 
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 944 · size M · area src/ecs/combat, src/ecs/air_
+_Queue position 961 · size M · area src/ecs/combat, src/ecs/air_
 
 ## EX12 | 2050 vitrified crystal fauna and capturable offshore orbital-uplink platforms
 
@@ -16959,7 +17253,7 @@ _Queue position 944 · size M · area src/ecs/combat, src/ecs/air_
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
 
-_Queue position 945 · size M · area src/ecs, src/mapgen_
+_Queue position 962 · size M · area src/ecs, src/mapgen_
 
 ## EX13 | 2050 Reclamation War Chronicle panels and skirmish scenario presets
 
@@ -16976,7 +17270,7 @@ _Queue position 945 · size M · area src/ecs, src/mapgen_
 
 **Starts after:** EX06, EX07, EX08, EX09, EX11, EX12, CM08, GM05
 
-_Queue position 946 · size M · area src/campaign, src/ui, art/story_
+_Queue position 963 · size M · area src/campaign, src/ui, art/story_
 
 # Release
 
@@ -16993,7 +17287,7 @@ _Queue position 946 · size M · area src/campaign, src/ui, art/story_
 **Decisions made:**
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 947 · size S · area deployment_
+_Queue position 964 · size S · area deployment_
 
 ## R02 | Versioning and changelog
 
@@ -17003,7 +17297,7 @@ _Queue position 947 · size S · area deployment_
 
 **Starts after:** F06
 
-_Queue position 949 · size S · area repo_
+_Queue position 966 · size S · area repo_
 
 ## R03 | Licence and attribution
 
@@ -17018,7 +17312,7 @@ _Queue position 949 · size S · area repo_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 950 · size S · area repo_
+_Queue position 967 · size S · area repo_
 
 ## R04 | Landing page
 
@@ -17028,7 +17322,7 @@ _Queue position 950 · size S · area repo_
 
 **Starts after:** R01, DS26
 
-_Queue position 951 · size S · area site_
+_Queue position 968 · size S · area site_
 
 ## R05 | Crash and error reporting (opt-in)
 
@@ -17038,7 +17332,7 @@ _Queue position 951 · size S · area site_
 
 **Starts after:** R01
 
-_Queue position 952 · size S · area src_
+_Queue position 969 · size S · area src_
 
 ## R06 | SDLC release pipeline: staging/canary preview deploys, build-stamp provenance and one-click rollback
 
@@ -17059,7 +17353,7 @@ _Queue position 952 · size S · area src_
 **Decisions made:**
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 953 · size S · area .github/workflows, vite.config.prod.js, src/ui_
+_Queue position 970 · size S · area .github/workflows, vite.config.prod.js, src/ui_
 
 ## R07 | SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt
 
@@ -17081,7 +17375,7 @@ _Queue position 953 · size S · area .github/workflows, vite.config.prod.js, sr
 - Q36 Which platforms? → Desktop browsers only
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 954 · size M · area public, src, vite.config.prod.js_
+_Queue position 971 · size M · area public, src, vite.config.prod.js_
 
 ## R08 | SDLC multiplayer deployment: hardened Colyseus container, TLS reverse-proxy config, /healthz & graceful match drain
 
@@ -17103,7 +17397,7 @@ _Queue position 954 · size M · area public, src, vite.config.prod.js_
 **Decisions made:**
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 955 · size M · area game-server, .github/workflows_
+_Queue position 972 · size M · area game-server, .github/workflows_
 
 ## R09 | SDLC documentation & community launch kit: generated faction encyclopedia, player manual and press kit
 
@@ -17125,7 +17419,7 @@ _Queue position 955 · size M · area game-server, .github/workflows_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 956 · size S · area docs, site, scripts_
+_Queue position 973 · size S · area docs, site, scripts_
 
 ## R10 | SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist
 
@@ -17141,7 +17435,7 @@ _Queue position 956 · size S · area docs, site, scripts_
 
 **Starts after:** R05, R06, R07, R08, R09, P04, P05
 
-_Queue position 957 · size M · area scripts/release, docs_
+_Queue position 974 · size M · area scripts/release, docs_
 
 ## R11 | SDLC LiveOps: opt-in anonymised balance telemetry, hotfix branch workflow and save-compatibility regression loop
 
@@ -17162,4 +17456,4 @@ _Queue position 957 · size M · area scripts/release, docs_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 958 · size S · area src, scripts/release, docs_
+_Queue position 975 · size S · area src, scripts/release, docs_

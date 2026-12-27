@@ -2028,6 +2028,7 @@ EX("EX03", "2050 edition: amphibious hover and blue-water naval layer (incl. NCZ
    "src/ecs, src/map", "L", ["EX01", "M01", "U03", "NV09"],
    goal="Build on the base game's ships, naval yard and pier (NV01-NV09), which already sail, dock, land and fight: don't write a second ship system. Add hover-amphibious and blue-water naval navigation layers, coastal Shipyard (`B15`) placement, and the 4 naval roles (`N01` NCZM Missile Gunboat Mk.III, `N02` Landing Transport/Hover Ferry, `N03` Missile Corvette, `N04` Capital Cruiser).",
    do=["Extend passability and pathfinding for `hover` (land + surf + razor-veins); `naval` comes from NV02.",
+       "The Syndicate's `U20` is a tracked amphibious vehicle (SY16), not a hovercraft: it uses the same land-and-water layer and leaves wheel or track marks, not spray, on land.",
        "Give the 2050 Shipyard and `N02` the coast placement and beach landing of NV03 and NV05.",
        "Wire `N01` NCZM Missile Gunboat Mk.III as the direct 2050 evolution of Tiberian Dawn's classic Gunboat."],
    gate="Pathfinding and Shipyard tests pass; coastal test map GIF.", decisions=["Q13"])
@@ -2053,10 +2054,85 @@ EX("EX07", "2050 edition graphics & stats: ERF evolved C&C land, air & naval ros
    "scripts/art/hd, art/2050/b, public/assets/data", "L", ["EX03", "EX04"],
    goal="The drawings that exist for this faction (`b-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the ERF (`factionB`) evolved classic C&C units and buildings per `units-buildings-and-naval-2050.md`: MCV, Skimmer Harvester, **Delta Reclamation Rifleman** (T1) & **Dead-Lattice Catalyst Purger** (T2-3), Bazooka Raider, Saboteur Engineer, **Vehicle Hijacker & Salvage Commando**, Raider Buggy & **Wheeled ATGM UGV**, Recon Bike Mk.III, Light/Raider Tank, **Stealth Tank Mk.IV (Ezekiel's Wheel)**, **Sonic-Catalyst Disruption Tank** (`b-special-2`), Mobile Artillery, **SSM Launcher Mk.II**, **Fiber-Optic FPV Swarm Van**, **Goliath Heavy Bombardment Quadcopter** & Whisper VTOL, Banshee Bomber, Chinook / Heavy Cargo Octocopter, C-17 Drop-Jet, **USV Sea-Drone Wolfpack** fleet, Barracks, Airstrip, **Bio-Acoustic Reclamation Lab** (`b-tech`), SAM Site, Silo, **Obelisk of Light Mk.III**, **Missile Bunker** and Shipyard.",
    gate="`?debug=roster` shows the full 2050 ERF roster at every facing; schema valid; PR screenshots.")
-EX("EX08", "2050 edition graphics & stats: GOS 2050 tracked crystal-tech, air & naval roster",
-   "scripts/art/hd, art/2050/c, public/assets/data", "L", ["EX03", "EX04", "NW01"],
-   goal="The drawings that exist for this faction (`c-<role>`, 16 units and its first buildings) are the 2050 set: keep them and draw only what is missing, plus parts that this list describes and they lack. 2050 HD PBR models, cameos and stats for the GOS (`factionC`) evolved units and buildings — all ground vehicles on narrow raised track pods or hover skirts (zero walking machines per Q54) per `units-buildings-and-naval-2050.md`: Autonomous Foundry Crawler, Magnetic Siphon Harvester, Corporate Security Guard, Anti-Armour Contractor, Engineer, Bio-Crystal Seeder / Hazmat Contractor, **Neural-Link Remote Override Specialist**, Unmanned LIDAR Recon Skiff, Domed Troop Carrier, **ETC-Rail Combat UGV**, **Compact LINAC Particle-Beam UGV**, **Dual-Rail Dreadnought UGV**, **Planar HPM Microwave C-UAS UGV** & Relay UGV, Resonance Mortar UGV, **Autonomous Relay & Strike Quadcopter**, **Stratospheric Solar/Helium Aerostat Cruiser**, **Trimaran Drone-Boat** & Orbital-Relay Sea Fortress fleet, **LINAC Particle-Beam Bastion**, Orbital Resonance Lance and Shipyard.",
-   gate="`?debug=roster` shows the full 2050 GOS roster with zero legs on vehicles; schema valid; PR screenshots.", decisions=["Q54"])
+EX("EX08", "2050 edition graphics & stats: GOS 2050 wheeled, tracked, winged & naval roster",
+   "scripts/art/hd, art/2050/c, public/assets/data", "L", ["EX03", "EX04"] + [f"SY{i:02d}" for i in range(1, 18)],
+   goal="The rest of the Syndicate for 2050, after rows SY01-SY17 have drawn its vehicles and aircraft on wheels, tracks and wings (Markus, 27 Dec 2026: no pods). Point the 2050 list at the `c-2050-<role>` sprites and leave the first drawings (`c-<role>`, and its first buildings) in the repo. Stats for the whole GOS (`factionC`) list, and models and cameos for what still has none, per `units-buildings-and-naval-2050.md`: Corporate Security Guard, Anti-Armour Contractor, Engineer, Bio-Crystal Seeder / Hazmat Contractor, **Neural-Link Remote Override Specialist**, the tracked Reclamation Rig, the eight-wheeled Microwave Counter-Drone Truck, the eight-wheeled Rocket Truck, **Trimaran Drone-Boat** & Orbital-Relay Sea Fortress fleet, **LINAC Particle-Beam Bastion**, Orbital Resonance Lance and Shipyard.",
+   gate="`?debug=roster` shows the full 2050 GOS roster, every vehicle and aircraft on wheels, tracks or wings, with no pods, hover skirts or legs; schema valid; PR screenshots.", decisions=["Q54"])
+# The Syndicate on wheels, tracks and wings (Markus, 27 Dec 2026: "I don't like the pods as units for the syndicate. That is not
+# realistic. Wheels, tracks, wings are still the standard to keep. The syndicate just has a lot more money to play with").
+# New drawings get new ids, `c-2050-<role>`; the first drawings, `c-<role>`, stay in the repo ("dont remove any units or buildings already built").
+SY_PARTS = "scripts/art/hd/syndicate-parts.mjs"
+SY_READ = ["docs/expansion-2050/factions-and-xeno-ecology-2050.md", "docs/expansion-2050/units-buildings-and-naval-2050.md",
+           "docs/design-system/unit-art-spec.md", SY_PARTS]
+# role, name, moves on, size of the job, what it looks like, what replaces what
+SYNDICATE = [
+    ("scout", "LiDAR Recon Car", "six wheels", "S",
+     "A very low six-wheeled car, half the height of a tank, with a thin sensor mast that folds and one small gun mount.", "the glass bubble on tracks"),
+    ("light-tank", "Compact Combat Vehicle", "two tracks", "S",
+     "A small flat tracked hull with a slim remote turret and one thin electric-assisted gun.", "the round dome with a ringed arc barrel"),
+    ("main-tank", "Rail Combat Vehicle", "two tracks", "S",
+     "A long low tracked tank with six road wheels a side, a flat turret without hatches and one long square-sided railgun barrel.", "the dome with two coil drums"),
+    ("heavy-tank", "Twin-Rail Heavy Tank", "two wide tracks", "S",
+     "The widest and longest tank of the set: seven road wheels a side, a wide wedge turret and two railgun barrels side by side, with battery boxes along the back.",
+     "the round dome with ringed barrels and coil masts"),
+    ("apc", "Eight-Wheel Security Carrier", "eight wheels", "S",
+     "A long smooth eight-wheeled carrier with a wedge nose, a rear ramp at ground level for the guards inside and a small remote gun.", "the box with a dome on top"),
+    ("artillery", "Automatic Gun Truck", "eight wheels", "S",
+     "An eight-wheeled truck with an automatic howitzer in a closed white turret at the back. Two rear legs only brace it while it fires: `fire` lowers them and rocks the truck back.",
+     "the crystal lobber with rings"),
+    ("aa", "Microwave Air-Defence Truck", "eight wheels", "S",
+     "An eight-wheeled truck that carries one large flat square microwave panel, tilted up and turning on a ring. No horns, no coils.", "the coil mast with discharge horns"),
+    ("special-1", "Particle-Beam Carrier", "eight wheels", "S",
+     "A long eight-wheeled carrier built around one straight accelerator tube that runs the whole length of the vehicle, with cooling fins and a short beam opening at the front.",
+     "the ringed coil spire with glowing glass posts"),
+    ("special-2", "Relay and Battery Truck", "eight wheels", "S",
+     "An eight-wheeled truck with a row of battery boxes and a flat antenna panel that folds up on a short mast. It powers and links the machines around it.", "the big open dish on a dome"),
+    ("harvester", "Magnetic Drum Harvester", "two wide tracks", "S",
+     "Keep the harvester size (1.5x). A tracked harvester with a wide magnetic drum on two arms in front and a closed white hopper with a level window. "
+     "The `harvest` animation lowers the drum to the ground. The crystal it carries is blue, not green.", "the open vat with green crystal"),
+    ("builder", "Crawler Factory", "four track units", "M",
+     "Keep the builder size (3x). A long flat platform on four separate track units, one at each corner, like the crawler that carried Moon rockets. "
+     "Two robot arms and a folded gantry lie on its deck; `deploy` lowers the platform and unfolds them.", "the ribbed ball with a coil on top"),
+    ("air", "Strike Drone Jet", "wings", "M",
+     "A jet without a cockpit: swept wings, a flat nose, two small tail fins and its weapons inside the belly. Two covered fans in the wings let it lift off and land on the "
+     "helipad that is already drawn, as the Ryan XV-5 did in 1964. In the air it flies on its wings.", "the pod with two ring rotors"),
+    ("bomber", "Solar Wing Bomber", "wings", "M",
+     "One very long, thin wing covered in dark solar cells, with four electric propellers, two slim tail booms and a white bomb bay under the middle. It keeps the airship's job: "
+     "it stays high up for a very long time and drops gliding bombs. Its wingspan is the widest shape in the air.", "the airship"),
+    ("drone-carrier", "Drone Launch Truck", "eight wheels", "M",
+     "An eight-wheeled truck with a block of square launch tubes that tilts up. It keeps four small winged drones in the air; draw the drone too, as `c-2050-drone`.",
+     "the four small quadcopters of the older list"),
+    ("hover-assault", "Amphibious Assault Vehicle", "two tracks", "M",
+     "A boat-shaped tracked vehicle with a folding bow plate and two water jets at the back, with a small automatic gun turret. Draw `move` on land and on water.", "the three-hulled hover pod"),
+    ("chinook-carryall", "White Cargo Jet", "wings", "M",
+     "A large white cargo jet with high wings, four engines, a tall tail and a rear ramp. Draw a closed and an open ramp, and a vehicle on a pallet under three parachutes as `c-2050-para-drop`. "
+     "This is the plane that brings the Syndicate's machines in Storyboard II.", "the orbital drop shroud and quad-lift"),
+]
+J("SY01", "2050 Syndicate on wheels, tracks and wings: shared parts and look", "2050 expansion", SY_PARTS, "M", ["DS-OK", "F09"],
+  goal="One set of parts that makes every Syndicate (GOS) machine of 2050 look real and expensive: ordinary tracks, wheels and wings, built with far more money than the other two sides have.",
+  read=SY_READ[:3] + ["scripts/art/hd/render-hd-units.mjs", "scripts/art/hd/voltaic-parts.mjs"],
+  do=["Write `addSyndicateTracks` (long, low, flat on the ground, with side skirts and plain road wheels), `addSyndicateWheels` (6 or 8 large wheels, the front ones steer) and `addSyndicateWing`, each with its `move` animation.",
+      "The look: low flat hulls in clean matte white, large smooth plates with tight joints, dark grey running gear, thin copper cooling strips and one narrow dark sensor window. Only a small steady blue light shows the crystal power inside.",
+      "Nobody rides in the fighting machines, so they have no hatches, windows or ladders. Money shows in finish and precision, not in odd shapes.",
+      "Never: pods, bubbles, round domes, raised narrow track units, hover skirts, legs, rings on barrels, coils, glass balls or lightning.",
+      "Keep it apart from the others in solid black: the Mandate's tanks are wide, boxy, crewed and caged; the Front's are sloped, patched and low. The Syndicate's are long, thin-lined and smooth.",
+      "Team colour goes on flat panels of the hull and turret (DS13), never on tracks, wheels or lights.",
+      "Leave `voltaic-parts.mjs` and all `c-<role>` drawings as they are."],
+  gate="A test render of one tracked, one wheeled and one winged body, 0 clipped cells, beside `a-main-tank` and `b-main-tank` in colour and in solid black at game size, in the PR.")
+SY_IDS = []
+for i, (uid, name, runs_on, size, look, instead) in enumerate(SYNDICATE, 2):
+    nid, drawn = f"SY{i:02d}", uid in {u for u, _, _ in UNITS}
+    SY_IDS.append(nid)
+    J(nid, f"2050 Syndicate {'redraw' if drawn else 'drawing'}: {name} (`{uid}`, {runs_on})", "2050 expansion",
+      f"scripts/art/hd/models/c-2050-{uid}.mjs, art/units/c-2050-{uid}, art/cameos/cameo-c-2050-{uid}", size, ["SY01"],
+      read=SY_READ,
+      goal=f"The Syndicate's `{uid}` of 2050 moves on {runs_on}. It replaces {instead}, and keeps the same job in a fight.",
+      do=[look,
+          f"Build it from the SY01 parts as the new sprite `c-2050-{uid}`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.",
+          (f"Keep the first drawing, `c-{uid}`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn."
+           if drawn else "It has no drawing yet, so nothing is replaced in the game.")],
+      gate=f"`?debug=roster` shows `c-2050-{uid}` at every facing with 0 clipped cells; it reads apart from the other Syndicate machines by outline at 100% and 50% zoom; "
+           + (f"a picture of `c-{uid}` and the new one side by side in the PR." if drawn else "screenshot in the PR."))
 EX("EX09", "2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability",
    "src/ecs", "M", ["EX01", "EX02", "EX04", "EM04"],
    goal="Implement 2050 unmanned UGV, quadcopter, FPV and USV rules from Storyboard II panels 2.2-3.1 and factions-and-xeno-ecology-2050.md section 4.",
@@ -2071,14 +2147,14 @@ EX("EX10", "2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI
        "Add 35mm programmable airburst C-UAS flak splash against `drone` swarms and `MRSI` (Multiple Round Simultaneous Impact) 4-round rapid burst + shoot-and-scoot cooldown for 2050 rail-howitzers (`U23`).",
        "Add `GOS` Neural-Link Remote Override ability (`U22` specialist) that hijacks/redirects an enemy unmanned UGV (`crewed: false`) after a channelled link timer while having no effect on crewed `NCZM` tanks."],
    gate="Unit tests cover APS intercept & saturation, airburst C-UAS splash, MRSI 4-round timing and Remote Override vs unmanned and crewed targets.")
-EX("EX11", "2050 superweapons and GOS orbital drop-pod deployment",
+EX("EX11", "2050 superweapons and GOS parachute drops from cargo jets",
    "src/ecs/combat, src/ecs/air", "M", ["EX02", "EX04", "C10"],
-   goal="Implement the three asymmetric 2050 superweapons and GOS orbital drop-pod UGV insertion from Storyboard II panels 1.4, 2.2, 4.2 and 4.3.",
+   goal="Implement the three asymmetric 2050 superweapons and the parachute drop of GOS machines from Storyboard II panels 1.4, 2.2, 4.2 and 4.3.",
    do=["`NCZM` *Thermobaric Quarantine Barrage*: cluster rail-munitions that strip fortifications, sterilise Yellow/Amber crystal tiles into barren scorched firebreaks (90 s regrowth lock, partial salvage) and leave a brief heat/smoke hazard.",
        "`ERF` *Catalytic Dead-Lattice Pulse*: continent-calibrated sonic wave collapsing Cherenkovite tiles in radius into clean fertile earth (granting reclamation bounty), capping spore-vents and disrupting `GOS` crystal-powered structures/capacitors.",
        "`GOS` *Orbital Resonance Lance*: 4-second sweeping orbital beam melting heavy armour/concrete and chain-detonating live Red Hyper-Cores, partially deflected/attenuated if firing into overlapping `ERF` EW/chaff domes (Panel 4.3 *Lance vs. Pulse*).",
-       "Add `GOS` Orbital Drop-Pod support call delivering pod-tracked UGVs from orbit with visible reentry telegraph and landing blast."],
-   gate="Deterministic sim tests for all three 2050 superweapons, EW lance deflection, Hyper-Core chain blast and orbital drop-pod insertion; GIF of each.", decisions=["Q14"])
+       "Add the `GOS` parachute drop as a support call: a white cargo jet (SY17) flies in from the map edge and drops three uncrewed vehicles on pallets under parachutes. Everyone sees the jet and the landing spots 6 s ahead. The jet and the falling pallets can be shot down, and a landing does no damage."],
+   gate="Deterministic sim tests for all three 2050 superweapons, EW lance deflection, Hyper-Core chain blast, and the parachute drop with the jet or a pallet shot down on the way; GIF of each.", decisions=["Q14"])
 J("EX12", "2050 vitrified crystal fauna and capturable offshore orbital-uplink platforms", "2050 expansion",
   "src/ecs, src/mapgen", "M", ["EX02", "EX03", "M13"], decisions=["Q48", "Q66"],
   goal="Implement territorial non-sentient vitrified crystal fauna around Red Hyper-Cores and capturable offshore orbital-uplink sea-platforms (Helios-4) from Storyboard II Acts III-IV.",
@@ -2860,6 +2936,24 @@ RUN_CHOICES = [
         "chose": "Add AI14 covering UN Doctors/Field Hospitals, Crystal Burners, Council Tents, Canvas Decoys soaking Splinter Missile darts, Computing Trucks, silent half-track batteries, Foam Tenders, Splinter Missile crystal cleanup and EC24 free-to-billed town switches",
         "instead_of": ["Leave computer opponents using only generic AI04/AI13 unit roles"],
         "why": "Without AI behaviours for AB13-AB22, C10 and EC24, AI factions in skirmish and campaign missions would ignore their signature story tools.",
+    },
+    {
+        "date": "2026-12-27", "job": "SY01", "question": "What do the Syndicate's 2050 machines look like without pods?",
+        "chose": "Long, low, smooth white machines on ordinary tracks, six or eight wheels, or wings, with no crew hatches",
+        "instead_of": ["Keep the domes and only lower the tracks", "Copy the Mandate's heavy tanks in white"],
+        "why": "Markus wants wheels, tracks and wings, and a side that only has more money. Clean, precise machines show the money, and the outline stays different from the other two sides.",
+    },
+    {
+        "date": "2026-12-27", "job": "SY13", "question": "What replaces the Syndicate's aircraft that fly without wings?",
+        "chose": "A strike jet with lift fans in its wings, a solar flying wing instead of the airship, and a cargo jet instead of drop pods",
+        "instead_of": ["Keep the quadcopter and the airship", "A normal jet that needs a runway"],
+        "why": "All three fly on wings. The lift fans keep the helipad that is already drawn useful, and a solar wing can stay up as long as the airship could.",
+    },
+    {
+        "date": "2026-12-27", "job": "SY06", "question": "Do the Syndicate's new wheeled machines still cross razor-veins unharmed?",
+        "chose": "Only its tracked machines do; its wheeled ones are hurt like everyone's",
+        "instead_of": ["All of them stay immune"],
+        "why": "The rule came from the raised tracks, which are gone. Steel tracks can still take it, tyres can't.",
     },
 ]
 
