@@ -1,0 +1,18 @@
+# Which drawings hold up, and which are drawn again
+
+Checked on 27 December 2026 by looking at every drawing large: 3D models at 960 x 640 and flat drawings at 3 to 7 times their size.
+
+| Art | Verdict | Job |
+|---|---|---|
+| 1950s vehicles and buildings | Good 3D models | none |
+| 2050 buildings of the Mandate and the Front that stay in use | Good enough | none |
+| All soldiers, 1950s and 2050 | Poor: square blocks, toy proportions | RA01 |
+| Trees, rocks, ruins | Poor: flat shapes with a thick outline | RA02 |
+| Crystals, Blossom Tree, oil seep | Poor: flat icons | RA03 |
+| Strip mines, seams, cliffs | Poor: no depth | RA04 |
+| Wrecks, rubble, wheat, pasture, crates, supply plane | Poor: flat shapes | RA05 |
+| Seven plain 2050 vehicles (`b-apc`, `b-main-tank`, `b-heavy-tank`, `b-builder`, `b-artillery`, `b-bomber`, `a-special-1`) | Poor: very few parts | RA06 |
+| Houses, church, hospital (still with a red cross), laboratory, derrick | Poor: flat pictures | CV02 to CV08 |
+| Explosions, fire, smoke | Poor: flat shapes | the effects work |
+
+No file is deleted when something is drawn again.
