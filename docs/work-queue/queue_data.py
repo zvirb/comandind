@@ -4079,6 +4079,30 @@ RUN_CHOICES = [
         "instead_of": ["Green and blue on the map, green and amber in the menus, as before"],
         "why": "The crystal glows blue in the story, and the map and the menus used different colours for the same rich field.",
     },
+    {
+        "date": "2026-12-27", "job": "C17", "question": "The largest explosion (`huge`) was never drawn. What does a big building show when it falls?",
+        "chose": "The large explosion at almost twice its size, with two to five more over the building just after it",
+        "instead_of": ["Wait for a drawing of its own"],
+        "why": "It reads as a big building going up in parts, and a drawing can take its place later in one line.",
+    },
+    {
+        "date": "2026-12-27", "job": "C17", "question": "A bullet hits at once in the engine. How is it seen?",
+        "chose": "A streak from the gun for at most 0.12 seconds, and the spark when it arrives",
+        "instead_of": ["Only the flash and the spark"],
+        "why": "The player sees who shoots at whom, and the rules of the fight stay as they were.",
+    },
+    {
+        "date": "2026-12-27", "job": "B03", "question": "When does a building go through its stages: while the headquarters builds it, or after it is put down?",
+        "chose": "After it is put down, for 1.2 to 2.4 seconds by its size (DS14). It can be hit from the start and works at the end",
+        "instead_of": ["Over the whole build time, on the ground"],
+        "why": "This is what the building art plan says, and the build list already shows the longer wait.",
+    },
+    {
+        "date": "2026-12-27", "job": "EC06", "question": "What guards against selling a building by mistake, and what if it is shot down while it is sold?",
+        "chose": "The Sell button asks for a second click. The refund comes when the building is down, so one that is destroyed first gives nothing",
+        "instead_of": ["Sell on the first click", "Pay the refund at once"],
+        "why": "Selling can't be undone, and paying at once would let a player save half of a building that is already lost.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -4109,7 +4133,7 @@ DRAW_TIER.update(_TIER_2050)
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
 _ANIMATIONS = 'Being built in the project thread "Review building, damage and explosion animations", from a claude/ branch'
-HOLDS = {row: {"reason": _ANIMATIONS, "until": None} for row in ("C17", "B03", "EC06", "C08")}
+HOLDS = {row: {"reason": _ANIMATIONS, "until": None} for row in ("C08",)}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
@@ -4146,4 +4170,7 @@ CLOSED = {
     "EC21": "Built in the project thread \"Add power range and transport networks\", from a claude/ branch",
     "EC22": "Built in the project thread \"Add power range and transport networks\", from a claude/ branch",
     "P02": "PR \"P02: Load only the art a match can show\"",
+    "C17": "PR \"C17, B03, EC06: Shots, explosions, building stages, damage and selling in a match\"",
+    "B03": "PR \"C17, B03, EC06: Shots, explosions, building stages, damage and selling in a match\"",
+    "EC06": "PR \"C17, B03, EC06: Shots, explosions, building stages, damage and selling in a match\"",
 }

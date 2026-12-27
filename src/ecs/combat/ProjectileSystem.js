@@ -103,7 +103,7 @@ function isTargetAlive(target, targetId) {
  * hits immediately using weapon definitions from `weapons.json`.
  */
 export class ProjectileSystem extends System {
-    constructor(world, { tileSize = DEFAULT_TILE_SIZE, maxPoolSize = DEFAULT_POOL_MAX_SIZE, onImpact = null, friendlyFire = true } = {}) {
+    constructor(world, { tileSize = DEFAULT_TILE_SIZE, maxPoolSize = DEFAULT_POOL_MAX_SIZE, onImpact = null, onFire = null, friendlyFire = true } = {}) {
         super(world);
         this.priority = 3.5;
         this.tileSize = tileSize;
@@ -111,6 +111,7 @@ export class ProjectileSystem extends System {
         this.targets = null; // TargetGrid of step `targetsTick`
         this.targetsTick = -1;
         this.onImpact = typeof onImpact === "function" ? onImpact : null;
+        this.onFire = typeof onFire === "function" ? onFire : null; // called before the shot flies or hits
         this.activeProjectiles = [];
         this.nextProjectileId = 1;
 
@@ -170,6 +171,7 @@ export class ProjectileSystem extends System {
         const sy = startTransform.y;
         const tx = targetTransform.x;
         const ty = targetTransform.y;
+        this.onFire?.({ type, weapon, attacker, x: sx, y: sy, targetX: tx, targetY: ty });
 
         if (type === PROJECTILES.INSTANT) {
             const snapshot = {

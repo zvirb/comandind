@@ -15,6 +15,7 @@ import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { BuildingComponent, SpriteComponent, TransformComponent } from "../ecs/Component.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
+import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
 import { LinePostComponent, distanceToPath, linesOf } from "../ecs/economy/NetworkLines.js";
 import { networkAt } from "../ecs/economy/PowerNetwork.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
@@ -61,8 +62,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, transport, commandSystem, selectionSystem, faction, onNotice = () => {}, onFocus = () => {} }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, transport, commandSystem, selectionSystem, faction, onNotice, onFocus });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, transport, commandSystem, selectionSystem, faction, onNotice = () => {}, onFocus = () => {} }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, transport, commandSystem, selectionSystem, faction, onNotice, onFocus });
         this.rangeOn = false;
         this.picked = null; // key of the line whose orders are open
         this.tool = null; // "place" or "line"
@@ -133,9 +134,10 @@ export class BaseControls {
         }));
         this.lineList = el("div", { class: "base-panel__lines", role: "group", "aria-label": "Lay a line" }, ...Object.values(this.lineButtons));
         this.lineBox = el("div", { class: "base-panel__line", hidden: true });
+        this.sellBox = el("div", { class: "base-panel__sell", id: "sell-box", hidden: true });
         this.list = el("div", { class: "base-panel__list", id: "build-list" });
         this.panel = el("section", { class: "ui base-panel", id: "base-panel", "aria-label": "Build", "data-faction": this.faction },
-            el("div", { class: "ui-panel" }, el("h2", {}, "Build (B)"), this.powerBar, this.rangeButton, this.lineList, this.lineBox, this.list));
+            el("div", { class: "ui-panel" }, el("h2", {}, "Build (B)"), this.powerBar, this.rangeButton, this.sellBox, this.lineList, this.lineBox, this.list));
         // Game keys are read from the canvas, so using the panel must not keep the focus
         this.panel.addEventListener("mousedown", (event) => event.preventDefault());
         this.panel.addEventListener("click", () => this.onFocus());
@@ -313,6 +315,41 @@ export class BaseControls {
         if (!this.lineTool?.plan?.ok) return;
         this.send(COMMAND_TYPES.BUILD_LINE, this.lineTool.order);
         this.endTool();
+    }
+
+    // ---- selling the selected building ---------------------------------------
+
+    /** The player's one selected building, if it can be sold. */
+    sellable() {
+        const [entity, ...others] = this.selectionSystem.selectedEntities;
+        if (!entity || others.length > 0 || entity.getComponent(BuildingComponent)?.faction !== this.faction) return null;
+        return this.progress?.canSell(entity) ? entity : null;
+    }
+
+    updateSellBox() {
+        const entity = this.sellable();
+        if (entity?.id !== this.sellAsked) this.sellAsked = null;
+        const key = entity ? `${entity.id}:${this.sellAsked}` : "";
+        if (key === this.sellKey) return;
+        this.sellKey = key;
+        this.sellBox.hidden = !entity;
+        if (!entity) return;
+        const { buildingType, costs } = entity.getComponent(BuildingComponent);
+        const { name } = this.base.itemOf(buildingType);
+        const refund = this.costText(refundOf(costs));
+        const asked = this.sellAsked === entity.id;
+        this.sellBox.replaceChildren(
+            el("strong", {}, name),
+            el("p", { role: "status" }, refund ? `Selling gives back ${refund}.` : "Selling gives nothing back."),
+            button({
+                label: asked ? "Click again to sell" : "Sell", kind: asked ? "danger" : "secondary", wide: true,
+                onClick: () => {
+                    if (asked) this.send(COMMAND_TYPES.SELL, { entityId: entity.id });
+                    this.sellAsked = asked ? null : entity.id;
+                    this.updateSellBox();
+                }
+            })
+        );
     }
 
     // ---- orders for a line -------------------------------------------------
@@ -554,7 +591,7 @@ export class BaseControls {
         }
     }
 
-    /** Buildings without power stop moving and turn grey. */
+    /** Buildings without power turn grey. BuildingLookSystem picks their frames. */
     showDarkBuildings() {
         for (const entity of this.world.getEntitiesWith(BuildingComponent, SpriteComponent)) {
             const spriteComponent = entity.getComponent(SpriteComponent);
@@ -563,7 +600,6 @@ export class BaseControls {
             if (!sprite || sprite.shownPowered === powered || (powered && sprite.shownPowered === undefined)) continue;
             sprite.shownPowered = powered;
             spriteComponent.tint = sprite.tint = powered ? 0xffffff : 0x7a8290;
-            sprite.setAnimation?.(powered ? "idle" : "unpowered");
         }
     }
 
@@ -581,6 +617,7 @@ export class BaseControls {
 
     refresh() {
         this.updateLineButtons();
+        this.updateSellBox();
         this.updateOrders();
         this.hideLineParts();
         this.updateList();

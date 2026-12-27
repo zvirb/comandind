@@ -327,7 +327,8 @@ export class BuildingComponent extends Component {
         this.powerOutput = 0;
         this.powerRequired = 0;
         this.constructing = false;
-        this.constructionProgress = 0;
+        this.constructionProgress = 0; // 0 to 1 while `constructing`, see BuildingProgressSystem
+        this.selling = false; // on its way down; `constructing` is true as well
         this.active = true;
         this.sellable = true;
         this.powered = true;

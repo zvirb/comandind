@@ -66,12 +66,34 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     emit("mousedown", at(base.x + 10, base.y + 1));
     emit("mouseup", at(base.x + 10, base.y + 1));
     run(15);
+    expect(barracks.getComponent(BuildingComponent).powered).toBe(false); // the plant is still going up
+    run(25);
     expect(barracks.getComponent(BuildingComponent).powered).toBe(true);
     expect(barracks.getComponent(SpriteComponent).sprite.tint).toBe(0xffffff);
     expect(find("#power-bar").textContent).toContain("Local20 / 100");
     expect(scene.baseControls.rangeShown).toBe(false);
     emit("keydown", { key: "o" });
     expect(scene.baseControls.rangeShown).toBe(true);
+
+    // Sell the barracks: it takes two clicks, and half of the materials come back once it is down
+    expect(find("#sell-box").hidden).toBe(true);
+    scene.selectionSystem.selectedEntities.add(barracks);
+    run(10);
+    const before = { ...scene.match.resources.factionA };
+    const sell = () => find("#sell-box .ui-button");
+    expect(sell().textContent).toBe("Sell");
+    sell().click();
+    run(5);
+    expect(barracks.getComponent(BuildingComponent).selling).toBe(false);
+    sell().click();
+    run(3);
+    expect(barracks.getComponent(BuildingComponent)).toMatchObject({ selling: true, constructing: true });
+    expect(barracks.active).toBe(true);
+    run(25);
+    expect(barracks.active).toBe(false);
+    const { costs } = scene.base.itemOf("barracks");
+    expect(scene.match.resources.factionA.concrete).toBe(before.concrete + Math.floor(costs.concrete / 2));
+    expect(find("#sell-box").hidden).toBe(true);
 
     // The stock of the base in view, and of all bases
     const steel = () => [find("[data-local-value=steel]").textContent, find("[data-resource-value=steel]").textContent];

@@ -13,7 +13,7 @@ test("a match starts, runs and ends with the real data files", async () => {
     const canvas = document.createElement("canvas");
     const stage = new PIXI.Container();
     const scene = new GameScene({}, {
-        application: { stage, view: canvas, renderer: {} },
+        application: { stage, view: canvas, renderer: {}, addToLayer: (child) => stage.addChild(child) },
         camera: new Camera(stage, 800, 600),
         inputHandler: { on: jest.fn(), off: jest.fn(), isAlive: () => true, getMousePosition: () => ({ x: 0, y: 0 }) },
         gameData,

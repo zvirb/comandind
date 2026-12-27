@@ -59,11 +59,11 @@ export class BaseBuildingSystem extends System {
      * @param {(faction: string, message: string) => void} [options.onRefused]
      * @param {(faction: string, buildingType: string) => void} [options.onReady]
      */
-    constructor(world, { match, tileMap, entityFactory, buildingDefs, rules, power = null, onRefused = null, onReady = null }) {
+    constructor(world, { match, tileMap, entityFactory, buildingDefs, rules, power = null, progress = null, onRefused = null, onReady = null }) {
         super(world);
         this.requiredComponents = [BuildingComponent];
         this.priority = 2.6;
-        Object.assign(this, { match, tileMap, entityFactory, buildingDefs, rules, power, onRefused, onReady });
+        Object.assign(this, { match, tileMap, entityFactory, buildingDefs, rules, power, progress, onRefused, onReady });
         if (!match.construction) match.construction = {};
     }
 
@@ -236,7 +236,8 @@ export class BaseBuildingSystem extends System {
         const check = this.evaluate(faction, buildingType, tx, ty);
         if (!check.valid) return this.refuse(faction, check.reason);
         ready.splice(index, 1);
-        this.putUp(buildingType, faction, check.footprint);
+        const entity = this.putUp(buildingType, faction, check.footprint);
+        this.progress?.start(entity);
         return true;
     }
 
