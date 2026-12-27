@@ -129,7 +129,7 @@ function getSafeContext(canvas) {
     }
 }
 
-/** Dusk horizon backdrop with three faction silhouettes and glowing crystal ridge (DS23). */
+/** Dusk horizon backdrop with three faction silhouettes and a glowing crystal ridge (DS23). */
 function drawTitleBackdrop(canvas) {
     const w = 1280;
     const h = 720;
@@ -176,16 +176,18 @@ function drawTitleBackdrop(canvas) {
     ctx.fillStyle = "rgba(217, 75, 61, 0.7)";
     ctx.fillRect(322, 410, 14, 4);
 
-    // Faction C high-voltage spire silhouette (right)
+    // Faction C crystal power tower silhouette (right): slim, tapered, lit by a ring of small windows (story panel 4.6)
     ctx.fillStyle = "rgba(11, 13, 16, 0.85)";
-    ctx.fillRect(980, 396, 128, 66);
-    ctx.fillRect(1030, 326, 26, 70);
-    ctx.fillRect(1018, 348, 50, 6);
-    ctx.fillRect(1022, 366, 42, 6);
-    ctx.fillStyle = "rgba(56, 189, 248, 0.78)";
+    ctx.fillRect(980, 424, 128, 38);
     ctx.beginPath();
-    ctx.arc(1043, 320, 8, 0, Math.PI * 2);
+    ctx.moveTo(1016, 424);
+    ctx.quadraticCurveTo(1034, 372, 1036, 292);
+    ctx.lineTo(1050, 292);
+    ctx.quadraticCurveTo(1052, 372, 1070, 424);
+    ctx.closePath();
     ctx.fill();
+    ctx.fillStyle = "rgba(56, 189, 248, 0.78)";
+    for (let x = 1025; x <= 1057; x += 8) ctx.fillRect(x, 408, 4, 4);
 
     // Glowing crystal ridge foreground (DS23)
     const crystals = [
@@ -193,14 +195,14 @@ function drawTitleBackdrop(canvas) {
         [1080, 656, 24, 56], [1124, 646, 18, 70], [1168, 636, 22, 60]
     ];
     for (const [x, y, cw, ch] of crystals) {
-        ctx.fillStyle = "rgba(46, 230, 184, 0.32)";
+        ctx.fillStyle = "rgba(76, 184, 255, 0.32)";
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(x + cw * 0.45, y - ch);
         ctx.lineTo(x + cw, y);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = "rgba(156, 252, 230, 0.45)";
+        ctx.fillStyle = "rgba(196, 232, 255, 0.45)";
         ctx.beginPath();
         ctx.moveTo(x + cw * 0.45, y - ch);
         ctx.lineTo(x + cw * 0.68, y);

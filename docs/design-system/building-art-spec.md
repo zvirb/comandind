@@ -2,13 +2,15 @@
 
 **Status: approved by Markus.** Signed off on 26 December 2026. Every building model row (`GA-B*`, `GB-B*`, `GC-B*`) follows it.
 
+> **Geneva in the story builds no coils, spheres or needle spires** (Markus, 27 December 2026: the story is the source of truth). Where this page names them for Faction C, it means the first drawings, which are kept. New 1950s buildings follow [buildings-1950.md](../gameplay/buildings-1950.md): pale concrete, long windows, thin cables and slim tapered towers.
+
 **Decisions this page follows**
 
 | Question / Row | Decision | What it means for buildings |
 |---|---|---|
 | Q09 Camera, Q10 Art | Three-quarter view, low-poly 3D turned into sprites | Same camera, light, outline and shadow as units (`DS13`). |
 | Q02 Asymmetry | Three different factions | The same job must have a different outline in each faction. |
-| DS02 Factions | Blocks, wedges, coils | UNCC builds heavy blocks and stacks, NALF low swept halls, GEC round domes, raised gantries and coils. |
+| DS02 Factions | Blocks, wedges, coils | UNCC builds heavy blocks and stacks, NALF low swept halls, GEC round domes, raised gantries and coils in the first drawings; pale concrete, long windows and slim towers in the 1950s ones. |
 | DS13 Units | 48 px tiles, team masks | Buildings use the same tile and the same mask files. |
 
 <!-- preview: buildings -->

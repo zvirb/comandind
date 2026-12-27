@@ -2,7 +2,21 @@
 
 **Status: approved by Markus.** Signed off on 26 December 2026. Rows that start after DS02 (DS03 colour tokens, DS18 audio language, DS20 unit roles and balance, DS23 logo and title screen art direction) build on it.
 
-> **For the 1950s base game, the lists win.** Markus, 27 December 2026: units and buildings should match the time, the factions, their philosophy and realism, and not be made to match each other or the existing ones. What each side has is in [units-1950.md](../gameplay/units-1950.md) and [buildings-1950.md](../gameplay/buildings-1950.md). The shapes, materials and colours below still hold; where a unit or building named here is not in those lists, it is not in the base game.
+> **For the 1950s base game, the lists win.** Markus, 27 December 2026: units and buildings should match the time, the factions, their philosophy and realism, and not be made to match each other or the existing ones. What each side has is in [units-1950.md](../gameplay/units-1950.md) and [buildings-1950.md](../gameplay/buildings-1950.md). Where a unit or building named here is not in those lists, it is not in the base game.
+
+> **The story is the source of truth** (Markus, 27 December 2026). The sheets below were written before it and describe the first drawings, which are kept as the 2050 set. For anything new, use this table. It wins over every line below that says something else.
+
+### The three sides as the story shows them
+
+| | UN Containment Command | Non-Aligned Liberation Front | Geneva Energetics Commission |
+|---|---|---|---|
+| **1947 to 1956** ([story](../expansion-2050/storyboard-1950-first-war.md)) | Walls, heavy riveted tanks, doctors, American money. Wants to protect everyone, and decides for them. | War surplus, patched trucks and low fast cars, night raids. Hides with nets, smoke, darkness and digging, **not with cloaking devices**. | Slim ivory precision tanks that shoot twice as far, chemistry, the first computers, thin cables, clean power. **No coils, lightning, beams, magnet weapons, domes or saucers.** |
+| **Shapes** | Wide blocks, thick plate, concrete | Low wedges, canvas, netting, chrome on their own cars | Narrow clean hulls on ordinary tracks, long thin barrels, rangefinder ears, long windows |
+| **Crystal light** | Pale blue, in the harvester's bins | Faint blue at the lids of drums | Small cyan windows, wafers and vials, from tier 3 |
+| **Superweapon** | Atom bomb from a bomber | Crystal gas rocket | Splinter Missile |
+| **2050** ([story](../expansion-2050/storyboard-2050-reclamation-war.md)) | Mandate: crewed composite armour, fire | Reclamation Front: drones, hovercraft, the cure | Syndicate: white unmanned machines on ordinary tracks, wheels and wings, and the only weapon in orbit |
+
+What stays from the sheets for new work: the UN's and the Front's outlines and materials, the ivory of Geneva, the team-colour panels and the interface skins (Geneva's as a laboratory desk with dials and paper tape, without high voltage).
 
 **Decisions this page follows**
 

@@ -318,7 +318,7 @@ function drawBackdrop(canvas) {
     ctx.fillRect(1022, 344, 24, 42);
 
     // Crystal ridge hints
-    ctx.fillStyle = "rgba(46, 230, 184, 0.25)";
+    ctx.fillStyle = "rgba(76, 184, 255, 0.25)";
     for (let i = 0; i < 8; i++) {
         const x = 110 + i * 38;
         const y = 595 + (i % 3) * 16;

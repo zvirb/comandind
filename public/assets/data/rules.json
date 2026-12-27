@@ -68,7 +68,7 @@
       "name": "Cherenkovite",
       "kind": "commodity",
       "tier": 2,
-      "color": "#2ee6b8",
+      "color": "#4cb8ff",
       "valuePerLoad": 4,
       "fieldAmount": 200,
       "regrows": true,

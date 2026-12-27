@@ -1,6 +1,6 @@
 # Cherenkovite Century — 2050 Expansion Master Plan
 
-**Status: Design bible & unit specification draft (for Markus's review).** Does not alter `docs/VISION.md` or commit the repository to campaign engine work until Markus schedules implementation rows.
+**Status:** the two storyboards are the source of truth for the whole game (Markus, 27 December 2026). The other pages here follow them, and `docs/VISION.md` stays Markus's own. The work is in the queue: rows `CM01` to `CM10` for the First War, `EX`, `SY`, `CU` and the 2050 lists for the second.
 
 This directory defines the lore timeline, narrative storyboards, 2050 faction evolution, hostile xeno-ecosystem mechanics, and full standalone 2050 land/air/hover/naval roster for **Command & Independent Thought**.
 
@@ -15,7 +15,7 @@ This directory defines the lore timeline, narrative storyboards, 2050 faction ev
 | [storyboard-1950-first-war.md](storyboard-1950-first-war.md) | **Storyboard I (1947–1956):** 5-act, 26-panel war chronicle of the First Cherenkovite War (`UNCC`, `NALF`, `GEC`) culminating in the Alpine Resonance Catastrophe. |
 | [storyboard-2050-reclamation-war.md](storyboard-2050-reclamation-war.md) | **Storyboard II (2050):** 4-act, 19-panel war chronicle of the Reclamation War (`NCZM`, `ERF`, `GOS`), from the Basel hidden-tin discovery and Dead-Lattice breakthrough to the Primary Crater convergence and the ERF player's truth-or-silence ending choice. Also holds the recurring people, the limits on the Syndicate's power, and the outline of three 2050 campaigns of four missions. |
 | [factions-and-xeno-ecology-2050.md](factions-and-xeno-ecology-2050.md) | **2050 Faction Identity Sheets & Hostile Xeno-Ecosystem:** `DS02`-grade silhouette, material, HUD, and superweapon specs for `NCZM`, `ERF`, and `GOS`, plus Tier 1–3 crystal zones, razor-veins, spore-vents, vitrified fauna, and piezoelectric Ion Storms. |
-| [units-buildings-and-naval-2050.md](units-buildings-and-naval-2050.md) | **2050 Unit, Naval & Building Roster (`DS20` extension):** Armour/weapon matrix, **31 unit roles** (`U01`–`U26` + `N01`–`N05`) carrying forward **every original C&C Tiberian Dawn unit** — headlined by the **2050 NCZM Orca Air Wing** (`Orca Mk.IV Assault VTOL`, `Orca Strike Bomber`, `Orca Carryall`) and **NCZM Missile Gunboat Mk.III** — plus **18 building envelopes** (`B01`–`B18`), per-faction asymmetry breakdown, autonomy/veterancy notes, and counter chart. |
+| [units-buildings-and-naval-2050.md](units-buildings-and-naval-2050.md) | **2050 Unit, Naval & Building Roster (`DS20` extension):** Armour/weapon matrix, **31 unit roles** (`U01`–`U26` + `N01`–`N05`) carrying forward **every original C&C Tiberian Dawn unit** — headlined by the **2050 NCZM Orca Air Wing** (`Orca Mk.IV Assault VTOL`, `Orca Strike Bomber`, `Orca Carryall`) and **NCZM Missile Gunboat Mk.III** — plus **24 building envelopes** (`B01`–`B24`), per-faction asymmetry breakdown, autonomy/veterancy notes, and counter chart. |
 
 ---
 
@@ -30,7 +30,7 @@ flowchart TD
     C["1950–1955: First Cherenkovite War<br/>Riveted diesel armour, glare-slat ambush cars &<br/>Swiss/French oscillating-turret chemical tanks"]
     D["1956: Alpine Resonance Catastrophe<br/>Geneva's power towers at full load, sabotage &<br/>railway-gun barrage seed jet-stream spores"]
     E["1957–1978: Collapse & 1962 Lisbon Truce<br/>Yellow Spore Blooms break mid-latitudes;<br/>bankrupt blocs halt open war for survival"]
-    M["1979–2014: Long Peace & Two Grand Mergers<br/>1) UNCC + GEC Grid Dir. -> Railguns & Orbitals<br/>2) NALF + Dissident Basel Chemists -> Dead-Lattice"]
+    M["1979–2014: Long Peace & Two Grand Mergers<br/>1) UNCC + GEC Grid Dir. -> Railguns & Fire Control<br/>2) NALF + Dissident Basel Chemists -> Dead-Lattice"]
     F["2015–2049: The Great Schism<br/>NCZM (Biosecurity Statism) · ERF (Ecological Commons)<br/>GOS (Corporate Energy Monopoly)"]
     G["2050: The Reclamation War<br/>Full-size Quadcopters, UGVs, Fiber-Optic FPVs,<br/>USV Sea-Drones, Railguns & CERN Particle Beams"]
 
@@ -44,9 +44,9 @@ flowchart TD
 | **1950–1951** | The Wall | The UN walls off the Cyrenaica crater and moves a town out. The Front raids its convoys. Crystal cracks the wall, and the UN invites Geneva in to clean up, on the promise that everything is destroyed. |
 | **1951–1952** | The Night Trucks | Geneva's precision tanks guard the clean-up under the UN flag, while trucks carry the crystal to its laboratories. The Front photographs them, and Cairo's *The Cairo Lantern* prints the 300-truckload story. |
 | **1952–1955** | Three-Way War | The UN throws Geneva out in March 1952. Geneva keeps the crater, and all three fight each other. A one-day medical truce in December 1952 (*One Day of Peace*) reveals the crystal has doubled, before commanders shut it down. In 1954 Geneva fires a missile that splits and hits dozens of exact targets, and leaves crystal growing in each. All quietly burn Blueglass to sustain Tier 3–4 war economies; shallow blooms begin outpacing containment aprons. |
-| **1956** | Alpine Resonance Catastrophe | After a year of free light Geneva starts to charge for it, and switches off a capital that votes against it. In May it runs its twelve crystal power towers at full load for the first time. The hour is public, and it is the towers' weakest minute. Sabotage cuts the cooling, Station One opens its dome to let out the heat, and stratospheric railway-gun fire falls through it. That releases all the stored power at once and shatter the deep meteor core into stratospheric vapour plumes. |
+| **1956** | Alpine Resonance Catastrophe | After a year of free light Geneva starts to charge for it, and switches off a capital that votes against it. In May it runs its twelve crystal power towers at full load for the first time. The hour is public, and it is the towers' weakest minute. Sabotage cuts the cooling, Station One opens its dome to let out the heat, and stratospheric railway-gun fire falls through it. That releases all the stored power at once and shatters the deep meteor core into stratospheric vapour plumes. |
 | **1957–1978** | Exhaustion & The 1962 Lisbon Truce | Each side blames another for 1956, and nobody learns that it took all three. Geneva locks the unread full-load printout in vault `1956-B`, while a young Basel chemist hides a duplicate rolled inside the two truce maps behind a brick wall—unfound until 2050. Multi-continent Yellow Spore Blooms consume mid-latitude agriculture; bankrupt states freeze open war under the **1962 Lisbon Truce**, standardising NBC sealing and maritime lanes. |
-| **1979–2014** | The Long Peace & Two Asymmetric Mergers | Former enemies cross-pollinate across old borders: **(1) Northern Grid Pact** (`UNCC` heavy industry + `GEC` high-energy directorate) shares supercapacitors, electromagnetic railguns & orbital uplinks; **(2) Basin Technical Concordat** (`NALF` republics + dissident `GEC` Basel chemists) develops the sonic-catalytic **Dead-Lattice** cure, hovercraft & decentralized workshops. |
+| **1979–2014** | The Long Peace & Two Asymmetric Mergers | Former enemies cross-pollinate across old borders: **(1) Northern Grid Pact** (`UNCC` heavy industry + `GEC` high-energy directorate) shares supercapacitors, electromagnetic railguns & fire control; **(2) Basin Technical Concordat** (`NALF` republics + dissident `GEC` Basel chemists) develops the sonic-catalytic **Dead-Lattice** cure, hovercraft & decentralized workshops. |
 | **2015–2049** | The Great Schism & Ideological Divergence | Frost-tolerant blooms and energy tariffs shatter both coalitions into three *new* ideological blocs: **NCZM** (authoritarian biosecurity statism above 50°N), **ERF** (ecological commons & soil reclamation below the belt), and **GOS** (post-national corporate grid monopoly in Alpine arcologies, sea-platforms & LEO). |
 | **2050** | The Reclamation War | February to November. Cold-tolerant blooms breach the 50th parallel; **GOS** first tries injunctions, blackouts and hired guards; **ERF** proves **Dead-Lattice** soil recovery using drones, heavy quadcopters & USVs; **NCZM** executes *Operation Scorched Border* with manned composite tanks & breaching UGVs; **GOS** intervenes with uncrewed ETC/rail & CERN-lineage particle-beam vehicles on ordinary tracks and wheels, dropped on parachutes from white cargo jets, and HPM C-UAS arrays. |
 
@@ -99,9 +99,9 @@ Unified panel-by-panel timeline linking Storyboard I (26 panels, 1947–1956) an
 | 29 Dec 1952 | I · 4.3 | Zurich hotel | Geneva salesman sells identical crates to both UN and Front; young chemist watches from the corridor. | Geneva, UN, Front |
 | 19 Aug 1953 | I · 4.4 | UN intel | Intercepted manifest shows Geneva uses more crystal (`400 t`) than UN and Front combined. | UN |
 | 8 Jun 1954 | I · 4.5 | Urban corridor | Precision splitting missile hits 60 targets; crystal sprouts from every crater hole. | Geneva |
-| 14 Nov 1954 | I · 4.6 | Station One / Europe | Power towers built on the crater; one year of free power leads Europe to close old plants. | Geneva |
+| 14 Nov 1954 | I · 4.6 | Valais Pass, Swiss Alps | Power towers rise over the passes, the largest on the crater. A year of free power is meant to bankrupt the old plants, which Geneva buys and chains shut. | Geneva |
 | 12 Jan 1956 | I · 4.7 | Geneva Switching Hall | Free period ends; clerks cut power to non-paying or dissenting cities. | Geneva |
-| 6 May 1956 | I · 4.8 | Global capitals | Geneva prepares to switch on all 12 towers; UN and Front independently plan strikes. | All three |
+| 6 May 1956 | I · 4.8 | Three command rooms | Geneva prepares to switch on all 12 towers; UN and Front independently plan strikes. | All three |
 | 7 May 1956, 4:00 AM | I · 5.1 | Europe / Alps | Towers ignite; computer prints `RING LOAD ABOVE LIMIT`; chemist's warning ignored. | Geneva |
 | 7 May 1956, 4:01 AM | I · 5.2 | Alps & Station One | 18-year-old Marsa Zarqa youth blows Alpine cooling; Station One dome opens; UN shells hit through it. | Front, UN, Geneva |
 | 7 May 1956, 4:04 AM | I · 5.3 | Station One crater | Stored energy vents into a silent blue column; crystal spores enter high winds. | Global |
@@ -118,7 +118,7 @@ Unified panel-by-panel timeline linking Storyboard I (26 panels, 1947–1956) an
 | 19 Aug 2050 | II · 2.6 | Multi-front | Three-way war breaks out; autumn crystal storms form overhead. | All three |
 | 4 Sep 2050 | II · 3.1 | Storm zones | Crystal lightning grounds all aircraft; war shifts to surface and sea. | All three |
 | 9 Sep 2050 | II · 3.2 | ERF floating lab | Alvarez and Nour argue over releasing the Basel strip; Nour leaves her white coat on the chair. | Reclamation Front |
-| 22 Sep 2050 | II · 3.3 | Strait of Gibraltar | Mandate cruisers fight Syndicate white ships and sea drones for the last clean trade route; Sadyk lets an unmarked boat pass. | Mandate vs. Syndicate |
+| 22 Sep 2050 | II · 3.3 | Strait of Gibraltar | Mandate cruisers and Syndicate white ships fight for the last clean trade route, with the Front's sea drones darting between them; Sadyk lets an unmarked boat pass. | All three |
 | 14 Oct 2050 | II · 3.4 / 3.5 | *Helios-4* platform | Night boarding captures vault tape `1956-B` + gauges matching the Basel tin; choice to Tell the World or Keep it Quiet. | Front vs. Syndicate |
 | 23 Nov 2050 | II · 4.1–4.4 | First Crater (Marsa Zarqa) | Dawn dish array charges for 8 minutes amid a three-way battle; Syndicate asteroid drop hits 3 sec before completion (`+7:57`); compass settles due north; crystal dies around the crater. | All three |
 | Epilogue | `2050-A` | Crater truce table | **Tell the World:** truce table in grey dust, Sadyk & Nour seated with compass settled north, third chair open as Weller walks in. | All three |
@@ -145,13 +145,13 @@ Unified panel-by-panel timeline linking Storyboard I (26 panels, 1947–1956) an
 | **The machine's advice** | *"The machine advises waiting. The machine has no customers."* (`4.8`) | The same voice on tape in the *Helios-4* vault (`3.5`) |
 | **Falling rock & exact guidance** | The 1947 meteor (`1.1`), and the splitting missile of 1954 (`4.5`) | The Syndicate steers a captured mining asteroid down with the grandchild of that guidance — crushing a target and leaving a new ore mine (`1.4`, `4.3`) |
 
-> **Scope note on campaign:** on 26 December 2026 Markus asked for a campaign on one growing map (work-queue rows CM01-CM07). The 1950s storyboard is its story source. On 27 December 2026 he also approved the three 2050 campaigns at the end of Storyboard II (rows EX14 to EX17, tested by QA14). They start only when the First War campaigns can be played, which QA11 has to prove first.
+> **Scope note on campaign:** on 26 December 2026 Markus asked for a campaign on one growing map (work-queue rows CM01-CM10). The 1950s storyboard is its story source. On 27 December 2026 he also approved the three 2050 campaigns at the end of Storyboard II (rows EX14 to EX17, tested by QA14). They start only when the First War campaigns can be played, which QA11 has to prove first.
 
 ---
 
-## Phased implementation roadmap (future work-queue epics)
+## Phased implementation roadmap
 
-These phases are **proposed future epics**, not active queue rows. No code or `queue_data.py` rows are changed by this document.
+The first plan, kept for its order. The queue rows that came out of it (`EX01` to `EX20`, `SY`, `CU` and the 2050 lists) win where they say more.
 
 | Phase | Proposed Epic | Core Deliverables | Key Technical Dependencies |
 |---|---|---|---|
@@ -160,7 +160,7 @@ These phases are **proposed future epics**, not active queue rows. No code or `q
 | **Phase 3** | Amphibious/Hover & Blue-Water Naval Layer | Separate navigation layers (`ground`, `hover-amphib`, `naval`, `air`), coastal `B15 shipyard` placement validator, shore-to-sea unloading for `N02 amphibious-transport`, and shallow-water crossing transitions. | `src/pathfinding/NavMap.js`, `src/ecs/PathfindingSystem.js`. |
 | **Phase 4** | Drone Swarms, Reclamation Rigs & EW Systems | Sub-entity/loitering munition lifecycle for `U18 drone-carrier`, faction-polymorphic terrain actions for `U17 reclamation-rig` (clear/burn/overcharge), C-UAS microwave/jamming aura for `U19 ew-rig`, and `B16` reclamation/coastal structure. | `src/ecs`, `src/ai` autonomy & Q-learning hooks. |
 | **Phase 5** | 2050 Pre-Rendered Low-Poly Sprite Pipeline | Dedicated 2050 low-poly 3D model set, 16-facing renders (`Q52`), team-colour masks, cameos, and `audio-language` expansion bank (composite/VTOL/drone/sonar SFX + TTS voice packs). | `scripts/atlas`, `docs/design-system/unit-art-spec.md`, `Q10`. |
-| **Phase 6** | Briefing Codex & Optional Mission Gate | In-game illustrated briefing viewer for both storyboards; optional scripted skirmish-mission mode **only if** Markus approves amending `VISION.md`. | `src/ui`, explicit Markus approval. |
+| **Phase 6** | Briefing Codex & Optional Mission Gate | In-game illustrated briefing viewer for both storyboards; the three 2050 campaigns (`EX14` to `EX17`), which Markus approved on 27 December 2026, after the First War campaigns can be played. | `src/ui`, `src/campaign`, `QA11`. |
 
 ---
 
