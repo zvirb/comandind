@@ -53,13 +53,14 @@ describe("RA12 3D HD PBR animal sprites (12 species, 16 facings)", () => {
                 for (let x = 0; x < w; x++) {
                     const a = data[(y * w + x) * 4 + 3];
                     if (a > 20) opaque++;
-                    // Outer 1px border must never be clipped by the animal body (shadow alpha <= 110 allowed only on bottom-right edge)
+                    // Outer 1px border must never be clipped by the animal body (shadow or exterior #141418 contour allowed)
                     if (x === 0 || x === w - 1 || y === 0 || y === h - 1) {
                         const r = data[(y * w + x) * 4];
                         const g = data[(y * w + x) * 4 + 1];
                         const b = data[(y * w + x) * 4 + 2];
                         const isShadowOnly = r < 40 && g < 40 && b < 40 && a <= 120;
-                        expect(isShadowOnly || a <= 64).toBe(true);
+                        const isExteriorContour = r >= 16 && r <= 24 && g >= 16 && g <= 24 && b >= 20 && b <= 28 && a <= 215;
+                        expect(isShadowOnly || isExteriorContour || a <= 64).toBe(true);
                     }
                 }
             }

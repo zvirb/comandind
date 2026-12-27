@@ -66,6 +66,8 @@ import { MatchSounds } from "../audio/MatchSounds.js";
 import { SupplyOverlay } from "../ui/SupplyOverlay.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
+import { SpriteComponent } from "../ecs/Component.js";
+import { animalSpriteId } from "../game/livestock.js";
 import { log } from "../utils/logger.js";
 
 /** How long a message to the player stays on the screen. */
@@ -808,6 +810,21 @@ export class GameScene {
                 seed
             });
             if (animal) animals.push(animal);
+        }
+        const spriteId = animalSpriteId(species);
+        const atlas = this.services.textureAtlasManager;
+        if (atlas && !atlas.getSpriteConfig(spriteId) && atlas.manifest?.sprites?.[spriteId]) {
+            atlas.loadSprite(spriteId).then(() => {
+                if (!this.world) return;
+                for (const entity of animals) {
+                    if (!entity.active) continue;
+                    const old = entity.getComponent(SpriteComponent);
+                    old?.sprite?.parent?.removeChild(old.sprite);
+                    entity.removeComponent(SpriteComponent);
+                    this.world.refreshEntity(entity);
+                    this.entityFactory.addSprite(entity);
+                }
+            });
         }
         return animals;
     }

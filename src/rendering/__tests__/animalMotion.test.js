@@ -21,7 +21,9 @@ describe("animalMotion", () => {
         // Moving vertically uses oblique DEPTH = sin(50 deg) so phase advances faster per screen px
         const startPhase = m.phase;
         advanceAnimalMotion(m, { x: 10, y: 10, now: 400, course: Math.PI / 2, moving: true, fleeing: true, stridePx: 20 });
-        expect(m.phase - startPhase).toBeGreaterThan(0.5);
+        const delta = (m.phase - startPhase + 1) % 1;
+        expect(delta).toBeCloseTo(10 / (20 * Math.sin((50 * Math.PI) / 180)), 5);
+        expect(delta).toBeGreaterThan(0.5);
         expect(animalMotionPicture(m, count).animation).toBe("run");
     });
 
