@@ -347,7 +347,7 @@ J("F20", "SDLC static analysis gate: TypeScript check, determinism lint rules an
   goal="Enforce compile-time type safety, zero ESLint warnings and custom lockstep-determinism lint rules on every pull request in CI.",
   read=[".github/workflows/ci.yml", "tsconfig.json", ".eslintrc.cjs", "scripts/alienware-tests/README.md"],
   do=["Fix or remove broken example syntax (`src/mapgen/enhanced-example.js`) so `npm run typecheck` (`tsc --noEmit`) performs full JSDoc/TS checking cleanly across `src/`.",
-      "Add ESLint rules for simulation directories (`src/ecs`, `src/game`, `src/core`, `src/pathfinding`, `src/ai`) forbidding `Math.random`, `Date.now`, `performance.now`, `requestAnimationFrame` and direct `window`/`document` access inside deterministic sim modules.",
+      "Add ESLint rules for simulation directories (`src/ecs`, `src/game`, `src/core`, `src/pathfinding`, `src/ai`) forbidding `Math.random`, `Math.atan2`, `Math.sin`, `Math.cos` and the like (browsers may round them differently, so online matches could drift apart; 56 lines use them now, turret aiming included: add one shared function of our own), `Date.now`, `performance.now`, `requestAnimationFrame` and direct `window`/`document` access inside deterministic sim modules.",
       "Add `npm run typecheck` and `--max-warnings=0` lint enforcement to `.github/workflows/ci.yml` and `scripts/alienware-tests/suites.json`."],
   gate="`npm run lint`, `npm run typecheck` and CI pass with 0 errors and 0 warnings; unit test verifies determinism lint rule catches forbidden calls.")
 
@@ -1141,7 +1141,7 @@ J("B14", "Production ergonomics: Primary factory designation, build hold/resume,
       "Upgrade `SET_RALLY` (`B05`) for contextual targets: rallying onto a crystal field/farm/mine sends new harvesters/trucks straight to work; rallying onto a transport/pier/tunnel auto-boards; rallying onto a friendly unit assigns `GUARD` escort."],
   gate="Deterministic command tests for Primary factory selection & local stock payment, Hold/Resume/Cancel accounting, Repeat Queue and contextual rally actions.")
 J("EC23", "Seam, seep and field amounts for long matches", "Economy", "public/assets/data, src/map, src/mapgen", "M", ["HM07", "EC13", "EC18", "B10"], decisions=["Q08", "Q72", "Q73"],
-  goal="Resources last for a match of two hours or more. On 26 Dec 2026 a generated steel patch held about 126 steel, which one mobile mine dug out in about 10 seconds (seed 5, 2 players).",
+  goal="Resources last for a match of two hours or more. On 26 Dec 2026 a generated steel patch held about 126 steel, which one mobile mine dug out in about 10 seconds (seed 5, 2 players). On 28 Dec a computer player had emptied every seam it could reach after about 8 minutes of a real match, and never left tier 1.",
   do=["Set amounts, digging speed, truck loads and field regrowth together, in data, from what a base spends per minute.",
       "Aim: the patches near a start last about one tier (30 minutes) with one mine each, and the richer ones further out last longer, so that every tier gives a reason to expand.",
       "Amounts stay fair per start position (HM06)."],
@@ -2443,6 +2443,94 @@ J("AI31", "Headless test matches use the systems of the real match", "AI opponen
       "Keep the output of `scripts/ai/run-headless.mjs`, so that balance reports go on working.",
       "Remove the rules that only the headless runner has."],
   gate="Same seed, same result twice. 10 matches between computer players: both sides attack in each."),
+# Markus, 28 Dec 2026, a third look at what is built in an inefficient or unbelievable way
+J("EC38", "Smog that fits long matches", "Economy", "src/ecs/economy, src/game, public/assets/data", "S", ["EC11"],
+  read=["docs/design-system/resources-economy.md", "src/ecs/economy/PollutionSystem.js"],
+  goal="Smog tells a player how dirty the war has become. Before, one small base filled the whole map in two minutes and it never cleared, so every building rotted for the rest of the match.",
+  do=["The air clears by itself, so that smog settles where dirt and wind balance. A larger map takes more dirt.",
+      "Smog never wears a building down below 65% of its health. Numbers in `rules.json`."],
+  gate="Tests: one or two bases keep clean skies, three make haze, five acid smog; smog clears again; corrosion stops. Smog over 14 minutes of a real match, before and after.")
+J("EC39", "A small steady source of dirty energy", "Economy", "src/ecs/economy, public/assets/data", "S", ["EC04"],
+  read=["docs/design-system/resources-economy.md", "src/ecs/economy", "src/game/resources.js"],
+  goal="No base gets stuck. Dirty energy is needed for the refinery, barracks, factory and most vehicles, but in a match it only comes from burning diesel. A base with neither diesel nor trade can never build again.",
+  do=["Every running dirty power plant also stores a slow trickle of dirty energy, more slowly than burning diesel does. It stops when the plant is off or destroyed.",
+      "Set the speed so that a base without diesel can rebuild a refinery in about five minutes. The number goes in `rules.json`, the plant's tooltip names it, and it makes smog like any other dirt."],
+  gate="Tests: a base with one power plant and no diesel gets out of the dead end; none without a plant; saves. A table of dirty energy over 15 minutes, before and after.")
+J("EC40", "Goods you trade for arrive by vehicle", "Economy", "src/game, src/ecs/economy, src/ecs/supply", "M", ["EC12", "EC22"],
+  read=["docs/gameplay/power-and-transport.md", "docs/design-system/resources-economy.md", "src/core/CommandSystem.js"],
+  goal="Trade is something that happens on the map. Today a button turns 4 of one material into 1 of another at once, at any distance and under siege.",
+  do=["What you give leaves the stock at once. What you get arrives about a minute later: by truck from the edge of the map, by train where a line reaches the edge, by air drop when no road leads to the base.",
+      "Enemies can stop the delivery; its load then falls as crates. A base that is cut off can still trade, but at more risk.",
+      "Turning clean into dirty energy, or back, takes time in a power plant and is not instant.",
+      "Computer players trade by the same rule. The trade panel shows what is on its way and when it arrives."],
+  gate="Tests: arrival, a lost delivery, a cut-off base, saves and the same result twice. GIF of a delivery.")
+J("M41", "Fair maps without mirrors", "Map", "src/map, src/mapgen", "L", ["HM06", "M14"],
+  read=["src/map/mapPool.js", "src/mapgen/SymmetricGenerator.js", "src/mapgen/AdvancedMapGenerator.js"],
+  goal="A map looks like a place. Today every generated map is one corner mirrored four ways, also for two players, so it looks like a kaleidoscope: lakes in the shape of a heart, four equal forests, and a ring road that leads nowhere.",
+  do=["Draw land, water and heights over the whole map from one seed, without a mirror: a river has a source and an end, hills form ranges, forests follow water and slopes.",
+      "Fair is something to measure and not to copy. Per start: driving time to the first seams, how much lies within 40 and 80 tiles, open ground to build on, and ways in. Starts may differ by 10% at most. Move seams and starts until it holds, or draw the next seed.",
+      "Roads join starts, crossings, mines, towns and bridges by the cheapest way over the land. M30 decides how they look.",
+      "Keep mirrored maps as an option for tournaments. Saved matches keep the map they have."],
+  gate="Tests: 200 seeds within the limits for 2, 3 and 4 players; every start reaches every other; the same seed gives the same map. Time to make a map, before and after. Pictures of six whole maps.")
+J("C25", "Each unit has its own sight", "Combat", "public/assets/data, src/fog, src/ecs/combat", "S", ["C16", "FW01"],
+  read=["src/fog/RadarContacts.js", "docs/gameplay/units-1950.md", "public/assets/data/units.json"],
+  goal="Scouts matter. Today no unit has a sight of its own: all see 4 tiles or as far as their weapon reaches, so a scout sees no farther than a rifleman and a tank fires at about two and a half times its own length.",
+  do=["Add `sight` to units and buildings in the data. A start: riflemen 7 tiles, tanks 6, scouts 11, snipers 10, headquarters 9, radar and aircraft 12 or more.",
+      "Weapons reach farther too, in the same steps: rifles about 5, tank guns 8, artillery 14 or more, so that somebody else has to look for the artillery. Keep the order of ranges between units.",
+      "A tank with closed hatches sees less to the sides and behind (C26). Night, height and smoke act on the new numbers as they do now.",
+      "Computer players send a scout before they attack. Range rings and tooltips show the real numbers."],
+  gate="Tests: sight per type, scouting for artillery, night and height. Length and winner of ten set battles before and after, 300 units at no more than 0.5 ms extra per step, saves. Screenshot of the same place with a scout and a rifleman.")
+J("C26", "Rifles blind a tank and don't shoot it to pieces", "Combat", "src/ecs/combat, public/assets/data", "S", ["C15", "C22"],
+  read=["docs/gameplay/units-1950.md", "src/ecs/combat", "public/assets/data/rules.json"],
+  goal="Armour counts. Today ten riflemen wreck a main tank in 28 seconds, because each bullet still does a fifth of its damage.",
+  do=["Small arms do no lasting harm to medium and heavy armour from the front and sides. They still hurt light vehicles, and the back of a tank a little.",
+      "Fire from rifles and machine guns makes the crew close the hatches for about ten seconds: the tank sees less far, aims more slowly and doesn't notice soldiers close by.",
+      "Infantry still has an answer: grenades and satchel charges up close, launchers from afar. Each side needs one in tier 1; check that and write down what is missing.",
+      "Units choose targets that they can hurt, and say so once when they can't."],
+  gate="A table of time to destroy for each kind of weapon against each kind of armour, before and after. Tests: closed hatches, choice of target, each side beats a tank in tier 1, saves. GIF of a tank under rifle fire.")
+J("B18", "Build times that fit a long match", "Base building", "public/assets/data, src/game", "S", ["B03", "EC23"],
+  read=["docs/design-system/resources-economy.md", "src/ecs/building/BaseBuildingSystem.js"],
+  goal="A base grows before your eyes and a lost tank hurts. A power plant stands after 4 seconds today, a factory after 11 and a tank rolls out after 9. That rule is older than the decision that a match lasts two hours or more.",
+  do=["Set the times by hand per kind instead of only by price: about 25 to 40 seconds for small buildings, 60 to 120 for a factory or refinery, 10 to 15 for a soldier, 30 to 60 for a tank, minutes for tier 4.",
+      "The first five minutes stay lively: the first power plant, mine and barracks take half as long.",
+      "Two factories build two things side by side, and each one still makes one at a time. The bar on the tile shows the time left.",
+      "Computer players plan with the same numbers. Quick matches can set a faster pace in the match settings."],
+  gate="A table with the time of every unit and building, and when tier 2 is reached, for three seeds before and after. Tests: pace setting, computer players, saves in the middle of building.")
+J("B19", "Streets between buildings", "Base building", "src/ai, src/ecs/building, src/map", "S", ["AI18", "B15"],
+  read=["src/ai/logistics/LineNetworkController.js", "src/ecs/building"],
+  goal="A base looks like a place where people and trucks work. Computer players put every building on the nearest free spot, so theirs stand wall to wall, trucks have no way through and one fire takes the lot.",
+  do=["Computer players leave a street of two tiles between buildings, three on the side where vehicles come out, and keep the way to mines and exits open. Walls and guns may touch.",
+      "Order the base by use: power at the back, factories by the exit, guns outside, stores beside the railway.",
+      "When a player places a building, show the way out for vehicles, and warn when the new building would close it. Placing it stays allowed.",
+      "After some use, streets show as worn ground (M19)."],
+  gate="Tests: every vehicle leaves every building of ten computer bases, distances, no base stops growing for lack of room. Screenshots of a base after 15 minutes, before and after.")
+J("U36", "An army marches in order", "Unit behaviour", "src/ecs, src/pathfinding, src/game", "M", ["U04", "U27"],
+  read=["src/ecs/System.js", "src/pathfinding", "src/core/CommandSystem.js"],
+  goal="Forty units on the way look like an army. Today each drives for itself: riflemen run ahead, tanks are stuck behind them, and at the end all stand in a heap and face every way. The formation in the move order is stored and read by nothing.",
+  do=["A group sent off together keeps the pace of its slowest member until it meets an enemy. A double click on the target lets each go as fast as it can.",
+      "On roads and through narrow places it goes in a column. In the open it spreads out: tanks in front, infantry beside and behind them, then guns and trucks, scouts ahead.",
+      "On arrival everyone takes a place of his own and faces the way of the march. Dragging while giving the order sets the width and direction.",
+      "The Stop order lets a vehicle brake. Today it stands still at once (left over from U27)."],
+  gate="Tests: 40 mixed units over 40 tiles, through a gap of 3 tiles and over a bridge: nobody is left behind, the group is never longer than set, facing at the end, same result twice. No more than 0.5 ms extra per step with 300 units. GIF before and after.")
+J("F22", "Checks of a pull request run side by side", "Foundation", ".github/workflows/ci.yml", "S", ["F06"],
+  read=[".github/workflows/ci.yml"],
+  goal="A pull request is checked before the next one merges. Lint, build and tests ran one after another for about six minutes, and master often moved on in that time.",
+  do=["Lint, build with benchmark, and the tests in three parts run as jobs of their own. `check` stays the name a merge waits for, and passes only when all of them did."],
+  gate="The time of `check` before and after; a failing part makes `check` fail.")
+J("F23", "Queue changes that don't collide", "Foundation", "docs/work-queue", "S", ["F06"],
+  read=["docs/work-queue/README.md", "docs/work-queue/seed.py", "docs/work-queue/queue_tool.py"],
+  goal="Two pull requests that add rows can both merge. `jobs.md` and `tasks.json` are generated, stored in git and hold each row's place in the queue. One new row moves hundreds of lines, so any two such pull requests collide.",
+  do=["Leave the place in the queue out of both files and sort the rows by id. The queue tool works out the order when it is asked, as it already can.",
+      "Keep what others read: `tracker.html` and the monitor outside this repo use `tasks.json`. Check what they need first, and work out the order in the page. If the monitor needs a change, write it in the pull request.",
+      "One entry per line at the end of `RUN_CHOICES`, or one small file per choice, so that two new choices don't collide either."],
+  gate="A test makes two branches that each add a row and a choice, and merges both without a conflict. The tracker shows the same order as before.")
+J("F24", "Take out code that no match uses", "Foundation", "src", "M", ["F21"],
+  read=["src/index.js", "docs/work-queue/house-rules.md"],
+  goal="Whoever looks for how something works finds the code that does it. 91 of 315 source files, about 33,000 of 104,000 lines, are never reached from `src/index.js`. Some are tools and stay, but many are older versions that look like the real thing. One of them is a neural network that judges maps with random numbers it was never trained on.",
+  do=["List every file that is not reached from the game, the scripts, the tools under `src/dev` or a job in the queue. Mark each: tool, wanted by a row (name it), or old.",
+      "Delete the old ones with the tests that only cover them, in pull requests of one folder each. Never delete a unit or a building, nor its pictures.",
+      "Add the list to the checks, so that new code that nothing uses shows up."],
+  gate="Build, tests and `npm run game-check` pass after each step. Lines, build size and test time before and after.")
 J("AI10", "Computer players lay power lines, pipelines and railways", "AI opponent", "src/ai", "L", ["AI02", "EC21", "EC22"], read=[TRANSPORT, "src/ecs/economy/NetworkLines.js", "src/game/lineOrders.js"],
   goal="Computer players link their bases, guard the links and mend them. Most new ways to win (GM06 to GM10) are hollow against an opponent that can't, so this comes first.",
   do=["Link a new base with power first, then diesel, then rail, by the same orders and costs as a player. Let the game suggest the path, and choose another one when it was cut there twice.",
@@ -6217,6 +6305,18 @@ RUN_CHOICES = [
         "instead_of": ["It raises a militia and can win by survival"],
         "why": "Towns are neutral in the story and in the rules so far, and volunteers for a trusted side exist already (GM11).",
     },
+    {
+        "date": "2026-12-28", "job": "EC38", "question": "How much smog should one base make?",
+        "chose": "About 15 of 100 on the smallest map; haze from three bases, acid smog from five, and it clears in about 20 minutes",
+        "instead_of": ["Smog that only ever rises", "No damage from smog at all"],
+        "why": "Matches last two hours or more, so smog has to stop somewhere. Buildings keep at least 65% of their health.",
+    },
+    {
+        "date": "2026-12-28", "job": "M41", "question": "Are generated maps still mirrored?",
+        "chose": "No. Starts are fair by measured distances and amounts; mirrored maps stay as an option",
+        "instead_of": ["Keep mirrored maps", "Mirror only two ways"],
+        "why": "A mirrored map is easy to make fair, but nobody believes it is a place.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -6236,8 +6336,8 @@ PRIORITY = [
 # Rows that come before everything else, in this order, each with the open rows it waits for. Markus, 27 Dec 2026, on the
 # reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
 # A row drops out by itself once it is done.
-FIRST = ["GM02", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U07", "EC23", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
-         "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34"]
+FIRST = ["GM02", "EC23", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+         "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20", "F24"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
@@ -6256,6 +6356,8 @@ HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "EC38": "PR #494",
+    "F22": "PR #494",
     # Built together for "please also add sound track and sound effect generation" (Markus, 27 Dec 2026).
     **dict.fromkeys(["AU02", "AU03", "AU06", "AU07"], "the PR \"AU02, AU03, AU06, AU07: Soundtrack and sound effects\""),
     "DS-OK": "Markus signed off on 26 Dec 2026, on a decision card in the project thread \"Do all design system rows\"",
