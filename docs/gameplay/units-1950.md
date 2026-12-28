@@ -15,7 +15,7 @@ The base game plays in the First Cherenkovite War, 1947 to 1956 ([story](../expa
 | Yes | No, that is 2050 |
 |---|---|
 | Rivets, cast steel, canvas, wood, brass, enamel | Composite armour, smooth facets |
-| Diesel, propellers, early jets | VTOL, ducted fans, drones, flying wings, hover skirts |
+| Diesel, propellers, early jets; helicopters with a crew, first in Geneva's hands, there also with four rotors | Jets that rise straight up, ducted fans, drones without a crew, flying wings, hover skirts |
 | Guns, flak, mortars, unguided rockets, napalm; for Geneva also a missile steered by hand along a wire (1955) | Lasers, rail guns, ion cannon, missiles that find their own target |
 | Glass tubes, dials, chemical propellants, rangefinders; for Geneva also cabinet-sized computers, crystal wafers and small batteries | Coil, lightning and magnet weapons, screens, robots, pocket electronics |
 | One atom bomb under a propeller bomber, and one big rocket each for the Front and Geneva | Rockets that cross continents, weapons in orbit |
@@ -33,7 +33,7 @@ Two things are the story's own exaggeration within 1950s physics: what Cherenkov
 | Finding hidden things | Searchlight Tower, Field Engineer (mines) | Radio Listening Post | Rangefinder Recon Car, Chemical Survey Engineer |
 | Seeing far | Spotter Plane, Radar Station | Sidecar Motorcycle, Radio Listening Post | Optical & Radar Fire-Control Station, Tethered Rangefinder Balloon, Rangefinder Recon Car |
 | Taking buildings | Field Engineer | Salvage Mechanic | Chemical Survey Engineer |
-| Moving soldiers | Tracked Troop Carrier, Tandem-Rotor Helicopter | Troop Truck, Tunnel Entrance | Alpine Half-Track Carrier |
+| Moving soldiers | Tracked Troop Carrier, Tandem-Rotor Helicopter | Troop Truck, Tunnel Entrance | Alpine Half-Track Carrier, Light Mountain Helicopter |
 | Repairs in the field | Recovery Tank, Field Engineer | Salvage Mechanic | Chemical Survey Engineer |
 | Its hero | Wall Commander | Raid Leader | Alpine Marksman |
 | Its own trick | Wall Layer: the cordon moves with the army | Decoys, smoke, mines and glare-slat camouflage | Small computers, batteries and clean fuel years ahead of everyone, and compounds that sometimes blow up |
@@ -149,6 +149,8 @@ Two things are the story's own exaggeration within 1950s physics: what Cherenkov
 | V23 | **Computing Truck** | 3 | Its computer aims for its neighbours: Geneva's guns nearby shoot further and more exactly. Unarmed, and worth hunting. | Six-wheeled box-bodied truck in slate-ivory with an open side hatch showing a cabinet-sized computer: rows of small lamps, dials and paper tape, a folding aerial and one thin cable. | The airborne transistor computer TRADIC of 1954 and army signals trucks; story panels 1.5 and 4.1 |
 | V24 | **Sales Representative** | 1 | Advertises Geneva's power: shows electric light, a cooker and a radio on the square, so that the town wants a contract. Unarmed. | Slim grey suit, narrow tie and hat, polished shoes in the dust, and a sample case that opens into a small lit display. | Travelling salesmen and electricity exhibitions of the 1950s; story panels 4.6 and 4.7 |
 | V25 | **Alloy Reclaimer** | 1 | Takes wrecks of tanks apart neatly, sorts the metals and gets more out of them than anyone. Removes crystal safely. Unarmed. | Clean narrow tracked carrier in slate-ivory with a folding hydraulic shear, a magnet on a short arm and sorted steel boxes with enamel signs. | Swiss and German scrap shears and magnet cranes of the 1950s; Markus, 27 December: reclaim materials from the wreckage of tanks |
+| V26 | **Light Mountain Helicopter** | 2 | Carries 4 soldiers, 2 wounded or a small crate from pad to pad and up mountains. Unarmed. The first helicopter of the war. | A round glass cabin before an open tail of thin alloy tubes, one three-bladed rotor, skids, a stretcher on each side and a small bare engine behind the cabin. Slate-ivory enamel. | Hiller 360, used for the first Swiss helicopter rescue in Davos in December 1952, and Alouette II, 1955 |
+| V27 | **Four-Rotor Lifter** | 3 | Lifts a heavy crate or a light vehicle on a hook, steadier than any other helicopter. Unarmed and slow. A crew of two flies it. | Four open two-bladed rotors on an H-shaped frame of light alloy tubes, belts and shafts in plain sight, a glazed cabin for two in the middle, long thin wheel legs and a hook on a cable. | Convertawings Model A, mid 1950s, and the De Bothezat helicopter of 1922; Markus, 28 December: Geneva has the light and strong materials first |
 
 ## Working vehicles and ships
 

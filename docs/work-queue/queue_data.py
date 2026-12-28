@@ -840,12 +840,12 @@ J("U22", "Run 1950s runway, loitering and hovering aircraft in matches, with air
   goal="Wire AirUnitSystem into GameScene with data-driven flight modes ('runway', 'loiter', 'hover') and air-to-air fighter dogfight/escort rules for the 1950s air wings (replacing U13's unwired hardcoded catalog).",
   read=["src/ecs/air/AirUnits.js", "src/scenes/GameScene.js", "docs/gameplay/units-1950.md"],
   do=["Read aircraft specs and `flightMode` (`runway`, `loiter`, `hover`) from `units.json` instead of `AIRCRAFT_SPECS` constants, and register `AirUnitSystem` in `GameScene.js`, `SaveLoad.js` and `hashSimState`.",
-      "Implement `runway` takeoff, banking attack runs and runway landing/rearming (`Jet Fighters`, `Ground Attack Plane`, `Four-Engine Bomber`, `Turboprop Strike`), `loiter` orbit circles (`Spotter Plane`, `Armed Trainer`), and `hover` flight/mooring (`Tandem-Rotor Helicopter`, `Rigid Helium Airship Bomber`).",
+      "Implement `runway` takeoff, banking attack runs and runway landing/rearming (`Jet Fighters`, `Ground Attack Plane`, `Four-Engine Bomber`, `Turboprop Strike`), `loiter` orbit circles (`Spotter Plane`, `Armed Trainer`), and `hover` flight/mooring (`Tandem-Rotor Helicopter`, Geneva's two helicopters, `Rigid Helium Airship Bomber`). Read the length of the runway through one function, so that U37 can set who may land.",
       "Add air-to-air interception & escort orders so `Straight-Wing Jet Fighter` and `Swept-Wing Jet` engage enemy bombers, spotters and incoming `Smugglers' Airstrip` / atomic bombers in flight."],
   gate="GameScene integration test spawns and flies all three flight modes, intercepts an enemy bomber with fighters, rearms and survives save/load and replay; GIF.")
 J("U23", "Airborne troop transport and heavy-lift vehicle carryall", "Unit behaviour",
   "src/ecs/air, src/ecs", "M", ["U22", "U09", "SZ05"], decisions=["Q12"],
-  goal="Enable helicopters to airlift infantry squads over walls and water (UNCC Tandem-Rotor Helicopter) and heavy-lift carryalls to underslung-lift vehicles across cliffs and sea (2050 Orca Carryall / Chinook).",
+  goal="Enable helicopters to airlift infantry squads over walls and water (UNCC Tandem-Rotor Helicopter, Geneva's Light Mountain Helicopter), sling a light vehicle under Geneva's Four-Rotor Lifter, and heavy-lift carryalls to underslung-lift vehicles across cliffs and sea (2050 Orca Carryall / Chinook).",
   read=["docs/gameplay/units-1950.md", "docs/expansion-2050/units-buildings-and-naval-2050.md", "src/ecs/air/AirUnits.js"],
   do=["Support `air-transport` loading/unloading of infantry squads: helicopter lands on clear passable ground to embark/disembark troops (refusing water, cliffs or blocked footprints) and loses passengers if shot down in flight.",
       "Support `vehicle-carryall` underslung pickup and drop-off of 1 friendly vehicle (including `MCV`, `Harvester`, `Mobile Mine` or tank) across cliffs, rivers and islands, respecting vehicle `SZ05` landing footprint clearance."],
@@ -1074,7 +1074,7 @@ B = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Base b
 B("B01", "Tech tree and prerequisites from data", "S", ["F08"], "Build options unlock by owned buildings and tier. Resources unlock with the tiers too (Q59): tier 1 needs only food, concrete, steel and dirty energy; diesel, copper, crystal and clean energy come in from tier 2 up. The vehicle that gathers a resource unlocks with it.", "Tests, including one that no tier 1 item costs a resource that is still locked.", ["Q17", "Q59"])
 B("B02", "Placement rules and ghost", "M", ["M01", "DS12"], "Footprint ghost green/red; must be near own buildings, on clear passable ground.", "Tests.")
 B("B03", "Construction progress and animation", "S", ["B02"], "Buildings build up in stages over build time.", "GIF.")
-B("B04", "Production queues", "M", ["EC04"], "A building makes one thing at a time (Markus, 27 Dec 2026: \"buildings can only build one at a time\"), with up to 5 in its own line. A second building of the same kind works beside it on its own line, and doesn't make the first one faster.", "Tests.")
+B("B04", "Production queues", "M", ["EC04"], "A building makes one thing at a time (Markus, 27 Dec 2026: \"buildings can only build one at a time\"), with a line of its own as long as the player likes. A second building of the same kind works beside it on its own line, and doesn't make the first one faster.", "Tests.")
 # Markus, 27 Dec 2026, playing: "no way to cancel a building, no way to build infantry and no way to build vehicles.  Seperate tabs."
 J("B15", "Fault: no visible way to cancel a building, and none at all once it is ready to place", "Base building", "src/ecs/building, src/ui", "S", ["B04"],
   read=["src/ui/BaseControls.js", "src/ecs/building/BaseBuildingSystem.js", "src/ecs/building/ProductionQueue.js"],
@@ -1087,7 +1087,7 @@ J("B15", "Fault: no visible way to cancel a building, and none at all once it is
 J("B16", "Barracks train infantry and vehicle factories build vehicles in a match", "Base building", "src/ecs/building, src/ui, src/scenes/GameScene.js", "M", ["B04", "B15", "E03"],
   read=["src/ecs/building/BaseBuildingSystem.js", "src/ecs/building/ProductionQueue.js", "src/ai/headless/HeadlessMatchRunner.js", "src/ecs/EntityFactory.js"],
   goal="A player can order soldiers and vehicles and get them. The first part came with F19 (PR 411): the build panel lists units, `startUnit` takes the order, and they come out beside the building. Check each point below, and build what is still missing.",
-  do=["Each finished barracks and vehicle factory has its own line of up to 5 and makes one unit at a time (B04). A second one works beside it at normal speed. The base it stands in pays from its own stock (EC22).",
+  do=["Each finished barracks and vehicle factory has its own line without a longest length (Q18) and makes one unit at a time (B04). A second one works beside it at normal speed. The base it stands in pays from its own stock (EC22).",
       "What each can make comes from the unit data and the tech tree (B01) for the player's side: soldiers at the barracks, vehicles at the factory, harvesters, trucks and mobile mines among them. Locked units say what they need.",
       "Airfields make aircraft by the same rule, and a new plane starts parked on its airfield. Ships follow in NV04.",
       "Without power a building stops and goes on when power returns. When it is lost or sold, its orders are cancelled and paid back.",
@@ -1099,6 +1099,121 @@ B("B06", "Walls, wire and barricades", "S", ["B02", "EC05"], "Barriers that join
 B("B07", "Base defences", "S", ["C03", "EC05"], "Base defences target per weapon data. UNCC Pillbox, Twin Gun Battery and 40 mm Flak Pit, NALF Dug-in Gun and Quad Gun Pit, and GEC Autocannon Pillbox need no crystal power. GEC Oerlikon Radar Flak Post and Heavy Hypergolic Casemate are stronger and rely on base power for radar prediction. The Dug-in Gun is hidden until it fires (U14).", "Tests.")
 B("B08", "What each side's radar building does besides the minimap", "S", ["M07", "EC05"], "Built already: the minimap is only on the screen while the player has a finished radar building with power (`hasWorkingRadar` in src/ecs/building/radar.js; Markus, 27 Dec 2026: radar is only visible when the building exists). Still to build is what each side's own building adds. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches these off too.", "Test per faction.")
 B("B09", "Smugglers' Airstrip: vehicles delivered by cargo plane", "S", ["B04", "U13"], "The Front builds its own cars and trucks in the Desert Workshop, but buys tanks, tank hunters and jets abroad: a Propeller Cargo Plane flies them in and drops them off on the Smugglers' Airstrip. Shoot the plane down and the order is lost.", "Test and GIF.")
+
+# ---- Buildings from parts (Markus, 28 Dec 2026: "Airports for players should not be a single building but multiple buildings placed together ...
+# Use the airport example to look at what other buildings should be able to do and operate. Look for more opportunities to make the game more realistic.")
+PARTS = "docs/gameplay/buildings-from-parts.md"
+J("B20", "Buildings grow by parts: runway pieces, hangars and other parts", "Base building", "src/ecs/building, src/ui, public/assets/data", "M", ["B02", "B04"],
+  read=[PARTS, "src/ecs/building/BaseBuildingSystem.js", "src/ui/BaseControls.js", "public/assets/data/buildings.json"],
+  goal="An airfield is several buildings placed together, and its runway is as long as the player makes it (Markus, 28 Dec 2026). This row builds the rule for parts that every building can use, with the airfield as the first.",
+  do=["A part is a building whose data names what it belongs to (`partOf`) and what it adds. It must touch its building, or lie within 2 tiles of a part that belongs to it. The ghost shows which building it would join, and what changes.",
+      "Work out the groups anew when a part is built, lost, sold or captured. Parts of a fallen main building stand idle until a building of that kind stands beside them again.",
+      "Runway pieces (3 x 3) join only the ends of a runway, in one straight line, on level ground. Drag to lay several at once; the ghost shows the length and which planes it serves. Vehicles drive over a runway; nothing can be built on it.",
+      "Parts in the data of each side: runway piece, hangar, open stand, fuel and bomb store, second tower, helipad (none for the Front). The present airfield building stays and is the heart of the group.",
+      "The panel of a building lists its parts and the parts it could still get. The build menu shows a part only when its building stands. No limit on their number.",
+      "Until GV48 is drawn, use plain stand-ins in the team colour."],
+  gate="Tests: joining, each refusal, a lost part in the middle, main building lost and built again, sold, captured, two airfields side by side, saves and replays. Played in the real game: an airfield with four runway pieces and two hangars; GIF.")
+J("U37", "The length of a runway decides which planes can use it", "Unit behaviour", "src/ecs/air, public/assets/data", "M", ["B20", "U22"],
+  read=[PARTS, "src/ecs/air/AirUnits.js", "docs/gameplay/units-1950.md"],
+  goal="Light planes need 6 tiles, attack and cargo planes 12, jets 18 and the four-engine bomber 24, so that a long runway is worth building, seeing and bombing.",
+  do=["`runwayLength` per plane in the data. The longest unbroken stretch of finished pieces counts. A plane that is too fast for its field can't be ordered there, and the menu says how many pieces are missing.",
+      "One plane at a time uses a runway; the rest wait on the ground or circle. A second runway with its tower works beside the first.",
+      "A shell hole closes the piece it hits. Planes that no longer fit fly to another own field, a carrier (NV11) or a civilian airport (U29) before their fuel ends. Engineers fill holes; the runway counts as whole again after that. An emergency landing on too short a strip may end behind it, damaged.",
+      "UN concrete is dear and works in all weather. The Front's rolled earth is cheap and turns to mud after rain (M19), then only light planes use it. Geneva's alloy mats are quick, can be picked up again and tear easily.",
+      "The same numbers hold for civilian airports: the gravel runway of CV14 (16 tiles) takes light and cargo planes, the concrete one of CV24 (24 tiles) takes all.",
+      "By night a runway without lamps slows landings, and lamps can be seen (B12)."],
+  gate="Tests: every plane at every length, a hole in the middle, at the end and mended, waiting line, diverting, mud, night, two runways, saves and replays. GIF: a jet that can't land after a raid flies to a town's airport.")
+J("B21", "Hangars, open stands and the bomb store", "Base building", "src/ecs/building, src/ecs/air", "M", ["B20", "U22"],
+  read=[PARTS, "src/ecs/air/AirUnits.js"],
+  goal="More hangars store and repair more planes (Markus, 28 Dec 2026).",
+  do=["The airfield building has 2 places, each hangar 2 more, each open stand 1, each helipad 1 for a helicopter. A plane keeps its place while it is in the air. Without a free place none can be ordered, and the menu says so. There is no other limit on aircraft.",
+      "Planes in a hangar are out of sight and safe until the hangar falls. Those on a stand can be seen, hit and set on fire, one after the other when they stand close (C20).",
+      "Each hangar repairs one plane at a time, from the stock of its base. The store fuels and arms twice as fast, and explodes when hit.",
+      "Planes taxi from their place to the runway and back. Damaged ones go to a hangar first.",
+      "The Front hides stands under nets (AB03 may put canvas planes there)."],
+  gate="Tests: places, no free place, in and out, repair, no materials, hangar destroyed with planes inside, a row of burning planes, store explodes, saves and replays. GIF of a raid on open stands and on hangars.")
+J("B22", "Helipads on other buildings", "Base building", "src/ecs/building, src/ecs/air, public/assets/data", "S", ["B20", "U23"],
+  read=[PARTS],
+  goal="Helipads at the headquarters, barracks, hospital, repair building, fuel depot, pier and radar bring people and materials there faster (Markus, 28 Dec 2026), for the sides and at the time that make sense.",
+  do=["A helipad joins these buildings by the rule of B20. Beside others it is just a place to land. What it does there is in the data.",
+      "Geneva from tier 2, the UN in tier 3 with its Tandem-Rotor Helicopter. The Front has none in the 1950s, but it can use one it captured to land a captured helicopter.",
+      "A pad refuels a helicopter from the stock of its base, slowly without a fuel store.",
+      "The land beside the pad must be free, so that squads and crates find a way off."],
+  gate="Tests: each building, each side and tier, captured pad, no fuel, blocked exit, saves. Screenshot of a hospital and a headquarters with a pad.")
+J("U38", "Helicopters bring people and goods by themselves", "Unit behaviour", "src/ecs/air, src/ecs/supply, src/ecs/economy", "M", ["B22", "U23"],
+  read=[PARTS, "docs/gameplay/fuel-and-supply.md", "docs/gameplay/power-and-transport.md", "src/ecs/supply/SupplySystem.js"],
+  goal="A helicopter without an order does what its pad is for, as supply trucks and trains do.",
+  do=["Between headquarters: crates of what the other base needs, by the rule for trains (EC22), a tenth of a train's load but over water, mountains and a siege.",
+      "Barracks: a finished squad to its rally point. Hospital: soldiers who are badly wounded, out of the fight and healed instead of lost. Repair building: a mechanic to a vehicle that stands broken or stuck. Fuel depot: a crate to vehicles that ran dry.",
+      "The player clicks a pad to choose its work, fix a route or stop it. A direct order comes first.",
+      "They avoid flak they know of, wait while a landing place is under fire, and turn back when hit. Whoever is aboard is lost with them.",
+      "Loads: Geneva's Light Mountain Helicopter 4 soldiers, 2 wounded or a small crate; its Four-Rotor Lifter a heavy crate or a light vehicle on a hook; the UN's Tandem-Rotor a whole squad or a heavy crate.",
+      "They are heard before they are seen, so a listening post notices them early."],
+  gate="Tests: each kind of work, choice by itself, player's order first, flak, shot down with load, no fuel, siege, saves and replays. In a real match: how much a besieged base gets by air against by train. GIF of wounded being fetched.")
+J("B23", "Parts for barracks, headquarters, hospital and laboratory", "Base building", "src/ecs/building, public/assets/data", "M", ["B20", "U15", "AB20"],
+  read=[PARTS],
+  goal="Where people live and work, more room and better places make them better.",
+  do=["Barracks: sleeping huts (tired soldiers recover, U20), mess and kitchen (spirits rise when there is food), firing range and drill ground (recruits start with some experience, for more time and food). None of them trains two at once.",
+      "Headquarters: signals hut (calls for help reach further), guard post, staff bunker (standing orders and half the stock survive when the building falls).",
+      "Hospital: ward tents (more beds), operating tent (saves the badly wounded), ambulance stand (fetches them by road).",
+      "Laboratory: drawing office (research runs faster) and test stand (a failed Geneva experiment hurts the stand, not the laboratory).",
+      "Each part works alone: a bomb that takes one away takes only what that one did."],
+  gate="Tests for each part, present, lost and rebuilt; no part adds up beyond the numbers in the data; saves. Table: a trained squad against an untrained one, twenty fights. Screenshot of a camp with all parts.")
+J("B24", "Parts for the vehicle factory and the repair building", "Base building", "src/ecs/building, src/ecs/combat, public/assets/data", "M", ["B20", "C08"],
+  read=[PARTS],
+  goal="A works that grew over the years, and that slows down piece by piece under bombs.",
+  do=["Factory: assembly hall (a fifth faster each, the second and third less), parts store (goes on for some minutes without deliveries), paint shop (camouflage for desert, forest or snow, chosen once per line), test track (new vehicles break down less and start with a crew that knows them). It still builds one at a time (Markus, 27 Dec 2026).",
+      "Repair building: more bays (one more vehicle at a time each, with a line in front), a crane (takes in towed wrecks and heavy tanks) and a spare parts shed (quicker repairs).",
+      "Vehicles find a way in and out round the parts (B19)."],
+  gate="Tests for each part; ten vehicles at a bay with one and with three places; a factory cut off from steel; parts lost one by one; saves. GIF of a full repair yard.")
+J("B25", "Parts for power stations, radar and gun posts", "Base building", "src/ecs/building, src/ecs/economy, src/fog, public/assets/data", "M", ["B20", "EC21", "B08"],
+  read=[PARTS, "docs/gameplay/power-and-transport.md"],
+  goal="Power and radar have something to protect, to feed and to improve.",
+  do=["Power station: more boilers (more power), fuel heap or tank (runs on when nothing is delivered, burns when hit), cooling tower (more from the same fuel), sandbag walls. Once it has gone out it takes a minute to come back, so a short raid gives a real blackout.",
+      "Radar: second mast (sees further), height finder (own flak hits more), plotting room (every base hears a warning at once). Each side's own trick from B08 stays.",
+      "Gun posts: a trench to the next post (crews move under cover), an ammunition pit (fires longer when cut off) and a searchlight (hits at night)."],
+  gate="Tests for each part; a blackout from hit to light, with and without a heap; flak hits with and without a height finder; saves. GIF of a base going dark and coming back.")
+J("EC41", "Parts for refineries, farms and stores", "Economy", "src/ecs/economy, src/ecs/building, public/assets/data", "M", ["B20", "EC08", "C20"],
+  read=[PARTS, "docs/design-system/resources-economy.md"],
+  goal="Harvesters stop queuing, goods need a place, and a fire has something to run through.",
+  do=["Refinery: more unloading docks (one more vehicle at a time each), a tank farm (room for diesel, burns long and black) and a settling pond (less dirt in ground and water).",
+      "Farm: more fields (food by the number of fields), barn (a store for bad weather), well (works through a drought), mill (more food from the same wheat).",
+      "Stores: sheds for steel, copper, concrete and ammunition, each with a size. When all is full, trucks wait with their load and the panel says so. The headquarters keeps enough room that no early match gets stuck.",
+      "Earth banks between sheds keep a fire or an explosion to one shed. Without them it goes on to the next.",
+      "Computer players and headless matches follow the same rules."],
+  gate="Tests: docks, full stores, fire with and without banks, drought, saves. Income of a base with ten trucks and one, two and three docks, over 15 minutes. GIF of a hit on stores with banks and without.")
+J("NV12", "A slipway's length decides how big a ship you can build", "Base building", "src/ecs/building, src/ecs", "M", ["B20", "NV04"],
+  read=[PARTS, "docs/gameplay/ships-and-docks.md"],
+  goal="A naval yard works like an airfield: more slipway, bigger ships.",
+  do=["The naval yard alone builds gunboats and landing craft. Slipway pieces that run into the water make it long enough for frigates, then cruisers, then the carrier. Lengths are in the data, and the menu says how many pieces are missing.",
+      "A dry dock repairs a ship below the waterline, which a yard alone can't. A crane shortens the work. A store of shells and torpedoes arms ships faster and explodes when hit.",
+      "The pier takes more berths, a crane and a warehouse.",
+      "A ship on the slipway can be seen growing, and be hit there."],
+  gate="Tests: every ship at every length, a hit slipway, dock, berths, coast shapes, saves. GIF of a cruiser from keel to launch.")
+J("EC42", "Longer platforms, longer trains", "Economy", "src/ecs/economy, src/ecs/building, public/assets/data", "M", ["B20", "EC22"],
+  read=[PARTS, "docs/gameplay/power-and-transport.md", "src/ecs/economy/TransportSystem.js"],
+  goal="A railway grows with the war.",
+  do=["Each platform piece lets the train carry one wagon more. The shorter of the two stations decides.",
+      "A siding lets two trains pass, so a line can have two. Water and coal at the station keep steam trains on time.",
+      "A loading ramp lets tanks ride on flat wagons: a slow, thirsty army gets to the front fresh and with full tanks.",
+      "Every wagon can be shot by itself. What it carried is lost or burns."],
+  gate="Tests: lengths, two trains, a blocked siding, tanks loaded and unloaded, a wagon lost, saves and replays. GIF of a train with six wagons and two tanks.")
+J("AI33", "Computer players build airfields, yards and bases from parts", "AI opponent", "src/ai", "M", ["U37", "B21", "B22", "AI18"],
+  read=[PARTS, "src/ai/economy/BaseEconomist.js", "src/ai/buildOrders/buildOrders.js"],
+  goal="A computer player's base grows like a player's.",
+  do=["It plans a straight strip of ground early and keeps it free, so that the runway can reach the length its planes need.",
+      "It adds the part that removes what holds it up now: docks when trucks wait, bays when tanks wait, hangars before more planes, a fuel heap after a blackout.",
+      "It aims at the part that matters: the runway before bombers start, the bomb store, the height finder before a raid. It has no largest army (Q18).",
+      "It uses only what its side has in that tier."],
+  gate="Tests: runway of the needed length on ten maps, one part for each kind of hold-up, targets, saves. Screenshots of three computer bases after 60 minutes.")
+J("P10", "Armies of 2,000 stay smooth", "Performance", "src/ecs, src/rendering, tests", "M", ["U06"],
+  read=["scripts/bench", "docs/gameplay/buildings-from-parts.md"],
+  goal="There is no limit on the number of units (Markus, 28 Dec 2026), so the engine must carry whatever two hours of building produce. Until now fights were measured with 300.",
+  do=["Measure a real match with 500, 1,000 and 2,000 units standing, marching and fighting: time per game step, time per frame, memory, size and time of a save. Say what takes most.",
+      "Fix the largest costs until 2,000 units, 600 of them on the screen, keep within 12 ms a game step and 60 frames a second on an ordinary laptop. Ideas: units far from any enemy think less often, groups share one route, idle units cost nothing, far units draw as one batch.",
+      "Never solve it with a limit on units. When a computer is too slow the graphics level goes down first (RA rows), then the match slows evenly for everybody.",
+      "Selecting, control groups and the unit panel stay usable with 500 selected."],
+  gate="Benchmark in the repository with the three sizes, before and after. Same result twice for 2,000 units over five minutes. Saves of such a match load.")
 
 # ---- Long matches (Markus, 27 Dec 2026: Q72-Q74, Q76)
 J("B10", "Research the next tier with resources", "Base building", "src/ecs/building, src/ui, src/ai/buildOrders", "M", ["B01", "B04", "EC04"], decisions=["Q17", "Q59", "Q73", "Q74"],
@@ -1180,7 +1295,7 @@ J("UI01", "Small resource and power bar with icons", "Interface", "src/ui, src/s
   do=["Each resource is its icon (GU-RES when it is in, DS27 until then) and a number: the base in view first, all bases smaller behind it when there is more than one. Pointing at it shows the name, both amounts and what comes in per minute.",
       "A resource shows only when both are true (Markus, 27 Dec 2026: \"hide resources icons from the player if they don't have an income for them or don't have the technology to use them yet\"): the player's tier can use it (Q59), and it comes in from somewhere (a mine, field, farm, rig, plant, trade or line) or some of it is left in a base. Stock without income still shows, because the starting materials can be spent. One that runs out with no income stays for 30 seconds as empty and then goes. A new one comes in at its fixed place in the order, with a short highlight. Energy is the exception: the two power bars always show.",
       "A hidden resource is not a secret where it matters: a tile, tooltip or alert that needs it shows its icon, and the trade drawer lists every resource that the tier can use, so that the first of a kind can be bought. The same rule holds in the overview of all bases (UI30). One function decides it for all of them.",
-      "Smog is an icon with four steps, power always as two bars, one above the other: Local, the network in the middle of the screen, and Global, all of the player's power plants (Markus, 27 Dec 2026: \"make sure you still have gloval and local power bars\"). They leave the build panel for the bar. Each reads by itself: name on pointing, made and used, red with a LOW badge when short, and \"none\" over empty land. Then army size with its upkeep once EC07 is in, match time and Menu. The one bar holds everything that the old list has: nothing is lost, only shorter.",
+      "Smog is an icon with four steps, power always as two bars, one above the other: Local, the network in the middle of the screen, and Global, all of the player's power plants (Markus, 27 Dec 2026: \"make sure you still have gloval and local power bars\"). They leave the build panel for the bar. Each reads by itself: name on pointing, made and used, red with a LOW badge when short, and \"none\" over empty land. Then army size (a plain number: there is no cap and no upkeep, Q18), match time and Menu. The one bar holds everything that the old list has: nothing is lost, only shorter.",
       "Clicking a resource opens a small drawer for trading and for turning diesel or crystal into energy. No select boxes in the bar.",
       "Unpack, Refuel, Hunt and Air drop leave the bar and stand with the orders of the selected units (UI03). Until UI03 is built they show in a small row at the bottom, and only when the selected units can do them. The keys stay.",
       "Use the kit and the colours of the player's faction (src/ui/kit) and `hudLayout`, not styles written into GameScene. Numbers have equal width and nothing jumps when they change; long numbers are shortened (12.4k). Colour is never the only sign."],
@@ -1563,11 +1678,11 @@ J("U19", "Stolen train timetables", "Unit behaviour", "src/ecs", "S", ["U12", "E
 GM("GM11", "Towns you protect send free soldiers", "M", ["GM05", "U15", "EM05"],
    "A town that a side feeds and guards sends it squads of local volunteers for nothing, for as long as the protection lasts.",
    ["A town counts as protected when it trusts that side most, is fed and lit, and at least three armed units or one defence of that side stand in it. The panel says which of these is missing.",
-    "Every 4 minutes a protected town sends a squad of three volunteers, with at most two of its squads alive at once. They gather at the town, and the player commands them like any soldier.",
+    "Every 4 minutes a protected town sends a squad of three volunteers, as long as it has young people to send: a village runs short after two squads, a big town after many, and it takes longer the more of them have fallen. They gather at the town, and the player commands them like any soldier.",
     "Volunteers are weaker than trained soldiers. Near home they are steadier (more loyalty, EM05) and see better in the dark; far from home they panic sooner. They earn ranks like everyone else.",
     "It is a deal: enemies that reach the houses cost trust, and a town that loses many volunteers waits longer before it sends more. If the guards leave, the volunteers stay but no new ones come.",
     "A protected town is harder for a hidden cell to enter (GM09). All this works whether or not Win the towns is ticked. Until they have a drawing of their own, volunteers are the side's rifle soldiers with an armband."],
-   "Tests: each part of protection missing in turn, the pace and the limit, trust after a raid, loyalty near and far from home, saves; a headless match where a computer player earns a squad. Screenshot.")
+   "Tests: each part of protection missing in turn, the pace, a village that runs short, trust after a raid, loyalty near and far from home, saves; a headless match where a computer player earns a squad. Screenshot.")
 
 # Four more gifts of friendly towns, shown to Markus on the page; he answered "Perfect" (27 Dec 2026). A town is friendly to the
 # side it trusts most, once that trust passes the mark of GM06. All of them work whether or not Win the towns is ticked.
@@ -1738,7 +1853,7 @@ J("WL01", "War dogs", "Unit behaviour", "src/ecs, src/game", "S", ["TW12", "U20"
   goal="A stray that a squad looks after becomes its best guard.",
   do=["A stray that a squad feeds for a few minutes joins it (TW12). With experience it learns to find mines within 3 tiles, hidden soldiers within 5 and gas before it arrives. It barks and points; the player sees a mark there.",
       "It keeps guards awake at night (U20) and lifts the squad's mood. It never fights and is no target of its own. If its squad is lost it goes back to the nearest town.",
-      "One dog per squad and at most three per side."],
+      "One dog per squad. How many there are depends on how many strays the squads feed."],
   gate="Tests: joining, learning, each kind of find, lost squad, the limit, saves. GIF of a dog that stops a squad before a mine.")
 J("WL02", "Hide your own tracks", "Unit behaviour", "src/ecs, src/map", "S", ["M23", "M26", "U26"], read=[WAR],
   goal="Who leaves tracks can be followed, and who is careful can not.",
@@ -3497,6 +3612,9 @@ GSH = [
     ("GV45", "People at work: police, pilots, cabin crew, railway, port and trades", "The other people of the page: police, court, airport with pilots, cabin crew, marshaller with bats and passengers with suitcases, railway, port, town works, trades, learning and news, days out. Each with walk, stand, one or two activities of the trade and sitting. On the rig of GV30 with new clothes and tools, for its four regions. Look of 1947 to 1956, light and camera angle of the HD art, lists and dates in docs/gameplay/civil-services-and-flights.md: check each type against real ones of its year first. No red cross or red crescent, no real airline, badge or maker.", []),
     ("GV46", "Service vehicles: airport, town works, deliveries and buses", "Airport: fuel lorry, stairs, luggage cart, tug, fire tender, follow-me car. Town: dust cart, sweeper, water cart, tower wagon, roller, snow plough, telephone, gas and post vans. Others: milk float, coal and livestock lorry, school bus, coach, hearse, library bus, radio van. In 8 directions with parked, driving, working, crashed and burnt pictures. Look of 1947 to 1956, light and camera angle of the HD art, lists and dates in docs/gameplay/civil-services-and-flights.md: check each type against real ones of its year first. No red cross or red crescent, no real airline, badge or maker.", []),
     ("GV47", "Towns under construction: scaffolding, carts, tents and shelters", "For TW19 to TW21 (docs/gameplay/civilian-side.md): four building stages that fit every civilian house by size and kit (marked plot, foundation, walls with scaffolding, roof), cleared ruin plot, pile of bricks and timber, hand cart, horse cart and lorry with materials, masons, carpenters and roofers at work, tents for the homeless, cellar entrance, sandbagged door, siren mast, gate and barrier, sign boards, families leaving with bundles, carts and a full bus. Look of 1947 to 1956 in the four regions.", []),
+    ("GV48", "Airfield parts for three sides", "For B20 and B21 (docs/gameplay/buildings-from-parts.md), in the look of each side: runway piece 3 x 3 that joins on both ends, with an end piece, whole, with a shell hole, mended, wet and under snow (UN poured concrete with painted numbers, Front rolled earth with oil-drum lamps, Geneva bolted light alloy mats), lamps lit and dark, hangar 4 x 3 with open and closed doors, open stand 2 x 2 (Front: under a net), fuel and bomb store 2 x 2 with earth banks, second control tower 1 x 1. Building stages, damaged and destroyed. Drawn to join the airfields that exist, which stay.", []),
+    ("GV49", "Helipads for the UN and Geneva", "For B22: 2 x 2 pads that fit beside any building, plain and with a wind sock, lamps, a fuel hose and a small shed, damaged and destroyed. UN: concrete with a painted ring. Geneva: raised alloy deck with thin rails. Neutral hospitals use the UN's shape without its colours. No red cross.", []),
+    ("GV50", "Parts for all other buildings, three sides", "For B23 to B25, EC41, EC42 and NV12, the list in docs/gameplay/buildings-from-parts.md: huts, mess, firing range, ward and operating tents, signals hut, staff bunker, assembly hall, parts store, paint shop, repair bay, crane, unloading dock, round tanks, settling pond, field, barn, mill, boiler house, coal heap, cooling tower, second mast, height finder, trench, ammunition pit, sheds with earth banks, slipway piece, dry dock, platform piece, siding, loading ramp. Each belongs to its side by shape and not only by colour, joins its main building without a gap, and has building stages, damaged and destroyed pictures. Main buildings are not drawn again.", []),
     ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
     ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23 and M26, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail, and for M26 a trail half grown over, tracks half filled with snow or blown sand, ruts full of water, and burns and craters dusted with snow. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES.", []),
@@ -4778,7 +4896,7 @@ ANSWERS = {
     "Q15": "Yes",
     "Q16": "Yes: low power slows production and disables defences",
     "Q17": "Four tiers",
-    "Q18": "Soft cap: upkeep reduces income",
+    "Q18": "No cap",  # Markus, 28 Dec 2026: "It is too limiting and is removing our ability to build a realistic game"
     "Q19": "One size per player count",
     "Q20": "Generated plus a hand-made map editor",
     "Q21": "Temperate, desert and winter",
@@ -4851,6 +4969,7 @@ ANSWERS = {
 
 # Jobs his answers rule out. They stay listed but must not be picked up.
 NOT_NEEDED = {
+    "EC07": "Q18: no cap and no upkeep (Markus, 28 Dec 2026).",
     "F03": "Q42: leave git history as is.",
     "UI15": "Q44: English only.",
     "UI16": "Q36: desktop browsers only.",
@@ -4860,6 +4979,48 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-28", "job": "B20", "question": "What becomes of the airfield building that exists?",
+        "chose": "It stays as the heart of the airfield, with its tower, first hangar and first 6 tiles of runway; parts are added to it",
+        "instead_of": ["Take it out and start from empty ground"],
+        "why": "Markus asked not to remove anything that is built, and an airfield works from its first building on.",
+    },
+    {
+        "date": "2026-12-28", "job": "U37", "question": "How long must a runway be?",
+        "chose": "6 tiles for light planes, 12 for attack and cargo planes, 18 for jets, 24 for the four-engine bomber",
+        "instead_of": ["The real proportions, where a jet needs kilometres", "Three sizes of airfield"],
+        "why": "The order is real, the numbers fit a base on a 256-tile map. They are data and easy to change.",
+    },
+    {
+        "date": "2026-12-28", "job": "B22", "question": "Who flies helicopters, and when?",
+        "chose": "Geneva from tier 2 with a light one, and a crewed four-rotor lifter in tier 3; the UN its Tandem-Rotor late in tier 3; the Front none in the 1950s",
+        "instead_of": ["All three from the same tier", "The UN only in tier 4"],
+        "why": "Markus: Geneva has the light, strong materials before the others can dream of it. The UN's stays in tier 3 because its third mission needs it. The Front's gap fits its other gaps.",
+    },
+    {
+        "date": "2026-12-28", "job": "B24", "question": "Do more halls let a factory build several things at once?",
+        "chose": "No, they make it faster; a second factory builds beside it",
+        "instead_of": ["One more vehicle at a time per hall"],
+        "why": "Markus, 27 Dec 2026: buildings can only build one at a time.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC07", "question": "Does \"no limit on units\" include the heroes?",
+        "chose": "No, each side still has one hero at a time",
+        "instead_of": ["Any number of heroes"],
+        "why": "Markus picked \"One of each at a time\" on a card on 27 Dec 2026, and his message is about the size of armies.",
+    },
+    {
+        "date": "2026-12-28", "job": "P10", "question": "What if thousands of units are too much for a computer?",
+        "chose": "Lower the graphics level first, then slow the match evenly; never a limit on units",
+        "instead_of": ["A hidden limit"],
+        "why": "Markus, 28 Dec 2026: a limit takes away the realistic game.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI33", "question": "How do easy computer players stay easy without a largest army?",
+        "chose": "They add to it more slowly: easy half a unit a minute, normal one and a half",
+        "instead_of": ["No difference between the levels"],
+        "why": "They still grow for the whole match, so a long one gets hard in the end.",
+    },
     {
         "date": "2026-12-27", "job": "UI34", "question": "Which remaining AAA menu-review items go in alongside PR #421's UI28-UI33, M27 and F21?",
         "chose": "Add UI34-UI37 (shared kit control fixes & multi-resource cameos, Skirmish Setup tech tier & persistence, DS21 failure recovery & load-race protection, and `?debug=ui` gallery sync), expand UI13/UI14/UI17/UI29/QA09/QA10, and prioritise UI28, UI29 and UI34 in FIRST",
@@ -5582,8 +5743,8 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "GM11", "question": "When does a town send free soldiers?",
-        "chose": "Every 4 minutes a squad of three, at most two squads alive per town, while the town is fed, lit and guarded",
-        "instead_of": ["One payment when the town joins", "No limit"],
+        "chose": "Every 4 minutes a squad of three while the town is fed, lit and guarded, and as long as it has young people to send",
+        "instead_of": ["One payment when the town joins", "A fixed number of squads per town"],
         "why": "It stays a deal: guards tied down in the town are the price, and one town can't feed a whole army.",
     },
     {
@@ -6337,7 +6498,7 @@ PRIORITY = [
 # Rows that come before everything else, in this order, each with the open rows it waits for. Markus, 27 Dec 2026, on the
 # reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
 # A row drops out by itself once it is done.
-FIRST = ["GM02", "EC23", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+FIRST = ["GM02", "EC23", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
          "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20", "F24"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
