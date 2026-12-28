@@ -20,6 +20,8 @@ import { chromium } from "playwright";
 import {
     CAMEO_SPEC,
     FACTION_PREFIXES,
+    NEUTRAL_UNIT_ROLES,
+    NEUTRAL_UNIT_SPECS,
     SPLIT_TURRET_UNITS,
     UNIT_ROLES,
     UNIT_SPECS,
@@ -66,11 +68,19 @@ function targetsOf(prefix, sets = ART_SETS) {
         .filter(({ id }) => fs.existsSync(path.join(MODELS_DIR, `${id}.mjs`)));
 }
 
-/** `all`, a faction (`a`), the 1950s set of a faction (`a-1950`) or a unit (`a-scout`, `a-1950-patrol-car`). */
+/** `all`, a faction (`a`), the 1950s set of a faction (`a-1950`), a neutral unit (`n-civilian`), or a unit (`a-scout`, `a-1950-patrol-car`). */
 function resolveTargets(args) {
     if (args.length === 0 || args[0] === "all") return Object.keys(FACTION_PREFIXES).flatMap((prefix) => targetsOf(prefix));
     return args.flatMap((arg) => {
         const [, prefix, , set, unit] = /^([a-z])(-(1950))?(?:-(.+))?$/.exec(arg) ?? [];
+        if (prefix === "n" && unit && NEUTRAL_UNIT_ROLES.includes(unit)) {
+            return [{ id: arg, prefix: "n", role: unit, faction: "neutral" }];
+        }
+        if (prefix === "n" && !unit) {
+            return NEUTRAL_UNIT_ROLES
+                .filter((r) => fs.existsSync(path.join(MODELS_DIR, `n-${r}.mjs`)))
+                .map((r) => ({ id: `n-${r}`, prefix: "n", role: r, faction: "neutral" }));
+        }
         if (prefix in FACTION_PREFIXES && !unit) return targetsOf(prefix, set ? ["1950-"] : ART_SETS);
         const role = prefix in FACTION_PREFIXES ? specsOf(prefix, set)[unit] : null;
         if (!role) throw new Error(`Unknown target unit or faction: ${arg}`);
@@ -552,7 +562,7 @@ window.renderHdUnit = async function(cfg) {
         }
 
         let charLevel = 0;
-        if (cfg.isInfantry && anim !== "prone") {
+        if (cfg.isInfantry && anim !== "prone" && anim !== "flee") {
             poseSoldier(anim, frameIdx, totalFrames, (column) => {
                 if (column < 1) unit.applyPose("idle", 0, 1, { THREE });
                 else if (column < 7) unit.applyPose("move", column - 1, 6, { THREE });
@@ -563,6 +573,7 @@ window.renderHdUnit = async function(cfg) {
         }
         if (typeof unit.applyPose === "function") {
             unit.applyPose(anim, frameIdx, totalFrames, { THREE });
+            if (anim === "flee") return 0;
         }
 
         if (anim === "idle") {
@@ -884,15 +895,16 @@ async function main() {
             const t0 = Date.now();
             const source = fs.readFileSync(path.join(MODELS_DIR, `${t.id}.mjs`), "utf8");
             if (/colIdx <= 6\b/.test(source)) throw new Error(`${t.id}.mjs: write "colIdx < 7", or the last steps of the run keep the pose before them`);
-            const spec = UNIT_SPECS[t.role];
-            const renderSpec = applyNewSizes ? getUnitRenderSpec(t.role) : null;
+            const spec = UNIT_SPECS[t.role] ?? NEUTRAL_UNIT_SPECS[t.role];
+            const isNeutral = t.faction === "neutral" || spec.team === false;
+            const renderSpec = applyNewSizes && UNIT_SPECS[t.role] ? getUnitRenderSpec(t.role) : null;
             const spriteJson = spriteJsonForUnit(t.role, { faction: t.faction, applyNewSizes });
             const layout = getSheetLayout(spriteJson);
             const [cw, ch] = CAMEO_SPEC.size;
             const sheetPixelsBytes = layout.cols * spriteJson.size[0] * layout.rows * spriteJson.size[1] * 4;
             const supersample = sheetPixelsBytes > 32_000_000 ? 1 : 2;
             const density = renderSpec ? renderSpec.density : 1;
-            const splitTurret = !disableSplit && (forceSplit || SPLIT_TURRET_UNITS.includes(t.id));
+            const splitTurret = !isNeutral && !disableSplit && (forceSplit || SPLIT_TURRET_UNITS.includes(t.id));
 
             const result = await page.evaluate((cfg) => window.renderHdUnit(cfg), {
                 id: t.id,
@@ -910,7 +922,8 @@ async function main() {
                 columns: layout.columns,
                 isAir: spec.isAir,
                 isInfantry: spec.sizeClass === "infantry",
-                partMode: splitTurret ? "hull" : "full"
+                partMode: splitTurret ? "hull" : "full",
+                skipCameo: isNeutral
             });
 
             const unitTmp = path.join(tmpDir, t.id);
@@ -925,17 +938,19 @@ async function main() {
             saveDataUrl(result.colorSheet, colorSheet);
             saveDataUrl(result.shadowSheet, shadowSheet);
             saveDataUrl(result.teamSheet, teamSheet);
-            saveDataUrl(result.cameoColor, cameoColor);
-            saveDataUrl(result.cameoShadow, cameoShadow);
-            saveDataUrl(result.cameoTeam, cameoTeam);
+            if (!isNeutral) {
+                saveDataUrl(result.cameoColor, cameoColor);
+                saveDataUrl(result.cameoShadow, cameoShadow);
+                saveDataUrl(result.cameoTeam, cameoTeam);
+            }
 
             const outUnitDir = path.join(ROOT, "art/units", t.id);
             const outCameoDir = path.join(ROOT, "art/cameos", `cameo-${t.id}`);
             fs.mkdirSync(outUnitDir, { recursive: true });
-            fs.mkdirSync(outCameoDir, { recursive: true });
+            if (!isNeutral) fs.mkdirSync(outCameoDir, { recursive: true });
 
             fs.writeFileSync(path.join(outUnitDir, "sprite.json"), JSON.stringify(spriteJson, null, 2) + "\n");
-            const drawOpts = applyNewSizes
+            const drawOpts = applyNewSizes && !isNeutral
                 ? `{ faction: "${t.faction}", applyNewSizes: true }`
                 : `{ faction: "${t.faction}" }`;
             fs.writeFileSync(
@@ -945,9 +960,11 @@ async function main() {
                 `export const drawFrame = createSheetDrawer("${t.id}", spriteJsonForUnit("${t.role}", ${drawOpts}));\n`
             );
 
-            const legacyCameoDraw = path.join(outCameoDir, "draw.js");
-            if (fs.existsSync(legacyCameoDraw)) fs.unlinkSync(legacyCameoDraw);
-            fs.writeFileSync(path.join(outCameoDir, "sprite.json"), JSON.stringify(spriteJsonForCameo(), null, 2) + "\n");
+            if (!isNeutral) {
+                const legacyCameoDraw = path.join(outCameoDir, "draw.js");
+                if (fs.existsSync(legacyCameoDraw)) fs.unlinkSync(legacyCameoDraw);
+                fs.writeFileSync(path.join(outCameoDir, "sprite.json"), JSON.stringify(spriteJsonForCameo(), null, 2) + "\n");
+            }
 
             manifest.push({
                 id: t.id,
@@ -963,11 +980,9 @@ async function main() {
                 colorSheet,
                 shadowSheet,
                 teamSheet,
-                cameoColor,
-                cameoShadow,
-                cameoTeam,
+                ...(isNeutral ? {} : { cameoColor, cameoShadow, cameoTeam, outCameoDir }),
                 outUnitDir,
-                outCameoDir
+                skipCameo: isNeutral
             });
 
             console.log(`Rendered ${t.id}${splitTurret ? " [hull]" : ""} (${layout.cols}x${layout.rows}) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
