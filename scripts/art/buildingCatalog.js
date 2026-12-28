@@ -109,7 +109,15 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-department-store": Object.freeze({ name: "Department store", width: 3, height: 3, headroomTiles: 3.2 }),
     "n-1950-row-house": Object.freeze({ name: "Row house", width: 1, height: 2, headroomTiles: 2.3 }),
     "n-1950-flats": Object.freeze({ name: "Block of flats", width: 2, height: 2, headroomTiles: 3.1 }),
-    "n-1950-suburban-house": Object.freeze({ name: "Suburban house", width: 2, height: 2, headroomTiles: 2.0 })
+    "n-1950-suburban-house": Object.freeze({ name: "Suburban house", width: 2, height: 2, headroomTiles: 2.0 }),
+    // CV16: 1950s city: waste management and its grounds, factories and building site
+    "n-1950-waste-works": Object.freeze({ name: "Waste works", width: 5, height: 5, headroomTiles: 3.2 }),
+    "n-1950-scrapyard": Object.freeze({ name: "Scrapyard", width: 3, height: 3, headroomTiles: 2.4 }),
+    "n-1950-factory-hall": Object.freeze({ name: "Factory hall", width: 4, height: 3, headroomTiles: 2.3 }),
+    "n-1950-dairy": Object.freeze({ name: "Town dairy", width: 2, height: 2, headroomTiles: 1.9 }),
+    "n-1950-sawmill": Object.freeze({ name: "Sawmill", width: 3, height: 2, headroomTiles: 1.9 }),
+    "n-1950-building-site": Object.freeze({ name: "Building site", width: 3, height: 3, headroomTiles: 3.0 }),
+    "n-1950-waterworks": Object.freeze({ name: "Waterworks", width: 3, height: 2, headroomTiles: 1.8 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
