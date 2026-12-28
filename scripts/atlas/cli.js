@@ -4,7 +4,7 @@ import path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
 import { buildAtlases } from "./buildAtlases.js";
 import { formatBytes } from "./pack.js";
-import { BUILDING_ROLES } from "../art/buildingCatalog.js";
+import { BUILDING_ROLES, CIVILIAN_BUILDING_IDS_1950 } from "../art/buildingCatalog.js";
 import { WORKING_UNIT_ROLES } from "../art/unitCatalog.js";
 import { spritePages } from "../../src/rendering/atlasManifest.js";
 import { climateOf, matchArtIds, suitsClimate } from "../../src/data/matchArt.js";
@@ -53,7 +53,10 @@ try {
         artDir: path.join(root, "art"),
         outDir: path.join(root, "public/assets/atlases"),
         importModule: (file) => import(pathToFileURL(file).href),
-        knownIds: { units: spriteIds("units", WORKING_UNIT_ROLES), buildings: spriteIds("buildings", BUILDING_ROLES) },
+        knownIds: {
+            units: spriteIds("units", WORKING_UNIT_ROLES),
+            buildings: new Set([...spriteIds("buildings", BUILDING_ROLES), ...CIVILIAN_BUILDING_IDS_1950])
+        },
         bundleFor
     });
     for (const { id, group, frames, placeholder } of report.sprites) {
