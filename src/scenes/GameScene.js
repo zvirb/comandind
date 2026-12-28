@@ -195,6 +195,7 @@ export class GameScene {
         this.matchPlayers = Array.isArray(params.players) ? params.players : null;
         this.playerFaction = params.playerFaction || params.faction || FACTION_IDS[0];
         if (typeof document !== "undefined" && FACTION_IDS.includes(this.playerFaction)) {
+            document.documentElement.dataset.lastFaction = this.playerFaction;
             document.documentElement.dataset.faction = this.playerFaction;
             try { localStorage.setItem("lastFaction", this.playerFaction); } catch { /* Session only. */ }
         }

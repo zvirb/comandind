@@ -256,7 +256,7 @@ export class MainMenu {
         injectStyles(this.doc);
         const saved = loadSettings();
         applyTheme({
-            faction: this.doc.documentElement.dataset.faction || "factionA",
+            faction: this.doc.documentElement.dataset.lastFaction || "factionA",
             scale: saved.display.uiScale,
             reducedMotion: saved.accessibility.reducedMotion
         }, this.doc.documentElement);

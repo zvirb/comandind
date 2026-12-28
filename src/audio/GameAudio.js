@@ -100,7 +100,7 @@ export class GameAudio {
         on("click", ({ target: node }) => {
             const control = node?.closest?.(CLICKABLE);
             if (!control || control.disabled || control.getAttribute("aria-disabled") === "true") return;
-            if (control.matches('[role="tab"]')) this.play("ui-select", { volume: 0.5 });
+            if (control.matches("[role=tab]")) this.play("ui-select", { volume: 0.5 });
             else if (control.matches("summary, [aria-expanded]")) this.play("ui-queued", { volume: 0.35 });
             else this.click();
         });

@@ -73,6 +73,17 @@ describe("MainMenu (UI06)", () => {
         menu.destroy();
     });
 
+    test("backing out of setup discards its preview skin", () => {
+        const { dataset } = document.documentElement;
+        dataset.lastFaction = "factionC";
+        dataset.faction = "factionB";
+        const menu = new MainMenu(null, null, jest.fn());
+        expect(dataset.faction).toBe("factionC");
+        menu.destroy();
+        delete dataset.lastFaction;
+        delete dataset.faction;
+    });
+
     test("shows Campaign when campaignEnabled is true (CM04)", () => {
         const menu = new MainMenu(null, null, jest.fn(), { campaignEnabled: true, onCampaign: jest.fn() });
         menu.show();

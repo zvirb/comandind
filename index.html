@@ -66,8 +66,8 @@
             src: url("/assets/fonts/ibm-plex-mono-latin-500-normal.woff2");
         }
         :root { --boot-accent: #E89D24; }
-        [data-faction="factionB"] { --boot-accent: #D94B3D; }
-        [data-faction="factionC"] { --boot-accent: #38BDF8; }
+        [data-last-faction="factionB"] { --boot-accent: #D94B3D; }
+        [data-last-faction="factionC"] { --boot-accent: #38BDF8; }
         #loading-screen {
             position: fixed;
             inset: 0;
@@ -175,7 +175,7 @@
             <script>
                 try {
                     const last = localStorage.getItem("lastFaction");
-                    if (["factionA", "factionB", "factionC"].includes(last)) document.documentElement.dataset.faction = last;
+                    if (["factionA", "factionB", "factionC"].includes(last)) document.documentElement.dataset.lastFaction = last;
                 } catch { /* Storage may be unavailable. */ }
             </script>
             <b>COMMAND</b>
